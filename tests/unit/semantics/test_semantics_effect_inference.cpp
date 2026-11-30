@@ -2,8 +2,11 @@
 
 #include "test_semantics_helpers.h"
 
+#include "primec/semantics/SemanticsBenchmark.h"
 #include "primec/testing/EffectInference.h"
 
+#include <cstdint>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
@@ -38,6 +41,59 @@ Effects inferredIn(const primec::Program &program, const std::string &path) {
   const auto found = program.inferredEffects.find(path);
   REQUIRE(found != program.inferredEffects.end());
   return Effects(found->second.begin(), found->second.end());
+}
+
+// A program whose definitions call each other across what the workers split: `writer_N` prints, `maker_N` allocates,
+// `middle_N` calls one of each family, `top_N` calls two middles, and `quiet_N` declares `effects(none)`. None of the
+// others declares `[effects]`, so their inferred sets come from the demands the workers record, not from a declaration.
+std::string buildCrossDefinitionChains(std::size_t count) {
+  std::string source;
+  for (std::size_t i = 0; i < count; ++i) {
+    const std::string n = std::to_string(i);
+    source += "[return<void>]\nwriter_" + n + "() {\n  print_line(\"w" + n + "\"utf8)\n}\n\n";
+    source += "[return<i32>]\nmaker_" + n + "() {\n  [vector<i32>] values{vector<i32>(" + n +
+              "i32)}\n  return(values.count())\n}\n\n";
+    source += "[return<i32>]\nmiddle_" + n + "() {\n  writer_" + n + "()\n  return(maker_" +
+              std::to_string((i + 1) % count) + "())\n}\n\n";
+    source += "[return<i32>]\ntop_" + n + "() {\n  middle_" + n + "()\n  return(middle_" +
+              std::to_string((i + 3) % count) + "())\n}\n\n";
+    source += "[return<i32> effects(none)]\nquiet_" + n + "() {\n  return(plus(" + n +
+              "i32, 1i32))\n}\n\n";
+  }
+  source += "[return<i32>]\nmain() {\n  [i32 mut] total{0i32}\n";
+  for (std::size_t i = 0; i < count; ++i) {
+    source += "  assign(total, plus(total, top_" + std::to_string(i) + "()))\n";
+    source += "  assign(total, plus(total, quiet_" + std::to_string(i) + "()))\n";
+  }
+  source += "  return(total)\n}\n";
+  return source;
+}
+
+std::map<std::string, Effects> inferredWithWorkers(const std::string &source,
+                                                   uint32_t workerCount) {
+  primec::Program program = parseProgram(source);
+  std::string error;
+  primec::SemanticValidationBenchmarkConfig benchmarkConfig;
+  benchmarkConfig.definitionValidationWorkerCount = workerCount;
+  const std::vector<std::string> defaults = {"io_out", "io_err", "heap_alloc"};
+  const bool ok = primec::validateSemanticsForBenchmark(program,
+                                                        "/main",
+                                                        error,
+                                                        defaults,
+                                                        defaults,
+                                                        {},
+                                                        nullptr,
+                                                        false,
+                                                        nullptr,
+                                                        nullptr,
+                                                        benchmarkConfig);
+  INFO(error);
+  REQUIRE(ok);
+  std::map<std::string, Effects> result;
+  for (const auto &[path, effects] : program.inferredEffects) {
+    result[path] = Effects(effects.begin(), effects.end());
+  }
+  return result;
 }
 
 } // namespace
@@ -190,6 +246,23 @@ TEST_CASE("stdlib definitions with effects(none) infer the empty set and alloc d
   CHECK(byPrefix("/std/collections/vector/vectorCheckShape").empty());
   CHECK(byPrefix("/std/collections/vector/vectorAllocStorage") == Effects{"heap_alloc"});
   CHECK(byPrefix("/main") == Effects{"heap_alloc"});
+}
+
+TEST_CASE("inferred effects match the single-worker result with 2, 4 and 8 definition workers") {
+  const std::string source = buildCrossDefinitionChains(24);
+  const auto single = inferredWithWorkers(source, 1);
+  // The chains are not empty: the single-worker run must see what the workers have to merge.
+  REQUIRE(single.count("/top_5") == 1);
+  CHECK(single.at("/writer_5") == Effects{"io_out"});
+  CHECK(single.at("/maker_5") == Effects{"heap_alloc"});
+  CHECK(single.at("/middle_5") == Effects{"heap_alloc", "io_out"});
+  CHECK(single.at("/top_5") == Effects{"heap_alloc", "io_out"});
+  CHECK(single.at("/main") == Effects{"heap_alloc", "io_out"});
+  for (const uint32_t workers : {2u, 4u, 8u}) {
+    CAPTURE(workers);
+    const auto parallel = inferredWithWorkers(source, workers);
+    CHECK(parallel == single);
+  }
 }
 
 TEST_SUITE_END();

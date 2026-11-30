@@ -409,7 +409,7 @@ addPrimeStructManagedDoctestSuite(
   TARGET PrimeStruct_semantics_tests
   TIMEOUT 30
   LABEL "parallel-safe"
-  TOTAL_CASES 9
+  TOTAL_CASES 10
 )
 
 # Sharded: the cases that compile a whole app for two worker counts take seconds each, and the suite as one entry
