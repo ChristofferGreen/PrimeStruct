@@ -121,7 +121,7 @@ of sync with them.
 | TODO-6051 | Native x86_64 (ELF) division by zero is the VM's runtime fault | deferred | runtime-faults |
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
-| TODO-6331 | Wasm parses decimal text for `String` (`__pstext_f64_ok`, `__pstext_parse_f64`) | ready | wasm-bytes-host |
+| TODO-6331 | Wasm parses decimal text for `String` (`__pstext_f64_ok`, `__pstext_parse_f64`) | in_progress | wasm-bytes-host |
 | TODO-6274 | A slot of a `map<K, V>` or a `soa<T>` lowers | deferred | lifecycle-collection-slots |
 | TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | deferred | diagnostics-borrow-sink |
 | TODO-6085 | The semantics validator uses the shared demangle helper | blocked | diagnostics-demangle-semantics |
@@ -354,9 +354,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
 
-- [ ] TODO-6331: Wasm parses decimal text for `String` (`__pstext_f64_ok`, `__pstext_parse_f64`)
+- [~] TODO-6331: Wasm parses decimal text for `String` (`__pstext_f64_ok`, `__pstext_parse_f64`)
   - owner: ai
-  - status: ready
+  - status: in_progress
+  - claimed_by: ai-worker (worktree agent-a159896de7c51ce4b), 2026-11-30
   - created_at: 2026-11-30
   - phase: Backend parity (second half of TODO-6180)
   - parallel_track: wasm-bytes-host
