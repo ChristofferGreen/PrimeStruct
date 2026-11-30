@@ -29,6 +29,10 @@ BEAT_HISTORY = 8
 SNAPSHOT_TIMEOUT_SECONDS = 10
 SNAPSHOT_MAX_PROCESSES = 30
 SNAPSHOT_MAX_COMMAND = 140
+# A look of the watchdog this much later (awake time) than the poll interval means the machine did not schedule it.
+STALL_NOTICE_SECONDS = 10
+# Wall-clock time that passed while the monotonic clock stood still is time the machine was asleep.
+SLEEP_NOTICE_SECONDS = 5
 
 
 class WatchResult:
@@ -55,6 +59,36 @@ def _run_text(command):
     return completed.stdout.decode("utf-8", "replace")
 
 
+def parse_ps_duration(text):
+    """Seconds of a `ps` time field (`[[dd-]hh:]mm:ss[.ff]`), or None."""
+    try:
+        days = 0
+        if "-" in text:
+            day_text, text = text.split("-", 1)
+            days = int(day_text)
+        total = 0.0
+        for part in text.split(":"):
+            total = total * 60 + float(part)
+        return days * 86400 + total
+    except ValueError:
+        return None
+
+
+def describe_cpu_share(rows):
+    """One line on how much CPU a group got: `rows` are (elapsed, cpu) seconds per live process.
+
+    A group that is stuck shows a share near zero in states S; one that is starved shows a small share in state R while
+    the load average is above the core count; a runaway shows a share near one core per process.
+    """
+    elapsed = [e for e, _ in rows if e is not None]
+    if not elapsed:
+        return ""
+    cpu = sum(c for _, c in rows if c is not None)
+    longest = max(elapsed)
+    share = cpu / longest if longest > 0 else 0.0
+    return "group CPU time %.1f s over %.1f s elapsed: %.0f%% of one core" % (cpu, longest, share * 100)
+
+
 def system_snapshot(pgid):
     """Describes the machine and the command's process group for a kill message.
 
@@ -78,13 +112,18 @@ def system_snapshot(pgid):
         lines.append("memory free level: %s%%" % free)
     table = _run_text(["ps", "-A", "-o", "pid=,ppid=,pgid=,stat=,etime=,time=,command="])
     group = []
+    shares = []
     for row in table.splitlines():
         fields = row.split(None, 6)
         if len(fields) >= 6 and fields[2] == str(pgid):
+            shares.append((parse_ps_duration(fields[4]), parse_ps_duration(fields[5])))
             group.append("  pid %s ppid %s state %s elapsed %s cpu %s %s" % (
                 fields[0], fields[1], fields[3], fields[4], fields[5],
                 (fields[6] if len(fields) > 6 else "")[:SNAPSHOT_MAX_COMMAND]))
     lines.append("process group %s: %d process(es) alive" % (pgid, len(group)))
+    share_line = describe_cpu_share(shares)
+    if share_line:
+        lines.append(share_line)
     lines.extend(group[:SNAPSHOT_MAX_PROCESSES])
     if len(group) > SNAPSHOT_MAX_PROCESSES:
         lines.append("  ... %d more" % (len(group) - SNAPSHOT_MAX_PROCESSES))
@@ -102,7 +141,7 @@ class Watchdog:
     def __init__(self, command, silence, hard_cap, clock=time.monotonic,
                  poll_interval=0.5, out=None, err=None, stdin=None,
                  env=None, pass_fds=(), on_beat=None, on_output=None,
-                 snapshot=system_snapshot):
+                 snapshot=system_snapshot, wall_clock=time.time):
         self.command = list(command)
         self.silence = silence
         self.hard_cap = hard_cap
@@ -116,7 +155,14 @@ class Watchdog:
         self.on_beat = on_beat
         self.on_output = on_output
         self.snapshot = snapshot
+        self.wall_clock = wall_clock
         self.pid = None
+        self.start_mono = None
+        self.start_wall = None
+        # Time the machine was asleep (wall clock ahead of the monotonic clock) and the longest stretch the watchdog
+        # itself was not scheduled while awake, both since the command started.
+        self.slept = 0.0
+        self.longest_gap = 0.0
 
     def kill_group(self):
         if self.pid is None:
@@ -147,8 +193,44 @@ class Watchdog:
             os.close(beat_read)
             proc.wait()
 
+    def clock_report(self):
+        """Wall time against awake (monotonic) time since the start, for a message; empty before the start.
+
+        CTest's TIMEOUT runs on a clock that includes the time the machine was asleep, and the monotonic clock of this
+        watchdog (macOS `mach_absolute_time`) does not: when the machine slept during a gate, CTest times every running
+        entry out at wake although none was slow, and no watchdog clock can see the cap reached.
+        """
+        if self.start_mono is None:
+            return ""
+        wall = self.wall_clock() - self.start_wall
+        awake = self.clock() - self.start_mono
+        text = ("clocks since start: %s s wall, %s s awake (monotonic); asleep %s s; the watchdog itself was not "
+                "scheduled for up to %s s at a time"
+                % (_format_seconds(wall), _format_seconds(awake), _format_seconds(max(self.slept, wall - awake)),
+                   _format_seconds(self.longest_gap)))
+        return text
+
+    def _note_clocks(self, last_mono, last_wall):
+        """Compares the two clocks over one poll and reports sleep at once; returns the new readings."""
+        mono = self.clock()
+        wall = self.wall_clock()
+        asleep = (wall - last_wall) - (mono - last_mono)
+        if asleep > SLEEP_NOTICE_SECONDS:
+            self.slept += asleep
+            self.err.write("test_watchdog: the machine slept for about %s s (the wall clock ran ahead of the monotonic "
+                           "clock); CTest's TIMEOUT counts that time and this watchdog does not, so a CTest timeout "
+                           "that follows is the sleep, not this test\n" % _format_seconds(asleep))
+            self.err.flush()
+        gap = mono - last_mono
+        if gap - self.poll_interval > STALL_NOTICE_SECONDS and gap > self.longest_gap:
+            self.longest_gap = gap
+        return mono, wall
+
     def _watch(self, proc, beat_read):
         start = self.clock()
+        self.start_mono = start
+        self.start_wall = self.wall_clock()
+        last_mono, last_wall = start, self.start_wall
         last_progress = start
         last_beat = None
         last_beat_at = None
@@ -195,6 +277,7 @@ class Watchdog:
 
         while True:
             pump(self.poll_interval)
+            last_mono, last_wall = self._note_clocks(last_mono, last_wall)
             if proc.poll() is not None:
                 break
             now = self.clock()
@@ -216,6 +299,10 @@ class Watchdog:
             # Describe the group before it dies: the state of its processes is
             # what names the cause of a stall.
             message += "\n" + self._describe_history(recent, beat_count, self.clock() - start)
+            self._note_clocks(last_mono, last_wall)
+            report = self.clock_report()
+            if report:
+                message += "\n" + report
             if self.snapshot:
                 message += "\n" + self.snapshot(self.pid)
             self.kill_group()
@@ -269,6 +356,12 @@ def main(argv=None):
                         poll_interval=args.poll_interval)
 
     def on_term(signum, frame):
+        # CTest ends a wrapped entry at its TIMEOUT with this signal: say where the entry was and what the clocks read.
+        report = watchdog.clock_report()
+        if report:
+            sys.stderr.write("test_watchdog: ended by signal %d from its parent (CTest TIMEOUT) before a watchdog "
+                             "limit was reached; %s\n" % (signum, report))
+            sys.stderr.flush()
         watchdog.kill_group()
         sys.exit(128 + signum)
 

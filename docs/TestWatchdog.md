@@ -74,6 +74,30 @@ uninterruptible wait, `T` stopped), elapsed time and CPU time. A test that passe
 diagnosed from this text: a swapping machine shows swap near full and processes in `U`, a stalled child shows `S` with
 no CPU time, a runaway shows `R` with CPU time near the elapsed time.
 
+## Machine sleep and stalls
+
+CTest's `TIMEOUT` runs on a clock that includes the time the machine was asleep; the monotonic clock of the wrapper
+(macOS `mach_absolute_time`) does not. A machine that sleeps during a gate (the lid closed on battery power is a
+`Clamshell Sleep` that `caffeinate -i` cannot prevent; `pmset -g log` lists each `Sleep` and `Wake` with its reason) wakes
+to find every running entry past its `TIMEOUT`: CTest ends them all at once with its own `Timeout` result, no wrapper limit
+was reached and no kill line exists. The signs are many unrelated entries ending together at a duration far above their
+`TIMEOUT` (a 60 s entry that "ran" 337 s), and passing alone in seconds.
+
+The wrapper therefore compares the wall clock with its monotonic clock at every poll:
+
+- when the wall clock ran more than 5 s ahead over one poll it writes `the machine slept for about N s` at once, so the
+  line is in the entry's log before CTest ends it;
+- a kill message ends its history with `clocks since start: W s wall, A s awake (monotonic); asleep S s; the watchdog itself
+  was not scheduled for up to G s at a time` (a gap of more than ten seconds between two looks of the wrapper while awake
+  means the machine did not run it: starved or stalled);
+- when CTest ends the wrapper with `SIGTERM` at its `TIMEOUT`, the wrapper writes the same clocks and says no limit of its
+  own was reached, so a `Timeout` result with `asleep` above zero is the sleep.
+
+The snapshot adds one line, `group CPU time X s over Y s elapsed: Z% of one core`, so a starved group (a small share while
+the load average is above the core count) is told from a stuck one (no CPU in state `S`). To check a past `Timeout`
+against sleeps: `pmset -g log | grep -E "Sleep  |Wake  "` and compare the times with the entry's start and end in
+`build-release/Testing/Temporary/LastTest.log`.
+
 ## Process tree
 
 The group is started with `setsid`, so a kill reaches every descendant that stayed in it. A descendant that starts its own
