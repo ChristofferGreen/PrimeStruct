@@ -388,7 +388,10 @@ bool validateFunction(const IrModule &module,
           wasmTextKind == NativeTextHost::Move || wasmTextKind == NativeTextHost::Fill ||
           wasmTextKind == NativeTextHost::Compare || wasmTextKind == NativeTextHost::Find ||
           (target == IrValidationTarget::Wasm &&
-           (wasmTextKind == NativeTextHost::Literal || wasmTextKind == NativeTextHost::Argument));
+           (wasmTextKind == NativeTextHost::Literal || wasmTextKind == NativeTextHost::Argument)) ||
+          (isWasmTarget(target) && inst.imm < module.hostImports.size() &&
+           floatTextHost(module.hostImports[static_cast<size_t>(inst.imm)].name) ==
+               FloatTextHost::Format);
       if (!nativeHost && !wasmStat && target != IrValidationTarget::Vm &&
           target != IrValidationTarget::Serialized && target != IrValidationTarget::Cpp &&
           target != IrValidationTarget::OptCpp) {

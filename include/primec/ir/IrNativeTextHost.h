@@ -87,4 +87,30 @@ inline NativeTextHost nativeTextHost(std::string_view importName) {
   return NativeTextHost::Unsupported;
 }
 
+// The float text functions of the string heap (`__pstext_format_f64`, `__pstext_f64_ok`, `__pstext_parse_f64`) that the
+// Wasm emitter answers with helper functions of the module (no host import, in both profiles). The native backends do
+// not answer them, so `nativeTextHost` keeps naming them `Unsupported`.
+enum class FloatTextHost {
+  None,
+  Format, // __pstext_format_f64(f64 value, i32 style, i32 precision, Pointer<u8> destination, u64 capacity) -> i32
+  Ok,     // __pstext_f64_ok(Pointer<u8> address, u64 count) -> i32
+  Parse,  // __pstext_parse_f64(Pointer<u8> address, u64 count) -> f64
+};
+
+inline FloatTextHost floatTextHost(std::string_view importName) {
+  const size_t slash = importName.rfind('/');
+  const std::string_view leaf =
+      slash == std::string_view::npos ? importName : importName.substr(slash + 1);
+  if (leaf == "__pstext_format_f64") {
+    return FloatTextHost::Format;
+  }
+  if (leaf == "__pstext_f64_ok") {
+    return FloatTextHost::Ok;
+  }
+  if (leaf == "__pstext_parse_f64") {
+    return FloatTextHost::Parse;
+  }
+  return FloatTextHost::None;
+}
+
 } // namespace primec

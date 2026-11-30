@@ -201,6 +201,12 @@ module {
   (exit 139, 133 or 0, about 7 runs in 8); the `fd_*` and `path_open` call trace is identical to a run that exits 0. A
   relative missing path is stable. The program matrix therefore probes missing files with relative paths on
   `wasm-wasi` (`file_io_errno_newline_png`); a program that opens a missing absolute path on that host may crash.
+- `WASM-FLOAT-TEXT`: `__pstext_format_f64` (the `String` float formatting: shortest round trip as an f64 or an f32,
+  fixed and scientific with a precision) is answered by helper functions of the module itself, in both profiles and with
+  no import: exact bignum arithmetic (Burger and Dybvig digit generation, round half to even) in the module's metadata
+  area. The text is the same as the VM's (`std::to_chars`), including the exact digits of a large integer in the plain
+  style, `-0`, `inf` and `nan`. Parsing (`__pstext_f64_ok`, `__pstext_parse_f64`) is not answered on Wasm yet. The
+  native backends answer neither.
 - `WASM-LIMIT-PROFILE-BROWSER`: `--wasm-profile=browser` rejects all non-zero effect/capability masks and rejects
   WASI-only opcodes (`PushArgc`, `Print*`, `File*`) during IR validation.
 - `WASM-LIMIT-PROFILE-WASI-ALLOWLIST`: `--wasm-profile=wasi` accepts only the explicit Wasm opcode/effect/capability

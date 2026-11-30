@@ -197,6 +197,11 @@ bool WasmEmitter::emitModule(const IrModule &input,
       runtime.textFunction[helper] = nextHelperFunction++;
     }
   }
+  if (runtime.hasFloatText) {
+    for (size_t helper = 0; helper < WasmFloatHelperCount; ++helper) {
+      runtime.floatFunction[helper] = nextHelperFunction++;
+    }
+  }
 
   // Calls through function addresses: a table with a thunk for every function whose address is taken, and the type of
   // `call_indirect` per parameter count.
@@ -328,6 +333,13 @@ bool WasmEmitter::emitModule(const IrModule &input,
       functionTypeIndexes.push_back(static_cast<uint32_t>(types.size()));
       types.push_back(wasmTextHelperType(static_cast<WasmTextHelper>(helper)));
       codeBodies.push_back(buildWasmTextHelperBody(static_cast<WasmTextHelper>(helper), runtime));
+    }
+  }
+  if (runtime.hasFloatText) {
+    for (size_t helper = 0; helper < WasmFloatHelperCount; ++helper) {
+      functionTypeIndexes.push_back(static_cast<uint32_t>(types.size()));
+      types.push_back(wasmFloatHelperType(static_cast<WasmFloatHelper>(helper)));
+      codeBodies.push_back(buildWasmFloatHelperBody(static_cast<WasmFloatHelper>(helper), runtime));
     }
   }
 

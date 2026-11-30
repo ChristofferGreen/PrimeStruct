@@ -265,6 +265,25 @@ enum class WasmTextHelper : uint8_t {
   Argument,
 };
 inline constexpr size_t WasmTextHelperCount = 29;
+// The helper functions behind `__pstext_format_f64` and the float parsing pair (WasmEmitterFloat*.cpp): decimal bignum
+// operations on numbers kept in memory (a limb count and 32 bit limbs), the formatter and the parser. They exist only in
+// a module that calls one of the three host functions.
+enum class WasmFloatHelper {
+  BigSetU64,
+  BigCopy,
+  BigMulSmall,
+  BigAddSmall,
+  BigAdd,
+  BigSub,
+  BigCmp,
+  BigShl,
+  BigShr,
+  BigBitLen,
+  BigMulPow10,
+  FormatCore,
+  FormatF64,
+};
+inline constexpr size_t WasmFloatHelperCount = 13;
 // The mutable `i32` globals after `WasmGlobalCountWithBytes`: the next free byte and the end of the metadata area, the
 // chunk record table (base address, room and records in use), the bytes of text blocks handed out, the number of
 // allocations (low and high word), the bytes of chunk regions held, of those the bytes of chunks whose blocks are all
@@ -413,6 +432,10 @@ struct WasmRuntimeContext {
   uint32_t textLiteralCount = 0;
   // Per host import of the module: the string heap function it names and what it returns.
   std::vector<NativeTextHost> textHostKinds;
+  // The float text functions (`FloatTextHost`) per host import, and the functions that answer them.
+  std::vector<FloatTextHost> floatHostKinds;
+  bool hasFloatText = false;
+  uint32_t floatFunction[WasmFloatHelperCount] = {};
   std::vector<IrHostValueKind> textHostReturns;
   uint32_t byteMessageAddr = 0;
   uint32_t byteMessageLength = 0;
@@ -726,6 +749,12 @@ bool emitWasmShortCircuitCondition(const IrFunction &function,
 
 // The code of the helper function behind `FmaF32` (`isF64` false; type (f32, f32, f32) -> f32) or `FmaF64`.
 WasmCodeBody buildWasmFmaHelperBody(bool isF64);
+
+// The float text helpers (WasmEmitterFloatHelpers.cpp).
+WasmFunctionType wasmFloatHelperType(WasmFloatHelper helper);
+WasmCodeBody buildWasmFloatHelperBody(WasmFloatHelper helper, const WasmRuntimeContext &runtime);
+// True when a function calls `__pstext_format_f64`, `__pstext_f64_ok` or `__pstext_parse_f64`.
+bool wasmModuleCallsFloatText(const IrModule &module);
 
 // Calls through function addresses (WasmEmitterIndirect.cpp, docs/spec/vm-design.md, Function addresses). The address
 // of function `f` is `f + 1`, which is also the table index plus one: `call_indirect` of the address minus one traps

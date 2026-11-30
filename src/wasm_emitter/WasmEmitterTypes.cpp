@@ -850,6 +850,28 @@ bool emitTypedInstruction(const IrInstruction &inst,
     // `__pstext_stat(which) -> u64`: statistic 8 is the number of live slot allocations of the heap; 0 to 7 count the
     // blocks and arenas of the string heap (0 for a module that never calls it); any other number is the VM's
     // unknown-statistic fault (a trap here).
+    // The float text functions are helper functions of the module over the text heap's byte regions.
+    if (inst.imm < runtime.floatHostKinds.size() &&
+        runtime.floatHostKinds[static_cast<size_t>(inst.imm)] == FloatTextHost::Format) {
+      if (!coerceOperands(localLayout,
+                          {WasmTypeF64, WasmTypeI64, WasmTypeI64, WasmTypeI64, WasmTypeI64},
+                          out,
+                          error,
+                          functionName)) {
+        return false;
+      }
+      out.push_back(0x10); // call
+      appendU32Leb(runtime.floatFunction[static_cast<size_t>(WasmFloatHelper::FormatF64)], out);
+      popTypes(localLayout, 5);
+      const IrHostValueKind formatReturn = runtime.textHostReturns[static_cast<size_t>(inst.imm)];
+      if (formatReturn == IrHostValueKind::I32 || formatReturn == IrHostValueKind::Bool) {
+        out.push_back(WasmOpI32WrapI64);
+        pushType(localLayout, WasmTypeI32);
+      } else {
+        pushType(localLayout, WasmTypeI64);
+      }
+      return true;
+    }
     const NativeTextHost textKind = inst.imm < runtime.textHostKinds.size()
                                         ? runtime.textHostKinds[static_cast<size_t>(inst.imm)]
                                         : NativeTextHost::NotText;

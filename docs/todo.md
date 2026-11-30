@@ -121,7 +121,7 @@ of sync with them.
 | TODO-6051 | Native x86_64 (ELF) division by zero is the VM's runtime fault | deferred | runtime-faults |
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
-| TODO-6180 | Wasm formats and parses floats for `String` | in_progress | wasm-bytes-host |
+| TODO-6331 | Wasm parses decimal text for `String` (`__pstext_f64_ok`, `__pstext_parse_f64`) | ready | wasm-bytes-host |
 | TODO-6274 | A slot of a `map<K, V>` or a `soa<T>` lowers | deferred | lifecycle-collection-slots |
 | TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | deferred | diagnostics-borrow-sink |
 | TODO-6085 | The semantics validator uses the shared demangle helper | blocked | diagnostics-demangle-semantics |
@@ -155,7 +155,7 @@ of sync with them.
 - Effects (docs/spec/language-core.md, Effects): option B (an unannotated callee declares the default set) landed with `effects(none)`, the annotated stdlib and the call-site rule; TODO-6231 (inference, analysis only) landed
 - Build system (docs/BuildSystemPlan.md; after the startup lane): TODO-6019
 - Modules and libraries (docs/ModulesAndLibrariesPlan.md; after the startup lane): TODO-5933 (`ScriptEngine::addLibrary`) and TODO-6216 (the source-hash compiler build id) landed; TODO-6218 (a link merges only the functions the program reaches) landed; TODO-6217 (`Script::libraries()` and the records in the bytecode) landed; deferred TODO-6219 (the check of the records at load, the options wait for the owner); TODO-6032 (`string` and `Pointer<T>` results) landed; deferred TODO-5932 (back-end code in libraries:  measured the library part of `/std/http` at 0.55 to 0.6 s, under the owner's 1 s trigger, so B does not pay yet; TODO-6276 `optexe` unit and TODO-6277 native stay deferred), TODO-6173 (a borrowed sum parameter, refused as a library root with its rule named) landed, TODO-6213 (the named refusal of sum, `Result` and error struct results) landed, TODO-6222 (a public `[sum]` in the interface and a sum result, option A) landed, TODO-6214 (`vector<T>` results), TODO-6215 (collections-root rule for library roots) and TODO-6223 (packed `Result` and error struct results) landed
-- Backend parity:  (Wasm control-flow pattern of two file programs) (Wasm `PrintArgv` fault text); deferred TODO-6182 (Wasm file open errors) (Wasm string heap, byte operations, literals, arguments and `LoadStringLength` landed), TODO-6180 (Wasm text formatting and parsing of floats), TODO-6059, TODO-6051, TODO-6142 (Linux recursion depths) (Wasm concurrency)
+- Backend parity:  (Wasm control-flow pattern of two file programs) (Wasm `PrintArgv` fault text); deferred TODO-6182 (Wasm file open errors) (Wasm string heap, byte operations, literals, arguments and `LoadStringLength` landed), TODO-6331 (Wasm parsing of floats; the formatting landed with TODO-6180), TODO-6059, TODO-6051, TODO-6142 (Linux recursion depths) (Wasm concurrency)
 - Frontend and diagnostics (split from TODO-5520): deferred TODO-6082, TODO-6085 (a different receiver text in worker query facts), TODO-6207 (the bare `push` on a stdlib `Vector` has no position)
 - Fused `fma` (IR opcodes `FmaF32` and `FmaF64`, done on the VM, the C++ emitters, arm64 native and GLSL): deferred TODO-6067 (x86_64 native FMA3, needs an x86_64 machine) (Wasm exact emulation)
 - macOS support: TODO-5545 (needs macOS)
@@ -354,20 +354,21 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
 
-- [~] TODO-6180: Wasm formats and parses floats for `String`
+- [ ] TODO-6331: Wasm parses decimal text for `String` (`__pstext_f64_ok`, `__pstext_parse_f64`)
   - owner: ai
-  - status: in_progress
-  - claimed_by: ai-worker (worktree agent-a159896de7c51ce4b), 2026-11-30
-  - created_at: 2026-11-22
-  - phase: Backend parity (split from TODO-6150)
+  - status: ready
+  - created_at: 2026-11-30
+  - phase: Backend parity (second half of TODO-6180)
   - parallel_track: wasm-bytes-host
-  - decision (owner, 2026-11-30): hand-written helpers: a shortest round-trip printer and an exact parser emitted as Wasm helpers (as the fused multiply-add was), in both profiles; no host import.
-  - scope: `String` formats an `f64` with `__pstext_format_f64(value, style, precision, destination, capacity)` and parses decimal text with `__pstext_f64_ok` and `__pstext_parse_f64` (include/primec/runtime/VmTextHeap.h); the VM calls the C++ library's shortest round-trip and fixed/scientific formatting and `strtod`. WebAssembly has no such function and the browser profile has no imports. Decide (options: a hand-written shortest round-trip printer and exact parser in wasm helpers, as the fused multiply-add was done in src/wasm_emitter/WasmEmitterFma.cpp; or a WASI-profile import the host provides, which the browser profile still lacks) before code: the choice changes what a Wasm program may rely on, and the shortest round-trip digits must be the same on every backend.
+  - decision (owner, 2026-11-30): hand-written helpers in both profiles, no host import, as the fused multiply-add and the float formatter were done.
+  - scope: add `ParseCore`, `F64Ok` and `ParseF64` to the float helper group of src/wasm_emitter (WasmEmitterFloatText.h, WasmEmitterFloatHelpers.cpp): the text `[+-] digits [. digits] [e [+-] digits]` (or a fraction alone) read as `strtod` reads it, correctly rounded to nearest even for any number of digits (768 significant digits and a sticky digit, bignum product or shifted division, rounding to 53 bits or fewer for a subnormal), not ok for other text or a value too large. A draft of the core exists in the agent notes of 2026-11-30 (not committed). Wire the call sites in WasmEmitterTypes.cpp (operands i64, results i32 and f64) and allow both functions in IrValidation.cpp for the Wasm targets.
   - acceptance:
-    - the option chosen is written here with a `decision:` line; then `String` formatting and parsing of floats run on Wasm like the VM (matrix programs that print floats through `String` list `wasm-wasi`)
+    - a program matrix suite parses many texts (subnormals, 5e-324, 1.7976931348623157e308 and the first text above it, -0, halfway cases between doubles, 800 digit strings, exponents of 5 digits, malformed texts) and agrees with the VM on every backend that lists `wasm-wasi`
+    - the existing string conformance programs with float parsing list `wasm-wasi`
     - full release gate green
-  - stop_rule: float text only.
-  - repro: `PRIMESTRUCT_MATRIX_WASM_COMPILE_ONLY=1 ./PrimeStruct_program_matrix_tests 2>&1 | grep -c "the string heap"` from the release build directory.
+  - stop_rule: float text parsing only.
+  - repro: `PRIMESTRUCT_MATRIX_WASM_COMPILE_ONLY=1 ./PrimeStruct_program_matrix_tests 2>&1 | grep -c "the string heap"` from the release build directory; or compile a program calling `parseF64Or` with `--emit=wasm` (the validator refuses `__pstext_parse_f64`).
+
 - [ ] TODO-6274: A slot of a `map<K, V>` or a `soa<T>` lowers
   - owner: ai
   - status: deferred

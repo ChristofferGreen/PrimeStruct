@@ -123,9 +123,11 @@ bool buildWasiRuntimeContext(const IrModule &module,
   for (const IrHostImport &hostImport : module.hostImports) {
     runtime.statHostImports.push_back(nativeTextHost(hostImport.name) == NativeTextHost::Stat);
     runtime.textHostKinds.push_back(nativeTextHost(hostImport.name));
+    runtime.floatHostKinds.push_back(floatTextHost(hostImport.name));
     runtime.textHostReturns.push_back(hostImport.returnKind);
   }
   runtime.hasText = wasmModuleCallsTextHeap(module);
+  runtime.hasFloatText = wasmModuleCallsFloatText(module);
   if (runtime.hasText) {
     runtime.hasHeap = true;
     runtime.hasBytes = true;

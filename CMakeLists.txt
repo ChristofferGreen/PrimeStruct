@@ -711,6 +711,9 @@ set(PRIMESTRUCT_CODEGEN_SOURCES
   src/wasm_emitter/WasmEmitterDivisionFault.cpp
   src/wasm_emitter/WasmEmitterFileErrno.cpp
   src/wasm_emitter/WasmEmitterFma.cpp
+  src/wasm_emitter/WasmEmitterFloatBig.cpp
+  src/wasm_emitter/WasmEmitterFloatFormat.cpp
+  src/wasm_emitter/WasmEmitterFloatHelpers.cpp
   src/wasm_emitter/WasmEmitterIndirect.cpp
   src/wasm_emitter/WasmEmitterSync.cpp
   src/wasm_emitter/WasmEmitterFunctionBodies.cpp
@@ -1285,6 +1288,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/program_matrix/test_program_matrix_pack_owners.cpp
     tests/unit/program_matrix/test_program_matrix_recursion.cpp
     tests/unit/program_matrix/test_program_matrix_results.cpp
+    tests/unit/program_matrix/test_program_matrix_float_text.cpp
     tests/unit/program_matrix/test_program_matrix_shared_strings.cpp
     tests/unit/program_matrix/test_program_matrix_string_arenas.cpp
     tests/unit/program_matrix/test_program_matrix_struct_methods.cpp
@@ -4484,6 +4488,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     primestruct.program_matrix.pick_values
     primestruct.program_matrix.recursion
     primestruct.program_matrix.results
+    primestruct.program_matrix.float_text
     primestruct.program_matrix.shared_programs
     primestruct.program_matrix.shared_strings
     primestruct.program_matrix.string_arenas
@@ -4502,7 +4507,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
   # in loaded gates (load 40 to 140). Each suite is shards of one case (primestructAddDoctestShards); the number
   # after the suite is its case count, which ctest PrimeStruct_test_registration checks.
   set(PrimeStructProgramMatrixCaseCounts
-    atomics=5 channels=11 closures=13 closures_callables=11 closures_references=8 closures_fields=18 closures_routers=11 container_copies=22
+    float_text=3 atomics=5 channels=11 closures=13 closures_callables=11 closures_references=8 closures_fields=18 closures_routers=11 container_copies=22
     control=38 conversions=8 early_returns=10 error_handlers=8 element_assign=6 element_copies=17 element_receivers=18 indirect_calls=16 frontend_accept=11 lifecycle=29 math=4 runtime_faults=5 mutexes=11 uninitialized_slots=5 rwlocks=5 optimizer=16 pack_owners=5 parameter_modes=11 pick_returns=8 pick_value_arms=6 pick_subjects=21 pick_values=24 recursion=6 results=27 shared_programs=17
     shared_strings=5 string_arenas=12 struct_methods=13 sum_owners=12 tasks=34 text_views=7 user_at_sources=7 user_shadows=6 variadic_packs=5 vector_owners=52 vm_threads=4 vm_sync_replay=2)
   foreach(suite IN LISTS PrimeStructProgramMatrixTestSuites)
