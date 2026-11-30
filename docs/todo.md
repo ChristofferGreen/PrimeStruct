@@ -228,9 +228,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: transform positions for this one diagnostic; no change to other messages.
   - notes: 2026-11-23, looked at and left: the span of the type needs the position of the template argument (a `Transform` carries the position of its name only; `Transform::templateArgs` has none) and the return-kind diagnostic is built in two local lambdas of src/semantics/SemanticsValidatorBuildReturnKinds.cpp (`failReturnKindDiagnostic` through `failDefinitionDiagnostic`, and `addReturnKindDiagnostic` for `--collect-diagnostics`) that choose the span by hand, `failDefinitionDiagnostic` clearing the context a caller sets first. Giving them another span means editing the semantics diagnostic builder (src/semantics/SemanticsValidatorDiagnostics.cpp and those lambdas), which TODO-5977 (one diagnostics builder) owns. Do it after that leaf: record the position of the first template argument in the parser (`ParserListsTransforms.cpp`, `Transform` in include/primec/ast/Ast.h, a full rebuild), add the offset of the unknown name inside the argument text, and pass the span to the builder.
 
-- [ ] TODO-6231: Semantics records the effects each definition demands, and infers them over the call graph
+- [~] TODO-6231: Semantics records the effects each definition demands, and infers them over the call graph
   - owner: ai
-  - status: deferred
+  - status: in_progress
+  - claimed_by: worker-effects-inference (worktree-agent-a8c6083983f0f2c29), 2026-11-30
   - note: 2026-11-24: not required by the decision of TODO-5688 (option B); kept as an optional tool that finds the definitions whose body demands no effect, to be taken up if the sweeps prove error-prone
   - created_at: 2026-11-24
   - phase: Effects
