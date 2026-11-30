@@ -578,7 +578,10 @@ main() {
 TEST_CASE("file open errors report errno, writeLine ends lines and a missing png is invalid") {
   program_matrix::ProgramCase program;
   program.name = "file_io_errno_newline_png";
-  // Not on Wasm: node 24 crashes (segmentation fault, exit 139) on a failed `path_open` of an absolute path.
+  // The missing paths are relative: node 24's WASI crashes (segmentation fault, exit 139, or a trap) some time
+  // after a failed `path_open` of a missing absolute path, while a relative missing path is stable (the
+  // emitted module is not at fault). See docs/spec/project-phases.md, Wasm WASI notes.
+  program.extraConfigs = {"wasm-wasi"};
   program.source = R"(
 import /std/file/*
 import /std/image/*
@@ -591,7 +594,7 @@ on_file_err([FileError] err) {
 
 [return<int> effects(io_out, file_read) on_error<FileError, /on_file_err>]
 open_missing() {
-  [File<Read>] file{File<Read>("/nonexistent_primestruct_dir/missing.txt")?}
+  [File<Read>] file{File<Read>("program_matrix_no_such_dir/missing.txt")?}
   return(0i32)
 }
 
@@ -630,7 +633,7 @@ main() {
   [i32 mut] width{0i32}
   [i32 mut] height{0i32}
   [vector<i32> mut] pixels{vector<i32>()}
-  [Result<ImageError>] status{/std/image/png/read(width, height, pixels, "/nonexistent_primestruct_dir/missing.png"utf8)}
+  [Result<ImageError>] status{/std/image/png/read(width, height, pixels, "program_matrix_no_such_dir/missing.png"utf8)}
   print_line(Result.why(status))
   return(0i32)
 }

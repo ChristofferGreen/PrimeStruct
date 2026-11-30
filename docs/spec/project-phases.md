@@ -196,6 +196,11 @@ module {
   or more than one value are refused. An arm that ends in a return does not count.
 - `WASM-LIMIT-IMPORTS-WASI`: imported host calls are limited to `wasi_snapshot_preview1` and the fixed symbol set
   `{fd_write, fd_read, args_sizes_get, args_get, path_open, fd_close, fd_sync}` selected on demand from IR opcode usage.
+- `WASM-NOTE-NODE24-PATH-OPEN`: host bug, not an emitter limit. Under Node 24.2's WASI, a failed `path_open` of a
+  missing absolute path (ENOENT, errno 44) lets the module finish and the node process then dies nondeterministically
+  (exit 139, 133 or 0, about 7 runs in 8); the `fd_*` and `path_open` call trace is identical to a run that exits 0. A
+  relative missing path is stable. The program matrix therefore probes missing files with relative paths on
+  `wasm-wasi` (`file_io_errno_newline_png`); a program that opens a missing absolute path on that host may crash.
 - `WASM-LIMIT-PROFILE-BROWSER`: `--wasm-profile=browser` rejects all non-zero effect/capability masks and rejects
   WASI-only opcodes (`PushArgc`, `Print*`, `File*`) during IR validation.
 - `WASM-LIMIT-PROFILE-WASI-ALLOWLIST`: `--wasm-profile=wasi` accepts only the explicit Wasm opcode/effect/capability
