@@ -116,7 +116,6 @@ of sync with them.
 | TODO-5806 | Sessions: a session store and the handler API | deferred | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
-| TODO-5536 | Small, lazily loaded bytecode for apps | deferred | bytecode-startup |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
 | TODO-6059 | Native x86_64 float to integer conversion saturates | deferred | numeric-conversions |
@@ -144,22 +143,16 @@ of sync with them.
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6233 (bytecode-bench): a startup benchmark for bytecode size and load time
-- TODO-6240 (bytecode-vm-target): `primec --emit=ir` lowers for the VM target
-- TODO-6232 (bytecode-size): the instruction source map names each source unit once
 
 ### Immediate Next 10
 
 1. TODO-5603
-2. TODO-6233
-3. TODO-6240
-4. TODO-6232
 
 ### Priority Lanes
 
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
-- Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target, TODO-6232 source units, in this order; decision TODO-5536 after them); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
+- Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target and TODO-6232 source units landed; TODO-5536 closed 2026-11-30); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
 - Effects (docs/spec/language-core.md, Effects): option B (an unannotated callee declares the default set) landed with `effects(none)`, the annotated stdlib and the call-site rule; TODO-6231 (inference, analysis only) landed
 - Build system (docs/BuildSystemPlan.md; after the startup lane): TODO-6019
 - Modules and libraries (docs/ModulesAndLibrariesPlan.md; after the startup lane): TODO-5933 (`ScriptEngine::addLibrary`) and TODO-6216 (the source-hash compiler build id) landed; TODO-6218 (a link merges only the functions the program reaches) landed; TODO-6217 (`Script::libraries()` and the records in the bytecode) landed; deferred TODO-6219 (the check of the records at load, the options wait for the owner); TODO-6032 (`string` and `Pointer<T>` results) landed; deferred TODO-5932 (back-end code in libraries:  measured the library part of `/std/http` at 0.55 to 0.6 s, under the owner's 1 s trigger, so B does not pay yet; TODO-6276 `optexe` unit and TODO-6277 native stay deferred), TODO-6173 (a borrowed sum parameter, refused as a library root with its rule named) landed, TODO-6213 (the named refusal of sum, `Result` and error struct results) landed, TODO-6222 (a public `[sum]` in the interface and a sum result, option A) landed, TODO-6214 (`vector<T>` results), TODO-6215 (collections-root rule for library roots) and TODO-6223 (packed `Result` and error struct results) landed
@@ -281,24 +274,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the numbers of (1) to (3), with the load average, are in docs/NativeUiPlan.md section 1 and docs/todo_log.md; anything over its expectation gets a TODO
   - stop_rule: measurement only.
   - notes: step (3) needs a quiet machine and a person (or an agent allowed to show windows) at the Mac; the guard counts images, not milliseconds.
-
-- [ ] TODO-5536: Small, lazily loaded bytecode for apps
-  - owner: ai
-  - status: ready
-  - created_at: 2026-10-08
-  - phase: Native UI (docs/NativeUiPlan.md)
-  - parallel_track: bytecode-startup
-  - decision (owner, 2026-11-30): shrink the instruction source map only: intern the source unit path (one table, an index per entry) and measure the PNG program before and after; then close the rest of this leaf and its sub-leaves as not needed.
-  - depends_on: TODO-6232, TODO-6233, TODO-6234, TODO-6240
-  - scope: The leaf's premise was measured again on 2026-11-24 (release build, `primec --emit=ir` of a program that reads a PNG, `/std/image/png/read`): the bytecode is 4,381,773 bytes, not 12.7 MB (real calls landed since), and 3,949,939 of them (90%) are the instruction source map: 33,078 entries that each repeat the source unit path (about 119 bytes an entry); the instructions are 430,014 bytes (32,596 instructions of 13 bytes, 32,582 of them in `/main`, 14 other functions). `primevm png.psir` runs 0.04 s against 0.02 s for a 372 byte program, so loading costs about 20 ms. Two causes, both measured: `primec --emit=ir` lowers for the `Serialized` target, which has no address-ABI real calls for structs and strings (`realCallAllowStructs` is false in `src/ir_lowerer/IrLowererLowerSetupStage.cpp`), although `Script::loadBytecode` validates the module for the VM target; a local experiment that lowered `--emit=ir` for the VM target (not committed) took the PNG program from 4,381,773 to 2,644,063 bytes, `examples/apps/text_editor` from 22,186,715 to 6,445,640, `examples/apps/web_app` from 14,610,447 to 4,749,980, `examples/apps/http_hello` from 12,613,431 to 4,012,423 and `examples/native_ui/hello_button` from 1,671,596 to 1,415,917, and `examples/apps/todo_web`, which `--emit=ir` rejects today (`IR backend does not support recursive calls: run_workers<...>`, a `RwLock` parameter), then saved (8,493,566 bytes). TODO-6240 makes that change; TODO-6232 (source units named once) takes the PNG file to about 0.9 MB after it; TODO-6233 (the benchmark) keeps it there; TODO-6234 (a report of what stays inline and why) names the blockers that keep `/main` at 32 k instructions. Lazy decoding of function bodies is not worth its format change while one function holds 99.9% of the instructions; the part of the original scope that is left is lifting the top inline blockers the report names, and a size threshold for real calls.
-  - options_to_decide:
-    - A. Close this leaf when TODO-6240, TODO-6232 and TODO-6233 have landed, and file one leaf per blocker TODO-6234 names (each a plain value outcome: a smaller module). Cost: none now. Recommended.
-    - B. Also build lazy decoding of function bodies (a table of body offsets in the module, `Script::loadBytecode` validating a body on its first call). Cost: a schema change and a lazy validator that must keep every load-time fault (IR validation rejects hostile bytecode at load today, docs/Embedding.md); it pays only for programs with many functions of which few run, which the PNG program is not.
-    - C. A size-oriented lowering mode for app bundles (real calls beyond an instruction threshold even for shapes that stay inline today). Cost: a lowering flag, a second code path to test, a runtime cost per call; decide after TODO-6234 shows which shapes dominate.
-  - acceptance:
-    - the choice recorded here and the leaf either closed (A) or re-sliced into leaves with a measured acceptance each (B, C)
-  - stop_rule: bytecode size and load time only.
-  - notes: deferred out of the startup lane on 2026-11-09: PrimeScroll ships the direct native build, which has no bytecode, so this is not on its launch path. It matters for bytecode bundles (`primestruct_app_runtime` with `app.psir`).
 
 - [ ] TODO-6256: A named key of a menu shortcut reaches AppKit as its name, not as a key
   - owner: ai
