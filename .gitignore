@@ -12,7 +12,7 @@ screenshots/
 .DS_Store
 
 # Scratch/test files
-Testing/
+/Testing/
 primec_tests/Testing/
 *.psir
 test_conf*.cpp
