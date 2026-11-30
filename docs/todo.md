@@ -229,10 +229,11 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6187: Node 24 crashes on a failed WASI `path_open` of an absolute path
   - owner: ai
-  - status: deferred
+  - status: ready
   - created_at: 2026-11-23
   - phase: Backend parity (found with TODO-6182)
   - parallel_track: wasm-bytes-host
+  - decision (owner, 2026-11-30): use relative missing paths in the affected Wasm file-error tests, document the node 24 WASI bug in the spec or test notes, and close this leaf.
   - scope: Under node 24.2 (`/opt/homebrew/bin/node`) a Wasm module that calls `path_open` on the preopened directory with an absolute path that does not exist (`File<Read>("/nonexistent_primestruct_dir/missing.txt")`) answers ENOENT (44) and then the node process dies at some later point, nondeterministically (exit 139 segmentation fault, 133 trace trap or 0, about 7 runs in 8). A relative missing path is stable (8 of 8 runs exit 0), and so is every program that only opens existing files. The crash is in node's WASI implementation, not in the emitted module (the trace of `fd_*` and `path_open` calls is identical to a run that exits 0, and no descriptor is closed twice). It keeps `file_io_errno_newline_png` (an absolute missing path and a missing png) off the `wasm-wasi` config, and a flaky matrix case is not allowed. Options: (a) change that program to relative missing paths for the Wasm config (loses the absolute-path coverage on the VM too unless a second case keeps it); (b) make the Wasm emitter answer an absolute path itself, as ENOENT without calling `path_open`, which matches the VM only when the path does not exist; (c) wait for a node fix and record the version. The owner decides.
   - acceptance:
     - a decision recorded here; then `file_io_errno_newline_png` (or its relative-path twin) lists `wasm-wasi` and passes 20 of 20 runs
@@ -284,10 +285,11 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-5536: Small, lazily loaded bytecode for apps
   - owner: ai
-  - status: deferred
+  - status: ready
   - created_at: 2026-10-08
   - phase: Native UI (docs/NativeUiPlan.md)
   - parallel_track: bytecode-startup
+  - decision (owner, 2026-11-30): shrink the instruction source map only: intern the source unit path (one table, an index per entry) and measure the PNG program before and after; then close the rest of this leaf and its sub-leaves as not needed.
   - depends_on: TODO-6232, TODO-6233, TODO-6234, TODO-6240
   - scope: The leaf's premise was measured again on 2026-11-24 (release build, `primec --emit=ir` of a program that reads a PNG, `/std/image/png/read`): the bytecode is 4,381,773 bytes, not 12.7 MB (real calls landed since), and 3,949,939 of them (90%) are the instruction source map: 33,078 entries that each repeat the source unit path (about 119 bytes an entry); the instructions are 430,014 bytes (32,596 instructions of 13 bytes, 32,582 of them in `/main`, 14 other functions). `primevm png.psir` runs 0.04 s against 0.02 s for a 372 byte program, so loading costs about 20 ms. Two causes, both measured: `primec --emit=ir` lowers for the `Serialized` target, which has no address-ABI real calls for structs and strings (`realCallAllowStructs` is false in `src/ir_lowerer/IrLowererLowerSetupStage.cpp`), although `Script::loadBytecode` validates the module for the VM target; a local experiment that lowered `--emit=ir` for the VM target (not committed) took the PNG program from 4,381,773 to 2,644,063 bytes, `examples/apps/text_editor` from 22,186,715 to 6,445,640, `examples/apps/web_app` from 14,610,447 to 4,749,980, `examples/apps/http_hello` from 12,613,431 to 4,012,423 and `examples/native_ui/hello_button` from 1,671,596 to 1,415,917, and `examples/apps/todo_web`, which `--emit=ir` rejects today (`IR backend does not support recursive calls: run_workers<...>`, a `RwLock` parameter), then saved (8,493,566 bytes). TODO-6240 makes that change; TODO-6232 (source units named once) takes the PNG file to about 0.9 MB after it; TODO-6233 (the benchmark) keeps it there; TODO-6234 (a report of what stays inline and why) names the blockers that keep `/main` at 32 k instructions. Lazy decoding of function bodies is not worth its format change while one function holds 99.9% of the instructions; the part of the original scope that is left is lifting the top inline blockers the report names, and a size threshold for real calls.
   - options_to_decide:
@@ -395,10 +397,11 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6180: Wasm formats and parses floats for `String`
   - owner: ai
-  - status: deferred
+  - status: ready
   - created_at: 2026-11-22
   - phase: Backend parity (split from TODO-6150)
   - parallel_track: wasm-bytes-host
+  - decision (owner, 2026-11-30): hand-written helpers: a shortest round-trip printer and an exact parser emitted as Wasm helpers (as the fused multiply-add was), in both profiles; no host import.
   - scope: `String` formats an `f64` with `__pstext_format_f64(value, style, precision, destination, capacity)` and parses decimal text with `__pstext_f64_ok` and `__pstext_parse_f64` (include/primec/runtime/VmTextHeap.h); the VM calls the C++ library's shortest round-trip and fixed/scientific formatting and `strtod`. WebAssembly has no such function and the browser profile has no imports. Decide (options: a hand-written shortest round-trip printer and exact parser in wasm helpers, as the fused multiply-add was done in src/wasm_emitter/WasmEmitterFma.cpp; or a WASI-profile import the host provides, which the browser profile still lacks) before code: the choice changes what a Wasm program may rely on, and the shortest round-trip digits must be the same on every backend.
   - acceptance:
     - the option chosen is written here with a `decision:` line; then `String` formatting and parsing of floats run on Wasm like the VM (matrix programs that print floats through `String` list `wasm-wasi`)
@@ -420,11 +423,12 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6081: An unknown `break` is reported at the user's `break`, not inside stdlib/std/file/file.prime
   - owner: ai
-  - status: deferred
+  - status: ready
   - deferred_reason: needs a repro first
   - created_at: 2026-11-19
   - phase: Correctness audit 2026-10 (split from TODO-5520)
   - parallel_track: diagnostics-break-span
+  - decision (owner, 2026-11-30): close as not reproducible, with the attempts recorded; a new leaf if it shows up again.
   - scope: Seen in the audit; no repro yet. Find a program that reports it (a `break` in a body that reaches a stdlib file helper), write it as a diagnostics test, then fix the span the way the http one was fixed (docs/todo_finished.md, TODO-5936).
   - acceptance:
     - the repro reports the user file, line and column; a diagnostics test asserts them
