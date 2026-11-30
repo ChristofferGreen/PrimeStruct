@@ -76,6 +76,11 @@
   // constructs the struct).
   const std::unordered_set<std::string> &everyEffectName();
   bool validateCalleeEffects(const Expr &expr, const Definition &callee);
+  // True when `effect` is active in the definition being validated; records the demand either way.
+  bool requireEffect(const std::string &effect);
+  // The definition the effect recording attributes to (a lambda body counts for the definition it is written in);
+  // empty outside a definition.
+  std::string effectRecordingOwner() const;
   bool exprUsesName(const Expr &expr, const std::string &name) const;
   bool statementsUseNameFrom(const std::vector<Expr> &statements, size_t startIndex, const std::string &name) const;
   struct BorrowLivenessRange {

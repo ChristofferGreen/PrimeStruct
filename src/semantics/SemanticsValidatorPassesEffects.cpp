@@ -95,6 +95,38 @@ bool SemanticsValidator::validateCapabilitiesSubset(const std::vector<Transform>
   return true;
 }
 
+std::string SemanticsValidator::effectRecordingOwner() const {
+  std::string owner = currentValidationState_.context.definitionPath;
+  const size_t lambdaPos = owner.find(LambdaClosureStructPrefix);
+  if (lambdaPos != std::string::npos) {
+    owner.resize(lambdaPos);
+  }
+  return owner;
+}
+
+bool SemanticsValidator::requireEffect(const std::string &effect) {
+  if (const std::string owner = effectRecordingOwner(); !owner.empty()) {
+    effectDemands_.addDemand(owner, effect);
+  }
+  return currentValidationState_.context.activeEffects.count(effect) != 0;
+}
+
+InferredEffects SemanticsValidator::inferredEffects() const {
+  EffectDemandGraph graph = effectDemands_;
+  for (const Definition &def : program_.definitions) {
+    graph.addDefinition(def.fullPath);
+    bool declares = false;
+    for (const Transform &transform : def.transforms) {
+      declares = declares || (transform.name == "effects" && transform.templateArgs.empty());
+    }
+    if (declares) {
+      const auto declared = resolveEffects(def.transforms, false);
+      graph.setDeclared(def.fullPath, std::set<std::string>(declared.begin(), declared.end()));
+    }
+  }
+  return inferEffects(graph);
+}
+
 bool SemanticsValidator::validateCalleeEffects(const Expr &expr, const Definition &callee) {
   // docs/spec/language-core.md, Callee effects: every effect of the callee's active set must be active in the caller,
   // a callee without `[effects]` counting as declaring the default set. A lambda's closure `call` was already
@@ -107,6 +139,9 @@ bool SemanticsValidator::validateCalleeEffects(const Expr &expr, const Definitio
   // of those closures' and would otherwise tie the caller (a stdlib Router) to whatever its handlers' creators hold.
   if (callee.fullPath.rfind("/__Function", 0) == 0 && callee.name == "call") {
     return true;
+  }
+  if (const std::string owner = effectRecordingOwner(); !owner.empty()) {
+    effectDemands_.addCall(owner, callee.fullPath);
   }
   std::vector<std::string> required;
   bool declaresEffects = false;

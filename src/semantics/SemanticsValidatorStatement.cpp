@@ -507,7 +507,7 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
       return failStatementDiagnostic(printBuiltin.name + " requires exactly one argument");
     }
     const std::string effectName = (printBuiltin.target == PrintTarget::Err) ? "io_err" : "io_out";
-    if (currentValidationState_.context.activeEffects.count(effectName) == 0) {
+    if (!requireEffect(effectName)) {
       return failStatementDiagnostic(printBuiltin.name + " requires " + effectName + " effect");
     }
     {

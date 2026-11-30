@@ -347,7 +347,7 @@ bool SemanticsValidator::validateExprScalarPointerMemoryBuiltins(
       if (!validateMemoryTargetType(expr.templateArgs.front())) {
         return false;
       }
-      if (currentValidationState_.context.activeEffects.count("heap_alloc") == 0) {
+      if (!requireEffect("heap_alloc")) {
         return failScalarPointerMemoryBuiltin("alloc requires heap_alloc effect");
       }
       if (!validateExpr(params, locals, expr.args.front())) {
@@ -454,7 +454,7 @@ bool SemanticsValidator::validateExprScalarPointerMemoryBuiltins(
     if (!isPointerExpr(expr.args.front(), params, locals)) {
       return failScalarPointerMemoryBuiltin(builtinName + " requires pointer target");
     }
-    if (currentValidationState_.context.activeEffects.count("heap_alloc") == 0) {
+    if (!requireEffect("heap_alloc")) {
       return failScalarPointerMemoryBuiltin(builtinName + " requires heap_alloc effect");
     }
     if (builtinName == "realloc") {

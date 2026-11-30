@@ -7,6 +7,10 @@ resolution note in `docs/todo_finished.md` and delete its section
 here - this file only ever tracks OPEN tasks' history, same
 open-work-only scope rule as `docs/todo.md` itself.
 
+## TODO-5688
+
+- 2026-11-30 (TODO-6231, release build, macOS arm64, `primec --emit=ir examples/apps/todo_web/main.prime`, `/usr/bin/time -p`, 6 runs each alternating, load average 15 to 22 from other workers): before (no recording) 1.98 to 2.13 s, after (demands and call edges recorded, inference run once per validation) 1.96 to 2.05 s (one 2.44 s outlier under load). No measurable cost, so the inference can be used by option A or C without a time argument.
+
 ## TODO-6311
 
 - 2026-11-27 (TODO-6311, release build, macOS arm64, `primec --emit=vm`, a loop of 5,000,000 calls of a `Function<i32, i32>` that the program reassigns on a branch never taken, so the call stays an indirect call; `/usr/bin/time -p`, 3 runs each, machine load average 70 to 130 from other workers, so only the ratio counts):

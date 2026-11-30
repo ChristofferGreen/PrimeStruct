@@ -1,5 +1,6 @@
 #pragma once
 
+#include "primec/testing/EffectInference.h"
 #include "SemanticPublicationSurface.h"
 #include "SemanticsVectorElementPlaces.h"
 #include "primec/semantics/Semantics.h"
@@ -26,6 +27,7 @@ struct SemanticDefinitionWorkerResultBundle {
   WorkerSymbolInternerSnapshot publicationStringSnapshot;
   VectorElementPlaceSites vectorElementPlaceSites;
   std::set<std::string> operatorRewriteDemand;
+  EffectDemandGraph effectDemands;
 };
 
 } // namespace primec::semantics

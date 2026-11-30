@@ -319,6 +319,9 @@ bool runSemanticValidationManifestValidatorPass(
 
   state.program.operatorRewriteDemand.assign(state.validator->operatorRewriteDemand().begin(),
                                              state.validator->operatorRewriteDemand().end());
+  for (const auto &[path, effects] : state.validator->inferredEffects()) {
+    state.program.inferredEffects[path].assign(effects.begin(), effects.end());
+  }
   state.validationCounters = state.validator->validationCounters();
   eraseCompileTimeTypeBindings(state.program);
   if (!semantics::validateSliceLoans(state.program, state.error)) {

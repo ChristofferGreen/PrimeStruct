@@ -354,7 +354,7 @@ bool SemanticsValidator::validateTaskSpawnExpr(
       return failExprDiagnostic(expr, "spawn transform does not accept arguments");
     }
   }
-  if (currentValidationState_.context.activeEffects.count("task") == 0) {
+  if (!requireEffect("task")) {
     return failExprDiagnostic(expr, "spawn requires task effect");
   }
   Expr spawnedCall = without_task_spawn_transform(expr);
@@ -373,7 +373,7 @@ bool SemanticsValidator::validateTaskSpawnCall(
     const Expr &spawnedCall,
     const std::vector<Expr> *enclosingStatements,
     size_t statementIndex) {
-  if (currentValidationState_.context.activeEffects.count("task") == 0) {
+  if (!requireEffect("task")) {
     return failExprDiagnostic(diagnosticExpr, "spawn requires task effect");
   }
   // A spawn argument is copied into the task, as in any call, so a `mut` binding is an ordinary argument; what may
@@ -624,7 +624,7 @@ bool SemanticsValidator::validateTaskWaitExpr(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr) {
-  if (currentValidationState_.context.activeEffects.count("task") == 0) {
+  if (!requireEffect("task")) {
     return failExprDiagnostic(expr, "wait requires task effect");
   }
   if (expr.args.empty() || hasNamedArguments(expr.argNames) ||

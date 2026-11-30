@@ -16,6 +16,7 @@
 #include <utility>
 #include <vector>
 
+#include "primec/testing/EffectInference.h"
 #include "ReferenceParameterEffects.h"
 #include "SemanticPublicationSurface.h"
 #include "SemanticsDefinitionWorkerResult.h"
@@ -81,6 +82,12 @@ public:
   bool run();
   const ValidationCounters &validationCounters() const { return validationCounters_; }
   // The `/std/math` operator helpers the validated operator sites lower to (Program::operatorRewriteDemand).
+  // The demands and call edges seen while validating (merged from the definition workers), and the effect set
+  // inferred from them for every definition (see EffectInference.h).
+  const EffectDemandGraph &effectDemands() const {
+    return effectDemands_;
+  }
+  InferredEffects inferredEffects() const;
   const std::set<std::string> &operatorRewriteDemand() const {
     return operatorRewriteDemand_;
   }
@@ -664,6 +671,7 @@ private:
   // and the check behaves exactly as before.
   const std::unordered_set<std::string> *lazyStdlibModuleKeys_ = nullptr;
   std::set<std::string> operatorRewriteDemand_;
+  EffectDemandGraph effectDemands_;
   std::string entryArgsName_;
   bool allowEntryArgStringUse_ = false;
   const Expr *currentExprContext_ = nullptr;

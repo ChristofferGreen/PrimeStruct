@@ -153,12 +153,12 @@ bool SemanticsValidator::validateExprCollectionLiteralBuiltins(
                                                 expr.namespacePrefix)) {
       return false;
     }
-    if (!expr.args.empty() && currentValidationState_.context.activeEffects.count("heap_alloc") == 0) {
+    if (!expr.args.empty() && !requireEffect("heap_alloc")) {
       return failCollectionLiteralDiagnostic("soa literal requires heap_alloc effect");
     }
   }
   if (builtinName == "vector" && !expr.args.empty()) {
-    if (currentValidationState_.context.activeEffects.count("heap_alloc") == 0) {
+    if (!requireEffect("heap_alloc")) {
       return failCollectionLiteralDiagnostic(collectionLiteralDiagnosticSubject() +
                                             " requires heap_alloc effect");
     }

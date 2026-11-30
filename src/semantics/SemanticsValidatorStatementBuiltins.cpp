@@ -185,7 +185,7 @@ bool SemanticsValidator::validatePathSpaceComputeBuiltinStatement(
     if (currentValidationState_.context.definitionIsCompute) {
       return failStatementDiagnostic("dispatch is not allowed in compute definitions");
     }
-    if (currentValidationState_.context.activeEffects.count("gpu_dispatch") == 0) {
+    if (!requireEffect("gpu_dispatch")) {
       return failStatementDiagnostic("dispatch requires gpu_dispatch effect");
     }
     if (hasNamedArguments(stmt.argNames)) {
@@ -302,7 +302,7 @@ bool SemanticsValidator::validatePathSpaceComputeBuiltinStatement(
                                     std::to_string(pathSpaceBuiltin.argumentCount) + " argument" +
                                     (pathSpaceBuiltin.argumentCount == 1 ? "" : "s"));
     }
-    if (currentValidationState_.context.activeEffects.count(pathSpaceBuiltin.requiredEffect) == 0) {
+    if (!requireEffect(pathSpaceBuiltin.requiredEffect)) {
       return failStatementDiagnostic(pathSpaceBuiltin.name + " requires " + pathSpaceBuiltin.requiredEffect +
                                     " effect");
     }

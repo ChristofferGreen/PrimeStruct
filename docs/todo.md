@@ -112,7 +112,6 @@ of sync with them.
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
-| TODO-6231 | Semantics records the effects each definition demands, and infers them over the call graph | deferred | effects-inference |
 | TODO-6187 | Node 24 crashes on a failed WASI `path_open` of an absolute path | deferred | wasm-bytes-host |
 | TODO-5806 | Sessions: a session store and the handler API | deferred | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -162,7 +161,7 @@ of sync with them.
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
 - Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target, TODO-6232 source units, in this order; decision TODO-5536 after them); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
-- Effects (docs/spec/language-core.md, Effects): option B (an unannotated callee declares the default set) landed with `effects(none)`, the annotated stdlib and the call-site rule; deferred TODO-6231 (inference, optional, not needed by the decision)
+- Effects (docs/spec/language-core.md, Effects): option B (an unannotated callee declares the default set) landed with `effects(none)`, the annotated stdlib and the call-site rule; TODO-6231 (inference, analysis only) landed
 - Build system (docs/BuildSystemPlan.md; after the startup lane): TODO-6019
 - Modules and libraries (docs/ModulesAndLibrariesPlan.md; after the startup lane): TODO-5933 (`ScriptEngine::addLibrary`) and TODO-6216 (the source-hash compiler build id) landed; TODO-6218 (a link merges only the functions the program reaches) landed; TODO-6217 (`Script::libraries()` and the records in the bytecode) landed; deferred TODO-6219 (the check of the records at load, the options wait for the owner); TODO-6032 (`string` and `Pointer<T>` results) landed; deferred TODO-5932 (back-end code in libraries:  measured the library part of `/std/http` at 0.55 to 0.6 s, under the owner's 1 s trigger, so B does not pay yet; TODO-6276 `optexe` unit and TODO-6277 native stay deferred), TODO-6173 (a borrowed sum parameter, refused as a library root with its rule named) landed, TODO-6213 (the named refusal of sum, `Result` and error struct results) landed, TODO-6222 (a public `[sum]` in the interface and a sum result, option A) landed, TODO-6214 (`vector<T>` results), TODO-6215 (collections-root rule for library roots) and TODO-6223 (packed `Result` and error struct results) landed
 - Backend parity:  (Wasm control-flow pattern of two file programs) (Wasm `PrintArgv` fault text); deferred TODO-6182 (Wasm file open errors) (Wasm string heap, byte operations, literals, arguments and `LoadStringLength` landed), TODO-6180 (Wasm text formatting and parsing of floats), TODO-6059, TODO-6051, TODO-6142 (Linux recursion depths) (Wasm concurrency)
@@ -227,22 +226,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: transform positions for this one diagnostic; no change to other messages.
   - notes: 2026-11-23, looked at and left: the span of the type needs the position of the template argument (a `Transform` carries the position of its name only; `Transform::templateArgs` has none) and the return-kind diagnostic is built in two local lambdas of src/semantics/SemanticsValidatorBuildReturnKinds.cpp (`failReturnKindDiagnostic` through `failDefinitionDiagnostic`, and `addReturnKindDiagnostic` for `--collect-diagnostics`) that choose the span by hand, `failDefinitionDiagnostic` clearing the context a caller sets first. Giving them another span means editing the semantics diagnostic builder (src/semantics/SemanticsValidatorDiagnostics.cpp and those lambdas), which TODO-5977 (one diagnostics builder) owns. Do it after that leaf: record the position of the first template argument in the parser (`ParserListsTransforms.cpp`, `Transform` in include/primec/ast/Ast.h, a full rebuild), add the offset of the unknown name inside the argument text, and pass the span to the builder.
-
-- [~] TODO-6231: Semantics records the effects each definition demands, and infers them over the call graph
-  - owner: ai
-  - status: in_progress
-  - claimed_by: worker-effects-inference (worktree-agent-a8c6083983f0f2c29), 2026-11-30
-  - note: 2026-11-24: not required by the decision of TODO-5688 (option B); kept as an optional tool that finds the definitions whose body demands no effect, to be taken up if the sweeps prove error-prone
-  - created_at: 2026-11-24
-  - phase: Effects
-  - parallel_track: effects-inference
-  - scope: Analysis only; no diagnostic changes. The validator checks effects at about fifteen sites (`requires heap_alloc effect`, `File requires ...`, `print_line requires io_out effect`, `dispatch requires gpu_dispatch effect`, the pathspace builtins, atomics, locks, channels, tasks, and `validateCalleeEffects` for declared callee effects: `src/semantics/SemanticsValidatorPassesEffects.cpp`, `SemanticsValidatorStatement.cpp`, `SemanticsValidatorExprScalarPointerMemory.cpp`, `SemanticsValidatorExprResultFile.cpp`, `SemanticsValidatorExprGpuBuffer.cpp`, `SemanticsValidatorExprCollectionLiterals.cpp`, `SemanticsValidatorStatementBuiltins.cpp`). Route them through one `requireEffect(effect)` helper that also records the demand against the definition being validated, record each resolved call edge (caller to callee, at the `validateCalleeEffects` call in `SemanticsValidatorExprCallResolveRules.cpp`), and add a free-function component `src/semantics/EffectInference.{h,cpp}` that turns demands and edges into one inferred effect set per definition (fixpoint, recursion and mutual recursion handled, a definition with an explicit `[effects]` keeps its declared set as the answer and its own demands are only checked against it). Expose the result through a header under `include/primec/testing/` for tests.
-  - acceptance:
-    - unit tests of `EffectInference` alone (a chain, a diamond, direct and mutual recursion, an explicit declaration cutting the chain) and a semantics test that reads the inferred set of `/std/text/view/StringView/count` (empty), `/std/collections/vector/vectorCheckShape`, a `print_line` helper (`io_out`) and a helper that calls `/std/net/listen` (`net_io`)
-    - the time of `primec --emit=ir examples/apps/todo_web/main.prime` measured before and after and written into docs/todo_log.md under TODO-5688 (the cost decides option A against option C)
-    - no existing diagnostic or test output changes; full release gate green
-  - stop_rule: recording and inference only; the call-site rule stays TODO-5688's.
-  - repro: `grep -rn "requires .* effect" src/semantics/*.cpp` lists the sites; the measurement is in TODO-5688's scope.
 
 - [ ] TODO-6187: Node 24 crashes on a failed WASI `path_open` of an absolute path
   - owner: ai

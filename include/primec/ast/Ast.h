@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <utility>
@@ -238,6 +239,10 @@ struct Program {
   // The `/std/math` operator helpers (`/std/math/vec2_add_internal`) the typed operator sites of the program lower
   // to, sorted and without repeats; the validator fills it. The lazy stdlib import takes the ones not yet defined.
   std::vector<std::string> operatorRewriteDemand;
+  // The effects each validated definition demands through its own body and the definitions it calls (a definition
+  // with an explicit `[effects]` answers its declared set), keyed by definition path, each set sorted. Analysis only:
+  // the validator fills it and no diagnostic reads it.
+  std::map<std::string, std::vector<std::string>> inferredEffects;
 };
 
 } // namespace primec

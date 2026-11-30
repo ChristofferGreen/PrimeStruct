@@ -216,7 +216,7 @@ bool SemanticsValidator::validateExprGpuBufferBuiltins(
     if (currentValidationState_.context.definitionIsCompute) {
       return failGpuBufferDiagnostic("dispatch is not allowed in compute definitions");
     }
-    if (currentValidationState_.context.activeEffects.count("gpu_dispatch") == 0) {
+    if (!requireEffect("gpu_dispatch")) {
       return failGpuBufferDiagnostic("dispatch requires gpu_dispatch effect");
     }
     if (!expr.templateArgs.empty()) {
@@ -280,7 +280,7 @@ bool SemanticsValidator::validateExprGpuBufferBuiltins(
     if (currentValidationState_.context.definitionIsCompute) {
       return failGpuBufferDiagnostic("buffer is not allowed in compute definitions");
     }
-    if (currentValidationState_.context.activeEffects.count("gpu_dispatch") == 0) {
+    if (!requireEffect("gpu_dispatch")) {
       return failGpuBufferDiagnostic("buffer requires gpu_dispatch effect");
     }
     if (expr.templateArgs.size() != 1) {
@@ -310,7 +310,7 @@ bool SemanticsValidator::validateExprGpuBufferBuiltins(
     if (currentValidationState_.context.definitionIsCompute) {
       return failGpuBufferDiagnostic("upload is not allowed in compute definitions");
     }
-    if (currentValidationState_.context.activeEffects.count("gpu_dispatch") == 0) {
+    if (!requireEffect("gpu_dispatch")) {
       return failGpuBufferDiagnostic("upload requires gpu_dispatch effect");
     }
     if (!expr.templateArgs.empty()) {
@@ -340,7 +340,7 @@ bool SemanticsValidator::validateExprGpuBufferBuiltins(
     if (currentValidationState_.context.definitionIsCompute) {
       return failGpuBufferDiagnostic("readback is not allowed in compute definitions");
     }
-    if (currentValidationState_.context.activeEffects.count("gpu_dispatch") == 0) {
+    if (!requireEffect("gpu_dispatch")) {
       return failGpuBufferDiagnostic("readback requires gpu_dispatch effect");
     }
     if (!expr.templateArgs.empty()) {
