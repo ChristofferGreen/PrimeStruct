@@ -28,5 +28,10 @@ WasmCodeBody buildBigHelper(WasmFloatHelper helper, const WasmRuntimeContext &ru
 WasmCodeBody buildFormatCore(const WasmRuntimeContext &runtime);
 WasmCodeBody buildFormatEntry(const WasmRuntimeContext &runtime);
 
+// The parser (WasmEmitterFloatParse.cpp): `ParseCore(address, count, mode)` with mode 0 giving 1 or 0 (the text converts to a
+// finite value) and mode 1 the bits of the value, and the entries `F64Ok` and `ParseF64` (an f64 result) over it.
+WasmCodeBody buildParseCore(const WasmRuntimeContext &runtime);
+WasmCodeBody buildParseEntry(const WasmRuntimeContext &runtime, bool wantValue);
+
 } // namespace wasm_float
 } // namespace primec

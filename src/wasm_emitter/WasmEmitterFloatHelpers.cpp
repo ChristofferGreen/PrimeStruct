@@ -27,6 +27,18 @@ WasmFunctionType wasmFloatHelperType(WasmFloatHelper helper) {
     type.params = {WasmTypeI64};
     type.results = {WasmTypeI64};
     break;
+  case WasmFloatHelper::ParseCore:
+    type.params = {WasmTypeI64, WasmTypeI64, WasmTypeI64};
+    type.results = {WasmTypeI64};
+    break;
+  case WasmFloatHelper::F64Ok:
+    type.params = {WasmTypeI64, WasmTypeI64};
+    type.results = {WasmTypeI64};
+    break;
+  case WasmFloatHelper::ParseF64:
+    type.params = {WasmTypeI64, WasmTypeI64};
+    type.results = {WasmTypeF64};
+    break;
   case WasmFloatHelper::FormatCore:
     type.params = {WasmTypeI64, WasmTypeI64, WasmTypeI64, WasmTypeI64, WasmTypeI64};
     type.results = {WasmTypeI64};
@@ -45,6 +57,12 @@ WasmCodeBody buildWasmFloatHelperBody(WasmFloatHelper helper, const WasmRuntimeC
     return wasm_float::buildFormatCore(runtime);
   case WasmFloatHelper::FormatF64:
     return wasm_float::buildFormatEntry(runtime);
+  case WasmFloatHelper::ParseCore:
+    return wasm_float::buildParseCore(runtime);
+  case WasmFloatHelper::F64Ok:
+    return wasm_float::buildParseEntry(runtime, false);
+  case WasmFloatHelper::ParseF64:
+    return wasm_float::buildParseEntry(runtime, true);
   default:
     return wasm_float::buildBigHelper(helper, runtime);
   }

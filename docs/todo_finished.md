@@ -2741,6 +2741,7 @@ are left unarchived.
 | TODO-6328 | A discarded method call result that is a builtin `map<K, V>` leaks its two buffers | [2026-11.md](todo_archive/2026-11.md) | - |
 | TODO-6329 | The effects inferred under definition workers are tested against one worker | [2026-11.md](todo_archive/2026-11.md) | - |
 | TODO-6330 | A clean checkout of master does not build: include/primec/testing/EffectInference.h was never committed | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6331 | Wasm parses decimal text for `String` (`__pstext_f64_ok`, `__pstext_parse_f64`) | [2026-11.md](todo_archive/2026-11.md) | - |
 
 <!-- INDEX-END -->
 

@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <limits>
 #include <string>
@@ -224,6 +225,199 @@ TEST_CASE("float text of short decimals and ties matches std::to_chars on every 
     values.push_back(literal(static_cast<double>(splitmix(state) % 4000) / 8.0));
   }
   runFloatCase("float_text_decimals_and_ties", values);
+}
+
+namespace {
+
+// The grammar `parseF64Into` checks before the conversion: an optional sign, digits with an optional fraction (or a
+// fraction alone) and an optional exponent with digits.
+bool isPlainDecimal(const std::string &text) {
+  size_t i = 0;
+  if (i < text.size() && (text[i] == '+' || text[i] == '-')) {
+    ++i;
+  }
+  size_t digits = 0;
+  while (i < text.size() && text[i] >= '0' && text[i] <= '9') {
+    ++i;
+    ++digits;
+  }
+  if (i < text.size() && text[i] == '.') {
+    ++i;
+    while (i < text.size() && text[i] >= '0' && text[i] <= '9') {
+      ++i;
+      ++digits;
+    }
+  }
+  if (digits == 0) {
+    return false;
+  }
+  if (i < text.size() && (text[i] == 'e' || text[i] == 'E')) {
+    ++i;
+    if (i < text.size() && (text[i] == '+' || text[i] == '-')) {
+      ++i;
+    }
+    size_t exponentDigits = 0;
+    while (i < text.size() && text[i] >= '0' && text[i] <= '9') {
+      ++i;
+      ++exponentDigits;
+    }
+    if (exponentDigits == 0) {
+      return false;
+    }
+  }
+  return i == text.size();
+}
+
+std::string parsedExpected(const std::string &text) {
+  double value = -1.0;
+  if (isPlainDecimal(text)) {
+    const double parsed = std::strtod(text.c_str(), nullptr);
+    if (std::isfinite(parsed)) {
+      value = parsed;
+    }
+  }
+  char buffer[1200];
+  const auto made = std::to_chars(buffer, buffer + sizeof(buffer), value);
+  const std::string out(buffer, made.ptr);
+  return std::to_string(out.size()) + "\n" + std::to_string(foldText(out)) + "\n";
+}
+
+void runParseCase(const char *name, const std::vector<std::string> &texts) {
+  std::string body =
+      "import /std/text/*\nimport /std/text/view/*\n\n"
+      "[return<void> effects(io_out)]\nshow([/std/text/String] s) {\n"
+      "  [i32 mut] h{17i32}\n"
+      "  for([i32 mut] i{0i32}, i < s.count(), i++) {\n    h = h * 31i32 + "
+      "convert<i32>(s.byteAt(i))\n  }\n"
+      "  print_line(s.count())\n  print_line(h)\n}\n\n"
+      "[return<void> effects(heap_alloc, io_out)]\nparse_show([StringView] source) {\n"
+      "  [f64] value{source.parseF64Or(-1.0f64)}\n"
+      "  [String mut] made{stringWithCapacity(0i32)}\n  made.appendF64(value)\n  show(made)\n}\n\n"
+      "[return<int> effects(heap_alloc, io_out)]\nmain() {\n";
+  std::string expected;
+  for (const std::string &text : texts) {
+    body += "  parse_show(textOf(\"" + text + "\"))\n";
+    expected += parsedExpected(text);
+  }
+  program_matrix::ProgramCase program;
+  program.name = name;
+  program.onlyConfigs = {"vm-step-O0", "vm-O0", "vm-O2", "optexe-O2", "wasm-wasi"};
+  program.extraConfigs = {"wasm-wasi"};
+  program.source = body + "  return(0i32)\n}\n";
+  program.exitCode = 0;
+  program.stdoutText = expected;
+  program_matrix::runProgramMatrix(program);
+}
+
+} // namespace
+
+TEST_CASE("float parsing of edge texts matches strtod on every backend") {
+  std::vector<std::string> texts = {"0",
+                                    "-0",
+                                    "0.0",
+                                    "0e999999",
+                                    "1",
+                                    "0.1",
+                                    ".5",
+                                    "5.",
+                                    "00012.50",
+                                    "+1.5e+2",
+                                    "-2.5E-3",
+                                    "1e22",
+                                    "1e23",
+                                    "9007199254740993",
+                                    "9007199254740992",
+                                    "9007199254740993.0000000000000000000001",
+                                    "9007199254740994.9999999",
+                                    "5e-324",
+                                    "4.9406564584124654e-324",
+                                    "2.4703282292062327e-324",
+                                    "2.4703282292062328e-324",
+                                    "2.4703282292062327208e-324",
+                                    "2.4703282292062327209e-324",
+                                    "2.2250738585072014e-308",
+                                    "2.2250738585072011e-308",
+                                    "2.225073858507201e-308",
+                                    "1.7976931348623157e308",
+                                    "1.7976931348623158e308",
+                                    "1.797693134862315807e308",
+                                    "1.7976931348623159e308",
+                                    "1e309",
+                                    "1e-400",
+                                    "1e-325",
+                                    "1e-324",
+                                    "3e-324",
+                                    "1.5e-323",
+                                    "123456789012345678901234567890",
+                                    "0.000000000000000000000000001234",
+                                    "100000000000000000000",
+                                    "1e",
+                                    "e5",
+                                    "1.5.2",
+                                    "",
+                                    "-",
+                                    "+",
+                                    ".",
+                                    "0x10",
+                                    "inf",
+                                    "nan",
+                                    " 1",
+                                    "1 ",
+                                    "1e+",
+                                    "1e-",
+                                    "--1",
+                                    "1_0",
+                                    "12345678901234567890e-10",
+                                    "99999999999999999999e290",
+                                    "0.30000000000000004",
+                                    "0.1e1",
+                                    "1e0",
+                                    "1e+0",
+                                    "7.0e-5",
+                                    "4.35",
+                                    "2.675",
+                                    "1.005"};
+  // long digit strings: a halfway case with a sticky tail far below, and many digits of a power of ten
+  std::string longTie = "9007199254740993." + std::string(780, '0') + "1";
+  std::string longZeros = "1" + std::string(500, '0');
+  std::string longFraction = "0." + std::string(400, '0') + "1" + std::string(500, '7');
+  std::string longMantissa = std::string(900, '3') + "e-900";
+  texts.push_back(longTie);
+  texts.push_back(longZeros);
+  texts.push_back(longFraction);
+  texts.push_back(longMantissa);
+  runParseCase("float_parse_edge_texts", texts);
+}
+
+TEST_CASE("float parsing of random decimal texts matches strtod on every backend") {
+  std::vector<std::string> texts;
+  uint64_t state = 0x7a11ull;
+  for (int i = 0; i < 160; ++i) {
+    std::string text;
+    if (splitmix(state) % 4 == 0) {
+      text += (splitmix(state) % 2 == 0) ? "-" : "+";
+    }
+    const int digits = 1 + static_cast<int>(splitmix(state) % 40);
+    const int point = static_cast<int>(splitmix(state) % (digits + 1));
+    for (int d = 0; d < digits; ++d) {
+      if (d == point && point != 0) {
+        text += '.';
+      }
+      text += static_cast<char>('0' + splitmix(state) % 10);
+    }
+    if (splitmix(state) % 3 != 0) {
+      text += "e" + std::to_string(static_cast<int>(splitmix(state) % 700) - 350);
+    }
+    texts.push_back(text);
+  }
+  for (int i = 0; i < 40; ++i) {
+    // doubles written with 17 digits and with their shortest text: both read back
+    const double value = fromBits(splitmix(state));
+    if (std::isfinite(value)) {
+      texts.push_back(literalOf(value).substr(0, literalOf(value).size() - 3));
+    }
+  }
+  runParseCase("float_parse_random_texts", texts);
 }
 
 TEST_SUITE_END();

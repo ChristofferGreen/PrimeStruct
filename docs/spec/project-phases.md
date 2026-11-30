@@ -205,8 +205,10 @@ module {
   fixed and scientific with a precision) is answered by helper functions of the module itself, in both profiles and with
   no import: exact bignum arithmetic (Burger and Dybvig digit generation, round half to even) in the module's metadata
   area. The text is the same as the VM's (`std::to_chars`), including the exact digits of a large integer in the plain
-  style, `-0`, `inf` and `nan`. Parsing (`__pstext_f64_ok`, `__pstext_parse_f64`) is not answered on Wasm yet. The
-  native backends answer neither.
+  style, `-0`, `inf` and `nan`. `__pstext_f64_ok` and `__pstext_parse_f64` are answered the same way: the plain decimal
+  text is read exactly (the first 768 significant digits and a sticky digit, a bignum product or shifted division) and
+  rounded to nearest even to 53 bits, or fewer for a subnormal, as `strtod` does; a value too large is not ok. The
+  native backends answer none of the three.
 - `WASM-LIMIT-PROFILE-BROWSER`: `--wasm-profile=browser` rejects all non-zero effect/capability masks and rejects
   WASI-only opcodes (`PushArgc`, `Print*`, `File*`) during IR validation.
 - `WASM-LIMIT-PROFILE-WASI-ALLOWLIST`: `--wasm-profile=wasi` accepts only the explicit Wasm opcode/effect/capability

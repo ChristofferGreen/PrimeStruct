@@ -390,8 +390,8 @@ bool validateFunction(const IrModule &module,
           (target == IrValidationTarget::Wasm &&
            (wasmTextKind == NativeTextHost::Literal || wasmTextKind == NativeTextHost::Argument)) ||
           (isWasmTarget(target) && inst.imm < module.hostImports.size() &&
-           floatTextHost(module.hostImports[static_cast<size_t>(inst.imm)].name) ==
-               FloatTextHost::Format);
+           floatTextHost(module.hostImports[static_cast<size_t>(inst.imm)].name) !=
+               FloatTextHost::None);
       if (!nativeHost && !wasmStat && target != IrValidationTarget::Vm &&
           target != IrValidationTarget::Serialized && target != IrValidationTarget::Cpp &&
           target != IrValidationTarget::OptCpp) {
@@ -410,7 +410,7 @@ bool validateFunction(const IrModule &module,
                                     inst.imm < module.hostImports.size()
                                         ? module.hostImports[static_cast<size_t>(inst.imm)].name
                                         : std::string()) +
-                (wasmText ? "; this string heap function (hashing, float text, whole-file reads "
+                (wasmText ? "; this string heap function (hashing, whole-file reads "
                             "and writes, directory "
                             "listing) is not available on wasm: run the program on the vm, the "
                             "native backend or "

@@ -282,8 +282,11 @@ enum class WasmFloatHelper {
   BigMulPow10,
   FormatCore,
   FormatF64,
+  ParseCore,
+  F64Ok,
+  ParseF64,
 };
-inline constexpr size_t WasmFloatHelperCount = 13;
+inline constexpr size_t WasmFloatHelperCount = 16;
 // The mutable `i32` globals after `WasmGlobalCountWithBytes`: the next free byte and the end of the metadata area, the
 // chunk record table (base address, room and records in use), the bytes of text blocks handed out, the number of
 // allocations (low and high word), the bytes of chunk regions held, of those the bytes of chunks whose blocks are all

@@ -851,20 +851,32 @@ bool emitTypedInstruction(const IrInstruction &inst,
     // blocks and arenas of the string heap (0 for a module that never calls it); any other number is the VM's
     // unknown-statistic fault (a trap here).
     // The float text functions are helper functions of the module over the text heap's byte regions.
-    if (inst.imm < runtime.floatHostKinds.size() &&
-        runtime.floatHostKinds[static_cast<size_t>(inst.imm)] == FloatTextHost::Format) {
-      if (!coerceOperands(localLayout,
-                          {WasmTypeF64, WasmTypeI64, WasmTypeI64, WasmTypeI64, WasmTypeI64},
-                          out,
-                          error,
-                          functionName)) {
+    const FloatTextHost floatKind = inst.imm < runtime.floatHostKinds.size()
+                                        ? runtime.floatHostKinds[static_cast<size_t>(inst.imm)]
+                                        : FloatTextHost::None;
+    if (floatKind != FloatTextHost::None) {
+      const bool isFormat = floatKind == FloatTextHost::Format;
+      const size_t floatOperands = isFormat ? 5u : 2u;
+      const std::vector<uint8_t> wanted = isFormat ? std::vector<uint8_t>{WasmTypeF64,
+                                                                          WasmTypeI64,
+                                                                          WasmTypeI64,
+                                                                          WasmTypeI64,
+                                                                          WasmTypeI64}
+                                                   : std::vector<uint8_t>{WasmTypeI64, WasmTypeI64};
+      if (!coerceOperands(localLayout, wanted, out, error, functionName)) {
         return false;
       }
+      const WasmFloatHelper floatHelper =
+          isFormat ? WasmFloatHelper::FormatF64
+                   : (floatKind == FloatTextHost::Ok ? WasmFloatHelper::F64Ok
+                                                     : WasmFloatHelper::ParseF64);
       out.push_back(0x10); // call
-      appendU32Leb(runtime.floatFunction[static_cast<size_t>(WasmFloatHelper::FormatF64)], out);
-      popTypes(localLayout, 5);
-      const IrHostValueKind formatReturn = runtime.textHostReturns[static_cast<size_t>(inst.imm)];
-      if (formatReturn == IrHostValueKind::I32 || formatReturn == IrHostValueKind::Bool) {
+      appendU32Leb(runtime.floatFunction[static_cast<size_t>(floatHelper)], out);
+      popTypes(localLayout, floatOperands);
+      const IrHostValueKind floatReturn = runtime.textHostReturns[static_cast<size_t>(inst.imm)];
+      if (floatKind == FloatTextHost::Parse) {
+        pushType(localLayout, WasmTypeF64);
+      } else if (floatReturn == IrHostValueKind::I32 || floatReturn == IrHostValueKind::Bool) {
         out.push_back(WasmOpI32WrapI64);
         pushType(localLayout, WasmTypeI32);
       } else {
