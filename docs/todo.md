@@ -372,9 +372,24 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: a function `[return<i32>] depth([i32] n)` returning `plus(depth(n - 1i32), 1i32)` for `n > 0`, built with `primec --emit=native` and `--emit=exe`, run at depths 8000, 20000, 50000.
   - notes: deferred: needs a Linux x86_64 machine (the 2026-11-20 worker had arm64 macOS only; as TODO-6051).
 
-- [ ] TODO-6153: Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s
+- [~] TODO-6329: The effects inferred under definition workers are tested against one worker
   - owner: ai
-  - status: deferred
+  - status: in_progress
+  - claimed_by: worker-flaky-watchdog (worktree-agent-aafe15069f33f79d3), 2026-11-30
+  - created_at: 2026-11-30
+  - phase: Effects (follow-up of the effect inference leaf)
+  - parallel_track: effects-inference-workers
+  - scope: the `EffectDemandGraph`s that definition-validation workers return are merged into `Program::inferredEffects` (src/semantics/SemanticsValidatorPassesDefinitions.cpp, SemanticsValidate.cpp), and no test covers that merge; the operator helper demand once dropped data under workers.
+  - acceptance:
+    - a test validates a program with call chains across definitions with 1, 2, 4 and 8 definition-validation workers and checks the inferred sets are identical; a difference is filed and fixed
+    - full release gate green
+  - stop_rule: that test (and the fix if it finds a difference).
+  - repro: run the new test case in PrimeStruct_semantics_tests (suite primestruct.semantics.effect_inference).
+
+- [~] TODO-6153: Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s
+  - owner: ai
+  - status: in_progress
+  - claimed_by: worker-flaky-watchdog (worktree-agent-aafe15069f33f79d3), 2026-11-30
   - created_at: 2026-11-21
   - phase: Tests (found by the release gate of TODO-6140)
   - parallel_track: flaky-tests
