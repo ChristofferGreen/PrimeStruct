@@ -729,9 +729,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: do not start before it is split into leaves.
 
 
-- [ ] TODO-6305: An operator site the prediction cannot type validates the program twice
+- [~] TODO-6305: An operator site the prediction cannot type validates the program twice
   - owner: ai
-  - status: deferred
+  - status: in_progress
+  - claimed_by: ai-worker (worktree agent-aaeb64c86e5e30152), 2026-12-01
   - created_at: 2026-11-26
   - phase: Compiler performance (left open by the one-validation fix for operator programs)
   - parallel_track: semantic-memory
