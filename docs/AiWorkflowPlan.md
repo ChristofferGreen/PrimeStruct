@@ -76,7 +76,9 @@ Rules:
 
 ## 4. The box view
 
-A view in PrimeScroll for a `.prime` project.
+A view in PrimeScroll for a `.prime` project. Decided 2026-12-01: all of it (box view, lenses, VM inspector) is
+the development mode of the text editor. It turns on only when a PrimeStruct project is opened; a user who never
+opens one sees none of it.
 
 - **Hierarchy:** namespace, then struct, then definition. Boxes nest.
 - **Box face:** name, summary line, signature for a leaf, effect badges ("touches the network", "writes files",
@@ -116,7 +118,8 @@ section 4.2.
 
 ### 4.2 The display language
 
-Decided: the box view is not drawn in a web view. PrimeStruct code turns the outline and the active lens into a
+Decided: the box view is not drawn in a web view. Decided 2026-12-01: it is drawn with native UI components; only
+a part that needs complicated graphics uses a Metal view. PrimeStruct code turns the outline and the active lens into a
 simple JSON display description, and a renderer draws it with native components or in a Metal view.
 
 Proposed shape:
@@ -374,7 +377,8 @@ Slices 1 to 4 give a usable first result: a box view of a project with "touches 
 
 ## 10. Open decisions
 
-- **Renderer for the display language** (4.2): native views, one native canvas view, or a Metal view.
+- **Renderer for the display language** (4.2): decided 2026-12-01: native UI components draw the box view; a part
+  that needs complicated graphics may use a Metal view for that part only.
 - **Whether the keyword form `namespace name { ... }` stays** as sugar for good or is retired later (about 150
   blocks in the stdlib and examples, more in tests).
 - **What other transforms mean on a namespace.** TODO-5841 carries them without applying them to members.

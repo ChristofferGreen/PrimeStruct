@@ -111,6 +111,15 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
+| TODO-6332 | A comma always separates arguments, and `_` is the digit separator | ready | literals-separator |
+| TODO-6333 | `primec --emit=outline` writes the outline v1 of a program as JSON | ready | dev-outline |
+| TODO-6334 | The UI ABI can choose a folder and watch it for changes | ready | dev-folder-abi |
+| TODO-6335 | Opening a PrimeStruct project turns on the editor's development mode | blocked | dev-mode-shell |
+| TODO-6336 | An outline becomes a display description with layout, as deterministic JSON | ready | dev-display |
+| TODO-6337 | Box view v1 is drawn with native UI components in development mode | blocked | dev-box-view |
+| TODO-6338 | `primevm` gives a typed state snapshot at a stop | ready | dev-vm-snapshot |
+| TODO-6339 | The snapshot gives each heap block its owner and type | blocked | dev-vm-ownership |
+| TODO-6340 | The VM inspector v1 is part of development mode | blocked | dev-vm-inspector |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
 | TODO-5806 | Sessions: a session store and the handler API | deferred | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -140,14 +149,25 @@ of sync with them.
 
 ### Ready Now
 
+- TODO-6332 (literals-separator): a comma always separates arguments; `_` is the digit separator
+- TODO-6333 (dev-outline): `primec --emit=outline` v1
+- TODO-6334 (dev-folder-abi): choose a folder and watch it in the UI ABI
+- TODO-6336 (dev-display): an outline becomes a laid-out display description
+- TODO-6338 (dev-vm-snapshot): `primevm` typed state snapshot at a stop
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
-1. TODO-5603
+1. TODO-6332
+2. TODO-6333
+3. TODO-6334
+4. TODO-6336
+5. TODO-6338
+6. TODO-5603
 
 ### Priority Lanes
 
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6332 (comma and `_`), TODO-6333 (outline), TODO-6334 (folder ABI), TODO-6336 (display description), TODO-6338 (VM snapshot); then TODO-6335 (the mode and project open), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
 - Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target and TODO-6232 source units landed; TODO-5536 closed 2026-11-30); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
@@ -177,6 +197,135 @@ Build system (docs/BuildSystemPlan.md), after the startup lane: TODO-5906 (direc
 Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves are `ready` outside `Ready Now` because they are worked by their own pair of agents under rule 18. Start with TODO-5959 (delete the AST C++ and GLSL emitters) and TODO-5960 (one implementation of the execution and definition intra-body diagnostics), which touch different files. Then, as each lands: TODO-5961 (one type-text parser, after TODO-5959), TODO-5962 (one builtin-name classifier, after TODO-5961), TODO-5964 (semantics key-value predicates, after TODO-5960), TODO-5966 (binding validation as rules, not phases) then TODO-5967 and TODO-5968 (the same for template rewrites and call validation). Independent and ready at any time: TODO-5963 (lowerer collection spellings), TODO-5965 (reflection AST builders), TODO-5969 (table-driven float math lowering), TODO-5970 and TODO-5971 (semantic-product fact plumbing), TODO-5972 (lowerer helpers copied per unit), TODO-5973 (SoA rewrite walker), TODO-5974 (shared string, hash, JSON and C-literal helpers), TODO-5975 (opcode categories in the opcode table). Each block's `notes` names the leaves it must not run alongside. Deferred: TODO-5976 (parsed types in the semantic product) and TODO-5977 (one diagnostics builder).
 
 ### Task Blocks
+
+
+- [ ] TODO-6332: A comma always separates arguments, and `_` is the digit separator
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-01
+  - phase: Development mode (docs/AiWorkflowPlan.md section 6.1, slice 1)
+  - parallel_track: literals-separator
+  - scope: Today a comma between digits is a digit separator (docs/spec/literals-and-composite-construction.md line 11, docs/spec/transforms.md line 71), so `add(1,2)` is `add(12)` and fails as an argument count mismatch. Decided 2026-11-10: a comma always separates; the digit separator becomes `_` (`1_000_000`, `0xFF_FFu64`), between digits only, in the integer part of integer and float literals. A dot was rejected (`1.000` is already 1.0). The lexer and literal parser change, a literal with `_` not between two digits is an error that names the position, and every `.prime` file, test and doc that uses a digit comma moves to `_` (the plan found none under `stdlib/` or `examples/`; tests and docs need a sweep).
+  - acceptance:
+    - `add(1,2)` passes two arguments; `1_000i32` is 1000; `1__0`, `_1`, `1_` and `1._5` are diagnostics with positions; a digit comma inside a literal is no longer accepted
+    - parser and diagnostic tests for each case; the spec pages updated
+    - full release gate green
+  - stop_rule: numeric literal lexing and the argument comma; no other syntax change.
+  - repro: `[return<i32>] add([i32] a, [i32] b) { return(plus(a, b)) }` and `[return<i32>] main() { return(add(1,2)) }` fails with an argument count mismatch.
+
+- [ ] TODO-6333: `primec --emit=outline` writes the outline v1 of a program as JSON
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-01
+  - phase: Development mode (docs/AiWorkflowPlan.md section 3, slice 3)
+  - parallel_track: dev-outline
+  - scope: After semantic validation, write one deterministic JSON document with a format version. Per definition: full path, kind (function, struct, enum, method, namespace), visibility, signature with concrete or template types, `summary` text, source unit and span, declared effects, inferred transitive effects (`Program::inferredEffects`, landed with effect inference), callees and callers by path. A namespace node aggregates its children (union of effects, counts). Definitions sorted by path, keys in a fixed order. Purity, trust, coverage, contracts, raise counts and canonical hashes are later slices and are not in v1. Stdlib definitions are left out unless the program's own definitions reach them (a flag may include them).
+  - acceptance:
+    - golden-file tests of the outline of two small programs (one with namespaces, summaries, a struct with methods and a `net_io` call chain) and of `examples/apps/todo_web`
+    - the output is identical across runs and across 1, 2, 4 and 8 definition workers
+    - the format is documented in docs/spec/integration-and-tooling.md with a minimal example
+    - full release gate green
+  - stop_rule: outline v1 fields only; no view code.
+
+- [ ] TODO-6334: The UI ABI can choose a folder and watch it for changes
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-01
+  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1, "Needed first")
+  - parallel_track: dev-folder-abi
+  - scope: Opening a PrimeStruct project needs a choose-folder call (`openPanel` picks files only) and a folder-watch call that delivers an event when a file under the folder is created, changed or deleted (an AI editing files on disk). Add both to the UI ABI (`include/primec/ui/NativeUi.h`), the AppKit backend (`NSOpenPanel` with `canChooseDirectories`, FSEvents) and the headless backend (scripted answers and scripted change events), plus the `/std/ui` surface. Watching starts only when asked, never at launch. Directory listing already exists in `/std/dir`.
+  - acceptance:
+    - headless tests: a scripted folder choice, and a scripted change, create and delete each reach the program as events with the path
+    - the AppKit backend compiles and its folder watch is tested without opening a window (FSEvents on a scratch folder)
+    - no window opens in any test; the startup path of PrimeScroll calls neither function
+    - full release gate green
+  - stop_rule: the two ABI functions, their event, both backends and the stdlib surface.
+
+- [ ] TODO-6335: Opening a PrimeStruct project turns on the editor's development mode
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6334
+  - created_at: 2026-12-01
+  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1, slice 4)
+  - parallel_track: dev-mode-shell
+  - scope: Decided 2026-12-01: the development GUI (box view, lenses, VM inspector) is a mode of the text editor (examples/apps/text_editor) that is on only when a PrimeStruct project is open; a user who never opens one sees none of it, and the editor's launch does not load any of it. Add File > Open PrimeStruct Project… (choose folder; the folder is the project and an import root; `main.prime` at its root is the entry point, otherwise it is a library). Opening one shows the project's development area beside the tabs (empty placeholder for the box view of TODO-6337), lists its `.prime` files, opens them as tabs, watches the folder (reload tabs without unsaved edits, mark the others changed on disk) and joins File > Open Recent. No development-mode menu items or views exist until a project is opened.
+  - acceptance:
+    - headless UI tests: opening a scripted project shows the development area and its file list; without a project no development item exists in the menus or the window; a scripted change on disk reloads a clean tab and marks a dirty one
+    - launch time of PrimeScroll with no project is unchanged (measured as in docs/NativeUiPlan.md section 1, numbers in docs/todo_log.md)
+    - full release gate green
+  - stop_rule: the mode switch, project open, file list, watch and recent entry; no box view.
+
+- [ ] TODO-6336: An outline becomes a display description with layout, as deterministic JSON
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-01
+  - phase: Development mode (docs/AiWorkflowPlan.md section 4.2)
+  - parallel_track: dev-display
+  - depends_on: TODO-6333 (uses its format; can start from a hand-written outline fixture)
+  - scope: PrimeStruct code (a stdlib-owned or app module, not C++) turns an outline (TODO-6333) into a display description: boxes nested by namespace, struct and definition, each with name, summary line, signature for a leaf, effect badges ("touches the network" for `net_io`, "writes files", "writes global state"), a public or private mark and an id for clicks; layout is done here once, so a renderer only draws rectangles, text and badges and reports clicks by id. Vocabulary: box, text, badge, color token, id, children; no scripts, no styles beyond tokens. Header report for an entered box: summary, effects used inside it with the responsible definitions.
+  - acceptance:
+    - snapshot tests of the description of two outline fixtures, no window
+    - the description is identical across runs
+    - the vocabulary is documented in docs/AiWorkflowPlan.md section 4.2 or a spec page
+    - full release gate green
+  - stop_rule: description and layout; no renderer.
+
+- [ ] TODO-6337: Box view v1 is drawn with native UI components in development mode
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6335
+  - created_at: 2026-12-01
+  - phase: Development mode (docs/AiWorkflowPlan.md section 4, slice 4)
+  - parallel_track: dev-box-view
+  - depends_on: TODO-6333, TODO-6336
+  - scope: Decided 2026-12-01: the box view is drawn with native UI components; only a part that needs complicated graphics may use a Metal view. Add the native components the description needs (box, label, badge, scroll area) to the UI ABI and the AppKit and headless backends, and draw the description of TODO-6336 in the development area of TODO-6335: clicking a box enters it (header report on top), clicking a leaf opens the source at its span, callers and callees are lists on the selected box (no edge drawing). The outline is rebuilt in a background process on project open, on save and on a watched change; the view and the compiler work load only when a project is opened.
+  - acceptance:
+    - headless tests: the components of a fixture description are created with the right text and badges, a scripted click on a leaf opens its file at its line, a save rebuilds the view
+    - a person checks the view on a real project (TODO-style hand check in docs/todo_log.md); no test opens a window
+    - full release gate green
+  - stop_rule: box view v1; no lenses beyond effect badges.
+
+- [ ] TODO-6338: `primevm` gives a typed state snapshot at a stop
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-01
+  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12, slice 1)
+  - parallel_track: dev-vm-snapshot
+  - scope: At a stop of a debug session, the VM answers a snapshot: every frame with its function, source position and locals by name and type (`IrLocalDebugSlot`), struct values expanded into fields by `IrStructLayout`, heap blocks (address, size, generation) and free runs, per task. Expose it in `primevm --debug-dap` as a custom request `primestruct/snapshot` (stays inside the existing DAP session; a protocol of its own is not needed until shown otherwise) and in `--debug-json`. Deterministic order.
+  - acceptance:
+    - golden-file tests of the snapshot of three programs (structs on the stack, a vector and a map on the heap, two tasks), at fixed breakpoints
+    - the request and its JSON are documented in docs/spec (debugger section) with an example
+    - full release gate green
+  - stop_rule: the snapshot at a stop; no ownership walk.
+
+- [ ] TODO-6339: The snapshot gives each heap block its owner and type
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6338
+  - created_at: 2026-12-01
+  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md sections 3 and 12, slice 2)
+  - parallel_track: dev-vm-ownership
+  - scope: Walk from typed roots (locals, globals) through typed fields and container records to give each heap block a type and an owner path, with retained sizes; blocks no walk reaches are listed under "No owner" (a leak). Follow docs/VmInspectorPlan.md section 3 for how untyped memory gets types back.
+  - acceptance:
+    - golden tests: every block of the three snapshot programs of TODO-6338 has an owner path and type; a program that leaks a block shows it under "No owner"
+    - full release gate green
+  - stop_rule: the walk and the allocation table; no window.
+
+- [ ] TODO-6340: The VM inspector v1 is part of development mode
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6335
+  - created_at: 2026-12-01
+  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12, slice 3)
+  - parallel_track: dev-vm-inspector
+  - depends_on: TODO-6338, TODO-6339
+  - scope: Decided 2026-12-01: the inspector is part of the editor's development mode, shown only for an open PrimeStruct project, drawn with native UI components. Run the project's program under `primevm --debug-dap` in its own process; show the tree in "State" (namespace > struct > object, values first, struct tables, "No owner"), the selected item on the right, run controls with the reason for the stop, line breakpoints from the editor gutter and single steps. Read-only. Functions in the tree, memory mode, watches and the timeline are later slices of the plan.
+  - acceptance:
+    - headless tests against a scripted debug session: the tree of a stopped program shows its objects with field values, a breakpoint set in the gutter stops the program there, a step updates the values
+    - a crash of the inspected program does not stop the editor
+    - a person checks it on a real project; no test opens a window
+    - full release gate green
+  - stop_rule: inspector v1 as listed; no editing of state.
 
 
 - [ ] TODO-6019: PrimeScroll built by `make.prime` starts as fast as the script's, measured by a person

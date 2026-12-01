@@ -301,5 +301,6 @@ Slices 1 to 3 are useful on their own and do not depend on the write log.
 - **How a program emits a named event**, and whether that needs an effect.
 - **Whether the snapshot extends DAP** (custom requests) or is a protocol of its own beside it.
 - **The cost limit of the write log** in trace size and run time, and whether it is on by default in a debug run.
-- **Where the inspector lives in PrimeScroll:** a window of its own, or a mode of the project window of
-  `docs/AiWorkflowPlan.md` section 4.1.
+- **Where the inspector lives in PrimeScroll:** decided 2026-12-01: it is part of the development mode of the text
+  editor (`docs/AiWorkflowPlan.md` section 4), which turns on only for an opened PrimeStruct project. Its views use
+  native UI components; Metal only for a part with complicated graphics (such as a large heap map).
