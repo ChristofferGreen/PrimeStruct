@@ -120,7 +120,7 @@ of sync with them.
 | TODO-6338 | `primevm` gives a typed state snapshot at a stop | ready | dev-vm-snapshot |
 | TODO-6339 | The snapshot gives each heap block its owner and type | blocked | dev-vm-ownership |
 | TODO-6340 | The VM inspector v1 is part of development mode | blocked | dev-vm-inspector |
-| TODO-6344 | `serve` and `serveWorkers` serve HTTPS | ready | https-server |
+| TODO-6344 | `serve` and `serveWorkers` serve HTTPS | in_progress | https-server |
 | TODO-6345 | `/std/net` opens TLS client connections that verify the server | ready | https-tls-client |
 | TODO-6347 | The server gets and renews its certificates from an ACME authority | blocked | https-acme |
 | TODO-6348 | A web example runs on HTTPS with ACME | blocked | https-example |
@@ -218,7 +218,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6344: `serve` and `serveWorkers` serve HTTPS
   - owner: ai
-  - status: ready
+  - status: in_progress (claimed 2026-12-02 by worktree agent)
   - created_at: 2026-12-01
   - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
   - parallel_track: https-server
