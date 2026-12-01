@@ -219,10 +219,11 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-5806: Sessions: a session store and the handler API
   - owner: ai
-  - status: deferred
+  - status: ready
   - created_at: 2026-11-09
   - phase: Web apps (docs/WebAppsPlan.md, Concurrency)
   - parallel_track: web-sessions
+  - decision (owner, 2026-12-01): option A: a `Sessions<Data>` value held in the app's `State`; `state.sessions.open(request, response)` creates or refreshes the session and sets the cookie, `state.sessions.find(request)` reads without creating (allowed in a read-only `view`). Defaults: `Secure` is an option, off by default and documented; 30 minutes idle through a `SessionConfig` with `idleMs`; ids are 16 random bytes as 32 hex digits, compared in constant time. Next: re-slice into leaves (store with expiry on the scripted clock, the handler API, a per-session counter in `todo_web`, docs).
   - depends_on: TODO-6235, TODO-6236, TODO-6237
   - scope: Sessions for `WebApp<State>` and `AppRouter<State>`: a random session id in a cookie (HttpOnly, SameSite=Lax), a store of session data with expiry (`/std/os` `monotonicMs`), and handlers that reach their session's data. The three parts that need no design are their own leaves: cookie parsing (TODO-6235), `Set-Cookie` (TODO-6236) and a random source (TODO-6237). What is left is the public API, and it is the owner's to choose: how a handler names its session type, and what a read-only `view` may do (`serveWorkers` runs views under the read lock, so a view cannot create or change a session).
   - options_to_decide:
@@ -279,6 +280,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-10-08
   - phase: Native UI (docs/NativeUiPlan.md)
   - parallel_track: native-ui-platforms
+  - decision (owner, 2026-12-01): Linux uses GTK 4; Windows uses whatever is the best native toolkit there (Win32 common controls unless something better shows up). Paused until development moves to a Linux machine; nothing here can build or run either backend.
   - depends_on: TODO-6238, TODO-6239
   - scope: Implement the version-0 ABI (130 functions, `include/primec/ui/NativeUi.h`) with Win32 common controls and with GTK 4, following the coverage matrix in docs/NativeUiPlan.md section 9. What is known on 2026-11-24: the AppKit backend is 5,369 lines (`src/ui/appkit/NativeUiAppKit.mm`) and the headless one 3,100 (`src/ui/headless/`); a native program reaches a backend by name (the direct native build on macOS loads `libps_ui_appkit.dylib` through `LC_LOAD_DYLIB`, `scripts/build_native_app.sh`); `optexe` programs reach shims by `--link-arg` (the `/std/os` precedent: `os_posix.cpp`); primec has almost no Windows host support (`_WIN32` appears in four files, none in the build of the compiler's backends); nothing on this Mac can compile or run GTK or Win32 code (no GTK headers, no windows may open), so a backend cannot be verified here. The two slices that can be prepared and verified on macOS are TODO-6238 (a backend-neutral contract test) and TODO-6239 (portable shortcut parsing). The rest is platform scope, and it is the owner's.
   - options_to_decide:
