@@ -123,7 +123,7 @@ of sync with them.
 | TODO-6343 | `/std/net` accepts TLS connections through OpenSSL 3 | ready | https-tls-server |
 | TODO-6344 | `serve` and `serveWorkers` serve HTTPS | blocked | https-server |
 | TODO-6345 | `/std/net` opens TLS client connections that verify the server | blocked | https-tls-client |
-| TODO-6346 | `/std/json` parses JSON | ready | json-parser |
+| TODO-6346 | `/std/json` parses JSON | in_progress | json-parser |
 | TODO-6347 | The server gets and renews its certificates from an ACME authority | blocked | https-acme |
 | TODO-6348 | A web example runs on HTTPS with ACME | blocked | https-example |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
@@ -259,7 +259,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6346: `/std/json` parses JSON
   - owner: ai
-  - status: ready
+  - status: in_progress (claimed 2026-12-01 by worktree agent)
   - created_at: 2026-12-01
   - phase: Web apps, HTTPS (needed by ACME, TODO-6347)
   - parallel_track: json-parser
