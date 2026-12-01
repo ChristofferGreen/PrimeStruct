@@ -1,0 +1,169 @@
+// /std/json parser and writer (tests/unit/backend_host/test_json.cpp): what the Writer writes the parser reads back, and
+// a parsed document written again is the text it came from. The exit code is the number of the first case that failed,
+// 100 when the cases leaked a heap block, or 0.
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+Cases() {
+  [i32 mut] number{0i32}
+  [i32 mut] failed{0i32}
+
+  [mut effects(none)]
+  check([bool] passed) {
+    this.number = this.number + 1i32
+    if(!passed && this.failed == 0i32) {
+      this.failed = this.number
+    }
+  }
+}
+
+// Writes the value `node` of `d` to `w`, as the Writer would have written it.
+[effects(heap_alloc)]
+write_value([Document] d, [i32] node, [Writer mut] w) {
+  if(d.isNull(node)) {
+    w.nullValue()
+  }
+  if(d.isBool(node)) {
+    w.boolValue(d.boolValue(node))
+  }
+  if(d.isNumber(node)) {
+    w.rawValue(d.text(node))
+  }
+  if(d.isString(node)) {
+    w.stringValue(d.text(node))
+  }
+  if(d.isArray(node)) {
+    w.beginArray()
+    [i32 mut] element{d.firstChild(node)}
+    while(element >= 0i32) {
+      write_value(d, element, w)
+      element = d.nextSibling(element)
+    }
+    w.endArray()
+  }
+  if(d.isObject(node)) {
+    w.beginObject()
+    [i32 mut] member{d.firstChild(node)}
+    while(member >= 0i32) {
+      w.key(d.key(member))
+      write_value(d, member, w)
+      member = d.nextSibling(member)
+    }
+    w.endObject()
+  }
+}
+
+// `text`, parsed and written again.
+[return<String> effects(heap_alloc)]
+rewritten([StringView] text) {
+  [Document] d{parse(text)}
+  [Writer mut] w{Writer{}}
+  write_value(d, d.root(), w)
+  return(w.out)
+}
+
+[return<i32> effects(heap_alloc)]
+run_cases() {
+  [Cases mut] cases{Cases{}}
+  [Writer mut] w{Writer{}}
+  w.beginObject()
+  w.key("name")
+  w.stringValue("acme \"quoted\" \\ back\nline\ttab")
+  w.key("ids")
+  w.beginArray()
+  w.i64Value(1i64)
+  w.i64Value(-9223372036854775807i64 - 1i64)
+  w.i64Value(9223372036854775807i64)
+  w.nullValue()
+  w.boolValue(true)
+  w.boolValue(false)
+  w.beginArray()
+  w.endArray()
+  w.beginObject()
+  w.endObject()
+  w.endArray()
+  w.key("unicode é €😀")
+  w.stringValue("日本語 é €😀")
+  w.key("nested")
+  w.beginObject()
+  w.key("deeper")
+  w.beginObject()
+  w.key("list")
+  w.beginArray()
+  w.stringValue("")
+  w.stringValue("x")
+  w.endArray()
+  w.endObject()
+  w.endObject()
+  w.endObject()
+  [String] written{w.out}
+  [Document] d{parse(written.view())}
+  cases.check(d.parsed())
+  [i32] root{d.root()}
+  cases.check(d.text(d.get(root, "name")).equalsText("acme \"quoted\" \\ back\nline\ttab"))
+  [i32] ids{d.get(root, "ids")}
+  cases.check(d.count(ids) == 8i32)
+  cases.check(d.asI64Or(d.at(ids, 0i32), 0i64) == 1i64)
+  cases.check(d.asI64Or(d.at(ids, 1i32), 0i64) == -9223372036854775807i64 - 1i64)
+  cases.check(d.asI64Or(d.at(ids, 2i32), 0i64) == 9223372036854775807i64)
+  cases.check(d.isNull(d.at(ids, 3i32)))
+  cases.check(d.boolValue(d.at(ids, 4i32)))
+  cases.check(d.isBool(d.at(ids, 5i32)) && !d.boolValue(d.at(ids, 5i32)))
+  cases.check(d.isArray(d.at(ids, 6i32)) && d.count(d.at(ids, 6i32)) == 0i32)
+  cases.check(d.isObject(d.at(ids, 7i32)) && d.count(d.at(ids, 7i32)) == 0i32)
+  cases.check(d.text(d.get(root, "unicode é €😀")).equalsText("日本語 é €😀"))
+  [i32] list{d.get(d.get(d.get(root, "nested"), "deeper"), "list")}
+  cases.check(d.count(list) == 2i32)
+  cases.check(d.text(d.at(list, 0i32)).empty())
+  cases.check(d.text(d.at(list, 1i32)).equalsText("x"))
+  // Parsed and written again, it is the same text.
+  [String] again{rewritten(written.view())}
+  cases.check(again.view().equals(written.view()))
+
+  // Every control byte, the quote and the backslash survive a round trip as the text of a string.
+  [String mut] control{String{}}
+  [i32 mut] byte{0i32}
+  while(byte < 128i32) {
+    control.pushByte(convert<u8>(byte))
+    byte = byte + 1i32
+  }
+  [Writer mut] controlWriter{Writer{}}
+  controlWriter.stringValue(control.view())
+  [Document] controlDoc{parse(controlWriter.out.view())}
+  cases.check(controlDoc.parsed())
+  cases.check(controlDoc.text(controlDoc.root()).equals(control.view()))
+
+  // A document with white space everywhere is written back compact, and a document with escapes written back
+  // escapes what the writer escapes.
+  cases.check(rewritten(" { \"a\" : [ 1 , 2.50 , -0 , 1E+2 ] , \"b\" : { } , \"c\" : [ ] , \"d\" : null } ").equalsText(
+      "{\"a\":[1,2.50,-0,1E+2],\"b\":{},\"c\":[],\"d\":null}"))
+  cases.check(rewritten("\"\\u0041\\/\\u00e9\\ud83d\\ude00\\u0001\"").equalsText("\"A/é😀\\u0001\""))
+  cases.check(rewritten("[\"\\n\",\"\\r\",\"\\t\",\"\\b\"]").equalsText("[\"\\n\",\"\\r\",\"\\t\",\"\\u0008\"]"))
+  cases.check(rewritten("{\"a\\u0062\":true,\"c\":false}").equalsText("{\"ab\":true,\"c\":false}"))
+  return(cases.failed)
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  // The first run also makes the byte region of every string literal it meets (made once, kept for the whole run), so
+  // the heap is measured around the second run.
+  [i32] warmup{run_cases()}
+  if(warmup != 0i32) {
+    return(warmup)
+  }
+  [i32] blocksBefore{heapLiveBlocks()}
+  [u64] bytesBefore{stringHeapBytesInUse()}
+  [i32] failed{run_cases()}
+  if(failed != 0i32) {
+    return(failed)
+  }
+  if(heapLiveBlocks() != blocksBefore) {
+    return(100i32)
+  }
+  if(stringHeapBytesInUse() != bytesBefore) {
+    return(101i32)
+  }
+  return(0i32)
+}

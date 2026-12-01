@@ -1,0 +1,128 @@
+// /std/json parser (tests/unit/backend_host/test_json.cpp): the depth limit. The exit code is the number of the first
+// case that failed, 100 when the cases leaked a heap block, or 0.
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+Cases() {
+  [i32 mut] number{0i32}
+  [i32 mut] failed{0i32}
+
+  [mut effects(none)]
+  check([bool] passed) {
+    this.number = this.number + 1i32
+    if(!passed && this.failed == 0i32) {
+      this.failed = this.number
+    }
+  }
+}
+
+// `levels` arrays inside each other: `[[[...]]]`.
+[return<String> effects(heap_alloc)]
+nested_arrays([i32] levels) {
+  [String mut] text{String{}}
+  [i32 mut] step{0i32}
+  while(step < levels) {
+    text.append("[")
+    step = step + 1i32
+  }
+  step = 0i32
+  while(step < levels) {
+    text.append("]")
+    step = step + 1i32
+  }
+  return(text)
+}
+
+// `levels` objects inside each other: `{"a":{"a":...{}}}`.
+[return<String> effects(heap_alloc)]
+nested_objects([i32] levels) {
+  [String mut] text{String{}}
+  [i32 mut] step{1i32}
+  while(step < levels) {
+    text.append("{\"a\":")
+    step = step + 1i32
+  }
+  text.append("{}")
+  step = 1i32
+  while(step < levels) {
+    text.append("}")
+    step = step + 1i32
+  }
+  return(text)
+}
+
+[return<i32> effects(heap_alloc)]
+run_cases() {
+  [Cases mut] cases{Cases{}}
+  // The default limit is 128 levels; the top value is level 1.
+  [String] atLimit{nested_arrays(128i32)}
+  [Document] accepted{parse(atLimit.view())}
+  cases.check(accepted.parsed())
+  cases.check(accepted.isArray(accepted.root()))
+  [String] pastLimit{nested_arrays(129i32)}
+  [Document] rejected{parse(pastLimit.view())}
+  cases.check(!rejected.parsed())
+  cases.check(rejected.errorCode() == ParseError.tooDeep)
+  cases.check(rejected.errorOffset() == 128i32)
+  cases.check(rejected.describeError().equalsText("nesting too deep at byte 128"))
+  [String] objectsAtLimit{nested_objects(128i32)}
+  cases.check(parse(objectsAtLimit.view()).parsed())
+  [String] objectsPastLimit{nested_objects(129i32)}
+  [Document] objectsRejected{parse(objectsPastLimit.view())}
+  cases.check(!objectsRejected.parsed())
+  cases.check(objectsRejected.errorCode() == ParseError.tooDeep)
+  cases.check(objectsRejected.errorOffset() == 128i32 * 5i32)
+  // A document far deeper than any stack is refused at the limit, not parsed.
+  [String] deep{nested_arrays(20000i32)}
+  [Document] deepDocument{parse(deep.view())}
+  cases.check(!deepDocument.parsed())
+  cases.check(deepDocument.errorCode() == ParseError.tooDeep)
+  cases.check(deepDocument.errorOffset() == 128i32)
+  // Unclosed brackets that stay under the limit are an end of input, not too deep.
+  [Document] unclosed{parse("[[[[")}
+  cases.check(unclosed.errorCode() == ParseError.endOfInput)
+  cases.check(unclosed.errorOffset() == 4i32)
+  // A chosen limit.
+  cases.check(parseLimited("[[[]]]", 3i32).parsed())
+  [Document] three{parseLimited("[[[[]]]]", 3i32)}
+  cases.check(!three.parsed())
+  cases.check(three.errorCode() == ParseError.tooDeep)
+  cases.check(three.errorOffset() == 3i32)
+  cases.check(parseLimited("[]", 1i32).parsed())
+  cases.check(parseLimited("1", 1i32).parsed())
+  cases.check(parseLimited("1", 0i32).parsed())
+  [Document] none{parseLimited("[]", 0i32)}
+  cases.check(!none.parsed())
+  cases.check(none.errorCode() == ParseError.tooDeep)
+  cases.check(none.errorOffset() == 0i32)
+  cases.check(parseLimited("{\"a\":[1,{\"b\":2}]}", 3i32).parsed())
+  cases.check(!parseLimited("{\"a\":[1,{\"b\":2}]}", 2i32).parsed())
+  // Siblings do not add up: many shallow containers are fine.
+  cases.check(parseLimited("[[],[],[],[],[],[],[],[],[],[]]", 2i32).parsed())
+  return(cases.failed)
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  // The first run also makes the byte region of every string literal it meets (made once, kept for the whole run), so
+  // the heap is measured around the second run.
+  [i32] warmup{run_cases()}
+  if(warmup != 0i32) {
+    return(warmup)
+  }
+  [i32] blocksBefore{heapLiveBlocks()}
+  [u64] bytesBefore{stringHeapBytesInUse()}
+  [i32] failed{run_cases()}
+  if(failed != 0i32) {
+    return(failed)
+  }
+  if(heapLiveBlocks() != blocksBefore) {
+    return(100i32)
+  }
+  if(stringHeapBytesInUse() != bytesBefore) {
+    return(101i32)
+  }
+  return(0i32)
+}

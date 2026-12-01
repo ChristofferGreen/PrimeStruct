@@ -1,0 +1,161 @@
+// /std/json parser (tests/unit/backend_host/test_json.cpp): reading one document through the accessors. The exit code
+// is the number of the first case that failed, 100 when the cases leaked a heap block, or 0.
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+Cases() {
+  [i32 mut] number{0i32}
+  [i32 mut] failed{0i32}
+
+  [mut effects(none)]
+  check([bool] passed) {
+    this.number = this.number + 1i32
+    if(!passed && this.failed == 0i32) {
+      this.failed = this.number
+    }
+  }
+}
+
+[return<i32> effects(heap_alloc)]
+run_cases() {
+  [Document] d{parse("{\"name\": \"acme\", \"ids\": [10, -20, 3.5, 1e2, 12345678901234567890], \"ok\": true, \"off\": false, \"none\": null, \"nested\": {\"emoji\": \"\\u00e9\\ud83d\\ude00\\n\", \"empty\": {}, \"list\": []}, \"dup\": 1, \"dup\": 2, \"a\\/b\": \"\\/\"}")}
+  [Cases mut] cases{Cases{}}
+  [i32] root{d.root()}
+  cases.check(d.parsed())
+  cases.check(d.errorOffset() == -1i32)
+  cases.check(d.errorCode() == ParseError.none)
+  cases.check(d.describeError().equalsText(""))
+  cases.check(root == 0i32)
+  cases.check(d.isObject(root))
+  cases.check(d.kindOf(root) == ValueKind.objectKind)
+  cases.check(d.count(root) == 9i32)
+
+  [i32] name{d.get(root, "name")}
+  cases.check(d.isString(name))
+  cases.check(d.text(name).equalsText("acme"))
+  cases.check(d.key(name).equalsText("name"))
+  cases.check(d.has(root, "name"))
+  cases.check(!d.has(root, "nam"))
+  cases.check(!d.has(root, "names"))
+
+  [i32] ids{d.get(root, "ids")}
+  cases.check(d.isArray(ids))
+  cases.check(d.count(ids) == 5i32)
+  cases.check(d.asI64Or(d.at(ids, 0i32), 0i64) == 10i64)
+  cases.check(d.asI64Or(d.at(ids, 1i32), 0i64) == -20i64)
+  [i32] fraction{d.at(ids, 2i32)}
+  [i64 mut] integer{7i64}
+  cases.check(d.isNumber(fraction))
+  cases.check(!d.asI64Into(fraction, integer))
+  cases.check(integer == 7i64)
+  cases.check(d.asF64Or(fraction, 0.0f64) == 3.5f64)
+  cases.check(d.text(fraction).equalsText("3.5"))
+  [i32] exponent{d.at(ids, 3i32)}
+  cases.check(!d.asI64Into(exponent, integer))
+  cases.check(d.asF64Or(exponent, 0.0f64) == 100.0f64)
+  [i32] huge{d.at(ids, 4i32)}
+  cases.check(!d.asI64Into(huge, integer))
+  cases.check(d.asF64Or(huge, 0.0f64) > 1.2e19f64)
+  cases.check(d.text(huge).equalsText("12345678901234567890"))
+  cases.check(d.at(ids, 5i32) == -1i32)
+  cases.check(d.at(ids, -1i32) == -1i32)
+
+  cases.check(d.boolValue(d.get(root, "ok")))
+  cases.check(d.isBool(d.get(root, "off")))
+  cases.check(!d.boolValue(d.get(root, "off")))
+  cases.check(d.isNull(d.get(root, "none")))
+  cases.check(!d.boolValue(d.get(root, "none")))
+  cases.check(!d.isString(d.get(root, "none")))
+
+  [i32] nested{d.get(root, "nested")}
+  [i32] emoji{d.get(nested, "emoji")}
+  cases.check(d.count(nested) == 3i32)
+  cases.check(d.text(emoji).equalsText("é😀\n"))
+  cases.check(d.text(emoji).count() == 7i32)
+  cases.check(d.isObject(d.get(nested, "empty")))
+  cases.check(d.count(d.get(nested, "empty")) == 0i32)
+  cases.check(d.isArray(d.get(nested, "list")))
+  cases.check(d.firstChild(d.get(nested, "list")) == -1i32)
+
+  cases.check(d.asI64Or(d.get(root, "dup"), 0i64) == 1i64)
+  cases.check(d.key(d.at(root, 8i32)).equalsText("a/b"))
+  cases.check(d.text(d.get(root, "a/b")).equalsText("/"))
+  cases.check(d.key(d.at(root, 0i32)).equalsText("name"))
+  cases.check(d.key(d.at(root, 7i32)).equalsText("dup"))
+
+  [i32 mut] walked{0i32}
+  [i32 mut] member{d.firstChild(root)}
+  while(member >= 0i32) {
+    walked = walked + 1i32
+    member = d.nextSibling(member)
+  }
+  cases.check(walked == 9i32)
+
+  // No value: every accessor answers false, 0 or empty text, so lookups chain without checks.
+  [i32] missing{d.get(d.get(root, "missing"), "x")}
+  cases.check(missing == -1i32)
+  cases.check(d.kindOf(missing) == -1i32)
+  cases.check(!d.isString(missing))
+  cases.check(d.text(missing).empty())
+  cases.check(d.count(missing) == 0i32)
+  cases.check(d.asI64Or(missing, 5i64) == 5i64)
+  cases.check(d.asF64Or(missing, 2.5f64) == 2.5f64)
+  cases.check(!d.boolValue(missing))
+  cases.check(d.get(name, "x") == -1i32)
+  cases.check(d.at(name, 0i32) == -1i32)
+  cases.check(d.text(root).empty())
+  cases.check(d.key(root).empty())
+  cases.check(d.nextSibling(-1i32) == -1i32)
+  cases.check(d.firstChild(name) == -1i32)
+  cases.check(d.isValue(root))
+  cases.check(!d.isValue(1000i32))
+
+  // Top values other than objects; the 64-bit limits.
+  [Document] scalar{parse("  -9223372036854775808 ")}
+  cases.check(scalar.parsed())
+  cases.check(scalar.isNumber(scalar.root()))
+  cases.check(scalar.asI64Or(scalar.root(), 0i64) == -9223372036854775807i64 - 1i64)
+  [Document] top{parse("9223372036854775807")}
+  cases.check(top.asI64Or(top.root(), 0i64) == 9223372036854775807i64)
+  [Document] over{parse("9223372036854775808")}
+  cases.check(over.parsed())
+  cases.check(over.asI64Or(over.root(), 3i64) == 3i64)
+  [Document] word{parse("\"just text\"")}
+  cases.check(word.isString(word.root()))
+  cases.check(word.text(word.root()).equalsText("just text"))
+  [Document] nothing{parse("null")}
+  cases.check(nothing.isNull(nothing.root()))
+  [Document] negative{parse("-0")}
+  cases.check(negative.asI64Or(negative.root(), 9i64) == 0i64)
+  cases.check(negative.asF64Or(negative.root(), 9.0f64) == 0.0f64)
+  [Document] tooBig{parse("1e999")}
+  cases.check(tooBig.parsed())
+  cases.check(tooBig.text(tooBig.root()).equalsText("1e999"))
+  cases.check(tooBig.asF64Or(tooBig.root(), 1.0f64) == 1.0f64)
+  return(cases.failed)
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  // The first run also makes the byte region of every string literal it meets (made once, kept for the whole run), so
+  // the heap is measured around the second run.
+  [i32] warmup{run_cases()}
+  if(warmup != 0i32) {
+    return(warmup)
+  }
+  [i32] blocksBefore{heapLiveBlocks()}
+  [u64] bytesBefore{stringHeapBytesInUse()}
+  [i32] failed{run_cases()}
+  if(failed != 0i32) {
+    return(failed)
+  }
+  if(heapLiveBlocks() != blocksBefore) {
+    return(100i32)
+  }
+  if(stringHeapBytesInUse() != bytesBefore) {
+    return(101i32)
+  }
+  return(0i32)
+}

@@ -1,0 +1,239 @@
+// /std/json parser (tests/unit/backend_host/test_json.cpp): documents that must be accepted, with the text they decode
+// to (cases in the style of the y_ and i_ files of JSONTestSuite). The exit code is the number of the first case that
+// failed, 100 when the cases leaked a heap block, or 0.
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+Cases() {
+  [i32 mut] number{0i32}
+  [i32 mut] failed{0i32}
+
+  [mut effects(none)]
+  check([bool] passed) {
+    this.number = this.number + 1i32
+    if(!passed && this.failed == 0i32) {
+      this.failed = this.number
+    }
+  }
+
+  // `text` parses, and its top value has the kind `kind`.
+  [mut effects(heap_alloc)]
+  accepts([StringView] text, [i32] kind) {
+    [Document] d{parse(text)}
+    this.check(d.parsed() && d.errorOffset() == -1i32 && d.kindOf(d.root()) == kind)
+  }
+
+  // `text` is a document whose top value is a string that decodes to `want`.
+  [mut effects(heap_alloc)]
+  decodes([StringView] text, [string] want) {
+    [Document] d{parse(text)}
+    this.check(d.parsed() && d.isString(d.root()) && d.text(d.root()).equalsText(want))
+  }
+
+  // `text` is a document whose top value is a string that decodes to the first `length` of the bytes a, b, c, d.
+  [mut effects(heap_alloc)]
+  decodesToBytes([StringView] text, [u8] a, [u8] b, [u8] c, [u8] d, [i32] length) {
+    [String mut] want{String{}}
+    if(length > 0i32) {
+      want.pushByte(a)
+    }
+    if(length > 1i32) {
+      want.pushByte(b)
+    }
+    if(length > 2i32) {
+      want.pushByte(c)
+    }
+    if(length > 3i32) {
+      want.pushByte(d)
+    }
+    [Document] doc{parse(text)}
+    this.check(doc.parsed() && doc.isString(doc.root()) && doc.text(doc.root()).equals(want.view()))
+  }
+
+  // The string `"` + the bytes a, b, c, d (as many as `length`) + `"` decodes to those same bytes.
+  [mut effects(heap_alloc)]
+  keepsBytes([u8] a, [u8] b, [u8] c, [u8] d, [i32] length) {
+    [String mut] text{String{}}
+    [String mut] want{String{}}
+    text.pushByte(34u8)
+    if(length > 0i32) {
+      text.pushByte(a)
+      want.pushByte(a)
+    }
+    if(length > 1i32) {
+      text.pushByte(b)
+      want.pushByte(b)
+    }
+    if(length > 2i32) {
+      text.pushByte(c)
+      want.pushByte(c)
+    }
+    if(length > 3i32) {
+      text.pushByte(d)
+      want.pushByte(d)
+    }
+    text.pushByte(34u8)
+    [Document] doc{parse(text.view())}
+    this.check(doc.parsed() && doc.isString(doc.root()) && doc.text(doc.root()).equals(want.view()))
+  }
+}
+
+[return<i32> effects(heap_alloc)]
+run_cases() {
+  [Cases mut] cases{Cases{}}
+  cases.accepts("[]", ValueKind.arrayKind)
+  cases.accepts("{}", ValueKind.objectKind)
+  cases.accepts("[[]]", ValueKind.arrayKind)
+  cases.accepts("[{}]", ValueKind.arrayKind)
+  cases.accepts("{\"a\":{}}", ValueKind.objectKind)
+  cases.accepts("{\"a\":[]}", ValueKind.objectKind)
+  cases.accepts("null", ValueKind.nullKind)
+  cases.accepts("true", ValueKind.boolKind)
+  cases.accepts("false", ValueKind.boolKind)
+  cases.accepts("0", ValueKind.numberKind)
+  cases.accepts("-0", ValueKind.numberKind)
+  cases.accepts("[null]", ValueKind.arrayKind)
+  cases.accepts("[true,false,null]", ValueKind.arrayKind)
+  cases.accepts("  [1]  ", ValueKind.arrayKind)
+  cases.accepts("\t\r\n [ \t\r\n 1 \t\r\n , \t\r\n 2 \t\r\n ] \t\r\n", ValueKind.arrayKind)
+  cases.accepts("{ \"a\" : 1 , \"b\" : 2 }", ValueKind.objectKind)
+  cases.accepts("{\"a\":1,\"a\":2}", ValueKind.objectKind)
+  cases.accepts("{\"\":0}", ValueKind.objectKind)
+  cases.accepts("{\"a\":{\"b\":{\"c\":{\"d\":[1,[2,[3,[]]]]}}}}", ValueKind.objectKind)
+  // Numbers, in the many spellings the grammar allows.
+  cases.accepts("1", ValueKind.numberKind)
+  cases.accepts("-1", ValueKind.numberKind)
+  cases.accepts("10", ValueKind.numberKind)
+  cases.accepts("1.5", ValueKind.numberKind)
+  cases.accepts("-1.5", ValueKind.numberKind)
+  cases.accepts("0.5", ValueKind.numberKind)
+  cases.accepts("0.0", ValueKind.numberKind)
+  cases.accepts("-0.0", ValueKind.numberKind)
+  cases.accepts("1e5", ValueKind.numberKind)
+  cases.accepts("1E5", ValueKind.numberKind)
+  cases.accepts("1e+5", ValueKind.numberKind)
+  cases.accepts("1e-5", ValueKind.numberKind)
+  cases.accepts("1.5e5", ValueKind.numberKind)
+  cases.accepts("0e0", ValueKind.numberKind)
+  cases.accepts("0E+0", ValueKind.numberKind)
+  cases.accepts("123e65", ValueKind.numberKind)
+  cases.accepts("1E22", ValueKind.numberKind)
+  cases.accepts("123456789012345678901234567890", ValueKind.numberKind)
+  cases.accepts("[1e-2,-0,0.5,1E+2]", ValueKind.arrayKind)
+  // A number keeps its text exactly as written.
+  [Document] number{parse("[-0.0e+0, 1E22, 123456789012345678901234567890]")}
+  cases.check(number.parsed())
+  cases.check(number.text(number.at(number.root(), 0i32)).equalsText("-0.0e+0"))
+  cases.check(number.text(number.at(number.root(), 1i32)).equalsText("1E22"))
+  cases.check(number.text(number.at(number.root(), 2i32)).equalsText("123456789012345678901234567890"))
+  // Strings and what their escapes decode to.
+  cases.decodes("\"\"", "")
+  cases.decodes("\"a\"", "a")
+  cases.decodes("\"abc def\"", "abc def")
+  cases.decodes("\"\\\"\"", "\"")
+  cases.decodes("\"\\\\\"", "\\")
+  cases.decodes("\"\\/\"", "/")
+  cases.decodes("\"\\n\\r\\t\"", "\n\r\t")
+  cases.decodesToBytes("\"\\b\\f\"", 8u8, 12u8, 0u8, 0u8, 2i32)
+  cases.decodes("\"a\\nb\"", "a\nb")
+  cases.decodes("\"\\u0041\"", "A")
+  cases.decodes("\"\\u0061\\u0062\"", "ab")
+  cases.decodes("\"\\u00e9\"", "é")
+  cases.decodes("\"\\u00E9\"", "é")
+  cases.decodes("\"\\u20ac\"", "€")
+  cases.decodesToBytes("\"\\u2028\"", 226u8, 128u8, 168u8, 0u8, 3i32)
+  cases.decodesToBytes("\"\\uffff\"", 239u8, 191u8, 191u8, 0u8, 3i32)
+  cases.decodes("\"\\ud83d\\ude00\"", "😀")
+  cases.decodes("\"\\uD83D\\uDE00\"", "😀")
+  cases.decodes("\"\\ud834\\udd1e\"", "𝄞")
+  cases.decodesToBytes("\"\\udbff\\udfff\"", 244u8, 143u8, 191u8, 191u8, 4i32)
+  cases.decodes("\"x\\ud83d\\ude00y\"", "x😀y")
+  cases.decodes("\"é\"", "é")
+  cases.decodes("\"€😀\"", "€😀")
+  cases.decodes("\"日本語\"", "日本語")
+  cases.decodes("\"\\\\u0041\"", "\\u0041")
+  cases.decodes("\"\\\\\\\\\"", "\\\\")
+  cases.decodes("\"\\u005c\"", "\\")
+  cases.decodes("\"\\u0022\"", "\"")
+  // Raw bytes: 1, 2, 3 and 4 byte sequences at the edges of their ranges.
+  cases.keepsBytes(32u8, 0u8, 0u8, 0u8, 1i32)
+  cases.keepsBytes(127u8, 0u8, 0u8, 0u8, 1i32)
+  cases.keepsBytes(194u8, 128u8, 0u8, 0u8, 2i32)
+  cases.keepsBytes(223u8, 191u8, 0u8, 0u8, 2i32)
+  cases.keepsBytes(224u8, 160u8, 128u8, 0u8, 3i32)
+  cases.keepsBytes(237u8, 159u8, 191u8, 0u8, 3i32)
+  cases.keepsBytes(238u8, 128u8, 128u8, 0u8, 3i32)
+  cases.keepsBytes(239u8, 191u8, 191u8, 0u8, 3i32)
+  cases.keepsBytes(240u8, 144u8, 128u8, 128u8, 4i32)
+  cases.keepsBytes(244u8, 143u8, 191u8, 191u8, 4i32)
+  // A NUL written as an escape is a byte of the text.
+  [Document] nul{parse("\"a\\u0000b\"")}
+  cases.check(nul.parsed())
+  cases.check(nul.text(nul.root()).count() == 3i32)
+  cases.check(nul.text(nul.root()).byteAt(1i32) == 0u8)
+  // Keys are decoded like any string, and the first of equal keys is the one `get` finds.
+  [Document] keys{parse("{\"a\\u0062\":1, \"\\u00e9\":2, \"ab\":3, \"x\\ny\":4}")}
+  cases.check(keys.parsed())
+  cases.check(keys.count(keys.root()) == 4i32)
+  cases.check(keys.asI64Or(keys.get(keys.root(), "ab"), 0i64) == 1i64)
+  cases.check(keys.asI64Or(keys.get(keys.root(), "é"), 0i64) == 2i64)
+  cases.check(keys.asI64Or(keys.get(keys.root(), "x\ny"), 0i64) == 4i64)
+  cases.check(keys.key(keys.at(keys.root(), 2i32)).equalsText("ab"))
+  // The same document twice, and a document after another.
+  [Document] first{parse("[1,2,3]")}
+  [Document] second{parse("{\"k\":\"v\"}")}
+  cases.check(first.parsed() && second.parsed())
+  cases.check(first.count(first.root()) == 3i32)
+  cases.check(second.text(second.get(second.root(), "k")).equalsText("v"))
+  [Document] copy{second}
+  cases.check(copy.text(copy.get(copy.root(), "k")).equalsText("v"))
+  // A larger array reads back in order.
+  [String mut] big{String{}}
+  big.append("[")
+  [i32 mut] item{0i32}
+  while(item < 500i32) {
+    if(item > 0i32) {
+      big.append(",")
+    }
+    big.appendI64(convert<i64>(item))
+    item = item + 1i32
+  }
+  big.append("]")
+  [Document] many{parse(big.view())}
+  cases.check(many.parsed())
+  cases.check(many.count(many.root()) == 500i32)
+  cases.check(many.asI64Or(many.at(many.root(), 499i32), -1i64) == 499i64)
+  [i32 mut] sum{0i32}
+  [i32 mut] child{many.firstChild(many.root())}
+  while(child >= 0i32) {
+    sum = sum + convert<i32>(many.asI64Or(child, 0i64))
+    child = many.nextSibling(child)
+  }
+  cases.check(sum == 124750i32)
+  return(cases.failed)
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  // The first run also makes the byte region of every string literal it meets (made once, kept for the whole run), so
+  // the heap is measured around the second run.
+  [i32] warmup{run_cases()}
+  if(warmup != 0i32) {
+    return(warmup)
+  }
+  [i32] blocksBefore{heapLiveBlocks()}
+  [u64] bytesBefore{stringHeapBytesInUse()}
+  [i32] failed{run_cases()}
+  if(failed != 0i32) {
+    return(failed)
+  }
+  if(heapLiveBlocks() != blocksBefore) {
+    return(100i32)
+  }
+  if(stringHeapBytesInUse() != bytesBefore) {
+    return(101i32)
+  }
+  return(0i32)
+}

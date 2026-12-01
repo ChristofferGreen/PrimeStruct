@@ -1424,11 +1424,12 @@ This prints `4950` on the VM, under every schedule seed, and on `optexe`.
   on one thread: a send and a receive that find room or a value never wait, and one that would wait ends the program with
   exit code 3 and a message that begins `wasm:`.
 
-### JSON writer (`/std/json`)
+### JSON writer and parser (`/std/json`)
 
-`import /std/json/*` provides `Writer`, which builds JSON text in its public `out` `String`. It puts the commas and
-colons where they belong, nests objects and arrays, and escapes `"`, `\` and control bytes in strings (other bytes,
-such as UTF-8, pass through). It does not parse JSON and does not check that calls are balanced.
+`import /std/json/*` provides `Writer`, which builds JSON text in its public `out` `String`, and `parse`, which reads
+JSON text into a `Document`. The writer puts the commas and colons where they belong, nests objects and arrays, and
+escapes `"`, `\` and control bytes in strings (other bytes, such as UTF-8, pass through). It does not check that calls
+are balanced.
 
 - `beginObject()` / `endObject()`, `beginArray()` / `endArray()`
 - `key(name)` before each member value of an object
@@ -1456,6 +1457,81 @@ main() {
   return(w.out.count())
 }
 ```
+
+#### JSON parser
+
+`parse(text)` reads one JSON value (RFC 8259, strictly) from a `StringView` and answers a `Document`; `parseBytes(bytes)`
+does the same for a `ReadSlice<u8>` that was not checked to be UTF-8 (a network read, a file). The grammar is exactly
+the RFC's: no comments, no trailing commas, no leading zeros or `+`, no `NaN` or `Infinity`, no single quotes, no raw
+control bytes in strings, no byte order mark; only space, tab, line feed and carriage return are white space; any value
+may be the top value. Check `parsed()` before reading.
+
+- Errors name the byte offset: `errorOffset()` is the offset of the first byte the parser could not accept (the length
+  of the text when it ended too soon), `errorCode()` is one of the `ParseError` values (`endOfInput`, `unexpectedByte`,
+  `invalidNumber`, `invalidEscape`, `invalidUnicodeEscape`, `unpairedSurrogate`, `controlByte`, `invalidUtf8`,
+  `tooDeep`, `trailingContent`, `expectedKey`, `expectedColon`, `expectedSeparator`), `errorMessage()` is its text and
+  `describeError()` a `String` such as `unexpected byte at byte 7`. A document that did not parse has no values.
+  A `\u` escape that is half of a surrogate pair is `unpairedSurrogate` at the backslash that starts it, and bytes that
+  are not UTF-8 (`parseBytes`) are `invalidUtf8` at the first of them, unless a syntax error comes before it.
+- Depth: arrays and objects may nest 128 levels deep (the top value is level 1); `parseLimited(text, maxDepth)` and
+  `parseBytesLimited(bytes, maxDepth)` choose another limit. A deeper bracket is `tooDeep` at that bracket, so a hostile
+  document cannot use more stack than the limit allows: the parser recurses once per level.
+- A value is an `i32` node number, `-1` for none. `root()` is the top value; `get(object, key)` and `at(array, index)`
+  (also `at(object, index)` for the member `index`) find a child; `firstChild(node)` and `nextSibling(node)` walk the
+  children in the order of the text; `count(node)` counts them; `key(member)` is a member's key. Every accessor
+  answers `false`, `0`, `-1` or empty text for `-1` and for a value of the wrong kind, so a chain of lookups needs no
+  check between the steps: `doc.text(doc.get(doc.get(root, "a"), "b"))` is empty when either is missing.
+- Kinds: `kindOf(node)` is a `ValueKind` (`nullKind`, `boolKind`, `numberKind`, `stringKind`, `arrayKind`,
+  `objectKind`) or `-1`; `isNull`, `isBool`, `isNumber`, `isString`, `isArray` and `isObject` ask one kind;
+  `boolValue(node)` is true only for `true`.
+- A string is decoded: `\"`, `\\`, `\/`, `\b`, `\f`, `\n`, `\r`, `\t` and `\uXXXX` become their bytes, a surrogate
+  pair `\ud83d\ude00` becomes one four-byte UTF-8 sequence, and `\u0000` is a NUL byte of the text. `text(node)` is a
+  `StringView` of the decoded string. Keys are decoded the same way and compared as decoded text; with equal keys,
+  `get` finds the first.
+- A number keeps its text exactly as written (`text(node)`, so `12345678901234567890` and `1E22` lose nothing);
+  `asI64Into(node, out)` stores the value and answers true when the number has no fraction or exponent and fits an
+  `i64`, `asF64Into(node, out)` when it is finite as an `f64` (correctly rounded); `asI64Or(node, fallback)` and
+  `asF64Or(node, fallback)` answer the fallback otherwise.
+- The document owns its text: the views of `text` and `key` are valid while the document lives and is not changed, not
+  while the input does. The parser keeps one copy of the input while it runs and frees it before it returns.
+- The accessors do not mutate; the document is an immutable tree of one `vector` of nodes and one `String` pool.
+  The parser needs `heap_alloc`; the accessors need no effects.
+
+```prime
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+[return<int> effects(heap_alloc)]
+main() {
+  [Document] doc{parse("{\"status\": \"valid\", \"orders\": [\"a\", \"b\"], \"retry\": 3, \"expires\": 1.5e3}")}
+  if(!doc.parsed()) {
+    // doc.describeError() is, for example, `expected ':' after the key at byte 9`
+    return(1i32)
+  }
+  [i32] root{doc.root()}
+  if(!doc.text(doc.get(root, "status")).equalsText("valid")) {
+    return(2i32)
+  }
+  [i32 mut] listed{0i32}
+  [i32 mut] order{doc.firstChild(doc.get(root, "orders"))}
+  while(order >= 0i32) {
+    listed = listed + 1i32
+    order = doc.nextSibling(order)
+  }
+  [i64] retry{doc.asI64Or(doc.get(root, "retry"), 0i64)}
+  [f64] expires{doc.asF64Or(doc.get(root, "expires"), 0.0f64)}
+  if(listed == 2i32 && retry == 3i64 && expires == 1500.0f64) {
+    return(0i32)
+  }
+  return(3i32)
+}
+```
+
+`parse` and `Document` run on the VM, optexe and the WASI profile of Wasm; the native backends do not yet answer the
+`f64` text conversion that `asF64Into` uses. Tests: `tests/unit/backend_host/test_json.cpp` over the fixtures in
+`tests/fixtures/json/` (valid and invalid documents in the style of JSONTestSuite, the writer round trip, the depth
+limit, and a check that the parser leaks no String heap block).
 
 ### HTML writer (`/std/html`)
 

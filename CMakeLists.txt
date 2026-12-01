@@ -1750,6 +1750,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/backend_host/test_cpp_native_ui.cpp
     tests/unit/backend_host/test_net.cpp
     tests/unit/backend_host/test_http.cpp
+    tests/unit/backend_host/test_json.cpp
     tests/unit/backend_host/test_path.cpp
     tests/unit/backend_host/test_file_listing.cpp
     tests/unit/backend_host/test_glob.cpp
@@ -1883,6 +1884,31 @@ if(PRIMESTRUCT_BUILD_TESTS)
     NAME PrimeStruct_path_optexe
     COMMAND ${testCommand})
   set_tests_properties(PrimeStruct_path_optexe
+                       PROPERTIES TIMEOUT 900 LABELS "parallel-safe")
+
+  # /std/json: the parser, its Document and the writer (tests/unit/backend_host/test_json.cpp). Five fixtures run on the
+  # VM, are built "through optexe" and compiled "through wasm wasi" (and run there with wasmtime or Node when one is
+  # installed), so the three backends are CTest entries of their own.
+  primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
+            "--test-suite=primestruct.backend.json"
+            "--test-case-exclude=*through optexe*,*through wasm wasi*"
+            "--order-by=file")
+  add_test(
+    NAME PrimeStruct_json_vm
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_json_vm
+                       PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
+  primestructAddDoctestShards(PrimeStruct_json_optexe PrimeStruct_cpp_host_call_tests 5 2 900
+                              "--test-suite=primestruct.backend.json"
+                              "--test-case=*through optexe*")
+  primestructWatchedCommand(testCommand 900 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
+            "--test-suite=primestruct.backend.json"
+            "--test-case=*through wasm wasi*"
+            "--order-by=file")
+  add_test(
+    NAME PrimeStruct_json_wasm
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_json_wasm
                        PROPERTIES TIMEOUT 900 LABELS "parallel-safe")
 
   # /std/file/listing: listDirectory over a fixture directory (tests/unit/backend_host/test_file_listing.cpp). The VM

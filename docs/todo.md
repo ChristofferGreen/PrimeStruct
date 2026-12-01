@@ -123,7 +123,6 @@ of sync with them.
 | TODO-6343 | `/std/net` accepts TLS connections through OpenSSL 3 | ready | https-tls-server |
 | TODO-6344 | `serve` and `serveWorkers` serve HTTPS | blocked | https-server |
 | TODO-6345 | `/std/net` opens TLS client connections that verify the server | blocked | https-tls-client |
-| TODO-6346 | `/std/json` parses JSON | in_progress | json-parser |
 | TODO-6347 | The server gets and renews its certificates from an ACME authority | blocked | https-acme |
 | TODO-6348 | A web example runs on HTTPS with ACME | blocked | https-example |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
@@ -142,6 +141,8 @@ of sync with them.
 | TODO-6352 | `.at(key)` on the `Reference<map<K, V>>` a `Mutex` body or `borrow(*slot)` gives has no lowered definition | ready | map-reference-reads |
 | TODO-6353 | `if(values.contains(key))` on a `Mutex<map>` body's reference is not a bool | ready | map-reference-reads |
 | TODO-6354 | `.at(key)` on a `map` local initialized from `take(*slot)` is an unknown call | ready | map-reference-reads |
+| TODO-6357 | A user method named `ok` is read as `Result.ok`: the call answers true or fails to lower | ready | method-name-ok |
+| TODO-6358 | A local named `run` in a stdlib function makes the entry `/std/build_runner/run` of `primec build` ambiguous | ready | local-name-entry |
 | TODO-6305 | An operator program imports and parses twice, and a site the prediction cannot type validates twice | deferred | semantic-memory |
 | TODO-6356 | A restart of an operator program appends the helper closure instead of redoing the round | deferred | semantic-memory |
 | TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | deferred | diagnostics-borrow-sink |
@@ -163,7 +164,6 @@ of sync with them.
 ### Ready Now
 
 - TODO-6343 (https-tls-server): `/std/net` accepts TLS connections through OpenSSL 3
-- TODO-6346 (json-parser): `/std/json` parses JSON
 - TODO-6333 (dev-outline): `primec --emit=outline` v1
 - TODO-6334 (dev-folder-abi): choose a folder and watch it in the UI ABI
 - TODO-6336 (dev-display): an outline becomes a laid-out display description
@@ -180,7 +180,7 @@ of sync with them.
 
 ### Priority Lanes
 
-- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets), TODO-6346 (JSON parser); then TODO-6344 (HTTPS in `serve`), TODO-6345 (TLS and HTTPS client), TODO-6347 (ACME), TODO-6348 (example)
+- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets); TODO-6346 (JSON parser) landed; then TODO-6344 (HTTPS in `serve`), TODO-6345 (TLS and HTTPS client), TODO-6347 (ACME), TODO-6348 (example)
 - Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline), TODO-6334 (folder ABI), TODO-6336 (display description), TODO-6338 (VM snapshot); then TODO-6341 (Open Folder with a file tree), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
@@ -196,6 +196,7 @@ of sync with them.
 - Multithreading (docs/MultithreadingPrototype.md, Threads For Real; docs/WebAppsPlan.md, Concurrency; after the startup lane): TODO-5872; sessions:  (`Request.cookie`) (`setCookie`) (`randomHex`); deferred TODO-5806 (the session store and handler API, options in the leaf)
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
+- Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
 
 ### Execution Queue
 
@@ -256,20 +257,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the HTTPS client fetches from the loopback server of TODO-6343 on the VM and optexe
     - full release gate green
   - stop_rule: TLS client and a minimal HTTPS client; no connection pooling.
-
-- [ ] TODO-6346: `/std/json` parses JSON
-  - owner: ai
-  - status: in_progress (claimed 2026-12-01 by worktree agent)
-  - created_at: 2026-12-01
-  - phase: Web apps, HTTPS (needed by ACME, TODO-6347)
-  - parallel_track: json-parser
-  - scope: `/std/json` only writes JSON today (its header says it does not parse). Add a parser to a document value (null, bool, number as text plus `f64` and `i64` accessors, string with escapes and `\u` surrogate pairs decoded to UTF-8, array, object with keys in order) with lookups by key and index, and errors that name the byte offset. Strict RFC 8259; a depth limit.
-  - acceptance:
-    - tests over valid and invalid documents (the JSONTestSuite cases written as fixtures where small), round trip with the writer
-    - runs on the VM, optexe and wasm-wasi
-    - docs/spec/stdlib-reference.md updated
-    - full release gate green
-  - stop_rule: a parser and document accessors; no binding to structs.
 
 - [ ] TODO-6347: The server gets and renews its certificates from an ACME authority
   - owner: ai
@@ -688,6 +675,35 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: method resolution of a map local whose initializer is `take(...)`.
   - repro: `primec --emit=vm` of `[Pointer<uninitialized<map<i32, i32>>> mut] slot{/std/intrinsics/memory/alloc<uninitialized<map<i32, i32>>>(1i32)}  init(*slot, make_table(20i32))  [map<i32, i32> mut] out{take(*slot)}  out.insert(4i32, 99i32)  print_line(out.at(4i32))` with `make_table` returning a three-entry map.
+
+- [ ] TODO-6357: A user method named `ok` is read as `Result.ok`: the call answers true or fails to lower
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-01
+  - phase: Result and control flow (found with `/std/json`, whose `Document` answers `parsed()` for this reason)
+  - parallel_track: method-name-ok
+  - scope: A method called `ok` on a user struct is taken for the `Result.ok` accessor when the receiver is a local initialized from a call: `probe.ok()` answers true whatever the method returns (a `Probe` whose `ok()` is `this.code == 0` and whose `code` is 1 answers true), and on a larger struct it fails with `VM lowering error: IR backends only support Result.ok with supported payload values [PSC2001]`. The same method under another name (`good()`) answers correctly, and a `Probe{}` receiver with `code` 0 happens to give the right answer. Method resolution must prefer the receiver's own struct method over the `Result` accessor when the receiver is not a `Result`.
+  - acceptance:
+    - the repro exits 1 on the VM, `optexe` and the C++ emitters, and a struct with a method `ok` can be called like any other
+    - a semantics test for a user `ok` method on a struct from a call, from a local and from a field
+    - `Result.ok` of a real `Result` is unchanged
+    - full release gate green
+  - stop_rule: the method name `ok` on a non-`Result` receiver; no other name resolution change.
+  - repro: `[struct] Probe() { [i32 mut] code{0i32}  [return<bool> effects(none)] ok() { return(this.code == 0i32) } }  [return<Probe>] make_probe() { [Probe mut] probe{Probe{}}  probe.code = 1i32  return(probe) }  [return<int>] main() { [Probe] probe{make_probe()}  if(probe.ok()) { return(0i32) }  return(1i32) }` run with `primevm --entry /main` exits 0; it must exit 1.
+
+- [ ] TODO-6358: A local named `run` in a stdlib function makes the entry `/std/build_runner/run` of `primec build` ambiguous
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-01
+  - phase: Name resolution (found with `/std/json`)
+  - parallel_track: local-name-entry
+  - scope: `primec build` appends `import /std/build_runner/*` to `make.prime` and calls `/std/build_runner/run`. When any imported function has a local binding called `run` (`[StringView] run{...}` in a method of `/std/json`'s `Document`, imported by `/std/build`), the build fails with `Semantic error: ambiguous bare name: run could refer to a local value or /std/build_runner/run`, although the local is in another function and the call is by full path. A local of one function must not take part in the resolution of a name in another.
+  - acceptance:
+    - the repro builds and prints the graph
+    - a test with a library function whose local is named like the entry of the program
+    - full release gate green
+  - stop_rule: the scope of the bare-name ambiguity check; no other resolution change.
+  - repro: in `stdlib/std/json/json.prime`, name the local of `readString` that holds the text between two escapes `run` (as it was before this leaf landed), then `./build-release/PrimeStruct_cpp_host_call_tests --test-suite=primestruct.backend.build_graph "--test-case=*dry-run prints*"` fails with the message above.
 
 - [ ] TODO-6082: `borrowed binding: v (root: v, sink: v)` names the sink
   - owner: ai

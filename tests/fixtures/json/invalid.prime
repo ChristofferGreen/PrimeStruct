@@ -1,0 +1,271 @@
+// /std/json parser (tests/unit/backend_host/test_json.cpp): documents that must be rejected, each with the byte offset
+// and the error code the parser names (cases in the style of the n_ files of JSONTestSuite). The exit code is the
+// number of the first case that failed, 100 when the cases leaked a heap block, or 0.
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+Cases() {
+  [i32 mut] number{0i32}
+  [i32 mut] failed{0i32}
+
+  [mut effects(none)]
+  check([bool] passed) {
+    this.number = this.number + 1i32
+    if(!passed && this.failed == 0i32) {
+      this.failed = this.number
+    }
+  }
+
+  // `text` is rejected at byte `offset` with the error `code`, and the document then has no values.
+  [mut effects(heap_alloc)]
+  rejects([StringView] text, [i32] offset, [i32] code) {
+    [Document] d{parse(text)}
+    this.check(!d.parsed() && d.errorOffset() == offset && d.errorCode() == code && d.root() == -1i32 &&
+               d.count(0i32) == 0i32 && d.describeError().count() > 0i32)
+  }
+
+  // `bytes` (which need not be UTF-8) are rejected at byte `offset` with the error `code`.
+  [mut effects(heap_alloc)]
+  rejectsBytes([vector<u8>] bytes, [i32] offset, [i32] code) {
+    [Document] d{parseBytes(bytes.slice(0i32, bytes.count()))}
+    this.check(!d.parsed() && d.errorOffset() == offset && d.errorCode() == code && d.root() == -1i32)
+  }
+
+  // A string of `length` of the bytes a, b, c, d between quotes is rejected at byte 1 as not UTF-8.
+  [mut effects(heap_alloc)]
+  rejectsInString([u8] a, [u8] b, [u8] c, [u8] d, [i32] length) {
+    [vector<u8> mut] bytes{vector<u8>()}
+    bytes.push(34u8)
+    if(length > 0i32) {
+      bytes.push(a)
+    }
+    if(length > 1i32) {
+      bytes.push(b)
+    }
+    if(length > 2i32) {
+      bytes.push(c)
+    }
+    if(length > 3i32) {
+      bytes.push(d)
+    }
+    bytes.push(34u8)
+    this.rejectsBytes(bytes, 1i32, ParseError.invalidUtf8)
+  }
+
+  // The first `length` of the bytes a, b, c followed by "1" are rejected at byte 0 with the error `code`.
+  [mut effects(heap_alloc)]
+  rejectsLeading([u8] a, [u8] b, [u8] c, [i32] length, [i32] code) {
+    [vector<u8> mut] bytes{vector<u8>()}
+    if(length > 0i32) {
+      bytes.push(a)
+    }
+    if(length > 1i32) {
+      bytes.push(b)
+    }
+    if(length > 2i32) {
+      bytes.push(c)
+    }
+    bytes.push(49u8)
+    this.rejectsBytes(bytes, 0i32, code)
+  }
+
+  // `text` followed by the byte `extra` is rejected at byte `offset` with the error `code`.
+  [mut effects(heap_alloc)]
+  rejectsAfter([StringView] text, [u8] extra, [i32] offset, [i32] code) {
+    [vector<u8> mut] bytes{vector<u8>()}
+    [i32 mut] index{0i32}
+    while(index < text.count()) {
+      bytes.push(text.byteAt(index))
+      index = index + 1i32
+    }
+    bytes.push(extra)
+    this.rejectsBytes(bytes, offset, code)
+  }
+}
+
+[return<i32> effects(heap_alloc)]
+run_cases() {
+  [Cases mut] cases{Cases{}}
+  // Nothing, or not enough.
+  cases.rejects("", 0i32, ParseError.endOfInput)
+  cases.rejects("   \n", 4i32, ParseError.endOfInput)
+  cases.rejects("[", 1i32, ParseError.endOfInput)
+  cases.rejects("[1", 2i32, ParseError.endOfInput)
+  cases.rejects("[1,", 3i32, ParseError.endOfInput)
+  cases.rejects("{", 1i32, ParseError.endOfInput)
+  cases.rejects("{\"a\"", 4i32, ParseError.endOfInput)
+  cases.rejects("{\"a\":", 5i32, ParseError.endOfInput)
+  cases.rejects("{\"a\":1", 6i32, ParseError.endOfInput)
+  cases.rejects("{\"a\":1,", 7i32, ParseError.endOfInput)
+  cases.rejects("\"abc", 4i32, ParseError.endOfInput)
+  cases.rejects("\"abc\\", 5i32, ParseError.endOfInput)
+  cases.rejects("[tru", 4i32, ParseError.endOfInput)
+  cases.rejects("[nul", 4i32, ParseError.endOfInput)
+  // Structure.
+  cases.rejects("[1,]", 3i32, ParseError.unexpectedByte)
+  cases.rejects("[,1]", 1i32, ParseError.unexpectedByte)
+  cases.rejects("[1,,2]", 3i32, ParseError.unexpectedByte)
+  cases.rejects("[1 2]", 3i32, ParseError.expectedSeparator)
+  cases.rejects("[1:2]", 2i32, ParseError.expectedSeparator)
+  cases.rejects("[1}", 2i32, ParseError.expectedSeparator)
+  cases.rejects("{\"a\":1]", 6i32, ParseError.expectedSeparator)
+  cases.rejects("{\"a\":1,}", 7i32, ParseError.expectedKey)
+  cases.rejects("{,}", 1i32, ParseError.expectedKey)
+  cases.rejects("{1:2}", 1i32, ParseError.expectedKey)
+  cases.rejects("{'a':1}", 1i32, ParseError.expectedKey)
+  cases.rejects("{a:1}", 1i32, ParseError.expectedKey)
+  cases.rejects("{\"a\" 1}", 5i32, ParseError.expectedColon)
+  cases.rejects("{\"a\",1}", 4i32, ParseError.expectedColon)
+  cases.rejects("{\"a\":}", 5i32, ParseError.unexpectedByte)
+  cases.rejects("{\"a\"::1}", 5i32, ParseError.unexpectedByte)
+  cases.rejects("[]]", 2i32, ParseError.trailingContent)
+  cases.rejects("{}}", 2i32, ParseError.trailingContent)
+  cases.rejects("[1] x", 4i32, ParseError.trailingContent)
+  cases.rejects("1 2", 2i32, ParseError.trailingContent)
+  cases.rejects("{} {}", 3i32, ParseError.trailingContent)
+  cases.rejects("\"a\"\"b\"", 3i32, ParseError.trailingContent)
+  cases.rejects("[]\n,", 3i32, ParseError.trailingContent)
+  cases.rejects("]", 0i32, ParseError.unexpectedByte)
+  cases.rejects("}", 0i32, ParseError.unexpectedByte)
+  cases.rejects(",", 0i32, ParseError.unexpectedByte)
+  cases.rejects(":", 0i32, ParseError.unexpectedByte)
+  // Words.
+  cases.rejects("True", 0i32, ParseError.unexpectedByte)
+  cases.rejects("NULL", 0i32, ParseError.unexpectedByte)
+  cases.rejects("trux", 3i32, ParseError.unexpectedByte)
+  cases.rejects("nulL", 3i32, ParseError.unexpectedByte)
+  cases.rejects("fals", 4i32, ParseError.endOfInput)
+  cases.rejects("truee", 4i32, ParseError.trailingContent)
+  cases.rejects("[nan]", 2i32, ParseError.unexpectedByte)
+  cases.rejects("[NaN]", 1i32, ParseError.unexpectedByte)
+  cases.rejects("[Infinity]", 1i32, ParseError.unexpectedByte)
+  cases.rejects("[-Infinity]", 2i32, ParseError.invalidNumber)
+  cases.rejects("[undefined]", 1i32, ParseError.unexpectedByte)
+  cases.rejects("'a'", 0i32, ParseError.unexpectedByte)
+  cases.rejects("[a]", 1i32, ParseError.unexpectedByte)
+  // Numbers.
+  cases.rejects("01", 1i32, ParseError.invalidNumber)
+  cases.rejects("-01", 2i32, ParseError.invalidNumber)
+  cases.rejects("[00]", 2i32, ParseError.invalidNumber)
+  cases.rejects("-", 1i32, ParseError.endOfInput)
+  cases.rejects("- 1", 1i32, ParseError.invalidNumber)
+  cases.rejects("--1", 1i32, ParseError.invalidNumber)
+  cases.rejects("+1", 0i32, ParseError.unexpectedByte)
+  cases.rejects(".5", 0i32, ParseError.unexpectedByte)
+  cases.rejects("-.5", 1i32, ParseError.invalidNumber)
+  cases.rejects("1.", 2i32, ParseError.endOfInput)
+  cases.rejects("[1.]", 3i32, ParseError.invalidNumber)
+  cases.rejects("[1.e5]", 3i32, ParseError.invalidNumber)
+  cases.rejects("[1e]", 3i32, ParseError.invalidNumber)
+  cases.rejects("[1e+]", 4i32, ParseError.invalidNumber)
+  cases.rejects("[1E-]", 4i32, ParseError.invalidNumber)
+  cases.rejects("[1.5.2]", 4i32, ParseError.expectedSeparator)
+  cases.rejects("[1e5.2]", 4i32, ParseError.expectedSeparator)
+  cases.rejects("0x10", 1i32, ParseError.trailingContent)
+  cases.rejects("[0x10]", 2i32, ParseError.expectedSeparator)
+  cases.rejects("[1_000]", 2i32, ParseError.expectedSeparator)
+  cases.rejects("[1,000]", 4i32, ParseError.invalidNumber)
+  cases.rejects("[0e]", 3i32, ParseError.invalidNumber)
+  cases.rejects("[0.]", 3i32, ParseError.invalidNumber)
+  cases.rejects("[1 e5]", 3i32, ParseError.expectedSeparator)
+  // Comments and other things that are not JSON.
+  cases.rejects("// c\n1", 0i32, ParseError.unexpectedByte)
+  cases.rejects("/* c */ 1", 0i32, ParseError.unexpectedByte)
+  cases.rejects("[1 /* c */]", 3i32, ParseError.expectedSeparator)
+  cases.rejects("# c\n1", 0i32, ParseError.unexpectedByte)
+  cases.rejects("[\"a\" // c\n]", 5i32, ParseError.expectedSeparator)
+  // Strings.
+  cases.rejects("\"a\nb\"", 2i32, ParseError.controlByte)
+  cases.rejects("\"a\tb\"", 2i32, ParseError.controlByte)
+  cases.rejects("[\"a\rb\"]", 3i32, ParseError.controlByte)
+  cases.rejects("{\"a\nb\":1}", 3i32, ParseError.controlByte)
+  cases.rejects("\"\\x\"", 2i32, ParseError.invalidEscape)
+  cases.rejects("\"\\a\"", 2i32, ParseError.invalidEscape)
+  cases.rejects("\"\\'\"", 2i32, ParseError.invalidEscape)
+  cases.rejects("\"\\0\"", 2i32, ParseError.invalidEscape)
+  cases.rejects("\"\\U0041\"", 2i32, ParseError.invalidEscape)
+  cases.rejects("\"\\ \"", 2i32, ParseError.invalidEscape)
+  cases.rejects("[\"\\\"]", 5i32, ParseError.endOfInput)
+  cases.rejects("\"\\u12\"", 5i32, ParseError.invalidUnicodeEscape)
+  cases.rejects("\"\\u12G4\"", 5i32, ParseError.invalidUnicodeEscape)
+  cases.rejects("\"\\u\"", 3i32, ParseError.invalidUnicodeEscape)
+  cases.rejects("\"\\u00 1\"", 5i32, ParseError.invalidUnicodeEscape)
+  cases.rejects("\"\\u+041\"", 3i32, ParseError.invalidUnicodeEscape)
+  cases.rejects("\"\\u004", 6i32, ParseError.endOfInput)
+  // Surrogates: a high one needs a following low one, and a low one never stands alone.
+  cases.rejects("\"\\ud800\"", 1i32, ParseError.unpairedSurrogate)
+  cases.rejects("\"\\udbff\"", 1i32, ParseError.unpairedSurrogate)
+  cases.rejects("\"\\udc00\"", 1i32, ParseError.unpairedSurrogate)
+  cases.rejects("\"\\udfff\"", 1i32, ParseError.unpairedSurrogate)
+  cases.rejects("\"\\ud800x\"", 1i32, ParseError.unpairedSurrogate)
+  cases.rejects("\"\\ud800\\n\"", 1i32, ParseError.unpairedSurrogate)
+  cases.rejects("\"\\ud800\\u0041\"", 1i32, ParseError.unpairedSurrogate)
+  cases.rejects("\"\\ud800\\ud800\"", 1i32, ParseError.unpairedSurrogate)
+  cases.rejects("\"\\ud800\\ue000\"", 1i32, ParseError.unpairedSurrogate)
+  cases.rejects("\"\\udc00\\ud800\"", 1i32, ParseError.unpairedSurrogate)
+  cases.rejects("\"ab\\udc00\"", 3i32, ParseError.unpairedSurrogate)
+  cases.rejects("\"\\ud83d", 1i32, ParseError.unpairedSurrogate)
+  cases.rejects("\"\\ud83d\\u", 9i32, ParseError.endOfInput)
+  // Bytes that are not UTF-8, at the first byte of the bad sequence.
+  cases.rejectsInString(255u8, 0u8, 0u8, 0u8, 1i32)
+  cases.rejectsInString(254u8, 0u8, 0u8, 0u8, 1i32)
+  cases.rejectsInString(128u8, 0u8, 0u8, 0u8, 1i32)
+  cases.rejectsInString(191u8, 0u8, 0u8, 0u8, 1i32)
+  cases.rejectsInString(192u8, 128u8, 0u8, 0u8, 2i32)
+  cases.rejectsInString(193u8, 191u8, 0u8, 0u8, 2i32)
+  cases.rejectsInString(224u8, 128u8, 128u8, 0u8, 3i32)
+  cases.rejectsInString(240u8, 128u8, 128u8, 128u8, 4i32)
+  cases.rejectsInString(237u8, 160u8, 128u8, 0u8, 3i32)
+  cases.rejectsInString(244u8, 144u8, 128u8, 128u8, 4i32)
+  cases.rejectsInString(245u8, 128u8, 128u8, 128u8, 4i32)
+  cases.rejectsInString(226u8, 130u8, 0u8, 0u8, 2i32)
+  cases.rejectsInString(226u8, 0u8, 0u8, 0u8, 1i32)
+  cases.rejectsInString(240u8, 159u8, 152u8, 0u8, 3i32)
+  cases.rejectsInString(195u8, 40u8, 0u8, 0u8, 2i32)
+  // A syntax error before the bad byte is the error; the bad byte where the text goes on is the error.
+  cases.rejectsAfter("[1,]", 255u8, 3i32, ParseError.unexpectedByte)
+  cases.rejectsAfter("{\"a\":1,}", 255u8, 7i32, ParseError.expectedKey)
+  cases.rejectsAfter("[1 ", 255u8, 3i32, ParseError.invalidUtf8)
+  cases.rejectsAfter("[\"", 255u8, 2i32, ParseError.invalidUtf8)
+  cases.rejectsAfter("1", 255u8, 1i32, ParseError.invalidUtf8)
+  cases.rejectsAfter("[1]", 128u8, 3i32, ParseError.invalidUtf8)
+  cases.rejectsAfter("[1] x", 255u8, 4i32, ParseError.trailingContent)
+  // Bytes outside a string that are not whitespace or structure.
+  cases.rejectsLeading(239u8, 187u8, 191u8, 3i32, ParseError.unexpectedByte)
+  cases.rejectsLeading(254u8, 255u8, 0u8, 2i32, ParseError.invalidUtf8)
+  cases.rejectsLeading(255u8, 254u8, 0u8, 2i32, ParseError.invalidUtf8)
+  cases.rejectsLeading(12u8, 0u8, 0u8, 1i32, ParseError.unexpectedByte)
+  cases.rejectsLeading(11u8, 0u8, 0u8, 1i32, ParseError.unexpectedByte)
+  cases.rejectsLeading(0u8, 0u8, 0u8, 1i32, ParseError.unexpectedByte)
+  cases.rejectsLeading(1u8, 0u8, 0u8, 1i32, ParseError.unexpectedByte)
+  cases.rejectsLeading(194u8, 160u8, 0u8, 2i32, ParseError.unexpectedByte)
+  cases.rejectsLeading(226u8, 128u8, 168u8, 3i32, ParseError.unexpectedByte)
+  cases.rejectsLeading(239u8, 188u8, 145u8, 3i32, ParseError.unexpectedByte)
+  return(cases.failed)
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  // The first run also makes the byte region of every string literal it meets (made once, kept for the whole run), so
+  // the heap is measured around the second run.
+  [i32] warmup{run_cases()}
+  if(warmup != 0i32) {
+    return(warmup)
+  }
+  [i32] blocksBefore{heapLiveBlocks()}
+  [u64] bytesBefore{stringHeapBytesInUse()}
+  [i32] failed{run_cases()}
+  if(failed != 0i32) {
+    return(failed)
+  }
+  if(heapLiveBlocks() != blocksBefore) {
+    return(100i32)
+  }
+  if(stringHeapBytesInUse() != bytesBefore) {
+    return(101i32)
+  }
+  return(0i32)
+}
