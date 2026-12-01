@@ -114,7 +114,8 @@ of sync with them.
 | TODO-6332 | A comma always separates arguments, and `_` is the digit separator | ready | literals-separator |
 | TODO-6333 | `primec --emit=outline` writes the outline v1 of a program as JSON | ready | dev-outline |
 | TODO-6334 | The UI ABI can choose a folder and watch it for changes | ready | dev-folder-abi |
-| TODO-6335 | Opening a PrimeStruct project turns on the editor's development mode | blocked | dev-mode-shell |
+| TODO-6341 | File > Open Folder… shows the folder as a file tree beside the tabs | blocked | editor-folder-tree |
+| TODO-6335 | A folder that looks like a PrimeStruct project turns on the editor's development mode | blocked | dev-mode-shell |
 | TODO-6336 | An outline becomes a display description with layout, as deterministic JSON | ready | dev-display |
 | TODO-6337 | Box view v1 is drawn with native UI components in development mode | blocked | dev-box-view |
 | TODO-6338 | `primevm` gives a typed state snapshot at a stop | ready | dev-vm-snapshot |
@@ -167,7 +168,7 @@ of sync with them.
 
 ### Priority Lanes
 
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6332 (comma and `_`), TODO-6333 (outline), TODO-6334 (folder ABI), TODO-6336 (display description), TODO-6338 (VM snapshot); then TODO-6335 (the mode and project open), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6332 (comma and `_`), TODO-6333 (outline), TODO-6334 (folder ABI), TODO-6336 (display description), TODO-6338 (VM snapshot); then TODO-6341 (Open Folder with a file tree), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
 - Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target and TODO-6232 source units landed; TODO-5536 closed 2026-11-30); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
@@ -241,19 +242,34 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the two ABI functions, their event, both backends and the stdlib surface.
 
-- [ ] TODO-6335: Opening a PrimeStruct project turns on the editor's development mode
+- [ ] TODO-6335: A folder that looks like a PrimeStruct project turns on the editor's development mode
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6341
+  - created_at: 2026-12-01
+  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1, slice 4)
+  - parallel_track: dev-mode-shell
+  - scope: Decided 2026-12-01: the development GUI (box view, lenses, VM inspector) is a mode of the text editor (examples/apps/text_editor) that is on only when the folder opened with File > Open Folder… (TODO-6341) looks like a PrimeStruct project: a `main.prime` or `make.prime` at its root, or a `.ps` folder. A user who never opens such a folder sees none of it, and the editor's launch loads none of it. In development mode the folder is an import root; `main.prime` at its root is the entry point, otherwise it is a library. The window gets the development area (empty placeholder for the box view of TODO-6337) beside the file tree; the outline is rebuilt on save and on a watched change.
+  - acceptance:
+    - headless UI tests: opening a scripted folder with `main.prime` shows the development area; a folder of plain text files shows only the file tree; without such a folder no development item exists in the menus or the window
+    - launch time of PrimeScroll with no folder is unchanged (measured as in docs/NativeUiPlan.md section 1, numbers in docs/todo_log.md)
+    - full release gate green
+  - stop_rule: project detection and the mode switch; no box view.
+
+- [ ] TODO-6341: File > Open Folder… shows the folder as a file tree beside the tabs
   - owner: ai
   - status: blocked
   - blocked_on: TODO-6334
   - created_at: 2026-12-01
-  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1, slice 4)
-  - parallel_track: dev-mode-shell
-  - scope: Decided 2026-12-01: the development GUI (box view, lenses, VM inspector) is a mode of the text editor (examples/apps/text_editor) that is on only when a PrimeStruct project is open; a user who never opens one sees none of it, and the editor's launch does not load any of it. Add File > Open PrimeStruct Project… (choose folder; the folder is the project and an import root; `main.prime` at its root is the entry point, otherwise it is a library). Opening one shows the project's development area beside the tabs (empty placeholder for the box view of TODO-6337), lists its `.prime` files, opens them as tabs, watches the folder (reload tabs without unsaved edits, mark the others changed on disk) and joins File > Open Recent. No development-mode menu items or views exist until a project is opened.
+  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1)
+  - parallel_track: editor-folder-tree
+  - scope: Decided 2026-12-01: the editor (examples/apps/text_editor) gets File > Open Folder…, which opens any folder in a panel on the left: a tree with collapsible folders and the operating system's own file icons (AppKit: `NSWorkspace iconForFile:`), listed lazily as folders expand (`/std/dir`), sorted folders first then by name. Clicking a file opens it as a tab. The folder is watched (TODO-6334): the tree updates, a tab with no unsaved edits reloads, a tab with unsaved edits is marked changed on disk and is not overwritten. The open folder joins File > Open Recent and is restored like tabs are. Add a native tree view component with icons to the UI ABI, the AppKit backend (`NSOutlineView`) and the headless backend. Nothing of this loads at launch unless a folder is restored.
   - acceptance:
-    - headless UI tests: opening a scripted project shows the development area and its file list; without a project no development item exists in the menus or the window; a scripted change on disk reloads a clean tab and marks a dirty one
-    - launch time of PrimeScroll with no project is unchanged (measured as in docs/NativeUiPlan.md section 1, numbers in docs/todo_log.md)
+    - headless UI tests: a scripted folder shows its tree, expanding a folder lists its children, clicking a file opens a tab, a scripted change on disk updates the tree and reloads a clean tab and marks a dirty one
+    - the AppKit tree component compiles and is exercised without opening a window; a person checks the panel and its icons once (note in docs/todo_log.md)
+    - launch time with no folder is unchanged
     - full release gate green
-  - stop_rule: the mode switch, project open, file list, watch and recent entry; no box view.
+  - stop_rule: Open Folder, the file tree panel, watching and recents; no development mode.
 
 - [ ] TODO-6336: An outline becomes a display description with layout, as deterministic JSON
   - owner: ai

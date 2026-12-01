@@ -98,7 +98,11 @@ opens one sees none of it.
 
 Decided:
 
-- **File > Open PrimeStruct Project…** opens a folder, and the folder is the project.
+- **File > Open Folder…** (decided 2026-12-01, replaces "Open PrimeStruct Project…") opens any folder. A panel on
+  the left shows its files as a tree with collapsible folders and the operating system's file icons; clicking a file
+  opens it as a tab. When the folder looks like a PrimeStruct project (a `main.prime` or `make.prime` at its root,
+  or a `.ps` folder), the editor enters development mode for it; otherwise it stays a plain folder with the file
+  tree.
 - **The first version watches the folder** for changes made outside the editor (an AI editing the files on disk).
   A change rebuilds the outline and reloads open tabs that have no unsaved edits; a tab with unsaved edits is marked
   as changed on disk and is not overwritten. The watcher starts when a project is opened, never at launch.
@@ -360,7 +364,7 @@ Each is one or more TODO leaves when scheduled.
 2. **Namespaces as envelopes** (6.5) and **`[summary]`** (6.2): TODO-5841, TODO-5843, TODO-5842.
 3. **Outline v1** (section 3): paths, kinds, visibility, signatures, summaries, spans, declared and transitive
    effects, callees.
-4. **Open PrimeStruct Project** (4.1) and **box view v1** (4, 4.2): hierarchy, box faces with effect badges, the
+4. **Open Folder and development mode** (4.1) and **box view v1** (4, 4.2): hierarchy, box faces with effect badges, the
    header report, click to source.
 5. **Canonical hashes** in the outline, the **structure lens** (5.7) and **project metadata** with the Reviewed
    mark (4.3).
