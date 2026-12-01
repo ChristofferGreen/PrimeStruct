@@ -121,7 +121,7 @@ of sync with them.
 | TODO-6051 | Native x86_64 (ELF) division by zero is the VM's runtime fault | deferred | runtime-faults |
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
-| TODO-6274 | A slot of a `map<K, V>` or a `soa<T>` lowers | deferred | lifecycle-collection-slots |
+| TODO-6274 | A slot of a `map<K, V>` or a `soa<T>` lowers | in_progress | lifecycle-collection-slots |
 | TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | deferred | diagnostics-borrow-sink |
 | TODO-6085 | The semantics validator uses the shared demangle helper | blocked | diagnostics-demangle-semantics |
 | TODO-6067 | x86_64 native emits FMA3 `vfmadd231sd` and `vfmadd231ss` | deferred | stdlib-math-fma |
@@ -355,9 +355,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
 
-- [ ] TODO-6274: A slot of a `map<K, V>` or a `soa<T>` lowers
+- [~] TODO-6274: A slot of a `map<K, V>` or a `soa<T>` lowers
   - owner: ai
-  - status: deferred
+  - status: in_progress
+  - claimed_by: ai-worker (worktree agent-aaeb64c86e5e30152), 2026-12-01
   - created_at: 2026-11-26
   - phase: Value lifecycle (docs/spec/value-lifecycle.md, uninitialized storage; follows the diagnostic slice of the earlier slot leaf)
   - parallel_track: lifecycle-collection-slots
