@@ -111,7 +111,7 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
-| TODO-6332 | A comma always separates arguments, and `_` is the digit separator | ready | literals-separator |
+| TODO-6332 | A comma always separates arguments, and `_` is the digit separator | in_progress | literals-separator |
 | TODO-6333 | `primec --emit=outline` writes the outline v1 of a program as JSON | ready | dev-outline |
 | TODO-6334 | The UI ABI can choose a folder and watch it for changes | ready | dev-folder-abi |
 | TODO-6341 | File > Open Folder… shows the folder as a file tree beside the tabs | blocked | editor-folder-tree |
@@ -307,7 +307,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6332: A comma always separates arguments, and `_` is the digit separator
   - owner: ai
-  - status: ready
+  - status: in_progress (claimed 2026-12-01 by worktree agent)
   - created_at: 2026-12-01
   - phase: Development mode (docs/AiWorkflowPlan.md section 6.1, slice 1)
   - parallel_track: literals-separator
