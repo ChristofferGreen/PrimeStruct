@@ -3,7 +3,7 @@
 //   primec --emit=optexe app.prime -o app --link-arg <stdlib>/std/net/native/net_shim.cpp
 // Every call that can block takes a timeout in milliseconds and returns a neutral error code instead of an errno:
 // timeoutCode() (-1), closedCode() (-2), againCode() (-3), interruptedCode() (-4, a signal arrived: check
-// /std/os stopRequested()), or -100 - errno for anything else.
+// /std/os stopRequested()), or -100 - errno for anything else. TLS on accepted sockets is /std/net/tls (tls.prime).
 
 [host return<i32>]
 net_listen([i32] port, [i32] backlog, [i32] loopbackOnly) {

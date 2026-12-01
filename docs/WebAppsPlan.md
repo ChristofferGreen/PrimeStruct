@@ -145,6 +145,11 @@ Order: TLS server sockets (TODO-6343) and a JSON parser (TODO-6346), then HTTPS 
 (TODO-6344) and a verifying TLS client with a minimal HTTPS client (TODO-6345), then the ACME manager (TODO-6347),
 then `todo_web` deployed with it (TODO-6348). ACME is tested against Pebble, Let's Encrypt's test server.
 
+Landed: server-side TLS sockets in `/std/net/tls` (TODO-6343; docs/spec/stdlib-reference.md, TLS). A context loads PEM bytes or files and
+swaps its certificate while connections are open (the ACME renewal path); `tlsBegin` and the resumable `tlsHandshake` let a
+poller start many handshakes without waiting on a slow client; `scripts/openssl3_flags.sh` finds OpenSSL 3, and the TLS tests
+are skipped with a message where it is missing.
+
 ## Concurrency
 
 `serve` uses one core. `serveWorkers(handler, config)` (docs/spec/stdlib-reference.md, Workers;

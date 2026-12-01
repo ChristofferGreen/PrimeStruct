@@ -120,9 +120,8 @@ of sync with them.
 | TODO-6338 | `primevm` gives a typed state snapshot at a stop | ready | dev-vm-snapshot |
 | TODO-6339 | The snapshot gives each heap block its owner and type | blocked | dev-vm-ownership |
 | TODO-6340 | The VM inspector v1 is part of development mode | blocked | dev-vm-inspector |
-| TODO-6343 | `/std/net` accepts TLS connections through OpenSSL 3 | in_progress | https-tls-server |
-| TODO-6344 | `serve` and `serveWorkers` serve HTTPS | blocked | https-server |
-| TODO-6345 | `/std/net` opens TLS client connections that verify the server | blocked | https-tls-client |
+| TODO-6344 | `serve` and `serveWorkers` serve HTTPS | ready | https-server |
+| TODO-6345 | `/std/net` opens TLS client connections that verify the server | ready | https-tls-client |
 | TODO-6347 | The server gets and renews its certificates from an ACME authority | blocked | https-acme |
 | TODO-6348 | A web example runs on HTTPS with ACME | blocked | https-example |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
@@ -163,7 +162,8 @@ of sync with them.
 
 ### Ready Now
 
-- TODO-6343 (https-tls-server): `/std/net` accepts TLS connections through OpenSSL 3
+- TODO-6344 (https-server): `serve` and `serveWorkers` serve HTTPS
+- TODO-6345 (https-tls-client): `/std/net` opens TLS client connections that verify the server
 - TODO-6333 (dev-outline): `primec --emit=outline` v1
 - TODO-6334 (dev-folder-abi): choose a folder and watch it in the UI ABI
 - TODO-6336 (dev-display): an outline becomes a laid-out display description
@@ -176,11 +176,13 @@ of sync with them.
 2. TODO-6334
 3. TODO-6336
 4. TODO-6338
+5. TODO-6344
+6. TODO-6345
 5. TODO-5603
 
 ### Priority Lanes
 
-- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets); TODO-6346 (JSON parser) landed; then TODO-6344 (HTTPS in `serve`), TODO-6345 (TLS and HTTPS client), TODO-6347 (ACME), TODO-6348 (example)
+- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) and TODO-6345 (TLS and HTTPS client) are ready; then TODO-6347 (ACME), TODO-6348 (example)
 - Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline), TODO-6334 (folder ABI), TODO-6336 (display description), TODO-6338 (VM snapshot); then TODO-6341 (Open Folder with a file tree), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
@@ -214,25 +216,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 ### Task Blocks
 
 
-- [ ] TODO-6343: `/std/net` accepts TLS connections through OpenSSL 3
-  - owner: ai
-  - status: in_progress (claimed 2026-12-01 by worktree agent)
-  - created_at: 2026-12-01
-  - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
-  - parallel_track: https-tls-server
-  - scope: Decided 2026-12-01: TLS uses OpenSSL 3 on every platform (Homebrew `openssl@3` on macOS, the system package on Linux), one code path. Add server-side TLS to the net shim (`stdlib/std/net/native/net_shim.cpp`, or a sibling `tls_shim.cpp` linked the same way) and `[host]` functions in `/std/net`: a TLS context from a certificate chain and key in PEM files (and from PEM bytes, for certificates obtained at run time), replacing a context's certificate while connections are open, a handshake on an accepted socket with `timeoutMs`, and `recv`, `send` and `close` on a TLS connection with the same neutral codes as plain sockets (plus a code for a failed handshake). TLS 1.2 and 1.3 only, OpenSSL's default secure ciphers, ALPN `http/1.1`. Works where `/std/net` works today: the VM's host functions and `--emit=optexe` with `--link-arg`. The build finds OpenSSL through `pkg-config` or the Homebrew prefix and says so plainly when it is missing.
-  - acceptance:
-    - a loopback test (in its own CTest entry, like the web example tests) starts a TLS listener with a test certificate created at test time, connects with an OpenSSL client, and exchanges bytes both ways, on the VM and on optexe
-    - a client that speaks plain HTTP to the TLS port gets the handshake failure code, not a hang; a slow client does not block the handshake of another
-    - replacing the certificate is seen by the next handshake
-    - docs/spec/stdlib-reference.md (Network) documents the functions and how to link
-    - full release gate green
-  - stop_rule: server-side TLS sockets in `/std/net`; no HTTP changes.
-
 - [ ] TODO-6344: `serve` and `serveWorkers` serve HTTPS
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6343
+  - status: ready
   - created_at: 2026-12-01
   - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
   - parallel_track: https-server
@@ -242,12 +228,12 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the HTTP benchmark (benchmarks/http) gets an HTTPS scenario; the numbers against plain HTTP are recorded in docs/WebAppsPlan.md
     - docs/spec/stdlib-reference.md and docs/WebAppsPlan.md updated
     - full release gate green
+  - notes: The TLS server API landed with TODO-6343 (docs/spec/stdlib-reference.md, TLS): `tlsContext`/`tlsContextFromFiles`, `tlsReplaceCertificate`, `tlsBegin` + `tlsHandshake(connection, timeoutMs)` (resumable: `timeoutCode()` keeps the handshake where it was) for a poller that must not wait on a slow client, `tlsAccept`, `tlsRecvInto`/`tlsSendFrom`, `tlsPending` (bytes OpenSSL already read are not seen by `poll`; check before waiting) and `tlsSocket` (the descriptor to watch). Link flags: `scripts/openssl3_flags.sh`. The test pattern is tests/unit/backend_host/test_tls.cpp (OpenSSL client in the test, certificates made in memory, the listening socket made by the test).
   - stop_rule: HTTPS in the two servers with file certificates; no ACME.
 
 - [ ] TODO-6345: `/std/net` opens TLS client connections that verify the server
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6343
+  - status: ready
   - created_at: 2026-12-01
   - phase: Web apps, HTTPS (needed by ACME, TODO-6347)
   - parallel_track: https-tls-client
@@ -590,6 +576,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - done (watchdog, 2026-11-30): `scripts/test_watchdog.py` compares the wall clock with its monotonic clock at every poll. It writes `the machine slept for about N s` at once, ends every kill message with `clocks since start` (wall, awake, asleep, longest stretch the watchdog was not scheduled), writes the same clocks when CTest ends it with SIGTERM, and the snapshot gains the group's CPU share of one core. `tests/scripts/test_test_watchdog.py` covers each; docs/TestWatchdog.md, "Machine sleep and stalls", describes how to check a `Timeout` against `pmset -g log`.
   - not fixed, needs the owner: nothing in the repository can stop CTest counting sleep: `scripts/compile.sh` is frozen, CTest has no awake-time `TIMEOUT`, and a wrapped entry's `TIMEOUT` is also its hard cap. The only repository-side fix is a CTest `TIMEOUT` for wrapped entries well above the wrapper's cap (the wrapper's own cap and silence limit, measured awake, would stay the authority). That raises a timeout, which the owner bans, so it is left as a decision. The operational fix is not to run a gate with the lid closed on battery: keep the lid open, or be on AC and use `caffeinate -is`. A gate that crosses a sleep is void, not red.
   - note: 2026-12-01: recurrences in the gates of TODO-6274 and TODO-6305 (release build, `caffeinate -i`, 11 cores, load average 180 to 540 from other agents, so a quiet gate was not possible for most of the day). Gate 1 had 6 `Timeout` results at about 302 s (`collection_parity_soa_part_1_of_2` and `_2_of_2`, `embed_exports_11_20` and `_21_29`, `vm_serve_workers`, `u8_scalar_string_owned_21_25`) plus the three native UI editor entries; a gate at load 500 had 87 `Timeout` results, all program-matrix and compile-run shards, and was stopped. The last gate (load 100 to 240, 2006 s) had one hard-cap kill: `PrimeStruct_primestruct_program_matrix_closures_routers_slow_7_9` ("test_watchdog: killed at the hard cap of 295 s; last beat: "primec: semantics" at 288.9 s after start", "clocks since start: 295.4 s wall, 295.4 s awake (monotonic); asleep 0 s", load average 177.7 117.3 135.4, "group CPU time 1.1 s over 296.0 s elapsed: 0% of one core", the group held `./primec --emit=exe` as a child after 288 s of `clang++ is running` beats); it passes alone in 79 s. So this one is awake time and load: an `exe` compile of the host C++ compiler starved by other agents' builds.
+  - note: 2026-12-02: recurrence in the gate of TODO-6343 (release build, `caffeinate -i`, 11 cores, load average 308 at the kill, other agents' gates running): 1 `Timeout`, `PrimeStruct_vm_serve_workers` (297.19 s); `test_watchdog: killed at the hard cap of 295 s; last beat: "primec: semantics" at 291.8 s after start`, 40 beats, group CPU 20.0 s over 297 s (7% of one core), swap 5609 of 7168 MB used. Alone it passed in 32.6 s. The other 3349 entries, the new `PrimeStruct_tls_vm` and `PrimeStruct_tls_optexe` among them, passed in the same gate.
   - acceptance:
     - the next gate that hits a hard cap or a silence kill records the new message in `docs/failing_tests.md`, and the cause it names is fixed here (a shared cost paid once, or the test made cheaper); no timeout is raised and no test is retried
     - or twenty consecutive release gates pass with no kill, then this leaf is closed as not reproducible

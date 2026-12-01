@@ -3,6 +3,8 @@
 // wake pipe's write end is the exception: any thread may write it). It installs no signal handlers: /std/os
 // (os_posix.cpp) installs SIGTERM and SIGINT without SA_RESTART, so a blocking poll returns EINTR here and the
 // caller sees interruptedCode().
+#include "net_common.h"
+
 #include <arpa/inet.h>
 #include <fcntl.h>
 #include <netinet/in.h>
@@ -16,48 +18,7 @@
 
 namespace {
 
-constexpr int32_t TimeoutCode = -1;
-constexpr int32_t ClosedCode = -2;
-constexpr int32_t AgainCode = -3;
-constexpr int32_t InterruptedCode = -4;
-
-// errno as a neutral code: the same on every platform for the cases callers act on, -100 - errno otherwise.
-int32_t codeOf(int error) {
-  switch (error) {
-  case ETIMEDOUT:
-    return TimeoutCode;
-  case ECONNRESET:
-  case EPIPE:
-  case ENOTCONN:
-  case ECONNABORTED:
-    return ClosedCode;
-  case EAGAIN:
-#if EWOULDBLOCK != EAGAIN
-  case EWOULDBLOCK:
-#endif
-    return AgainCode;
-  case EINTR:
-    return InterruptedCode;
-  default:
-    return -100 - error;
-  }
-}
-
-// Writes to a socket whose peer has gone must fail with EPIPE, not raise SIGPIPE.
-void noSigPipe(int fd) {
-#ifdef SO_NOSIGPIPE
-  int on = 1;
-  setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
-#else
-  (void)fd;
-#endif
-}
-
-#ifdef MSG_NOSIGNAL
-constexpr int SendFlags = MSG_NOSIGNAL;
-#else
-constexpr int SendFlags = 0;
-#endif
+using namespace netshim;
 
 int newSocket() {
   const int fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -66,21 +27,6 @@ int newSocket() {
     noSigPipe(fd);
   }
   return fd;
-}
-
-// Waits until `fd` is ready for `events`: 0 when ready, else a negative code.
-int32_t waitFor(int fd, short events, int32_t timeoutMs) {
-  pollfd entry = {};
-  entry.fd = fd;
-  entry.events = events;
-  const int ready = poll(&entry, 1, timeoutMs < 0 ? -1 : timeoutMs);
-  if (ready < 0) {
-    return codeOf(errno);
-  }
-  if (ready == 0) {
-    return TimeoutCode;
-  }
-  return 0;
 }
 
 sockaddr_in addressOf(int32_t port, uint32_t host) {

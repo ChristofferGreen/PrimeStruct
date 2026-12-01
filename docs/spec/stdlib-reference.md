@@ -671,6 +671,59 @@ The wrappers carry `effects(net_io)` (docs/spec/language-core.md, Effects); wasm
 shim installs no signal handlers and keeps no state. The VM and `primevm` have no binding for the host functions and
 report `unbound host function: net_listen ...`; native, wasm and GLSL reject host calls. POSIX only.
 
+#### TLS (`/std/net/tls`)
+
+`import /std/net/tls/*` (beside `/std/net/*`) adds server-side TLS over OpenSSL 3, the same library on every
+platform. TLS 1.2 and 1.3 only, OpenSSL's default ciphers, ALPN `http/1.1`. The host side is
+`stdlib/std/net/native/tls_shim.cpp`, linked with `net_shim.cpp` and the OpenSSL libraries into an `--emit=optexe`
+program; `scripts/openssl3_flags.sh` prints the `--link-arg` flags that find OpenSSL 3:
+
+```bash
+primec --emit=optexe server.prime -o server --link-arg stdlib/std/net/native/net_shim.cpp \
+  --link-arg stdlib/std/net/native/tls_shim.cpp --link-arg stdlib/std/os/os_posix.cpp $(scripts/openssl3_flags.sh)
+```
+
+The script looks at `$OPENSSL_PREFIX`, then Homebrew's `openssl@3` (it comes before `pkg-config` on purpose: on a
+Mac `pkg-config` can name another OpenSSL formula, a 4.x one), then `pkg-config` (3 or newer on Linux). It says what it
+looked for and exits 1 when OpenSSL 3 is missing, and `tls_shim.cpp` stops with an `#error` that names the missing
+headers; nothing is installed or downloaded. The VM has no sockets of its own: an embedding that binds the `net_*`
+and `tls_*` host functions (tests/unit/backend_host/test_tls.cpp binds the shims) runs the same program.
+
+A context holds a certificate chain and a key; a connection is an accepted socket that has done the handshake. Both
+are small positive `i32` handles; a handle that was closed answers `-100 - EBADF` instead of reaching freed memory.
+The codes are those of `/std/net` plus two:
+
+| Code | Function | Meaning |
+| --- | --- | --- |
+| -5 | `handshakeFailedCode()` | the handshake failed: the peer spoke plain HTTP or another protocol, offered no TLS version or cipher in common, or sent a malformed message |
+| -6 | `certificateRejectedCode()` | a certificate or key was rejected: not PEM, encrypted, not usable, or the key does not belong to the certificate |
+
+- `tlsContext(certificatePem, keyPem) -> i32`: a context from PEM bytes (`ReadSlice<u8>`): the certificate chain, the
+  server's certificate first, and the private key without a password. The bytes can come from a file
+  (`/std/os` `readFile`) or from a certificate obtained at run time (ACME).
+- `tlsReplaceCertificate(context, certificatePem, keyPem) -> i32`: swaps the certificate and key while connections are
+  open. Handshakes that begin later use the new ones; connections that are open keep theirs; a rejected pair leaves the
+  context as it was. Safe to call from any thread.
+- `tlsFreeContext(context) -> i32`: releases a context; connections made from it stay valid.
+- `tlsAccept(context, socket, timeoutMs) -> i32`: the handshake on an accepted socket, waiting at most `timeoutMs`.
+  Returns the connection. On success the connection owns the socket (`tlsClose` closes it); on any failure, a timeout
+  included, the socket is still the caller's to `close`. A plain-HTTP client gives `handshakeFailedCode()` at once, a
+  client that closes without a word `closedCode()`.
+- `tlsBegin(context, socket) -> i32` and `tlsHandshake(connection, timeoutMs) -> i32`: the two halves of `tlsAccept`,
+  for a server that must not wait on one client. `tlsBegin` does no I/O and takes the socket (set to non-blocking).
+  `tlsHandshake` returns 0 when established, `timeoutCode()` when the peer has not finished (the handshake keeps its
+  place: call again, for example once `tlsSocket(connection)` is readable in `poll`), `handshakeFailedCode()` or
+  `closedCode()`. After a failure call `tlsClose`.
+- `tlsRecvInto(connection, buffer, timeoutMs) -> i64`, `tlsSendFrom(connection, data, timeoutMs) -> i64`: as `recvInto`
+  and `sendFrom`: the count, 0 when the peer closed (close_notify, or the socket closed), or a negative code. A write
+  that a timeout or signal stops returns the count written. No call raises `SIGPIPE`.
+- `tlsPending(connection) -> i32`: 1 when `tlsRecvInto` can return data without waiting for the socket. `poll` on the
+  socket does not see bytes OpenSSL has already read, so a server checks this before it waits.
+- `tlsSocket(connection) -> i32`: the descriptor to watch with `poll`; do not read, write or close it.
+- `tlsClose(connection) -> i32`: sends close_notify without waiting for the answer and closes the socket.
+
+One connection has one user at a time; different threads may use different connections, and one context, at once.
+
 `examples/apps/http_hello/main.prime` is a complete server on `/std/http/server`: a `Router` behind
 `withRequestLog`, served until SIGTERM, with the port and bind address taken from the environment.
 

@@ -1,0 +1,245 @@
+// A TLS server over /std/net/tls for tests/unit/backend_host/test_tls.cpp, which runs it on the VM and as an optexe
+// program and talks to it with an OpenSSL client. The environment says what it does:
+//   TLS_MODE      echo, files, bulk, plain, slow or replace (below)
+//   TLS_LISTENER  the descriptor of a listening socket the test made on 127.0.0.1, so no port is guessed
+//   TLS_CERT, TLS_KEY, TLS_CERT2, TLS_KEY2  PEM text: the certificate and key, and a second pair
+//   TLS_CERT_FILE, TLS_KEY_FILE  paths of PEM files with the first pair (mode files)
+// The exit code is 0 when every step held and otherwise names the step that failed (the numbers in `return`). Every
+// call that waits has a 30 s timeout that only guards against a hang: nothing here depends on how fast anything is.
+import /std/collections/*
+import /std/net/*
+import /std/net/tls/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+[return<i32> effects(heap_alloc)]
+setting([string] name) {
+  [String] text{envOr(stringFrom(name), stringFrom(""))}
+  return(text.view().parseI32Or(-1i32))
+}
+
+// Receives up to 8 bytes on `connection` and sends them back. 0 when it worked.
+[unsafe return<i32> effects(heap_alloc, net_io)]
+echo_once([i32] connection) {
+  [vector<u8> mut] inbox{vector<u8>(0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8, 0u8)}
+  [mut] window{inbox.sliceMut(0i32, 8i32)}
+  [i64] got{tlsRecvInto(connection, window, 30000i32)}
+  if(got <= 0i64) {
+    return(10i32)
+  }
+  if(tlsSendFrom(connection, inbox.slice(0i32, convert<i32>(got)), 30000i32) != got) {
+    return(11i32)
+  }
+  return(0i32)
+}
+
+// The byte at position `at` of the bulk stream.
+[return<u8> effects(none)]
+pattern_byte([i64] at) {
+  return(convert<u8>(at - (at / 251i64) * 251i64))
+}
+
+// Receives 200000 bytes that must be the pattern, then sends 200000 bytes of the pattern: partial writes and reads.
+[unsafe return<i32> effects(heap_alloc, net_io)]
+bulk([i32] connection) {
+  [vector<u8> mut] chunk{vector<u8>()}
+  for([i32 mut] fill{0i32}, fill < 4000i32, fill++) {
+    chunk.push(0u8)
+  }
+  [i64 mut] position{0i64}
+  while(position < 200000i64) {
+    [mut] window{chunk.sliceMut(0i32, 4000i32)}
+    [i64] got{tlsRecvInto(connection, window, 30000i32)}
+    if(got <= 0i64) {
+      return(60i32)
+    }
+    for([i32 mut] at{0i32}, convert<i64>(at) < got, at++) {
+      if(chunk[at] != pattern_byte(position + convert<i64>(at))) {
+        return(61i32)
+      }
+    }
+    position = position + got
+  }
+  position = 0i64
+  while(position < 200000i64) {
+    for([i32 mut] at{0i32}, at < 4000i32, at++) {
+      chunk[at] = pattern_byte(position + convert<i64>(at))
+    }
+    if(tlsSendFrom(connection, chunk.slice(0i32, 4000i32), 30000i32) != 4000i64) {
+      return(62i32)
+    }
+    position = position + 4000i64
+  }
+  return(0i32)
+}
+
+// Accepts the next connection, does the handshake and echoes once. 0 when it worked.
+[unsafe return<i32> effects(heap_alloc, net_io)]
+serve_one([i32] listener, [i32] context) {
+  [i32] socket{accept(listener, 30000i32)}
+  if(socket < 0i32) {
+    return(12i32)
+  }
+  [i32] connection{tlsAccept(context, socket, 30000i32)}
+  if(connection <= 0i32) {
+    return(13i32)
+  }
+  if(tlsSocket(connection) != socket) {
+    return(14i32)
+  }
+  [i32] result{echo_once(connection)}
+  tlsClose(connection)
+  return(result)
+}
+
+// A client that speaks plain HTTP to the TLS port gets handshakeFailedCode() at once, and one that vanishes without
+// saying anything gets closedCode(); the server then still serves a real handshake.
+[unsafe return<i32> effects(heap_alloc, net_io)]
+mode_plain([i32] listener, [i32] context) {
+  [i32] http{accept(listener, 30000i32)}
+  if(http < 0i32) {
+    return(20i32)
+  }
+  if(tlsAccept(context, http, 30000i32) != handshakeFailedCode()) {
+    return(21i32)
+  }
+  close(http)
+  [i32] silent{accept(listener, 30000i32)}
+  if(silent < 0i32) {
+    return(22i32)
+  }
+  if(tlsAccept(context, silent, 30000i32) != closedCode()) {
+    return(23i32)
+  }
+  close(silent)
+  return(serve_one(listener, context))
+}
+
+// A client that connects and says nothing does not hold up another: its handshake times out and can be taken up later.
+// A third client that never speaks makes `tlsAccept` time out.
+[unsafe return<i32> effects(heap_alloc, net_io)]
+mode_slow([i32] listener, [i32] context) {
+  [i32] slowSocket{accept(listener, 30000i32)}
+  [i32] fastSocket{accept(listener, 30000i32)}
+  [i32] muteSocket{accept(listener, 30000i32)}
+  if(slowSocket < 0i32 || fastSocket < 0i32 || muteSocket < 0i32) {
+    return(30i32)
+  }
+  [i32] slow{tlsBegin(context, slowSocket)}
+  [i32] fast{tlsBegin(context, fastSocket)}
+  if(slow <= 0i32 || fast <= 0i32) {
+    return(31i32)
+  }
+  if(tlsHandshake(slow, 0i32) != timeoutCode()) {
+    return(32i32)
+  }
+  if(tlsHandshake(fast, 30000i32) != 0i32) {
+    return(33i32)
+  }
+  if(echo_once(fast) != 0i32) {
+    return(34i32)
+  }
+  tlsClose(fast)
+  if(tlsHandshake(slow, 30000i32) != 0i32) {
+    return(36i32)
+  }
+  if(echo_once(slow) != 0i32) {
+    return(37i32)
+  }
+  tlsClose(slow)
+  // A client that never says anything: the handshake gives up after its timeout and the socket stays ours.
+  if(tlsAccept(context, muteSocket, 100i32) != timeoutCode()) {
+    return(35i32)
+  }
+  close(muteSocket)
+  return(0i32)
+}
+
+// Replaces the certificate while the first connection is open: that connection goes on, the next handshake sees the new
+// certificate, and a pair that does not match is refused without changing anything.
+[unsafe return<i32> effects(heap_alloc, net_io)]
+mode_replace([i32] listener, [i32] context) {
+  [String] cert2{envOr(stringFrom("TLS_CERT2"), stringFrom(""))}
+  [String] key2{envOr(stringFrom("TLS_KEY2"), stringFrom(""))}
+  [String] cert1{envOr(stringFrom("TLS_CERT"), stringFrom(""))}
+  [String] key1{envOr(stringFrom("TLS_KEY"), stringFrom(""))}
+  if(tlsContext(cert1.view().bytes(), key2.view().bytes()) != certificateRejectedCode()) {
+    return(40i32)
+  }
+  [i32] socket{accept(listener, 30000i32)}
+  [i32] first{tlsAccept(context, socket, 30000i32)}
+  if(socket < 0i32 || first <= 0i32) {
+    return(41i32)
+  }
+  if(echo_once(first) != 0i32) {
+    return(42i32)
+  }
+  if(tlsReplaceCertificate(context, cert2.view().bytes(), key1.view().bytes()) != certificateRejectedCode()) {
+    return(43i32)
+  }
+  if(tlsReplaceCertificate(context, cert2.view().bytes(), key2.view().bytes()) != 0i32) {
+    return(44i32)
+  }
+  if(serve_one(listener, context) != 0i32) {
+    return(45i32)
+  }
+  if(echo_once(first) != 0i32) {
+    return(46i32)
+  }
+  tlsClose(first)
+  return(0i32)
+}
+
+[unsafe return<int> effects(heap_alloc, net_io, file_read)]
+main() {
+  [String] mode{envOr(stringFrom("TLS_MODE"), stringFrom(""))}
+  [String] cert{envOr(stringFrom("TLS_CERT"), stringFrom(""))}
+  [String] key{envOr(stringFrom("TLS_KEY"), stringFrom(""))}
+  [i32] listener{setting("TLS_LISTENER")}
+  [i32] context{tlsContext(cert.view().bytes(), key.view().bytes())}
+  if(listener < 0i32) {
+    return(1i32)
+  }
+  if(context <= 0i32) {
+    return(2i32)
+  }
+  if(mode.equalsText("echo")) {
+    return(serve_one(listener, context))
+  }
+  if(mode.equalsText("files")) {
+    [String] certFile{envOr(stringFrom("TLS_CERT_FILE"), stringFrom(""))}
+    [String] keyFile{envOr(stringFrom("TLS_KEY_FILE"), stringFrom(""))}
+    [i32] fromFiles{tlsContextFromFiles(certFile, keyFile)}
+    if(fromFiles <= 0i32) {
+      return(4i32)
+    }
+    if(tlsContextFromFiles(keyFile, certFile) != certificateRejectedCode()) {
+      return(5i32)
+    }
+    if(tlsContextFromFiles(stringFrom("/nonexistent/tls.pem"), keyFile) >= 0i32) {
+      return(6i32)
+    }
+    return(serve_one(listener, fromFiles))
+  }
+  if(mode.equalsText("bulk")) {
+    [i32] socket{accept(listener, 30000i32)}
+    [i32] connection{tlsAccept(context, socket, 30000i32)}
+    if(socket < 0i32 || connection <= 0i32) {
+      return(63i32)
+    }
+    [i32] result{bulk(connection)}
+    tlsClose(connection)
+    return(result)
+  }
+  if(mode.equalsText("plain")) {
+    return(mode_plain(listener, context))
+  }
+  if(mode.equalsText("slow")) {
+    return(mode_slow(listener, context))
+  }
+  if(mode.equalsText("replace")) {
+    return(mode_replace(listener, context))
+  }
+  return(3i32)
+}

@@ -59,6 +59,10 @@ root = /std/net
 source_file = std/net/net.prime
 
 [module]
+root = /std/net/tls
+source_file = std/net/tls.prime
+
+[module]
 root = /std/http
 source_file = std/http/http.prime
 
