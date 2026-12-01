@@ -124,7 +124,6 @@ of sync with them.
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
 | TODO-5806 | Sessions: a session store and the handler API | deferred | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
-| TODO-6342 | The first launch of PrimeScroll after a long idle took about a minute | ready | startup-cold-launch |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
 | TODO-5533 | Windows and Linux native UI backends | deferred | native-ui-platforms |
@@ -170,7 +169,7 @@ of sync with them.
 ### Priority Lanes
 
 - Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6332 (comma and `_`), TODO-6333 (outline), TODO-6334 (folder ABI), TODO-6336 (display description), TODO-6338 (VM snapshot); then TODO-6341 (Open Folder with a file tree), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
-- Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-6342 (a cold launch took a minute), TODO-5603, TODO-5821
+- Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
 - Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target and TODO-6232 source units landed; TODO-5536 closed 2026-11-30); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
 - Effects (docs/spec/language-core.md, Effects): option B (an unannotated callee declares the default set) landed with `effects(none)`, the annotated stdlib and the call-site rule; TODO-6231 (inference, analysis only) landed
@@ -413,19 +412,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - opening a `.prime` file at launch spends at most 15 ms of ps_ui calls on its toolbar before the first frame, or the plan records why it stays (the person's choice); full release gate green
   - stop_rule: the launch document's toolbar only.
   - notes: deferred for the user's choice: the cheap options change what the first frame shows.
-
-- [ ] TODO-6342: The first launch of PrimeScroll after a long idle took about a minute
-  - owner: human
-  - status: ready
-  - created_at: 2026-12-01
-  - phase: Startup (docs/NativeUiPlan.md section 1)
-  - parallel_track: startup-cold-launch
-  - scope: On 2026-12-01 the installed `~/Applications/PrimeScroll.app` (built 2026-11-11 22:43) started from the dock showed the spinning beach ball for about a minute before its window came up; quitting and starting it again right away took under a second. The machine was loaded (another agent's full release build was running; load averages of 70 to 170 were measured in the days before) and the disk was nearly full. Not known: whether the minute was the app (a first-run path, restored documents, the 22 MB `PrimeScriptRunner` in the bundle), macOS checking the bundle on a first launch after a long idle, or the load. The person who sees it again force-quits nothing and waits, then the agent reads the `.spin` or `.hang` report macOS writes to `/Library/Logs/DiagnosticReports` (with the person's consent) to see where the main thread was.
-  - acceptance:
-    - the next slow cold launch has its spin or hang report read and the main thread's position recorded in docs/todo_log.md under this id
-    - if the app is the cause, a fix leaf is filed with a repro; if macOS or load is the cause, that is recorded and this leaf closes
-  - stop_rule: finding where a cold launch spends its time; no code change without a repro.
-  - repro: start PrimeScroll from the dock after the machine has been busy for hours and the app has not run for days; a second start right after is fast.
 
 - [ ] TODO-5603: The real-launch baseline, measured by a person
   - owner: human
