@@ -79,6 +79,7 @@ bool classifyCollectionSpecialization(std::string typeText,
       if (!splitTopLevelTemplateArgs(argText, args) || args.size() != 1) {
         return false;
       }
+      draftOut.targetsSlot = true;
       typeText = normalizeBindingTypeName(args.front());
       continue;
     }
@@ -180,6 +181,12 @@ std::string mangleSemanticTemplateArgsSuffix(const std::vector<std::string> &arg
 }
 
 std::string collectionSpecializationStructPath(const CollectionSpecializationDraft &draft) {
+  if (draft.collectionFamily == "soa" && draft.targetsSlot && !draft.elementTypeText.empty()) {
+    // The stdlib record a slot of a `soa<T>` holds; a `soa<T>` binding keeps the path of its declared type.
+    return collection_paths::memberPath(collection_paths::kSoaFolder,
+                                        collection_paths::kSoaVectorTypeName) +
+           mangleSemanticTemplateArgsSuffix({draft.elementTypeText});
+  }
   if (draft.collectionFamily != "map" || draft.keyTypeText.empty() ||
       draft.valueTypeText.empty()) {
     return {};

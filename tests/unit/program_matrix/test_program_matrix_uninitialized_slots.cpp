@@ -65,7 +65,8 @@ const std::vector<std::string> WasmPrograms = {"slot_pointer_stride",
 
 void runSlotProgram(const std::string &name,
                     const std::string &source,
-                    const std::string &expectedTokens) {
+                    const std::string &expectedTokens,
+                    bool runOnWasm = true) {
   const std::vector<Line> expected = parseLines(expectedTokens);
   program_matrix::ProgramCase heap;
   heap.name = name;
@@ -84,7 +85,9 @@ void runSlotProgram(const std::string &name,
   values.exitCode = 0;
   values.stdoutText = joinLines(expected, false);
   values.onlyConfigs = {"native-O0", "native-O2"};
-  values.extraConfigs = {"wasm-wasi"};
+  if (runOnWasm) {
+    values.extraConfigs = {"wasm-wasi"};
+  }
   program_matrix::runProgramMatrix(values);
 }
 
@@ -399,6 +402,148 @@ main() {
 }
 )";
   runSlotProgram("reference_vector_element_reads", source, "2 3h 3 11 7 45 3 3h 5 0h");
+}
+
+// A slot of a `map<K, V>` is the whole table (its key and payload buffers): `init` of a named owner or a temporary
+// hands both buffers over, `borrow` reads the slot, `take` moves the table out and `drop` frees both buffers.
+TEST_CASE("a slot of a map holds the whole table") {
+  const std::string source = R"(
+import /std/text/*
+import /std/collections/*
+
+[effects(heap_alloc), return<map<i32, i32>>]
+make_table([i32] base) {
+  [map<i32, i32> mut] out{map<i32, i32>()}
+  out.insert(1i32, base)
+  out.insert(2i32, base + 1i32)
+  out.insert(3i32, base + 2i32)
+  return(out)
+}
+
+[unsafe effects(heap_alloc), return<void>]
+release([Pointer<uninitialized<map<i32, i32>>> mut] slot) {
+  drop(*slot)
+  /std/intrinsics/memory/free(slot)
+}
+
+[unsafe effects(heap_alloc), return<void>]
+free_slot([Pointer<uninitialized<map<i32, i32>>> mut] slot) {
+  /std/intrinsics/memory/free(slot)
+}
+
+[effects(heap_alloc, io_out), return<int>]
+main() {
+  [i32] start{heapLiveBlocks()}
+  if(true) {
+    [map<i32, i32> mut] owner{make_table(10i32)}
+    [Pointer<uninitialized<map<i32, i32>>> mut] slot{/std/intrinsics/memory/alloc<uninitialized<map<i32, i32>>>(1i32)}
+    init(*slot, owner)
+    print_line(heapLiveBlocks() - start)
+    [Reference<map<i32, i32>>] stored{borrow(*slot)}
+    print_line(count(stored))
+    release(slot)
+  }
+  print_line(heapLiveBlocks() - start)
+  if(true) {
+    [Pointer<uninitialized<map<i32, i32>>> mut] slot{/std/intrinsics/memory/alloc<uninitialized<map<i32, i32>>>(1i32)}
+    init(*slot, make_table(20i32))
+    [map<i32, i32> mut] out{take(*slot)}
+    out.insert(4i32, 99i32)
+    print_line(out.count())
+    free_slot(slot)
+  }
+  print_line(heapLiveBlocks() - start)
+  return(0i32)
+}
+)";
+  runSlotProgram("slot_of_map", source, "3h 3 0h 4 0h");
+}
+
+// A slot of a `soa<T>` is the whole record (header and column): `init` of a temporary hands the column buffer over,
+// `borrow` reads elements in place and `drop` frees the column buffer.
+TEST_CASE("a slot of a soa holds the whole record") {
+  const std::string source = R"(
+import /std/text/*
+import /std/collections/*
+import /std/collections/soa/*
+
+[reflect struct]
+Particle() {
+  [i32] x{0i32}
+  [i32] y{0i32}
+}
+
+[effects(heap_alloc), return<soa<Particle>>]
+make_particles([i32] base) {
+  [soa<Particle> mut] out{soa<Particle>{}}
+  out.push(Particle{base, 1i32})
+  out.push(Particle{base + 1i32, 2i32})
+  out.push(Particle{base + 2i32, 3i32})
+  return(out)
+}
+
+[unsafe effects(heap_alloc), return<void>]
+release([Pointer<uninitialized<soa<Particle>>> mut] slot) {
+  drop(*slot)
+  /std/intrinsics/memory/free(slot)
+}
+
+[effects(heap_alloc, io_out), return<int>]
+main() {
+  [i32] start{heapLiveBlocks()}
+  if(true) {
+    [Pointer<uninitialized<soa<Particle>>> mut] slot{/std/intrinsics/memory/alloc<uninitialized<soa<Particle>>>(1i32)}
+    init(*slot, make_particles(10i32))
+    print_line(heapLiveBlocks() - start)
+    [Reference<soa<Particle>>] stored{borrow(*slot)}
+    [Particle] second{get(stored, 1i32)}
+    print_line(second.x)
+    [Particle] third{get(stored, 2i32)}
+    print_line(third.x * 10i32 + third.y)
+    release(slot)
+  }
+  print_line(heapLiveBlocks() - start)
+  return(0i32)
+}
+)";
+  // The Wasm emitter has no soa columns (an unsupported control-flow pattern), so the values form skips it.
+  runSlotProgram("slot_of_soa", source, "2h 11 123 0h", false);
+}
+
+// `Mutex<map<i32, i32>>` owns the table in a map slot: the handle's copies share it, and its last destroy frees both
+// buffers, the slot and the control cell.
+TEST_CASE("a Mutex of a map owns the table in a slot") {
+  const std::string source = R"(
+import /std/text/*
+import /std/collections/*
+import /std/sync/*
+
+[effects(heap_alloc), return<map<i32, i32>>]
+make_table([i32] base) {
+  [map<i32, i32> mut] out{map<i32, i32>()}
+  out.insert(1i32, base)
+  out.insert(2i32, base + 1i32)
+  out.insert(3i32, base + 2i32)
+  return(out)
+}
+
+[effects(lock, heap_alloc, io_out), return<int>]
+main() {
+  [i32] start{heapLiveBlocks()}
+  if(true) {
+    cell{Mutex<map<i32, i32>>{make_table(10i32)}}
+    print_line(cell.locked([]([Reference<map<i32, i32>>] values) { return(values.count()) }))
+    print_line(heapLiveBlocks() - start)
+    cell.locked([]([Reference<map<i32, i32>>] values) {
+      values.insert(4i32, 40i32)
+    })
+    print_line(cell.locked([]([Reference<map<i32, i32>>] values) { return(values.count()) }))
+  }
+  print_line(heapLiveBlocks() - start)
+  return(0i32)
+}
+)";
+  runSlotProgram("mutex_of_map_slot", source, "3 4h 4 0h");
 }
 
 TEST_SUITE_END();

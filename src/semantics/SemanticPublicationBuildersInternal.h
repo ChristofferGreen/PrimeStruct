@@ -138,6 +138,8 @@ struct CollectionSpecializationDraft {
   std::string valueTypeText;
   bool isReference = false;
   bool isPointer = false;
+  // The binding is storage of the collection (`Pointer<uninitialized<soa<T>>>`), not the collection itself.
+  bool targetsSlot = false;
 };
 
 struct ArrayExtentDraft {

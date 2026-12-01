@@ -310,10 +310,16 @@
   - A struct field of type `uninitialized<vector<T>>` is the same five-slot record: `init(h.items, v)` stores it,
     `borrow(h.items)` reads it and `drop(h.items)` frees it. `[vector<T> mut] out{take(h.items)}` is an owning vector
     (the field's owner flag is cleared, so the struct never frees the buffer `out` owns); `out` may grow it.
-  - A `String` slot works the same way. A slot of a `map<K, V>` or a `soa<T>` does not exist: `alloc<uninitialized<map<K,
-    V>>>` and `alloc<uninitialized<soa<T>>>` are lowering errors on every backend that name the type and the way out
-    (`does not support alloc target type: map<i32, i32> (a slot of a map or soa value does not exist yet; keep the
-    value in a local binding or a struct field, or use a slot of a struct, vector or String)`).
+  - A `String` slot works the same way. A slot of a `map<K, V>` holds the whole table, the stdlib `MapValue<K, V>` record
+    (eleven slots: a header, the key vector and the payload vector, each its own five-slot record), and a slot of a
+    `soa<T>` holds the whole `SoaVector<T>` record (six slots: the column of `T`). `alloc<uninitialized<map<K, V>>>(n)`
+    and `alloc<uninitialized<soa<T>>>(n)` size the block in those records, so `Mutex<map<K, V>>` lowers.
+    `init(*slot, v)` of a named owner or a temporary hands the buffers over (the owner's drop flag is released, as for
+    any slot of a struct), `borrow(*slot)` reads the stored value in place, `take(*slot)` moves it out as an owning
+    value and `drop(*slot)` runs the destroy helpers of the record's vectors or column once, so the heap is back at its
+    start on the VM and `optexe` when the slot and its last user are gone. Native has the same behavior (it has no heap
+    statistic to show it). The slot's struct path comes from the semantic product (`collection_specializations`
+    publishes `struct_path` for the fact of a `soa` slot, as it does for every `map` fact).
   - After `init`, the storage is definitely initialized.
 - **Destruction:** `drop(storage)` destroys the in-place value and marks the storage uninitialized.
   - `storage` must be definitely initialized; otherwise a diagnostic is emitted.

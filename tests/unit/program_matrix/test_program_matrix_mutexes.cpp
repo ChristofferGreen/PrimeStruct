@@ -592,4 +592,57 @@ main() {
   runMutexProgram(program);
 }
 
+TEST_CASE("four tasks insert fifty keys each into one Mutex<map<i32, i32>>") {
+  // A `Mutex<map<K, V>>` keeps the table in a map slot (docs/spec/value-lifecycle.md, Uninitialized Storage).
+  program_matrix::ProgramCase program;
+  program.name = "mutex_map_insert";
+  program.source = R"(
+import /std/collections/*
+import /std/sync/*
+
+[effects(lock, heap_alloc), return<void>]
+insert_many([Mutex<map<i32, i32>>] table, [i32] base) {
+  [i32 mut] i{0i32}
+  while(i < 50i32) {
+    [i32] key{base + i}
+    table.locked([key]([Reference<map<i32, i32>>] values) {
+      values.insert(key, key * 2i32)
+    })
+    i = i + 1i32
+  }
+}
+
+[effects(task, lock, heap_alloc, io_out), return<int>]
+main() {
+  [map<i32, i32> mut] seed{map<i32, i32>()}
+  seed.insert(1000i32, 7i32)
+  table{Mutex<map<i32, i32>>{seed}}
+  print_line(table.locked([]([Reference<map<i32, i32>>] values) { return(values.count()) }))
+  [Task<void>] a{[spawn] insert_many(table, 0i32)}
+  [Task<void>] b{[spawn] insert_many(table, 50i32)}
+  [Task<void>] c{[spawn] insert_many(table, 100i32)}
+  [Task<void>] d{[spawn] insert_many(table, 150i32)}
+  wait(a)
+  wait(b)
+  wait(c)
+  wait(d)
+  print_line(table.locked([]([Reference<map<i32, i32>>] values) { return(values.count()) }))
+  // Every key arrived once with its own payload: the payloads of 0 to 199 sum to 2 * 19900, plus the seed's 7.
+  print_line(table.locked([]([Reference<map<i32, i32>>] values) {
+    [i32 mut] sum{0i32}
+    [i32 mut] key{0i32}
+    while(key < 200i32) {
+      sum = sum + at_unsafe(values, key)
+      key = key + 1i32
+    }
+    return(sum + at_unsafe(values, 1000i32))
+  }))
+  return(0i32)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "1\n201\n39807\n";
+  runMutexProgram(program);
+}
+
 TEST_SUITE_END();

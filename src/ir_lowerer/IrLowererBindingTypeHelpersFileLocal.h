@@ -407,15 +407,25 @@ inline void setReferenceCollectionInfoFromSpecialization(
     if (info.valueKind == LocalInfo::ValueKind::Unknown) {
       info.valueKind = valueKindFromTypeName(elementTypeText);
     }
-    if (info.structTypeName.empty() &&
+    if (info.isSoaVector &&
         valueKindFromTypeName(elementTypeText) == LocalInfo::ValueKind::Unknown) {
-      if (info.isSoaVector) {
-        info.structTypeName = specializedExperimentalSoaVectorStructPathForElementType(
-            elementTypeText);
-      } else {
+      // A slot of a `soa<T>` holds the whole stdlib record: the path the semantic product names, which
+      // resolves its columns' destroy helpers.
+      const std::string publishedStructPath = resolveSemanticCollectionSpecializationText(
+          semanticProgram, collectionFact.structPath, collectionFact.structPathId);
+      const bool targetsSlot =
+          resolveSemanticCollectionSpecializationText(
+              semanticProgram, collectionFact.bindingTypeText, collectionFact.bindingTypeTextId)
+              .find("uninitialized<") != std::string::npos;
+      if (targetsSlot && !publishedStructPath.empty()) {
+        info.structTypeName = publishedStructPath;
+      } else if (info.structTypeName.empty()) {
         info.structTypeName =
-            specializedCollectionVectorRecordPathForElementType(elementTypeText);
+            specializedExperimentalSoaVectorStructPathForElementType(elementTypeText);
       }
+    } else if (info.structTypeName.empty() &&
+               valueKindFromTypeName(elementTypeText) == LocalInfo::ValueKind::Unknown) {
+      info.structTypeName = specializedCollectionVectorRecordPathForElementType(elementTypeText);
     }
     return;
   }

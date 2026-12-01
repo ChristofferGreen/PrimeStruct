@@ -137,7 +137,12 @@ of sync with them.
 | TODO-6051 | Native x86_64 (ELF) division by zero is the VM's runtime fault | deferred | runtime-faults |
 | TODO-6142 | The recursion depth of Linux x86_64 native and `exe` is measured | deferred | runtime-faults |
 | TODO-6153 | Twelve gate tests hit the 295 s hard cap together and pass alone in under 11 s | deferred | flaky-tests |
-| TODO-6274 | A slot of a `map<K, V>` or a `soa<T>` lowers | in_progress | lifecycle-collection-slots |
+| TODO-6349 | A `soa<T>` local leaks its column buffer at scope end | ready | soa-lifecycle |
+| TODO-6350 | `count` of a `Reference<soa<T>>` reads the record header | ready | soa-lifecycle |
+| TODO-6351 | A `Reference<soa<T>>` parameter does not match the stdlib helpers' `SoaVector<T>` | ready | soa-lifecycle |
+| TODO-6352 | `.at(key)` on the `Reference<map<K, V>>` a `Mutex` body or `borrow(*slot)` gives has no lowered definition | ready | map-reference-reads |
+| TODO-6353 | `if(values.contains(key))` on a `Mutex<map>` body's reference is not a bool | ready | map-reference-reads |
+| TODO-6354 | `.at(key)` on a `map` local initialized from `take(*slot)` is an unknown call | ready | map-reference-reads |
 | TODO-6082 | `borrowed binding: v (root: v, sink: v)` names the sink | deferred | diagnostics-borrow-sink |
 | TODO-6085 | The semantics validator uses the shared demangle helper | blocked | diagnostics-demangle-semantics |
 | TODO-6067 | x86_64 native emits FMA3 `vfmadd231sd` and `vfmadd231ss` | deferred | stdlib-math-fma |
@@ -191,7 +196,7 @@ of sync with them.
 - Optimizing backends (docs/OptimizingBackendsPlan.md): flags ; IR dump ; benchmarks ; test matrix; VM speed ; passes ; real calls TODO-5752
 - Multithreading (docs/MultithreadingPrototype.md, Threads For Real; docs/WebAppsPlan.md, Concurrency; after the startup lane): TODO-5872; sessions:  (`Request.cookie`) (`setCookie`) (`randomHex`); deferred TODO-5806 (the session store and handler API, options in the leaf)
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
-- Lifecycle slots (outside Ready Now): deferred TODO-6274 (`map` and `soa` slots)
+- Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 
 ### Execution Queue
 
@@ -618,19 +623,85 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the tests and shared costs the message names; no timeout is raised and no test is retried.
   - repro: run `./scripts/compile.sh --release` while a second one runs in another worktree, then read `build-release/Testing/Temporary/LastTestsFailed.log` and the kill message in `LastTest.log`.
 
-- [~] TODO-6274: A slot of a `map<K, V>` or a `soa<T>` lowers
+- [ ] TODO-6349: A `soa<T>` local leaks its column buffer at scope end
   - owner: ai
-  - status: in_progress
-  - claimed_by: ai-worker (worktree agent-aaeb64c86e5e30152), 2026-12-01
-  - created_at: 2026-11-26
-  - phase: Value lifecycle (docs/spec/value-lifecycle.md, uninitialized storage; follows the diagnostic slice of the earlier slot leaf)
-  - parallel_track: lifecycle-collection-slots
-  - scope: `alloc<uninitialized<map<i32, i32>>>` and `alloc<uninitialized<soa<Particle>>>` are lowering errors on every backend that name the type and the way out (docs/spec/value-lifecycle.md). Deferred until a program needs a `Mutex<map<..>>` or a `soa` in a slot: the lowering would give each its record slot count (as `vector<T>` has its five-slot record) and `init`, `borrow`, `take` and `drop` would move and free the whole value, on the VM, optexe and native.
+  - status: ready
+  - created_at: 2026-12-01
+  - phase: Value lifecycle (found with the map and soa slot leaf)
+  - parallel_track: soa-lifecycle
+  - scope: a `[soa<Particle> mut]` local that pushes at least once is not destroyed when its scope ends: its column buffer stays on the VM and `optexe` heap, once per call of the function. The lowerer names such a local's record `/std/collections/soa/SoaVector__t<hash of the raw element text>` (`specializedExperimentalSoaVectorStructPathForElementType`, which unit tests pin to `dd6edf08e597bb3d` for `Particle`), while the stdlib specialization is `SoaVector__t<hash of "type:Particle">` (`fc1e251518ef318d`). The raw-hash path resolves only through the layout fallback, whose column path has no destroy helper, so the scope-end drop finds nothing to run. The semantic product now publishes the real path for the fact of a `soa` slot (`collection_specializations`, `struct_path`), and a slot of a `soa<T>` reads it; publishing it for every `soa` fact made a call that passes a `soa` local to a `Reference<soa<T>>` parameter fail with a struct parameter type mismatch (the parameter keeps the raw-hash path), so the identities have to change together. Give a local, a parameter and a field the same path and run the column's `Destroy` once.
   - acceptance:
-    - `init(*slot, m)` of a `map<K, V>` and of a `soa<T>` into `Pointer<uninitialized<..>>` stores the whole value, `borrow` reads it, `drop` frees it, with the heap back at its start on the VM and optexe
+    - the repro below prints `0` after both calls on the VM and `optexe`
+    - a `soa<T>` field of a struct and a returned `soa<T>` free their column once; the unit tests that pin the raw-hash path are updated with the reason
     - full release gate green
-  - stop_rule: `alloc`/`init`/`borrow`/`take`/`drop` of those slots only.
-  - repro: `[Pointer<uninitialized<map<i32, i32>>> mut] table{/std/intrinsics/memory/alloc<uninitialized<map<i32, i32>>>(1i32)}` in a `[effects(heap_alloc), return<int>]` main with `primec --emit=vm`.
+  - stop_rule: the struct path of `soa<T>` locals, parameters and fields and their scope-end destroy; no change to the soa API.
+  - repro: `primec --emit=vm` of a program that imports `/std/text/*`, `/std/collections/*` and `/std/collections/soa/*`, declares `[reflect struct] Particle() { [i32] x{0i32} }` and a `[effects(heap_alloc), return<int>] use_local() { [soa<Particle> mut] out{soa<Particle>{}}  out.push(Particle{9i32})  return(count(out)) }`, and prints `heapLiveBlocks() - start` after `use_local()` in `main`: it prints 1 where 0 is expected.
+
+- [ ] TODO-6350: `count` of a `Reference<soa<T>>` reads the record header
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-01
+  - phase: Value lifecycle (found with the map and soa slot leaf)
+  - parallel_track: soa-lifecycle
+  - scope: `count(r)` of `[Reference<soa<Particle>>] r{location(owner)}` loads the first slot of the record (the header, the slot count minus one, 5 for the six-slot `SoaVector`) where the local `owner` itself gives the count at slot 2. `emitDynamicVectorCount` (src/ir_lowerer/IrLowererCountAccessHelpersEmit.cpp) takes slot 2 only for a local whose struct path is the soa backing type; a `Reference` or `Pointer` local with the raw-hash path (see TODO-6349) falls through to the generic vector read. `get(r, i)` through the same reference reads the right element.
+  - acceptance:
+    - the repro prints 3 on the VM, `optexe` and native; a `Pointer<soa<T>>` local and a `Reference<soa<T>>` borrowed from a slot (`borrow(*slot)`) count right too
+    - full release gate green
+  - stop_rule: the count of a borrowed or pointed-to soa value.
+  - repro: `primec --emit=vm` of a program that builds a `soa<Particle>` of three pushes in `owner`, takes `[Reference<soa<Particle>>] stored{location(owner)}` and prints `count(stored)`: it prints 5.
+
+- [ ] TODO-6351: A `Reference<soa<T>>` parameter does not match the stdlib helpers' `SoaVector<T>`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-01
+  - phase: Value lifecycle (found with the map and soa slot leaf)
+  - parallel_track: soa-lifecycle
+  - scope: a parameter or lambda parameter declared `[Reference<soa<Particle>>] values` gets the raw-hash path of TODO-6349, so a soa helper call on it (`/std/collections/soa/count_ref<Particle>(values)`) fails in lowering with `struct parameter type mismatch: expected /std/collections/soa/SoaVector__tdd6edf08e597bb3d, got SoaVector<Particle>`. That is why a `Mutex<soa<Particle>>` body cannot use the soa API on the borrowed value (the `.count()` form is an unknown call at semantic validation). The native backend test `native public soa type spelling keeps generated identity rejection` pins the same gap.
+  - acceptance:
+    - a `Mutex<soa<Particle>>` program whose `locked` body calls `/std/collections/soa/count_ref<Particle>(values)` and `get` runs on the VM, `optexe` and native, and is added to the program matrix
+    - the native test that pins the rejection is changed to the accepted behavior, with the reason in the commit
+    - full release gate green
+  - stop_rule: the type identity of declared `Reference<soa<T>>` and `Pointer<soa<T>>` bindings.
+  - repro: `primec --emit=vm` of a program with `cell{Mutex<soa<Particle>>{s}}` and `cell.locked([]([Reference<soa<Particle>>] values) { return(/std/collections/soa/count_ref<Particle>(values)) })`.
+
+- [ ] TODO-6352: `.at(key)` on the `Reference<map<K, V>>` a `Mutex` body or `borrow(*slot)` gives has no lowered definition
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-01
+  - phase: Value lifecycle (found with the map and soa slot leaf)
+  - parallel_track: map-reference-reads
+  - scope: `values.at(key)` inside `table.locked([]([Reference<map<i32, i32>>] values) { ... })` and `stored.at(key)` of `[Reference<map<i32, i32>>] stored{borrow(*slot)}` fail in lowering with `semantic-product method-call target missing lowered definition: /std/collections/map/at_ref`, where the same call on a reference from `location(table)`, a function parameter or a plain lambda parameter works. The template monomorphizer does not instantiate `at_ref` for a receiver whose reference comes from `borrow`. `at_unsafe(values, key)`, `values.insert`, `values.count()` and `values.contains(key)` as a value work.
+  - acceptance:
+    - the repro prints 10 on the VM, `optexe` and native
+    - full release gate green
+  - stop_rule: the instantiation of the `_ref` map helpers for a `borrow`-derived receiver.
+  - repro: `primec --emit=vm` of `[map<i32, i32> mut] seed{map<i32, i32>()}  seed.insert(1i32, 10i32)  table{Mutex<map<i32, i32>>{seed}}  print_line(table.locked([]([Reference<map<i32, i32>>] values) { return(values.at(1i32)) }))`.
+
+- [ ] TODO-6353: `if(values.contains(key))` on a `Mutex<map>` body's reference is not a bool
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-01
+  - phase: Value lifecycle (found with the map and soa slot leaf)
+  - parallel_track: map-reference-reads
+  - scope: in a `locked` body of `Mutex<map<i32, i32>>`, `if(values.contains(key)) { ... }` fails semantic validation with `if condition requires bool`, while `return(values.contains(1i32))` of the same call types as a bool and prints 1. The `contains` result type of a `Reference<map<K, V>>` parameter of a lambda is not inferred in a condition.
+  - acceptance:
+    - the repro runs and prints 1 on the VM, `optexe` and native
+    - full release gate green
+  - stop_rule: the inferred type of `contains` on a borrowed map in a condition.
+  - repro: `primec --emit=vm` of a `[effects(lock, heap_alloc, io_out), return<int>] main()` with `table{Mutex<map<i32, i32>>{seed}}` and `table.locked([]([Reference<map<i32, i32>>] values) { [i32 mut] sum{0i32}  if(values.contains(1i32)) { sum = 1i32 }  return(sum) })`.
+
+- [ ] TODO-6354: `.at(key)` on a `map` local initialized from `take(*slot)` is an unknown call
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-01
+  - phase: Value lifecycle (found with the map and soa slot leaf)
+  - parallel_track: map-reference-reads
+  - scope: `[map<i32, i32> mut] out{take(*slot)}` followed by `out.at(4i32)` (or `at(out, 4i32)`) fails semantic validation with `unknown call target: /map/at`, while `out.count()` and `out.insert(k, v)` of the same local resolve and run. A `map` local initialized by `map<i32, i32>()` takes `.at`.
+  - acceptance:
+    - the repro prints 99 on the VM, `optexe` and native
+    - full release gate green
+  - stop_rule: method resolution of a map local whose initializer is `take(...)`.
+  - repro: `primec --emit=vm` of `[Pointer<uninitialized<map<i32, i32>>> mut] slot{/std/intrinsics/memory/alloc<uninitialized<map<i32, i32>>>(1i32)}  init(*slot, make_table(20i32))  [map<i32, i32> mut] out{take(*slot)}  out.insert(4i32, 99i32)  print_line(out.at(4i32))` with `make_table` returning a three-entry map.
 
 - [ ] TODO-6082: `borrowed binding: v (root: v, sink: v)` names the sink
   - owner: ai

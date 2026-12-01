@@ -1050,6 +1050,7 @@ main() {
   [Reference<map<i32, i64>>] pairsRef{location(pairs)}
   [soa<Particle>] particles{soa<Particle>()}
   [Reference<soa<Particle>>] particleRefs{location(particles)}
+  [Pointer<uninitialized<soa<Particle>>> mut] slot{/std/intrinsics/memory/alloc<uninitialized<soa<Particle>>>(1i32)}
   return(0i32)
 }
 )";
@@ -1109,6 +1110,8 @@ main() {
   CHECK(soaEntry->collectionFamily == "soa");
   CHECK(soaEntry->elementTypeText == "Particle");
   CHECK(soaEntry->valueTypeText == "Particle");
+  // A `soa<T>` binding keeps the path of its declared type; only a slot publishes the record it holds.
+  CHECK(soaEntry->structPath.empty());
   CHECK(soaEntry->isReference);
   CHECK_FALSE(soaEntry->isPointer);
   REQUIRE(soaEntry->helperSurfaceId.has_value());
@@ -1117,6 +1120,16 @@ main() {
   REQUIRE(soaEntry->constructorSurfaceId.has_value());
   CHECK(*soaEntry->constructorSurfaceId ==
         primec::StdlibSurfaceId::CollectionsColumnarConstructors);
+
+  const auto *soaSlotEntry = findSemanticEntry(
+      primec::semanticProgramCollectionSpecializationView(semanticProgram),
+      [](const primec::SemanticProgramCollectionSpecialization &entry) {
+        return entry.scopePath == "/main" && entry.name == "slot" && entry.siteKind == "local";
+      });
+  REQUIRE(soaSlotEntry != nullptr);
+  CHECK(soaSlotEntry->collectionFamily == "soa");
+  CHECK(soaSlotEntry->isPointer);
+  CHECK(soaSlotEntry->structPath.rfind("/std/collections/soa/SoaVector__t", 0) == 0);
 
   const auto *lookupEntry =
       primec::semanticProgramLookupPublishedCollectionSpecializationBySemanticId(
