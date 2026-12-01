@@ -507,10 +507,11 @@ operator rewrite names the helper after the text scan, so the validator records 
 helpers its operator sites on math types lower to (`Program::operatorRewriteDemand`).
 A scan of the parsed program (`src/pipeline/OperatorHelperPrediction.cpp`) names the
 helpers of the sites it can type (a parameter, a typed binding, a brace constructor,
-a nested operator) and the program is imported and parsed again with them taken,
-before validation, so an ordinary operator program is validated once. A site the
-scan cannot type (an operand that is the result of a call) is found by the validator
-and costs one more full round. A helper a linked library defines counts as defined.
+a nested operator, a call of a definition with `return<T>`, a method of a math type, a
+math field of a struct of the program) and the program is imported and parsed again with
+them taken, before validation, so an ordinary operator program is validated once. A site
+the scan cannot type (an operand that is the result of a generic call, a lambda or a
+`pick`) is found by the validator and costs one more full round. A helper a linked library defines counts as defined.
 The text scan also covers modules spliced whole for lazy symbols.
 
 `--dump-stage ast` on an unused `import /std/image/*` shows **784 total

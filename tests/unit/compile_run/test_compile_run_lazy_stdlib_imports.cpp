@@ -452,9 +452,16 @@ main() {
   CHECK(noOperator.definitions <= 6);
 }
 
-TEST_CASE("an operator site the scan cannot type is found by the validator in a second round") {
+TEST_CASE("operators on a call, a field and a method of a math type are validated in one round") {
+  // The scan types a call by the `return<T>` of the definition it names, a field by the struct that declares it
+  // and a method by the definition of the math type: the helpers come with one re-import, not a second validation.
   const std::string source = R"(
 import /std/math/Vec2
+
+[struct]
+Body() {
+  [Vec2] pos{Vec2{[x] 0.0f32, [y] 0.0f32}}
+}
 
 [return<Vec2>]
 make_vector() {
@@ -463,7 +470,34 @@ make_vector() {
 
 [return<int>]
 main() {
-  [auto] s{make_vector() + make_vector()}
+  [Body] body{Body{}}
+  [auto] fromCall{make_vector() + make_vector()}
+  [auto] fromField{body.pos + fromCall}
+  [auto] fromMethod{fromField.normalize() + fromField}
+  return(convert<i32>(fromMethod.y))
+}
+)";
+  const PipelineCounts counts = lazyPipelineCounts("lazy_rounds_typed_sites.prime", source);
+  CHECK_MESSAGE(counts.ok, counts.error);
+  CHECK(counts.rounds == 1);
+  CHECK(counts.restarts == 1);
+  checkLazyMatchesWholeFile(writeTemp("lazy_rounds_typed_sites_run.prime", source), "typed_sites");
+}
+
+TEST_CASE("an operator site the scan cannot type is found by the validator in a second round") {
+  // The result of a generic call has no `return<T>` to read before the template is instantiated.
+  const std::string source = R"(
+import /std/math/Vec2
+
+[return<T>]
+identity<T>([T] value) {
+  return(value)
+}
+
+[return<int>]
+main() {
+  [Vec2] a{Vec2{[x] 1.0f32, [y] 2.0f32}}
+  [auto] s{identity<Vec2>(a) + identity<Vec2>(a)}
   return(convert<i32>(s.y))
 }
 )";
