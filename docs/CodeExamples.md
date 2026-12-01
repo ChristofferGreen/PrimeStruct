@@ -685,6 +685,27 @@ Why this is good:
 - The helper body stays simple while the call site stays self-documenting.
 - The example shows a supported labeled-call surface without extra syntax noise.
 
+### Numeric Literals with Digit Separators
+
+Use `_` between digits to make a long literal readable. A comma never belongs to a
+literal, so `add_pair(1,2)` passes two arguments.
+
+```prime
+[int]
+add_pair([int] left, [int] right) {
+  return(left + right)
+}
+
+[int]
+main() {
+  return(add_pair(1,2) + 1_000)
+}
+```
+
+Why this is good:
+- `1_000` reads as one number and `1,2` always reads as two arguments.
+- The separator sits only between digits of the integer part, so every literal has one spelling rule.
+
 ### Array Literals with Direct Indexing
 
 When the data is fixed-size and local to one expression, an array literal can

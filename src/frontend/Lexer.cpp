@@ -126,7 +126,7 @@ Token Lexer::readNumber() {
         advance();
         continue;
       }
-      if (c == ',' && sawDigit && pos_ + 1 < source_.size() && isHexDigitChar(source_[pos_ + 1])) {
+      if (c == '_' && sawDigit && pos_ + 1 < source_.size() && isHexDigitChar(source_[pos_ + 1])) {
         advance();
         continue;
       }
@@ -141,7 +141,7 @@ Token Lexer::readNumber() {
         advance();
         continue;
       }
-      if (c == ',' && sawDigit && pos_ + 1 < source_.size() &&
+      if (c == '_' && sawDigit && pos_ + 1 < source_.size() &&
           std::isdigit(static_cast<unsigned char>(source_[pos_ + 1]))) {
         advance();
         continue;
@@ -163,8 +163,22 @@ Token Lexer::readNumber() {
       while (scan < source_.size() && std::isdigit(static_cast<unsigned char>(source_[scan]))) {
         ++scan;
       }
-      pos_ = scan;
+      while (pos_ < scan) {
+        advance();
+      }
     }
+  }
+  if (pos_ < source_.size() && source_[pos_] == '_') {
+    // A separator that did not sit between two digits of the integer part.
+    int badLine = line_;
+    int badColumn = column_;
+    while (pos_ < source_.size() && (isStringSuffixBody(source_[pos_]) || source_[pos_] == '.')) {
+      advance();
+    }
+    return {TokenKind::Invalid,
+            "digit separator '_' must be between two digits of the integer part",
+            badLine,
+            badColumn};
   }
   if (!isHex) {
     if (source_.compare(pos_, 3, "f64") == 0) {

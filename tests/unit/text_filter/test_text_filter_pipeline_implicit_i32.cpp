@@ -62,8 +62,8 @@ TEST_CASE("rewrites plus with hex literals") {
   CHECK(output.find("plus(0x1i32, 0x2i32)") != std::string::npos);
 }
 
-TEST_CASE("rewrites plus with comma-separated literal") {
-  const std::string source = "main(){ return(1,000+2) }\n";
+TEST_CASE("rewrites plus with underscore-separated literal") {
+  const std::string source = "main(){ return(1_000+2) }\n";
   primec::TextFilterPipeline pipeline;
   primec::TextFilterOptions options;
   options.enabledFilters = {"collections", "operators", "implicit-i32"};
@@ -71,7 +71,7 @@ TEST_CASE("rewrites plus with comma-separated literal") {
   std::string error;
   CHECK(pipeline.apply(source, output, error, options));
   CHECK(error.empty());
-  CHECK(output.find("plus(1,000i32, 2i32)") != std::string::npos);
+  CHECK(output.find("plus(1_000i32, 2i32)") != std::string::npos);
 }
 
 TEST_CASE("does not change suffixed integer literals") {

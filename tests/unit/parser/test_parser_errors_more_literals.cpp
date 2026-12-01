@@ -591,4 +591,56 @@ main() {
   CHECK(error.find("invalid float literal") != std::string::npos);
 }
 
+TEST_CASE("digit separator must sit between two digits of the integer part") {
+  struct Case {
+    const char *literal;
+    int column;
+  };
+  const Case cases[] = {
+      {"1__0", 11}, {"1_", 11}, {"1._5", 12}, {"1.5_5", 13}, {"0x_FF", 12}, {"1_i32", 11}};
+  for (const auto &c : cases) {
+    CAPTURE(c.literal);
+    const std::string source =
+        std::string("[return<int>]\nmain() {\n  return(") + c.literal + ")\n}\n";
+    primec::Lexer lexer(source);
+    primec::Parser parser(lexer.tokenize());
+    primec::Program program;
+    std::string error;
+    CHECK_FALSE(parser.parse(program, error));
+    CHECK(error.find("digit separator '_' must be between two digits") != std::string::npos);
+    CHECK(error.find("at 3:" + std::to_string(c.column)) != std::string::npos);
+  }
+}
+
+TEST_CASE("a leading underscore is an identifier and not a literal") {
+  const std::string source = R"(
+[return<int>]
+main() {
+  return(_1)
+}
+)";
+  primec::Lexer lexer(source);
+  primec::Parser parser(lexer.tokenize());
+  primec::Program program;
+  std::string error;
+  REQUIRE(parser.parse(program, error));
+  REQUIRE(program.definitions[0].returnExpr.has_value());
+  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::Name);
+  CHECK(program.definitions[0].returnExpr->name == "_1");
+}
+
+TEST_CASE("a digit comma is no longer part of a literal") {
+  const std::string source = R"(
+[return<int>]
+main() {
+  return(1,000i32)
+}
+)";
+  primec::Lexer lexer(source);
+  primec::Parser parser(lexer.tokenize());
+  primec::Program program;
+  std::string error;
+  CHECK_FALSE(parser.parse(program, error));
+}
+
 TEST_SUITE_END();

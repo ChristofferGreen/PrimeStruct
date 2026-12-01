@@ -48,11 +48,11 @@ main() {
   CHECK(program.definitions[0].returnExpr->literalValue == 42);
 }
 
-TEST_CASE("parses integer literals with comma separators") {
+TEST_CASE("parses integer literals with underscore separators") {
   const std::string source = R"(
 [return<int>]
 main() {
-  return(1,000i32)
+  return(1_000i32)
 }
 )";
   const auto program = parseProgram(source);
@@ -60,6 +60,38 @@ main() {
   REQUIRE(program.definitions[0].returnExpr.has_value());
   CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::Literal);
   CHECK(program.definitions[0].returnExpr->literalValue == 1000);
+}
+
+TEST_CASE("parses a comma between digits as an argument separator") {
+  const std::string source = R"(
+[return<int>]
+main() {
+  return(add(1i32,2i32))
+}
+)";
+  const auto program = parseProgram(source);
+  REQUIRE(program.definitions.size() == 1);
+  REQUIRE(program.definitions[0].returnExpr.has_value());
+  const auto &call = *program.definitions[0].returnExpr;
+  CHECK(call.kind == primec::Expr::Kind::Call);
+  CHECK(call.name == "add");
+  REQUIRE(call.args.size() == 2);
+  CHECK(call.args[0].literalValue == 1);
+  CHECK(call.args[1].literalValue == 2);
+}
+
+TEST_CASE("parses hex literals with underscore separators") {
+  const std::string source = R"(
+[return<int>]
+main() {
+  return(0xFF_FFu64)
+}
+)";
+  const auto program = parseProgram(source);
+  REQUIRE(program.definitions.size() == 1);
+  REQUIRE(program.definitions[0].returnExpr.has_value());
+  CHECK(program.definitions[0].returnExpr->kind == primec::Expr::Kind::Literal);
+  CHECK(program.definitions[0].returnExpr->literalValue == 65535);
 }
 
 TEST_CASE("parses i64 and u64 integer literals") {
@@ -273,11 +305,11 @@ main() {
   CHECK(program.definitions[0].returnExpr->floatWidth == 32);
 }
 
-TEST_CASE("parses float literals with comma separators") {
+TEST_CASE("parses float literals with underscore separators") {
   const std::string source = R"(
 [return<float>]
 main() {
-  return(1,000.5f32)
+  return(1_000.5f32)
 }
 )";
   const auto program = parseProgram(source);

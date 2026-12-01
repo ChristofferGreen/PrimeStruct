@@ -269,7 +269,7 @@ bool parseContractIntegerLiteral(std::string_view text, Expr &exprOut) {
   }
   std::uint64_t value = 0;
   for (const char ch : digits) {
-    if (ch == '_' || ch == ',') {
+    if (ch == '_') {
       continue;
     }
     if (!std::isdigit(static_cast<unsigned char>(ch))) {

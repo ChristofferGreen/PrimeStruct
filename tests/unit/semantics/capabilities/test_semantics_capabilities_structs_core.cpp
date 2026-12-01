@@ -246,7 +246,7 @@ main() {
 
 TEST_CASE("align_bytes accepts digit separators") {
   const std::string source = R"(
-[align_bytes(1,024), return<int>]
+[align_bytes(1_024), return<int>]
 main() {
   return(1i32)
 }

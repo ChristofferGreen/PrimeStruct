@@ -468,7 +468,8 @@ bool applyPass(const Text &input,
               ++i;
               continue;
             }
-            if (input[i] == ',' && sawDigit && i + 1 < input.size() && isHexDigitChar(input[i + 1])) {
+            if (input[i] == '_' && sawDigit && i + 1 < input.size() &&
+                isHexDigitChar(input[i + 1])) {
               ++i;
               continue;
             }
@@ -482,7 +483,7 @@ bool applyPass(const Text &input,
               ++i;
               continue;
             }
-            if (input[i] == ',' && sawDigit && i + 1 < input.size() && isDigitChar(input[i + 1])) {
+            if (input[i] == '_' && sawDigit && i + 1 < input.size() && isDigitChar(input[i + 1])) {
               ++i;
               continue;
             }

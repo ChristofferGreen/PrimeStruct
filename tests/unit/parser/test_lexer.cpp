@@ -96,15 +96,58 @@ TEST_CASE("lexes leading dot float literals") {
   CHECK(tokens[2].text == ".5");
 }
 
-TEST_CASE("lexes numeric literals with comma separators") {
-  const auto tokens = lex("1,000i32 0xAB,CDi32 1,234.5f32");
-  REQUIRE(tokens.size() >= 3);
+TEST_CASE("lexes numeric literals with underscore separators") {
+  const auto tokens = lex("1_000i32 0xAB_CDi32 1_234.5f32 0xFF_FFu64");
+  REQUIRE(tokens.size() >= 4);
   CHECK(tokens[0].kind == primec::TokenKind::Number);
-  CHECK(tokens[0].text == "1,000i32");
+  CHECK(tokens[0].text == "1_000i32");
   CHECK(tokens[1].kind == primec::TokenKind::Number);
-  CHECK(tokens[1].text == "0xAB,CDi32");
+  CHECK(tokens[1].text == "0xAB_CDi32");
   CHECK(tokens[2].kind == primec::TokenKind::Number);
-  CHECK(tokens[2].text == "1,234.5f32");
+  CHECK(tokens[2].text == "1_234.5f32");
+  CHECK(tokens[3].kind == primec::TokenKind::Number);
+  CHECK(tokens[3].text == "0xFF_FFu64");
+}
+
+TEST_CASE("a comma between digits is a separator token") {
+  const auto tokens = lex("1,2");
+  REQUIRE(tokens.size() >= 4);
+  CHECK(tokens[0].kind == primec::TokenKind::Number);
+  CHECK(tokens[0].text == "1");
+  CHECK(tokens[1].kind == primec::TokenKind::Comma);
+  CHECK(tokens[2].kind == primec::TokenKind::Number);
+  CHECK(tokens[2].text == "2");
+}
+
+TEST_CASE("lexes a misplaced digit separator as an invalid token at the underscore") {
+  struct Case {
+    const char *source;
+    int column;
+  };
+  const Case cases[] = {{"1__0", 2},
+                        {"1_", 2},
+                        {"1._5", 3},
+                        {"1.5_5", 4},
+                        {"1_000_", 6},
+                        {"0x_FF", 3},
+                        {"1_i32", 2},
+                        {"0xFF_u64", 5}};
+  for (const auto &c : cases) {
+    CAPTURE(c.source);
+    const auto tokens = lex(c.source);
+    REQUIRE(tokens.size() >= 1);
+    CHECK(tokens[0].kind == primec::TokenKind::Invalid);
+    CHECK(tokens[0].text.find("digit separator '_'") == 0);
+    CHECK(tokens[0].line == 1);
+    CHECK(tokens[0].column == c.column);
+  }
+}
+
+TEST_CASE("an underscore before the first digit is an identifier") {
+  const auto tokens = lex("_1");
+  REQUIRE(tokens.size() >= 1);
+  CHECK(tokens[0].kind == primec::TokenKind::Identifier);
+  CHECK(tokens[0].text == "_1");
 }
 
 TEST_CASE("lexes numbers with trailing dot and empty hex") {

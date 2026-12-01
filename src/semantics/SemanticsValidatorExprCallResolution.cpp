@@ -307,7 +307,7 @@ std::string SemanticsValidator::resolveExprConcreteCallPath(
       }
       if (text.size() > 2 && text[0] == '0' && (text[1] == 'x' || text[1] == 'X')) {
         for (size_t i = 2; i < text.size(); ++i) {
-          if (text[i] == ',') {
+          if (text[i] == '_') {
             continue;
           }
           if (!std::isxdigit(static_cast<unsigned char>(text[i]))) {
@@ -317,7 +317,7 @@ std::string SemanticsValidator::resolveExprConcreteCallPath(
         return true;
       }
       for (char c : text) {
-        if (c == ',') {
+        if (c == '_') {
           continue;
         }
         if (!std::isdigit(static_cast<unsigned char>(c))) {

@@ -113,7 +113,7 @@ bool parseUnsignedTemplateIndex(std::string_view text, uint64_t &valueOut) {
       (text[1] == 'x' || text[1] == 'X')) {
     for (size_t i = 2; i < text.size(); ++i) {
       const char c = text[i];
-      if (c == ',') {
+      if (c == '_') {
         continue;
       }
       uint64_t digit = 0;
@@ -135,7 +135,7 @@ bool parseUnsignedTemplateIndex(std::string_view text, uint64_t &valueOut) {
     return true;
   }
   for (char c : text) {
-    if (c == ',') {
+    if (c == '_') {
       continue;
     }
     if (c < '0' || c > '9') {

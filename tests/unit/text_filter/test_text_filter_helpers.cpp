@@ -130,13 +130,14 @@ TEST_CASE("token boundary helpers") {
   const std::string exponent = "1e-3";
   CHECK(findLeftTokenStart(exponent, exponent.size()) == 0);
 
+  // A comma always ends a token; `_` is part of it.
   const std::string exponentComma = "1e+1,000";
   CHECK(findLeftTokenStart(exponentComma, exponentComma.size()) == 5);
   CHECK(findRightTokenEnd(exponentComma, 0) == 4);
 
-  const std::string exponentCommaUpper = "1E-1,000";
-  CHECK(findLeftTokenStart(exponentCommaUpper, exponentCommaUpper.size()) == 5);
-  CHECK(findRightTokenEnd(exponentCommaUpper, 0) == 4);
+  const std::string exponentUnderscore = "1E-1_000";
+  CHECK(findLeftTokenStart(exponentUnderscore, exponentUnderscore.size()) == 0);
+  CHECK(findRightTokenEnd(exponentUnderscore, 0) == exponentUnderscore.size());
 
   const std::string signedToken = "-value";
   CHECK(findLeftTokenStart(signedToken, signedToken.size()) == 0);
@@ -213,18 +214,19 @@ TEST_CASE("template list heuristics") {
 TEST_CASE("literal suffix helpers") {
   using namespace primec::text_filter;
   CHECK(maybeAppendI32("123") == "123i32");
-  CHECK(maybeAppendI32("1,234") == "1,234i32");
+  CHECK(maybeAppendI32("1_234") == "1_234i32");
   CHECK(maybeAppendI32("-7") == "-7i32");
   CHECK(maybeAppendI32("0x2A") == "0x2Ai32");
   CHECK(maybeAppendI32("0X2A") == "0X2Ai32");
-  CHECK(maybeAppendI32("0xDE,AD") == "0xDE,ADi32");
-  CHECK(maybeAppendI32("0XDE,AD") == "0XDE,ADi32");
+  CHECK(maybeAppendI32("0xDE_AD") == "0xDE_ADi32");
+  CHECK(maybeAppendI32("0XDE_AD") == "0XDE_ADi32");
   CHECK(maybeAppendI32("-0x2A") == "-0x2Ai32");
-  CHECK(maybeAppendI32("-0xDE,AD") == "-0xDE,ADi32");
-  CHECK(maybeAppendI32("1,,234") == "1,,234");
-  CHECK(maybeAppendI32("1e+1,000") == "1e+1,000");
-  CHECK(maybeAppendI32("0xDE,,AD") == "0xDE,,AD");
-  CHECK(maybeAppendI32("0XDE,,AD") == "0XDE,,AD");
+  CHECK(maybeAppendI32("-0xDE_AD") == "-0xDE_ADi32");
+  CHECK(maybeAppendI32("1__234") == "1__234");
+  CHECK(maybeAppendI32("1e+1_000") == "1e+1_000");
+  CHECK(maybeAppendI32("0xDE__AD") == "0xDE__AD");
+  CHECK(maybeAppendI32("0XDE__AD") == "0XDE__AD");
+  CHECK(maybeAppendI32("1,234") == "1,234");
   CHECK(maybeAppendI32("1foo") == "1foo");
   CHECK(maybeAppendI32("-") == "-");
   CHECK(maybeAppendI32("") == "");

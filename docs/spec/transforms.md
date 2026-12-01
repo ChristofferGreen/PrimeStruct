@@ -68,7 +68,7 @@ namespace demo {
 }
 ```
 Statements are separated by whitespace (including newlines). Commas and semicolons are ignored separators with no
-meaning outside numeric literals (where commas may act as digit separators). PrimeStruct does not distinguish between
+meaning (a comma between digits separates two arguments; the digit separator is `_`). PrimeStruct does not distinguish between
 statements and envelopes—any envelope can stand alone as a statement, and unused values are discarded (for example,
 `helper()` or `1i32` can appear as standalone statements).
 When an expression is immediately followed by a binding transform list (`[...] name{...}`), the parser treats the

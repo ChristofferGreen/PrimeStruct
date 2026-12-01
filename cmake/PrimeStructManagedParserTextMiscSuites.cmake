@@ -27,7 +27,7 @@ addPrimeStructManagedDoctestSuite("primestruct.imports.resolver"
 addPrimeStructManagedDoctestSuite("primestruct.lexer"
   TARGET PrimeStruct_misc_tests
   TIMEOUT 300
-  TOTAL_CASES 19
+  TOTAL_CASES 22
   CASES_PER_SHARD 10
 )
 addPrimeStructManagedDoctestSuite("primestruct.semantics.manual"
@@ -50,7 +50,7 @@ addPrimeStructManagedDoctestSuite("primestruct.parser.basic"
   TARGET PrimeStruct_parser_tests
   TIMEOUT 300
   LABEL "parallel-safe"
-  TOTAL_CASES 291
+  TOTAL_CASES 293
   CASES_PER_SHARD 10
 )
 addPrimeStructManagedDoctestSuite("primestruct.parser.errors.identifiers"
@@ -71,7 +71,7 @@ addPrimeStructManagedDoctestSuite("primestruct.parser.errors.literals"
   TARGET PrimeStruct_parser_tests
   TIMEOUT 300
   LABEL "parallel-safe"
-  TOTAL_CASES 39
+  TOTAL_CASES 42
   CASES_PER_SHARD 10
 )
 addPrimeStructManagedDoctestSuite("primestruct.parser.errors.named_args"

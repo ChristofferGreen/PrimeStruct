@@ -30,13 +30,13 @@ bool isSurfaceControlFlowBody(const std::string &name) {
 }
 
 std::string stripNumericSeparators(const std::string &text) {
-  if (text.find(',') == std::string::npos) {
+  if (text.find('_') == std::string::npos) {
     return text;
   }
   std::string cleaned;
   cleaned.reserve(text.size());
   for (char c : text) {
-    if (c != ',') {
+    if (c != '_') {
       cleaned.push_back(c);
     }
   }

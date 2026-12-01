@@ -8,8 +8,10 @@
   default). Omit it from `--text-transforms` (or use `--no-text-transforms`) to require explicit suffixes.
 - Float literals accept `f32` or `f64` suffixes; when omitted in surface syntax they default to `f32`. Canonical form
   requires `f32`/`f64`. Exponent notation (`1e-3`, `1.0e6f32`) is supported.
-- Commas may appear between digits in the integer part as digit separators and are ignored for value (e.g., `1,000i32`,
-  `12,345.0f32`). Commas are not allowed in the fractional or exponent parts, and `.` is the only decimal separator.
+- `_` may appear between two digits of the integer part as a digit separator and is ignored for value (e.g.,
+  `1_000i32`, `12_345.0f32`, `0xFF_FFu64`). A `_` anywhere else in a numeric literal (`1__0`, `1_`, `1._5`, `1.5_5`,
+  `0x_FF`, `1_i32`) is a diagnostic that names the position of the `_`; `_1` is an identifier. A comma is never part of
+  a literal, so `add(1,2)` passes two arguments, and `.` is the only decimal separator.
 - **Strings:** double-quoted strings process escapes unless a raw suffix is used; single-quoted strings are raw and do
   not process escapes. `raw_utf8` / `raw_ascii` force raw mode on either quote style. Surface literals accept
   `utf8`/`ascii`/`raw_utf8`/`raw_ascii` suffixes; the canonical/bottom-level form uses double-quoted strings with

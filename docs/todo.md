@@ -111,7 +111,6 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
-| TODO-6332 | A comma always separates arguments, and `_` is the digit separator | in_progress | literals-separator |
 | TODO-6333 | `primec --emit=outline` writes the outline v1 of a program as JSON | ready | dev-outline |
 | TODO-6334 | The UI ABI can choose a folder and watch it for changes | ready | dev-folder-abi |
 | TODO-6341 | File > Open Folder… shows the folder as a file tree beside the tabs | blocked | editor-folder-tree |
@@ -165,7 +164,6 @@ of sync with them.
 
 - TODO-6343 (https-tls-server): `/std/net` accepts TLS connections through OpenSSL 3
 - TODO-6346 (json-parser): `/std/json` parses JSON
-- TODO-6332 (literals-separator): a comma always separates arguments; `_` is the digit separator
 - TODO-6333 (dev-outline): `primec --emit=outline` v1
 - TODO-6334 (dev-folder-abi): choose a folder and watch it in the UI ABI
 - TODO-6336 (dev-display): an outline becomes a laid-out display description
@@ -174,17 +172,16 @@ of sync with them.
 
 ### Immediate Next 10
 
-1. TODO-6332
-2. TODO-6333
-3. TODO-6334
-4. TODO-6336
-5. TODO-6338
-6. TODO-5603
+1. TODO-6333
+2. TODO-6334
+3. TODO-6336
+4. TODO-6338
+5. TODO-5603
 
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets), TODO-6346 (JSON parser); then TODO-6344 (HTTPS in `serve`), TODO-6345 (TLS and HTTPS client), TODO-6347 (ACME), TODO-6348 (example)
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6332 (comma and `_`), TODO-6333 (outline), TODO-6334 (folder ABI), TODO-6336 (display description), TODO-6338 (VM snapshot); then TODO-6341 (Open Folder with a file tree), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline), TODO-6334 (folder ABI), TODO-6336 (display description), TODO-6338 (VM snapshot); then TODO-6341 (Open Folder with a file tree), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
 - Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target and TODO-6232 source units landed; TODO-5536 closed 2026-11-30); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
@@ -304,20 +301,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the example and its docs.
 
-
-- [ ] TODO-6332: A comma always separates arguments, and `_` is the digit separator
-  - owner: ai
-  - status: in_progress (claimed 2026-12-01 by worktree agent)
-  - created_at: 2026-12-01
-  - phase: Development mode (docs/AiWorkflowPlan.md section 6.1, slice 1)
-  - parallel_track: literals-separator
-  - scope: Today a comma between digits is a digit separator (docs/spec/literals-and-composite-construction.md line 11, docs/spec/transforms.md line 71), so `add(1,2)` is `add(12)` and fails as an argument count mismatch. Decided 2026-11-10: a comma always separates; the digit separator becomes `_` (`1_000_000`, `0xFF_FFu64`), between digits only, in the integer part of integer and float literals. A dot was rejected (`1.000` is already 1.0). The lexer and literal parser change, a literal with `_` not between two digits is an error that names the position, and every `.prime` file, test and doc that uses a digit comma moves to `_` (the plan found none under `stdlib/` or `examples/`; tests and docs need a sweep).
-  - acceptance:
-    - `add(1,2)` passes two arguments; `1_000i32` is 1000; `1__0`, `_1`, `1_` and `1._5` are diagnostics with positions; a digit comma inside a literal is no longer accepted
-    - parser and diagnostic tests for each case; the spec pages updated
-    - full release gate green
-  - stop_rule: numeric literal lexing and the argument comma; no other syntax change.
-  - repro: `[return<i32>] add([i32] a, [i32] b) { return(plus(a, b)) }` and `[return<i32>] main() { return(add(1,2)) }` fails with an argument count mismatch.
 
 - [ ] TODO-6333: `primec --emit=outline` writes the outline v1 of a program as JSON
   - owner: ai

@@ -73,7 +73,7 @@ bool parsePositiveIntArg(const std::string &text, int &value) {
   std::string cleaned;
   cleaned.reserve(text.size());
   for (char c : text) {
-    if (c != ',') {
+    if (c != '_') {
       cleaned.push_back(c);
     }
   }

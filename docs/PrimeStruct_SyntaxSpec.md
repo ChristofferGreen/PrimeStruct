@@ -212,12 +212,13 @@ Use `--emit=ir` to write serialized PSIR bytecode to the output path after seman
   - Optional leading `-` is part of the literal token (e.g. `-1i32`).
   - Decimal and hex forms are accepted (`0x` / `0X` prefix for hex).
   - `i32`, `i64`, `u64` suffixes required unless `implicit-i32` is enabled (default).
-  - Commas may appear between digits in the integer part as digit separators and are ignored for value.
-  - Examples: `0i32`, `42i64`, `7u64`, `-1i32`, `0xFFu64`.
+  - `_` may appear between two digits of the integer part as a digit separator and is ignored for value
+    (`1_000_000`, `0xFF_FFu64`). A comma is never part of a literal: it always separates arguments.
+  - Examples: `0i32`, `42i64`, `7u64`, `-1i32`, `0xFFu64`, `1_000i32`.
 - Float literals:
   - Optional leading `-` is part of the literal token.
   - Decimal forms with optional exponent `e`/`E` are accepted.
-  - Commas may appear between digits in the integer part as digit separators; commas are not allowed in the fractional
+  - `_` may appear between two digits of the integer part as a digit separator; it is not allowed in the fractional
     or exponent parts.
   - `f32` or `f64` suffixes are accepted; when omitted, the literal defaults to `f32`. Canonical form uses `f32`/`f64`.
   - Single-letter `f` suffix is accepted and treated as `f32`.

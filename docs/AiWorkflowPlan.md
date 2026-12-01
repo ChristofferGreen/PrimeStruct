@@ -248,7 +248,7 @@ Filled in by running the program from the editor; held in memory only and gone w
 
 ### 6.1 Commas separate arguments
 
-Today a comma between digits is a digit separator, so `add(1,2)` is `add(12)` and the error is an argument count
+Until TODO-6332 a comma between digits was a digit separator, so `add(1,2)` is `add(12)` and the error is an argument count
 mismatch. Decision: a comma always separates. No `.prime` file under `stdlib/` or `examples/` uses a digit comma.
 
 The digit separator becomes `_` (`1_000_000`, `0xFF_FFu64`), between digits only, in the integer part of integer

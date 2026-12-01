@@ -101,7 +101,7 @@ bool parseUnsignedRequirementInteger(std::string_view text,
     std::size_t i = 2;
     for (; i < text.size(); ++i) {
       const char c = text[i];
-      if (c == ',' || c == '_') {
+      if (c == '_') {
         continue;
       }
       std::uint64_t digit = 0;
@@ -130,7 +130,7 @@ bool parseUnsignedRequirementInteger(std::string_view text,
   std::size_t i = 0;
   for (; i < text.size(); ++i) {
     const char c = text[i];
-    if (c == ',' || c == '_') {
+    if (c == '_') {
       continue;
     }
     if (c < '0' || c > '9') {

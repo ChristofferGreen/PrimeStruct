@@ -331,7 +331,7 @@ bool Parser::parseTemplateArgument(std::string &out, TemplateArgument *detailOut
     std::string normalized;
     normalized.reserve(text.size());
     for (char c : text) {
-      if (c != ',') {
+      if (c != '_') {
         normalized.push_back(c);
       }
     }

@@ -164,7 +164,7 @@ TEST_CASE("every rewrite keeps the origin of the bytes it copies") {
       "main() {\n  [i32] v{-x + !flag}\n  y = &z\n  w = *p\n  i++\n  j--\n}\n",
       "main() {\n  [i32] v{values[i + 1] * 3}\n  total = total + rows[0][k]\n}\n",
       "main() {\n  [vector<i32>] v{vector<i32>{1, 2, 3}}\n  [array<i32>] a{array<i32>{4, 5}}\n}\n",
-      "main() {\n  print_line(\"text\")\n  [string] s{\"abc\"}\n  [i32] n{1,234}\n}\n",
+      "main() {\n  print_line(\"text\")\n  [string] s{\"abc\"}\n  [i32] n{1_234}\n}\n",
       "main() {\n  [f32] f{1.5f * 2.0f}\n  [i32] h{0x2A + 7}\n  r = a < b && c >= d || !e\n}\n",
       "[struct]\nBox() {\n  [i32] base{1 + 2}\n}\n\nmain() {\n  [Box] b{Box{[base] 3 * 4}}\n  "
       "return(b.base - -1)\n}\n",

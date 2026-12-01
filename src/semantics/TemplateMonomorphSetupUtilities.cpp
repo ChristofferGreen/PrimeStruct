@@ -23,7 +23,7 @@ bool isUnsignedIntegerTemplateArgText(std::string_view text) {
       return false;
     }
     for (; index < text.size(); ++index) {
-      if (text[index] == ',') {
+      if (text[index] == '_') {
         continue;
       }
       if (!std::isxdigit(static_cast<unsigned char>(text[index]))) {
@@ -33,7 +33,7 @@ bool isUnsignedIntegerTemplateArgText(std::string_view text) {
     return true;
   }
   for (char c : text) {
-    if (c == ',') {
+    if (c == '_') {
       continue;
     }
     if (!std::isdigit(static_cast<unsigned char>(c))) {

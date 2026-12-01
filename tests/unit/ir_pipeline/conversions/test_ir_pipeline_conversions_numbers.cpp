@@ -41,6 +41,36 @@ main() {
   CHECK(result == 1);
 }
 
+TEST_CASE("ir lowerer separates call arguments at a digit comma and reads underscore digits") {
+  const std::string source = R"(
+[return<int>]
+add([i32] a, [i32] b) {
+  return(plus(a, b))
+}
+
+[return<int>]
+main() {
+  return(plus(add(1i32,2i32), 1_000i32))
+}
+)";
+  primec::Program program;
+  primec::SemanticProgram semanticProgram;
+  std::string error;
+  REQUIRE(parseAndValidate(source, program, semanticProgram, error));
+  CHECK(error.empty());
+
+  primec::IrLowerer lowerer;
+  primec::IrModule module;
+  REQUIRE(lowerer.lower(program, &semanticProgram, "/main", {}, {}, module, error));
+  CHECK(error.empty());
+
+  primec::Vm vm;
+  uint64_t result = 0;
+  REQUIRE(vm.execute(module, result, error));
+  CHECK(error.empty());
+  CHECK(result == 1003);
+}
+
 TEST_CASE("ir lowerer supports float bindings") {
   const std::string source = R"(
 [return<int>]

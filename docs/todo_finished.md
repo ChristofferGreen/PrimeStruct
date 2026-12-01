@@ -2743,6 +2743,7 @@ are left unarchived.
 | TODO-6329 | The effects inferred under definition workers are tested against one worker | [2026-11.md](todo_archive/2026-11.md) | - |
 | TODO-6330 | A clean checkout of master does not build: include/primec/testing/EffectInference.h was never committed | [2026-11.md](todo_archive/2026-11.md) | - |
 | TODO-6331 | Wasm parses decimal text for `String` (`__pstext_f64_ok`, `__pstext_parse_f64`) | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6332 | A comma always separates arguments, and `_` is the digit separator | [2026-12.md](todo_archive/2026-12.md) | 2026-12-01 |
 | TODO-6342 | The first launch of PrimeScroll after a long idle took about a minute | [2026-12.md](todo_archive/2026-12.md) | - |
 | TODO-6355 | The operator prediction types calls, methods and fields of math types | [2026-12.md](todo_archive/2026-12.md) | - |
 
