@@ -121,6 +121,12 @@ of sync with them.
 | TODO-6338 | `primevm` gives a typed state snapshot at a stop | ready | dev-vm-snapshot |
 | TODO-6339 | The snapshot gives each heap block its owner and type | blocked | dev-vm-ownership |
 | TODO-6340 | The VM inspector v1 is part of development mode | blocked | dev-vm-inspector |
+| TODO-6343 | `/std/net` accepts TLS connections through OpenSSL 3 | ready | https-tls-server |
+| TODO-6344 | `serve` and `serveWorkers` serve HTTPS | blocked | https-server |
+| TODO-6345 | `/std/net` opens TLS client connections that verify the server | blocked | https-tls-client |
+| TODO-6346 | `/std/json` parses JSON | ready | json-parser |
+| TODO-6347 | The server gets and renews its certificates from an ACME authority | blocked | https-acme |
+| TODO-6348 | A web example runs on HTTPS with ACME | blocked | https-example |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
 | TODO-5806 | Sessions: a session store and the handler API | deferred | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -150,6 +156,8 @@ of sync with them.
 
 ### Ready Now
 
+- TODO-6343 (https-tls-server): `/std/net` accepts TLS connections through OpenSSL 3
+- TODO-6346 (json-parser): `/std/json` parses JSON
 - TODO-6332 (literals-separator): a comma always separates arguments; `_` is the digit separator
 - TODO-6333 (dev-outline): `primec --emit=outline` v1
 - TODO-6334 (dev-folder-abi): choose a folder and watch it in the UI ABI
@@ -168,6 +176,7 @@ of sync with them.
 
 ### Priority Lanes
 
+- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets), TODO-6346 (JSON parser); then TODO-6344 (HTTPS in `serve`), TODO-6345 (TLS and HTTPS client), TODO-6347 (ACME), TODO-6348 (example)
 - Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6332 (comma and `_`), TODO-6333 (outline), TODO-6334 (folder ABI), TODO-6336 (display description), TODO-6338 (VM snapshot); then TODO-6341 (Open Folder with a file tree), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
@@ -198,6 +207,95 @@ Build system (docs/BuildSystemPlan.md), after the startup lane: TODO-5906 (direc
 Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves are `ready` outside `Ready Now` because they are worked by their own pair of agents under rule 18. Start with TODO-5959 (delete the AST C++ and GLSL emitters) and TODO-5960 (one implementation of the execution and definition intra-body diagnostics), which touch different files. Then, as each lands: TODO-5961 (one type-text parser, after TODO-5959), TODO-5962 (one builtin-name classifier, after TODO-5961), TODO-5964 (semantics key-value predicates, after TODO-5960), TODO-5966 (binding validation as rules, not phases) then TODO-5967 and TODO-5968 (the same for template rewrites and call validation). Independent and ready at any time: TODO-5963 (lowerer collection spellings), TODO-5965 (reflection AST builders), TODO-5969 (table-driven float math lowering), TODO-5970 and TODO-5971 (semantic-product fact plumbing), TODO-5972 (lowerer helpers copied per unit), TODO-5973 (SoA rewrite walker), TODO-5974 (shared string, hash, JSON and C-literal helpers), TODO-5975 (opcode categories in the opcode table). Each block's `notes` names the leaves it must not run alongside. Deferred: TODO-5976 (parsed types in the semantic product) and TODO-5977 (one diagnostics builder).
 
 ### Task Blocks
+
+
+- [ ] TODO-6343: `/std/net` accepts TLS connections through OpenSSL 3
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-01
+  - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
+  - parallel_track: https-tls-server
+  - scope: Decided 2026-12-01: TLS uses OpenSSL 3 on every platform (Homebrew `openssl@3` on macOS, the system package on Linux), one code path. Add server-side TLS to the net shim (`stdlib/std/net/native/net_shim.cpp`, or a sibling `tls_shim.cpp` linked the same way) and `[host]` functions in `/std/net`: a TLS context from a certificate chain and key in PEM files (and from PEM bytes, for certificates obtained at run time), replacing a context's certificate while connections are open, a handshake on an accepted socket with `timeoutMs`, and `recv`, `send` and `close` on a TLS connection with the same neutral codes as plain sockets (plus a code for a failed handshake). TLS 1.2 and 1.3 only, OpenSSL's default secure ciphers, ALPN `http/1.1`. Works where `/std/net` works today: the VM's host functions and `--emit=optexe` with `--link-arg`. The build finds OpenSSL through `pkg-config` or the Homebrew prefix and says so plainly when it is missing.
+  - acceptance:
+    - a loopback test (in its own CTest entry, like the web example tests) starts a TLS listener with a test certificate created at test time, connects with an OpenSSL client, and exchanges bytes both ways, on the VM and on optexe
+    - a client that speaks plain HTTP to the TLS port gets the handshake failure code, not a hang; a slow client does not block the handshake of another
+    - replacing the certificate is seen by the next handshake
+    - docs/spec/stdlib-reference.md (Network) documents the functions and how to link
+    - full release gate green
+  - stop_rule: server-side TLS sockets in `/std/net`; no HTTP changes.
+
+- [ ] TODO-6344: `serve` and `serveWorkers` serve HTTPS
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6343
+  - created_at: 2026-12-01
+  - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
+  - parallel_track: https-server
+  - scope: `ServerConfig` gets a TLS section (certificate and key files, or a certificate source such as the ACME manager of TODO-6347). With it, `serve` and `serveWorkers` speak HTTPS: the handshake runs where the request read runs today (a worker under `serveWorkers`), so a slow handshake never blocks the accept loop; keep-alive works over TLS. Optional: a plain HTTP listener that redirects to HTTPS (and serves ACME challenges, TODO-6347), and an HSTS header. When TLS is on, `Response.setCookie` sets `Secure` by default. `WebApp<State>` and `AppRouter<State>` apps need only the config change.
+  - acceptance:
+    - `todo_web` and `hello_button` run over HTTPS in loopback tests (VM and optexe) with a test certificate; the redirect listener answers 301 to the HTTPS URL
+    - the HTTP benchmark (benchmarks/http) gets an HTTPS scenario; the numbers against plain HTTP are recorded in docs/WebAppsPlan.md
+    - docs/spec/stdlib-reference.md and docs/WebAppsPlan.md updated
+    - full release gate green
+  - stop_rule: HTTPS in the two servers with file certificates; no ACME.
+
+- [ ] TODO-6345: `/std/net` opens TLS client connections that verify the server
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6343
+  - created_at: 2026-12-01
+  - phase: Web apps, HTTPS (needed by ACME, TODO-6347)
+  - parallel_track: https-tls-client
+  - scope: Outbound TCP connect (with DNS name resolution) if `/std/net` lacks it, and a TLS client on top: SNI, certificate verification against the system trust store (and an extra CA file, for test servers), hostname check, and the same `recv`/`send`/`close` as the server side. A minimal HTTPS client in `/std/http` (GET and POST with headers and a body, reading the status, headers and body) that the ACME client uses.
+  - acceptance:
+    - loopback tests: a client verifies a test server whose CA is given, refuses one whose CA is not, and refuses a wrong hostname
+    - the HTTPS client fetches from the loopback server of TODO-6343 on the VM and optexe
+    - full release gate green
+  - stop_rule: TLS client and a minimal HTTPS client; no connection pooling.
+
+- [ ] TODO-6346: `/std/json` parses JSON
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-01
+  - phase: Web apps, HTTPS (needed by ACME, TODO-6347)
+  - parallel_track: json-parser
+  - scope: `/std/json` only writes JSON today (its header says it does not parse). Add a parser to a document value (null, bool, number as text plus `f64` and `i64` accessors, string with escapes and `\u` surrogate pairs decoded to UTF-8, array, object with keys in order) with lookups by key and index, and errors that name the byte offset. Strict RFC 8259; a depth limit.
+  - acceptance:
+    - tests over valid and invalid documents (the JSONTestSuite cases written as fixtures where small), round trip with the writer
+    - runs on the VM, optexe and wasm-wasi
+    - docs/spec/stdlib-reference.md updated
+    - full release gate green
+  - stop_rule: a parser and document accessors; no binding to structs.
+
+- [ ] TODO-6347: The server gets and renews its certificates from an ACME authority
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6344
+  - created_at: 2026-12-01
+  - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
+  - parallel_track: https-acme
+  - depends_on: TODO-6345, TODO-6346
+  - scope: Decided 2026-12-01: ACME (RFC 8555, Let's Encrypt) from the first HTTPS version. An ACME manager, given domain names, a contact and a state folder: creates and keeps an account key (ECDSA P-256 through OpenSSL), signs requests as JWS, runs directory, nonce, account, order, authorization, the HTTP-01 challenge (answered by the redirect listener of TODO-6344 on port 80 at `/.well-known/acme-challenge/`), finalize with a CSR, and download; stores the key and chain in the state folder (atomic replace) and loads them at start; renews at two thirds of the lifetime, and swaps the certificate into the running server (TODO-6343) without a restart. Staging and production directory URLs are options, staging first in docs. A failed renewal keeps the old certificate and retries with backoff, and is logged.
+  - acceptance:
+    - tested against Pebble (Let's Encrypt's test ACME server) in its own CTest entry: obtain, restart and reuse from the state folder, renew and hot swap; the test is skipped with a clear message when Pebble is not installed, as the wasmtime checks are, and the release gate on CI installs it
+    - a person checks one real staging certificate on a public machine (note in docs/todo_log.md)
+    - docs/spec/stdlib-reference.md and docs/WebAppsPlan.md updated with a minimal example
+    - full release gate green
+  - stop_rule: HTTP-01 and the certificate lifecycle; no DNS-01, no wildcard certificates.
+  - notes: installing Pebble on a developer machine needs the owner's consent (agents do not download tools on their own).
+
+- [ ] TODO-6348: A web example runs on HTTPS with ACME
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6347
+  - created_at: 2026-12-01
+  - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
+  - parallel_track: https-example
+  - scope: `examples/apps/todo_web` takes its domain and state folder from arguments or the environment and serves HTTPS with an ACME certificate when given a domain, plain HTTP otherwise; docs/WebAppsPlan.md gets a "Deploying with HTTPS" section (ports 80 and 443, the state folder, staging first, running the binary as a service).
+  - acceptance:
+    - the example's loopback tests cover both modes (the ACME mode against Pebble, skipped without it)
+    - full release gate green
+  - stop_rule: the example and its docs.
 
 
 - [ ] TODO-6332: A comma always separates arguments, and `_` is the digit separator

@@ -131,6 +131,20 @@ handler that brings the menus, toolbars and session up to date after each event.
 8. Later: TODO-5954 (handler aliases in the stdlib), TODO-5718 (repeated and decoded
    parameters).
 
+## HTTPS
+
+Decided 2026-12-01:
+
+- **OpenSSL 3** on every platform (Homebrew `openssl@3` on macOS, the system package on Linux), inside the net shim
+  that the VM and `optexe` already call, so there is one code path. TLS 1.2 and 1.3 only.
+- **ACME from the first version.** An app given its domain names gets and renews Let's Encrypt certificates itself
+  (HTTP-01 on port 80, renewal at two thirds of the lifetime, the new certificate swapped in without a restart);
+  certificate and key files remain an option.
+
+Order: TLS server sockets (TODO-6343) and a JSON parser (TODO-6346), then HTTPS in `serve` and `serveWorkers`
+(TODO-6344) and a verifying TLS client with a minimal HTTPS client (TODO-6345), then the ACME manager (TODO-6347),
+then `todo_web` deployed with it (TODO-6348). ACME is tested against Pebble, Let's Encrypt's test server.
+
 ## Concurrency
 
 `serve` uses one core. `serveWorkers(handler, config)` (docs/spec/stdlib-reference.md, Workers;
