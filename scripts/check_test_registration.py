@@ -53,6 +53,9 @@ def unwrap_watchdog(test: dict) -> dict:
     A wrapped command is `python test_watchdog.py --silence N --hard-cap M -- <command>`.
     """
     command = test.get("command") or []
+    # `sh run_with_pebble.sh <command>` (skips with exit 77 when Pebble is missing) wraps the command it runs.
+    if len(command) > 2 and Path(command[1]).name == "run_with_pebble.sh":
+        return unwrap_watchdog({**test, "command": command[2:]})
     if len(command) > 2 and Path(command[1]).name == "test_watchdog.py" and "--" in command:
         return {**test, "command": command[command.index("--") + 1 :]}
     return test
