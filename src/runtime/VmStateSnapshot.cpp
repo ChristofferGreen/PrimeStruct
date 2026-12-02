@@ -1,6 +1,7 @@
 #include "primec/runtime/VmStateSnapshot.h"
 
 #include "primec/runtime/VmHeapOwners.h"
+#include "primec/support/CollectionHelperNames.h"
 #include "primec/support/Json.h"
 
 #include <algorithm>
@@ -172,10 +173,118 @@ std::vector<VmStateValue> frameLocals(const IrFunction &function,
   return out;
 }
 
+using StructLayouts = std::unordered_map<std::string, const IrStructLayout *>;
+
+// The builtin vector record a vector local points to: a header slot, the count, the capacity, the data pointer and the
+// owns-data flag (VmHeapOwners.cpp reads the same five slots). The lowerer lays the record out in the frame right
+// before the slot that holds its address and names none of its slots.
+constexpr uint32_t VectorRecordSlots = 5;
+constexpr uint64_t FrameSlotBytes = 16;
+
+// `element` of `vector<element>`; false for any other type.
+bool builtinVectorElement(const std::string &typeName, std::string &element) {
+  const std::string prefix = collection_helpers::kVectorTypeTextPrefix;
+  if (!startsWith(typeName, prefix.c_str()) || typeName.back() != '>') {
+    return false;
+  }
+  element = typeName.substr(prefix.size(), typeName.size() - prefix.size() - 1);
+  return true;
+}
+
+// Gives a local of builtin vector type the fields of its record when the record is in this frame (a vector reached
+// through a parameter lives in the caller's frame): count, capacity, data and ownsData, with the five unnamed slots
+// of the record no longer listed apart. `frameBase` is the number of slots of the frames below this one: a slot
+// address is `(frameBase + slot + 1) * 16`.
+void expandVectorLocals(std::vector<VmStateValue> &locals,
+                        const std::vector<uint64_t> &slots,
+                        uint64_t frameBase) {
+  std::vector<uint32_t> covered;
+  for (VmStateValue &local : locals) {
+    std::string element;
+    if (!local.fields.empty() || !builtinVectorElement(local.typeName, element) ||
+        local.raw % FrameSlotBytes != 0 || local.raw / FrameSlotBytes < frameBase + 1) {
+      continue;
+    }
+    const uint64_t header = local.raw / FrameSlotBytes - 1 - frameBase;
+    if (header + VectorRecordSlots > slots.size()) {
+      continue;
+    }
+    const uint32_t first = static_cast<uint32_t>(header);
+    local.fields.push_back(makeValue(first + 1, "count", "i32", slots));
+    local.fields.push_back(makeValue(first + 2, "capacity", "i32", slots));
+    local.fields.push_back(makeValue(first + 3, "data", "Pointer<" + element + ">", slots));
+    local.fields.push_back(makeValue(first + 4, "ownsData", "bool", slots));
+    local.raw = 0;
+    local.value.clear();
+    for (uint32_t i = 0; i < VectorRecordSlots; ++i) {
+      covered.push_back(first + i);
+    }
+  }
+  if (covered.empty()) {
+    return;
+  }
+  locals.erase(std::remove_if(locals.begin(),
+                              locals.end(),
+                              [&](const VmStateValue &local) {
+                                return local.fields.empty() &&
+                                       local.name == "slot" + std::to_string(local.slot) &&
+                                       std::find(covered.begin(), covered.end(), local.slot) !=
+                                           covered.end();
+                              }),
+               locals.end());
+}
+
+// A struct field that is a builtin vector is the record inline: the lowerer types it by the internal record struct
+// (`/vector`, with fields `fieldCount`, `fieldCapacity`, `data`, `ownsData`); the layout keeps `vector<T>`. Reads it
+// as the vector a vector local shows.
+void retypeVectorField(VmStateValue &field,
+                       const std::string &element,
+                       const std::vector<uint64_t> &slots) {
+  static const char *const Names[] = {"count", "capacity", "data", "ownsData"};
+  field.typeName = std::string(collection_helpers::kVectorTypeTextPrefix) + element + ">";
+  for (size_t i = 0; i < field.fields.size() && i < 4; ++i) {
+    VmStateValue &child = field.fields[i];
+    child.name = Names[i];
+    if (i == 2) {
+      child.typeName = "Pointer<" + element + ">";
+      child.value =
+          child.slot < slots.size() ? readValue(child.typeName, child.raw) : "<unavailable>";
+    }
+  }
+}
+
+// The lowerer types a pointer field of a struct by its scalar kind (`i64`); the struct layout keeps what the program
+// declared (`Pointer<i32>`, `vector<i32>`). A field the layout declares as a pointer is read as one, so an address
+// reads as an address and not as a negative number.
+void retypeDeclaredFields(VmStateValue &value,
+                          const StructLayouts &layouts,
+                          const std::vector<uint64_t> &slots) {
+  const auto layout = layouts.find(value.typeName);
+  for (VmStateValue &field : value.fields) {
+    if (layout != layouts.end()) {
+      for (const IrStructField &declared : layout->second->fields) {
+        std::string element;
+        if (declared.name != field.name) {
+          continue;
+        }
+        if (!field.fields.empty() && builtinVectorElement(declared.envelope, element)) {
+          retypeVectorField(field, element, slots);
+        } else if (field.fields.empty() && (startsWith(declared.envelope, "Pointer<") ||
+                                            startsWith(declared.envelope, "Reference<"))) {
+          field.typeName = declared.envelope;
+          field.value = readValue(field.typeName, field.raw);
+        }
+      }
+    }
+    retypeDeclaredFields(field, layouts, slots);
+  }
+}
+
 using SourceMap = std::unordered_map<uint32_t, const IrInstructionSourceMapEntry *>;
 
 bool collectFrames(const VmDebugSnapshotPayload &payload,
                    const IrModule &module,
+                   const StructLayouts &layouts,
                    const SourceMap &sourceMap,
                    std::vector<VmStateFrame> &frames,
                    std::string &error) {
@@ -213,6 +322,14 @@ bool collectFrames(const VmDebugSnapshotPayload &payload,
         index < payload.frameLocals.size() ? payload.frameLocals[index] : noLocals;
     frame.slots = slots;
     frame.locals = frameLocals(function, slots);
+    uint64_t frameBase = 0;
+    for (size_t outer = 0; outer < index && outer < payload.frameLocals.size(); ++outer) {
+      frameBase += payload.frameLocals[outer].size();
+    }
+    expandVectorLocals(frame.locals, slots, frameBase);
+    for (VmStateValue &local : frame.locals) {
+      retypeDeclaredFields(local, layouts, slots);
+    }
     frames.push_back(std::move(frame));
   }
   return true;
@@ -319,6 +436,10 @@ bool collectVmStateSnapshot(const VmDebugSession &session,
   for (const IrInstructionSourceMapEntry &entry : module.instructionSourceMap) {
     sourceMap.emplace(entry.debugId, &entry);
   }
+  StructLayouts layouts;
+  for (const IrStructLayout &layout : module.structLayouts) {
+    layouts.emplace(layout.name, &layout);
+  }
   std::vector<VmDebugThread> threads = session.threads();
   std::sort(threads.begin(), threads.end(), [](const VmDebugThread &a, const VmDebugThread &b) {
     return a.id < b.id;
@@ -331,7 +452,7 @@ bool collectVmStateSnapshot(const VmDebugSession &session,
     VmStateTask task;
     task.id = thread.id;
     task.name = thread.name;
-    if (!collectFrames(payload, module, sourceMap, task.frames, error)) {
+    if (!collectFrames(payload, module, layouts, sourceMap, task.frames, error)) {
       return false;
     }
     out.tasks.push_back(std::move(task));

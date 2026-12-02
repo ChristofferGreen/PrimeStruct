@@ -416,6 +416,14 @@
     scalar field, a nested struct inline with its own header, a builtin vector record five slots, and the slot that
     holds the block's address after the block), so the lowerer writes the slot of every field and the snapshot never
     derives slots from the byte offsets of the layout.
+    A local of type `vector<T>` is the five slots of its record right before the slot that holds the record's
+    address (a header slot, the count, the capacity, the data pointer and the owns-data flag), and the lowerer names
+    none of them: the snapshot reads the address, finds the record in the same frame and gives the local the fields
+    `count`, `capacity`, `data` (`Pointer<T>`) and `ownsData`, with the five slots no longer listed apart. A vector
+    field of a struct is the record inline (the lowerer types it by the internal record struct) and shows the same
+    four fields; a field the struct layout declares as a pointer is read as an address, not as the `i64` its slot
+    kind says. A compiled program inlines the stdlib bodies of a call into the frame of its caller, so the frame of
+    a program that builds a `map` lists the locals and the unnamed temporaries of those bodies too (TODO-6381).
   - `heap`: the one heap all tasks share, `{blocks, free_runs, no_owner}`. A block is `{address, kind, size,
     size_bytes, generation, owner}` and a free run `{address, kind, size, size_bytes}`; `kind` is `slots` (`size`
     counts 16-byte slots) or `bytes` (a byte region), `address` is a hex string, and a free run's address has no

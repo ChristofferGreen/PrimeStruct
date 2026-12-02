@@ -222,6 +222,12 @@ private:
       walkStruct(value.typeName, block, path, 0);
       return;
     }
+    std::string vectorElement;
+    if (vectorElementOf(value.typeName, vectorElement)) {
+      // The fields of a vector value are its record slots, which the walk reads whole.
+      walkSlot(value.typeName, address, path, 0, isField);
+      return;
+    }
     if (!value.fields.empty()) {
       for (const VmStateValue &field : value.fields) {
         const uint64_t fieldAddress =
