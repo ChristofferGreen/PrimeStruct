@@ -55,7 +55,7 @@ bench_router() {
   return(router)
 }
 
-[return<int> effects(heap_alloc, io_err, net_io, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
+[return<int> effects(heap_alloc, io_err, net_io, file_read, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
 main() {
   [String] portText{envOr(stringFrom("PORT"), stringFrom("8080"))}
   [String] server{envOr(stringFrom("SERVER"), stringFrom("workers"))}

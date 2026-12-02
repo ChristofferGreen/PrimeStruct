@@ -1,0 +1,873 @@
+// The ACME client of /std/acme (docs/spec/stdlib-reference.md, ACME). Three kinds of case:
+//  * the shim's cryptography, called directly and checked with OpenSSL;
+//  * tests/fixtures/http/acme_units.prime, the pieces that need no authority, on the VM and as an optexe program;
+//  * tests/fixtures/http/acme_server.prime against Pebble (Let's Encrypt's test ACME server): a TLS server that gets its
+//    certificate from Pebble over HTTP-01 (Pebble connects to a listening socket this test made, so no port is guessed),
+//    is stopped and started again to reuse the stored certificate, renews at two thirds of the lifetime and swaps the new
+//    certificate into the running context, and keeps the old one when a renewal fails.
+// Pebble is found through the environment variable PEBBLE_BIN (scripts/run_with_pebble.sh sets it, and ends the CTest entry
+// with "skipped" when Pebble is not installed); run without it, the Pebble cases say so and pass.
+//
+// Nothing waits for a time to pass. The clock the fixture renews by is a file this test writes, the programs and Pebble
+// are waited for by what they log or accept, and every wait has a hang guard that only fails a test that would hang. Pebble
+// runs with PEBBLE_VA_NOSLEEP=1 and PEBBLE_WFE_NONCEREJECT=0 so that nothing in it is random. This binary exists only where
+// OpenSSL 3 was found at configure time (scripts/openssl3_flags.sh).
+#include "tests/unit/backend_host/acme_test_support.h"
+
+#include "third_party/doctest.h"
+
+#include <fcntl.h>
+#include <poll.h>
+#include <spawn.h>
+#include <sys/wait.h>
+
+#include <algorithm>
+#include <chrono>
+#include <cstring>
+#include <ctime>
+#include <map>
+#include <memory>
+#include <string>
+#include <thread>
+#include <vector>
+
+extern char **environ;
+
+using namespace primec;
+
+TEST_SUITE_BEGIN("primestruct.backend.acme");
+
+namespace {
+
+using namespace tlstest;
+
+const std::string SourceDir = PRIMESTRUCT_SOURCE_DIR;
+const std::string UnitsFixture = SourceDir + "/tests/fixtures/http/acme_units.prime";
+const std::string ServerFixture = SourceDir + "/tests/fixtures/http/acme_server.prime";
+
+constexpr auto HangGuard = std::chrono::seconds(120);
+
+// ---- helpers ----
+
+std::string base64urlDecode(const std::string &text) {
+  std::string padded = text;
+  std::replace(padded.begin(), padded.end(), '-', '+');
+  std::replace(padded.begin(), padded.end(), '_', '/');
+  while (padded.size() % 4 != 0) {
+    padded += '=';
+  }
+  std::string bytes(padded.size(), '\0');
+  const int count = EVP_DecodeBlock(reinterpret_cast<unsigned char *>(bytes.data()),
+                                    reinterpret_cast<const unsigned char *>(padded.data()),
+                                    static_cast<int>(padded.size()));
+  REQUIRE(count >= 0);
+  size_t length = static_cast<size_t>(count);
+  for (size_t index = 0; index < 2 && !padded.empty() && padded[padded.size() - 1 - index] == '=';
+       ++index) {
+    --length;
+  }
+  bytes.resize(length);
+  return bytes;
+}
+
+std::string base64urlEncode(const std::string &bytes) {
+  std::string text(((bytes.size() + 2) / 3) * 4 + 1, '\0');
+  const int count = EVP_EncodeBlock(reinterpret_cast<unsigned char *>(text.data()),
+                                    reinterpret_cast<const unsigned char *>(bytes.data()),
+                                    static_cast<int>(bytes.size()));
+  text.resize(static_cast<size_t>(count));
+  std::replace(text.begin(), text.end(), '+', '-');
+  std::replace(text.begin(), text.end(), '/', '_');
+  while (!text.empty() && text.back() == '=') {
+    text.pop_back();
+  }
+  return text;
+}
+
+// The text a shim function wrote, `length` bytes at the start of `buffer`; fails the test on a negative code.
+std::string textOfResult(const std::vector<uint8_t> &buffer, int64_t length) {
+  REQUIRE(length >= 0);
+  return std::string(reinterpret_cast<const char *>(buffer.data()), static_cast<size_t>(length));
+}
+
+// An EVP_PKEY from PEM, or null.
+EVP_PKEY *keyFromPem(const std::string &pem) {
+  BIO *bio = BIO_new_mem_buf(pem.data(), static_cast<int>(pem.size()));
+  EVP_PKEY *key = PEM_read_bio_PrivateKey(bio, nullptr, nullptr, nullptr);
+  BIO_free(bio);
+  return key;
+}
+
+// The first certificate of PEM text, or null.
+X509 *leafFromPem(const std::string &pem) {
+  BIO *bio = BIO_new_mem_buf(pem.data(), static_cast<int>(pem.size()));
+  X509 *certificate = PEM_read_bio_X509(bio, nullptr, nullptr, nullptr);
+  BIO_free(bio);
+  return certificate;
+}
+
+int64_t epochSecondsOf(const ASN1_TIME *moment) {
+  tm parts = {};
+  REQUIRE(ASN1_TIME_to_tm(moment, &parts) == 1);
+  return static_cast<int64_t>(timegm(&parts));
+}
+
+struct StoredCertificate {
+  std::string keyPem;
+  std::string chainPem;
+  std::string fingerprint;
+  int64_t notBefore = 0;
+  int64_t notAfter = 0;
+  int certificates = 0;
+};
+
+// The `server.pem` of a state folder: the private key, then the chain.
+StoredCertificate storedCertificate(const std::string &state) {
+  const std::string pair = readFile(state + "/server.pem");
+  const std::string marker = "-----BEGIN CERTIFICATE-----";
+  const size_t at = pair.find(marker);
+  REQUIRE_MESSAGE(at != std::string::npos, "no certificate in " << state << "/server.pem");
+  StoredCertificate stored;
+  stored.keyPem = pair.substr(0, at);
+  stored.chainPem = pair.substr(at);
+  X509 *leaf = leafFromPem(stored.chainPem);
+  REQUIRE(leaf != nullptr);
+  stored.fingerprint = fingerprintOf(leaf);
+  stored.notBefore = epochSecondsOf(X509_get0_notBefore(leaf));
+  stored.notAfter = epochSecondsOf(X509_get0_notAfter(leaf));
+  X509_free(leaf);
+  for (size_t found = stored.chainPem.find(marker); found != std::string::npos;
+       found = stored.chainPem.find(marker, found + 1)) {
+    ++stored.certificates;
+  }
+  return stored;
+}
+
+// A file written so that a reader sees none of it or all of it.
+void writeAtomically(const std::string &path, const std::string &text) {
+  const std::string temporary = path + ".tmp";
+  std::ofstream(temporary, std::ios::binary | std::ios::trunc) << text;
+  std::filesystem::rename(temporary, path);
+}
+
+// A TCP port nothing listens on now (another process may take it before it is used: a collision fails the test loudly).
+int freePort() {
+  Listener listener;
+  REQUIRE(listener.fd >= 0);
+  return listener.port;
+}
+
+// A fresh state folder for one scenario.
+std::string stateFolder(const std::string &name) {
+  const std::string path = scratch(name);
+  std::filesystem::remove_all(path);
+  return path;
+}
+
+// ---- the programs ----
+
+const IrModule &vmModuleOf(const std::string &path) {
+  static std::map<std::string, std::unique_ptr<IrModule>> modules;
+  auto found = modules.find(path);
+  if (found == modules.end()) {
+    auto module = std::make_unique<IrModule>();
+    std::string error;
+    REQUIRE_MESSAGE(compileForVm(path, *module, error), error);
+    found = modules.emplace(path, std::move(module)).first;
+  }
+  return *found->second;
+}
+
+const std::string &optexeOf(const std::string &path, const std::string &name) {
+  static std::map<std::string, std::string> programs;
+  auto found = programs.find(path);
+  if (found == programs.end()) {
+    found = programs.emplace(path, buildWithTls(path, name)).first;
+  }
+  return found->second;
+}
+
+bool socketsPermitted(const Listener &listener) {
+  if (listener.fd >= 0) {
+    return true;
+  }
+  MESSAGE("skipped: this environment does not allow sockets: " << strerror(listener.error));
+  return false;
+}
+
+// A fixture program running on the VM (in a thread, with the real shims) or as an optexe process, with its log.
+// `environment` is what the program reads with `envOr`.
+class RunningProgram {
+public:
+  RunningProgram(Backend backend, const std::string &program, Environment environment)
+      : backend_(backend), environment_(std::move(environment)) {
+    if (backend == Backend::Vm) {
+      const IrModule &module = vmModuleOf(program);
+      thread_ = std::thread([this, &module] {
+        VmHostFunctions hosts = makeHosts(environment_, state_);
+        addAcmeHosts(hosts);
+        Vm vm;
+        uint64_t raw = 0;
+        std::string error;
+        const bool ok =
+            vm.execute(module, raw, error, std::vector<std::string_view>{"prog"}, hosts);
+        vmError_ = error;
+        exitCode_ = ok ? static_cast<int>(raw) : -1;
+        ended_ = true;
+      });
+      return;
+    }
+    int pipeEnds[2] = {-1, -1};
+    REQUIRE(pipe(pipeEnds) == 0);
+    std::vector<std::string> variables;
+    for (char **entry = environ; *entry != nullptr; ++entry) {
+      variables.push_back(*entry);
+    }
+    for (const auto &[name, value] : environment_) {
+      variables.push_back(name + "=" + value);
+    }
+    std::vector<char *> pointers;
+    for (std::string &variable : variables) {
+      pointers.push_back(variable.data());
+    }
+    pointers.push_back(nullptr);
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_adddup2(&actions, pipeEnds[1], STDERR_FILENO);
+    posix_spawn_file_actions_addclose(&actions, pipeEnds[0]);
+    posix_spawn_file_actions_addclose(&actions, pipeEnds[1]);
+    char *arguments[] = {const_cast<char *>(program.c_str()), nullptr};
+    if (posix_spawn(&pid_, program.c_str(), &actions, nullptr, arguments, pointers.data()) != 0) {
+      pid_ = -1;
+    }
+    posix_spawn_file_actions_destroy(&actions);
+    ::close(pipeEnds[1]);
+    errorFd_ = pipeEnds[0];
+    REQUIRE(pid_ > 0);
+    thread_ = std::thread([this] {
+      char buffer[512];
+      ssize_t got = 0;
+      while ((got = ::read(errorFd_, buffer, sizeof(buffer))) > 0) {
+        std::lock_guard<std::mutex> lock(mutex_);
+        captured_.append(buffer, static_cast<size_t>(got));
+      }
+      ended_ = true;
+    });
+  }
+
+  RunningProgram(const RunningProgram &) = delete;
+  RunningProgram &operator=(const RunningProgram &) = delete;
+  ~RunningProgram() {
+    stop();
+    if (errorFd_ >= 0) {
+      ::close(errorFd_);
+    }
+  }
+
+  // Everything the program has logged so far (/std/os `logLine`; stderr for optexe).
+  std::string log() {
+    if (backend_ == Backend::Vm) {
+      std::lock_guard<std::mutex> lock(state_.mutex);
+      return state_.log;
+    }
+    std::lock_guard<std::mutex> lock(mutex_);
+    return captured_;
+  }
+
+  int count(const std::string &text) {
+    const std::string whole = log();
+    int found = 0;
+    for (size_t at = whole.find(text); at != std::string::npos; at = whole.find(text, at + 1)) {
+      ++found;
+    }
+    return found;
+  }
+
+  // Waits until `text` has been logged `times` times; false when the program ended first or the hang guard ran out.
+  bool waitFor(const std::string &text, int times = 1) {
+    const auto deadline = std::chrono::steady_clock::now() + HangGuard;
+    auto lastBeat = std::chrono::steady_clock::now();
+    while (count(text) < times) {
+      if (ended_ || std::chrono::steady_clock::now() > deadline) {
+        return false;
+      }
+      if (std::chrono::steady_clock::now() - lastBeat > std::chrono::seconds(1)) {
+        beat("waiting for \"" + text + "\"");
+        lastBeat = std::chrono::steady_clock::now();
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(10));
+    }
+    return true;
+  }
+
+  bool ended() const {
+    return ended_;
+  }
+
+  // Stops the program (the stop flag on the VM, SIGTERM for optexe) and returns its exit code, or -1.
+  int stop() {
+    if (backend_ == Backend::Vm) {
+      state_.stop = true;
+      if (thread_.joinable()) {
+        thread_.join();
+      }
+      return exitCode_;
+    }
+    if (pid_ > 0) {
+      kill(pid_, SIGTERM);
+      int status = 0;
+      if (waitpid(pid_, &status, 0) == pid_) {
+        exitCode_ = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+      }
+      pid_ = -1;
+    }
+    if (thread_.joinable()) {
+      thread_.join();
+    }
+    return exitCode_;
+  }
+
+  const std::string &vmError() const {
+    return vmError_;
+  }
+
+private:
+  Backend backend_;
+  Environment environment_;
+  HostState state_;
+  std::thread thread_;
+  std::mutex mutex_;
+  std::atomic<bool> ended_{false};
+  pid_t pid_ = -1;
+  int errorFd_ = -1;
+  std::atomic<int> exitCode_{-1};
+  std::string captured_;
+  std::string vmError_;
+};
+
+// ---- Pebble ----
+
+// A Pebble process listening on loopback ports this test picked. It is started with the PID this class holds and stopped
+// with it; nothing else is touched.
+class Pebble {
+public:
+  // `challengePort`: where Pebble connects to validate HTTP-01 (the test's listening socket).
+  Pebble(int challengePort, const std::string &binary) {
+    const Credentials credentials =
+        makeCredentials("pebble test server", "DNS:localhost,IP:127.0.0.1");
+    port_ = freePort();
+    const int management = freePort();
+    const int alpn = freePort();
+    certificatePath_ = scratch("pebble_server.pem");
+    const std::string keyPath = scratch("pebble_server.key.pem");
+    const std::string configPath = scratch("pebble.json");
+    logPath_ = scratch("pebble.log");
+    std::ofstream(certificatePath_, std::ios::binary) << credentials.certificatePem;
+    std::ofstream(keyPath, std::ios::binary) << credentials.keyPem;
+    std::ofstream(configPath, std::ios::binary)
+        << "{\"pebble\":{\"listenAddress\":\"127.0.0.1:" << port_
+        << "\",\"managementListenAddress\":\"127.0.0.1:" << management << "\",\"certificate\":\""
+        << certificatePath_ << "\",\"privateKey\":\"" << keyPath
+        << "\",\"httpPort\":" << challengePort << ",\"tlsPort\":" << alpn
+        << ",\"ocspResponderURL\":\"\",\"externalAccountBindingRequired\":false,"
+           "\"domainBlocklist\":[\"blocked-domain.example\"],\"retryAfter\":{\"authz\":1,\"order\":"
+           "1},"
+           "\"keyAlgorithm\":\"ecdsa\",\"profiles\":{\"default\":{\"description\":\"default\","
+           "\"validityPeriod\":7776000}}}}";
+    std::vector<std::string> variables;
+    for (char **entry = environ; *entry != nullptr; ++entry) {
+      variables.push_back(*entry);
+    }
+    variables.push_back("PEBBLE_VA_NOSLEEP=1");
+    variables.push_back("PEBBLE_WFE_NONCEREJECT=0");
+    variables.push_back("PEBBLE_AUTHZREUSE=0");
+    std::vector<char *> pointers;
+    for (std::string &variable : variables) {
+      pointers.push_back(variable.data());
+    }
+    pointers.push_back(nullptr);
+    posix_spawn_file_actions_t actions;
+    posix_spawn_file_actions_init(&actions);
+    posix_spawn_file_actions_addopen(
+        &actions, STDOUT_FILENO, logPath_.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    posix_spawn_file_actions_adddup2(&actions, STDOUT_FILENO, STDERR_FILENO);
+    std::string program = binary;
+    std::string flag = "-config";
+    std::string config = configPath;
+    char *arguments[] = {program.data(), flag.data(), config.data(), nullptr};
+    if (posix_spawn(&pid_, binary.c_str(), &actions, nullptr, arguments, pointers.data()) != 0) {
+      pid_ = -1;
+    }
+    posix_spawn_file_actions_destroy(&actions);
+  }
+
+  Pebble(const Pebble &) = delete;
+  Pebble &operator=(const Pebble &) = delete;
+  ~Pebble() {
+    stop();
+  }
+
+  // Waits until Pebble accepts connections on its ACME port. False when it died or the hang guard ran out.
+  bool waitUntilReady() {
+    const auto deadline = std::chrono::steady_clock::now() + HangGuard;
+    auto lastBeat = std::chrono::steady_clock::now();
+    while (std::chrono::steady_clock::now() < deadline) {
+      if (pid_ <= 0) {
+        return false;
+      }
+      int status = 0;
+      if (waitpid(pid_, &status, WNOHANG) == pid_) {
+        pid_ = -1;
+        return false;
+      }
+      Client probe;
+      if (probe.connectTcp(port_)) {
+        return true;
+      }
+      if (std::chrono::steady_clock::now() - lastBeat > std::chrono::seconds(1)) {
+        beat("waiting for Pebble");
+        lastBeat = std::chrono::steady_clock::now();
+      }
+      std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    }
+    return false;
+  }
+
+  void stop() {
+    if (pid_ > 0) {
+      kill(pid_, SIGTERM);
+      int status = 0;
+      waitpid(pid_, &status, 0);
+      pid_ = -1;
+    }
+  }
+
+  std::string directoryUrl() const {
+    return "https://localhost:" + std::to_string(port_) + "/dir";
+  }
+  const std::string &authoritiesFile() const {
+    return certificatePath_;
+  }
+  std::string log() const {
+    return readFile(logPath_);
+  }
+
+private:
+  pid_t pid_ = -1;
+  int port_ = 0;
+  std::string certificatePath_;
+  std::string logPath_;
+};
+
+// The Pebble binary the environment names, or an empty string (after saying the case is skipped).
+std::string pebbleBinary() {
+  const char *path = std::getenv("PEBBLE_BIN");
+  if (path == nullptr || *path == '\0' || !std::filesystem::exists(path)) {
+    MESSAGE("skipped: Pebble is not installed (PEBBLE_BIN names no file; "
+            "scripts/run_with_pebble.sh looks for it)");
+    return "";
+  }
+  return path;
+}
+
+// ---- the scenarios ----
+
+// The certificate a TLS client sees on 127.0.0.1:`port`, as a SHA-256 fingerprint.
+std::string servedFingerprint(int port) {
+  Client client;
+  REQUIRE_MESSAGE(client.connectTcp(port), client.error());
+  REQUIRE_MESSAGE(client.handshake(), client.error());
+  return client.fingerprint();
+}
+
+Environment serverEnvironment(const std::string &state,
+                              const Pebble &pebble,
+                              const Listener &tls,
+                              const Listener &challenge) {
+  return {{"DOMAINS", "localhost"},
+          {"STATE", state},
+          {"DIRECTORY", pebble.directoryUrl()},
+          {"AUTHORITIES", pebble.authoritiesFile()},
+          {"LISTENER", std::to_string(tls.fd)},
+          {"CHALLENGE_LISTENER", std::to_string(challenge.fd)}};
+}
+
+// Whether the challenge folder holds no file (every challenge answer was withdrawn).
+bool challengeFolderEmpty(const std::string &state) {
+  const std::filesystem::path folder = state + "/challenges";
+  return !std::filesystem::exists(folder) || std::filesystem::is_empty(folder);
+}
+
+void getsReusesRenewsAndSwaps(Backend backend) {
+  const std::string binary = pebbleBinary();
+  if (binary.empty()) {
+    return;
+  }
+  Listener tls;
+  Listener challenge;
+  if (!socketsPermitted(tls) || !socketsPermitted(challenge)) {
+    return;
+  }
+  // Compile or build first: the hang guards must not run while an optexe build waits for a loaded machine.
+  if (backend == Backend::Vm) {
+    (void)vmModuleOf(ServerFixture);
+  } else {
+    (void)optexeOf(ServerFixture, "acme_server");
+  }
+  const std::string program =
+      backend == Backend::Vm ? ServerFixture : optexeOf(ServerFixture, "acme_server");
+  const std::string state =
+      stateFolder(backend == Backend::Vm ? "acme_state_vm" : "acme_state_optexe");
+  Pebble pebble(challenge.port, binary);
+  beat("starting Pebble");
+  REQUIRE_MESSAGE(pebble.waitUntilReady(), "Pebble did not start:\n" << pebble.log());
+  const Environment environment = serverEnvironment(state, pebble, tls, challenge);
+
+  // 1. No state yet: the server orders a certificate from Pebble, which validates HTTP-01 against the challenge socket.
+  std::string firstFingerprint;
+  StoredCertificate first;
+  {
+    RunningProgram server(backend, program, environment);
+    beat("first start: ordering");
+    REQUIRE_MESSAGE(server.waitFor("serving"),
+                    "the server did not start:\n"
+                        << server.log() << server.vmError() << "\nPebble:\n"
+                        << pebble.log());
+    CHECK(server.count("acme: obtained a certificate") == 1);
+    first = storedCertificate(state);
+    CHECK(first.certificates >= 1);
+    CHECK(std::filesystem::exists(state + "/account.key.pem"));
+    CHECK(challengeFolderEmpty(state));
+    firstFingerprint = servedFingerprint(tls.port);
+    CHECK(firstFingerprint == first.fingerprint);
+    X509 *leaf = leafFromPem(first.chainPem);
+    REQUIRE(leaf != nullptr);
+    CHECK(X509_check_host(leaf, "localhost", 9, 0, nullptr) == 1);
+    X509_free(leaf);
+    CHECK(pebble.log().find("/.well-known/acme-challenge/") != std::string::npos);
+    CHECK(server.stop() == 0);
+  }
+
+  // 2. A restart reuses what the state folder holds: the same certificate, and no order.
+  {
+    RunningProgram server(backend, program, environment);
+    beat("second start: reusing");
+    REQUIRE_MESSAGE(server.waitFor("serving"),
+                    "the server did not restart:\n"
+                        << server.log() << server.vmError());
+    CHECK(server.count("obtained a certificate") == 0);
+    CHECK(servedFingerprint(tls.port) == firstFingerprint);
+    CHECK(storedCertificate(state).fingerprint == firstFingerprint);
+    CHECK(server.stop() == 0);
+  }
+
+  // 3. Renewal: the fixture calls `acme_renew_if_due` once for each time the test writes to its trigger file. Before two
+  // thirds of the lifetime nothing changes; after it the certificate is replaced in the running context (the next
+  // handshake sees it) and stored.
+  {
+    RunningProgram server(backend, program, environment);
+    REQUIRE_MESSAGE(server.waitFor("serving"),
+                    "the server did not restart:\n"
+                        << server.log() << server.vmError());
+    int checks = 0;
+    auto check = [&](int64_t clock) {
+      writeAtomically(state + "/trigger", std::to_string(clock));
+      ++checks;
+      REQUIRE_MESSAGE(server.waitFor("checked", checks),
+                      "the renewal check did not finish:\n"
+                          << server.log() << "\nPebble:\n"
+                          << pebble.log());
+    };
+    const int64_t due = first.notBefore + (first.notAfter - first.notBefore) * 2 / 3;
+    check(due - 100);
+    CHECK(server.count("renewed") == 0);
+    CHECK(server.count("renewal failed") == 0);
+    CHECK(servedFingerprint(tls.port) == firstFingerprint);
+    beat("advancing the clock past two thirds of the lifetime");
+    check(due + 1);
+    CHECK(server.count("renewed") == 1);
+    const StoredCertificate second = storedCertificate(state);
+    CHECK(second.fingerprint != firstFingerprint);
+    const std::string swapped = servedFingerprint(tls.port);
+    CHECK(swapped == second.fingerprint);
+    CHECK(challengeFolderEmpty(state));
+
+    // 4. A renewal that fails keeps the certificate in use and says so: while the directory is unreachable the fixture
+    // asks a port that is closed. When it is back, the next renewal succeeds.
+    const int64_t secondDue = second.notBefore + (second.notAfter - second.notBefore) * 2 / 3;
+    std::ofstream(state + "/broken") << "1";
+    check(secondDue + 1);
+    CHECK(server.count("renewal failed") == 1);
+    CHECK(server.count("renewed") == 1);
+    CHECK(servedFingerprint(tls.port) == swapped);
+    CHECK(storedCertificate(state).fingerprint == swapped);
+    std::filesystem::remove(state + "/broken");
+    check(secondDue + 1);
+    CHECK(server.count("renewed") == 2);
+    const StoredCertificate third = storedCertificate(state);
+    CHECK(third.fingerprint != swapped);
+    CHECK(servedFingerprint(tls.port) == third.fingerprint);
+    CHECK(server.stop() == 0);
+  }
+}
+
+// `acme_renew_loop` against a directory that is not there: it logs the failure with its backoff and returns when it is
+// asked to stop.
+void renewalLoopLogsAndStops(Backend backend) {
+  Listener unused;
+  if (!socketsPermitted(unused)) {
+    return;
+  }
+  const std::string state =
+      stateFolder(backend == Backend::Vm ? "acme_loop_vm" : "acme_loop_optexe");
+  const std::string program =
+      backend == Backend::Vm ? ServerFixture : optexeOf(ServerFixture, "acme_server");
+  if (backend == Backend::Vm) {
+    (void)vmModuleOf(ServerFixture);
+  }
+  Environment environment = {{"MODE", "loop"}, {"DOMAINS", "localhost"}, {"STATE", state}};
+  RunningProgram loop(backend, program, environment);
+  REQUIRE_MESSAGE(loop.waitFor("acme: renewing the certificate failed"),
+                  "nothing logged:\n"
+                      << loop.log() << loop.vmError());
+  CHECK(!loop.ended());
+  CHECK(loop.stop() == 0);
+}
+
+// The fixture of the pieces that need no authority.
+void runsUnits(Backend backend) {
+  const std::string state =
+      stateFolder(backend == Backend::Vm ? "acme_units_vm" : "acme_units_optexe");
+  std::filesystem::create_directories(state);
+  const Environment environment = {{"STATE", state}};
+  if (backend == Backend::Vm) {
+    const IrModule &module = vmModuleOf(UnitsFixture);
+    HostState hostState;
+    VmHostFunctions hosts = makeHosts(environment, hostState);
+    addAcmeHosts(hosts);
+    Vm vm;
+    uint64_t raw = 0;
+    std::string error;
+    const bool ok = vm.execute(module, raw, error, std::vector<std::string_view>{"prog"}, hosts);
+    CHECK_MESSAGE(ok, error);
+    CHECK_MESSAGE(static_cast<int>(raw) == 0, "check number " << raw << " failed");
+    return;
+  }
+  const std::string &program = optexeOf(UnitsFixture, "acme_units");
+  RunningProgram run(backend, program, environment);
+  // The program ends by itself; stop() collects its exit code.
+  const auto deadline = std::chrono::steady_clock::now() + HangGuard;
+  while (!run.ended() && std::chrono::steady_clock::now() < deadline) {
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  }
+  CHECK_MESSAGE(run.ended(), "the program did not end");
+  CHECK_MESSAGE(run.stop() == 0, "check number " << run.stop() << " failed\n" << run.log());
+}
+
+} // namespace
+
+TEST_CASE("the ACME shim makes keys, signatures and requests that OpenSSL accepts") {
+  std::vector<uint8_t> buffer(4096);
+  const int64_t keyLength = acme_key_new(buffer.data(), buffer.size());
+  const std::string keyPem = textOfResult(buffer, keyLength);
+  CHECK(keyPem.rfind("-----BEGIN PRIVATE KEY-----", 0) == 0);
+  EVP_PKEY *key = keyFromPem(keyPem);
+  REQUIRE(key != nullptr);
+  CHECK(EVP_PKEY_get_base_id(key) == EVP_PKEY_EC);
+
+  // The JWK holds the key's own coordinates, in the order RFC 7638 hashes them.
+  const std::string jwk =
+      textOfResult(buffer,
+                   acme_jwk(reinterpret_cast<uint8_t *>(const_cast<char *>(keyPem.data())),
+                            keyPem.size(),
+                            buffer.data(),
+                            buffer.size()));
+  BIGNUM *x = nullptr;
+  BIGNUM *y = nullptr;
+  REQUIRE(EVP_PKEY_get_bn_param(key, "qx", &x) == 1);
+  REQUIRE(EVP_PKEY_get_bn_param(key, "qy", &y) == 1);
+  std::string xBytes(32, '\0');
+  std::string yBytes(32, '\0');
+  BN_bn2binpad(x, reinterpret_cast<unsigned char *>(xBytes.data()), 32);
+  BN_bn2binpad(y, reinterpret_cast<unsigned char *>(yBytes.data()), 32);
+  BN_free(x);
+  BN_free(y);
+  CHECK(jwk == "{\"crv\":\"P-256\",\"kty\":\"EC\",\"x\":\"" + base64urlEncode(xBytes) +
+                   "\",\"y\":\"" + base64urlEncode(yBytes) + "\"}");
+
+  // The thumbprint is the SHA-256 of the JWK, and base64url is unpadded.
+  unsigned char digest[EVP_MAX_MD_SIZE];
+  unsigned int digestLength = 0;
+  REQUIRE(EVP_Digest(jwk.data(), jwk.size(), digest, &digestLength, EVP_sha256(), nullptr) == 1);
+  CHECK(textOfResult(
+            buffer,
+            acme_sha256_base64url(reinterpret_cast<uint8_t *>(const_cast<char *>(jwk.data())),
+                                  jwk.size(),
+                                  buffer.data(),
+                                  buffer.size())) ==
+        base64urlEncode(std::string(reinterpret_cast<char *>(digest), digestLength)));
+  const std::string sample = "any carnal pleas";
+  CHECK(textOfResult(buffer,
+                     acme_base64url(reinterpret_cast<uint8_t *>(const_cast<char *>(sample.data())),
+                                    sample.size(),
+                                    buffer.data(),
+                                    buffer.size())) == "YW55IGNhcm5hbCBwbGVhcw");
+
+  // An ES256 signature is the 64 bytes r and s, and verifies against the public key.
+  const std::string signedText = "eyJhbGciOiJFUzI1NiJ9.eyJhIjoxfQ";
+  const std::string signature =
+      textOfResult(buffer,
+                   acme_sign(reinterpret_cast<uint8_t *>(const_cast<char *>(keyPem.data())),
+                             keyPem.size(),
+                             reinterpret_cast<uint8_t *>(const_cast<char *>(signedText.data())),
+                             signedText.size(),
+                             buffer.data(),
+                             buffer.size()));
+  const std::string raw = base64urlDecode(signature);
+  REQUIRE(raw.size() == 64);
+  ECDSA_SIG *parts = ECDSA_SIG_new();
+  ECDSA_SIG_set0(parts,
+                 BN_bin2bn(reinterpret_cast<const unsigned char *>(raw.data()), 32, nullptr),
+                 BN_bin2bn(reinterpret_cast<const unsigned char *>(raw.data()) + 32, 32, nullptr));
+  unsigned char *der = nullptr;
+  const int derLength = i2d_ECDSA_SIG(parts, &der);
+  ECDSA_SIG_free(parts);
+  REQUIRE(derLength > 0);
+  EVP_MD_CTX *verify = EVP_MD_CTX_new();
+  REQUIRE(EVP_DigestVerifyInit(verify, nullptr, EVP_sha256(), nullptr, key) == 1);
+  CHECK(EVP_DigestVerify(verify,
+                         der,
+                         static_cast<size_t>(derLength),
+                         reinterpret_cast<const unsigned char *>(signedText.data()),
+                         signedText.size()) == 1);
+  CHECK(EVP_DigestVerifyInit(verify, nullptr, EVP_sha256(), nullptr, key) == 1);
+  CHECK(EVP_DigestVerify(verify,
+                         der,
+                         static_cast<size_t>(derLength),
+                         reinterpret_cast<const unsigned char *>("other"),
+                         5) != 1);
+  EVP_MD_CTX_free(verify);
+  OPENSSL_free(der);
+
+  // A request for two names: signed by the key, common name the first, both names alternatives.
+  std::string names = "a.example,*.b.example";
+  const std::string request =
+      textOfResult(buffer,
+                   acme_csr(reinterpret_cast<uint8_t *>(const_cast<char *>(keyPem.data())),
+                            keyPem.size(),
+                            reinterpret_cast<uint8_t *>(names.data()),
+                            names.size(),
+                            buffer.data(),
+                            buffer.size()));
+  const std::string requestDer = base64urlDecode(request);
+  const unsigned char *cursor = reinterpret_cast<const unsigned char *>(requestDer.data());
+  X509_REQ *parsed = d2i_X509_REQ(nullptr, &cursor, static_cast<long>(requestDer.size()));
+  REQUIRE(parsed != nullptr);
+  CHECK(X509_REQ_verify(parsed, key) == 1);
+  char common[64] = {};
+  X509_NAME_get_text_by_NID(
+      X509_REQ_get_subject_name(parsed), NID_commonName, common, sizeof(common));
+  CHECK(std::string(common) == "a.example");
+  STACK_OF(X509_EXTENSION) *extensions = X509_REQ_get_extensions(parsed);
+  REQUIRE(extensions != nullptr);
+  GENERAL_NAMES *alternatives = static_cast<GENERAL_NAMES *>(
+      X509V3_get_d2i(extensions, NID_subject_alt_name, nullptr, nullptr));
+  REQUIRE(alternatives != nullptr);
+  std::vector<std::string> found;
+  for (int index = 0; index < sk_GENERAL_NAME_num(alternatives); ++index) {
+    const GENERAL_NAME *entry = sk_GENERAL_NAME_value(alternatives, index);
+    REQUIRE(entry->type == GEN_DNS);
+    found.emplace_back(reinterpret_cast<const char *>(ASN1_STRING_get0_data(entry->d.dNSName)),
+                       static_cast<size_t>(ASN1_STRING_length(entry->d.dNSName)));
+  }
+  CHECK(found == std::vector<std::string>{"a.example", "*.b.example"});
+  GENERAL_NAMES_free(alternatives);
+  sk_X509_EXTENSION_pop_free(extensions, X509_EXTENSION_free);
+  X509_REQ_free(parsed);
+
+  // What is not usable is refused, not written: a name with a space, an empty name, a key that is not a key, a buffer
+  // that is too small.
+  std::string bad = "a b.example";
+  CHECK(acme_csr(reinterpret_cast<uint8_t *>(const_cast<char *>(keyPem.data())),
+                 keyPem.size(),
+                 reinterpret_cast<uint8_t *>(bad.data()),
+                 bad.size(),
+                 buffer.data(),
+                 buffer.size()) == -1);
+  std::string empty = "a.example,";
+  CHECK(acme_csr(reinterpret_cast<uint8_t *>(const_cast<char *>(keyPem.data())),
+                 keyPem.size(),
+                 reinterpret_cast<uint8_t *>(empty.data()),
+                 empty.size(),
+                 buffer.data(),
+                 buffer.size()) == -1);
+  std::string notKey = "not a key";
+  CHECK(acme_jwk(reinterpret_cast<uint8_t *>(notKey.data()),
+                 notKey.size(),
+                 buffer.data(),
+                 buffer.size()) == -1);
+  CHECK(acme_sign(reinterpret_cast<uint8_t *>(notKey.data()),
+                  notKey.size(),
+                  reinterpret_cast<uint8_t *>(notKey.data()),
+                  notKey.size(),
+                  buffer.data(),
+                  buffer.size()) == -1);
+  CHECK(acme_jwk(reinterpret_cast<uint8_t *>(const_cast<char *>(keyPem.data())),
+                 keyPem.size(),
+                 buffer.data(),
+                 10) == -2);
+  EVP_PKEY_free(key);
+}
+
+TEST_CASE("the ACME shim reads the dates and names of a certificate") {
+  const Credentials credentials = makeCredentials("acme dates", "DNS:localhost,DNS:*.example.com");
+  std::vector<uint8_t> pem(credentials.certificatePem.begin(), credentials.certificatePem.end());
+  const int64_t notBefore = acme_certificate_time(pem.data(), pem.size(), 0);
+  const int64_t notAfter = acme_certificate_time(pem.data(), pem.size(), 1);
+  X509 *leaf = leafFromPem(credentials.certificatePem);
+  REQUIRE(leaf != nullptr);
+  CHECK(notBefore == epochSecondsOf(X509_get0_notBefore(leaf)));
+  CHECK(notAfter == epochSecondsOf(X509_get0_notAfter(leaf)));
+  CHECK(notAfter - notBefore == 2 * 86400);
+  X509_free(leaf);
+  CHECK(acme_certificate_time(pem.data(), pem.size(), 2) == -1);
+  std::string notPem = "not a certificate";
+  CHECK(acme_certificate_time(reinterpret_cast<uint8_t *>(notPem.data()), notPem.size(), 0) == -1);
+
+  auto covers = [&](std::string names) {
+    return acme_certificate_covers(
+        pem.data(), pem.size(), reinterpret_cast<uint8_t *>(names.data()), names.size());
+  };
+  CHECK(covers("localhost") == 1);
+  CHECK(covers("localhost,www.example.com") == 1);
+  CHECK(covers("example.com") == 0);
+  CHECK(covers("localhost,other.example") == 0);
+  CHECK(covers("a b") == -1);
+  CHECK(covers("") == -1);
+}
+
+TEST_CASE("the ACME client without an authority on the VM") {
+  runsUnits(Backend::Vm);
+}
+
+TEST_CASE("the ACME renewal loop on the VM logs a failure and stops when asked") {
+  renewalLoopLogsAndStops(Backend::Vm);
+}
+
+TEST_CASE(
+    "an ACME server against Pebble on the VM gets, reuses, renews and swaps its certificate") {
+  getsReusesRenewsAndSwaps(Backend::Vm);
+}
+
+TEST_CASE("the ACME client without an authority through optexe") {
+  runsUnits(Backend::Optexe);
+}
+
+TEST_CASE("the ACME renewal loop through optexe logs a failure and stops when asked") {
+  renewalLoopLogsAndStops(Backend::Optexe);
+}
+
+TEST_CASE(
+    "an ACME server against Pebble through optexe gets, reuses, renews and swaps its certificate") {
+  getsReusesRenewsAndSwaps(Backend::Optexe);
+}

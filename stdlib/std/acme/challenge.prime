@@ -1,0 +1,142 @@
+// The HTTP-01 challenge store of the ACME client (docs/spec/stdlib-reference.md, ACME). The manager writes one file per
+// pending challenge, named by its token, into a folder (`<state>/challenges`); the plain-HTTP listener that answers
+// `GET /.well-known/acme-challenge/<token>` (RFC 8555, section 8.3) reads the file back. A folder shared this way lets
+// the manager run in any thread, or before the server starts, while the server's redirect listener answers the
+// certificate authority. This module needs no OpenSSL: /std/http/server imports it for `ServerConfig.acmeChallenges`.
+import /std/collections/slice/*
+import /std/http/*
+import /std/net/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+namespace std {
+namespace acme {
+
+  // The path under which the authority fetches a challenge: this, then the token.
+  [public return<string> effects(none)]
+  challenge_prefix() {
+    return("/.well-known/acme-challenge/")
+  }
+
+  // Whether `token` is usable as a file name and as the last segment of the path: 1 to 128 letters, digits, hyphens and
+  // underscores (the base64url alphabet of RFC 8555, section 8.1). Nothing else is ever joined to the folder.
+  [public return<bool> effects(none)]
+  challenge_token_valid([StringView] token) {
+    if(token.count() < 1i32 || token.count() > 128i32) {
+      return(false)
+    }
+    [i32 mut] index{0i32}
+    while(index < token.count()) {
+      [u8] byte{token.byteAt(index)}
+      [bool] allowed{(byte >= 48u8 && byte <= 57u8) || (byte >= 65u8 && byte <= 90u8) || (byte >= 97u8 && byte <= 122u8) || byte == 45u8 || byte == 95u8}
+      if(!allowed) {
+        return(false)
+      }
+      index = index + 1i32
+    }
+    return(true)
+  }
+
+  // The file of the challenge `token` in `folder`.
+  [return<String> effects(heap_alloc)]
+  challenge_file([StringView] folder, [StringView] token) {
+    [String mut] path{String{}}
+    path.appendBytes(folder.data, folder.count())
+    path.append("/")
+    path.appendBytes(token.data, token.count())
+    return(path)
+  }
+
+  // Makes the challenge `token` answerable: writes `keyAuthorization` (the token, a dot and the account key's
+  // thumbprint) to its file in `folder`, which is made when it does not exist. Returns 0, -1 for a token that is not
+  // valid, or -100 - errno.
+  [public unsafe return<i32> effects(file_write, heap_alloc)]
+  challenge_publish([StringView] folder, [StringView] token, [StringView] keyAuthorization) {
+    if(!challenge_token_valid(token)) {
+      return(-1i32)
+    }
+    [String] directory{folder.toOwned()}
+    [i32] made{makeDirectories(directory)}
+    if(made != 0i32) {
+      return(made)
+    }
+    return(writeFileAtomic(challenge_file(folder, token), keyAuthorization.bytes(), false))
+  }
+
+  // Stops answering the challenge `token`. Returns 0 (also when it was not published), -1 or -100 - errno.
+  [public return<i32> effects(file_write, heap_alloc)]
+  challenge_withdraw([StringView] folder, [StringView] token) {
+    if(!challenge_token_valid(token)) {
+      return(-1i32)
+    }
+    return(removeFile(challenge_file(folder, token)))
+  }
+
+  // The answer of the plain-HTTP listener to the request for `target`: an empty String when it is not under the challenge
+  // path (the caller answers it as it answers any other request), otherwise the serialized response, 200 with the key
+  // authorization of a published challenge or 404 for a token that is not valid or not published. `folder` is the
+  // challenge folder; an empty one answers nothing.
+  [public return<String> effects(file_read, heap_alloc)]
+  challenge_answer([StringView] folder, [StringView] target) {
+    [StringView] prefix{challenge_prefix()}
+    if(folder.empty() || !target.startsWith(prefix)) {
+      return(String{})
+    }
+    [StringView] token{target.slice(prefix.count(), target.count())}
+    [String mut] keyAuthorization{String{}}
+    if(!challenge_token_valid(token) || readFile(challenge_file(folder, token), keyAuthorization, 4096i32) != 0i32) {
+      return(statusResponse(404i32))
+    }
+    [Response mut] answer{Response{}}
+    answer.text(keyAuthorization.view(), "application/octet-stream")
+    return(answer.serialize())
+  }
+
+
+  // The target of the request line at the start of `head` ("GET /path HTTP/1.1"), or an empty view when it is not a GET.
+  [return<StringView> effects(none)]
+  request_target([StringView] head) {
+    [StringView] line{head.lineAt(0i32)}
+    if(!line.startsWith("GET ")) {
+      return(StringView{})
+    }
+    [i32] end{line.indexOfFrom(" ", 4i32)}
+    if(end < 0i32) {
+      return(StringView{})
+    }
+    return(line.slice(4i32, end))
+  }
+
+  // Answers one visitor of the plain-HTTP `listener` for at most `waitMs` milliseconds: accepts a connection, reads its
+  // request head (at most 8 KiB, 2 s) and sends `challenge_answer` for it, or 404 for anything else, then closes it.
+  // Returns 1 when a visitor was answered, 0 when none came. The manager calls this while it waits for the authority to
+  // check a challenge when the server's own listener is not up (before the first certificate exists).
+  [public unsafe return<i32> effects(net_io, file_read, heap_alloc)]
+  challenge_serve_once([i32] listener, [StringView] folder, [i32] waitMs) {
+    [i32] visitor{accept(listener, waitMs)}
+    if(visitor < 0i32) {
+      return(0i32)
+    }
+    [String mut] inbox{String{}}
+    [String mut] chunk{String{}}
+    chunk.resize(4096i32, 0u8)
+    while(inbox.view().indexOf("\r\n\r\n") < 0i32 && inbox.count() < 8192i32) {
+      [i64] got{recvInto(visitor, writeSliceMake<u8>(chunk.data, chunk.count()), 2000i32)}
+      if(got <= 0i64) {
+        close(visitor)
+        return(1i32)
+      }
+      inbox.appendBytes(chunk.data, convert<i32>(got))
+    }
+    [String mut] answer{challenge_answer(folder, request_target(inbox.view()))}
+    if(answer.empty()) {
+      answer = statusResponse(404i32)
+    }
+    sendFrom(visitor, answer.view().bytes(), 2000i32)
+    close(visitor)
+    return(1i32)
+  }
+
+}
+}

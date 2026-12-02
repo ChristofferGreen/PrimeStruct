@@ -151,10 +151,10 @@ poller start many handshakes without waiting on a slow client; `scripts/openssl3
 are skipped with a message where it is missing.
 
 Landed: HTTPS in `serve` and `serveWorkers` (TODO-6344; docs/spec/stdlib-reference.md, HTTPS). `ServerConfig.tls` takes a context
-(`tlsContextFromFiles(certificate, key)`; the ACME manager of TODO-6347 will keep the context and swap its certificate with
+(`tlsContextFromFiles(certificate, key)`; the ACME manager keeps the context and swaps its certificate with
 `tlsReplaceCertificate`, so the config does not change). The handshake runs where the first read runs, a worker under
-`serveWorkers`, without waiting; keep-alive works; `redirectPort` opens a plain-HTTP listener that answers 301 (the ACME
-challenge answer will be served there); `hstsSeconds` adds HSTS; `Response.setCookie` adds `Secure`. A program that does not
+`serveWorkers`, without waiting; keep-alive works; `redirectPort` opens a plain-HTTP listener that answers 301 (and the ACME
+challenge answer is served there); `hstsSeconds` adds HSTS; `Response.setCookie` adds `Secure`. A program that does not
 set `tls` links without OpenSSL (weak stand-ins in `net_shim.cpp`). `todo_web` and `hello_button` read `TLS_CERT_FILE`,
 `TLS_KEY_FILE` and `REDIRECT_PORT`.
 
@@ -163,7 +163,27 @@ docs/spec/stdlib-reference.md, TLS and HTTPS client). `connectHost` resolves a n
 the system store and optionally extra authorities (a test server's CA, Pebble's); `tlsConnect` sends SNI and checks the
 chain and the name (`certificateUntrustedCode`, `hostnameMismatchCode`). `https_get`, `https_post` and `https_request` read
 the status, headers and body (`Content-Length`, chunked or until close), one connection per request, no pooling. The ACME
-client of TODO-6347 uses them with `/std/json`.
+client uses them with `/std/json`.
+
+Landed: the ACME manager in `/std/acme` (TODO-6347; docs/spec/stdlib-reference.md, ACME). Given domain names, a contact and a
+state folder, `acme_context` returns the TLS context for `ServerConfig.tls`: it reuses the certificate in the folder while it
+covers the names and is before two thirds of its lifetime, otherwise it runs RFC 8555 with HTTP-01 (ECDSA P-256 account and
+certificate keys through the OpenSSL shim, JWS ES256, JSON from `/std/json`, requests over `/std/http/client`). The challenge
+answer is a file in `<state>/challenges`, served by the redirect listener (`ServerConfig.acmeChallenges`) or, before the first
+certificate when there is no server yet, by the manager on a socket it is given. `acme_renew_loop` runs in a task beside the
+server, renews and swaps the certificate in with `tlsReplaceCertificate`; a failed renewal keeps the old certificate, logs
+and retries after one minute, doubling to one hour. Staging is the default directory. Tested against Pebble on the VM and as
+an optexe program (obtain, restart and reuse, renew and hot swap, failed renewal); skipped with a message where Pebble is
+missing. Not yet checked against Let's Encrypt staging on a public machine (docs/todo_log.md). Minimal example:
+
+```
+[AcmeConfig mut] acme{acme_config("example.org", "admin@example.org", "/var/lib/myapp/acme")}
+acme.termsOfServiceAgreed = true
+[i32] context{acme_context(acme)}
+[ServerConfig] config{ServerConfig{[port] 443i32, [tls] context, [redirectPort] 80i32,
+                                   [acmeChallenges] acme_challenge_folder(acme)}}
+[Task<void>] renewals{[spawn] acme_renew_loop(acme, context)}
+```
 
 HTTPS against HTTP, measured 2026-12-02 (`python3 benchmarks/http/run_http_benchmarks.py`, list page with 200 items, 16
 clients, 10 s, a new connection and a full TLS handshake with an ECDSA P-256 certificate per request, no session

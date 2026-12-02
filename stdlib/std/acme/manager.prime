@@ -1,0 +1,507 @@
+// The certificate lifecycle of the ACME client (docs/spec/stdlib-reference.md, ACME): `acme_context` gives a server the
+// TLS context for its domain names, from the state folder or from an order at the authority; `acme_renew_if_due` and
+// `acme_renew_loop` renew the certificate at two thirds of its lifetime and swap it into the running context, with no
+// restart. The state folder holds `account.key.pem` (the account key) and `server.pem` (the certificate's private key
+// and its chain in one file, replaced atomically, so the pair is always consistent). A failed renewal keeps the
+// certificate that is in use, is logged to stderr, and is retried with a growing delay.
+//
+// HTTP-01: the authority fetches `http://<name>/.well-known/acme-challenge/<token>` on port 80. The manager writes the
+// answer into `<state>/challenges` (or `challengeFolder`); the server's redirect listener serves it from there
+// (`ServerConfig.acmeChallenges`). Before a server is up, give the manager the listening socket instead
+// (`challengeListener`) and it answers the authority itself while it waits.
+import /std/acme/challenge/*
+import /std/acme/client/*
+import /std/acme/crypto/*
+import /std/collections/*
+import /std/collections/slice/*
+import /std/net/*
+import /std/net/tls/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+namespace std {
+namespace acme {
+
+  // Let's Encrypt's staging directory: certificates it issues are not trusted by browsers, and its rate limits are loose.
+  // Start here.
+  [public return<string> effects(none)]
+  acme_staging_directory() {
+    return("https://acme-staging-v02.api.letsencrypt.org/directory")
+  }
+
+  // Let's Encrypt's production directory: trusted certificates, strict rate limits. Use it once staging works.
+  [public return<string> effects(none)]
+  acme_production_directory() {
+    return("https://acme-v02.api.letsencrypt.org/directory")
+  }
+
+  // What the manager needs to know.
+  [public struct]
+  AcmeConfig() {
+    // The authority's directory URL; empty means Let's Encrypt staging (`acme_staging_directory`).
+    [public String mut] directoryUrl{String{}}
+    // The names the certificate is for, separated by commas: the first is its common name.
+    [public String mut] domains{String{}}
+    // An e-mail address the authority may use to warn about a certificate that is about to expire; empty for none.
+    [public String mut] contact{String{}}
+    // The folder for the account key, the certificate and the pending challenges; made when it does not exist.
+    [public String mut] stateFolder{String{}}
+    // The folder the plain-HTTP listener serves challenges from; empty means `<stateFolder>/challenges`.
+    [public String mut] challengeFolder{String{}}
+    // A listening socket on port 80 that the manager answers challenges on while it waits, or -1 when the server's own
+    // listener does it (a running server).
+    [public i32] challengeListener{-1i32}
+    // Whether the account agrees to the authority's terms of service. Required by Let's Encrypt; read them first.
+    [public bool] termsOfServiceAgreed{false}
+    // A PEM file with extra authorities to trust for the authority's own HTTPS (a test server); empty for none.
+    [public String mut] authoritiesFile{String{}}
+    // Whether the system trust store is trusted for the authority's HTTPS.
+    [public bool] systemRoots{true}
+    // The longest any one step of a request waits, in milliseconds.
+    [public i32] timeoutMs{30000i32}
+    // How long to wait between looks at an authorization or an order, and how long in all for the authority to finish one
+    // name or the order.
+    [public i32] pollIntervalMs{1000i32}
+    [public i32] validationTimeoutMs{120000i32}
+    // How often `acme_renew_loop` looks at the clock.
+    [public i32] checkIntervalMs{3600000i32}
+  }
+
+  // A configuration for `domains` (comma separated), `contact` and `stateFolder`, against Let's Encrypt staging.
+  [public return<AcmeConfig> effects(heap_alloc)]
+  acme_config([StringView] domains, [StringView] contact, [StringView] stateFolder) {
+    [AcmeConfig mut] config{AcmeConfig{}}
+    config.domains = owned(domains)
+    config.contact = owned(contact)
+    config.stateFolder = owned(stateFolder)
+    return(config)
+  }
+
+  // A certificate and its private key, or the reason there is none.
+  [public struct]
+  AcmeCertificate() {
+    // 0, or the negative code of what went wrong.
+    [public i32 mut] code{0i32}
+    // The authority's explanation of a failure, or what was wrong with the stored files.
+    [public String mut] problem{String{}}
+    [public String mut] keyPem{String{}}
+    // The certificate and its intermediates, PEM.
+    [public String mut] chainPem{String{}}
+    // The certificate's validity, in seconds since the Unix epoch.
+    [public i64 mut] notBefore{0i64}
+    [public i64 mut] notAfter{0i64}
+  }
+
+  // The outcome of `acme_renew_if_due`.
+  [public struct]
+  AcmeRenewal() {
+    // 0, or the negative code of a failed renewal (the certificate in use is unchanged).
+    [public i32 mut] code{0i32}
+    // Whether a new certificate was obtained and swapped in.
+    [public bool mut] renewed{false}
+    [public String mut] problem{String{}}
+    // When the certificate that is in use stops being valid.
+    [public i64 mut] notAfter{0i64}
+  }
+
+  [return<AcmeCertificate> effects(heap_alloc)]
+  certificate_failure([i32] code, [StringView] problem) {
+    [AcmeCertificate mut] result{AcmeCertificate{}}
+    result.code = code
+    result.problem = owned(problem)
+    return(result)
+  }
+
+  // `<stateFolder>/<name>`.
+  [return<String> effects(heap_alloc)]
+  state_file([AcmeConfig] config, [StringView] name) {
+    [String mut] path{String{}}
+    path.appendBytes(config.stateFolder.data, config.stateFolder.count())
+    path.append("/")
+    path.appendBytes(name.data, name.count())
+    return(path)
+  }
+
+  // The folder challenges are published in.
+  [public return<String> effects(heap_alloc)]
+  acme_challenge_folder([AcmeConfig] config) {
+    if(!config.challengeFolder.empty()) {
+      return(owned(config.challengeFolder.view()))
+    }
+    return(state_file(config, "challenges"))
+  }
+
+  // The moment, in seconds since the epoch, at which a certificate valid from `notBefore` to `notAfter` is renewed: two
+  // thirds of the way through its lifetime.
+  [public return<i64> effects(none)]
+  acme_renewal_seconds([i64] notBefore, [i64] notAfter) {
+    return(notBefore + (notAfter - notBefore) * 2i64 / 3i64)
+  }
+
+  // How long to wait before retry number `failures` (1 for the first) of a failed renewal, in milliseconds: one minute,
+  // doubling each time, at most one hour.
+  [public return<i32> effects(none)]
+  acme_backoff_ms([i32] failures) {
+    [i32 mut] delay{60000i32}
+    [i32 mut] step{1i32}
+    while(step < failures && delay < 3600000i32) {
+      delay = delay * 2i32
+      step = step + 1i32
+    }
+    return(if(delay > 3600000i32, then() { 3600000i32 }, else() { delay }))
+  }
+
+  // Waits `milliseconds`, or less when the process is asked to stop.
+  [unsafe effects(net_io, heap_alloc)]
+  acme_wait([i32] milliseconds) {
+    [vector<u8> mut] interest{vector<u8>()}
+    [i32] stopFd{stopSignalFd()}
+    if(stopFd >= 0i32) {
+      while(interest.count() <= stopFd) {
+        interest.push(0u8)
+      }
+      interest[stopFd] = 1u8
+    }
+    [mut] window{interest.sliceMut(0i32, interest.count())}
+    pollWatch(window, milliseconds)
+  }
+
+  // Lets time pass while an authority works: answers the challenge listener when there is one, otherwise just waits.
+  [unsafe effects(net_io, file_read, heap_alloc)]
+  acme_pause([AcmeConfig] config) {
+    if(config.challengeListener >= 0i32) {
+      challenge_serve_once(config.challengeListener, acme_challenge_folder(config).view(), config.pollIntervalMs)
+      return()
+    }
+    acme_wait(config.pollIntervalMs)
+  }
+
+  // A client for `config` with its account key loaded from the state folder, or made and stored there.
+  [unsafe return<i32> effects(net_io, file_read, file_write, heap_alloc)]
+  open_account([AcmeConfig] config, [AcmeClient mut] client) {
+    client.http.systemRoots = config.systemRoots
+    client.http.timeoutMs = config.timeoutMs
+    client.http.authoritiesFile = config.authoritiesFile
+    [String mut] keyPem{String{}}
+    [String] keyFile{state_file(config, "account.key.pem")}
+    if(readFile(keyFile, keyPem, 65536i32) == 0i32 && client.useAccountKey(keyPem.view()) == 0i32) {
+      return(0i32)
+    }
+    keyPem = acme_generate_key()
+    if(client.useAccountKey(keyPem.view()) != 0i32) {
+      return(acmeCryptoFailedCode())
+    }
+    if(writeFileAtomic(keyFile, keyPem.view().bytes(), true) != 0i32) {
+      return(acmeStateErrorCode())
+    }
+    return(0i32)
+  }
+
+  // Waits until the authorization at `url` is valid, with its challenge published and answered. Returns 0 or a code.
+  [unsafe return<i32> effects(net_io, file_read, file_write, heap_alloc)]
+  complete_authorization([AcmeConfig] config, [AcmeClient mut] client, [StringView] url) {
+    [AcmeAuthorization mut] authorization{AcmeAuthorization{}}
+    [i32] read{client.readAuthorization(url, authorization)}
+    if(read != 0i32) {
+      return(read)
+    }
+    if(authorization.status.view().equalsText("valid")) {
+      return(0i32)
+    }
+    if(!authorization.status.view().equalsText("pending")) {
+      client.problem = owned("an authorization is ")
+      client.problem.appendBytes(authorization.status.data, authorization.status.count())
+      return(acmeChallengeFailedCode())
+    }
+    if(authorization.challengeUrl.empty()) {
+      client.problem = owned("the authority offered no http-01 challenge")
+      return(acmeChallengeFailedCode())
+    }
+    [String] folder{acme_challenge_folder(config)}
+    [String] answer{client.keyAuthorization(authorization.token.view())}
+    if(challenge_publish(folder.view(), authorization.token.view(), answer.view()) != 0i32) {
+      client.problem = owned("the challenge answer cannot be written to the challenge folder")
+      return(acmeStateErrorCode())
+    }
+    [i32 mut] outcome{client.answerChallenge(authorization.challengeUrl.view())}
+    [i64] deadline{monotonicMs() + convert<i64>(config.validationTimeoutMs)}
+    [bool mut] validated{false}
+    while(outcome == 0i32 && !validated) {
+      [i32] looked{client.readAuthorization(url, authorization)}
+      [StringView] status{authorization.status.view()}
+      if(looked != 0i32) {
+        outcome = looked
+      }
+      if(looked == 0i32 && status.equalsText("valid")) {
+        validated = true
+      }
+      if(looked == 0i32 && (status.equalsText("pending") || status.equalsText("processing"))) {
+        if(monotonicMs() >= deadline) {
+          outcome = acmeTimeoutCode()
+        } else {
+          acme_pause(config)
+        }
+      }
+      if(looked == 0i32 && !status.equalsText("valid") && !status.equalsText("pending") && !status.equalsText("processing")) {
+        outcome = acmeChallengeFailedCode()
+      }
+    }
+    challenge_withdraw(folder.view(), authorization.token.view())
+    return(outcome)
+  }
+
+  // Waits until the order's status is one of `wanted` or `other` (`valid` or `ready`, and `processing` for a finalize), or
+  // "invalid". Returns 0 when it reached `wanted`, or a code.
+  [unsafe return<i32> effects(net_io, file_read, heap_alloc)]
+  wait_for_order([AcmeConfig] config, [AcmeClient mut] client, [AcmeOrder mut] order, [StringView] wanted) {
+    [i64] deadline{monotonicMs() + convert<i64>(config.validationTimeoutMs)}
+    while(true) {
+      if(order.status.view().equals(wanted)) {
+        return(0i32)
+      }
+      if(order.status.view().equalsText("invalid")) {
+        if(client.problem.empty()) {
+          client.problem = owned("the order is invalid")
+        }
+        return(acmeOrderFailedCode())
+      }
+      if(monotonicMs() >= deadline) {
+        return(acmeTimeoutCode())
+      }
+      acme_pause(config)
+      [i32] refreshed{client.refreshOrder(order)}
+      if(refreshed != 0i32) {
+        return(refreshed)
+      }
+    }
+    return(acmeTimeoutCode())
+  }
+
+  // The key and chain of `server.pem` text: the key is what comes before the first certificate.
+  [return<AcmeCertificate> effects(heap_alloc)]
+  split_pair([StringView] pair) {
+    [i32] at{pair.indexOf("-----BEGIN CERTIFICATE-----")}
+    if(at <= 0i32) {
+      return(certificate_failure(acmeCertificateInvalidCode(), "the stored certificate file holds no key or no certificate"))
+    }
+    [AcmeCertificate mut] result{AcmeCertificate{}}
+    result.keyPem = owned(pair.slice(0i32, at))
+    result.chainPem = owned(pair.slice(at, pair.count()))
+    return(result)
+  }
+
+  // The certificate made of `keyPem` and `chainPem`: its validity is read from the chain, and it is checked to cover the
+  // configured names. `code` and `problem` say what is wrong when it is not usable.
+  [unsafe return<AcmeCertificate> effects(heap_alloc)]
+  check_certificate([AcmeConfig] config, [StringView] keyPem, [StringView] chainPem) {
+    [i64] notBefore{acme_certificate_seconds(chainPem, 0i32)}
+    [i64] notAfter{acme_certificate_seconds(chainPem, 1i32)}
+    if(notBefore < 0i64 || notAfter < 0i64) {
+      return(certificate_failure(acmeCertificateInvalidCode(), "the certificate cannot be read"))
+    }
+    if(!acme_certificate_covers_names(chainPem, config.domains.view())) {
+      return(certificate_failure(acmeCertificateInvalidCode(), "the certificate does not cover every configured name"))
+    }
+    [AcmeCertificate mut] result{AcmeCertificate{}}
+    result.keyPem = owned(keyPem)
+    result.chainPem = owned(chainPem)
+    result.notBefore = notBefore
+    result.notAfter = notAfter
+    return(result)
+  }
+
+  // The certificate stored in the state folder, checked to cover the configured names (its dates are in the result; whether
+  // it is still in date is for the caller). `code` is acmeStateErrorCode() when there is none yet.
+  [public unsafe return<AcmeCertificate> effects(file_read, heap_alloc)]
+  acme_load([AcmeConfig] config) {
+    [String mut] pair{String{}}
+    if(readFile(state_file(config, "server.pem"), pair, 1048576i32) != 0i32) {
+      return(certificate_failure(acmeStateErrorCode(), "no certificate is stored yet"))
+    }
+    [AcmeCertificate] split{split_pair(pair.view())}
+    if(split.code != 0i32) {
+      return(split)
+    }
+    return(check_certificate(config, split.keyPem.view(), split.chainPem.view()))
+  }
+
+  // Orders a new certificate from the authority and stores it. Runs the whole of RFC 8555 for HTTP-01: directory,
+  // account (made on first use), order, one challenge per name, finalize with a new key, download. On success the
+  // certificate and its key are in the state folder and in the result; on failure nothing in the state folder changes
+  // except the account key and `problem` says why.
+  [public unsafe return<AcmeCertificate> effects(net_io, file_read, file_write, heap_alloc)]
+  acme_order([AcmeConfig] config) {
+    if(config.stateFolder.empty() || config.domains.empty()) {
+      return(certificate_failure(acmeStateErrorCode(), "the state folder and the domain names must be set"))
+    }
+    if(makeDirectories(config.stateFolder) != 0i32) {
+      return(certificate_failure(acmeStateErrorCode(), "the state folder cannot be made"))
+    }
+    [AcmeClient mut] client{AcmeClient{}}
+    [i32] opened{open_account(config, client)}
+    if(opened != 0i32) {
+      return(certificate_failure(opened, "the account key cannot be loaded or stored"))
+    }
+    [String] directory{if(config.directoryUrl.empty(), then() { owned(acme_staging_directory()) }, else() { owned(config.directoryUrl.view()) })}
+    [i32 mut] step{client.discover(directory.view())}
+    if(step == 0i32) {
+      step = client.registerAccount(config.contact.view(), config.termsOfServiceAgreed)
+    }
+    [AcmeOrder mut] order{AcmeOrder{}}
+    if(step == 0i32) {
+      step = client.newOrder(config.domains.view(), order)
+    }
+    [i32 mut] index{0i32}
+    while(step == 0i32 && index < order.authorizations.count()) {
+      step = complete_authorization(config, client, order.authorizations[index].view())
+      index = index + 1i32
+    }
+    if(step == 0i32) {
+      step = client.refreshOrder(order)
+    }
+    if(step == 0i32) {
+      step = wait_for_order(config, client, order, "ready")
+    }
+    [String] keyPem{acme_generate_key()}
+    [String] csr{acme_csr_of(keyPem.view(), config.domains.view())}
+    if(step == 0i32 && (keyPem.empty() || csr.empty())) {
+      client.problem = owned("the certificate key or request cannot be made")
+      step = acmeCryptoFailedCode()
+    }
+    if(step == 0i32) {
+      step = client.finalizeOrder(csr.view(), order)
+    }
+    if(step == 0i32) {
+      step = wait_for_order(config, client, order, "valid")
+    }
+    [String mut] chain{String{}}
+    if(step == 0i32) {
+      if(order.certificateUrl.empty()) {
+        client.problem = owned("the valid order has no certificate")
+        step = acmeOrderFailedCode()
+      } else {
+        step = client.downloadCertificate(order, chain)
+      }
+    }
+    if(step != 0i32) {
+      return(certificate_failure(step, client.problem.view()))
+    }
+    [AcmeCertificate] checked{check_certificate(config, keyPem.view(), chain.view())}
+    if(checked.code != 0i32) {
+      return(checked)
+    }
+    // One file for the pair, replaced at once: a restart never sees a key that does not belong to the chain.
+    [String mut] pair{String{}}
+    pair.appendBytes(keyPem.data, keyPem.count())
+    pair.append("\n")
+    pair.appendBytes(chain.data, chain.count())
+    if(writeFileAtomic(state_file(config, "server.pem"), pair.view().bytes(), true) != 0i32) {
+      return(certificate_failure(acmeStateErrorCode(), "the certificate cannot be stored in the state folder"))
+    }
+    return(checked)
+  }
+
+  // Logs one line to stderr.
+  [effects(heap_alloc)]
+  acme_log([StringView] text) {
+    [String mut] line{stringFrom("acme: ")}
+    line.appendBytes(text.data, text.count())
+    logLine(line)
+  }
+
+  // Logs why a certificate could not be had.
+  [effects(heap_alloc)]
+  acme_log_failure([StringView] what, [i32] code, [StringView] problem) {
+    [String mut] line{String{}}
+    line.appendBytes(what.data, what.count())
+    line.append(" failed (code ")
+    line.appendI64(convert<i64>(code))
+    line.append("): ")
+    line.appendBytes(problem.data, problem.count())
+    acme_log(line.view())
+  }
+
+  // The TLS context of /std/net/tls for `config.domains`, ready for `ServerConfig.tls`. Uses the certificate in the state
+  // folder while it is valid and before two thirds of its lifetime; otherwise orders a new one (and keeps using the old
+  // one, with a log line, when that fails and the old one is still in date). Returns the context, or a negative code
+  // (`acme_order`'s, or certificateRejectedCode() of /std/net/tls).
+  [public unsafe return<i32> effects(net_io, file_read, file_write, heap_alloc)]
+  acme_context([AcmeConfig] config) {
+    [i64] now{wallSeconds()}
+    [AcmeCertificate mut] stored{acme_load(config)}
+    [bool] usable{stored.code == 0i32 && now < stored.notAfter}
+    if(usable && now < acme_renewal_seconds(stored.notBefore, stored.notAfter)) {
+      return(tlsContext(stored.chainPem.view().bytes(), stored.keyPem.view().bytes()))
+    }
+    [AcmeCertificate mut] fresh{acme_order(config)}
+    if(fresh.code == 0i32) {
+      acme_log("obtained a certificate")
+      return(tlsContext(fresh.chainPem.view().bytes(), fresh.keyPem.view().bytes()))
+    }
+    acme_log_failure("ordering a certificate", fresh.code, fresh.problem.view())
+    if(usable) {
+      return(tlsContext(stored.chainPem.view().bytes(), stored.keyPem.view().bytes()))
+    }
+    return(fresh.code)
+  }
+
+  // Renews the certificate when `nowSeconds` (the wall clock, `wallSeconds()`) is at or past two thirds of the stored one's
+  // lifetime, or when none is stored: orders a new one, stores it and swaps it into `context` (`tlsReplaceCertificate`:
+  // the next handshake uses it, open connections keep theirs). A failure keeps the certificate in use and says why in the
+  // result; the caller retries later (`acme_backoff_ms`).
+  [public unsafe return<AcmeRenewal> effects(net_io, file_read, file_write, heap_alloc)]
+  acme_renew_if_due([AcmeConfig] config, [i32] context, [i64] nowSeconds) {
+    [AcmeRenewal mut] outcome{AcmeRenewal{}}
+    [AcmeCertificate] stored{acme_load(config)}
+    if(stored.code == 0i32) {
+      outcome.notAfter = stored.notAfter
+      if(nowSeconds < acme_renewal_seconds(stored.notBefore, stored.notAfter)) {
+        return(outcome)
+      }
+    }
+    [AcmeCertificate] fresh{acme_order(config)}
+    if(fresh.code != 0i32) {
+      outcome.code = fresh.code
+      outcome.problem = fresh.problem
+      return(outcome)
+    }
+    [i32] swapped{tlsReplaceCertificate(context, fresh.chainPem.view().bytes(), fresh.keyPem.view().bytes())}
+    if(swapped != 0i32) {
+      outcome.code = swapped
+      outcome.problem = owned("the new certificate was refused by the TLS context")
+      return(outcome)
+    }
+    outcome.renewed = true
+    outcome.notAfter = fresh.notAfter
+    return(outcome)
+  }
+
+  // Looks at the certificate every `checkIntervalMs` and renews it when it is due, until the process is asked to stop
+  // (`stopRequested()`). Run it in a task beside the server. A failed renewal is logged and retried after
+  // `acme_backoff_ms`, one minute at first and at most an hour; the server keeps serving the old certificate meanwhile.
+  [public unsafe effects(net_io, file_read, file_write, heap_alloc)]
+  acme_renew_loop([AcmeConfig] config, [i32] context) {
+    [i32 mut] failures{0i32}
+    while(!stopRequested()) {
+      [AcmeRenewal] outcome{acme_renew_if_due(config, context, wallSeconds())}
+      [i32 mut] waitMs{config.checkIntervalMs}
+      if(outcome.code != 0i32) {
+        failures = failures + 1i32
+        waitMs = acme_backoff_ms(failures)
+        acme_log_failure("renewing the certificate", outcome.code, outcome.problem.view())
+      } else {
+        failures = 0i32
+        if(outcome.renewed) {
+          acme_log("renewed the certificate")
+        }
+      }
+      [i64] resume{monotonicMs() + convert<i64>(waitMs)}
+      while(!stopRequested() && monotonicMs() < resume) {
+        acme_wait(1000i32)
+      }
+    }
+  }
+
+}
+}

@@ -73,3 +73,19 @@ source_file = std/http/server.prime
 [module]
 root = /std/sync
 source_file = std/sync/sync.prime
+
+[module]
+root = /std/acme
+source_file = std/acme/challenge.prime
+
+[module]
+root = /std/acme/crypto
+source_file = std/acme/crypto.prime
+
+[module]
+root = /std/acme/client
+source_file = std/acme/client.prime
+
+[module]
+root = /std/acme/manager
+source_file = std/acme/manager.prime

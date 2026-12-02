@@ -1,0 +1,123 @@
+// A TLS server whose certificate comes from an ACME authority, for tests/unit/backend_host/test_acme.cpp, which runs it on
+// the VM and as an optexe program against Pebble (Let's Encrypt's test server). The test makes the listening sockets, so
+// no port is guessed. The environment says what it does:
+//   MODE                 serve (default) or loop
+//   DOMAINS              the names of the certificate, comma separated
+//   STATE                the state folder
+//   DIRECTORY            the authority's directory URL
+//   AUTHORITIES          a PEM file with the authority's own certificate authority
+//   LISTENER             the descriptor of the TLS listening socket
+//   CHALLENGE_LISTENER   the descriptor of the plain-HTTP socket the authority's validation connects to
+// `serve` makes the context with `acme_context`, then loops: when `<STATE>/trigger` exists (a time in seconds, written by the
+// test) it deletes the file and calls `acme_renew_if_due` once with that time as the clock; while `<STATE>/broken` exists the
+// call asks a directory that is not there. Then it completes the TLS handshake of one visitor without reading from it. It
+// logs "serving" when it first loops, "renewed" after a swap, "renewal failed" after a failure and "checked" after each call
+// of `acme_renew_if_due`, last, so a test that waits for "checked" has seen the rest.
+// `loop` runs `acme_renew_loop` against a directory that is not there, until it is asked to stop.
+// The exit code is 0 after an orderly stop and otherwise names the step that failed.
+import /std/acme/*
+import /std/acme/manager/*
+import /std/net/*
+import /std/net/tls/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+[return<String> effects(heap_alloc)]
+setting([string] name) {
+  return(envOr(stringFrom(name), stringFrom("")))
+}
+
+[return<AcmeConfig> effects(heap_alloc)]
+make_config([bool] broken) {
+  [AcmeConfig mut] config{acme_config(setting("DOMAINS").view(), "", setting("STATE").view())}
+  config.directoryUrl = if(broken, then() { stringFrom("https://127.0.0.1:1/directory") }, else() { setting("DIRECTORY") })
+  config.authoritiesFile = setting("AUTHORITIES")
+  config.systemRoots = false
+  config.termsOfServiceAgreed = true
+  config.challengeListener = setting("CHALLENGE_LISTENER").view().parseI32Or(-1i32)
+  config.pollIntervalMs = 50i32
+  config.validationTimeoutMs = 60000i32
+  config.timeoutMs = 20000i32
+  return(config)
+}
+
+// The state file `name` as a number, or `fallback` when it does not exist.
+[return<i64> effects(file_read, heap_alloc)]
+state_number([StringView] name, [i64] fallback) {
+  [String mut] path{setting("STATE")}
+  path.append("/")
+  path.appendBytes(name.data, name.count())
+  [String mut] text{String{}}
+  if(readFile(path, text, 64i32) != 0i32) {
+    return(fallback)
+  }
+  return(text.view().trim().parseI64Or(fallback))
+}
+
+[return<bool> effects(file_read, heap_alloc)]
+state_exists([StringView] name) {
+  [String mut] path{setting("STATE")}
+  path.append("/")
+  path.appendBytes(name.data, name.count())
+  return(fileSize(path) >= 0i64)
+}
+
+[unsafe return<i32> effects(net_io, file_read, file_write, heap_alloc)]
+mode_serve() {
+  [AcmeConfig] config{make_config(false)}
+  [i32] context{acme_context(config)}
+  if(context <= 0i32) {
+    logLine(stringFrom("context failed"))
+    return(10i32 - context)
+  }
+  [i32] listener{setting("LISTENER").view().parseI32Or(-1i32)}
+  [bool mut] announced{false}
+  while(!stopRequested()) {
+    [i64] trigger{state_number("trigger", -1i64)}
+    if(trigger >= 0i64) {
+      [String mut] triggerFile{setting("STATE")}
+      triggerFile.append("/trigger")
+      removeFile(triggerFile)
+      [AcmeConfig] renewing{make_config(state_exists("broken"))}
+      [AcmeRenewal] outcome{acme_renew_if_due(renewing, context, trigger)}
+      if(outcome.renewed) {
+        logLine(stringFrom("renewed"))
+      }
+      if(outcome.code != 0i32) {
+        logLine(stringFrom("renewal failed"))
+      }
+      logLine(stringFrom("checked"))
+    }
+    if(!announced) {
+      logLine(stringFrom("serving"))
+      announced = true
+    }
+    [i32] visitor{accept(listener, 100i32)}
+    if(visitor >= 0i32) {
+      [i32] connection{tlsAccept(context, visitor, 5000i32)}
+      if(connection > 0i32) {
+        tlsClose(connection)
+      } else {
+        close(visitor)
+      }
+    }
+  }
+  tlsFreeContext(context)
+  return(0i32)
+}
+
+[unsafe return<i32> effects(net_io, file_read, file_write, heap_alloc)]
+mode_loop() {
+  [AcmeConfig] config{make_config(true)}
+  acme_renew_loop(config, 1i32)
+  return(0i32)
+}
+
+[unsafe return<int> effects(net_io, file_read, file_write, heap_alloc)]
+main() {
+  if(setting("MODE").view().equalsText("loop")) {
+    return(mode_loop())
+  }
+  return(mode_serve())
+}

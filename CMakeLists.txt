@@ -1911,8 +1911,10 @@ if(PRIMESTRUCT_BUILD_TESTS)
       tests/unit/backend_host/test_tls.cpp
       tests/unit/backend_host/test_https.cpp
       tests/unit/backend_host/test_tls_client.cpp
+      tests/unit/backend_host/test_acme.cpp
       stdlib/std/net/native/net_shim.cpp
       stdlib/std/net/native/tls_shim.cpp
+      stdlib/std/net/native/acme_shim.cpp
     )
     add_dependencies(PrimeStruct_tls_tests primec)
     target_include_directories(PrimeStruct_tls_tests PRIVATE third_party ${CMAKE_SOURCE_DIR})
@@ -1942,6 +1944,42 @@ if(PRIMESTRUCT_BUILD_TESTS)
       NAME PrimeStruct_tls_optexe
       COMMAND ${testCommand})
     set_tests_properties(PrimeStruct_tls_optexe PROPERTIES TIMEOUT 900 LABELS "parallel-safe")
+    # /std/acme (tests/unit/backend_host/test_acme.cpp, suite primestruct.backend.acme): the shim and the pieces that need
+    # no authority, then the server against Pebble (Let's Encrypt's test ACME server). The Pebble entries run through
+    # scripts/run_with_pebble.sh, which finds Pebble (PEBBLE_BIN, PATH, ~/go/bin) and ends the entry as skipped, with the
+    # reason, when it is not installed.
+    primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_tls_tests>
+              "--test-suite=primestruct.backend.acme"
+              "--test-case-exclude=*through optexe*,*against Pebble*"
+              "--order-by=file")
+    add_test(
+      NAME PrimeStruct_acme_vm
+      COMMAND ${testCommand})
+    set_tests_properties(PrimeStruct_acme_vm PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
+    primestructWatchedCommand(testCommand 900 $<TARGET_FILE:PrimeStruct_tls_tests>
+              "--test-suite=primestruct.backend.acme"
+              "--test-case=*without an authority through optexe*,*renewal loop through optexe*"
+              "--order-by=file")
+    add_test(
+      NAME PrimeStruct_acme_optexe
+      COMMAND ${testCommand})
+    set_tests_properties(PrimeStruct_acme_optexe PROPERTIES TIMEOUT 900 LABELS "parallel-safe")
+    foreach(primestructPebbleCase vm optexe)
+      if(primestructPebbleCase STREQUAL "vm")
+        set(primestructPebblePattern "*against Pebble on the VM*")
+      else()
+        set(primestructPebblePattern "*against Pebble through optexe*")
+      endif()
+      primestructWatchedCommand(testCommand 1200 $<TARGET_FILE:PrimeStruct_tls_tests>
+                "--test-suite=primestruct.backend.acme"
+                "--test-case=${primestructPebblePattern}"
+                "--order-by=file")
+      add_test(
+        NAME PrimeStruct_acme_pebble_${primestructPebbleCase}
+        COMMAND sh "${CMAKE_SOURCE_DIR}/scripts/run_with_pebble.sh" ${testCommand})
+      set_tests_properties(PrimeStruct_acme_pebble_${primestructPebbleCase}
+                           PROPERTIES TIMEOUT 1200 SKIP_RETURN_CODE 77 LABELS "parallel-safe")
+    endforeach()
     # Each web example over HTTPS builds an optexe program of its own (minutes in a gate, as the plain examples of
     # PrimeStruct_net do), so each is a CTest entry with a long timeout.
     foreach(primestructHttpsExample todo_web hello_button)

@@ -17,6 +17,7 @@
 // only its own slot until `readTimeoutMs`. `redirectPort` adds a plain-HTTP listener that answers every request 301 to
 // the HTTPS address. A program that never sets `tls` needs no OpenSSL: link only net_shim.cpp, whose stubs answer
 // tlsUnavailableCode(); add tls_shim.cpp and the flags of scripts/openssl3_flags.sh to serve HTTPS.
+import /std/acme/*
 import /std/collections/*
 import /std/http/*
 import /std/net/*
@@ -81,6 +82,11 @@ namespace server {
     [public i32] listener{-1i32}
     // The same for the redirect listener.
     [public i32] redirectListener{-1i32}
+    // The folder the ACME manager publishes HTTP-01 challenge answers in (`AcmeConfig.stateFolder` + "/challenges", see
+    // /std/acme/manager). The redirect listener answers requests under the ACME challenge path from it, 200 with the
+    // file's text or 404, before it redirects anything else; empty answers none. The path is not a secret: the
+    // certificate authority reads it over plain HTTP.
+    [public String] acmeChallenges{String{}}
   }
 
   // Why `serve` could not start: a /std/net code from listening.
@@ -213,10 +219,15 @@ namespace server {
     return(host)
   }
 
-  // The answer of the redirect listener to a complete request: 301 to the same target on `https://<host>[:port]`
+  // The answer of the redirect listener to a complete request: the ACME manager's answer for a path under the challenge
+  // path when `challenges` is a folder (see `challenge_answer`), otherwise 301 to the same target on `https://<host>[:port]`
   // (the port is left out for 443), or 400 for a request without a `Host`.
-  [return<String> effects(heap_alloc)]
-  redirect_response([Request] request, [i32] httpsPort) {
+  [return<String> effects(file_read, heap_alloc)]
+  redirect_response([Request] request, [i32] httpsPort, [StringView] challenges) {
+    [String] challenge{challenge_answer(challenges, request.target)}
+    if(!challenge.empty()) {
+      return(challenge)
+    }
     [StringView] host{host_name(request.header("Host"))}
     if(host.empty()) {
       return(statusResponse(400i32))
@@ -402,7 +413,7 @@ namespace server {
   // (`keeps_connection`); on the redirect listener the answer is the 301 and the connection closes. A rejected request,
   // or one that does not fit in `maxRequestBytes` (413), is answered and drained; a closed or failed connection is
   // dropped without an answer. A TLS connection that holds more decrypted bytes is read again before the loop waits.
-  [effects(net_io, heap_alloc)]
+  [effects(net_io, file_read, heap_alloc)]
   read_slot<Handler>([Handler mut] handler,
                      [Connections mut] table,
                      [vector<u8> mut] buffers,
@@ -448,7 +459,7 @@ namespace server {
       [i32] outcome{request.outcome()}
       if(outcome == 0i32) {
         if(table.redirects[slot] != 0i32) {
-          [String] moved{redirect_response(request, config.publicPort)}
+          [String] moved{redirect_response(request, config.publicPort, config.acmeChallenges.view())}
           send_text(connection, 0i32, moved, config.writeTimeoutMs)
           close_slot(table, slot)
           return()
@@ -572,7 +583,7 @@ namespace server {
   // Serves requests with `handler`, any callable taking (Request, Reference<Response>), until `stop()` is true. The
   // stop condition is checked at least every `acceptTimeoutMs` and whenever a signal interrupts the wait. Returns an
   // error only when it cannot listen.
-  [public effects(net_io, heap_alloc, io_err) return<Result<ServeError>>]
+  [public effects(net_io, file_read, heap_alloc, io_err) return<Result<ServeError>>]
   serveUntil<Handler, Stop>([Handler mut] handler, [ServerConfig] asked, [Stop mut] stop) {
     [Listeners] listeners{open_listeners(asked)}
     if(listeners.error < 0i32) {
@@ -662,7 +673,7 @@ namespace server {
   }
 
   // Serves requests with `handler` until the process receives SIGTERM or SIGINT (/std/os stopRequested()).
-  [public effects(net_io, heap_alloc, io_err) return<Result<ServeError>>]
+  [public effects(net_io, file_read, heap_alloc, io_err) return<Result<ServeError>>]
   serve<Handler>([Handler mut] handler, [ServerConfig] config) {
     [mut] untilSignal{[]() { return(stopRequested()) }}
     return(serveUntil(handler, config, untilSignal))
@@ -769,7 +780,7 @@ namespace server {
   // what has arrived and, once the request is complete, calls the handler inside the app's lock and answers; the
   // redirect listener's connections are answered with the 301 instead. Only the handler call holds the lock; the
   // handshake, reading, parsing, serializing and sending run beside the other workers.
-  [effects(net_io, heap_alloc, lock, atomic) return<SlotDone>]
+  [effects(net_io, file_read, heap_alloc, lock, atomic) return<SlotDone>]
   work_slot<Handler>([RwLock<Handler>] app,
             [SlotJob] job,
             [Atomic<i32>] stopping,
@@ -811,7 +822,7 @@ namespace server {
       [i32] outcome{request.outcome()}
       if(outcome == 0i32) {
         if(job.redirect != 0i32) {
-          [String] moved{redirect_response(request, config.publicPort)}
+          [String] moved{redirect_response(request, config.publicPort, config.acmeChallenges.view())}
           send_text(connection, 0i32, moved, config.writeTimeoutMs)
           close_connection(connection, 0i32)
           return(slot_done(job, 0i32, 0i32, 0i32, 0i32, 0i32))
@@ -871,7 +882,7 @@ namespace server {
 
   // One worker task: takes readable connections from `jobs` until the channel is closed and empty. It keeps one
   // `Response` and one block of `maxRequestBytes` for the request it is parsing, as `serve` keeps one of each.
-  [effects(net_io, heap_alloc, lock, channel, atomic) return<void>]
+  [effects(net_io, file_read, heap_alloc, lock, channel, atomic) return<void>]
   work_slots<Handler>([RwLock<Handler>] app,
              [Channel<SlotJob>] jobs,
              [Channel<SlotDone>] finished,
@@ -1129,7 +1140,7 @@ namespace server {
 
   // Starts `remaining` more workers and then runs the poller on this task; each level waits for the worker it
   // started, so every worker has ended when the first call returns.
-  [effects(net_io, heap_alloc, task, lock, channel, atomic)]
+  [effects(net_io, file_read, heap_alloc, task, lock, channel, atomic)]
   run_workers<Handler, Stop>([RwLock<Handler>] app,
                     [Channel<SlotJob>] jobs,
                     [Channel<SlotDone>] finished,
@@ -1169,7 +1180,7 @@ namespace server {
   // parsing, serializing and sending run in parallel. The handler must be sendable. When `stop()` is true the
   // server stops listening and closes the connections that wait for input at once, and returns when each worker
   // has finished the request it is answering.
-  [public effects(net_io, heap_alloc, io_err, task, lock, channel, atomic) return<Result<ServeError>>]
+  [public effects(net_io, file_read, heap_alloc, io_err, task, lock, channel, atomic) return<Result<ServeError>>]
   serveWorkersUntil<Handler, Stop>([Handler move] handler, [ServerConfig] asked, [Stop mut] stop) {
     [Listeners] listeners{open_listeners(asked)}
     if(listeners.error < 0i32) {
@@ -1220,7 +1231,7 @@ namespace server {
   }
 
   // `serveWorkersUntil` until the process receives SIGTERM or SIGINT (/std/os stopRequested()).
-  [public effects(net_io, heap_alloc, io_err, task, lock, channel, atomic) return<Result<ServeError>>]
+  [public effects(net_io, file_read, heap_alloc, io_err, task, lock, channel, atomic) return<Result<ServeError>>]
   serveWorkers<Handler>([Handler move] handler, [ServerConfig] config) {
     [mut] untilSignal{[]() { return(stopRequested()) }}
     return(serveWorkersUntil(handler, config, untilSignal))

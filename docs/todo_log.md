@@ -448,3 +448,7 @@ open-work-only scope rule as `docs/todo.md` itself.
 
 - 2026-12-02 (release build, macOS arm64, `PrimeStruct_native_ui_startup_guard_editor`, snapshot mode, no folder, load average about 200 so times are noisy; 3 launches after one warm-up, median ms): main 28, app_init 130, loop 216, window 267, text 276, frame 303 (settled 303); 172.5 ms in `ps_ui` calls before the event loop, 0 after. Images loaded 1164, 2 beyond the reference app (the guard's allowance holds), so the tree adds no framework link and no eager lookup: the tree controller, the folder model and the icon lookups are created on the first tree call, which a launch with no folder never makes. A scripted test pins that an editor with no folder makes no tree calls. The guard compares image counts, not time; no before/after timing series was taken on an idle machine.
 - 2026-12-02 (to be done by a person): open a folder in the installed app once and check the panel beside the tabs, the sizes and look of the OS file icons, expansion by click and arrow keys, and that a change on disk updates the tree. The AppKit tree is exercised without a window by `PrimeStruct_native_ui_appkit_tree` only.
+
+## TODO-6347
+
+- 2026-12-02 (to be done by a person, TODO-6367): obtain, restart-reuse and renew one certificate from Let's Encrypt staging on a public machine with ports 80 and 443 reachable, and record the result here. Everything so far ran against Pebble (loopback, a test authority); no real authority, DNS name or port 80 from the internet has been involved.

@@ -650,7 +650,7 @@ inline bool compileForVm(const std::string &source, IrModule &module, std::strin
   return true;
 }
 
-// `source` built with optexe and the two shims, OpenSSL and /std/os (several seconds in a quiet gate; the web examples
+// `source` built with optexe and the three shims (net, TLS, ACME), OpenSSL and /std/os (several seconds in a quiet gate; the web examples
 // take minutes). Returns the executable's path; the test fails with the compiler's output when it does not build.
 inline std::string buildWithTls(const std::string &source, const std::string &name) {
   const std::string exe = scratch(name);
@@ -663,8 +663,8 @@ inline std::string buildWithTls(const std::string &source, const std::string &na
   const std::string command =
       shellQuote(PRIMESTRUCT_PRIMEC_PATH) + " --emit=optexe " + shellQuote(source) + " -o " +
       shellQuote(exe) + " --link-arg " + shellQuote(shims + "net_shim.cpp") + " --link-arg " +
-      shellQuote(shims + "tls_shim.cpp") + " --link-arg " +
-      shellQuote(sourceDir + "/stdlib/std/os/os_posix.cpp") +
+      shellQuote(shims + "tls_shim.cpp") + " --link-arg " + shellQuote(shims + "acme_shim.cpp") +
+      " --link-arg " + shellQuote(sourceDir + "/stdlib/std/os/os_posix.cpp") +
       " --link-arg=" + shellQuote("-I" + openSslInclude) +
       " --link-arg=" + shellQuote("-L" + openSslLibraries) +
       " --link-arg=" + shellQuote("-Wl,-rpath," + openSslLibraries) +

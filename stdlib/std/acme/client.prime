@@ -1,0 +1,558 @@
+// The protocol half of the ACME client (RFC 8555; docs/spec/stdlib-reference.md, ACME): one `AcmeClient` talks to one
+// certificate authority over HTTPS with /std/http/client, signs every request with the account key as a JWS (ES256, the
+// jwk in the first request and the account URL after it), keeps the replay nonce and retries a request the authority
+// rejects for a stale nonce. The steps of an order (directory, account, order, authorizations, finalize, download) are
+// methods; `manager.prime` runs them in order and owns the files. Every method returns 0 or a negative code, and
+// `problem` holds the authority's explanation of the last failure.
+import /std/collections/*
+import /std/http/*
+import /std/http/client/*
+import /std/json/*
+import /std/acme/crypto/*
+import /std/net/*
+import /std/net/tls/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+namespace std {
+namespace acme {
+
+  // The directory could not be fetched or is not a directory of an ACME server.
+  [public return<i32> effects(none)]
+  acmeDirectoryFailedCode() {
+    return(-30i32)
+  }
+
+  // The authority refused to create or find the account.
+  [public return<i32> effects(none)]
+  acmeAccountFailedCode() {
+    return(-31i32)
+  }
+
+  // The authority refused the order, the finalize request or the download.
+  [public return<i32> effects(none)]
+  acmeOrderFailedCode() {
+    return(-32i32)
+  }
+
+  // The authority could not validate a name: the challenge failed, or no challenge this client can answer was offered.
+  [public return<i32> effects(none)]
+  acmeChallengeFailedCode() {
+    return(-33i32)
+  }
+
+  // The authority did not finish in the time allowed.
+  [public return<i32> effects(none)]
+  acmeTimeoutCode() {
+    return(-34i32)
+  }
+
+  // The authority requires agreement to its terms of service and the configuration does not give it.
+  [public return<i32> effects(none)]
+  acmeTermsNotAgreedCode() {
+    return(-35i32)
+  }
+
+  // The state folder cannot be made, read or written.
+  [public return<i32> effects(none)]
+  acmeStateErrorCode() {
+    return(-36i32)
+  }
+
+  // The certificate that came back is not usable: it is not PEM, it does not cover the names, or its key does not belong
+  // to it.
+  [public return<i32> effects(none)]
+  acmeCertificateInvalidCode() {
+    return(-37i32)
+  }
+
+  // A key, signature or request could not be made (an argument is not usable, or OpenSSL failed).
+  [public return<i32> effects(none)]
+  acmeCryptoFailedCode() {
+    return(-38i32)
+  }
+
+  // The `User-Agent` of every request: RFC 8555, section 6.1 requires clients to send one.
+  [public return<string> effects(none)]
+  acmeUserAgent() {
+    return("PrimeStruct-ACME/1")
+  }
+
+  // How many times a request is repeated after the authority answers `badNonce`.
+  [public return<i32> effects(none)]
+  acmeNonceRetries() {
+    return(3i32)
+  }
+
+  // The parts of an `https://host[:port]/path` URL.
+  [public struct]
+  UrlParts() {
+    [public String mut] host{String{}}
+    [public i32 mut] port{443i32}
+    // The path and query, starting with "/".
+    [public String mut] target{String{}}
+    [public bool mut] ok{false}
+  }
+
+  // Splits an HTTPS URL; `ok` is false for another scheme, an empty host or a port outside 1..65535. A host written as an
+  // IPv6 literal in brackets is not supported.
+  [public return<UrlParts> effects(heap_alloc)]
+  split_https_url([StringView] url) {
+    [UrlParts mut] parts{UrlParts{}}
+    if(!url.startsWith("https://")) {
+      return(parts)
+    }
+    [StringView] rest{url.slice(8i32, url.count())}
+    [i32] slash{rest.indexOfByte(47u8)}
+    [StringView] authority{if(slash < 0i32, then() { rest }, else() { rest.slice(0i32, slash) })}
+    [StringView] target{if(slash < 0i32, then() { StringView{} }, else() { rest.slice(slash, rest.count()) })}
+    [i32] colon{authority.indexOfByte(58u8)}
+    [StringView] host{if(colon < 0i32, then() { authority }, else() { authority.slice(0i32, colon) })}
+    [i32] port{if(colon < 0i32, then() { 443i32 }, else() { authority.slice(colon + 1i32, authority.count()).parseI32Or(-1i32) })}
+    if(host.empty() || port < 1i32 || port > 65535i32) {
+      return(parts)
+    }
+    parts.host.appendBytes(host.data, host.count())
+    parts.port = port
+    if(target.empty()) {
+      parts.target.append("/")
+    } else {
+      parts.target.appendBytes(target.data, target.count())
+    }
+    parts.ok = true
+    return(parts)
+  }
+
+  // An order the authority has accepted: its URL, where to finalize it, the authorizations to complete and, once it is
+  // valid, where the certificate is.
+  [public struct]
+  AcmeOrder() {
+    [public String mut] url{String{}}
+    [public String mut] finalizeUrl{String{}}
+    [public String mut] certificateUrl{String{}}
+    [public String mut] status{String{}}
+    [public vector<String> mut] authorizations{vector<String>{}}
+  }
+
+  // One authorization (one name): its status and the HTTP-01 challenge it offers.
+  [public struct]
+  AcmeAuthorization() {
+    [public String mut] status{String{}}
+    [public String mut] challengeUrl{String{}}
+    [public String mut] token{String{}}
+    // The status of the HTTP-01 challenge: "pending", "processing", "valid" or "invalid"; empty when none was offered.
+    [public String mut] challengeStatus{String{}}
+  }
+
+  // `text` as a new String.
+  [return<String> effects(heap_alloc)]
+  owned([StringView] text) {
+    [String mut] copy{String{}}
+    copy.appendBytes(text.data, text.count())
+    return(copy)
+  }
+
+  // A response that holds only the reason for a failure.
+  [return<ClientResponse> effects(none)]
+  request_failure([i32] code) {
+    [ClientResponse mut] response{ClientResponse{}}
+    response.error = code
+    return(response)
+  }
+
+  // The text of one flattened JWS (RFC 7515, section 7.2.1) from its three base64url parts.
+  [return<String> effects(heap_alloc)]
+  jws_text([StringView] protectedPart, [StringView] payloadPart, [StringView] signature) {
+    [Writer mut] writer{Writer{}}
+    writer.beginObject()
+    writer.key("protected")
+    writer.stringValue(protectedPart)
+    writer.key("payload")
+    writer.stringValue(payloadPart)
+    writer.key("signature")
+    writer.stringValue(signature)
+    writer.endObject()
+    return(writer.out)
+  }
+
+  [public struct]
+  AcmeClient() {
+    // How the directory and the authority are reached and trusted (extra authorities for a test server, timeouts).
+    [public ClientConfig mut] http{ClientConfig{}}
+    [public String mut] newNonceUrl{String{}}
+    [public String mut] newAccountUrl{String{}}
+    [public String mut] newOrderUrl{String{}}
+    // The authority's terms of service URL, empty when it has none.
+    [public String mut] termsOfService{String{}}
+    // The account's PEM private key, its JSON Web Key and the thumbprint of that, set by `useAccountKey`.
+    [public String mut] accountKey{String{}}
+    [public String mut] jwk{String{}}
+    [public String mut] thumbprint{String{}}
+    // The account URL (the `kid` of every request after the account was made), set by `registerAccount`.
+    [public String mut] accountUrl{String{}}
+    [String mut] nonce{String{}}
+    // What the authority said about the last failure: its problem type and detail, or the transport code.
+    [public String mut] problem{String{}}
+
+    // Records why a call failed, from an authority's problem document (RFC 7807) or the code of the transport.
+    [mut effects(heap_alloc)]
+    explain([ClientResponse] response) {
+      this.problem.clear()
+      if(response.error != 0i32) {
+        this.problem.append("transport error ")
+        this.problem.appendI64(convert<i64>(response.error))
+        return()
+      }
+      [Document] document{parse(response.body.view())}
+      if(document.parsed() && document.isObject(document.root())) {
+        [StringView] kind{document.text(document.get(document.root(), "type"))}
+        [StringView] detail{document.text(document.get(document.root(), "detail"))}
+        this.problem.appendBytes(kind.data, kind.count())
+        this.problem.append(": ")
+        this.problem.appendBytes(detail.data, detail.count())
+        return()
+      }
+      this.problem.append("HTTP status ")
+      this.problem.appendI64(convert<i64>(response.status))
+    }
+
+    // Takes the nonce the authority sent with `response` for the next request.
+    [mut effects(heap_alloc)]
+    takeNonce([ClientResponse] response) {
+      [StringView] fresh{response.header("Replay-Nonce")}
+      if(!fresh.empty()) {
+        this.nonce.clear()
+        this.nonce.appendBytes(fresh.data, fresh.count())
+      }
+    }
+
+    // One request with no signature (the directory, a nonce).
+    [mut unsafe return<ClientResponse> effects(net_io, file_read, heap_alloc)]
+    plain([StringView] method, [StringView] url) {
+      [UrlParts] parts{split_https_url(url)}
+      if(!parts.ok) {
+        return(request_failure(clientInvalidRequestCode()))
+      }
+      [ClientRequest mut] request{client_request(method, parts.host.view(), parts.port, parts.target.view())}
+      request.header("User-Agent", acmeUserAgent())
+      [ClientResponse] response{https_request(this.http, request)}
+      this.takeNonce(response)
+      return(response)
+    }
+
+    // Reads the directory at `directoryUrl` (RFC 8555, section 7.1.1).
+    [mut unsafe return<i32> effects(net_io, file_read, heap_alloc)]
+    discover([StringView] directoryUrl) {
+      [ClientResponse] response{this.plain("GET", directoryUrl)}
+      if(!response.succeeded() || response.status != 200i32) {
+        this.explain(response)
+        return(acmeDirectoryFailedCode())
+      }
+      [Document] document{parse(response.body.view())}
+      if(!document.parsed() || !document.isObject(document.root())) {
+        this.problem.clear()
+        this.problem.append("the directory is not a JSON object")
+        return(acmeDirectoryFailedCode())
+      }
+      [i32] root{document.root()}
+      this.newNonceUrl = owned(document.text(document.get(root, "newNonce")))
+      this.newAccountUrl = owned(document.text(document.get(root, "newAccount")))
+      this.newOrderUrl = owned(document.text(document.get(root, "newOrder")))
+      this.termsOfService = owned(document.text(document.get(document.get(root, "meta"), "termsOfService")))
+      if(this.newNonceUrl.empty() || this.newAccountUrl.empty() || this.newOrderUrl.empty()) {
+        this.problem.clear()
+        this.problem.append("the directory lacks newNonce, newAccount or newOrder")
+        return(acmeDirectoryFailedCode())
+      }
+      return(0i32)
+    }
+
+    // Takes the PEM private key `keyPem` as the account key. Returns 0 or acmeCryptoFailedCode() when it is not an ECDSA
+    // P-256 key.
+    [mut unsafe return<i32> effects(heap_alloc)]
+    useAccountKey([StringView] keyPem) {
+      [String] publicKey{acme_jwk_of(keyPem)}
+      if(publicKey.empty()) {
+        return(acmeCryptoFailedCode())
+      }
+      this.accountKey = owned(keyPem)
+      this.jwk = publicKey
+      this.thumbprint = acme_thumbprint_of(this.jwk.view())
+      return(0i32)
+    }
+
+    // The key authorization of RFC 8555, section 8.1: the token, a dot and the account key's thumbprint. HTTP-01 serves
+    // exactly this text.
+    [return<String> effects(heap_alloc)]
+    keyAuthorization([StringView] token) {
+      [String mut] text{String{}}
+      text.appendBytes(token.data, token.count())
+      text.append(".")
+      text.appendBytes(this.thumbprint.data, this.thumbprint.count())
+      return(text)
+    }
+
+    // Fetches a fresh nonce with `HEAD newNonce` (RFC 8555, section 7.2).
+    [mut unsafe return<i32> effects(net_io, file_read, heap_alloc)]
+    fetchNonce() {
+      [ClientResponse] response{this.plain("HEAD", this.newNonceUrl.view())}
+      if(!response.succeeded() || this.nonce.empty()) {
+        this.explain(response)
+        return(acmeDirectoryFailedCode())
+      }
+      return(0i32)
+    }
+
+    // POSTs `payload` (JSON text, or empty for a POST-as-GET) to `url` as a JWS (RFC 8555, section 6.2), identified by
+    // the account URL when `asAccount` and by the key itself otherwise. A `badNonce` answer is repeated with the nonce
+    // that came with it, `acmeNonceRetries()` times at most. `accept` is the Accept header, or empty. Transport failures
+    // and the authority's answer are in the response.
+    [mut unsafe return<ClientResponse> effects(net_io, file_read, heap_alloc)]
+    post([StringView] url, [StringView] payload, [bool] asAccount, [StringView] accept) {
+      [UrlParts] parts{split_https_url(url)}
+      if(!parts.ok) {
+        return(request_failure(clientInvalidRequestCode()))
+      }
+      [i32 mut] attempt{0i32}
+      while(true) {
+        if(this.nonce.empty()) {
+          [i32] fetched{this.fetchNonce()}
+          if(fetched != 0i32) {
+            return(request_failure(fetched))
+          }
+        }
+        [Writer mut] header{Writer{}}
+        header.beginObject()
+        header.key("alg")
+        header.stringValue("ES256")
+        header.key("nonce")
+        header.stringValue(this.nonce.view())
+        header.key("url")
+        header.stringValue(url)
+        if(asAccount) {
+          header.key("kid")
+          header.stringValue(this.accountUrl.view())
+        } else {
+          header.key("jwk")
+          header.rawValue(this.jwk.view())
+        }
+        header.endObject()
+        // The nonce is spent by this request, whatever the answer.
+        this.nonce.clear()
+        [String] protectedPart{acme_base64url_of(header.out.view())}
+        [String] payloadPart{acme_base64url_of(payload)}
+        [String mut] signingInput{String{}}
+        signingInput.appendBytes(protectedPart.data, protectedPart.count())
+        signingInput.append(".")
+        signingInput.appendBytes(payloadPart.data, payloadPart.count())
+        [String] signature{acme_sign_es256(this.accountKey.view(), signingInput.view())}
+        if(signature.empty()) {
+          return(request_failure(acmeCryptoFailedCode()))
+        }
+        [ClientRequest mut] request{client_request("POST", parts.host.view(), parts.port, parts.target.view())}
+        request.header("User-Agent", acmeUserAgent())
+        request.header("Content-Type", "application/jose+json")
+        if(!accept.empty()) {
+          request.header("Accept", accept)
+        }
+        request.body = jws_text(protectedPart.view(), payloadPart.view(), signature.view())
+        [ClientResponse] response{https_request(this.http, request)}
+        this.takeNonce(response)
+        [StringView] staleNonceType{"urn:ietf:params:acme:error:badNonce"}
+        [bool] stale{response.succeeded() && response.status == 400i32 && attempt < acmeNonceRetries() && response.body.view().contains(staleNonceType)}
+        if(!stale) {
+          return(response)
+        }
+        attempt = attempt + 1i32
+      }
+      return(request_failure(acmeDirectoryFailedCode()))
+    }
+
+    // Creates the account for the key, or finds it when the key has one (RFC 8555, section 7.3), and keeps its URL.
+    // `contact` is an e-mail address (empty for none); `agreed` is the agreement to the terms of service.
+    [mut unsafe return<i32> effects(net_io, file_read, heap_alloc)]
+    registerAccount([StringView] contact, [bool] agreed) {
+      if(!this.termsOfService.empty() && !agreed) {
+        this.problem.clear()
+        this.problem.append("the authority's terms of service are not agreed: ")
+        this.problem.appendBytes(this.termsOfService.data, this.termsOfService.count())
+        return(acmeTermsNotAgreedCode())
+      }
+      [Writer mut] body{Writer{}}
+      body.beginObject()
+      body.key("termsOfServiceAgreed")
+      body.boolValue(agreed)
+      if(!contact.empty()) {
+        body.key("contact")
+        body.beginArray()
+        [String mut] address{stringFrom("mailto:")}
+        address.appendBytes(contact.data, contact.count())
+        body.stringValue(address.view())
+        body.endArray()
+      }
+      body.endObject()
+      [ClientResponse] response{this.post(this.newAccountUrl.view(), body.out.view(), false, "")}
+      if(!response.succeeded() || (response.status != 200i32 && response.status != 201i32)) {
+        this.explain(response)
+        return(acmeAccountFailedCode())
+      }
+      this.accountUrl = owned(response.header("Location"))
+      if(this.accountUrl.empty()) {
+        this.problem.clear()
+        this.problem.append("the account answer has no Location")
+        return(acmeAccountFailedCode())
+      }
+      return(0i32)
+    }
+
+    // Fills `order` from an order object (RFC 8555, section 7.1.3). `url` is the order's own URL when the answer did not
+    // come from creating it.
+    [unsafe return<i32> effects(heap_alloc)]
+    readOrder([ClientResponse] response, [AcmeOrder mut] order) {
+      [Document] document{parse(response.body.view())}
+      if(!document.parsed() || !document.isObject(document.root())) {
+        return(acmeOrderFailedCode())
+      }
+      [i32] root{document.root()}
+      order.status = owned(document.text(document.get(root, "status")))
+      [StringView] finalizeUrl{document.text(document.get(root, "finalize"))}
+      if(!finalizeUrl.empty()) {
+        order.finalizeUrl = owned(finalizeUrl)
+      }
+      order.certificateUrl = owned(document.text(document.get(root, "certificate")))
+      [i32] authorizations{document.get(root, "authorizations")}
+      if(document.isArray(authorizations) && order.authorizations.count() == 0i32) {
+        [i32 mut] index{0i32}
+        while(index < document.count(authorizations)) {
+          order.authorizations.push(owned(document.text(document.at(authorizations, index))))
+          index = index + 1i32
+        }
+      }
+      return(0i32)
+    }
+
+    // Asks for a certificate for the comma separated DNS `names` (RFC 8555, section 7.4).
+    [mut unsafe return<i32> effects(net_io, file_read, heap_alloc)]
+    newOrder([StringView] names, [AcmeOrder mut] order) {
+      [Writer mut] body{Writer{}}
+      body.beginObject()
+      body.key("identifiers")
+      body.beginArray()
+      [i32] count{names.splitCount(",")}
+      [i32 mut] index{0i32}
+      while(index < count) {
+        body.beginObject()
+        body.key("type")
+        body.stringValue("dns")
+        body.key("value")
+        body.stringValue(names.splitPart(",", index))
+        body.endObject()
+        index = index + 1i32
+      }
+      body.endArray()
+      body.endObject()
+      [ClientResponse] response{this.post(this.newOrderUrl.view(), body.out.view(), true, "")}
+      if(!response.succeeded() || response.status != 201i32) {
+        this.explain(response)
+        return(acmeOrderFailedCode())
+      }
+      order.url = owned(response.header("Location"))
+      return(this.readOrder(response, order))
+    }
+
+    // Reads the order's current state (a POST-as-GET of its URL).
+    [mut unsafe return<i32> effects(net_io, file_read, heap_alloc)]
+    refreshOrder([AcmeOrder mut] order) {
+      [ClientResponse] response{this.post(order.url.view(), "", true, "")}
+      if(!response.succeeded() || response.status != 200i32) {
+        this.explain(response)
+        return(acmeOrderFailedCode())
+      }
+      return(this.readOrder(response, order))
+    }
+
+    // Reads an authorization (POST-as-GET, RFC 8555, section 7.5) into `authorization`: its status and the HTTP-01
+    // challenge it offers.
+    [mut unsafe return<i32> effects(net_io, file_read, heap_alloc)]
+    readAuthorization([StringView] url, [AcmeAuthorization mut] authorization) {
+      [ClientResponse] response{this.post(url, "", true, "")}
+      if(!response.succeeded() || response.status != 200i32) {
+        this.explain(response)
+        return(acmeChallengeFailedCode())
+      }
+      [Document] document{parse(response.body.view())}
+      if(!document.parsed() || !document.isObject(document.root())) {
+        return(acmeChallengeFailedCode())
+      }
+      [i32] root{document.root()}
+      authorization.status = owned(document.text(document.get(root, "status")))
+      authorization.challengeUrl.clear()
+      authorization.token.clear()
+      authorization.challengeStatus.clear()
+      [i32] challenges{document.get(root, "challenges")}
+      [i32 mut] index{0i32}
+      while(index < document.count(challenges)) {
+        [i32] challenge{document.at(challenges, index)}
+        if(document.text(document.get(challenge, "type")).equals("http-01")) {
+          authorization.challengeUrl = owned(document.text(document.get(challenge, "url")))
+          authorization.token = owned(document.text(document.get(challenge, "token")))
+          authorization.challengeStatus = owned(document.text(document.get(challenge, "status")))
+          // The error of a challenge that failed is the useful explanation of an invalid authorization.
+          [i32] failure{document.get(challenge, "error")}
+          if(document.isObject(failure)) {
+            this.problem = owned(document.text(document.get(failure, "type")))
+            this.problem.append(": ")
+            [StringView] detail{document.text(document.get(failure, "detail"))}
+            this.problem.appendBytes(detail.data, detail.count())
+          }
+        }
+        index = index + 1i32
+      }
+      return(0i32)
+    }
+
+    // Tells the authority the challenge is ready to be checked (RFC 8555, section 7.5.1; the payload is `{}`).
+    [mut unsafe return<i32> effects(net_io, file_read, heap_alloc)]
+    answerChallenge([StringView] challengeUrl) {
+      [ClientResponse] response{this.post(challengeUrl, "{}", true, "")}
+      if(!response.succeeded() || response.status != 200i32) {
+        this.explain(response)
+        return(acmeChallengeFailedCode())
+      }
+      return(0i32)
+    }
+
+    // Sends the certificate signing request of `csr` (unpadded base64url DER) to the order's finalize URL (RFC 8555,
+    // section 7.4) and reads the order that comes back.
+    [mut unsafe return<i32> effects(net_io, file_read, heap_alloc)]
+    finalizeOrder([StringView] csr, [AcmeOrder mut] order) {
+      [Writer mut] body{Writer{}}
+      body.beginObject()
+      body.key("csr")
+      body.stringValue(csr)
+      body.endObject()
+      [ClientResponse] response{this.post(order.finalizeUrl.view(), body.out.view(), true, "")}
+      if(!response.succeeded() || response.status != 200i32) {
+        this.explain(response)
+        return(acmeOrderFailedCode())
+      }
+      return(this.readOrder(response, order))
+    }
+
+    // Downloads the certificate chain of a valid order as PEM text (RFC 8555, section 7.4.2) into `chain`.
+    [mut unsafe return<i32> effects(net_io, file_read, heap_alloc)]
+    downloadCertificate([AcmeOrder] order, [String mut] chain) {
+      [ClientResponse] response{this.post(order.certificateUrl.view(), "", true, "application/pem-certificate-chain")}
+      if(!response.succeeded() || response.status != 200i32) {
+        this.explain(response)
+        return(acmeOrderFailedCode())
+      }
+      chain.clear()
+      chain.appendBytes(response.body.data, response.body.count())
+      return(0i32)
+    }
+  }
+
+}
+}

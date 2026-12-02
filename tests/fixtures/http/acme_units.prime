@@ -1,0 +1,119 @@
+// The pieces of the ACME client that need no authority (tests/unit/backend_host/test_acme.cpp runs this on the VM and as an
+// optexe program): URL splitting, the renewal time, the backoff, the cryptography and the challenge folder. The exit code is
+// the number of the first check that failed, or 0. STATE is a folder the test made for the challenge files.
+import /std/acme/*
+import /std/acme/crypto/*
+import /std/acme/client/*
+import /std/acme/manager/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+Checks() {
+  [i32 mut] number{0i32}
+  [i32 mut] failed{0i32}
+
+  [mut effects(none)]
+  check([bool] passed) {
+    this.number = this.number + 1i32
+    if(!passed && this.failed == 0i32) {
+      this.failed = this.number
+    }
+  }
+}
+
+[unsafe return<i32> effects(heap_alloc, file_read, file_write)]
+run_checks() {
+  [Checks mut] checks{Checks{}}
+
+  // URLs of an authority.
+  [UrlParts] plain{split_https_url("https://acme.example/directory")}
+  checks.check(plain.ok && plain.host.view().equalsText("acme.example") && plain.port == 443i32 && plain.target.view().equalsText("/directory"))
+  [UrlParts] ported{split_https_url("https://localhost:14000/dir?a=b")}
+  checks.check(ported.ok && ported.host.view().equalsText("localhost") && ported.port == 14000i32 && ported.target.view().equalsText("/dir?a=b"))
+  [UrlParts] bare{split_https_url("https://acme.example")}
+  checks.check(bare.ok && bare.target.view().equalsText("/"))
+  checks.check(!split_https_url("http://acme.example/").ok)
+  checks.check(!split_https_url("https:///path").ok)
+  checks.check(!split_https_url("https://host:0/").ok)
+  checks.check(!split_https_url("https://host:70000/").ok)
+  checks.check(!split_https_url("https://host:abc/").ok)
+
+  // Renewal at two thirds of the lifetime, and the growing delay after a failure.
+  checks.check(acme_renewal_seconds(1000i64, 4000i64) == 3000i64)
+  checks.check(acme_renewal_seconds(0i64, 7776000i64) == 5184000i64)
+  checks.check(acme_backoff_ms(1i32) == 60000i32)
+  checks.check(acme_backoff_ms(2i32) == 120000i32)
+  checks.check(acme_backoff_ms(3i32) == 240000i32)
+  checks.check(acme_backoff_ms(7i32) == 3600000i32)
+  checks.check(acme_backoff_ms(40i32) == 3600000i32)
+
+  // Cryptography: keys, the public key, the thumbprint, a signature, a request.
+  [String] key{acme_generate_key()}
+  checks.check(key.view().startsWith("-----BEGIN PRIVATE KEY-----"))
+  [String] jwk{acme_jwk_of(key.view())}
+  checks.check(jwk.view().startsWith("{\"crv\":\"P-256\",\"kty\":\"EC\",\"x\":\""))
+  checks.check(acme_jwk_of("not a key").empty())
+  [String] thumbprint{acme_thumbprint_of(jwk.view())}
+  checks.check(thumbprint.count() == 43i32)
+  checks.check(acme_base64url_of("any carnal pleas").view().equalsText("YW55IGNhcm5hbCBwbGVhcw"))
+  checks.check(acme_base64url_of("").empty())
+  checks.check(acme_sign_es256(key.view(), "protected.payload").count() == 86i32)
+  checks.check(acme_sign_es256("not a key", "protected.payload").empty())
+  [String] request{acme_csr_of(key.view(), "a.example,b.example")}
+  checks.check(request.count() > 100i32)
+  checks.check(acme_csr_of(key.view(), "a b.example").empty())
+  checks.check(acme_csr_of(key.view(), "").empty())
+  checks.check(acme_csr_of(key.view(), "a.example,").empty())
+  checks.check(acme_csr_of("not a key", "a.example").empty())
+  [AcmeClient mut] client{AcmeClient{}}
+  checks.check(client.useAccountKey(key.view()) == 0i32)
+  checks.check(client.useAccountKey("not a key") == acmeCryptoFailedCode())
+  checks.check(client.keyAuthorization("token-1").view().startsWith("token-1."))
+  checks.check(client.keyAuthorization("token-1").count() == 51i32)
+
+  // The challenge folder: only valid tokens, answered with what was published.
+  [String mut] folder{envOr(stringFrom("STATE"), stringFrom(""))}
+  folder.append("/challenges")
+  checks.check(challenge_token_valid("abc-DEF_123"))
+  checks.check(!challenge_token_valid(""))
+  checks.check(!challenge_token_valid("a/b"))
+  checks.check(!challenge_token_valid("a.b"))
+  checks.check(!challenge_token_valid(".."))
+  checks.check(!challenge_token_valid("a b"))
+  checks.check(challenge_publish(folder.view(), "tok-1", "tok-1.thumb") == 0i32)
+  checks.check(challenge_publish(folder.view(), "../escape", "x") == -1i32)
+  [String] answer{challenge_answer(folder.view(), "/.well-known/acme-challenge/tok-1")}
+  checks.check(answer.view().startsWith("HTTP/1.1 200 OK\r\n"))
+  checks.check(answer.view().endsWith("tok-1.thumb"))
+  checks.check(answer.view().contains("Content-Length: 11\r\n"))
+  checks.check(challenge_answer(folder.view(), "/.well-known/acme-challenge/other").view().startsWith("HTTP/1.1 404 "))
+  checks.check(challenge_answer(folder.view(), "/.well-known/acme-challenge/../tok-1").view().startsWith("HTTP/1.1 404 "))
+  checks.check(challenge_answer(folder.view(), "/.well-known/acme-challenge/tok-1?x=1").view().startsWith("HTTP/1.1 404 "))
+  checks.check(challenge_answer(folder.view(), "/index.html").empty())
+  checks.check(challenge_answer("", "/.well-known/acme-challenge/tok-1").empty())
+  checks.check(challenge_withdraw(folder.view(), "tok-1") == 0i32)
+  checks.check(challenge_withdraw(folder.view(), "tok-1") == 0i32)
+  checks.check(challenge_answer(folder.view(), "/.well-known/acme-challenge/tok-1").view().startsWith("HTTP/1.1 404 "))
+
+  // Atomic replacement, and reading the clock.
+  [String mut] target{envOr(stringFrom("STATE"), stringFrom(""))}
+  target.append("/replaced.txt")
+  [String] first{stringFrom("first")}
+  [String] second{stringFrom("second")}
+  checks.check(writeFileAtomic(target, first.view().bytes(), false) == 0i32)
+  checks.check(writeFileAtomic(target, second.view().bytes(), true) == 0i32)
+  [String mut] read{String{}}
+  checks.check(readFile(target, read, 100i32) == 0i32 && read.view().equalsText("second"))
+  checks.check(removeFile(target) == 0i32)
+  checks.check(fileSize(target) < 0i64)
+  checks.check(wallSeconds() > 1700000000i64)
+  checks.check(makeDirectories(folder) == 0i32)
+  return(checks.failed)
+}
+
+[unsafe return<int> effects(heap_alloc, file_read, file_write)]
+main() {
+  return(run_checks())
+}

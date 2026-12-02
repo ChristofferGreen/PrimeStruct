@@ -256,6 +256,8 @@ struct FixtureOptions {
   std::string mode = "serve";
   std::string hstsSeconds = "0";
   std::string publicPort = "0";
+  // The folder the redirect listener answers ACME challenges from; empty answers none.
+  std::string challenges;
 };
 
 // The fixture on `backend`, serving on `https` and answering plain HTTP on `redirect` (the test's listening sockets,
@@ -299,7 +301,8 @@ private:
             {"TLS_CERT_FILE", scratch("first.crt.pem")},
             {"TLS_KEY_FILE", scratch("first.key.pem")},
             {"HSTS_SECONDS", options.hstsSeconds},
-            {"PUBLIC_PORT", options.publicPort}};
+            {"PUBLIC_PORT", options.publicPort},
+            {"ACME_CHALLENGES", options.challenges}};
   }
 
   RunningServer server_;
@@ -418,6 +421,56 @@ void redirectsPlainHttp(Backend backend, const std::string &mode) {
     CHECK(visitor.readPlainAll().rfind("HTTP/1.1 400 Bad Request\r\n", 0) == 0);
   }
   // The HTTPS side is unaffected.
+  Client client;
+  connectTls(client, server.https.port);
+  CHECK(bodyOf(client.request(get("/hello"))) == "hello over TLS");
+  client.close();
+  CHECK_MESSAGE(server.finish() == 0, server.vmError());
+}
+
+// The redirect listener answers the ACME HTTP-01 challenge path from a folder, before it redirects: 200 with the file of a
+// published token, 404 for a token that is not published or not valid, and the 301 for every other path. With no folder
+// set (`redirectsPlainHttp`) the challenge path is redirected like any other.
+void answersAcmeChallenges(Backend backend, const std::string &mode) {
+  const std::string folder = scratch("acme_challenges_" + mode);
+  std::filesystem::remove_all(folder);
+  std::filesystem::create_directories(folder);
+  std::ofstream(folder + "/token-1_A", std::ios::binary) << "token-1_A.thumbprint";
+  FixtureOptions options;
+  options.mode = mode;
+  options.challenges = folder;
+  FixtureServer server(backend, options);
+  if (!socketsPermitted(server.https)) {
+    return;
+  }
+  auto plainGet = [&](const std::string &target, const std::string &host = "shop.example") {
+    Client visitor;
+    REQUIRE(visitor.connectTcp(server.redirect.port));
+    REQUIRE(visitor.writePlain("GET " + target + " HTTP/1.1\r\nHost: " + host + "\r\n\r\n"));
+    return visitor.readPlainAll();
+  };
+  beat("acme: published token");
+  const std::string answer = plainGet("/.well-known/acme-challenge/token-1_A");
+  CHECK_MESSAGE(answer.rfind("HTTP/1.1 200 OK\r\n", 0) == 0, answer);
+  CHECK(bodyOf(answer) == "token-1_A.thumbprint");
+  CHECK(answer.find("Content-Length: 20\r\n") != std::string::npos);
+  beat("acme: unknown and invalid tokens");
+  CHECK(plainGet("/.well-known/acme-challenge/other").rfind("HTTP/1.1 404 ", 0) == 0);
+  CHECK(plainGet("/.well-known/acme-challenge/../token-1_A").rfind("HTTP/1.1 404 ", 0) == 0);
+  CHECK(plainGet("/.well-known/acme-challenge/").rfind("HTTP/1.1 404 ", 0) == 0);
+  CHECK(plainGet("/.well-known/acme-challenge/token-1_A?x=1").rfind("HTTP/1.1 404 ", 0) == 0);
+  // Any other path is still redirected.
+  const std::string redirected = plainGet("/index.html");
+  CHECK_MESSAGE(redirected.rfind("HTTP/1.1 301 Moved Permanently\r\n", 0) == 0, redirected);
+  CHECK_MESSAGE(
+      redirected.find("Location: https://shop.example:" + std::to_string(server.https.port) +
+                      "/index.html\r\n") != std::string::npos,
+      redirected);
+  // A token published while the server runs is answered at once, and one withdrawn is not.
+  std::ofstream(folder + "/late-2", std::ios::binary) << "late-2.thumbprint";
+  CHECK(bodyOf(plainGet("/.well-known/acme-challenge/late-2")) == "late-2.thumbprint");
+  std::filesystem::remove(folder + "/late-2");
+  CHECK(plainGet("/.well-known/acme-challenge/late-2").rfind("HTTP/1.1 404 ", 0) == 0);
   Client client;
   connectTls(client, server.https.port);
   CHECK(bodyOf(client.request(get("/hello"))) == "hello over TLS");
@@ -639,6 +692,10 @@ TEST_CASE("serve on the VM redirects plain HTTP to the HTTPS address") {
   redirectsPlainHttp(Backend::Vm, "serve");
 }
 
+TEST_CASE("serve on the VM answers ACME challenges on the redirect listener") {
+  answersAcmeChallenges(Backend::Vm, "serve");
+}
+
 TEST_CASE("the redirect on the VM leaves out port 443 from the address") {
   redirectsToThePublicPort(Backend::Vm);
 }
@@ -674,6 +731,14 @@ TEST_CASE("serve through optexe redirects plain HTTP to the HTTPS address") {
 
 TEST_CASE("serveWorkers through optexe redirects plain HTTP to the HTTPS address") {
   redirectsPlainHttp(Backend::Optexe, "workers");
+}
+
+TEST_CASE("serve through optexe answers ACME challenges on the redirect listener") {
+  answersAcmeChallenges(Backend::Optexe, "serve");
+}
+
+TEST_CASE("serveWorkers through optexe answers ACME challenges on the redirect listener") {
+  answersAcmeChallenges(Backend::Optexe, "workers");
 }
 
 TEST_CASE("the redirect through optexe leaves out port 443 from the address") {

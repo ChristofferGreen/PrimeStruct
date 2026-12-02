@@ -4,6 +4,7 @@
 // The shim installs SIGTERM and SIGINT handlers when the program starts: they set the stop flag and do not restart
 // interrupted system calls, so a blocking socket call returns and the program can check stopRequested().
 
+import /std/collections/slice/*
 import /std/text/*
 
 [host return<String>]
@@ -45,6 +46,22 @@ ps_os_read_file([String] path, [Pointer<u8>] buffer, [u64] capacity) {
 // Fills `count` bytes at `buffer` from the operating system's entropy; 0, or -100 - errno.
 [host return<i32>]
 ps_os_random_bytes([Pointer<u8>] buffer, [u64] count) {
+}
+
+[host return<i64>]
+ps_os_wall_seconds() {
+}
+
+[host return<i32>]
+ps_os_write_file_atomic([String] path, [Pointer<u8>] data, [u64] count, [i32] secret) {
+}
+
+[host return<i32>]
+ps_os_make_directories([String] path) {
+}
+
+[host return<i32>]
+ps_os_remove_file([String] path) {
 }
 
 namespace std {
@@ -166,6 +183,35 @@ namespace os {
     out.pushByte(0u8)
     out.popByte()
     return(0i32)
+  }
+
+  // Seconds since 1970-01-01 00:00:00 UTC on the wall clock, which jumps when the clock is set: for a certificate's
+  // dates, not for measuring elapsed time (use `monotonicMs` for that).
+  [public return<i64> effects(none)]
+  wallSeconds() {
+    return(ps_os_wall_seconds())
+  }
+
+  // Replaces the file at `path` with `data` so that a reader sees the old contents or the new, never part of them: the
+  // bytes are written to a file beside it, flushed to disk and renamed over it. With `secret` only the owner can read
+  // the file (a private key). The folder must exist. Returns 0 or -100 - errno.
+  [public unsafe return<i32> effects(file_write)]
+  writeFileAtomic([String] path, [ReadSlice<u8>] data, [bool] secret) {
+    [i32] restricted{if(secret, then() { 1i32 }, else() { 0i32 })}
+    return(ps_os_write_file_atomic(path, data.dataUnsafe(), convert<u64>(data.count()), restricted))
+  }
+
+  // Creates the folder `path` and any missing folders above it, readable by their owner only. Returns 0 when the folder
+  // exists afterwards (it may have existed already) or -100 - errno.
+  [public return<i32> effects(file_write)]
+  makeDirectories([String] path) {
+    return(ps_os_make_directories(path))
+  }
+
+  // Deletes the file at `path`. Returns 0, also when there was none, or -100 - errno.
+  [public return<i32> effects(file_write)]
+  removeFile([String] path) {
+    return(ps_os_remove_file(path))
   }
 
 }

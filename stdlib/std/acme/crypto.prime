@@ -1,0 +1,133 @@
+// The cryptography of the ACME client (docs/spec/stdlib-reference.md, ACME): ECDSA P-256 keys, the JSON Web Key and its
+// thumbprint, ES256 signatures, certificate signing requests and what the manager reads from a certificate. The host side
+// is stdlib/std/net/native/acme_shim.cpp, linked with the other shims and OpenSSL 3 (scripts/openssl3_flags.sh):
+//   primec --emit=optexe app.prime -o app --link-arg stdlib/std/net/native/net_shim.cpp \
+//     --link-arg stdlib/std/net/native/tls_shim.cpp --link-arg stdlib/std/net/native/acme_shim.cpp \
+//     --link-arg stdlib/std/os/os_posix.cpp $(scripts/openssl3_flags.sh)
+// Every function that builds text returns an empty String when the key or an argument is not usable.
+import /std/collections/slice/*
+import /std/text/*
+import /std/text/view/*
+
+[host return<i64>]
+acme_key_new([Pointer<u8>] out, [u64] capacity) {
+}
+
+[host return<i64>]
+acme_jwk([Pointer<u8>] key, [u64] keyLength, [Pointer<u8>] out, [u64] capacity) {
+}
+
+[host return<i64>]
+acme_base64url([Pointer<u8>] data, [u64] length, [Pointer<u8>] out, [u64] capacity) {
+}
+
+[host return<i64>]
+acme_sha256_base64url([Pointer<u8>] data, [u64] length, [Pointer<u8>] out, [u64] capacity) {
+}
+
+[host return<i64>]
+acme_sign([Pointer<u8>] key, [u64] keyLength, [Pointer<u8>] data, [u64] length, [Pointer<u8>] out, [u64] capacity) {
+}
+
+[host return<i64>]
+acme_csr([Pointer<u8>] key, [u64] keyLength, [Pointer<u8>] names, [u64] namesLength, [Pointer<u8>] out, [u64] capacity) {
+}
+
+[host return<i64>]
+acme_certificate_time([Pointer<u8>] pem, [u64] length, [i32] which) {
+}
+
+[host return<i32>]
+acme_certificate_covers([Pointer<u8>] pem, [u64] length, [Pointer<u8>] names, [u64] namesLength) {
+}
+
+namespace std {
+namespace acme {
+
+  // Makes `buffer` the `written` bytes that a host call put at its start, or empty when `written` is a negative code.
+  [effects(heap_alloc)]
+  finish_text([String mut] buffer, [i64] written) {
+    if(written <= 0i64) {
+      buffer.clear()
+      return()
+    }
+    buffer.fieldLength = convert<i32>(written)
+    // Rewrites the byte after the text as the NUL terminator.
+    buffer.pushByte(0u8)
+    buffer.popByte()
+  }
+
+  // A new ECDSA P-256 private key as PKCS #8 PEM.
+  [public unsafe return<String> effects(heap_alloc)]
+  acme_generate_key() {
+    [String mut] buffer{String{}}
+    buffer.reserve(1024i32)
+    finish_text(buffer, acme_key_new(buffer.data, 1024u64))
+    return(buffer)
+  }
+
+  // The public key of the PEM private key `keyPem` as a JSON Web Key (RFC 7517) in the member order and spelling of
+  // RFC 7638, the text whose hash is the thumbprint.
+  [public unsafe return<String> effects(heap_alloc)]
+  acme_jwk_of([StringView] keyPem) {
+    [String mut] buffer{String{}}
+    buffer.reserve(256i32)
+    finish_text(buffer, acme_jwk(keyPem.data, convert<u64>(keyPem.count()), buffer.data, 256u64))
+    return(buffer)
+  }
+
+  // `data` as unpadded base64url (RFC 4648, section 5).
+  [public unsafe return<String> effects(heap_alloc)]
+  acme_base64url_of([StringView] data) {
+    [i32] capacity{data.count() / 3i32 * 4i32 + 8i32}
+    [String mut] buffer{String{}}
+    buffer.reserve(capacity)
+    finish_text(buffer, acme_base64url(data.data, convert<u64>(data.count()), buffer.data, convert<u64>(capacity)))
+    return(buffer)
+  }
+
+  // The SHA-256 of `data` as unpadded base64url. Of a JSON Web Key it is the account key's thumbprint (RFC 7638).
+  [public unsafe return<String> effects(heap_alloc)]
+  acme_thumbprint_of([StringView] jwk) {
+    [String mut] buffer{String{}}
+    buffer.reserve(64i32)
+    finish_text(buffer, acme_sha256_base64url(jwk.data, convert<u64>(jwk.count()), buffer.data, 64u64))
+    return(buffer)
+  }
+
+  // The ES256 signature (RFC 7518, section 3.4) of `data` with the PEM private key `keyPem`, as unpadded base64url.
+  [public unsafe return<String> effects(heap_alloc)]
+  acme_sign_es256([StringView] keyPem, [StringView] data) {
+    [String mut] buffer{String{}}
+    buffer.reserve(128i32)
+    finish_text(buffer, acme_sign(keyPem.data, convert<u64>(keyPem.count()), data.data, convert<u64>(data.count()), buffer.data, 128u64))
+    return(buffer)
+  }
+
+  // A certificate signing request for the PEM private key `keyPem`: `names` is a comma separated list of DNS names, the
+  // first is the common name and every one is a subjectAltName. Returns the DER request as unpadded base64url, which is
+  // what the `finalize` call of RFC 8555 sends, or an empty String when a name holds a byte other than a letter, digit,
+  // dot, hyphen or asterisk.
+  [public unsafe return<String> effects(heap_alloc)]
+  acme_csr_of([StringView] keyPem, [StringView] names) {
+    [String mut] buffer{String{}}
+    buffer.reserve(4096i32)
+    finish_text(buffer, acme_csr(keyPem.data, convert<u64>(keyPem.count()), names.data, convert<u64>(names.count()), buffer.data, 4096u64))
+    return(buffer)
+  }
+
+  // When the first certificate of the PEM text `chainPem` becomes valid (`which` 0) or stops being valid (1), in seconds
+  // since the Unix epoch, or a negative code when the text holds no certificate.
+  [public unsafe return<i64> effects(none)]
+  acme_certificate_seconds([StringView] chainPem, [i32] which) {
+    return(acme_certificate_time(chainPem.data, convert<u64>(chainPem.count()), which))
+  }
+
+  // Whether the first certificate of the PEM text `chainPem` is valid for every one of the comma separated DNS `names`.
+  [public unsafe return<bool> effects(none)]
+  acme_certificate_covers_names([StringView] chainPem, [StringView] names) {
+    return(acme_certificate_covers(chainPem.data, convert<u64>(chainPem.count()), names.data, convert<u64>(names.count())) == 1i32)
+  }
+
+}
+}

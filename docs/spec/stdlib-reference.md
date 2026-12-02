@@ -605,7 +605,17 @@ primec --emit=optexe server.prime -o server --link-arg stdlib/std/os/os_posix.cp
   the file (binary safe). Returns 0, -2 when the file is over `maxBytes`, or the negative code of `fileSize` or
   -100 - errno of a failed read.
 
-The other functions take no effect, except `randomHex` and `readFile` above. Like every host call they leave the deterministic subset of the language
+- `wallSeconds() -> i64`: seconds since 1970-01-01 UTC on the wall clock, which jumps when the clock is set: for the dates of
+  a certificate, not for measuring time (`monotonicMs` does that). The shim calls `time(2)`.
+- `writeFileAtomic(path, data, secret) -> i32` (`file_write`, `unsafe`): replaces the file `path` with the bytes of the
+  `ReadSlice<u8>` `data` so that a reader sees the old contents or the new, never part of them (a file beside it is
+  written, flushed with `fsync` and renamed over `path`). With `secret` true only the owner can read the file (mode 0600:
+  a private key). Returns 0 or -100 - errno.
+- `makeDirectories(path) -> i32` (`file_write`): makes the folder and the missing folders above it, readable by the owner
+  only (mode 0700); 0 when the folder exists afterwards, or -100 - errno.
+- `removeFile(path) -> i32` (`file_write`): deletes a file; 0 also when there was none, or -100 - errno.
+
+The other functions take no effect, except `randomHex`, `readFile` and the file functions above. Like every host call they leave the deterministic subset of the language
 (docs/spec/host-and-core-library.md), and a program that never calls them links without the shim. The VM and
 `primevm` have no binding for them and report `unbound host function: ps_os_env_or ...`.
 
@@ -1198,7 +1208,7 @@ log_serve_error([ServeError] err) {
   print_line_error(err.why())
 }
 
-[return<int> effects(heap_alloc, io_err, net_io) on_error<ServeError, log_serve_error>]
+[return<int> effects(heap_alloc, io_err, net_io, file_read) on_error<ServeError, log_serve_error>]
 main() {
   [Router mut] router{Router{}}
   router.get("/", []([Request] request, [Reference<Response>] response) {
@@ -1289,7 +1299,7 @@ count_hit([Reference<Counter>] counter, [Request] request, [Reference<Response>]
   response.body.appendI64(counter.hits)
 }
 
-[return<int> effects(heap_alloc, io_err, net_io, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
+[return<int> effects(heap_alloc, io_err, net_io, file_read, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
 main() {
   [AppRouter<Counter> mut] app{AppRouter<Counter>{[state] Counter{}}}
   app.post("/hit", count_hit)
@@ -1334,8 +1344,14 @@ serveWorkers(withRequestLog(app), config)?
   poller and answered by a worker, so it never blocks either). Every request on it is answered `301 Moved
   Permanently` with `Location: https://<Host without its port>[:port]<target>` and `Content-Length: 0`, and a request
   without a `Host` gets 400. The port is `publicPort{0}`, which defaults to the port the server listens on and is left
-  out when it is 443. It holds a slot of `maxConnections` while a visitor is connected. (The ACME challenge answer of
-  TODO-6347 will be served here, under `/.well-known/acme-challenge/`.)
+  out when it is 443. It holds a slot of `maxConnections` while a visitor is connected.
+- `acmeChallenges{""}`: a folder (`String`). The redirect listener answers `GET /.well-known/acme-challenge/<token>` from
+  it before it redirects anything: 200 with the text of the file `<folder>/<token>` (`Content-Type:
+  application/octet-stream`), or 404 when the token is not a valid one (1 to 128 letters, digits, `-` and `_`: nothing else
+  is ever joined to the folder) or has no file. It reads the file for each request, so a challenge that the ACME manager
+  publishes or withdraws while the server runs is seen at once. Empty answers no challenge. This is the HTTP-01 answer of
+  [ACME](#acme-stdacme) (`AcmeConfig.stateFolder` + `/challenges`). Because the listener reads files, `serve` and the
+  other three functions need `effects(file_read)` among the effects of the caller.
 - `listener{-1}` and `redirectListener{-1}`: descriptors of sockets that are already listening, served instead of
   listening on `port` and `redirectPort`; the server closes them when it stops. A supervisor that hands over a socket
   and a test that must know its port use them.
@@ -1353,7 +1369,7 @@ files (`REDIRECT_PORT` adds the redirect listener).
 
 `import /std/http/client/*` is a minimal HTTPS client on `/std/net/tls`: one request on one connection that is closed
 afterwards, no pooling, no redirects, no cookies, no HTTP/2. Build with the shims and OpenSSL as for TLS above (the
-ACME client of TODO-6347 uses it).
+[ACME client](#acme-stdacme) uses it).
 
 ```
 [ClientConfig mut] config{ClientConfig{}}
@@ -1380,6 +1396,111 @@ if(page.succeeded() && page.status == 200i32) {
   (-20: not HTTP/1.x, bad framing, or a connection that ended inside a framed body), `clientTooLargeCode()` (-21) and
   `clientInvalidRequestCode()` (-22: an empty method, host or target, or one with a space or control byte, or a bad port).
   A redirect is an answer like any other: read `Location` and ask again.
+
+### ACME (`/std/acme`)
+
+An app that is given its domain names gets and renews its Let's Encrypt certificates itself (RFC 8555, HTTP-01, ECDSA
+P-256 keys through OpenSSL 3), and swaps a renewed certificate into the running server without a restart. Four modules:
+`import /std/acme/*` (the challenge store), `/std/acme/crypto/*` (keys, signatures, requests), `/std/acme/client/*` (the
+protocol, one `AcmeClient`) and `/std/acme/manager/*` (the lifecycle). An app imports `/std/acme/*` and
+`/std/acme/manager/*`. Build with the net, TLS and ACME shims, `os_posix.cpp` and OpenSSL:
+
+```bash
+primec --emit=optexe app.prime -o app --link-arg stdlib/std/net/native/net_shim.cpp \
+  --link-arg stdlib/std/net/native/tls_shim.cpp --link-arg stdlib/std/net/native/acme_shim.cpp \
+  --link-arg stdlib/std/os/os_posix.cpp $(scripts/openssl3_flags.sh)
+```
+
+**Staging first.** `AcmeConfig` talks to Let's Encrypt's *staging* directory unless `directoryUrl` says otherwise:
+staging certificates are not trusted by browsers, but its rate limits are loose, so a mistake costs nothing. Check that
+one is issued and renewed, then set `directoryUrl{acme_production_directory()}`. The terms of service of the authority
+must be read and agreed to with `termsOfServiceAgreed{true}`; without it `acme_context` fails with
+`acmeTermsNotAgreedCode()` (-35) and `problem` holds the terms URL.
+
+```
+import /std/acme/*
+import /std/acme/manager/*
+import /std/http/*
+import /std/http/server/*
+import /std/net/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+[return<int> effects(heap_alloc, io_err, net_io, file_read, file_write, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
+main() {
+  [AcmeConfig mut] acme{acme_config("example.org,www.example.org", "admin@example.org", "/var/lib/myapp/acme")}
+  acme.termsOfServiceAgreed = true
+  // Port 80 for the authority's challenge, answered by the manager while there is no server yet.
+  [i32] challenges{listen(80i32, 16i32)}
+  acme.challengeListener = challenges
+  [i32] context{acme_context(acme)}
+  close(challenges)
+  acme.challengeListener = -1i32
+  [AppRouter<Counter> mut] app{AppRouter<Counter>{[state] Counter{}}}
+  // The server answers HTTPS on 443, and plain HTTP on 80: challenges from the folder, a redirect for the rest.
+  [ServerConfig] config{ServerConfig{[port] 443i32, [tls] context, [redirectPort] 80i32, [hstsSeconds] 31536000i32,
+                                     [acmeChallenges] acme_challenge_folder(acme)}}
+  [Task<void>] renewals{[spawn] acme_renew_loop(acme, context)}
+  serveWorkers(withRequestLog(app), config)?
+  wait(renewals)
+  return(0i32)
+}
+```
+
+- `acme_config(domains, contact, stateFolder) -> AcmeConfig`: `domains` is a comma separated list of DNS names (the first
+  is the certificate's common name; letters, digits, dots, hyphens and a leading `*.` only), `contact` an e-mail address the
+  authority may warn (empty for none). Fields to set after: `directoryUrl` (empty is staging), `termsOfServiceAgreed`,
+  `challengeFolder` (empty is `<stateFolder>/challenges`), `challengeListener` (below), `authoritiesFile` and
+  `systemRoots` (the trust for the authority's own HTTPS: a test authority's CA), `timeoutMs{30000}` (each request),
+  `pollIntervalMs{1000}` and `validationTimeoutMs{120000}` (how long to wait for a name or an order), `checkIntervalMs{3600000}`
+  (how often `acme_renew_loop` looks at the clock).
+- **State folder.** `account.key.pem` (the account's ECDSA P-256 key, made on first use, mode 0600) and `server.pem` (the
+  certificate's private key and its chain in one file, replaced atomically, mode 0600, so a restart never sees a key that
+  does not belong to the chain). The folder is made when it does not exist. Keep it on persistent storage: a restart then
+  reuses the certificate and the account instead of ordering again (Let's Encrypt limits orders).
+- `acme_context(config) -> i32`: the TLS context for `ServerConfig.tls`. It loads `server.pem` and uses it while it covers
+  every configured name, has not expired and is before two thirds of its lifetime; otherwise it orders a new certificate
+  (`acme_order`), and when that fails but the stored one is still in date it logs the failure and uses the stored one. A
+  negative result is the code of the failed step (below) or `certificateRejectedCode()`.
+- `acme_order(config) -> AcmeCertificate`: the whole of RFC 8555 for HTTP-01: directory, account (found by its key, or made),
+  order, one challenge per name (answer published in the challenge folder, the authority told it is ready, the
+  authorization polled until valid), finalize with a request signed by a new certificate key, download, check that the
+  chain covers the names, store. `AcmeCertificate` holds `code`, `problem` (the authority's problem type and detail, or
+  a transport code), `keyPem`, `chainPem`, `notBefore` and `notAfter` (seconds since the epoch). A bad nonce answer is
+  repeated with the fresh nonce, three times at most. `acme_load(config)` reads the stored one.
+- **Renewal.** `acme_renew_if_due(config, context, nowSeconds) -> AcmeRenewal` renews when `nowSeconds` (the wall clock,
+  `wallSeconds()`) is at or past `acme_renewal_seconds(notBefore, notAfter)` (two thirds of the lifetime) of the stored
+  certificate, or when none is stored: it orders, stores and swaps the certificate into `context` with
+  `tlsReplaceCertificate`, so the next handshake uses it and open connections keep theirs, with no restart. `AcmeRenewal`
+  has `code`, `renewed`, `problem` and `notAfter`. A failure leaves the certificate in use and in the folder unchanged.
+  `acme_renew_loop(config, context)` runs it every `checkIntervalMs` until `stopRequested()`; run it in a task beside the
+  server. After a failure it logs one line to stderr (`acme: renewing the certificate failed (code -32): ...`) and tries
+  again after `acme_backoff_ms(n)`: one minute, doubling, at most one hour. Passing the time as an argument is what a test
+  uses to renew without waiting.
+- **HTTP-01 and port 80.** The authority fetches `http://<name>/.well-known/acme-challenge/<token>` on port 80 and expects
+  the key authorization. The manager writes it to `<challengeFolder>/<token>` and removes it when the name is validated or
+  the order fails. A running server's redirect listener serves the folder (`ServerConfig.acmeChallenges`, above); before
+  the first certificate exists there is no server, so set `challengeListener` to a socket already listening on port 80 and
+  the manager answers the authority itself while it waits (`challenge_serve_once(listener, folder, waitMs)`), then
+  close it and start the server.
+- **Codes.** `acmeDirectoryFailedCode()` -30, `acmeAccountFailedCode()` -31, `acmeOrderFailedCode()` -32,
+  `acmeChallengeFailedCode()` -33, `acmeTimeoutCode()` -34, `acmeTermsNotAgreedCode()` -35, `acmeStateErrorCode()` -36,
+  `acmeCertificateInvalidCode()` -37, `acmeCryptoFailedCode()` -38.
+- **The protocol and the cryptography** are separate modules for a client of another authority: `AcmeClient` (`discover`,
+  `useAccountKey`, `registerAccount`, `newOrder`, `readAuthorization`, `answerChallenge`, `finalizeOrder`,
+  `downloadCertificate`; each returns 0 or a code and leaves the authority's explanation in `problem`) and `acme_generate_key`,
+  `acme_jwk_of`, `acme_thumbprint_of`, `acme_sign_es256`, `acme_csr_of`, `acme_base64url_of`, `acme_certificate_seconds`
+  and `acme_certificate_covers_names`, which call the host functions of `acme_shim.cpp`.
+- **Not in this module:** DNS-01, TLS-ALPN-01, wildcard certificates (a `*.` name needs DNS-01), external account
+  binding, certificate revocation, account key rollover, ACME renewal information (ARI), IP address certificates.
+- **Tests.** tests/unit/backend_host/test_acme.cpp checks the shim with OpenSSL, runs the pieces that need no authority
+  and runs tests/fixtures/http/acme_server.prime against Pebble (Let's Encrypt's test server) on the VM and as an optexe
+  program: first order over HTTP-01, restart and reuse from the state folder, renewal and hot swap, and a failed renewal
+  that keeps the old certificate. The CTest entries `PrimeStruct_acme_pebble_vm` and `PrimeStruct_acme_pebble_optexe` run
+  through `scripts/run_with_pebble.sh`, which looks for Pebble in `PEBBLE_BIN`, on `PATH` and in `~/go/bin` and ends the
+  entry as skipped, with the reason, when it is not installed (`go install github.com/letsencrypt/pebble/v2/cmd/pebble@latest`).
+  Nothing here has been run against Let's Encrypt itself: see docs/todo_log.md for the pending staging check.
 
 ### Static files (`/std/http/files`)
 

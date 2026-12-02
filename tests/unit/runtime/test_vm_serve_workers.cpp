@@ -246,6 +246,14 @@ VmHostFunctions scriptedHosts(ScriptedNet &net, bool withClose = true) {
   bind(hosts, "tls_send", {I32, Buffer, U64, I32}, I64, [](const uint64_t *) { return slot(-7); });
   bind(hosts, "tls_pending", {I32}, I32, [](const uint64_t *) { return slot(0); });
   bind(hosts, "tls_close", {I32}, I32, [](const uint64_t *) { return slot(-7); });
+  // The redirect listener reads an ACME challenge answer from a file when `ServerConfig.acmeChallenges` is set; these
+  // scenarios never set it, so no file is read.
+  bind(hosts, "ps_os_file_size", {IrHostValueKind::Text}, I64, [](const uint64_t *) {
+    return slot(-1);
+  });
+  bind(hosts, "ps_os_read_file", {IrHostValueKind::Text, Buffer, U64}, I64, [](const uint64_t *) {
+    return slot(-1);
+  });
   bind(
       hosts, "ps_os_monotonic_ms", {}, I64, [&net](const uint64_t *) { return slot(net.clockMs); });
   bind(hosts, "ps_os_stop_requested", {}, IrHostValueKind::Bool, [&net](const uint64_t *) {
@@ -308,7 +316,7 @@ log_serve_error([ServeError] err) {
   print_line_error(err.why())
 }
 
-[return<int> effects(heap_alloc, io_out, io_err, net_io, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
+[return<int> effects(heap_alloc, io_out, io_err, net_io, file_read, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
 main() {
   [Atomic<i32>] hits{Atomic<i32>{0i32}}
   [Atomic<i32>] spins{Atomic<i32>{0i32}}
@@ -397,7 +405,7 @@ log_serve_error([ServeError] err) {
   print_line_error(err.why())
 }
 
-[return<int> effects(heap_alloc, io_out, io_err, net_io) on_error<ServeError, log_serve_error>]
+[return<int> effects(heap_alloc, io_out, io_err, net_io, file_read) on_error<ServeError, log_serve_error>]
 main() {
   [mut] handler{[]([Request] request, [Reference<Response>] response) {
     response.body.appendBytes(request.method.data, request.method.count())
@@ -487,7 +495,7 @@ counter_router() {
   return(router)
 }
 
-[return<int> effects(heap_alloc, io_out, io_err, net_io, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
+[return<int> effects(heap_alloc, io_out, io_err, net_io, file_read, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
 main() {
   [AppRouter<Counter> mut] router{counter_router()}
   [Atomic<i32>] spins{Atomic<i32>{0i32}}

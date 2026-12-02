@@ -15,7 +15,7 @@ log_serve_error([ServeError] err) {
   print_line_error(err.why())
 }
 
-[return<int> effects(heap_alloc, io_err, net_io, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
+[return<int> effects(heap_alloc, io_err, net_io, file_read, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
 main() {
   [WebApp<Borrowed> mut] app{WebApp<Borrowed>{[state] Borrowed{}}}
   serveWorkers(app, ServerConfig{})?

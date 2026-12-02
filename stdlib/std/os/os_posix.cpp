@@ -175,4 +175,77 @@ int64_t ps_os_read_file(const char *path, uint8_t *buffer, uint64_t capacity) {
   close(fd);
   return static_cast<int64_t>(total);
 }
+
+// Seconds since the Unix epoch on the wall clock.
+int64_t ps_os_wall_seconds(void) {
+  return static_cast<int64_t>(time(nullptr));
+}
+
+// Replaces the file at `path` with `count` bytes so that a reader sees the old file or the whole new one, never part of
+// it: the bytes go to a file next to it that is flushed to disk, then renamed over `path`. The file is readable by its
+// owner only when `secret` is not 0. 0, or -100 - errno.
+int32_t
+ps_os_write_file_atomic(const char *path, const uint8_t *data, uint64_t count, int32_t secret) {
+  std::string temporary(path);
+  temporary += ".tmp";
+  temporary += std::to_string(static_cast<long>(getpid()));
+  const int fd =
+      open(temporary.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, secret != 0 ? 0600 : 0644);
+  if (fd < 0) {
+    return -100 - errno;
+  }
+  uint64_t done = 0;
+  while (done < count) {
+    const ssize_t written = write(fd, data + done, count - done);
+    if (written < 0) {
+      if (errno == EINTR) {
+        continue;
+      }
+      const int code = errno;
+      close(fd);
+      unlink(temporary.c_str());
+      return -100 - code;
+    }
+    done += static_cast<uint64_t>(written);
+  }
+  if (fsync(fd) != 0 || close(fd) != 0) {
+    const int code = errno;
+    unlink(temporary.c_str());
+    return -100 - code;
+  }
+  if (rename(temporary.c_str(), path) != 0) {
+    const int code = errno;
+    unlink(temporary.c_str());
+    return -100 - code;
+  }
+  return 0;
+}
+
+// Creates the folder `path` and the folders above it that are missing (readable by the owner only, as it may hold keys).
+// 0 when it exists afterwards, or -100 - errno.
+int32_t ps_os_make_directories(const char *path) {
+  std::string text(path);
+  for (size_t at = 1; at <= text.size(); ++at) {
+    if (at != text.size() && text[at] != '/') {
+      continue;
+    }
+    const std::string part = text.substr(0, at);
+    if (mkdir(part.c_str(), 0700) != 0 && errno != EEXIST) {
+      return -100 - errno;
+    }
+  }
+  struct stat info = {};
+  if (stat(path, &info) != 0) {
+    return -100 - errno;
+  }
+  return S_ISDIR(info.st_mode) ? 0 : -100 - ENOTDIR;
+}
+
+// Deletes the file at `path`; 0 also when there is none, or -100 - errno.
+int32_t ps_os_remove_file(const char *path) {
+  if (unlink(path) != 0 && errno != ENOENT) {
+    return -100 - errno;
+  }
+  return 0;
+}
 }

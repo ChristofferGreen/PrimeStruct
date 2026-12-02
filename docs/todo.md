@@ -123,8 +123,9 @@ of sync with them.
 | TODO-6362 | The outline lists generic definitions that no one instantiates | ready | dev-outline |
 | TODO-6363 | The outline gives each definition its end position | ready | dev-outline |
 | TODO-6364 | `print` and `print_line` refuse a `String` or `StringView` | ready | print-text |
-| TODO-6347 | The server gets and renews its certificates from an ACME authority | ready | https-acme |
-| TODO-6348 | A web example runs on HTTPS with ACME | blocked | https-example |
+| TODO-6348 | A web example runs on HTTPS with ACME | ready | https-example |
+| TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
+| TODO-6368 | The ACME client's bad-nonce retry is tested against an authority that rejects a nonce | ready | https-acme |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
 | TODO-5806 | Sessions: a session store and the handler API | deferred | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -164,7 +165,7 @@ of sync with them.
 ### Ready Now
 
 - TODO-6366 (editor-reload): File > Reload loads the current tab's file again
-- TODO-6347 (https-acme): the server gets and renews its certificates from an ACME authority
+- TODO-6348 (https-example): a web example runs on HTTPS with ACME
 - TODO-6338 (dev-vm-snapshot): `primevm` typed state snapshot at a stop
 - TODO-6335 (dev-mode-shell): a project folder turns on the editor's development mode
 - TODO-5603 (startup): the real-launch baseline, measured by a person
@@ -174,12 +175,12 @@ of sync with them.
 1. TODO-6366
 2. TODO-6338
 3. TODO-6335
-4. TODO-6347
+4. TODO-6348
 5. TODO-5603
 
 ### Priority Lanes
 
-- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME) is ready; then TODO-6348 (example)
+- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example) is ready; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
 - Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
@@ -291,27 +292,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a template instance and a namespace written in the source have the end of their definition; full release gate green
   - stop_rule: the end position of a definition; no per-statement spans.
 
-- [~] TODO-6347: The server gets and renews its certificates from an ACME authority
-  - owner: ai
-  - status: ready
-  - claimed_by: acme-agent (worktree-agent-a0d7bea82cde2ed6a), 2026-12-02
-  - created_at: 2026-12-01
-  - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
-  - parallel_track: https-acme
-  - depends_on: TODO-6345, TODO-6346 (both landed: `/std/http/client` and `/std/json`)
-  - scope: Decided 2026-12-01: ACME (RFC 8555, Let's Encrypt) from the first HTTPS version. An ACME manager, given domain names, a contact and a state folder: creates and keeps an account key (ECDSA P-256 through OpenSSL), signs requests as JWS, runs directory, nonce, account, order, authorization, the HTTP-01 challenge (answered by the redirect listener of TODO-6344 on port 80 at `/.well-known/acme-challenge/`), finalize with a CSR, and download; stores the key and chain in the state folder (atomic replace) and loads them at start; renews at two thirds of the lifetime, and swaps the certificate into the running server (TODO-6343) without a restart. Staging and production directory URLs are options, staging first in docs. A failed renewal keeps the old certificate and retries with backoff, and is logged.
-  - acceptance:
-    - tested against Pebble (Let's Encrypt's test ACME server) in its own CTest entry: obtain, restart and reuse from the state folder, renew and hot swap; the test is skipped with a clear message when Pebble is not installed, as the wasmtime checks are, and the release gate on CI installs it
-    - a person checks one real staging certificate on a public machine (note in docs/todo_log.md)
-    - docs/spec/stdlib-reference.md and docs/WebAppsPlan.md updated with a minimal example
-    - full release gate green
-  - stop_rule: HTTP-01 and the certificate lifecycle; no DNS-01, no wildcard certificates.
-  - notes: installing Pebble on a developer machine needs the owner's consent (agents do not download tools on their own).
-
 - [ ] TODO-6348: A web example runs on HTTPS with ACME
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6347
+  - status: ready
   - created_at: 2026-12-01
   - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
   - parallel_track: https-example
@@ -321,6 +304,31 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the example and its docs.
 
+
+- [ ] TODO-6367: One real Let's Encrypt staging certificate is obtained and renewed on a public machine
+  - owner: person
+  - status: ready
+  - created_at: 2026-12-02
+  - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
+  - parallel_track: https-acme
+  - depends_on: TODO-6347 (landed)
+  - scope: The ACME manager of TODO-6347 is tested against Pebble only. On a machine with a public DNS name and ports 80 and 443 reachable, run the ACME example of docs/spec/stdlib-reference.md (ACME) against the staging directory (the default), check that a certificate is issued and served (`openssl s_client -connect name:443 -servername name`), that a restart reuses the stored certificate, and that a renewal swaps it in (shorten the wait by moving the clock of `acme_renew_if_due` in a scratch program, or wait). Record the date, the directory, what was seen and any difference from Pebble in docs/todo_log.md.
+  - acceptance:
+    - a note in docs/todo_log.md under TODO-6347 with the result
+  - stop_rule: one staging certificate; no production certificate, no load test.
+
+- [ ] TODO-6368: The ACME client's bad-nonce retry is tested against an authority that rejects a nonce
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-02
+  - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
+  - parallel_track: https-acme
+  - depends_on: TODO-6347 (landed)
+  - scope: `AcmeClient.post` repeats a request three times at most when the authority answers `urn:ietf:params:acme:error:badNonce`, with the fresh nonce of that answer. Pebble rejects nonces at random (`PEBBLE_WFE_NONCEREJECT`), which cannot be pinned, so the tests run it with 0 and the retry has no test. Add a small scripted authority (an HTTPS loopback server in a fixture built on `/std/http/server` with a test certificate) that rejects the first nonce of a request and accepts the second, and check that `registerAccount` succeeds on the VM and as optexe, and that a fourth rejection returns `acmeAccountFailedCode()`.
+  - acceptance:
+    - a test where the first POST is answered badNonce and the order still completes; a test where every POST is answered badNonce and the code is returned
+    - full release gate green
+  - stop_rule: the bad-nonce path of the client; no other protocol errors.
 
 - [ ] TODO-6365: `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer
   - owner: ai

@@ -8,6 +8,7 @@
 //   HSTS_SECONDS         the max-age of Strict-Transport-Security; 0 sends none
 //   PUBLIC_PORT          the port in the redirect's Location; 0 is the port of LISTENER
 //   KEEP_ALIVE_MS        how long an answered connection waits for its next request
+//   ACME_CHALLENGES      the folder the redirect listener answers /.well-known/acme-challenge/<token> from
 // Routes: GET /hello, GET /cookie (sets a session cookie), POST /size (the length of the request body), GET /count
 // (how many requests the app has answered).
 import /std/http/*
@@ -76,7 +77,8 @@ main() {
                                      [hstsSeconds] setting("HSTS_SECONDS", 0i32),
                                      [publicPort] setting("PUBLIC_PORT", 0i32),
                                      [listener] setting("LISTENER", -1i32),
-                                     [redirectListener] setting("REDIRECT_LISTENER", -1i32)}}
+                                     [redirectListener] setting("REDIRECT_LISTENER", -1i32),
+                                     [acmeChallenges] envOr(stringFrom("ACME_CHALLENGES"), stringFrom(""))}}
   if(mode.equalsText("workers")) {
     serveWorkers(router, config)?
   } else {

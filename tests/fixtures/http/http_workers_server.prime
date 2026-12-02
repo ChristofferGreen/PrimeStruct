@@ -41,7 +41,7 @@ hold_turn([Reference<Counter>] counter, [Request] request, [Reference<Response>]
   response.body.append("held")
 }
 
-[return<int> effects(heap_alloc, io_err, net_io, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
+[return<int> effects(heap_alloc, io_err, net_io, file_read, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
 main() {
   [String] workers{envOr(stringFrom("WORKERS"), stringFrom("4"))}
   [String] hold{envOr(stringFrom("HOLD_PORT"), stringFrom("0"))}
