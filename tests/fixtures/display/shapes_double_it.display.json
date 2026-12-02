@@ -1,0 +1,12 @@
+{"displayVersion":1,"entered":"/geometry/double_it","width":960,"height":152,"root":
+{"type":"box","id":null,"x":0,"y":0,"width":960,"height":152,"color":"background","text":null,"children":[
+{"type":"box","id":null,"x":8,"y":8,"width":944,"height":136,"color":"header","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":16,"width":152,"height":16,"color":"title","text":"/geometry/double_it","children":[]},
+{"type":"text","id":null,"x":174,"y":16,"width":64,"height":16,"color":"muted","text":"function","children":[]},
+{"type":"badge","id":null,"x":244,"y":16,"width":56,"height":16,"color":"public","text":"public","children":[]},
+{"type":"text","id":null,"x":16,"y":36,"width":136,"height":16,"color":"muted","text":"Doubles a number.","children":[]},
+{"type":"text","id":null,"x":16,"y":56,"width":232,"height":16,"color":"text","text":"double_it([i32] value) -> i32","children":[]},
+{"type":"text","id":null,"x":16,"y":76,"width":176,"height":16,"color":"muted","text":"source shapes.prime:22","children":[]},
+{"type":"text","id":null,"x":16,"y":96,"width":72,"height":16,"color":"muted","text":"called by","children":[]},
+{"type":"box","id":"/geometry/helper","x":32,"y":116,"width":128,"height":16,"color":"link","text":null,"children":[
+{"type":"text","id":null,"x":32,"y":116,"width":128,"height":16,"color":"link","text":"/geometry/helper","children":[]}]}]}]}}

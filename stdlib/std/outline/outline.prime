@@ -1,0 +1,707 @@
+// /std/outline (docs/spec/stdlib-reference.md, docs/AiWorkflowPlan.md section 4.2): turns a program outline (`primec
+// --emit=outline`, outline version 1) into a display description, a tree of laid-out boxes, texts and badges as
+// deterministic JSON. All layout is decided here, so a renderer only draws rectangles and text and reports a click
+// by the id of the box it hit. Nothing here draws; the module is loaded only by code that asks for a description.
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+namespace std {
+namespace outline {
+
+  // The layout units. A text is as wide as its code points times `charWidth`; a row of text is `rowPitch` tall.
+  [public struct]
+  Metrics() {
+    [public static i32] charWidth{8i32}
+    [public static i32] lineHeight{16i32}
+    [public static i32] rowPitch{20i32}
+    [public static i32] padding{8i32}
+    [public static i32] gap{6i32}
+    [public static i32] badgePadding{4i32}
+    [public static i32] indent{16i32}
+    [public static i32] defaultWidth{960i32}
+    [public static i32] maxDepth{64i32}
+  }
+
+  [return<i32> effects(none)]
+  textWidth([StringView] text) {
+    return(text.codePointCount() * Metrics.charWidth)
+  }
+
+  // The label of an effect that has a badge; empty for every other effect.
+  [return<StringView> effects(none)]
+  badgeLabel([StringView] effect) {
+    if(effect.equalsText("net_io")) {
+      return("touches the network")
+    }
+    if(effect.equalsText("file_write")) {
+      return("writes files")
+    }
+    if(effect.equalsText("global_write")) {
+      return("writes global state")
+    }
+    return("")
+  }
+
+  [return<StringView> effects(none)]
+  badgeColor([StringView] effect) {
+    if(effect.equalsText("net_io")) {
+      return("network")
+    }
+    if(effect.equalsText("file_write")) {
+      return("files")
+    }
+    if(effect.equalsText("global_write")) {
+      return("state")
+    }
+    return("")
+  }
+
+  // The text a report uses for an effect: its badge label, or the effect's own name.
+  [return<StringView> effects(none)]
+  effectLabel([StringView] effect) {
+    [StringView] label{badgeLabel(effect)}
+    if(label.empty()) {
+      return(effect)
+    }
+    return(label)
+  }
+
+  // The part of `path` after the last slash.
+  [return<StringView> effects(none)]
+  shortName([StringView] path) {
+    [i32] slash{path.lastIndexOf(textOf("/"))}
+    if(slash < 0i32) {
+      return(path)
+    }
+    return(path.slice(slash + 1i32, path.count()))
+  }
+
+  // Reads an outline and writes its description. `entered` is the path of the box entered, or empty for the whole
+  // program. One value serves one description (`describe` makes it).
+  [public struct]
+  Describer() {
+    [Document mut] outline{Document{}}
+    // The node of each definition of the outline, in the order of the outline (sorted by path).
+    [vector<i32> mut] nodes{vector<i32>{}}
+    // 1 for a definition inside the entered box (the box itself included), else 0.
+    [vector<i32> mut] inside{vector<i32>{}}
+    // 1 for a definition some other definition lists as a child, else 0.
+    [vector<i32> mut] nested{vector<i32>{}}
+    [Writer mut] out{Writer{}}
+    // Whether the write calls write; a measuring pass runs the same code with it off.
+    [bool mut] emitting{true}
+    // The y position of the next row of a report.
+    [i32 mut] cursor{0i32}
+    [i32 mut] layoutWidth{960i32}
+    // The index of the entered definition, or -1 for the whole program.
+    [i32 mut] entered{-1i32}
+
+    // ---- reading the outline ----
+
+    [mut effects(heap_alloc)]
+    load([StringView] text) {
+      this.outline = parse(text)
+      if(!this.valid()) {
+        return()
+      }
+      [i32 mut] node{this.outline.firstChild(this.outline.get(this.outline.root(), "definitions"))}
+      while(node >= 0i32) {
+        this.nodes.push(node)
+        this.inside.push(0i32)
+        this.nested.push(0i32)
+        node = this.outline.nextSibling(node)
+      }
+      for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
+        [i32 mut] child{this.outline.firstChild(this.outline.get(this.nodes[i], "children"))}
+        while(child >= 0i32) {
+          [i32] at{this.indexOf(this.outline.text(child))}
+          if(at >= 0i32) {
+            this.nested[at] = 1i32
+          }
+          child = this.outline.nextSibling(child)
+        }
+      }
+    }
+
+    // Whether the text parsed as an outline of version 1.
+    [return<bool> effects(none)]
+    valid() {
+      if(!this.outline.parsed()) {
+        return(false)
+      }
+      [i32] root{this.outline.root()}
+      return(this.outline.asI64Or(this.outline.get(root, "outlineVersion"), 0i64) == 1i64 &&
+             this.outline.isArray(this.outline.get(root, "definitions")))
+    }
+
+    [return<StringView> effects(none)]
+    problem() {
+      if(!this.outline.parsed()) {
+        return(this.outline.errorMessage())
+      }
+      return("not an outline of version 1")
+    }
+
+    [return<StringView> effects(none)]
+    entry() {
+      return(this.outline.text(this.outline.get(this.outline.root(), "entry")))
+    }
+
+    // The index of the definition at `path`, or -1 (the outline is sorted by path, bytewise).
+    [return<i32> effects(none)]
+    indexOf([StringView] path) {
+      [i32 mut] low{0i32}
+      [i32 mut] high{this.nodes.count() - 1i32}
+      while(low <= high) {
+        [i32] middle{(low + high) / 2i32}
+        [i32] order{this.pathAt(middle).compare(path)}
+        if(order == 0i32) {
+          return(middle)
+        }
+        if(order < 0i32) {
+          low = middle + 1i32
+        } else {
+          high = middle - 1i32
+        }
+      }
+      return(-1i32)
+    }
+
+    [return<StringView> effects(none)]
+    pathAt([i32] i) {
+      return(this.outline.text(this.outline.get(this.nodes[i], "path")))
+    }
+
+    [return<StringView> effects(none)]
+    kindAt([i32] i) {
+      return(this.outline.text(this.outline.get(this.nodes[i], "kind")))
+    }
+
+    [return<StringView> effects(none)]
+    summaryAt([i32] i) {
+      return(this.outline.text(this.outline.get(this.nodes[i], "summary")))
+    }
+
+    // `public` or `private`; empty for a namespace.
+    [return<StringView> effects(none)]
+    visibilityAt([i32] i) {
+      return(this.outline.text(this.outline.get(this.nodes[i], "visibility")))
+    }
+
+    [return<bool> effects(none)]
+    hasSignature([i32] i) {
+      return(this.outline.isObject(this.outline.get(this.nodes[i], "signature")))
+    }
+
+    [return<i32> effects(none)]
+    childrenAt([i32] i) {
+      return(this.outline.get(this.nodes[i], "children"))
+    }
+
+    [return<i32> effects(none)]
+    calleesAt([i32] i) {
+      return(this.outline.get(this.nodes[i], "callees"))
+    }
+
+    [return<i32> effects(none)]
+    callersAt([i32] i) {
+      return(this.outline.get(this.nodes[i], "callers"))
+    }
+
+    // The set of effects the definition and everything it calls demand together.
+    [return<i32> effects(none)]
+    inferredAt([i32] i) {
+      return(this.outline.get(this.outline.get(this.nodes[i], "effects"), "inferred"))
+    }
+
+    [return<bool> effects(none)]
+    hasEffect([i32] i, [StringView] effect) {
+      [i32 mut] item{this.outline.firstChild(this.inferredAt(i))}
+      while(item >= 0i32) {
+        if(this.outline.text(item).equals(effect)) {
+          return(true)
+        }
+        item = this.outline.nextSibling(item)
+      }
+      return(false)
+    }
+
+    // A function or method written as `name([i32] value) -> i32`.
+    [return<String> effects(heap_alloc)]
+    signatureText([i32] i) {
+      [String mut] line{String{}}
+      [i32] signature{this.outline.get(this.nodes[i], "signature")}
+      [StringView] name{shortName(this.pathAt(i))}
+      appendView(line, name)
+      line.append("(")
+      [i32 mut] parameter{this.outline.firstChild(this.outline.get(signature, "parameters"))}
+      while(parameter >= 0i32) {
+        appendView(line, this.outline.text(parameter))
+        if(this.outline.nextSibling(parameter) >= 0i32) {
+          line.append(", ")
+        }
+        parameter = this.outline.nextSibling(parameter)
+      }
+      line.append(") -> ")
+      appendView(line, this.outline.text(this.outline.get(signature, "returns")))
+      return(line)
+    }
+
+    // ---- sizes ----
+
+    [return<i32> effects(none)]
+    rowsOf([i32] i) {
+      [i32 mut] rows{1i32}
+      if(!this.summaryAt(i).empty()) {
+        rows = rows + 1i32
+      }
+      if(this.hasSignature(i)) {
+        rows = rows + 1i32
+      }
+      return(rows)
+    }
+
+    // The height of the box of definition `i` with the boxes of its children inside.
+    [return<i32> effects(none)]
+    heightOf([i32] i, [i32] depth) {
+      [i32 mut] height{Metrics.padding * 2i32 + this.rowsOf(i) * Metrics.rowPitch}
+      if(depth >= Metrics.maxDepth) {
+        return(height)
+      }
+      [i32 mut] child{this.outline.firstChild(this.childrenAt(i))}
+      while(child >= 0i32) {
+        [i32] at{this.indexOf(this.outline.text(child))}
+        if(at >= 0i32) {
+          height = height + Metrics.gap + this.heightOf(at, depth + 1i32)
+        }
+        child = this.outline.nextSibling(child)
+      }
+      return(height)
+    }
+
+    // The height of the boxes the body shows: the children of the entered box, or the top definitions.
+    [return<i32> effects(none)]
+    bodyHeight() {
+      [i32 mut] height{0i32}
+      if(this.entered >= 0i32) {
+        [i32 mut] child{this.outline.firstChild(this.childrenAt(this.entered))}
+        while(child >= 0i32) {
+          [i32] at{this.indexOf(this.outline.text(child))}
+          if(at >= 0i32) {
+            height = height + Metrics.gap + this.heightOf(at, 1i32)
+          }
+          child = this.outline.nextSibling(child)
+        }
+        return(height)
+      }
+      for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
+        if(this.nested[i] == 0i32) {
+          height = height + Metrics.gap + this.heightOf(i, 1i32)
+        }
+      }
+      return(height)
+    }
+
+    // ---- writing nodes ----
+    // Every node has the keys type, id, x, y, width, height, color, text and children, in this order.
+
+    [mut effects(heap_alloc)]
+    openNode([StringView] type, [StringView] id, [i32] x, [i32] y, [i32] width, [i32] height, [StringView] color) {
+      if(!this.emitting) {
+        return()
+      }
+      this.out.beginObject()
+      this.out.key("type")
+      this.out.stringValue(type)
+      this.out.key("id")
+      if(id.empty()) {
+        this.out.nullValue()
+      } else {
+        this.out.stringValue(id)
+      }
+      this.out.key("x")
+      this.out.i64Value(convert<i64>(x))
+      this.out.key("y")
+      this.out.i64Value(convert<i64>(y))
+      this.out.key("width")
+      this.out.i64Value(convert<i64>(width))
+      this.out.key("height")
+      this.out.i64Value(convert<i64>(height))
+      this.out.key("color")
+      this.out.stringValue(color)
+    }
+
+    // A box: the children written until `closeBox` are inside it.
+    [mut effects(heap_alloc)]
+    openBox([StringView] id, [i32] x, [i32] y, [i32] width, [i32] height, [StringView] color) {
+      this.openNode("box", id, x, y, width, height, color)
+      if(!this.emitting) {
+        return()
+      }
+      this.out.key("text")
+      this.out.nullValue()
+      this.out.key("children")
+      this.out.beginArray()
+    }
+
+    [mut effects(heap_alloc)]
+    closeBox() {
+      if(!this.emitting) {
+        return()
+      }
+      this.out.endArray()
+      this.out.endObject()
+    }
+
+    // A text or badge with no children; answers its width.
+    [mut effects(heap_alloc), return<i32>]
+    leaf([StringView] type, [StringView] id, [i32] x, [i32] y, [StringView] color, [StringView] text) {
+      [i32 mut] width{textWidth(text)}
+      if(type.equalsText("badge")) {
+        width = width + Metrics.badgePadding * 2i32
+      }
+      this.openNode(type, id, x, y, width, Metrics.lineHeight, color)
+      if(this.emitting) {
+        this.out.key("text")
+        this.out.stringValue(text)
+        this.out.key("children")
+        this.out.beginArray()
+        this.out.endArray()
+        this.out.endObject()
+      }
+      return(width)
+    }
+
+    // The first row of a box: name, kind, visibility and effect badges.
+    [mut effects(heap_alloc)]
+    titleRow([i32] i, [StringView] label, [i32] x, [i32] y) {
+      [i32 mut] at{x + this.leaf("text", "", x, y, "title", label)}
+      at = at + Metrics.gap
+      at = at + this.leaf("text", "", at, y, "muted", this.kindAt(i)) + Metrics.gap
+      [StringView] visibility{this.visibilityAt(i)}
+      if(!visibility.empty()) {
+        at = at + this.leaf("badge", "", at, y, visibility, visibility) + Metrics.gap
+      }
+      [i32 mut] item{0i32}
+      while(item < 3i32) {
+        [StringView] effect{this.badgeEffect(item)}
+        if(this.hasEffect(i, effect)) {
+          at = at + this.leaf("badge", "", at, y, badgeColor(effect), badgeLabel(effect)) + Metrics.gap
+        }
+        item = item + 1i32
+      }
+    }
+
+    // The effects that have a badge, in the order the badges are drawn.
+    [return<StringView> effects(none)]
+    badgeEffect([i32] item) {
+      if(item == 0i32) {
+        return("net_io")
+      }
+      if(item == 1i32) {
+        return("file_write")
+      }
+      return("global_write")
+    }
+
+    // The box of definition `i` at `x`, `y`, `width` wide, with the boxes of its children inside.
+    [mut effects(heap_alloc)]
+    definitionBox([i32] i, [StringView] parent, [i32] x, [i32] y, [i32] width, [i32] depth) {
+      this.openBox(this.pathAt(i), x, y, width, this.heightOf(i, depth), this.kindAt(i))
+      [i32 mut] rowY{y + Metrics.padding}
+      [i32] left{x + Metrics.padding}
+      this.titleRow(i, this.relative(i, parent), left, rowY)
+      rowY = rowY + Metrics.rowPitch
+      if(!this.summaryAt(i).empty()) {
+        this.leaf("text", "", left, rowY, "muted", this.summaryAt(i))
+        rowY = rowY + Metrics.rowPitch
+      }
+      if(this.hasSignature(i)) {
+        [String] signature{this.signatureText(i)}
+        this.leaf("text", "", left, rowY, "text", signature.view())
+        rowY = rowY + Metrics.rowPitch
+      }
+      if(depth < Metrics.maxDepth) {
+        [i32 mut] child{this.outline.firstChild(this.childrenAt(i))}
+        while(child >= 0i32) {
+          [i32] at{this.indexOf(this.outline.text(child))}
+          if(at >= 0i32) {
+            rowY = rowY + Metrics.gap
+            this.definitionBox(at, this.pathAt(i), left, rowY, width - Metrics.padding * 2i32, depth + 1i32)
+            rowY = rowY + this.heightOf(at, depth + 1i32)
+          }
+          child = this.outline.nextSibling(child)
+        }
+      }
+      this.closeBox()
+    }
+
+    // The path of definition `i` without the path of the box around it, when that is a prefix of it.
+    [return<StringView> effects(none)]
+    relative([i32] i, [StringView] parent) {
+      [StringView] path{this.pathAt(i)}
+      if(path.count() > parent.count() + 1i32 && path.startsWith(parent) && path.byteAt(parent.count()) == 47u8) {
+        return(path.slice(parent.count() + 1i32, path.count()))
+      }
+      return(path)
+    }
+
+    // ---- the report of the entered box ----
+
+    // Marks the definitions inside definition `i`, itself included.
+    [mut effects(heap_alloc)]
+    markInside([i32] i, [i32] depth) {
+      this.inside[i] = 1i32
+      if(depth >= Metrics.maxDepth) {
+        return()
+      }
+      [i32 mut] child{this.outline.firstChild(this.childrenAt(i))}
+      while(child >= 0i32) {
+        [i32] at{this.indexOf(this.outline.text(child))}
+        if(at >= 0i32) {
+          this.markInside(at, depth + 1i32)
+        }
+        child = this.outline.nextSibling(child)
+      }
+    }
+
+    // The smallest effect name greater than `last` that a definition inside demands; empty when there is none.
+    [return<StringView> effects(none)]
+    nextEffect([StringView] last) {
+      [StringView mut] best{textOf("")}
+      for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
+        if(this.inside[i] == 1i32) {
+          [i32 mut] item{this.outline.firstChild(this.inferredAt(i))}
+          while(item >= 0i32) {
+            [StringView] effect{this.outline.text(item)}
+            if(effect.compare(last) > 0i32 && (best.empty() || effect.compare(best) < 0i32)) {
+              best = effect
+            }
+            item = this.outline.nextSibling(item)
+          }
+        }
+      }
+      return(best)
+    }
+
+    // Whether a definition that `i` calls, inside the entered box, demands `effect` too.
+    [return<bool> effects(none)]
+    calleeDemands([i32] i, [StringView] effect) {
+      [i32 mut] callee{this.outline.firstChild(this.calleesAt(i))}
+      while(callee >= 0i32) {
+        [i32] at{this.indexOf(this.outline.text(callee))}
+        if(at >= 0i32 && at != i && this.inside[at] == 1i32 && this.hasEffect(at, effect)) {
+          return(true)
+        }
+        callee = this.outline.nextSibling(callee)
+      }
+      return(false)
+    }
+
+    // Whether definition `i` is where `effect` enters the box: it demands it, holds no definitions that could, and
+    // calls nothing inside the box that demands it.
+    [return<bool> effects(none)]
+    responsibleFor([i32] i, [StringView] effect) {
+      if(this.inside[i] == 0i32 || !this.hasEffect(i, effect)) {
+        return(false)
+      }
+      if(this.outline.count(this.childrenAt(i)) > 0i32 || this.kindAt(i).equalsText("namespace")) {
+        return(false)
+      }
+      return(!this.calleeDemands(i, effect))
+    }
+
+    // One row of a report: a text, or, with an id, a box that reports a click on that id. `indent` is in steps.
+    [mut effects(heap_alloc)]
+    reportRow([StringView] id, [i32] indent, [i32] x, [StringView] color, [StringView] text) {
+      [i32] left{x + indent * Metrics.indent}
+      if(id.empty()) {
+        this.leaf("text", "", left, this.cursor, color, text)
+      } else {
+        this.openBox(id, left, this.cursor, textWidth(text), Metrics.lineHeight, "link")
+        this.leaf("text", "", left, this.cursor, "link", text)
+        this.closeBox()
+      }
+      this.cursor = this.cursor + Metrics.rowPitch
+    }
+
+    // The rows that list the definitions of `list` (an array of paths) under a heading.
+    [mut effects(heap_alloc)]
+    pathRows([StringView] heading, [i32] list, [i32] x) {
+      if(this.outline.count(list) == 0i32) {
+        return()
+      }
+      this.reportRow("", 0i32, x, "muted", heading)
+      [i32 mut] item{this.outline.firstChild(list)}
+      while(item >= 0i32) {
+        this.reportRow(this.outline.text(item), 1i32, x, "link", this.outline.text(item))
+        item = this.outline.nextSibling(item)
+      }
+    }
+
+    // The rows of the effects used inside the entered box, each with the definitions responsible for it.
+    [mut effects(heap_alloc)]
+    effectRows([i32] x) {
+      [StringView mut] effect{this.nextEffect(textOf(""))}
+      while(!effect.empty()) {
+        this.reportRow("", 0i32, x, "text", effectLabel(effect))
+        for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
+          if(this.responsibleFor(i, effect)) {
+            this.reportRow(this.pathAt(i), 1i32, x, "link", this.pathAt(i))
+          }
+        }
+        effect = this.nextEffect(effect)
+      }
+    }
+
+    // The content of the report box: what the entered box is, what it uses and who calls it. It runs once with
+    // `emitting` off to measure and once to write; `cursor` ends below the last row.
+    [mut effects(heap_alloc)]
+    reportRows([i32] x, [i32] y) {
+      this.cursor = y
+      if(this.entered < 0i32) {
+        this.leaf("text", "", x, this.cursor, "title", "program")
+        this.cursor = this.cursor + Metrics.rowPitch
+        if(!this.entry().empty()) {
+          [String mut] line{String{}}
+          line.append("entry ")
+          appendView(line, this.entry())
+          this.reportRow("", 0i32, x, "muted", line.view())
+        }
+        this.effectRows(x)
+        return()
+      }
+      this.titleRow(this.entered, this.pathAt(this.entered), x, this.cursor)
+      this.cursor = this.cursor + Metrics.rowPitch
+      if(!this.summaryAt(this.entered).empty()) {
+        this.reportRow("", 0i32, x, "muted", this.summaryAt(this.entered))
+      }
+      if(this.hasSignature(this.entered)) {
+        [String] signature{this.signatureText(this.entered)}
+        this.reportRow("", 0i32, x, "text", signature.view())
+      }
+      [i32] source{this.outline.get(this.nodes[this.entered], "source")}
+      if(this.outline.isObject(source)) {
+        [String mut] line{String{}}
+        line.append("source ")
+        appendView(line, this.outline.text(this.outline.get(source, "file")))
+        line.append(":")
+        line.appendI64(this.outline.asI64Or(this.outline.get(source, "line"), 0i64))
+        this.reportRow("", 0i32, x, "muted", line.view())
+      }
+      this.effectRows(x)
+      this.pathRows("calls", this.calleesAt(this.entered), x)
+      this.pathRows("called by", this.callersAt(this.entered), x)
+    }
+
+    // ---- the description ----
+
+    [mut effects(heap_alloc)]
+    describeAll() {
+      [i32] margin{Metrics.padding}
+      [i32] innerWidth{this.layoutWidth - margin * 2i32}
+      if(this.entered >= 0i32) {
+        this.markInside(this.entered, 0i32)
+      } else {
+        for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
+          this.inside[i] = 1i32
+        }
+      }
+      this.emitting = false
+      this.reportRows(margin * 2i32, margin * 2i32)
+      this.emitting = true
+      // The report box starts at `margin` and its rows at twice that, so its height is where the rows end.
+      [i32] reportHeight{this.cursor}
+      [i32] height{margin * 2i32 + reportHeight + this.bodyHeight()}
+      this.out.beginObject()
+      this.out.key("displayVersion")
+      this.out.i64Value(1i64)
+      this.out.key("entered")
+      if(this.entered < 0i32) {
+        this.out.stringValue("")
+      } else {
+        this.out.stringValue(this.pathAt(this.entered))
+      }
+      this.out.key("width")
+      this.out.i64Value(convert<i64>(this.layoutWidth))
+      this.out.key("height")
+      this.out.i64Value(convert<i64>(height))
+      this.out.key("root")
+      this.openBox("", 0i32, 0i32, this.layoutWidth, height, "background")
+      this.openBox("", margin, margin, innerWidth, reportHeight, "header")
+      this.reportRows(margin * 2i32, margin * 2i32)
+      this.closeBox()
+      [i32 mut] rowY{margin + reportHeight}
+      if(this.entered >= 0i32) {
+        [i32 mut] child{this.outline.firstChild(this.childrenAt(this.entered))}
+        while(child >= 0i32) {
+          [i32] at{this.indexOf(this.outline.text(child))}
+          if(at >= 0i32) {
+            rowY = rowY + Metrics.gap
+            this.definitionBox(at, this.pathAt(this.entered), margin, rowY, innerWidth, 1i32)
+            rowY = rowY + this.heightOf(at, 1i32)
+          }
+          child = this.outline.nextSibling(child)
+        }
+      } else {
+        for([i32 mut] i{0i32}, i < this.nodes.count(), i++) {
+          if(this.nested[i] == 0i32) {
+            rowY = rowY + Metrics.gap
+            this.definitionBox(i, textOf(""), margin, rowY, innerWidth, 1i32)
+            rowY = rowY + this.heightOf(i, 1i32)
+          }
+        }
+      }
+      this.closeBox()
+      this.out.endObject()
+    }
+
+    // A description that only says why there is none.
+    [mut effects(heap_alloc)]
+    describeProblem([StringView] message) {
+      [i32] height{Metrics.padding * 2i32 + Metrics.rowPitch}
+      this.out.beginObject()
+      this.out.key("displayVersion")
+      this.out.i64Value(1i64)
+      this.out.key("entered")
+      this.out.stringValue("")
+      this.out.key("width")
+      this.out.i64Value(convert<i64>(this.layoutWidth))
+      this.out.key("height")
+      this.out.i64Value(convert<i64>(height))
+      this.out.key("root")
+      this.openBox("", 0i32, 0i32, this.layoutWidth, height, "background")
+      this.leaf("text", "", Metrics.padding, Metrics.padding, "error", message)
+      this.closeBox()
+      this.out.endObject()
+    }
+  }
+
+  // The description of `outlineText` (the output of `primec --emit=outline`) as JSON text, one node per line, laid out
+  // in `width` units. `entered` is the path of the box to show (its report on top, its definitions below), or empty
+  // for the whole program. A text that is not an outline, or a path with no definition, gives a description with one
+  // `error` text instead.
+  [public return<String> effects(heap_alloc)]
+  describe([StringView] outlineText, [StringView] entered, [i32] width) {
+    [Describer mut] describer{Describer{}}
+    describer.layoutWidth = width
+    describer.load(outlineText)
+    if(!describer.valid()) {
+      describer.describeProblem(describer.problem())
+    } else {
+      if(!entered.empty()) {
+        describer.entered = describer.indexOf(entered)
+      }
+      if(!entered.empty() && describer.entered < 0i32) {
+        describer.describeProblem("no definition at the entered path")
+      } else {
+        describer.describeAll()
+      }
+    }
+    return(describer.out.out.view().replaceAll(textOf("{\"type\""), textOf("\n{\"type\"")))
+  }
+
+}
+}

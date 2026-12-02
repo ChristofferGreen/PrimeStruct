@@ -1752,6 +1752,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/backend_host/test_net.cpp
     tests/unit/backend_host/test_http.cpp
     tests/unit/backend_host/test_json.cpp
+    tests/unit/backend_host/test_outline_display.cpp
     tests/unit/backend_host/test_path.cpp
     tests/unit/backend_host/test_file_listing.cpp
     tests/unit/backend_host/test_glob.cpp
@@ -1992,6 +1993,17 @@ if(PRIMESTRUCT_BUILD_TESTS)
     COMMAND ${testCommand})
   set_tests_properties(PrimeStruct_json_wasm
                        PROPERTIES TIMEOUT 900 LABELS "parallel-safe")
+
+  # /std/outline: the display description of an outline (tests/unit/backend_host/test_outline_display.cpp). The cases run
+  # the description on the VM and compare it with the snapshots in tests/fixtures/display/; no window is opened.
+  primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
+            "--test-suite=primestruct.backend.outline_display"
+            "--order-by=file")
+  add_test(
+    NAME PrimeStruct_outline_display_vm
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_outline_display_vm
+                       PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
 
   # /std/file/listing: listDirectory over a fixture directory (tests/unit/backend_host/test_file_listing.cpp). The VM
   # cases and the optexe builds are CTest entries of their own.

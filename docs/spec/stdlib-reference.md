@@ -1884,6 +1884,75 @@ main() {
 }
 ```
 
+### Outline display description (`/std/outline`)
+
+`import /std/outline/*` provides `describe(outlineText, entered, width)`, which turns the outline of a program
+(`primec --emit=outline`, outline version 1, docs/spec/integration-and-tooling.md "Program Outline") into a display
+description: a tree of laid-out boxes, texts and badges as deterministic JSON text (docs/AiWorkflowPlan.md section 4.2).
+All layout is decided here, once, so a renderer only draws rectangles and text and reports a click by the `id` of the
+box it hit. `outlineText` and `entered` are `StringView`s and `width` is the width of the view in layout units; the
+result is a `String`. `entered` is the path of the box to enter (its report on top, its definitions below) or `""` for
+the whole program. The module reads the outline with `/std/json` `parse` and writes the description with the `/std/json`
+`Writer`; it needs `heap_alloc`, draws nothing and is loaded only by a program that imports it.
+
+```prime
+import /std/outline/*
+import /std/text/*
+import /std/text/view/*
+
+[return<int> effects(file_read, file_write, heap_alloc)]
+main() {
+  [String mut] outline{String{}}
+  if(readTextInto("main.outline.json", outline) != 0i32) {
+    return(1i32)
+  }
+  [String] description{describe(outline.view(), "/app", 960i32)}
+  return(writeText("main.display.json", description.view()))
+}
+```
+
+The description is one JSON object with `displayVersion` (1), `entered` (the path entered, `""` for the program),
+`width`, `height` and `root`. The text has one node per line, and the same outline, path and width always give the same
+bytes. The vocabulary is a node with these keys, in this order:
+
+| Key | Value |
+| --- | --- |
+| `type` | `box` (a rectangle with `children`), `text` (one line of text) or `badge` (a short label drawn on a plate) |
+| `id` | The path of the definition a box stands for, which a renderer reports when the box is clicked; `null` for a text or badge, and for the view and report boxes, which are not clickable |
+| `x`, `y`, `width`, `height` | The rectangle in layout units, absolute from the top left of the view; a child lies inside its parent |
+| `color` | A color token, never a color value (below); a renderer maps tokens to its theme |
+| `text` | The text of a `text` or `badge`; `null` for a box |
+| `children` | The nodes inside a box, in drawing order; `[]` for a text or badge |
+
+Layout units: a text is as wide as its code points times 8 (`Metrics.charWidth`) and 16 tall, a row is 20 apart, a box
+has 8 of padding and its children are 6 apart, a child box is indented by the padding and a link row under a heading by
+16. A text is never wrapped or cut: a long text runs past the box and a renderer clips it.
+
+The color tokens: `background` (the view), `header` (the report), `namespace`, `struct`, `enum`, `sum`, `function`
+and `method` (a definition's box, by its kind), `title`, `text` and `muted` (texts), `link` (a clickable row),
+`public`, `private` (the visibility mark), `network`, `files`, `state` (effect badges) and `error`.
+
+The tree: `root` is the view box, which holds the report box followed by the boxes of the definitions shown (the
+top-level definitions for the program, the children of the entered definition otherwise), each nested by its children
+(namespace, struct, method). A definition's box holds a row of its name, kind (`namespace`, `struct`, `function`, ...)
+and badges, then its summary when it has one, then `name(parameters) -> returns` for a function or method, then its
+children. A box is a leaf when it holds none. The badges are the visibility (`public` or `private`; none for a
+namespace) and one per effect the definition and everything it calls demand: `touches the network` for `net_io`,
+`writes files` for `file_write` and `writes global state` for `global_write`; a namespace shows the union of what is
+inside it, and other effects have no badge.
+
+The header report is the first box in the view and describes the entered definition: its title row (path, kind, badges), the summary, the
+signature, `source file:line`, then the effects used inside it, each as a text row (the badge label, or the effect's name)
+followed by one link row per definition that is responsible for it, then `calls` and `called by` with a link row per
+definition. A definition is responsible for an effect when it is inside the entered box, demands the effect, holds no
+definitions of its own and calls nothing inside the box that demands it, so a link names where the effect enters the
+box. For the whole program the report is the title `program`, `entry <path>` and the same effect rows. A link row is a
+box with the path as `id` that holds one `link` text. Effects are listed in bytewise order.
+
+A text that is not an outline of version 1 (its parse error is the text) or an `entered` path with no definition gives a
+description with the view box and one `error` text, so a renderer has one thing to draw. A cycle in `children` is cut at
+64 levels.
+
 ### Paths (`/std/path`)
 
 `import /std/path/*` provides textual path functions for POSIX paths: the separator is `/`, and a path that starts with

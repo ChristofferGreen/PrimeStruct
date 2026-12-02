@@ -1,0 +1,81 @@
+{"displayVersion":1,"entered":"","width":960,"height":938,"root":
+{"type":"box","id":null,"x":0,"y":0,"width":960,"height":938,"color":"background","text":null,"children":[
+{"type":"box","id":null,"x":8,"y":8,"width":944,"height":116,"color":"header","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":16,"width":56,"height":16,"color":"title","text":"program","children":[]},
+{"type":"text","id":null,"x":16,"y":36,"width":88,"height":16,"color":"muted","text":"entry /main","children":[]},
+{"type":"text","id":null,"x":16,"y":56,"width":152,"height":16,"color":"text","text":"touches the network","children":[]},
+{"type":"box","id":"/std/net/listenLoopback","x":32,"y":76,"width":184,"height":16,"color":"link","text":null,"children":[
+{"type":"text","id":null,"x":32,"y":76,"width":184,"height":16,"color":"link","text":"/std/net/listenLoopback","children":[]}]},
+{"type":"box","id":"/std/net/localPort","x":32,"y":96,"width":144,"height":16,"color":"link","text":null,"children":[
+{"type":"text","id":null,"x":32,"y":96,"width":144,"height":16,"color":"link","text":"/std/net/localPort","children":[]}]}]},
+{"type":"box","id":"/app","x":8,"y":130,"width":944,"height":406,"color":"namespace","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":138,"width":24,"height":16,"color":"title","text":"app","children":[]},
+{"type":"text","id":null,"x":46,"y":138,"width":72,"height":16,"color":"muted","text":"namespace","children":[]},
+{"type":"badge","id":null,"x":124,"y":138,"width":160,"height":16,"color":"network","text":"touches the network","children":[]},
+{"type":"box","id":"/app/Port","x":16,"y":164,"width":928,"height":138,"color":"struct","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":172,"width":32,"height":16,"color":"title","text":"Port","children":[]},
+{"type":"text","id":null,"x":62,"y":172,"width":48,"height":16,"color":"muted","text":"struct","children":[]},
+{"type":"badge","id":null,"x":116,"y":172,"width":56,"height":16,"color":"public","text":"public","children":[]},
+{"type":"text","id":null,"x":24,"y":192,"width":136,"height":16,"color":"muted","text":"A listening port.","children":[]},
+{"type":"box","id":"/app/Port/open","x":24,"y":218,"width":912,"height":76,"color":"method","text":null,"children":[
+{"type":"text","id":null,"x":32,"y":226,"width":32,"height":16,"color":"title","text":"open","children":[]},
+{"type":"text","id":null,"x":70,"y":226,"width":48,"height":16,"color":"muted","text":"method","children":[]},
+{"type":"badge","id":null,"x":124,"y":226,"width":56,"height":16,"color":"public","text":"public","children":[]},
+{"type":"badge","id":null,"x":186,"y":226,"width":160,"height":16,"color":"network","text":"touches the network","children":[]},
+{"type":"text","id":null,"x":32,"y":246,"width":312,"height":16,"color":"muted","text":"Opens the port on the loopback address.","children":[]},
+{"type":"text","id":null,"x":32,"y":266,"width":200,"height":16,"color":"text","text":"open([i32] number) -> i32","children":[]}]}]},
+{"type":"box","id":"/app/clamp_port","x":16,"y":308,"width":928,"height":76,"color":"function","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":316,"width":80,"height":16,"color":"title","text":"clamp_port","children":[]},
+{"type":"text","id":null,"x":110,"y":316,"width":64,"height":16,"color":"muted","text":"function","children":[]},
+{"type":"badge","id":null,"x":180,"y":316,"width":56,"height":16,"color":"public","text":"public","children":[]},
+{"type":"text","id":null,"x":24,"y":336,"width":224,"height":16,"color":"muted","text":"A leaf that touches nothing.","children":[]},
+{"type":"text","id":null,"x":24,"y":356,"width":248,"height":16,"color":"text","text":"clamp_port([i32] number) -> i32","children":[]}]},
+{"type":"box","id":"/app/open_port","x":16,"y":390,"width":928,"height":56,"color":"function","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":398,"width":72,"height":16,"color":"title","text":"open_port","children":[]},
+{"type":"text","id":null,"x":102,"y":398,"width":64,"height":16,"color":"muted","text":"function","children":[]},
+{"type":"badge","id":null,"x":172,"y":398,"width":64,"height":16,"color":"private","text":"private","children":[]},
+{"type":"badge","id":null,"x":242,"y":398,"width":160,"height":16,"color":"network","text":"touches the network","children":[]},
+{"type":"text","id":null,"x":24,"y":418,"width":240,"height":16,"color":"text","text":"open_port([i32] number) -> i32","children":[]}]},
+{"type":"box","id":"/app/serve_once","x":16,"y":452,"width":928,"height":76,"color":"function","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":460,"width":80,"height":16,"color":"title","text":"serve_once","children":[]},
+{"type":"text","id":null,"x":110,"y":460,"width":64,"height":16,"color":"muted","text":"function","children":[]},
+{"type":"badge","id":null,"x":180,"y":460,"width":56,"height":16,"color":"public","text":"public","children":[]},
+{"type":"badge","id":null,"x":242,"y":460,"width":160,"height":16,"color":"network","text":"touches the network","children":[]},
+{"type":"text","id":null,"x":24,"y":480,"width":288,"height":16,"color":"muted","text":"Opens a port and reports its number.","children":[]},
+{"type":"text","id":null,"x":24,"y":500,"width":248,"height":16,"color":"text","text":"serve_once([i32] number) -> i32","children":[]}]}]},
+{"type":"box","id":"/main","x":8,"y":542,"width":944,"height":56,"color":"function","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":550,"width":32,"height":16,"color":"title","text":"main","children":[]},
+{"type":"text","id":null,"x":54,"y":550,"width":64,"height":16,"color":"muted","text":"function","children":[]},
+{"type":"badge","id":null,"x":124,"y":550,"width":64,"height":16,"color":"private","text":"private","children":[]},
+{"type":"badge","id":null,"x":194,"y":550,"width":160,"height":16,"color":"network","text":"touches the network","children":[]},
+{"type":"text","id":null,"x":16,"y":570,"width":104,"height":16,"color":"text","text":"main() -> i32","children":[]}]},
+{"type":"box","id":"/net_listen","x":8,"y":604,"width":944,"height":56,"color":"function","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":612,"width":80,"height":16,"color":"title","text":"net_listen","children":[]},
+{"type":"text","id":null,"x":102,"y":612,"width":64,"height":16,"color":"muted","text":"function","children":[]},
+{"type":"badge","id":null,"x":172,"y":612,"width":64,"height":16,"color":"private","text":"private","children":[]},
+{"type":"text","id":null,"x":16,"y":632,"width":512,"height":16,"color":"text","text":"net_listen([i32] port, [i32] backlog, [i32] loopbackOnly) -> i32","children":[]}]},
+{"type":"box","id":"/net_port","x":8,"y":666,"width":944,"height":56,"color":"function","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":674,"width":64,"height":16,"color":"title","text":"net_port","children":[]},
+{"type":"text","id":null,"x":86,"y":674,"width":64,"height":16,"color":"muted","text":"function","children":[]},
+{"type":"badge","id":null,"x":156,"y":674,"width":64,"height":16,"color":"private","text":"private","children":[]},
+{"type":"text","id":null,"x":16,"y":694,"width":232,"height":16,"color":"text","text":"net_port([i32] socket) -> i32","children":[]}]},
+{"type":"box","id":"/std","x":8,"y":728,"width":944,"height":202,"color":"namespace","text":null,"children":[
+{"type":"text","id":null,"x":16,"y":736,"width":24,"height":16,"color":"title","text":"std","children":[]},
+{"type":"text","id":null,"x":46,"y":736,"width":72,"height":16,"color":"muted","text":"namespace","children":[]},
+{"type":"badge","id":null,"x":124,"y":736,"width":160,"height":16,"color":"network","text":"touches the network","children":[]},
+{"type":"box","id":"/std/net","x":16,"y":762,"width":928,"height":160,"color":"namespace","text":null,"children":[
+{"type":"text","id":null,"x":24,"y":770,"width":24,"height":16,"color":"title","text":"net","children":[]},
+{"type":"text","id":null,"x":54,"y":770,"width":72,"height":16,"color":"muted","text":"namespace","children":[]},
+{"type":"badge","id":null,"x":132,"y":770,"width":160,"height":16,"color":"network","text":"touches the network","children":[]},
+{"type":"box","id":"/std/net/listenLoopback","x":24,"y":796,"width":912,"height":56,"color":"function","text":null,"children":[
+{"type":"text","id":null,"x":32,"y":804,"width":112,"height":16,"color":"title","text":"listenLoopback","children":[]},
+{"type":"text","id":null,"x":150,"y":804,"width":64,"height":16,"color":"muted","text":"function","children":[]},
+{"type":"badge","id":null,"x":220,"y":804,"width":56,"height":16,"color":"public","text":"public","children":[]},
+{"type":"badge","id":null,"x":282,"y":804,"width":160,"height":16,"color":"network","text":"touches the network","children":[]},
+{"type":"text","id":null,"x":32,"y":824,"width":384,"height":16,"color":"text","text":"listenLoopback([i32] port, [i32] backlog) -> i32","children":[]}]},
+{"type":"box","id":"/std/net/localPort","x":24,"y":858,"width":912,"height":56,"color":"function","text":null,"children":[
+{"type":"text","id":null,"x":32,"y":866,"width":72,"height":16,"color":"title","text":"localPort","children":[]},
+{"type":"text","id":null,"x":110,"y":866,"width":64,"height":16,"color":"muted","text":"function","children":[]},
+{"type":"badge","id":null,"x":180,"y":866,"width":56,"height":16,"color":"public","text":"public","children":[]},
+{"type":"badge","id":null,"x":242,"y":866,"width":160,"height":16,"color":"network","text":"touches the network","children":[]},
+{"type":"text","id":null,"x":32,"y":886,"width":240,"height":16,"color":"text","text":"localPort([i32] socket) -> i32","children":[]}]}]}]}]}}

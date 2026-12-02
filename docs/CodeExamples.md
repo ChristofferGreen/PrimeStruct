@@ -42,6 +42,7 @@ Style-aligned surface code:
 - `stdlib/std/net/*`
 - `stdlib/std/http/*`
 - `stdlib/std/html/*`
+- `stdlib/std/outline/*`
 - `stdlib/std/path/*`
 - `stdlib/std/build/*`
 - `stdlib/std/sync/*`

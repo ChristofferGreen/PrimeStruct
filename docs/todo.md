@@ -114,7 +114,6 @@ of sync with them.
 | TODO-6334 | The UI ABI can choose a folder and watch it for changes | ready | dev-folder-abi |
 | TODO-6341 | File > Open Folder… shows the folder as a file tree beside the tabs | blocked | editor-folder-tree |
 | TODO-6335 | A folder that looks like a PrimeStruct project turns on the editor's development mode | blocked | dev-mode-shell |
-| TODO-6336 | An outline becomes a display description with layout, as deterministic JSON | ready | dev-display |
 | TODO-6337 | Box view v1 is drawn with native UI components in development mode | blocked | dev-box-view |
 | TODO-6338 | `primevm` gives a typed state snapshot at a stop | ready | dev-vm-snapshot |
 | TODO-6339 | The snapshot gives each heap block its owner and type | blocked | dev-vm-ownership |
@@ -124,6 +123,7 @@ of sync with them.
 | TODO-6360 | A VM embedding that never serves HTTPS needs no `tls_*` host bindings | ready | vm-host-verify |
 | TODO-6362 | The outline lists generic definitions that no one instantiates | ready | dev-outline |
 | TODO-6363 | The outline gives each definition its end position | ready | dev-outline |
+| TODO-6364 | `print` and `print_line` refuse a `String` or `StringView` | ready | print-text |
 | TODO-6347 | The server gets and renews its certificates from an ACME authority | ready | https-acme |
 | TODO-6348 | A web example runs on HTTPS with ACME | blocked | https-example |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
@@ -166,22 +166,20 @@ of sync with them.
 
 - TODO-6347 (https-acme): the server gets and renews its certificates from an ACME authority
 - TODO-6334 (dev-folder-abi): choose a folder and watch it in the UI ABI
-- TODO-6336 (dev-display): an outline becomes a laid-out display description
 - TODO-6338 (dev-vm-snapshot): `primevm` typed state snapshot at a stop
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
 1. TODO-6334
-2. TODO-6336
-3. TODO-6338
-4. TODO-6347
-5. TODO-5603
+2. TODO-6338
+3. TODO-6347
+4. TODO-5603
 
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME) is ready; then TODO-6348 (example)
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6334 (folder ABI), TODO-6336 (display description), TODO-6338 (VM snapshot); then TODO-6341 (Open Folder with a file tree), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI), TODO-6338 (VM snapshot); then TODO-6341 (Open Folder with a file tree), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
 - Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target and TODO-6232 source units landed; TODO-5536 closed 2026-11-30); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
@@ -267,6 +265,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: `[public return<T> template<T>] identity([T] value) { return(value) }` in a module with no call: `primec --emit=outline m.prime` has no `/identity`.
   - stop_rule: generic definitions in the outline; no other fields.
 
+- [ ] TODO-6364: `print` and `print_line` refuse a `String` or `StringView`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-02
+  - phase: Compiler limitations (found by TODO-6336)
+  - parallel_track: print-text
+  - scope: `print_line(text.view())` and `print(text.view())` for a `String`'s view fail with `print_line requires an integer/bool or string literal/binding argument [PSC1005]`, while docs/spec/stdlib-reference.md (HTTPS client example, `print_line(page.body.view())`) writes it. A program that builds run-time text can print it only by writing the bytes to `/dev/stdout` through `File<Write>` or `writeText` (tests/fixtures/build/build_graph.prime does the first). Make `print`, `print_line`, `print_error` and `print_line_error` accept a `StringView` and a `String` (write the bytes) on the VM and the optimized C++ emitters, or correct the documentation when the decision is that they stay literal-only.
+  - repro: `[String mut] text{String{}}` / `text.append("hi")` / `print_line(text.view())` in `main` with `import /std/text/*` and `import /std/text/view/*`; `primevm -I stdlib repro.prime` reports PSC1005 at the `print_line` call.
+  - acceptance:
+    - the repro prints `hi` on the VM and through optexe; a negative test keeps the diagnostic for an argument that is not text
+    - docs/spec/stdlib-reference.md (print section) names the accepted argument types; full release gate green
+  - stop_rule: the four print calls and their documentation; no formatting or string interpolation.
+
 - [ ] TODO-6363: The outline gives each definition its end position
   - owner: ai
   - status: ready
@@ -351,22 +362,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - launch time with no folder is unchanged
     - full release gate green
   - stop_rule: Open Folder, the file tree panel, watching and recents; no development mode.
-
-- [~] TODO-6336: An outline becomes a display description with layout, as deterministic JSON
-  - owner: ai
-  - status: ready
-  - claimed_by: display-agent (worktree-agent-a4583e111129c6e86), 2026-12-02
-  - created_at: 2026-12-01
-  - phase: Development mode (docs/AiWorkflowPlan.md section 4.2)
-  - parallel_track: dev-display
-  - depends_on: TODO-6333 (uses its format; can start from a hand-written outline fixture)
-  - scope: PrimeStruct code (a stdlib-owned or app module, not C++) turns an outline (TODO-6333) into a display description: boxes nested by namespace, struct and definition, each with name, summary line, signature for a leaf, effect badges ("touches the network" for `net_io`, "writes files", "writes global state"), a public or private mark and an id for clicks; layout is done here once, so a renderer only draws rectangles, text and badges and reports clicks by id. Vocabulary: box, text, badge, color token, id, children; no scripts, no styles beyond tokens. Header report for an entered box: summary, effects used inside it with the responsible definitions.
-  - acceptance:
-    - snapshot tests of the description of two outline fixtures, no window
-    - the description is identical across runs
-    - the vocabulary is documented in docs/AiWorkflowPlan.md section 4.2 or a spec page
-    - full release gate green
-  - stop_rule: description and layout; no renderer.
 
 - [ ] TODO-6337: Box view v1 is drawn with native UI components in development mode
   - owner: ai

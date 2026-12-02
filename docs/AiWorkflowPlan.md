@@ -133,6 +133,17 @@ Proposed shape:
   rectangles and text and reports clicks by id. A second renderer then costs little.
 - **Tests:** the description is deterministic JSON, so the view is snapshot-tested without a window.
 
+Built (display description v1): `/std/outline` (`stdlib/std/outline/outline.prime`) is stdlib-owned PrimeStruct code,
+not C++, so the editor and any other tool can call it, and nothing loads it until a program imports it (the editor's
+launch path does not). `describe(outline, entered, width)` reads the outline with `/std/json` and writes the
+description with the `/std/json` writer. A node has the keys `type` (`box`, `text` or `badge`), `id` (the path of the
+definition a click on a box reports, else `null`), `x`, `y`, `width`, `height` (absolute layout units), `color` (a token
+such as `function`, `muted`, `network`, never a color value), `text` and `children`. The vocabulary, units, tokens,
+the effect badges ("touches the network" for `net_io`, "writes files" for `file_write`, "writes global state" for
+`global_write`, and the public or private mark) and the header report of an entered box (effects used inside with the
+definitions responsible for each, calls and called by as link rows) are in docs/spec/stdlib-reference.md, "Outline
+display description". The snapshots are `tests/fixtures/display/*.display.json`.
+
 The renderer is open (section 10). Today the native UI has no label, box or canvas widget, and `/std/scene` has no
 text. Three routes:
 
