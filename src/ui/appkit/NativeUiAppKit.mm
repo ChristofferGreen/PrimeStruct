@@ -51,6 +51,7 @@
 
 #include "NativeUiAppKitFolderWatch.h"
 #include "NativeUiAppKitDisplay.h"
+#include "NativeUiAppKitMemoryReport.h"
 #include "NativeUiAppKitTree.h"
 #include "primec/ui/FileStamp.h"
 #include "primec/ui/FolderTree.h"
@@ -2498,6 +2499,70 @@ namespace {
 // What a snapshot run exits with when the process it watches is gone (TODO-5823).
 constexpr int OrphanedSnapshotExit = 70;
 
+// PRIMESTRUCT_UI_MEMORY_REPORT=<path> (a snapshot run only): the footprints of the app and of each preview's web
+// content process, written before the picture is taken (NativeUiAppKitMemoryReport.h).
+// PRIMESTRUCT_UI_MEMORY_REFRESHES=1,50,200 refreshes every preview that many times first, one refresh per loop turn
+// once the page of the one before has loaded, and samples after each count.
+void startMemoryReport() {
+  const char *path = std::getenv("PRIMESTRUCT_UI_MEMORY_REPORT");
+  if (path == nullptr || *path == '\0') {
+    return;
+  }
+  std::vector<int> steps;
+  if (const char *list = std::getenv("PRIMESTRUCT_UI_MEMORY_REFRESHES"); list != nullptr) {
+    for (const char *at = list; *at != '\0';) {
+      char *end = nullptr;
+      const long count = std::strtol(at, &end, 10);
+      if (end == at) {
+        break;
+      }
+      if (count > 0) {
+        steps.push_back(static_cast<int>(count));
+      }
+      at = *end == ',' ? end + 1 : end;
+    }
+  }
+  primec::ui::appkit::memoryReportBegin(path, steps);
+}
+
+// The previews' web views, in window order.
+std::vector<std::pair<uint64_t, NSView *>> memoryReportPages() {
+  std::vector<std::pair<uint64_t, NSView *>> ordered(state().previewWebs.begin(), state().previewWebs.end());
+  std::sort(ordered.begin(), ordered.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
+  return ordered;
+}
+
+std::vector<NSView *> memoryReportViews() {
+  std::vector<NSView *> views;
+  for (const auto &entry : memoryReportPages()) {
+    views.push_back(entry.second);
+  }
+  return views;
+}
+
+// True while scripted refreshes remain; the report is written once they are done.
+bool advanceMemoryReport() {
+  static bool written = false;
+  const bool more = primec::ui::appkit::memoryReportAdvance(memoryReportViews(), [] {
+    for (const auto &entry : memoryReportPages()) {
+      renderPreview(entry.first);
+    }
+  });
+  if (!more && !written) {
+    written = true;
+    primec::ui::appkit::memoryReportWrite();
+  }
+  return more;
+}
+
+// After the picture: one more sample (the picture's own cost), written over the report.
+void finishMemoryReport() {
+  if (primec::ui::appkit::memoryReportEnabled()) {
+    primec::ui::appkit::memoryReportSample("after_picture", memoryReportViews());
+    primec::ui::appkit::memoryReportWrite();
+  }
+}
+
 [[noreturn]] void endOrphanedSnapshotRun(pid_t watched) {
   std::fprintf(stderr, "native ui: snapshot run ended: the process that started it (pid %d) is gone\n",
                static_cast<int>(watched));
@@ -2553,6 +2618,7 @@ bool ps_ui_init(const char *appName) {
     if (const char *path = std::getenv("PRIMESTRUCT_UI_SNAPSHOT"); path != nullptr && *path != '\0') {
       s.snapshotPath = path;
       s.snapshotHold = std::getenv("PRIMESTRUCT_UI_SNAPSHOT_HOLD") != nullptr;
+      startMemoryReport();
       guardSnapshotRun();
       if (s.snapshotHold) {
         // The guard watches its process now (scripts/start_orphaned_snapshot_run.py waits for this line).
@@ -2682,7 +2748,10 @@ bool ps_ui_init(const char *appName) {
       @"NSAutoFillSystemInsertMenuEnabled" : @NO,
       @"NSMenuDoesNotAutomaticallyInsertWritingToolsItems" : @YES,
     }];
-    [NSApplication sharedApplication];
+    {
+      primec::ui::appkit::MemoryPhase phase("nsapplication_shared");
+      [NSApplication sharedApplication];
+    }
     // Snapshot runs stay out of the user's way: no Dock icon and no activation, so the app the user works in keeps
     // the keyboard. Accessory is not enough (the app still became active once its window was shown); Prohibited
     // cannot become active at all. The open-menu snapshot (PRIMESTRUCT_UI_MENU) needs an active app to track the
@@ -2691,7 +2760,10 @@ bool ps_ui_init(const char *appName) {
                                : s.snapshotMenu.empty() ? NSApplicationActivationPolicyProhibited
                                                         : NSApplicationActivationPolicyAccessory];
     NSApp.delegate = controller();
-    buildApplicationMenu(toNSString(appName));
+    {
+      primec::ui::appkit::MemoryPhase phase("application_menu");
+      buildApplicationMenu(toNSString(appName));
+    }
     if (!s.snapshotPath.empty()) {
       // A snapshot run that became the active app took the keyboard from the user. Outside the open-menu step that
       // is a bug, so the run exits with status 3 at the end and every AppKit test driver fails on it
@@ -2712,7 +2784,10 @@ bool ps_ui_init(const char *appName) {
         }
       });
     }
-    [NSApp finishLaunching];
+    {
+      primec::ui::appkit::MemoryPhase phase("finish_launching");
+      [NSApp finishLaunching];
+    }
   }
   s.initialized = true;
   s.owner = std::this_thread::get_id();
@@ -2783,6 +2858,7 @@ int32_t ps_ui_wait_event(void) {
   }
   State &s = state();
   s.current = PendingEvent{};
+  primec::ui::appkit::memoryReportSampleOnce("loop_entered");
   for (;;) {
     if (!s.pending.empty()) {
       s.current = s.pending.front();
@@ -2809,6 +2885,7 @@ int32_t ps_ui_wait_event(void) {
       realizeShownTabs();
       if (snapshotting && event == nil) {
         ++s.snapshotIdleSlices;
+        primec::ui::appkit::memoryReportSampleOnce("first_idle");
         if (!s.snapshotSelect.empty() && !s.snapshotSelected && s.snapshotIdleSlices >= 1) {
           // Selects a range of the first text view, as the user would with the mouse.
           s.snapshotSelected = true;
@@ -2942,6 +3019,9 @@ int32_t ps_ui_wait_event(void) {
           s.snapshotScrolled = true;
           s.snapshotIdleSlices = 0;
           applySnapshotScroll(s.snapshotWindow, s.snapshotScroll);
+        } else if (primec::ui::appkit::memoryReportEnabled() && s.snapshotIdleSlices >= 12 && !anyPreviewLoading() &&
+                   advanceMemoryReport()) {
+          // A scripted refresh of the previews is under way; its page is waited for before the next one.
         } else if (!s.snapshotReportPath.empty() && !s.snapshotReportStarted && s.snapshotIdleSlices >= 12 &&
                    !anyPreviewLoading()) {
           // Writes where both views are, once everything has settled; the picture follows.
@@ -2969,6 +3049,7 @@ int32_t ps_ui_wait_event(void) {
           } else {
             captureWithOpenMenu(s.snapshotMenu);
           }
+          finishMemoryReport();
           if (!s.snapshotTypeText.empty() || !s.snapshotMenu.empty()) {
             // The typed text is unsaved, so a graceful quit would ask about it.
             std::fflush(nullptr);
@@ -3246,6 +3327,7 @@ bool ps_ui_event_process_timed_out(void) {
 // until the program makes its first tree (NativeUiAppKitTree.mm); the user's choice of a file becomes an event.
 uint64_t ps_ui_tree_create(void) {
   requireOwnerThread("ps_ui_tree_create");
+  primec::ui::appkit::MemoryPhase memoryPhase("tree");
   if (!usable()) {
     return 0;
   }
@@ -3260,6 +3342,7 @@ uint64_t ps_ui_tree_create(void) {
 
 bool ps_ui_tree_set_root(uint64_t tree, const char *path) {
   requireOwnerThread("ps_ui_tree_set_root");
+  primec::ui::appkit::MemoryPhase memoryPhase("tree");
   return usable() && path != nullptr && primec::ui::appkit::setTreeRoot(tree, path);
 }
 
@@ -3275,6 +3358,7 @@ bool ps_ui_tree_set_expanded(uint64_t tree, const char *path, bool expanded) {
 
 bool ps_ui_window_set_sidebar(uint64_t window, uint64_t tree) {
   requireOwnerThread("ps_ui_window_set_sidebar");
+  primec::ui::appkit::MemoryPhase memoryPhase("tree");
   NSWindow *w = usable() ? liveWindow(window) : nil;
   if (w == nil || (tree != 0 && !primec::ui::appkit::treeExists(tree))) {
     return false;
@@ -3284,6 +3368,7 @@ bool ps_ui_window_set_sidebar(uint64_t window, uint64_t tree) {
 
 bool ps_ui_window_set_development_area(uint64_t window, bool shown) {
   requireOwnerThread("ps_ui_window_set_development_area");
+  primec::ui::appkit::MemoryPhase memoryPhase("development_area");
   NSWindow *w = usable() ? liveWindow(window) : nil;
   return w != nil && primec::ui::appkit::setWindowDevelopmentArea(window, w, shown);
 }
@@ -3292,6 +3377,7 @@ bool ps_ui_window_set_development_area(uint64_t window, bool shown) {
 // display (NativeUiAppKitDisplay.mm); the user's click on a box becomes an event.
 uint64_t ps_ui_display_create(uint64_t window) {
   requireOwnerThread("ps_ui_display_create");
+  primec::ui::appkit::MemoryPhase memoryPhase("display");
   NSWindow *w = usable() ? liveWindow(window) : nil;
   if (w == nil) {
     return 0;
@@ -3356,6 +3442,7 @@ uint64_t ps_ui_display_add_box(uint64_t display,
                                const char *color,
                                const char *id) {
   requireOwnerThread("ps_ui_display_add_box");
+  primec::ui::appkit::MemoryPhase memoryPhase("display");
   return addDisplayNode(
       display, parent, primec::ui::appkit::DisplayNodeKind::Box, x, y, width, height, color, id);
 }
@@ -3369,6 +3456,7 @@ uint64_t ps_ui_display_add_label(uint64_t display,
                                  const char *color,
                                  const char *text) {
   requireOwnerThread("ps_ui_display_add_label");
+  primec::ui::appkit::MemoryPhase memoryPhase("display");
   return addDisplayNode(display,
                         parent,
                         primec::ui::appkit::DisplayNodeKind::Label,
@@ -3389,6 +3477,7 @@ uint64_t ps_ui_display_add_badge(uint64_t display,
                                  const char *color,
                                  const char *text) {
   requireOwnerThread("ps_ui_display_add_badge");
+  primec::ui::appkit::MemoryPhase memoryPhase("display");
   return addDisplayNode(display,
                         parent,
                         primec::ui::appkit::DisplayNodeKind::Badge,
@@ -3481,6 +3570,7 @@ static void installTitleBarZoom() {
 
 uint64_t ps_ui_window_create(const char *title, int32_t width, int32_t height) {
   requireOwnerThread("ps_ui_window_create");
+  primec::ui::appkit::MemoryPhase memoryPhase("window_create");
   if (!usable() || width <= 0 || height <= 0) {
     return 0;
   }
@@ -3525,6 +3615,7 @@ bool ps_ui_window_set_title(uint64_t window, const char *title) {
 
 bool ps_ui_window_set_content(uint64_t window, uint64_t widget) {
   requireOwnerThread("ps_ui_window_set_content");
+  primec::ui::appkit::MemoryPhase memoryPhase("window_set_content");
   NSWindow *w = usable() ? liveWindow(window) : nil;
   State &s = state();
   if (w != nil && usable() && controlInfo(widget) != nullptr) {
@@ -3587,6 +3678,7 @@ static void presentWindow(NSWindow *w) {
 
 bool ps_ui_window_show(uint64_t window) {
   requireOwnerThread("ps_ui_window_show");
+  primec::ui::appkit::MemoryPhase memoryPhase("window_show");
   NSWindow *w = usable() ? liveWindow(window) : nil;
   if (w == nil) {
     return false;
@@ -3648,6 +3740,7 @@ void joinTabGroup(NSWindow *host, NSWindow *tab) {
 
 bool ps_ui_window_add_tab(uint64_t host, uint64_t tab) {
   requireOwnerThread("ps_ui_window_add_tab");
+  primec::ui::appkit::MemoryPhase memoryPhase("window_add_tab");
   NSWindow *h = usable() ? liveWindow(host) : nil;
   NSWindow *t = usable() ? liveWindow(tab) : nil;
   if (h == nil || t == nil || h == t || t.tabbedWindows.count > 1 ||
@@ -3662,6 +3755,7 @@ bool ps_ui_window_add_tab(uint64_t host, uint64_t tab) {
 
 bool ps_ui_window_add_background_tab(uint64_t host, uint64_t tab) {
   requireOwnerThread("ps_ui_window_add_background_tab");
+  primec::ui::appkit::MemoryPhase memoryPhase("window_add_tab");
   NSWindow *h = usable() ? liveWindow(host) : nil;
   NSWindow *t = usable() ? liveWindow(tab) : nil;
   if (h == nil || t == nil || h == t || t.tabbedWindows.count > 1 ||
@@ -3788,6 +3882,7 @@ bool ps_ui_window_has_path(uint64_t window) {
 
 uint64_t ps_ui_text_view_create(void) {
   requireOwnerThread("ps_ui_text_view_create");
+  primec::ui::appkit::MemoryPhase memoryPhase("text_view_create");
   if (!usable()) {
     return 0;
   }
@@ -3853,6 +3948,7 @@ const char *ps_ui_text_view_get_text(uint64_t view) {
 
 bool ps_ui_text_view_set_text(uint64_t view, const char *text) {
   requireOwnerThread("ps_ui_text_view_set_text");
+  primec::ui::appkit::MemoryPhase memoryPhase("text_view_set_text");
   NSTextView *v = usable() ? textView(view) : nil;
   if (v == nil) {
     return false;
@@ -3945,6 +4041,7 @@ bool ps_ui_text_view_clear_styles(uint64_t view) {
 // linear in the text, however many runs there are.
 bool ps_ui_text_view_highlight(uint64_t view, const char *path) {
   requireOwnerThread("ps_ui_text_view_highlight");
+  primec::ui::appkit::MemoryPhase memoryPhase("text_view_highlight");
   NSTextView *v = usable() ? textView(view) : nil;
   if (v == nil) {
     return false;
@@ -4106,6 +4203,7 @@ bool ps_ui_text_view_clear_modified(uint64_t view) {
 
 bool ps_ui_text_view_load_file(uint64_t view, const char *path) {
   requireOwnerThread("ps_ui_text_view_load_file");
+  primec::ui::appkit::MemoryPhase memoryPhase("text_view_load_file");
   State &s = state();
   NSTextView *v = usable() ? textView(view) : nil;
   if (v == nil) {
@@ -4171,6 +4269,7 @@ const char *ps_ui_last_error(void) { requireOwnerThread("ps_ui_last_error"); ret
 
 uint64_t ps_ui_menu_create(const char *title) {
   requireOwnerThread("ps_ui_menu_create");
+  primec::ui::appkit::MemoryPhase memoryPhase("menus");
   if (!usable()) {
     return 0;
   }
@@ -4185,6 +4284,7 @@ uint64_t ps_ui_menu_create(const char *title) {
 
 bool ps_ui_menu_add_item(uint64_t menuHandle, const char *title, const char *shortcut, int32_t commandId) {
   requireOwnerThread("ps_ui_menu_add_item");
+  primec::ui::appkit::MemoryPhase memoryPhase("menus");
   NSMenu *menu = usable() ? menuFor(menuHandle) : nil;
   if (menu == nil) {
     return false;
@@ -4251,6 +4351,7 @@ bool ps_ui_window_set_autosave_name(uint64_t window, const char *name) {
 
 uint64_t ps_ui_toolbar_create(void) {
   requireOwnerThread("ps_ui_toolbar_create");
+  primec::ui::appkit::MemoryPhase memoryPhase("toolbar");
   if (!usable()) {
     return 0;
   }
@@ -4271,6 +4372,7 @@ ToolbarDesc *toolbarDesc(uint64_t handle) {
 
 bool ps_ui_toolbar_add_button(uint64_t toolbar, const char *title, const char *symbol, int32_t commandId) {
   requireOwnerThread("ps_ui_toolbar_add_button");
+  primec::ui::appkit::MemoryPhase memoryPhase("toolbar");
   ToolbarDesc *desc = usable() ? toolbarDesc(toolbar) : nullptr;
   if (desc == nullptr) {
     return false;
@@ -4285,6 +4387,7 @@ bool ps_ui_toolbar_add_button(uint64_t toolbar, const char *title, const char *s
 
 bool ps_ui_toolbar_add_segments(uint64_t toolbar, const char *titles, int32_t firstCommandId) {
   requireOwnerThread("ps_ui_toolbar_add_segments");
+  primec::ui::appkit::MemoryPhase memoryPhase("toolbar");
   ToolbarDesc *desc = usable() ? toolbarDesc(toolbar) : nullptr;
   if (desc == nullptr || titles == nullptr || *titles == '\0') {
     return false;
@@ -4308,6 +4411,7 @@ bool ps_ui_toolbar_add_segments(uint64_t toolbar, const char *titles, int32_t fi
 
 bool ps_ui_toolbar_add_menu(uint64_t toolbar, const char *title, const char *symbol, uint64_t menu) {
   requireOwnerThread("ps_ui_toolbar_add_menu");
+  primec::ui::appkit::MemoryPhase memoryPhase("toolbar");
   ToolbarDesc *desc = usable() ? toolbarDesc(toolbar) : nullptr;
   NSMenu *items = usable() ? menuFor(menu) : nil;
   if (desc == nullptr || items == nil || items.supermenu != nil) {
@@ -4324,6 +4428,7 @@ bool ps_ui_toolbar_add_menu(uint64_t toolbar, const char *title, const char *sym
 
 bool ps_ui_toolbar_add_separator(uint64_t toolbar) {
   requireOwnerThread("ps_ui_toolbar_add_separator");
+  primec::ui::appkit::MemoryPhase memoryPhase("toolbar");
   ToolbarDesc *desc = usable() ? toolbarDesc(toolbar) : nullptr;
   if (desc == nullptr) {
     return false;
@@ -4336,6 +4441,7 @@ bool ps_ui_toolbar_add_separator(uint64_t toolbar) {
 
 bool ps_ui_window_set_toolbar(uint64_t window, uint64_t toolbar) {
   requireOwnerThread("ps_ui_window_set_toolbar");
+  primec::ui::appkit::MemoryPhase memoryPhase("window_set_toolbar");
   NSWindow *w = usable() ? liveWindow(window) : nil;
   if (w == nil || (toolbar != 0 && toolbarDesc(toolbar) == nullptr)) {
     return false;
@@ -4710,6 +4816,7 @@ bool ps_ui_text_view_set_markdown_editing(uint64_t view, bool on) {
 // The text view's scroll view is hidden in the preview-only mode (the split view gives the page the whole window).
 bool ps_ui_window_set_preview_mode(uint64_t window, int32_t mode) {
   requireOwnerThread("ps_ui_window_set_preview_mode");
+  primec::ui::appkit::MemoryPhase memoryPhase("preview");
   if (!usable() || liveWindow(window) == nil || mode < PS_UI_PREVIEW_TEXT || mode > PS_UI_PREVIEW_ONLY) {
     return false;
   }
@@ -4799,6 +4906,7 @@ bool attachPreviewWeb(uint64_t window) {
 
 bool ps_ui_window_set_preview(uint64_t window, bool on) {
   requireOwnerThread("ps_ui_window_set_preview");
+  primec::ui::appkit::MemoryPhase memoryPhase("preview");
   NSWindow *w = usable() ? liveWindow(window) : nil;
   if (w == nil) {
     return false;

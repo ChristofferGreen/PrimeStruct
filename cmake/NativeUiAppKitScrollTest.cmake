@@ -9,7 +9,8 @@
 # PART runs the scenarios of one mode (independent, linear, blocks, cursor), or half of the two modes that have
 # seven and six of them (blocks_follow and blocks_ends, cursor_moves and cursor_edits), one CTest entry each
 # (PrimeStruct_native_ui_appkit_scroll_<part>), so each entry is at most four launches of the editor and stays short
-# on a loaded machine (TODO-6026); the default, all, runs them all. EDITOR_DIR names a directory with the editor already bundled (EditorSmoke.app, built once by the
+# on a loaded machine (TODO-6026); PART memory checks the memory report of a preview run (it is not part of all);
+# the default, all, runs them all. EDITOR_DIR names a directory with the editor already bundled (EditorSmoke.app, built once by the
 # PrimeStruct_native_ui_appkit_editor_bundle fixture of NativeUiAppKitSmokeTest.cmake); without it the driver bundles
 # its own copy.
 foreach(var SOURCE_DIR BUILD_DIR WORK_DIR)
@@ -20,8 +21,8 @@ endforeach()
 if(NOT DEFINED PART)
   set(PART all)
 endif()
-if(NOT PART MATCHES "^(all|independent|linear|blocks|blocks_follow|blocks_ends|cursor|cursor_moves|cursor_edits)$")
-  message(FATAL_ERROR "NativeUiAppKitScrollTest: unknown PART '${PART}' (one of: all independent linear blocks blocks_follow blocks_ends cursor cursor_moves cursor_edits)")
+if(NOT PART MATCHES "^(all|independent|linear|blocks|blocks_follow|blocks_ends|cursor|cursor_moves|cursor_edits|memory)$")
+  message(FATAL_ERROR "NativeUiAppKitScrollTest: unknown PART '${PART}' (one of: all independent linear blocks blocks_follow blocks_ends cursor cursor_moves cursor_edits memory)")
 endif()
 
 include("${CMAKE_CURRENT_LIST_DIR}/NativeUiTestGuards.cmake")
@@ -175,6 +176,34 @@ expect(cursor_type "an edit does not send the page to the top" "web_y > 100 and 
 expect(cursor_type "the source's top line is believable" "text_line > 100 and text_line < 200")
 run(cursor_uneven 3 "${Uneven}" CARET 100)
 expect(cursor_uneven "the page shows the cursor's line in a page of tall blocks" "web_y > 100 and web_line <= 100")
+endif()
+
+# The memory report (PRIMESTRUCT_UI_MEMORY_REPORT): a run with the preview on writes the app's footprint and the web
+# content process's, once after the page loaded and once after two scripted refreshes. The numbers are not compared with
+# anything: only that both fields are there and are numbers.
+if(PART STREQUAL "memory")
+  set(report "${WORK_DIR}/memory.txt")
+  set(ENV{PRIMESTRUCT_UI_SNAPSHOT} "${WORK_DIR}/memory.png")
+  set(ENV{PRIMESTRUCT_UI_MEMORY_REPORT} "${report}")
+  set(ENV{PRIMESTRUCT_UI_MEMORY_REFRESHES} "1,2")
+  set(ENV{PRIMESTRUCT_UI_OPEN} "${Long}")
+  set(ENV{PRIMESTRUCT_UI_COMMANDS} "1000008")
+  set(ENV{PRIMESTRUCT_UI_PREFS} "restoreSession=0")
+  execute_process(COMMAND "${EditorExe}" RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
+  if(NOT rc EQUAL 0 OR NOT EXISTS "${report}")
+    message(FATAL_ERROR "memory report run exited with '${rc}' and no report: ${out}${err}")
+  endif()
+  file(READ "${report}" text)
+  foreach(field app_footprint web_footprint sample.loaded.app sample.loaded.web0 sample.refreshes_1.web0
+          sample.refreshes_2.web0 sample.after_picture.app)
+    string(REGEX MATCH "(^|\n)${field}=([0-9]+)\n" found "${text}")
+    if(found STREQUAL "")
+      set(Failures "${Failures}\n  the report has no number for ${field}")
+    endif()
+  endforeach()
+  if(Failures STREQUAL "")
+    message(STATUS "memory report written with both footprints")
+  endif()
 endif()
 
 if(NOT Failures STREQUAL "")

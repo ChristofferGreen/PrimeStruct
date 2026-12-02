@@ -480,3 +480,46 @@ open-work-only scope rule as `docs/todo.md` itself.
 - 2026-12-02 (release build, macOS arm64, `PrimeStruct_native_ui_startup_guard_editor`, snapshot mode, no folder, 3 launches after one warm-up, median ms; the machine was much quieter than at the TODO-6341 record): main 13, app_init 77, loop 119, window 148, text 157, frame 186 (settled 186); 100.1 ms in `ps_ui` calls before the event loop (window_create 30.8, text_view_create 3.8, window_show 2.1), 0 after. Images loaded 1164, 2 beyond the reference app: the same counts as the TODO-6341 record, so the change adds no framework link and no eager lookup. A launch with no folder makes no `path_is_file` and no `development_area` call (the no-folder editor test checks the call log). The program gained two functions that a launch never runs; the two ms values of that record (loop 216, frame 303) came from a machine at load 200 and are not comparable, and no before/after series on the same quiet machine was taken (no master build was kept).
 - 2026-12-02 (to be done by a person): open a folder with a `main.prime` in the installed app after it is rebuilt and check the empty area between the tree and the tab (about 320 points wide, the tree keeps its width, resizing the window changes the tab only), and that a folder of plain files shows no area.
 - 2026-12-02: full `caffeinate -i ./scripts/compile.sh --release` on 041b2c5f8: 3,367 of 3,367 tests passed, 973.6 s of ctest.
+
+## TODO-6385
+
+Baseline for TODO-6386 (in-place preview update) and TODO-6387 (fixed cost of a markdown window); the section stays while they are open.
+
+How to repeat: bundle the editor natively (`PS_NO_DOCUMENT_TYPES=1 PS_UI_ELEMENT=1 PS_NO_WARMUP=1 bash scripts/bundle_macos_app.sh --native examples/apps/text_editor/main.prime MemEd <dir> build-release`), then run its binary in snapshot mode: `PRIMESTRUCT_UI_SNAPSHOT=<png> PRIMESTRUCT_UI_MEMORY_REPORT=<txt> PRIMESTRUCT_UI_PREFS=restoreSession=0,previewMarkdown=1 PRIMESTRUCT_UI_MEMORY_REFRESHES=1,50,200 MemEd <file>.md`. The report is key=value lines: `app_footprint` and `web_footprint` (the last sample before the picture), `sample.<label>.*` per sample, `phase.<label>` (the footprint each group of `ps_ui_*` calls added), `region.<sample>.<tag>` (dirtied plus swapped pages by VM tag, an upper bound: pages dirtied once and freed still count). All numbers are bytes of `phys_footprint` (app: `task_info` TASK_VM_INFO; web content process: the view's `_webProcessIdentifier`, then `proc_pid_rusage` RUSAGE_INFO_V4 `ri_phys_footprint`, both read by the app itself). A bundle of the default kind (bytecode runner) is not what is installed: its `launch_start` is 32 MB against 2 MB native because the runner holds 25 MB of malloc before `ps_ui_init`.
+
+- 2026-12-02 (release build, macOS arm64, native bundle, machine under load from other workers; MB are MiB):
+  - The earlier peaks (empty editor 44 MB, `.txt` 48 MB, `.md` 63 to 67 MB, `.md` with preview 76 to 96 MB) were taken with `/usr/bin/time -l` and include the snapshot picture. The picture costs 23 MB for the empty editor (22.6 before, 45.8 after; the 1760 by 1024 bitmap is 6.9 MB of CGIMAGE, another 6.9 MB of large malloc for the PNG encoding, the rest untagged encoder memory) and 31 to 35 MB with the preview (58.5 before, 91.2 after). A person's editor never pays it. The numbers below are taken before the picture.
+  - App footprint before the picture, by run: empty editor 22.6 to 22.9 MB; 75 KB `.txt` 25.7; 300 KB `.txt` 26.3; 363 byte `.md` 36.5; 75 KB `.md` 40.2; 75 KB `.md` with the preview 58 to 62 (after load; 59.8 after 200 refreshes).
+  - Preview, 75,230 byte `.md` (150 sections: paragraphs, a list, a code block each), `PRIMESTRUCT_UI_PREFS=previewMarkdown=1`, scripted refreshes (one `renderPreview` per run-loop turn once the page before has loaded; footprint in MB):
+
+    | after | app | web content process |
+    | --- | --- | --- |
+    | page loaded | 61.3 / 58.5 / 58.1 | 39.4 / 40.4 / 40.2 |
+    | 1 refresh | 62.0 / 59.2 / 58.5 | 51.8 / 51.6 / 48.0 |
+    | 5 refreshes | 59.6 | 73.6 |
+    | 10 refreshes | 59.7 | 114.6 |
+    | 20 refreshes | 59.8 | 126.0 |
+    | 50 refreshes | 62.6 / 59.9 / 59.5 | 132.4 / 136.3 / 126.1 |
+    | 100 refreshes | 59.8 | 128.0 |
+    | 200 refreshes | 62.5 / 59.8 / 59.9 | 130.6 / 122.2 / 130.8 |
+
+    (three runs for the load, 1, 50 and 200 rows; one run for the others.) The app process stays flat (about +1.3 MB over 200 refreshes). The web content process triples in the first 10 to 20 refreshes (40 to about 125 MB) and then stays at 120 to 136 MB: it does not grow without bound, but every edit is a navigation and WebKit keeps the earlier documents' memory (page cache, back-forward list) until it reaches its own ceiling. This is the figure TODO-6386 has to bring down; the web process is about twice the app process.
+  - Empty editor against the plain AppKit reference (`tools/startup_probe/reference_app.m` with a `task_info` print after each step, built by hand; reference 19.0 MB after its first turns, malloc in use 5.1 MB), footprint added by each step in MB, editor / reference:
+
+    | step | editor | reference |
+    | --- | --- | --- |
+    | process start | 2.1 | 1.8 |
+    | `NSApplication sharedApplication` | 4.8 | 4.0 |
+    | application menu | 0.9 | 0 |
+    | `finishLaunching` | 1.2 | 0.6 |
+    | window | 4.4 | 4.6 |
+    | text view | 0.6 | 0.6 |
+    | `window_show` / order front | 0.5 | 0.2 |
+    | rest of the setup before the loop (defaults, the program's own heap and `ps_ui_init` remainder) | about 1.2 | 0 |
+    | first run-loop turns (first display and layout) | 6.7 | 7.1 |
+    | total | 22.6 | 19.0 |
+
+    The empty editor is 3.6 MB above the AppKit floor (malloc in use 6.4 MB against 5.1), spread over the application menu (0.9), `finishLaunching` (0.6 more), the shared application object (0.8 more: probably the delegate and the registered defaults, not split further), the setup the program does before the loop (1.2) and the window show (0.3 more). No part is above 2 MB, so no leaf was filed for it: the 44 MB the earlier measurement named is 23 MB of picture, 19 MB of AppKit and 3.6 MB of ours.
+  - What a markdown window adds (TODO-6387): `ps_ui_window_set_toolbar` adds 12.6 MB for the markdown toolbar (the other calls are the same as for a `.txt`), and a markdown window is 36.5 MB against 22.6 for the empty editor and 25.7 for a `.txt` of the same text as the 75 KB `.md`. A plain `NSToolbar` with 12 items in the reference program costs 6.1 MB when attached and 5.4 MB over the whole run (labels only: 24.4 MB against 19.0 after the first turns; with 12 SF Symbol images 25.2, so the symbols add 0.8). So about 5.5 MB of the toolbar is AppKit's own and about 5 MB is the editor's (its two menu items with whole menus, the segmented control, the symbol images, the toolbar delegate).
+  - What the preview adds in the app process: `ps_ui_window_set_preview` adds 9.5 MB at attach (WebKit loaded by `dlopen`, the `WKWebView`, the first page started) and about 9 MB more in the first run-loop turns (compositing layers for the web view), 19 MB over a markdown window without the preview, before the web content process (40 MB) is counted. That part is inherent to showing a `WKWebView`; the editor builds it only when a preview is on.
+- Found: the report's `region.*` numbers count pages ever dirtied, not the live private pages (the submap region info has no dirty count), so they overstate malloc regions; the footprints and phase deltas are the figures to use.

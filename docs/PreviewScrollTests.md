@@ -25,6 +25,11 @@ it was.
 Each mode is a CTest entry of its own (`_independent`, `_linear`, `_blocks`, `_cursor`), and they run the editor bundle
 that `PrimeStruct_native_ui_appkit_editor_bundle` builds once.
 
+The `_memory` entry is not a scroll scenario: it runs the same bundle with the preview on and
+`PRIMESTRUCT_UI_MEMORY_REPORT=<path>` and `PRIMESTRUCT_UI_MEMORY_REFRESHES=1,2`, and asserts that the report has a number
+for `app_footprint`, `web_footprint` and the web content process after the load and after each refresh. It compares no
+memory figure with anything (docs/todo_log.md, `## TODO-6385`, has the measurements and the command).
+
 | Scenario | Mode | What is asserted |
 | --- | --- | --- |
 | `off_text` | 0 | scrolling the source leaves the page at the top |

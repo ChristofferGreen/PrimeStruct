@@ -979,6 +979,7 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   enable_language(OBJCXX)
   add_library(primec_ui_appkit_lib STATIC src/ui/appkit/NativeUiAppKit.mm src/ui/appkit/NativeUiAppKitFolderWatch.mm
                                        src/ui/appkit/NativeUiAppKitTree.mm
+                                       src/ui/appkit/NativeUiAppKitMemoryReport.mm
                                        src/ui/appkit/NativeUiAppKitDisplay.mm)
   set_target_properties(primec_ui_appkit_lib PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON)
   target_compile_options(primec_ui_appkit_lib PRIVATE -fobjc-arc)
@@ -990,6 +991,7 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   # linker): the executable loads it and binds its `ps_ui_*` host functions at launch.
   add_library(primec_ui_appkit_dylib SHARED src/ui/appkit/NativeUiAppKit.mm src/ui/appkit/NativeUiAppKitFolderWatch.mm
                                        src/ui/appkit/NativeUiAppKitTree.mm
+                                       src/ui/appkit/NativeUiAppKitMemoryReport.mm
                                        src/ui/appkit/NativeUiAppKitDisplay.mm)
   set_target_properties(primec_ui_appkit_dylib PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON
                                                           OUTPUT_NAME ps_ui_appkit)
@@ -2671,7 +2673,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
                          ENVIRONMENT "PRIMESTRUCT_UI_SNAPSHOT=${CMAKE_BINARY_DIR}/native_ui_tree/unused.png;PRIMESTRUCT_TREE_PROBE_DIR=${CMAKE_BINARY_DIR}/native_ui_tree/scratch")
     # The preview's scroll modes (independent, linear, by block, with the cursor): scroll a view, move the
     # cursor, type, and assert where both views end up (docs/PreviewScrollTests.md). One entry per mode.
-    foreach(scrollMode independent linear blocks_follow blocks_ends cursor_moves cursor_edits)
+    foreach(scrollMode independent linear blocks_follow blocks_ends cursor_moves cursor_edits memory)
       add_test(
         NAME PrimeStruct_native_ui_appkit_scroll_${scrollMode}
         COMMAND ${CMAKE_COMMAND}
