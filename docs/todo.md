@@ -428,9 +428,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the frame of a debugger compile; no change to the optimizer's inlining for other compiles.
   - repro: `PRIMESTRUCT_UPDATE_SNAPSHOT_GOLDENS=1 build-release/PrimeStruct_backend_runtime_tests --test-case="vm state snapshot golden*"` and read `compiled_collections.snapshot.json`: `main` has 509 locals.
-- [ ] TODO-6377: The snapshot says which function and instruction allocated each heap block
+- [~] TODO-6377: The snapshot says which function and instruction allocated each heap block
   - owner: ai
   - status: ready
+  - claimed_by: alloc-table-agent (worktree-agent-ae180c070037887dd), 2026-12-02
   - created_at: 2026-12-02
   - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 3, allocation table)
   - parallel_track: dev-vm-ownership
