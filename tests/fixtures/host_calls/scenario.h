@@ -6,7 +6,7 @@
 // Entries are separated by ';'. `cmd:N` is a menu command, `type:W:text` types into window
 // handle W, `close:W` asks to close it, `save:path` and `open:path` answer the next save and open
 // panel, `alert:N` answers the next alert, `activate:W` makes window W the active one and `quit`
-// asks the app to quit, `check:H` clicks check box H and `popup:H:I` chooses item I of pop-up H, `pref:key=1` presets a boolean preference and `select:H:S:E` selects bytes S to E of text view H, `recent:path` notes a recent file, `pint:key=3` and `plist:key=a,b` preset an integer and a list preference. Text may carry %XX escapes (for ';', '%' and line breaks).
+// asks the app to quit, `check:H` clicks check box H and `popup:H:I` chooses item I of pop-up H, `pref:key=1` presets a boolean preference and `select:H:S:E` selects bytes S to E of text view H, `recent:path` notes a recent file, `openfolder:path` answers the next folder panel, `fchange:H:K:path` reports a change K (1 created, 2 changed, 3 deleted) of path under watch H, `pint:key=3` and `plist:key=a,b` preset an integer and a list preference. Text may carry %XX escapes (for ';', '%' and line breaks).
 // The pointer and keys (headless::pushPointerEnter and the others): `enter:H:X:Y:M`, `leave:H:X:Y:M`,
 // `down:H:B:X:Y:M:C`, `up:H:B:X:Y:M:C`, `keydown:H:K:M:R` and `keyup:H:K:M`. `frame` places the first frame
 // (headless::pushFirstFrame).
@@ -86,6 +86,15 @@ inline void applyHeadlessScenario(std::string_view scenario) {
       headless::pushSavePanelAnswer(decodeScenarioText(rest));
     } else if (key == "open") {
       headless::pushOpenPanelAnswer(decodeScenarioText(rest));
+    } else if (key == "openfolder") {
+      headless::pushOpenFolderPanelAnswer(decodeScenarioText(rest));
+    } else if (key == "fchange") {
+      const size_t colon = rest.find(':', rest.find(':') + 1);
+      const std::vector<int64_t> v = scenarioNumbers(rest.substr(0, colon), 2);
+      headless::pushFolderChange(
+          static_cast<uint64_t>(v[0]),
+          int32_t(v[1]),
+          colon == std::string::npos ? std::string() : decodeScenarioText(rest.substr(colon + 1)));
     } else if (key == "alert") {
       headless::pushAlertAnswer(std::atoi(rest.c_str()));
     } else if (key == "pint") {

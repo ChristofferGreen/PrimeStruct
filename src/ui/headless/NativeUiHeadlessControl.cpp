@@ -115,6 +115,24 @@ void pushOpenPanelAnswer(std::string path) {
   recordScenario("open:" + encodeScenarioText(path));
   state().openAnswers.push_back(std::move(path));
 }
+void pushOpenFolderPanelAnswer(std::string path) {
+  recordScenario("openfolder:" + encodeScenarioText(path));
+  state().folderAnswers.push_back(std::move(path));
+}
+void pushFolderChange(uint64_t watch, int32_t kind, std::string path) {
+  recordScenario("fchange:" + std::to_string(watch) + ":" + std::to_string(kind) + ":" +
+                 encodeScenarioText(path));
+  Action a;
+  a.kind = Action::Kind::FolderChange;
+  a.handle = watch;
+  a.command = kind;
+  a.text = std::move(path);
+  state().actions.push_back(std::move(a));
+}
+std::vector<std::pair<uint64_t, std::string>> watchedFolders() {
+  return std::vector<std::pair<uint64_t, std::string>>(state().folderWatches.begin(),
+                                                       state().folderWatches.end());
+}
 void pushSavePanelAnswer(std::string path) {
   recordScenario("save:" + encodeScenarioText(path));
   state().saveAnswers.push_back(std::move(path));

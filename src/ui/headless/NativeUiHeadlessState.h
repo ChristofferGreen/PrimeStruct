@@ -128,9 +128,11 @@ struct Action {
     TextChanged,
     WaitScript,
     Input,
-    FirstFrame
+    FirstFrame,
+    FolderChange
   } kind = Kind::Quit;
-  int32_t command = 0; // the event kind of an Input action
+  int32_t command =
+      0; // the event kind of an Input action, the PS_UI_FOLDER_* kind of a FolderChange (handle: the watch)
   uint64_t handle = 0;
   std::string text;
   InputFields input;
@@ -154,6 +156,8 @@ struct State {
   std::deque<Action> actions;
   std::deque<std::string> openAnswers;
   std::deque<std::string> saveAnswers;
+  std::deque<std::string> folderAnswers;
+  std::map<uint64_t, std::string> folderWatches; // watch -> the folder (ps_ui_folder_watch)
   std::deque<int32_t> alertAnswers;
   std::map<std::string, std::string> defaultApps;   // extension -> the application that opens it by default
   std::map<std::string, bool> prefs;
@@ -165,6 +169,7 @@ struct State {
   uint64_t eventWindow = 0;
   uint64_t eventWidget = 0;
   int32_t eventCommand = 0;
+  int32_t eventFolderChange = 0; // the PS_UI_FOLDER_* kind of a PS_UI_EVENT_FOLDER_CHANGED
   std::string eventText;
   InputFields eventInput;
   std::map<uint64_t, int32_t> watches;            // widget -> PS_UI_WATCH_* bits (ps_ui_widget_watch)
@@ -308,6 +313,8 @@ inline const char *eventName(int32_t kind) {
     return "key_up";
   case PS_UI_EVENT_FIRST_FRAME:
     return "first_frame";
+  case PS_UI_EVENT_FOLDER_CHANGED:
+    return "folder_changed";
   default:
     return "none";
   }
@@ -432,6 +439,7 @@ inline void setEvent(int32_t kind, uint64_t window = 0, uint64_t widget = 0, int
   s.eventWindow = window;
   s.eventWidget = widget;
   s.eventCommand = command;
+  s.eventFolderChange = 0;
   s.eventInput = InputFields{};
 }
 
@@ -504,6 +512,14 @@ inline bool deliverNextEvent() {
     case Action::Kind::OpenFile:
       setEvent(PS_UI_EVENT_OPEN_FILE, 0, 0, 0, action.text);
       return true;
+    case Action::Kind::FolderChange:
+      // Delivered only for a watch that is live at replay time, as a pointer event is only for a watched widget.
+      if (s.folderWatches.count(action.handle) != 0) {
+        setEvent(PS_UI_EVENT_FOLDER_CHANGED, 0, action.handle, 0, action.text);
+        s.eventFolderChange = action.command;
+        return true;
+      }
+      break;
     case Action::Kind::Rows: {
       Control *list = control(action.handle);
       if (list != nullptr && list->kind == Control::Kind::List) {

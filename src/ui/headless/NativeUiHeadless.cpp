@@ -766,6 +766,19 @@ const char *ps_ui_open_panel(const char *title) {
   return logged("ps_ui_open_panel(" + quote(title) + ")", s.returnedText.c_str(), quote(s.returnedText));
 }
 
+const char *ps_ui_open_folder_panel(const char *title) {
+  State &s = state();
+  s.returnedText.clear();
+  if (usable() && !s.folderAnswers.empty()) {
+    s.returnedText = std::move(s.folderAnswers.front());
+    s.folderAnswers.pop_front();
+  }
+  s.panelChosen = !s.returnedText.empty();
+  return logged("ps_ui_open_folder_panel(" + quote(title) + ")",
+                s.returnedText.c_str(),
+                quote(s.returnedText));
+}
+
 const char *ps_ui_save_panel(const char *title, const char *suggestedName) {
   State &s = state();
   s.returnedText.clear();

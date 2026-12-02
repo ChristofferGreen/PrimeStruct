@@ -59,6 +59,11 @@ void pushClickButton(uint64_t button);
 void pushSelectListRows(uint64_t list, std::vector<int32_t> rows);
 std::vector<int32_t> listSelection(uint64_t list);
 void pushOpenFile(std::string path);
+// A change under a watched folder (PS_UI_FEATURE_FOLDER_WATCH): `kind` (PS_UI_FOLDER_*) happens to `path`, which
+// reaches the program as PS_UI_EVENT_FOLDER_CHANGED of `watch`, as ps_ui_folder_watch returned it (`fchange:H:K:PATH`
+// in pushedScenario). An action whose watch is gone by replay time is skipped. The folders being watched, by watch.
+void pushFolderChange(uint64_t watch, int32_t kind, std::string path);
+std::vector<std::pair<uint64_t, std::string>> watchedFolders();
 // The user's pointer and keys (PS_UI_FEATURE_INPUT_EVENTS): the pointer moves onto or off `widget` (`enter:H:X:Y:M`,
 // `leave:H:X:Y:M`), presses or releases `button` on it (`down:H:B:X:Y:M:C`, `up:H:B:X:Y:M:C`; a whole click is a
 // down, an up and, for a button, `click:H`), or presses or releases `key` (a code of PS_UI_KEY_* or a code point)
@@ -85,6 +90,8 @@ std::string windowPath(uint64_t window);
 // the panels answer "" (cancelled) and alerts answer 0 (the default button).
 void pushOpenPanelAnswer(std::string path);
 void pushSavePanelAnswer(std::string path);
+// The answer of the next ps_ui_open_folder_panel (`openfolder:PATH` in pushedScenario).
+void pushOpenFolderPanelAnswer(std::string path);
 void pushAlertAnswer(int32_t button);
 
 // One line per ABI call, in order, such as

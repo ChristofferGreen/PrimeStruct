@@ -427,7 +427,7 @@ functions (`primec/ui/NativeUiBindings.h`) to a backend (headless in tests, AppK
 - `start_app(name) -> App`: starts the app on the calling thread; `app.started` is false when it cannot start.
 - `App`: `window(title, width, height) -> Window`, `textView() -> TextView`, `menu(title) -> Menu`,
   `waitEvent() -> AppEvent`, `openPanel(title)` and `savePanel(title, suggestedName)` (empty text means cancelled; test the result with
-  `panelChosen() -> bool`, since `count` of a host-returned text is not yet reliable),
+  `panelChosen() -> bool`, since `count` of a host-returned text is not yet reliable), `chooseFolder(title) -> String` (the same for a folder) and `watchFolder(path) -> FolderWatch` (`started() -> bool`, `stop() -> bool`; changes under the folder reach `AppHandlers.onFolderChange`; nothing is watched before this is called),
   `alert(message, detail, buttons) -> i32` (button titles separated by `\n`, returns the pressed index), `quit()`,
   the preferences `boolPref(key, fallback) -> bool` / `setBoolPref(key, value) -> bool` (booleans kept between runs), and integers and lists of texts `intPref(key, fallback)`, `setIntPref`, `listClear(key)`, `listAdd(key, item)`, `listCount(key)`, `listGet(key, index) -> String`, and the recent files `addRecent(path)`, `recentPath(index) -> String`, `clearRecent()`.
 - `Window`: `setPreview(bool)`, `hasPreview()` and `refreshPreview()` (the markdown preview beside the window's text view), `setAutosaveName(name)` (remember the window's frame between runs), `setTitle`, `setContent(textView)`, `content() -> TextView`, `setEdited(bool)`, `show()`, `close()`,
@@ -523,6 +523,11 @@ handlers until the app quits. A handler is a `Function<void, Reference<State>, E
   first event. and `onTextChange(handler)` (`Function<void, Reference<State>, Window>`, for every
   window); without a close handler a close request closes the window. `onOpenFile(handler)` gets the path as a
   `String`. `onQuit(handler)` is a `Function<bool, Reference<State>>`: `run` returns when it gives `true`.
+- `onFolderChange(handler)` (`Function<void, Reference<State>, FolderChange>`) runs for a file or folder created, changed or
+  deleted under a folder that `app.watchFolder(path)` watches: `FolderChange` has the `watch` handle, `kind`
+  (`FolderChangeKind.created`, `changed`, `deleted`) and the item's `path` (a `String` that starts with the path given to
+  `watchFolder`). A program that holds a file open treats `created` like `changed` for it. The last handler registered is the
+  one called (`PS_UI_FEATURE_FOLDER_WATCH` of the C ABI).
 - `afterEvent(handler)` (`Function<bool, Reference<State>>`) runs after every event, whether a handler took it or
   not: the place to bring what the handlers changed on screen once. `run` returns when it gives `false`.
 - `run` returns on a request to quit that no quit handler refuses, and after a close request when no window is open

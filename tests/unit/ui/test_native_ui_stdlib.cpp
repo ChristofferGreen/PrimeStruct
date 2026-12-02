@@ -235,3 +235,79 @@ main() {
                                          "      row \"Font size\": popup [12|14] selected=1"};
   CHECK(headless::controlOutline(2) == outline);
 }
+
+TEST_CASE("native ui handlers deliver watched folder changes as FolderChange values") {
+  const Script script = compileSource(R"(
+import /std/text/*
+import /std/ui/native/*
+
+[struct]
+Seen() {
+  [Window] window{Window{}}
+  [i32 mut] count{0i32}
+  [i32 mut] kinds{0i32}
+
+  [mut effects(heap_alloc)]
+  note([FolderChange] change) {
+    this.count = this.count + 1i32
+    if(change.kind == FolderChangeKind.created) {
+      this.kinds = this.kinds + 1i32
+    }
+    if(change.kind == FolderChangeKind.changed) {
+      this.kinds = this.kinds + 2i32
+    }
+    if(change.kind == FolderChangeKind.deleted) {
+      this.kinds = this.kinds + 3i32
+    }
+    this.window.setTitle(change.path)
+  }
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("Folders")}
+  [Window] window{app.window("Folders", 400i32, 300i32)}
+  [String] chosen{app.chooseFolder("Open Folder")}
+  [FolderWatch] watch{app.watchFolder(chosen)}
+  [AppHandlers<Seen> mut] handlers{AppHandlers<Seen>{[state] Seen{[window] window}}}
+  handlers.onFolderChange([]([Reference<Seen>] seen, [FolderChange] change) {
+    seen.note(change)
+  })
+  app.run(handlers)
+  [i32] started{if(watch.started(), then() { 1i32 }, else() { 0i32 })}
+  [bool] stopped{watch.stop()}
+  return(handlers.state.kinds * 1000i32 + handlers.state.count * 10i32 + started + if(stopped, then() { 100i32 }, else() { 0i32 }))
+}
+)");
+  headless::reset();
+  headless::pushOpenFolderPanelAnswer("/work/project");
+  // The window is handle 1 and the watch handle 2.
+  headless::pushFolderChange(2, PS_UI_FOLDER_CREATED, "/work/project/new.prime");
+  headless::pushFolderChange(2, PS_UI_FOLDER_DELETED, "/work/project/old.prime");
+  headless::pushFolderChange(2, PS_UI_FOLDER_CHANGED, "/work/project/main.prime");
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 6131);
+  CHECK(headless::windowState(1).title == "/work/project/main.prime");
+  CHECK(headless::watchedFolders().empty());
+}
+
+TEST_CASE("native ui folder watch is not started by the app unless the program asks") {
+  const Script script = compileSource(R"(
+import /std/ui/native/*
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("Folders")}
+  [Window] window{app.window("Folders", 400i32, 300i32)}
+  window.show()
+  return(0i32)
+}
+)");
+  headless::reset();
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  for (const std::string &call : headless::callLog()) {
+    CHECK(call.find("folder") == std::string::npos);
+  }
+}

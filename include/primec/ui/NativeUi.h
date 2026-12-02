@@ -12,7 +12,7 @@
  *
  * Text returned as `const char *` is owned by the library and valid until the
  * next call that returns text (ps_ui_text_view_get_text, ps_ui_open_panel,
- * ps_ui_save_panel, ps_ui_last_error, ps_ui_recent_path, ps_ui_pref_list_get). Copy it before then.
+ * ps_ui_open_folder_panel, ps_ui_save_panel, ps_ui_last_error, ps_ui_recent_path, ps_ui_pref_list_get). Copy it before then.
  *
  * Versioning: additions append functions; changing an existing signature bumps
  * ps_ui_abi_version(). An addition that a version-0 program could notice comes
@@ -20,7 +20,8 @@
  * PS_UI_FEATURE_INPUT_EVENTS reach a program only for the widgets it asked for
  * with ps_ui_widget_watch, so a program that never calls it sees version 0
  * exactly; PS_UI_EVENT_FIRST_FRAME of PS_UI_FEATURE_FIRST_FRAME arrives only
- * after ps_ui_watch_first_frame.
+ * after ps_ui_watch_first_frame; PS_UI_EVENT_FOLDER_CHANGED of PS_UI_FEATURE_FOLDER_WATCH arrives only for a folder the
+ * program asked to watch with ps_ui_folder_watch.
  */
 
 #include <stdbool.h>
@@ -79,7 +80,11 @@ enum {
   /* The first frame (PS_UI_FEATURE_FIRST_FRAME, after ps_ui_watch_first_frame): the first window the program showed,
    * ps_ui_event_window(), has been drawn and handed to the screen. It arrives once, so a program can show its window
    * first and do the work the first frame does not need (restoring a session) when it comes. */
-  PS_UI_EVENT_FIRST_FRAME = 13
+  PS_UI_EVENT_FIRST_FRAME = 13,
+  /* A file or folder under a folder the program watches (PS_UI_FEATURE_FOLDER_WATCH, ps_ui_folder_watch) was created,
+   * changed or deleted: ps_ui_event_widget() is the watch, ps_ui_event_text() the path of the item, and
+   * ps_ui_event_folder_change() what happened to it. */
+  PS_UI_EVENT_FOLDER_CHANGED = 14
 };
 
 /* ps_ui_supports() features. */
@@ -87,7 +92,21 @@ enum {
   /* ps_ui_widget_watch and the PS_UI_EVENT_POINTER_ENTER ... PS_UI_EVENT_KEY_UP events. */
   PS_UI_FEATURE_INPUT_EVENTS = 1,
   /* ps_ui_watch_first_frame and the PS_UI_EVENT_FIRST_FRAME event. */
-  PS_UI_FEATURE_FIRST_FRAME = 2
+  PS_UI_FEATURE_FIRST_FRAME = 2,
+  /* ps_ui_open_folder_panel's folder choice, ps_ui_folder_watch, ps_ui_folder_unwatch and the
+   * PS_UI_EVENT_FOLDER_CHANGED event. */
+  PS_UI_FEATURE_FOLDER_WATCH = 3
+};
+
+/* ps_ui_event_folder_change() results. */
+enum {
+  PS_UI_FOLDER_NONE = 0,
+  /* The item appeared: it is new, or was moved in, or replaced a file by a rename (as far as the watch has seen it). */
+  PS_UI_FOLDER_CREATED = 1,
+  /* The item's contents changed. */
+  PS_UI_FOLDER_CHANGED = 2,
+  /* The item is gone (deleted, or moved away). */
+  PS_UI_FOLDER_DELETED = 3
 };
 
 /* The events ps_ui_widget_watch asks for, as bits (the bits of a /std/web control's events). */
@@ -224,6 +243,21 @@ bool ps_ui_event_repeat(void);
  * asks the app to open at launch, are delivered first. Without a shown window it does not arrive. True when the event will come; false when it came already or the backend lacks
  * the feature (a program then does that work at once). */
 bool ps_ui_watch_first_frame(void);
+
+/* Folders (PS_UI_FEATURE_FOLDER_WATCH) ------------------------------------- */
+
+/* Starts watching `path`, a folder, and everything under it: a file or folder created, changed or deleted there
+ * (by anyone, such as an AI editing files on disk) arrives as PS_UI_EVENT_FOLDER_CHANGED with the item's path, which
+ * starts with `path` as it was given. Events come in the order they happened for one item; a burst may be reported as
+ * fewer events than changes. Nothing is watched until this is called, so a program that never calls it pays nothing.
+ * Returns the watch (non-zero), or 0 for a path that is not a folder, an empty path, or a backend without the
+ * feature. */
+uint64_t ps_ui_folder_watch(const char *path);
+/* Stops a watch; events of it that were queued are dropped. False for a bad handle. */
+bool ps_ui_folder_unwatch(uint64_t watch);
+/* What happened to the item of the current PS_UI_EVENT_FOLDER_CHANGED (a PS_UI_FOLDER_* value); 0 for the other
+ * kinds. */
+int32_t ps_ui_event_folder_change(void);
 
 /* Window ---------------------------------------------------------------- */
 
@@ -592,7 +626,10 @@ bool ps_ui_set_default_app(const char *extensions, const char *appPath);
 /* The chosen path, or "" when cancelled. See the lifetime note above. */
 const char *ps_ui_open_panel(const char *title);
 const char *ps_ui_save_panel(const char *title, const char *suggestedName);
-/* True when the last open/save panel returned a path, false when it was
+/* Lets the user choose a folder (PS_UI_FEATURE_FOLDER_WATCH): its path, or "" when cancelled or the backend lacks the
+ * feature. ps_ui_panel_chosen() tells which, as for the other panels. See the lifetime note above. */
+const char *ps_ui_open_folder_panel(const char *title);
+/* True when the last open/save/folder panel returned a path, false when it was
  * cancelled. Programs use it instead of testing the returned text for
  * emptiness. */
 bool ps_ui_panel_chosen(void);

@@ -205,7 +205,8 @@ extern "C" {
 
 bool ps_ui_supports(int32_t feature) {
   return loggedFlag("ps_ui_supports(" + std::to_string(feature) + ")",
-                    feature == PS_UI_FEATURE_INPUT_EVENTS || feature == PS_UI_FEATURE_FIRST_FRAME);
+                    feature == PS_UI_FEATURE_INPUT_EVENTS || feature == PS_UI_FEATURE_FIRST_FRAME ||
+                        feature == PS_UI_FEATURE_FOLDER_WATCH);
 }
 
 // The headless "screen" draws a window as soon as it is shown: the first frame comes at the first wait after the
@@ -231,6 +232,29 @@ bool ps_ui_widget_watch(uint64_t widget, int32_t mask) {
     state().watches[widget] = mask;
   }
   return loggedFlag(call, true);
+}
+
+// The headless backend watches no disk: a folder is any non-empty path, and its events are the scripted ones.
+uint64_t ps_ui_folder_watch(const char *path) {
+  const std::string call = "ps_ui_folder_watch(" + quote(path) + ")";
+  if (!usable() || path == nullptr || *path == '\0') {
+    return loggedHandle(call, 0);
+  }
+  State &s = state();
+  const uint64_t watch = s.nextHandle++;
+  s.folderWatches[watch] = path;
+  return loggedHandle(call, watch);
+}
+
+bool ps_ui_folder_unwatch(uint64_t watch) {
+  const bool ok = usable() && state().folderWatches.erase(watch) != 0;
+  return loggedFlag("ps_ui_folder_unwatch(" + std::to_string(watch) + ")", ok);
+}
+
+int32_t ps_ui_event_folder_change(void) {
+  const State &s = state();
+  const bool folder = usable() && s.eventKind == PS_UI_EVENT_FOLDER_CHANGED;
+  return loggedField("ps_ui_event_folder_change()", folder ? s.eventFolderChange : 0);
 }
 
 int32_t ps_ui_event_button(void) { return loggedField("ps_ui_event_button()", fields().button); }

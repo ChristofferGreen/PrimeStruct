@@ -83,6 +83,12 @@ namespace native {
     [public Function<void, Reference<State>, /std/text/String> mut] handler
   }
 
+  // The handler of a change under a watched folder (`App.watchFolder`): it gets the watch, what happened and the path.
+  [public struct]
+  NativeFolderHandler<State>() {
+    [public Function<void, Reference<State>, FolderChange> mut] handler
+  }
+
   // The handler of a request to quit: true lets the app quit, false keeps it running. An `afterEvent` handler has the
   // same type: true keeps `run` going.
   [public struct]
@@ -128,6 +134,8 @@ namespace native {
     [public i32 mut] textHandler{-1i32}
     [public i32 mut] firstFrameHandler{-1i32}
     [public vector<NativeFileHandler<State>> mut] opens{vector<NativeFileHandler<State>>()}
+    // The handlers of changes under watched folders; the last one registered is called.
+    [public vector<NativeFolderHandler<State>> mut] folders{vector<NativeFolderHandler<State>>()}
     // The quit and after-event handlers, and which one of each is called.
     [public vector<NativeQuitHandler<State>> mut] decisions{vector<NativeQuitHandler<State>>()}
     [public i32 mut] quitHandler{-1i32}
@@ -377,6 +385,13 @@ namespace native {
       return(index)
     }
 
+    // Registers the handler of a created, changed or deleted file or folder under a folder `App.watchFolder` watches;
+    // it gets the `FolderChange`. A later handler replaces an earlier one.
+    [mut effects(heap_alloc)]
+    onFolderChange([Function<void, Reference<State>, FolderChange> move] handler) {
+      this.folders.push(NativeFolderHandler<State>{[handler] handler})
+    }
+
     // Registers the handler of the system's request to open a file (a file dropped on the app's icon, or opened
     // with it); it gets the path.
     [mut effects(heap_alloc)]
@@ -502,6 +517,13 @@ namespace native {
             this.opens[this.opens.count() - 1i32].handler(state, path)
           }
         }
+        if(kind == 14i32) {
+          // A change under a watched folder (only after `App.watchFolder`).
+          if(this.folders.count() > 0i32) {
+            [FolderChange] folderEvent{folder_change()}
+            this.folders[this.folders.count() - 1i32].handler(state, folderEvent)
+          }
+        }
         if(kind >= 7i32 && kind <= 10i32) {
           // The pointer entering (7) or leaving (8) a widget, a press (9) or release (10) on it; they come only for
           // widgets with such handlers. The last handler registered for the event of the widget is called (the
@@ -543,7 +565,7 @@ namespace native {
           window = shown
           windowHandler = this.firstFrameHandler
         }
-        if(kind == 4i32 || kind < 1i32 || kind > 13i32) {
+        if(kind == 4i32 || kind < 1i32 || kind > 14i32) {
           quitting = true
         }
 
@@ -653,6 +675,23 @@ namespace native {
     [Modifiers] modifiers{Modifiers{[bits] ps_ui_event_modifiers()}}
     [i32] clicks{ps_ui_event_click_count()}
     return(PointerEvent{[button] button, [x] x, [y] y, [hasPosition] true, [modifiers] modifiers, [clickCount] clicks})
+  }
+
+  // The folder change the platform reports now.
+  [return<FolderChange> effects(none)]
+  folder_change() {
+    [i32] code{ps_ui_event_folder_change()}
+    [FolderChangeKind mut] kind{FolderChangeKind.unknown}
+    if(code == 1i32) {
+      kind = FolderChangeKind.created
+    }
+    if(code == 2i32) {
+      kind = FolderChangeKind.changed
+    }
+    if(code == 3i32) {
+      kind = FolderChangeKind.deleted
+    }
+    return(FolderChange{[watch] ps_ui_event_widget(), [kind] kind, [path] ps_ui_event_text()})
   }
 
   // The key event the platform reports now.

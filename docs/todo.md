@@ -111,13 +111,13 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
-| TODO-6334 | The UI ABI can choose a folder and watch it for changes | ready | dev-folder-abi |
-| TODO-6341 | File > Open Folder… shows the folder as a file tree beside the tabs | blocked | editor-folder-tree |
+| TODO-6341 | File > Open Folder… shows the folder as a file tree beside the tabs | ready | editor-folder-tree |
 | TODO-6335 | A folder that looks like a PrimeStruct project turns on the editor's development mode | blocked | dev-mode-shell |
 | TODO-6337 | Box view v1 is drawn with native UI components in development mode | blocked | dev-box-view |
 | TODO-6338 | `primevm` gives a typed state snapshot at a stop | ready | dev-vm-snapshot |
 | TODO-6339 | The snapshot gives each heap block its owner and type | blocked | dev-vm-ownership |
 | TODO-6340 | The VM inspector v1 is part of development mode | blocked | dev-vm-inspector |
+| TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6361 | A host name lookup in `connectHost` can outlast its timeout | deferred | net-resolver |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
 | TODO-6360 | A VM embedding that never serves HTTPS needs no `tls_*` host bindings | ready | vm-host-verify |
@@ -165,21 +165,21 @@ of sync with them.
 ### Ready Now
 
 - TODO-6347 (https-acme): the server gets and renews its certificates from an ACME authority
-- TODO-6334 (dev-folder-abi): choose a folder and watch it in the UI ABI
 - TODO-6338 (dev-vm-snapshot): `primevm` typed state snapshot at a stop
+- TODO-6341 (editor-folder-tree): File > Open Folder… with a file tree beside the tabs
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
-1. TODO-6334
-2. TODO-6338
+1. TODO-6338
+2. TODO-6341
 3. TODO-6347
 4. TODO-5603
 
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME) is ready; then TODO-6348 (example)
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI), TODO-6338 (VM snapshot); then TODO-6341 (Open Folder with a file tree), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6338 (VM snapshot), TODO-6341 (Open Folder with a file tree), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
 - Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target and TODO-6232 source units landed; TODO-5536 closed 2026-11-30); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
@@ -320,20 +320,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the example and its docs.
 
 
-- [~] TODO-6334: The UI ABI can choose a folder and watch it for changes
+- [ ] TODO-6365: `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer
   - owner: ai
   - status: ready
-  - claimed_by: dev-folder-agent (worktree-agent-a14d0f868c0735038), 2026-12-02
-  - created_at: 2026-12-01
-  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1, "Needed first")
-  - parallel_track: dev-folder-abi
-  - scope: Opening a PrimeStruct project needs a choose-folder call (`openPanel` picks files only) and a folder-watch call that delivers an event when a file under the folder is created, changed or deleted (an AI editing files on disk). Add both to the UI ABI (`include/primec/ui/NativeUi.h`), the AppKit backend (`NSOpenPanel` with `canChooseDirectories`, FSEvents) and the headless backend (scripted answers and scripted change events), plus the `/std/ui` surface. Watching starts only when asked, never at launch. Directory listing already exists in `/std/dir`.
+  - created_at: 2026-12-02
+  - phase: Native UI test hygiene (docs/NativeUiPlan.md section 9)
+  - parallel_track: ui-panel-snapshot
+  - scope: `ps_ui_save_panel` and `ps_ui_open_folder_panel` cancel at once in a snapshot run (`PRIMESTRUCT_UI_SNAPSHOT`) unless an environment variable answers them, but `ps_ui_open_panel` in `src/ui/appkit/NativeUiAppKit.mm` runs a real `NSOpenPanel` when `PRIMESTRUCT_UI_OPEN_PANEL` is unset, so a driver whose program reaches File > Open without the variable opens a modal panel and waits for a person. Make it cancel in a snapshot run, as the other two do.
+  - repro: run an editor bundle with `PRIMESTRUCT_UI_SNAPSHOT=x.png` and `PRIMESTRUCT_UI_COMMANDS=<File > Open command>` and no `PRIMESTRUCT_UI_OPEN_PANEL`: a panel appears.
   - acceptance:
-    - headless tests: a scripted folder choice, and a scripted change, create and delete each reach the program as events with the path
-    - the AppKit backend compiles and its folder watch is tested without opening a window (FSEvents on a scratch folder)
-    - no window opens in any test; the startup path of PrimeScroll calls neither function
+    - the open panel returns "" (cancelled) in a snapshot run without an answer, with a driver step that checks it without a window
     - full release gate green
-  - stop_rule: the two ABI functions, their event, both backends and the stdlib surface.
+  - stop_rule: the one guard and its test.
 
 - [ ] TODO-6335: A folder that looks like a PrimeStruct project turns on the editor's development mode
   - owner: ai
@@ -351,8 +349,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6341: File > Open Folder… shows the folder as a file tree beside the tabs
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6334
+  - status: ready
   - created_at: 2026-12-01
   - phase: Development mode (docs/AiWorkflowPlan.md section 4.1)
   - parallel_track: editor-folder-tree

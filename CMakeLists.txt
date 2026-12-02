@@ -968,26 +968,32 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
     set(CMAKE_OBJCXX_COMPILER "${CMAKE_CXX_COMPILER}")
   endif()
   enable_language(OBJCXX)
-  add_library(primec_ui_appkit_lib STATIC src/ui/appkit/NativeUiAppKit.mm)
+  add_library(primec_ui_appkit_lib STATIC src/ui/appkit/NativeUiAppKit.mm src/ui/appkit/NativeUiAppKitFolderWatch.mm)
   set_target_properties(primec_ui_appkit_lib PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON)
   target_compile_options(primec_ui_appkit_lib PRIVATE -fobjc-arc)
   target_include_directories(primec_ui_appkit_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
   target_link_libraries(primec_ui_appkit_lib PUBLIC primec_ui_highlight_lib "-framework AppKit" "-framework Foundation"
-                        "-framework UniformTypeIdentifiers")
+                        "-framework CoreServices" "-framework UniformTypeIdentifiers")
 
   # The same backend as a dynamic library, for programs compiled by `primec --emit=native` (which has no
   # linker): the executable loads it and binds its `ps_ui_*` host functions at launch.
-  add_library(primec_ui_appkit_dylib SHARED src/ui/appkit/NativeUiAppKit.mm)
+  add_library(primec_ui_appkit_dylib SHARED src/ui/appkit/NativeUiAppKit.mm src/ui/appkit/NativeUiAppKitFolderWatch.mm)
   set_target_properties(primec_ui_appkit_dylib PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON
                                                           OUTPUT_NAME ps_ui_appkit)
   target_compile_options(primec_ui_appkit_dylib PRIVATE -fobjc-arc)
   target_include_directories(primec_ui_appkit_dylib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
   target_link_libraries(primec_ui_appkit_dylib PRIVATE primec_ui_highlight_lib "-framework AppKit"
-                                                       "-framework Foundation" "-framework UniformTypeIdentifiers")
+                                                       "-framework Foundation" "-framework CoreServices" "-framework UniformTypeIdentifiers")
 
   # Development runner: compiles .prime at launch, or runs .psir bytecode.
   add_executable(primestruct_app tools/primestruct_app/main.cpp)
   target_link_libraries(primestruct_app PRIVATE primec_ui_bindings_lib primec_ui_appkit_lib primec_embed_lib)
+  # The folder watch of the AppKit backend (TODO-6334) against the real FSEvents, with no window
+  # (tests/fixtures/ui/folder_watch_probe.cpp, PrimeStruct_native_ui_appkit_folder_watch).
+  add_executable(native_ui_folder_watch_probe tests/fixtures/ui/folder_watch_probe.cpp)
+  target_link_libraries(native_ui_folder_watch_probe PRIVATE primec_ui_appkit_lib)
+  target_include_directories(native_ui_folder_watch_probe PRIVATE ${CMAKE_SOURCE_DIR}/include)
+  primestructEnableWarnings(native_ui_folder_watch_probe)
   # Bundle runner: bytecode only, no compiler linked.
   add_executable(primestruct_app_runtime tools/primestruct_app/main.cpp)
   target_compile_definitions(primestruct_app_runtime PRIVATE PRIMESTRUCT_APP_RUNTIME_ONLY)
@@ -2497,6 +2503,14 @@ if(PRIMESTRUCT_BUILD_TESTS)
                              PROPERTIES FIXTURES_REQUIRED native_ui_appkit_editor)
       endif()
     endforeach()
+    # The folder watch on the real FSEvents, with no window: the probe starts the app in snapshot mode (never active,
+    # nothing on screen), watches a scratch folder inside the build directory and waits for each event it causes. A
+    # probe that stops getting events is ended by the watchdog's silence limit (docs/TestWatchdog.md).
+    primestructWatchedCommand(testCommand 120 $<TARGET_FILE:native_ui_folder_watch_probe>)
+    add_test(NAME PrimeStruct_native_ui_appkit_folder_watch COMMAND ${testCommand})
+    set_tests_properties(PrimeStruct_native_ui_appkit_folder_watch
+                         PROPERTIES TIMEOUT 120 RESOURCE_LOCK native_ui_appkit
+                         ENVIRONMENT "PRIMESTRUCT_UI_SNAPSHOT=${CMAKE_BINARY_DIR}/native_ui_folder_watch/unused.png;PRIMESTRUCT_FOLDER_WATCH_PROBE_DIR=${CMAKE_BINARY_DIR}/native_ui_folder_watch/scratch")
     # The preview's scroll modes (independent, linear, by block, with the cursor): scroll a view, move the
     # cursor, type, and assert where both views end up (docs/PreviewScrollTests.md). One entry per mode.
     foreach(scrollMode independent linear blocks_follow blocks_ends cursor_moves cursor_edits)

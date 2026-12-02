@@ -47,7 +47,7 @@ TEST_CASE("headless backend reports its version and platform") {
 TEST_CASE("headless backend delivers pointer and key events only for watched widgets") {
   startApp();
   CHECK(ps_ui_supports(PS_UI_FEATURE_INPUT_EVENTS));
-  CHECK_FALSE(ps_ui_supports(3));
+  CHECK_FALSE(ps_ui_supports(4));
   const uint64_t window = ps_ui_window_create("W", 200, 100);
   const uint64_t view = ps_ui_text_view_create();
   REQUIRE(ps_ui_window_set_content(window, view));
@@ -1536,4 +1536,82 @@ TEST_CASE("a late script answer neither creates nor lowers a window's pending co
   CHECK(pending.count(7) == 0);
   pending[7] += 1;
   CHECK(pending[7] == 1);
+}
+
+TEST_CASE("headless backend answers the folder panel from scripted answers") {
+  startApp();
+  CHECK(ps_ui_supports(PS_UI_FEATURE_FOLDER_WATCH));
+  headless::pushOpenFolderPanelAnswer("/work/project");
+  CHECK(std::string(ps_ui_open_folder_panel("Open Folder")) == "/work/project");
+  CHECK(ps_ui_panel_chosen());
+  CHECK(headless::callLog().back() == "ps_ui_panel_chosen() -> true");
+  // No answer left: the user cancelled.
+  CHECK(std::string(ps_ui_open_folder_panel("Open Folder")).empty());
+  CHECK_FALSE(ps_ui_panel_chosen());
+  // The file panel's answers are a separate queue.
+  headless::pushOpenPanelAnswer("/work/file.txt");
+  CHECK(std::string(ps_ui_open_folder_panel("Open Folder")).empty());
+  CHECK(std::string(ps_ui_open_panel("Open")) == "/work/file.txt");
+  CHECK(headless::pushedScenario() == "openfolder:/work/project;open:/work/file.txt");
+}
+
+TEST_CASE("headless backend delivers scripted folder changes as events with the path") {
+  startApp();
+  const uint64_t watch = ps_ui_folder_watch("/work/project");
+  REQUIRE(watch != 0);
+  CHECK(headless::callLog().back() ==
+        "ps_ui_folder_watch(\"/work/project\") -> " + std::to_string(watch));
+  CHECK(headless::watchedFolders() ==
+        std::vector<std::pair<uint64_t, std::string>>{{watch, "/work/project"}});
+  headless::pushFolderChange(watch, PS_UI_FOLDER_CREATED, "/work/project/new.prime");
+  headless::pushFolderChange(watch, PS_UI_FOLDER_CHANGED, "/work/project/main.prime");
+  headless::pushFolderChange(watch, PS_UI_FOLDER_DELETED, "/work/project/old;name.prime");
+
+  struct Expected {
+    int32_t change;
+    const char *path;
+  };
+  for (const Expected &expected :
+       {Expected{PS_UI_FOLDER_CREATED, "/work/project/new.prime"},
+        Expected{PS_UI_FOLDER_CHANGED, "/work/project/main.prime"},
+        Expected{PS_UI_FOLDER_DELETED, "/work/project/old;name.prime"}}) {
+    CHECK(ps_ui_wait_event() == PS_UI_EVENT_FOLDER_CHANGED);
+    CHECK(ps_ui_event_widget() == watch);
+    CHECK(ps_ui_event_window() == 0);
+    CHECK(ps_ui_event_folder_change() == expected.change);
+    CHECK(std::string(ps_ui_event_text()) == expected.path);
+  }
+  CHECK(headless::callLog().back() == "ps_ui_event_text() -> \"/work/project/old;name.prime\"");
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+  CHECK(ps_ui_event_folder_change() == 0); // the field reads 0 for the other kinds
+  CHECK(headless::pushedScenario() ==
+        "fchange:" + std::to_string(watch) + ":1:/work/project/new.prime;fchange:" +
+            std::to_string(watch) + ":2:/work/project/main.prime;fchange:" + std::to_string(watch) +
+            ":3:/work/project/old%3Bname.prime");
+}
+
+TEST_CASE("headless backend drops folder changes of a watch that is not live when they replay") {
+  startApp();
+  CHECK(ps_ui_folder_watch("") == 0);
+  const uint64_t first = ps_ui_folder_watch("/a");
+  const uint64_t second = ps_ui_folder_watch("/b");
+  REQUIRE((first != 0 && second != 0 && first != second));
+  headless::pushFolderChange(first, PS_UI_FOLDER_CHANGED, "/a/x");
+  headless::pushFolderChange(second, PS_UI_FOLDER_CHANGED, "/b/y");
+  headless::pushFolderChange(99, PS_UI_FOLDER_CHANGED, "/nowhere"); // never a watch
+  CHECK(ps_ui_folder_unwatch(first));
+  CHECK_FALSE(ps_ui_folder_unwatch(first));
+  CHECK_FALSE(ps_ui_folder_unwatch(0));
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_FOLDER_CHANGED);
+  CHECK(ps_ui_event_widget() == second);
+  CHECK(std::string(ps_ui_event_text()) == "/b/y");
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+}
+
+TEST_CASE("headless backend refuses folder calls before init") {
+  headless::reset();
+  CHECK(ps_ui_folder_watch("/a") == 0);
+  CHECK_FALSE(ps_ui_folder_unwatch(1));
+  CHECK(std::string(ps_ui_open_folder_panel("Open")).empty());
+  CHECK(ps_ui_event_folder_change() == 0);
 }

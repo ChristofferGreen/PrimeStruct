@@ -247,6 +247,13 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_save_panel", [](std::string_view title, std::string_view suggestedName) {
     return embed::HostText(ps_ui_save_panel(text(title).c_str(), text(suggestedName).c_str()));
   });
+  bindOne("ps_ui_open_folder_panel", [](std::string_view title) {
+    return embed::HostText(ps_ui_open_folder_panel(text(title).c_str()));
+  });
+  bindOne("ps_ui_folder_watch",
+          [](embed::HostTextView path) { return ps_ui_folder_watch(text(path).c_str()); });
+  bindOne("ps_ui_folder_unwatch", [](uint64_t watch) { return ps_ui_folder_unwatch(watch); });
+  bindOne("ps_ui_event_folder_change", [] { return ps_ui_event_folder_change(); });
   bindOne("ps_ui_panel_chosen", [] { return ps_ui_panel_chosen(); });
   bindOne("ps_ui_alert",[](std::string_view message, embed::HostTextView detail, std::string_view buttons) {
     return ps_ui_alert(text(message).c_str(), text(detail).c_str(), text(buttons).c_str());

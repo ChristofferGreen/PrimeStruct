@@ -4,7 +4,8 @@
 //
 // Startup rules (docs/NativeUiPlan.md section 1): a plain NSWindow (no
 // NSDocument, no state restoration), TextKit 2 through NSTextView's default
-// stack, only AppKit and Foundation.
+// stack, only AppKit and Foundation (the folder watch uses FSEvents from CoreServices,
+// which AppKit has loaded already, and only after ps_ui_folder_watch).
 //
 // Snapshot mode: when PRIMESTRUCT_UI_SNAPSHOT is set to a path, the first shown
 // window is rendered into a PNG at that path once its layout has settled (no
@@ -46,6 +47,8 @@
 #include "primec/ui/ScriptRunner.h"
 #include "primec/ui/SyntaxHighlight.h"
 
+#include "NativeUiAppKitFolderWatch.h"
+
 #include <algorithm>
 #include <cctype>
 #include <cmath>
@@ -56,6 +59,7 @@
 #include <deque>
 #include <dlfcn.h>
 #include <limits>
+#include <memory>
 #include <string>
 #include <thread>
 #include <unordered_map>
@@ -87,6 +91,7 @@ struct PendingEvent {
   uint64_t window = 0;
   uint64_t widget = 0;
   int32_t command = 0;
+  int32_t folderChange = 0; // the PS_UI_FOLDER_* kind of a PS_UI_EVENT_FOLDER_CHANGED
   // The fields of a pointer or key event (PS_UI_FEATURE_INPUT_EVENTS).
   int32_t button = PS_UI_BUTTON_NONE;
   int32_t x = 0;
@@ -190,6 +195,8 @@ struct State {
   std::unordered_map<std::string, bool> prefOverrides;
   std::deque<PendingEvent> pending;
   PendingEvent current;
+  // The folders the program watches (ps_ui_folder_watch), by watch; empty until it asks for the first.
+  std::unordered_map<uint64_t, std::unique_ptr<primec::ui::appkit::FolderWatcher>> folderWatches;
   // Pointer and key events: nothing below is touched until the program watches a widget.
   std::unordered_map<uint64_t, WatchInfo> watches;
   uint64_t pressWidget = 0;  // the watched widget a pointer button went down on, until it comes up
@@ -2695,6 +2702,7 @@ void ps_ui_quit(void) {
   requireOwnerThread("ps_ui_quit");
   if (usable()) {
     state().quitting = true;
+    state().folderWatches.clear();
   }
 }
 
@@ -2950,7 +2958,8 @@ int32_t ps_ui_event_command(void) { requireOwnerThread("ps_ui_event_command"); r
 
 bool ps_ui_supports(int32_t feature) {
   requireOwnerThread("ps_ui_supports");
-  return feature == PS_UI_FEATURE_INPUT_EVENTS || feature == PS_UI_FEATURE_FIRST_FRAME;
+  return feature == PS_UI_FEATURE_INPUT_EVENTS || feature == PS_UI_FEATURE_FIRST_FRAME ||
+         feature == PS_UI_FEATURE_FOLDER_WATCH;
 }
 
 // The first frame: an observer of the main run loop that runs after AppKit has displayed the windows that needed it
@@ -3026,6 +3035,55 @@ bool ps_ui_watch_first_frame(void) {
   }
   watchForFirstFrame();
   return true;
+}
+
+// Folders (PS_UI_FEATURE_FOLDER_WATCH). A watch exists only after the program asks for it; each is one FSEvents stream
+// (NativeUiAppKitFolderWatch.mm) whose changes are queued as events and wake the wait.
+uint64_t ps_ui_folder_watch(const char *path) {
+  requireOwnerThread("ps_ui_folder_watch");
+  State &s = state();
+  if (!usable() || path == nullptr || *path == '\0') {
+    return 0;
+  }
+  const uint64_t watch = s.nextHandle++;
+  auto watcher = std::make_unique<primec::ui::appkit::FolderWatcher>();
+  const bool started = watcher->start(
+      path, [watch](primec::ui::appkit::FolderChangeKind kind, const std::string &item) {
+        PendingEvent event;
+        event.kind = PS_UI_EVENT_FOLDER_CHANGED;
+        event.widget = watch;
+        event.folderChange = static_cast<int32_t>(kind);
+        event.text = item;
+        state().pending.push_back(std::move(event));
+        wakeEventLoop();
+      });
+  if (!started) {
+    return 0;
+  }
+  s.folderWatches[watch] = std::move(watcher);
+  return watch;
+}
+
+bool ps_ui_folder_unwatch(uint64_t watch) {
+  requireOwnerThread("ps_ui_folder_unwatch");
+  State &s = state();
+  const auto found = s.folderWatches.find(watch);
+  if (!usable() || found == s.folderWatches.end()) {
+    return false;
+  }
+  found->second->stop();
+  s.folderWatches.erase(found);
+  std::erase_if(s.pending, [watch](const PendingEvent &event) {
+    return event.kind == PS_UI_EVENT_FOLDER_CHANGED && event.widget == watch;
+  });
+  return true;
+}
+
+int32_t ps_ui_event_folder_change(void) {
+  requireOwnerThread("ps_ui_event_folder_change");
+  return usable() && state().current.kind == PS_UI_EVENT_FOLDER_CHANGED
+             ? state().current.folderChange
+             : 0;
 }
 
 // Adds the tracking area of a hover watch, or removes it with the hover bit; keys and presses need nothing installed.
@@ -5338,6 +5396,39 @@ const char *ps_ui_open_panel(const char *title) {
     NSOpenPanel *panel = [NSOpenPanel openPanel];
     panel.title = toNSString(title);
     panel.canChooseDirectories = NO;
+    panel.allowsMultipleSelection = NO;
+    if ([panel runModal] == NSModalResponseOK && panel.URL != nil) {
+      s.returnedText = panel.URL.path.UTF8String;
+      s.panelChosen = !s.returnedText.empty();
+    }
+  }
+  return s.returnedText.c_str();
+}
+
+const char *ps_ui_open_folder_panel(const char *title) {
+  requireOwnerThread("ps_ui_open_folder_panel");
+  State &s = state();
+  s.returnedText.clear();
+  s.panelChosen = false;
+  if (!usable()) {
+    return s.returnedText.c_str();
+  }
+  if (const char *answer = std::getenv("PRIMESTRUCT_UI_OPEN_FOLDER_PANEL");
+      answer != nullptr && *answer != '\0') {
+    // Snapshot runs have nobody to click: the panel answers with this path.
+    s.returnedText = answer;
+    s.panelChosen = true;
+    return s.returnedText.c_str();
+  }
+  if (!s.snapshotPath.empty()) {
+    return s.returnedText.c_str(); // a snapshot run shows no panel: it is cancelled
+  }
+  @autoreleasepool {
+    NSOpenPanel *panel = [NSOpenPanel openPanel];
+    panel.title = toNSString(title);
+    panel.canChooseDirectories = YES;
+    panel.canChooseFiles = NO;
+    panel.canCreateDirectories = YES;
     panel.allowsMultipleSelection = NO;
     if ([panel runModal] == NSModalResponseOK && panel.URL != nil) {
       s.returnedText = panel.URL.path.UTF8String;

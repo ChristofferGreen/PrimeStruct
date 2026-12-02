@@ -106,7 +106,7 @@ TEST_CASE(
   const bool inputEvents = ps_ui_supports(PS_UI_FEATURE_INPUT_EVENTS);
   const bool firstFrame = ps_ui_supports(PS_UI_FEATURE_FIRST_FRAME);
   CHECK_FALSE(ps_ui_supports(0));
-  CHECK_FALSE(ps_ui_supports(3));
+  CHECK_FALSE(ps_ui_supports(4));
   CHECK_FALSE(ps_ui_supports(-1));
   CHECK_FALSE(ps_ui_supports(1000));
   // A backend without a feature fails the calls of that feature (docs/NativeUiPlan.md section 4).
@@ -116,6 +116,21 @@ TEST_CASE(
   CHECK_FALSE(ps_ui_widget_watch(button, 1 << 10));
   CHECK_FALSE(ps_ui_widget_watch(0, PS_UI_WATCH_HOVER));
   CHECK(ps_ui_watch_first_frame() == firstFrame);
+}
+
+// ps_ui_open_folder_panel, ps_ui_folder_watch, ps_ui_folder_unwatch, ps_ui_event_folder_change
+TEST_CASE("contract: the folder calls fail like a bad handle, whether or not the backend watches "
+          "folders") {
+  ContractApp app;
+  const bool supported = ps_ui_supports(PS_UI_FEATURE_FOLDER_WATCH);
+  CHECK(ps_ui_folder_watch("") == 0);
+  CHECK(ps_ui_folder_watch(nullptr) == 0);
+  CHECK_FALSE(ps_ui_folder_unwatch(0));
+  CHECK_FALSE(ps_ui_folder_unwatch(123456));
+  CHECK(ps_ui_event_folder_change() == 0);
+  if (!supported) {
+    CHECK(ps_ui_folder_watch("/") == 0);
+  }
 }
 
 // ps_ui_window_create, ps_ui_text_view_create, ps_ui_menu_create, ps_ui_checkbox_create, ps_ui_popup_create,

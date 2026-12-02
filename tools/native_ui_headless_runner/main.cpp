@@ -1,10 +1,10 @@
 // Runs a PrimeStruct program against the headless native UI backend.
 //
 //   native_ui_headless_runner program.prime [--command N] [--type TEXT]
-//       [--close-window HANDLE] [--quit] [--open-answer PATH]
+//       [--close-window HANDLE] [--quit] [--open-answer PATH] [--open-folder-answer PATH]
 //       [--save-answer PATH] [--alert BUTTON] [--click HANDLE] [--log]
 //       [--enter H:X:Y:M] [--leave H:X:Y:M] [--down H:B:X:Y:M:C] [--up H:B:X:Y:M:C]
-//       [--keydown H:K:M:R] [--keyup H:K:M]
+//       [--keydown H:K:M:R] [--keyup H:K:M] [--fchange WATCH:KIND:PATH]
 //
 // The pointer and key options take the fields of the scenario entries of the same names
 // (tests/fixtures/host_calls/scenario.h, primec/ui/NativeUiHeadless.h): `--down 4:0:5:6:0:1` presses
@@ -47,14 +47,16 @@ int main(int argc, char **argv) {
       headless::pushCloseWindow(static_cast<uint64_t>(std::strtoull(argv[++i], nullptr, 10)));
     } else if (arg == "--click" && hasValue) {
       headless::pushClickButton(static_cast<uint64_t>(std::strtoull(argv[++i], nullptr, 10)));
-    } else if ((arg == "--enter" || arg == "--leave" || arg == "--down" || arg == "--up" || arg == "--keydown" ||
-                arg == "--keyup") &&
+    } else if ((arg == "--enter" || arg == "--leave" || arg == "--down" || arg == "--up" ||
+                arg == "--keydown" || arg == "--keyup" || arg == "--fchange") &&
                hasValue) {
       applyHeadlessScenario(arg.substr(2) + ":" + argv[++i]);
     } else if (arg == "--quit") {
       headless::pushQuit();
     } else if (arg == "--open-answer" && hasValue) {
       headless::pushOpenPanelAnswer(argv[++i]);
+    } else if (arg == "--open-folder-answer" && hasValue) {
+      headless::pushOpenFolderPanelAnswer(argv[++i]);
     } else if (arg == "--save-answer" && hasValue) {
       headless::pushSavePanelAnswer(argv[++i]);
     } else if (arg == "--alert" && hasValue) {

@@ -523,6 +523,23 @@ ps_ui_open_panel([string] title) {
 ps_ui_save_panel([string] title, [string] suggestedName) {
 }
 
+[host return</std/text/String>]
+ps_ui_open_folder_panel([string] title) {
+}
+
+// Folders (PS_UI_FEATURE_FOLDER_WATCH, feature 3): `App.watchFolder` and `AppHandlers.onFolderChange`.
+[host return<u64>]
+ps_ui_folder_watch([/std/text/String] path) {
+}
+
+[host return<bool>]
+ps_ui_folder_unwatch([u64] watch) {
+}
+
+[host return<i32>]
+ps_ui_event_folder_change() {
+}
+
 [host return<bool>]
 ps_ui_panel_chosen() {
 }
@@ -1254,6 +1271,45 @@ Tabs() {
   }
 }
 
+// What happened to an item under a watched folder. `created`: it appeared (new, moved in, or put in place by a
+// rename, as far as the watch has seen); `changed`: its contents changed; `deleted`: it is gone (deleted or moved
+// away). A program that keeps a file's text open treats `created` like `changed` for that file.
+[public enum generate(Equal, NotEqual)]
+FolderChangeKind() {
+  unknown = 0i32
+  created
+  changed
+  deleted
+}
+
+// A change under a watched folder, as `AppHandlers.onFolderChange` hands it to its handler: the watch
+// (`FolderWatch.handle`) it happened under, what happened, and the path of the item, which starts with the path given
+// to `watchFolder`.
+[public struct]
+FolderChange() {
+  [public u64] watch{0u64}
+  [public FolderChangeKind] kind{FolderChangeKind.unknown}
+  [public String] path{stringFrom("")}
+}
+
+// A folder being watched (`App.watchFolder`): a created, changed or deleted file or folder under it is reported to the
+// `AppHandlers.onFolderChange` handler until `stop`. `handle` is 0 when the folder could not be watched.
+[public struct]
+FolderWatch() {
+  [public u64] handle{0u64}
+
+  [public return<bool> effects(none)]
+  started() {
+    return(this.handle != 0u64)
+  }
+
+  // Stops the watch; false when it was not running.
+  [public return<bool> effects(none)]
+  stop() {
+    return(ps_ui_folder_unwatch(this.handle))
+  }
+}
+
 // What waitEvent() returns. Typing, selection, clipboard and undo are handled by
 // the native text view and never reach the program. `controlChanged` carries the check box or
 // pop-up the user changed.
@@ -1391,6 +1447,22 @@ App() {
     }
     [AppEvent] event{}
     return(event)
+  }
+
+  // Lets the user choose a folder: its path, or "" when cancelled (`panelChosen` tells which). Nothing is watched by
+  // choosing it; see `watchFolder`.
+  [public return</std/text/String> effects(none)]
+  chooseFolder([string] title) {
+    return(ps_ui_open_folder_panel(title))
+  }
+
+  // Starts watching `path` and everything under it (not before, so an app that opens no folder pays nothing): changes
+  // arrive at the `AppHandlers.onFolderChange` handler of `run`. `started()` is false for a path that is not a folder
+  // or a backend without the feature (`ps_ui_supports(3)`).
+  [public return<FolderWatch> effects(none)]
+  watchFolder([/std/text/String] path) {
+    [FolderWatch] watch{[handle] ps_ui_folder_watch(path)}
+    return(watch)
   }
 
   // The path of the file an `openFile` event asks to open (valid until the next waitEvent).

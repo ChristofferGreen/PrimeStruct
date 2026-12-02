@@ -766,3 +766,18 @@
   - stop_rule: the vector operator surface and its docs; no change to matrix or quaternion operators.
   - repro: `primec --emit=vm` on the program of that test.
   - resolution: Vec2, Vec3 and Vec4 support `plus`/`minus` of two vectors of one type, `multiply(v, s)`, `multiply(s, v)` and `divide(v, s)` on the VM, exe, optexe and GLSL. Semantics (SemanticsValidatorExprNumeric.cpp, SemanticsValidatorInferStructReturn.cpp) accept the shapes and reject mismatched vector types, vector times vector and scalar divided by vector with their own diagnostics; the lowerer rewrites them to `[private]` `vecN_{add,sub,scale,scale_left,div_scalar}_internal` helpers in stdlib/std/math/vector.prime (non-f32 scalars wrapped in `convert<f32>`), which `isOperatorRewriteTargetPath` carries into libraries; the lazy closure scan already maps `vecN_*_internal` to the spelled type `VecN`, and vector.psmeta is regenerated. Tests: VM exact results for each of Vec2/3/4, exe and optexe exact results, GLSL positive test on the IR path, three negatives (mismatched types, vector times vector, private helper call). Docs: backend-type-support.md, PrimeStruct_SyntaxSpec.md, host-and-core-library.md.
+
+- [x] TODO-6334: The UI ABI can choose a folder and watch it for changes
+  - owner: ai
+  - status: done
+  - created_at: 2026-12-01
+  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1, "Needed first")
+  - parallel_track: dev-folder-abi
+  - scope: Opening a PrimeStruct project needs a choose-folder call (`openPanel` picks files only) and a folder-watch call that delivers an event when a file under the folder is created, changed or deleted (an AI editing files on disk). Add both to the UI ABI (`include/primec/ui/NativeUi.h`), the AppKit backend (`NSOpenPanel` with `canChooseDirectories`, FSEvents) and the headless backend (scripted answers and scripted change events), plus the `/std/ui` surface. Watching starts only when asked, never at launch. Directory listing already exists in `/std/dir`.
+  - acceptance:
+    - headless tests: a scripted folder choice, and a scripted change, create and delete each reach the program as events with the path
+    - the AppKit backend compiles and its folder watch is tested without opening a window (FSEvents on a scratch folder)
+    - no window opens in any test; the startup path of PrimeScroll calls neither function
+    - full release gate green
+  - stop_rule: the two ABI functions, their event, both backends and the stdlib surface.
+  - completed: 2026-12-02. ABI: `ps_ui_open_folder_panel(title)`, `ps_ui_folder_watch(path) -> watch`, `ps_ui_folder_unwatch(watch)`, `ps_ui_event_folder_change()`, event `PS_UI_EVENT_FOLDER_CHANGED` (14) and feature `PS_UI_FEATURE_FOLDER_WATCH` (3). AppKit: `NSOpenPanel` with `canChooseDirectories` and one FSEvents stream per watch (`NativeUiAppKitFolderWatch.mm`); the real FSEvents are tested without a window by `native_ui_folder_watch_probe` (`PrimeStruct_native_ui_appkit_folder_watch`). Headless: `pushOpenFolderPanelAnswer`, `pushFolderChange`, scenario `openfolder:` and `fchange:`. `/std/ui`: `App.chooseFolder`, `App.watchFolder -> FolderWatch`, `AppHandlers.onFolderChange`, `FolderChange`, `FolderChangeKind`.
