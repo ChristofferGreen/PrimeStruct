@@ -388,9 +388,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: box view v1; no lenses beyond effect badges.
 
-- [ ] TODO-6371: The lowerer names the locals of a function in `IrLocalDebugSlot`
+- [~] TODO-6371: The lowerer names the locals of a function in `IrLocalDebugSlot`
   - owner: ai
   - status: ready
+  - claimed_by: local-names-agent (worktree-agent-a0eec298bf9de7643), 2026-12-02
   - created_at: 2026-12-02
   - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 11)
   - parallel_track: dev-vm-local-names
