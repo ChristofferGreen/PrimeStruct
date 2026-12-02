@@ -113,8 +113,9 @@ of sync with them.
 | --- | --- | --- | --- |
 | TODO-6335 | A folder that looks like a PrimeStruct project turns on the editor's development mode | ready | dev-mode-shell |
 | TODO-6337 | Box view v1 is drawn with native UI components in development mode | blocked | dev-box-view |
-| TODO-6338 | `primevm` gives a typed state snapshot at a stop | ready | dev-vm-snapshot |
-| TODO-6339 | The snapshot gives each heap block its owner and type | blocked | dev-vm-ownership |
+| TODO-6339 | The snapshot gives each heap block its owner and type | ready | dev-vm-ownership |
+| TODO-6371 | The lowerer names the locals of a function in `IrLocalDebugSlot` | ready | dev-vm-local-names |
+| TODO-6372 | The snapshot goldens use compiled programs with a real vector, map and structs | blocked | dev-vm-snapshot-real |
 | TODO-6340 | The VM inspector v1 is part of development mode | blocked | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6361 | A host name lookup in `connectHost` can outlast its timeout | deferred | net-resolver |
@@ -167,23 +168,25 @@ of sync with them.
 - TODO-6370 (editor-reload): opening an already-open file checks it against the disk
 - TODO-6369 (editor-reload): File > Reload keeps the scroll position
 - TODO-6348 (https-example): a web example runs on HTTPS with ACME
-- TODO-6338 (dev-vm-snapshot): `primevm` typed state snapshot at a stop
+- TODO-6339 (dev-vm-ownership): the snapshot gives each heap block its owner and type
+- TODO-6371 (dev-vm-local-names): the lowerer names the locals of a function
 - TODO-6335 (dev-mode-shell): a project folder turns on the editor's development mode
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
 1. TODO-6370
-2. TODO-6338
-3. TODO-6335
-4. TODO-6348
-5. TODO-5603
-6. TODO-6369
+2. TODO-6339
+3. TODO-6371
+4. TODO-6335
+5. TODO-6348
+6. TODO-5603
+7. TODO-6369
 
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example) is ready; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
 - Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target and TODO-6232 source units landed; TODO-5536 closed 2026-11-30); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
@@ -400,24 +403,36 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: box view v1; no lenses beyond effect badges.
 
-- [~] TODO-6338: `primevm` gives a typed state snapshot at a stop
+- [ ] TODO-6371: The lowerer names the locals of a function in `IrLocalDebugSlot`
   - owner: ai
   - status: ready
-  - claimed_by: snapshot-agent (worktree-agent-aa5e07b7474d6ef84), 2026-12-02
-  - created_at: 2026-12-01
-  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12, slice 1)
-  - parallel_track: dev-vm-snapshot
-  - scope: At a stop of a debug session, the VM answers a snapshot: every frame with its function, source position and locals by name and type (`IrLocalDebugSlot`), struct values expanded into fields by `IrStructLayout`, heap blocks (address, size, generation) and free runs, per task. Expose it in `primevm --debug-dap` as a custom request `primestruct/snapshot` (stays inside the existing DAP session; a protocol of its own is not needed until shown otherwise) and in `--debug-json`. Deterministic order.
+  - created_at: 2026-12-02
+  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 11)
+  - parallel_track: dev-vm-local-names
+  - scope: Found with TODO-6338: no source file under src/ fills `IrFunction::localDebugSlots` (only the serializer and tests do), so a compiled program shows every local as `slotN` of type `u64` in `primestruct/snapshot` and in DAP `variables`. Repro: `primevm <program with [i32] a{5i32}> --debug-dap`, `launch`, `primestruct/snapshot` answers `"name":"slot0","type":"u64"`. Have the IR lowerer record, per function, the slot index, source name and type text of each named local and parameter (struct locals with the struct's path, so the layout is found), when the compile is for a debugger (`wantsUserSourceColumns` is the existing switch) or writes a serialized module.
   - acceptance:
-    - golden-file tests of the snapshot of three programs (structs on the stack, a vector and a map on the heap, two tasks), at fixed breakpoints
-    - the request and its JSON are documented in docs/spec (debugger section) with an example
+    - a test compiles a program with an `i32`, a struct local and a parameter and checks the names and types in `localDebugSlots` and in the snapshot at a breakpoint
+    - a compile that is not for a debugger is byte-identical to before (no size or startup cost)
     - full release gate green
-  - stop_rule: the snapshot at a stop; no ownership walk.
+  - stop_rule: names and types of locals and parameters; no live ranges.
+
+- [ ] TODO-6372: The snapshot goldens use compiled programs with a real vector, map and structs
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6371
+  - created_at: 2026-12-02
+  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12, slice 1)
+  - parallel_track: dev-vm-snapshot-real
+  - scope: The goldens of TODO-6338 run hand-built IR (a struct in frame slots, heap blocks shaped like a vector and a map, two tasks). Not verified: that the frame slot layout the snapshot assumes for a struct local (one 16-byte slot per scalar field, a nested struct inline, in `IrStructLayout` order) is what the lowerer emits, and what a real `vector<T>` or `map<K, V>` record looks like in a frame. Add goldens of compiled programs, and fix the snapshot's slot mapping where it differs.
+  - acceptance:
+    - golden tests of the snapshot of a compiled program with structs on the stack, one with a vector and a map, and one with two tasks, at fixed breakpoints
+    - a struct local with a nested struct and a `bool` field shows each field with its own value
+    - full release gate green
+  - stop_rule: slot mapping and goldens; the owner walk stays TODO-6339.
 
 - [ ] TODO-6339: The snapshot gives each heap block its owner and type
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6338
+  - status: ready
   - created_at: 2026-12-01
   - phase: Development mode, VM inspector (docs/VmInspectorPlan.md sections 3 and 12, slice 2)
   - parallel_track: dev-vm-ownership

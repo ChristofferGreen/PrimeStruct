@@ -756,6 +756,8 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
         error = "invalid --debug-replay-sequence value: " + value;
         return false;
       }
+    } else if (!isPrimecMode && arg == "--debug-json-state") {
+      out.debugJsonState = true;
     } else if (!isPrimecMode && arg == "--debug-dap") {
       out.debugDap = true;
     } else if (!isPrimecMode && arg == "--debug-json-snapshots") {
@@ -1161,6 +1163,10 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
     }
     if (out.debugJsonSnapshotMode != DebugJsonSnapshotMode::None && !out.debugJson) {
       error = "--debug-json-snapshots requires --debug-json";
+      return false;
+    }
+    if (out.debugJsonState && !out.debugJson) {
+      error = "--debug-json-state requires --debug-json";
       return false;
     }
     applyOptimizationDefaults(out, false);

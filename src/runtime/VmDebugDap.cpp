@@ -318,14 +318,16 @@ bool handleRequest(const JsonValue &request,
   const JsonValue *arguments = jsonObjectField(request, "arguments");
 
   if (command == "initialize") {
-    appendResponse(messages,
-                   runtime,
-                   requestSeq,
-                   command,
-                   true,
-                   "{\"supportsConfigurationDoneRequest\":true,\"supportsInstructionBreakpoints\":true,"
-                   "\"supportsSteppingGranularity\":false}",
-                   {});
+    appendResponse(
+        messages,
+        runtime,
+        requestSeq,
+        command,
+        true,
+        "{\"supportsConfigurationDoneRequest\":true,\"supportsInstructionBreakpoints\":true,"
+        "\"supportsPrimeStructSnapshot\":true,"
+        "\"supportsSteppingGranularity\":false}",
+        {});
     return true;
   }
 
@@ -470,6 +472,20 @@ bool handleRequest(const JsonValue &request,
       return true;
     }
     appendResponse(messages, runtime, requestSeq, command, true, encodeVariablesBody(variables), {});
+    return true;
+  }
+
+  if (command == "primestruct/snapshot") {
+    if (!ensureLaunched(runtime, error)) {
+      appendFailure(messages, runtime, requestSeq, command, error);
+      return true;
+    }
+    std::string body;
+    if (!runtime.adapter.stateSnapshotJson(body, error)) {
+      appendFailure(messages, runtime, requestSeq, command, error);
+      return true;
+    }
+    appendResponse(messages, runtime, requestSeq, command, true, body, {});
     return true;
   }
 

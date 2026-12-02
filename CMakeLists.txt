@@ -760,6 +760,7 @@ set(PRIMESTRUCT_RUNTIME_SOURCES
   src/runtime/VmHeapHelpers.cpp
   src/runtime/VmIoHelpers.cpp
   src/runtime/VmDebugAdapter.cpp
+  src/runtime/VmStateSnapshot.cpp
   src/runtime/VmDebugDap.cpp
   src/runtime/VmDebugDapProtocol.cpp
 )
@@ -3083,6 +3084,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
           PrimeStruct_backend_runtime_tests
           PrimeStruct_compile_run_tests)
     target_include_directories(${backendTestTarget} PRIVATE third_party ${CMAKE_SOURCE_DIR})
+    target_compile_definitions(${backendTestTarget} PRIVATE PRIMESTRUCT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
     target_link_libraries(${backendTestTarget} PRIVATE primec_backend_registry_lib primec_ir_lib)
     primestructEnableWarnings(${backendTestTarget})
   endforeach()

@@ -763,7 +763,9 @@ preparation (`IrPreparation.cpp`) mark theirs where they build it.
   non-top frames as well as the active frame.
 - `primevm --debug-dap` adds stdio JSON-RPC (`Content-Length`) framing and a request router for `initialize`, `launch`,
   `setBreakpoints`, `setInstructionBreakpoints`, `threads`, `stackTrace`, `scopes`, `variables`, `continue`, `next`,
-  `pause`, and `disconnect`.
+  `pause`, `disconnect`, and the custom request `primestruct/snapshot` (the typed state snapshot at a stop; see
+  "State snapshot" in `docs/spec/vm-design.md`). `--debug-json-state` adds the same snapshot to each `stop` event of
+  `--debug-json`.
 
 ### Semantics Parallelism (Investigation)
 We plan to parallelize semantic validation across root functions using a

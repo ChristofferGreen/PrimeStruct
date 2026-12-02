@@ -133,6 +133,21 @@ struct VmDebugSnapshotPayload {
   std::vector<uint64_t> operandStack;
 };
 
+// One live heap block or one free run of the session's heap. The heap is shared by all tasks. `address` of a live block
+// carries its generation (bits 48 to 62); `bytes` tells a byte region from a block of 16-byte slots; `size` counts
+// the slots or the bytes.
+struct VmHeapBlock {
+  uint64_t address = 0;
+  uint64_t size = 0;
+  bool bytes = false;
+};
+
+// The live blocks and free runs, each list in address order with the slot blocks first and the byte regions after.
+struct VmHeapDescription {
+  std::vector<VmHeapBlock> blocks;
+  std::vector<VmHeapBlock> freeRuns;
+};
+
 struct VmDebugInstructionHookEvent {
   uint64_t sequence = 0;
   VmDebugSnapshot snapshot;
@@ -302,6 +317,8 @@ public:
   uint64_t currentThreadId() const;
   // The state of one thread; false when no such thread is alive.
   bool threadSnapshotPayload(uint64_t threadId, VmDebugSnapshotPayload &out) const;
+  // The live blocks and free runs of the session's heap, for the state snapshot (VmStateSnapshot.h).
+  VmHeapDescription describeHeap() const;
   // The schedule seed of a program with tasks (see primevm --vm-schedule-seed); set before the first step.
   void setScheduleSeed(std::optional<uint64_t> seed) {
     scheduleSeed_ = seed;

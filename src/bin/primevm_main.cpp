@@ -12,6 +12,7 @@
 #include "primec/support/OptionsParser.h"
 #include "primec/runtime/Vm.h"
 #include "primec/runtime/VmDebugDap.h"
+#include "primec/runtime/VmStateSnapshot.h"
 #include "../runtime/VmDebugDapProtocol.h"
 
 #include <cctype>
@@ -98,6 +99,8 @@ bool shouldIncludeDebugSnapshotPayload(primec::DebugJsonSnapshotMode mode, bool 
 struct DebugJsonEmitContext {
   primec::VmDebugSession *session = nullptr;
   primec::DebugJsonSnapshotMode snapshotMode = primec::DebugJsonSnapshotMode::None;
+  // --debug-json-state: a stop event then carries the typed state snapshot.
+  bool stateOnStop = false;
 };
 
 void appendDebugSnapshotPayloadField(std::string &line, const DebugJsonEmitContext *context, bool stopEvent) {
@@ -521,6 +524,7 @@ static int runDebugJson(const primec::Options &options,
   DebugJsonEmitContext emitContext;
   emitContext.session = &debugSession;
   emitContext.snapshotMode = options.debugJsonSnapshotMode;
+  emitContext.stateOnStop = options.debugJsonState;
 
   std::string sessionStartLine =
       std::string("{\"version\":1,\"event\":\"session_start\",\"snapshot\":") + encodeDebugSnapshotJson(debugSession.snapshot());
@@ -591,6 +595,14 @@ static int runDebugJson(const primec::Options &options,
                            std::string(primec::vmDebugStopReasonName(stopReason)) + "\",\"snapshot\":" +
                            encodeDebugSnapshotJson(stopSnapshot);
     appendDebugSnapshotPayloadField(stopLine, &emitContext, true);
+    if (emitContext.stateOnStop) {
+      primec::VmStateSnapshot state;
+      std::string stateError;
+      if (!primec::collectVmStateSnapshot(debugSession, ir, state, stateError)) {
+        return emitVmRuntimeFailure(options, vmDiagnostics, stateError, "debug-json");
+      }
+      stopLine += ",\"state\":" + primec::encodeVmStateSnapshotJson(state);
+    }
     if (!ok && !error.empty()) {
       stopLine += ",\"message\":\"" + jsonEscape(error) + "\"";
     }

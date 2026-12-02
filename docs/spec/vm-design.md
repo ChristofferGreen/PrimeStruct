@@ -395,6 +395,43 @@
   instruction and apply to every task. A program without tasks takes none of this path, and its DAP and `--debug-json`
   output is unchanged. `--debug-json` and `--debug-trace` record each step with the snapshot of the task that ran it;
   replaying such a trace (`--debug-replay`) is not covered.
+- **State snapshot (`primestruct/snapshot`, `--debug-json-state`; `include/primec/runtime/VmStateSnapshot.h`):** at
+  a stop of a debug session the VM answers the typed state of the program, for tools that draw it (the VM inspector of
+  `docs/VmInspectorPlan.md`). The DAP request `primestruct/snapshot` takes no arguments and answers, in the `body` of
+  its response, one JSON object; `primevm --debug-json --debug-json-state` adds the same object as the `state` member
+  of every `stop` event. A request before `launch` fails like any other. The order is fixed (tasks by id, frames
+  innermost call first, locals by slot, heap by address), so two runs of a program to the same stop print the same
+  bytes. Members:
+  - `version` (1), `state` (`Paused`, `Faulted` or `Exited`) and `stopped_task` (the task id the stop is in).
+  - `tasks`: one per task that has not ended (the main task is `1`, task `n` is `n + 1`, as the DAP thread ids), each
+    `{id, name, frames}`. A frame is `{function, function_index, instruction_pointer, line, column, source, locals}`;
+    `line` and `column` are 0 and `source` is empty without a source-map entry, and a caller's frame names its call
+    instruction.
+  - a local is `{slot, name, type, raw, value}`: `name` and `type` come from the function's `IrLocalDebugSlot` (an
+    unnamed slot is `slotN` of type `u64`), `raw` is the slot's 64 bits in decimal and `value` reads them as the type
+    (`i32`, `i64`, `u32`, `u8`, `bool`, `f32`, `f64`; an address, with a `Pointer<`, `Reference<` or `Ref<` type, in
+    hex; any other type as the decimal of `raw`). A local whose type names an `IrStructLayout` (with or without its
+    leading `/`) has `fields` instead of `raw` and `value`: one `{slot, name, type, ...}` per non-static field in
+    layout order, nested structs expanded the same way, one 16-byte frame slot per scalar field (the layout's byte
+    offsets are not used, since a frame holds a slot per field).
+  - `heap`: the one heap all tasks share, `{blocks, free_runs}`. A block is `{address, kind, size, size_bytes,
+    generation}` and a free run `{address, kind, size, size_bytes}`; `kind` is `slots` (`size` counts 16-byte slots) or
+    `bytes` (a byte region), `address` is a hex string, and a free run's address has no generation. Slot entries come
+    first, then byte entries, each in address order. A heap block has no type and no owner yet (the owner walk is a
+    later step of `docs/VmInspectorPlan.md`).
+
+  ```json
+  {"version":1,"state":"Paused","stopped_task":1,"tasks":[{"id":1,"name":"main","frames":[{"function":"/main",
+  "function_index":0,"instruction_pointer":8,"line":7,"column":3,"source":"segment.prime","locals":[{"slot":0,
+  "name":"seg","type":"/Segment","fields":[{"slot":0,"name":"start","type":"/Point","fields":[{"slot":0,"name":"x",
+  "type":"i32","raw":3,"value":"3"},{"slot":1,"name":"y","type":"i32","raw":18446744073709551612,"value":"-4"}]},
+  {"slot":2,"name":"length","type":"f64","raw":4612811918334230528,"value":"2.5"}]},{"slot":3,"name":"ready",
+  "type":"bool","raw":1,"value":"true"}]}]}],"heap":{"blocks":[],"free_runs":[]}}
+  ```
+
+  (The example is one line in the wire format; `tests/fixtures/vm_snapshot/` holds the goldens of a program with
+  structs on the stack, one with heap blocks and a free run, and one with two tasks.) The lowerer does not name locals
+  yet, so a compiled program shows `slotN` until it does (tracked in `docs/todo.md`).
 - **Tasks on threads (the VM, `--vm-threads`):** `primevm --vm-threads` and `primec --emit=vm --vm-threads` (the
   embedder's `Vm::setTaskThreads`) run each `TaskSpawn` on an OS thread of its own instead of under the deterministic
   scheduler; the default stays the deterministic scheduler and threads are opt-in (decided 2026-11-18), so without the

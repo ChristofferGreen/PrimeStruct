@@ -85,6 +85,9 @@ public:
   bool scopes(int64_t frameId, std::vector<VmDebugAdapterScope> &outScopes, std::string &error);
   bool variables(int64_t variablesReference, std::vector<VmDebugAdapterVariable> &outVariables, std::string &error);
 
+  // The typed state at the stop as the JSON of VmStateSnapshot.h (the custom DAP request primestruct/snapshot).
+  bool stateSnapshotJson(std::string &json, std::string &error);
+
   VmDebugSnapshot snapshot() const;
   const std::vector<std::string> &transcript() const;
   void clearTranscript();

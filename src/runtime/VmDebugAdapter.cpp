@@ -1,4 +1,5 @@
 #include "primec/runtime/VmDebugAdapter.h"
+#include "primec/runtime/VmStateSnapshot.h"
 #include "primec/support/Json.h"
 
 #include <optional>
@@ -431,6 +432,25 @@ bool VmDebugAdapter::variables(int64_t variablesReference,
   }
 
   appendResponse("variables", true, std::string("\"variable_count\":") + std::to_string(outVariables.size()));
+  error.clear();
+  return true;
+}
+
+bool VmDebugAdapter::stateSnapshotJson(std::string &json, std::string &error) {
+  appendRequest("primestruct/snapshot");
+  if (!isLaunched(error)) {
+    appendResponse("primestruct/snapshot", false, {}, error);
+    return false;
+  }
+  VmStateSnapshot snapshot;
+  if (!collectVmStateSnapshot(session_, *module_, snapshot, error)) {
+    appendResponse("primestruct/snapshot", false, {}, error);
+    return false;
+  }
+  json = encodeVmStateSnapshotJson(snapshot);
+  appendResponse("primestruct/snapshot",
+                 true,
+                 std::string("\"task_count\":") + std::to_string(snapshot.tasks.size()));
   error.clear();
   return true;
 }

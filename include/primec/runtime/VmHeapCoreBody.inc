@@ -531,6 +531,35 @@ public:
     const Guard guard(lock_);
     return live_.size();
   }
+  // The live blocks and the free runs, each in address order, for the debugger's state snapshot. A pair is the
+  // address and the size: slots for the slot calls, bytes for the byte calls. A live block's address carries its
+  // generation; a free run's does not (no block lives there).
+  void liveSlotBlocks(std::vector<std::pair<uint64_t, uint64_t>> & out) const {
+    const Guard guard(lock_);
+    for (const auto &block : live_) {
+      out.emplace_back(Tag | (block.second.second << GenerationShift) | arenaBits_ | (block.first * SlotBytes),
+                       block.second.first);
+    }
+  }
+  void liveByteBlocks(std::vector<std::pair<uint64_t, uint64_t>> & out) const {
+    const Guard guard(lock_);
+    for (const auto &block : byteLive_) {
+      out.emplace_back(Tag | ByteRegionBit | (block.second.second << GenerationShift) | arenaBits_ | block.first,
+                       block.second.first);
+    }
+  }
+  void freeSlotRuns(std::vector<std::pair<uint64_t, uint64_t>> & out) const {
+    const Guard guard(lock_);
+    for (const auto &run : freeByBase_) {
+      out.emplace_back(Tag | arenaBits_ | (run.first * SlotBytes), run.second);
+    }
+  }
+  void freeByteRuns(std::vector<std::pair<uint64_t, uint64_t>> & out) const {
+    const Guard guard(lock_);
+    for (const auto &run : byteFreeByBase_) {
+      out.emplace_back(Tag | ByteRegionBit | arenaBits_ | run.first, run.second);
+    }
+  }
 
 private:
   bool allocateBytesOwn(uint64_t count, uint64_t & address, std::string & error) {

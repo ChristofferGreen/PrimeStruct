@@ -41,6 +41,8 @@ struct Options {
   bool emitDiagnostics = false;
   bool debugJson = false;
   bool debugDap = false;
+  // --debug-json-state: a `state` member on each stop event, the typed state snapshot of VmStateSnapshot.h.
+  bool debugJsonState = false;
   std::string debugTracePath;
   std::string debugReplayPath;
   std::optional<uint64_t> debugReplaySequence;

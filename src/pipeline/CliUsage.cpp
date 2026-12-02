@@ -170,6 +170,8 @@ void printPrimevmUsage(std::ostream &err) {
   err << "Debugging:\n";
   flagLine(err, "--debug-json", "Emit debugger-facing JSON events on stdout");
   flagLine(err, "--debug-json-snapshots [none|stop|all]", "Control snapshot verbosity for --debug-json");
+  flagLine(
+      err, "--debug-json-state", "Add the typed state snapshot to each stop event of --debug-json");
   flagLine(err, "--debug-trace <path>", "Write an execution trace to <path>");
   flagLine(err, "--debug-dap", "Speak the Debug Adapter Protocol on stdio");
   flagLine(err, "--debug-replay <trace>", "Replay a previously recorded --debug-trace file");

@@ -295,4 +295,24 @@ bool VmDebugSession::threadSnapshotPayload(uint64_t threadId, VmDebugSnapshotPay
   return false;
 }
 
+VmHeapDescription VmDebugSession::describeHeap() const {
+  VmHeapDescription out;
+  std::vector<std::pair<uint64_t, uint64_t>> raw;
+  const auto append = [&](std::vector<VmHeapBlock> &into, bool bytes) {
+    for (const auto &entry : raw) {
+      into.push_back({entry.first, entry.second, bytes});
+    }
+    raw.clear();
+  };
+  heap_.liveSlotBlocks(raw);
+  append(out.blocks, false);
+  heap_.liveByteBlocks(raw);
+  append(out.blocks, true);
+  heap_.freeSlotRuns(raw);
+  append(out.freeRuns, false);
+  heap_.freeByteRuns(raw);
+  append(out.freeRuns, true);
+  return out;
+}
+
 } // namespace primec
