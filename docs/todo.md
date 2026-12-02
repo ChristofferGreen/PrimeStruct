@@ -320,9 +320,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the example and its docs.
 
 
-- [ ] TODO-6334: The UI ABI can choose a folder and watch it for changes
+- [~] TODO-6334: The UI ABI can choose a folder and watch it for changes
   - owner: ai
   - status: ready
+  - claimed_by: dev-folder-agent (worktree-agent-a14d0f868c0735038), 2026-12-02
   - created_at: 2026-12-01
   - phase: Development mode (docs/AiWorkflowPlan.md section 4.1, "Needed first")
   - parallel_track: dev-folder-abi
