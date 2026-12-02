@@ -165,6 +165,7 @@ of sync with them.
 
 ### Ready Now
 
+- TODO-6378 (dev-vm-ownership): the owed full release gate on the memory-owner walk
 - TODO-6369 (editor-reload): File > Reload keeps the scroll position
 - TODO-6348 (https-example): a web example runs on HTTPS with ACME
 - TODO-6377 (dev-vm-ownership): the snapshot says which function and instruction allocated each heap block
@@ -359,6 +360,17 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: scroll position kept on reload; no other scroll features.
   - repro: open a long file, scroll to the middle, choose File > Reload; the view does not stay at the same line.
+
+- [ ] TODO-6378: The full release gate runs green on the memory-owner walk
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-02
+  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12)
+  - parallel_track: dev-vm-ownership
+  - scope: The gate of the memory-owner walk (commit 2250d8f98, "Give each heap block its owner and type") was stopped at 1,356 of 3,366 tests when free disk fell below 2 GiB; all 1,356 passed, and the rest never ran on that tree. Run the full `caffeinate -i ./scripts/compile.sh --release` on master (at or after 2250d8f98) with at least 6 GiB free; fix any failure it shows, filing a leaf for each.
+  - acceptance:
+    - a full release gate green on a tree containing 2250d8f98, with the commit and test count recorded in docs/todo_log.md
+  - stop_rule: the gate run and fixes for what it finds; no new features.
 
 - [ ] TODO-6335: A folder that looks like a PrimeStruct project turns on the editor's development mode
   - owner: ai
