@@ -403,9 +403,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: box view v1; no lenses beyond effect badges.
 
-- [ ] TODO-6372: The snapshot goldens use compiled programs with a real vector, map and structs
+- [~] TODO-6372: The snapshot goldens use compiled programs with a real vector, map and structs
   - owner: ai
   - status: ready
+  - claimed_by: snapshot-real-agent (worktree-agent-ae83fc1afeeadf37b), 2026-12-02
   - created_at: 2026-12-02
   - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12, slice 1)
   - parallel_track: dev-vm-snapshot-real
