@@ -164,6 +164,7 @@ of sync with them.
 
 ### Ready Now
 
+- TODO-6369 (editor-reload): File > Reload keeps the scroll position
 - TODO-6348 (https-example): a web example runs on HTTPS with ACME
 - TODO-6338 (dev-vm-snapshot): `primevm` typed state snapshot at a stop
 - TODO-6335 (dev-mode-shell): a project folder turns on the editor's development mode
@@ -175,6 +176,7 @@ of sync with them.
 2. TODO-6335
 3. TODO-6348
 4. TODO-5603
+5. TODO-6369
 
 ### Priority Lanes
 
@@ -340,6 +342,20 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the open panel returns "" (cancelled) in a snapshot run without an answer, with a driver step that checks it without a window
     - full release gate green
   - stop_rule: the one guard and its test.
+
+- [ ] TODO-6369: File > Reload keeps the scroll position where the text allows
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-02
+  - phase: Text editor (examples/apps/text_editor)
+  - parallel_track: editor-reload
+  - scope: File > Reload (landed 2026-12-02) asked to keep the scroll position, but the UI ABI has no scroll access, so a reload scrolls wherever `loadFile` leaves it. Add reading and setting a text view's first visible line (or scroll offset) to the UI ABI (AppKit `NSTextView`/`NSScrollView`, headless backend, `/std/ui` surface) and use it in the editor's reload and in the clean-tab reload of a watched change: keep the same first line, clamped to the new line count.
+  - acceptance:
+    - headless tests: a reload of a scrolled tab keeps its first visible line; a reload to a shorter file clamps to the last line
+    - the AppKit part compiles and is exercised without opening a window
+    - full release gate green
+  - stop_rule: scroll position kept on reload; no other scroll features.
+  - repro: open a long file, scroll to the middle, choose File > Reload; the view does not stay at the same line.
 
 - [ ] TODO-6335: A folder that looks like a PrimeStruct project turns on the editor's development mode
   - owner: ai
