@@ -180,6 +180,7 @@ struct State {
   std::unordered_map<uint64_t, NSToolbar *> windowToolbars; // the NSToolbar of a window
   std::unordered_map<uint64_t, int32_t> toolbarSelected;    // the selected segment's command per window (items are built lazily)
   std::unordered_set<uint64_t> markdownEditingViews;      // text views where Tab moves between table cells
+  std::unordered_set<int32_t> disabledMenuItems; // command ids of items ps_ui_menu_set_enabled turned off
   std::unordered_set<int32_t> previewMenuItems; // command ids whose check mark follows the active preview
   std::unordered_map<uint64_t, ControlInfo> controls;
   std::unordered_map<uint64_t, double> fontPoints; // the size set with ps_ui_text_view_set_font_size
@@ -1689,7 +1690,7 @@ bool applySnapshotInput(const std::string &kind, uint64_t handle, const std::str
   if (state().previewMenuItems.count(static_cast<int32_t>(item.tag)) != 0) {
     item.state = ps_ui_window_has_preview(ps_ui_active_window()) ? NSControlStateValueOn : NSControlStateValueOff;
   }
-  return YES;
+  return state().disabledMenuItems.count(static_cast<int32_t>(item.tag)) == 0 ? YES : NO;
 }
 
 // The system asks the app to open files (a double click in the Finder, Open With, a drop on the icon).
@@ -3916,6 +3917,29 @@ bool ps_ui_menu_set_checked(uint64_t menuHandle, int32_t commandId, bool checked
     if (item.action == @selector(menuCommand:) && item.tag == commandId) {
       item.state = checked ? NSControlStateValueOn : NSControlStateValueOff;
       found = true;
+    }
+  }
+  return found;
+}
+
+bool ps_ui_menu_set_enabled(uint64_t menuHandle, int32_t commandId, bool enabled) {
+  requireOwnerThread("ps_ui_menu_set_enabled");
+  NSMenu *menu = usable() ? menuFor(menuHandle) : nil;
+  if (menu == nil) {
+    return false;
+  }
+  bool found = false;
+  for (NSMenuItem *item in menu.itemArray) {
+    if (item.action == @selector(menuCommand:) && item.tag == commandId) {
+      item.enabled = enabled;
+      found = true;
+    }
+  }
+  if (found) {
+    if (enabled) {
+      state().disabledMenuItems.erase(commandId);
+    } else {
+      state().disabledMenuItems.insert(commandId);
     }
   }
   return found;

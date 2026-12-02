@@ -174,6 +174,20 @@ bool menuItemChecked(int32_t commandId) {
   return false;
 }
 
+bool menuItemEnabled(int32_t commandId) {
+  bool found = false;
+  bool enabled = false;
+  for (const auto &entry : state().menus) {
+    for (const MenuEntry &item : entry.second.entries) {
+      if (item.kind == MenuEntry::Kind::Item && item.id == commandId) {
+        found = true;
+        enabled = enabled || item.enabled;
+      }
+    }
+  }
+  return !found || enabled;
+}
+
 void setBoolPref(const std::string &key, bool value) {
   recordScenario("pref:" + encodeScenarioText(key) + "=" + (value ? "1" : "0"));
   state().prefs[key] = value;
@@ -243,8 +257,10 @@ void itemsOf(const std::string &prefix, const Menu &m, std::vector<std::string> 
   for (const MenuEntry &entry : m.entries) {
     switch (entry.kind) {
     case MenuEntry::Kind::Item:
-      items.push_back(prefix + entry.title + (entry.shortcut.empty() ? "" : " (" + entry.shortcut + ")") + " #" +
-                      std::to_string(entry.id) + (entryChecked(entry) ? " [checked]" : ""));
+      items.push_back(prefix + entry.title +
+                      (entry.shortcut.empty() ? "" : " (" + entry.shortcut + ")") + " #" +
+                      std::to_string(entry.id) + (entryChecked(entry) ? " [checked]" : "") +
+                      (entry.enabled ? "" : " [disabled]"));
       break;
     case MenuEntry::Kind::Separator:
       items.push_back(prefix + "-");

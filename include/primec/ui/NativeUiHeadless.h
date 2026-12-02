@@ -173,6 +173,8 @@ void pushRecentFile(const std::string &path);
 std::vector<std::string> recentFiles();
 // True when some menu item added with `commandId` carries a check mark.
 bool menuItemChecked(int32_t commandId);
+// False when every menu item added with `commandId` was disabled with ps_ui_menu_set_enabled (true for none).
+bool menuItemEnabled(int32_t commandId);
 // The boolean preferences: the program reads and writes them through ps_ui_pref_*; a test sets a
 // starting value before the run (recorded in pushedScenario as `pref:key=0|1`) and reads it back.
 void setBoolPref(const std::string &key, bool value);

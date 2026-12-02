@@ -354,7 +354,7 @@ so under `--vm-threads` a spawned task faults at the call with `<function> calle
   is a `const char *` valid until the next text-returning call, `ps_ui_alert` takes button titles separated by `\n` and
   returns the pressed index, and `ps_ui_init` returns false when the app is already running. The headless backend
   (`primec/ui/NativeUiHeadless.h`) ends a scripted run with `quit_requested` once its action list is empty.
-  `primec/ui/NativeUiBindings.h` binds all 141 functions into a `ScriptEngine` or `Script` under their ABI names. The
+  `primec/ui/NativeUiBindings.h` binds all 142 functions into a `ScriptEngine` or `Script` under their ABI names. The
   three text-file functions (TODO-5546) let the editor open and save before owned `String` exists (TODO-5530).
 - **Versioning.** `ps_ui_abi_version() -> i32` returns 0 for this table. Additions append functions; a change to an
   existing signature bumps the version. An addition a version-0 program could notice comes behind a feature that
@@ -473,7 +473,7 @@ the same call logs.
 
 `examples/apps/text_editor/main.prime` is a single-window plain-text editor:
 
-- **File menu:** New, Open… (⌘O), Save (⌘S), Save As… (⇧⌘S), Close (⌘W). **Edit menu:** the standard items.
+- **File menu:** New, Open… (⌘O), Save (⌘S), Save As… (⇧⌘S), Reload (reads the current tab's file again from disk; with unsaved edits it first asks Reload or Cancel, is greyed for a tab with no file, and says so when the file cannot be read; `ps_ui_menu_set_enabled` greys the item), Close (⌘W). **Edit menu:** the standard items.
 - The window title is the file name (or `Untitled`), and the window shows the platform's unsaved-changes marker once
   the text changes.
 - Closing or quitting with unsaved changes asks Save / Don't Save / Cancel.

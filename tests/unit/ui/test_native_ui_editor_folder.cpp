@@ -27,6 +27,7 @@ namespace {
 constexpr int32_t CommandSave = 1000002;
 constexpr int32_t CommandRecent = 1000062;
 constexpr int32_t CommandOpenFolder = 1000073;
+constexpr int32_t CommandReload = 1000074;
 constexpr uint64_t EditorWindow = 1;
 constexpr uint64_t EditorView = 2;
 
@@ -330,4 +331,25 @@ TEST_CASE("editor with no folder opened makes no tree, no watch and no sidebar")
     CHECK(call.find("changed_on_disk") == std::string::npos);
     CHECK(call.find("path_is_folder") == std::string::npos);
   }
+}
+
+TEST_CASE("editor reload takes the changed on disk mark off a tab and shows the disk text") {
+  const FolderHandles handles = folderHandles();
+  const std::string root = makeFolder("reload");
+  const std::string file = root + "/readme.md";
+  headless::reset();
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushTreeFile(handles.tree, file);
+  headless::pushTypeText(0, "my edit");
+  headless::pushDiskWrite(file, "written by someone else\n");
+  headless::pushFolderChange(handles.watch, PS_UI_FOLDER_CHANGED, file);
+  headless::pushCommand(CommandReload);
+  headless::pushAlertAnswer(0); // Reload
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(viewText(EditorView) == "written by someone else\n");
+  CHECK(headless::windowState(EditorWindow).title == file);
+  CHECK_FALSE(headless::windowState(EditorWindow).edited);
+  CHECK(countCalls("ps_ui_alert(") == 1);
 }

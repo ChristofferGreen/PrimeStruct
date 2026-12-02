@@ -796,3 +796,18 @@
     - full release gate green
   - stop_rule: Open Folder, the file tree panel, watching and recents; no development mode.
   - completed: 2026-12-02. A native tree view with the operating system's file icons (UI ABI feature, AppKit `NSOutlineView` in a split view beside the tab body, headless backend, `/std/ui` surface), File > Open Folder…, watching, recents and restore in the editor. The tree lists folders itself in the backend (`primec::ui::FolderTree`, shared by both backends) because the native arm64 backend has no `__pstext_dir_list`. Launch numbers and the note that a person checks the panel and icons once are in docs/todo_log.md under TODO-6341.
+
+- [x] TODO-6366: File > Reload loads the current tab's file again from disk
+  - owner: ai
+  - status: done
+  - created_at: 2026-12-02
+  - phase: Text editor (examples/apps/text_editor)
+  - parallel_track: editor-reload
+  - scope: Asked by the owner 2026-12-02: the editor gets File > Reload, which reads the file of the current tab again from disk and shows it (text, highlighting, preview), keeping the scroll position where the text allows. A tab with unsaved edits first asks whether to discard them (a sheet or alert with Reload and Cancel; Cancel changes nothing); a tab with no file (untitled) has the item disabled; a file that no longer exists or cannot be read leaves the tab as it was and says so. Reload clears the "changed on disk" title mark. Reuse the reload path of `follow_disk` in `main.prime`. Nothing is added to the launch path.
+  - acceptance:
+    - headless UI tests: Reload of a clean tab shows the new disk text; Reload of a dirty tab with a scripted Cancel keeps the edits and with a scripted Reload shows the disk text; the item is disabled for an untitled tab; a deleted file leaves the tab unchanged with a message
+    - no window opens in any test; the startup guard tests pass
+    - docs (the editor's menu list, if documented) updated
+    - full release gate green
+  - stop_rule: File > Reload for the current tab; no reload-all and no automatic reload changes.
+  - result: File > Reload (command 1000074) reads the current tab's file again through the `follow_disk` path (loadFile, highlight, preview, title back to the path, edited off); a tab with unsaved edits asks Reload or Cancel first (the close-time alert with other buttons); a missing or unreadable file leaves the tab as it was and shows an alert. The item is greyed for a tab with no file: new ABI piece `ps_ui_menu_set_enabled` (header, AppKit through `validateMenuItem`, headless with `[disabled]` in the menu outline, bindings, `/std/ui/native` `Menu.setEnabled`), driven by the editor after each event only when the state changes. Scroll position is not kept (the ABI has no scroll access). Tests: suite primestruct.ui.editor_reload (5 cases) plus one in editor_folder, a headless ABI case.

@@ -29,7 +29,10 @@ import /std/ui/native/*
 // New 1000000, Open 1000001, Save 1000002, Save As 1000003, Close 1000004, Show Line Numbers 1000005, Settings
 // 1000006, Wrap Lines 1000007, Show Markdown Preview 1000008, `scroll` 1000009, `mode` 1000013, `format` 1000016,
 // `heading` 1000038, `table` 1000042, `align` 1000046, `tab` 1000049, Run 1000058, Stop 1000059, Show Output 1000060,
-// `scriptDone` 1000061, `recent` 1000062, Clear Menu 1000072, Open Folder 1000073.
+// `scriptDone` 1000061, `recent` 1000062, Clear Menu 1000072, Open Folder 1000073, Reload 1000074.
+// Reload: File > Reload reads the file of the current tab again from disk and shows it (text, colours, preview, and no
+// "changed on disk" mark). A tab with unsaved edits first asks whether to discard them (Reload or Cancel); the item is
+// greyed for a tab with no file, and a file that cannot be read leaves the tab as it was.
 // Open Folder (docs/NativeUiPlan.md section 19): File > Open Folder... shows a folder as a tree of files and folders in a
 // sidebar at the left of every tab, with the system's own icons, listed as the user opens folders. Choosing a file opens
 // it as a tab. The folder is watched: the tree follows what changes on disk, a tab with no unsaved edits shows the new
@@ -68,6 +71,7 @@ EditorCommands() {
   [public CommandRange] recent{CommandRange{}}
   [public Command] recentClear{Command{}}
   [public Command] openFolder{Command{}}
+  [public Command] reload{Command{}}
 }
 
 // 0 = Save, 1 = Don't Save, 2 = Cancel.
@@ -860,6 +864,37 @@ follow_disk([Window] tab, [String] path) {
   return(reloaded)
 }
 
+// File > Reload: `tab` shows its file again as it is on disk, with the colours and the preview of it, and no mark of a
+// change on disk. A tab with unsaved edits first asks whether to throw them away (0 Reload, 1 Cancel). A file that cannot
+// be read leaves the tab as it was and says so. True when the tab shows the text of the disk.
+[return<bool> effects(heap_alloc)]
+reload_document([App] app, [Window] tab) {
+  [bool mut] reloaded{false}
+  if(tab.hasPath()) {
+    [TextView] view{tab.content()}
+    [String] path{tab.path()}
+    [bool mut] go{true}
+    if(view.isModified()) {
+      [i32] answer{app.alert("Do you want to reload the file?",
+                             stringFrom("Your changes will be lost and the file will be read again from disk."),
+                             "Reload\nCancel")}
+      go = answer == 0i32
+    }
+    if(go) {
+      if(view.loadFile(path)) {
+        tab.setTitle(path)
+        view.highlight(path)
+        tab.setEdited(false)
+        tab.refreshPreview()
+        reloaded = true
+      } else {
+        app.alert("The file could not be reloaded.", app.lastError(), "OK")
+      }
+    }
+  }
+  return(reloaded)
+}
+
 // The state the handlers share: the app, the menus and toolbars that follow the documents and the preferences, the
 // settings window, and the commands whose items they mark. Each tab keeps its own document path in the backend, so
 // there are no per-document fields. A handler does its own work and says what else it changed; `afterEvent` then
@@ -869,6 +904,9 @@ Editor() {
   [public App] app{App{}}
   [public EditorCommands] commands{EditorCommands{}}
   [public Menu] viewMenu{Menu{}}
+  [public Menu] fileMenu{Menu{}}
+  // Whether File > Reload is enabled: it follows whether the document window has a file.
+  [public bool mut] reloadEnabled{true}
   [public Menu] scrollMenu{Menu{}}
   [public Menu] recentMenu{Menu{}}
   [public Settings mut] settings{Settings{}}
@@ -955,6 +993,20 @@ Editor() {
     this.scriptBar = sync_toolbars(this.app, this.settings.window, this.scriptBar, 2i32, this.commands)
   }
 
+  // File > Reload is enabled while the document the commands act on has a file; the menu is told only when that changes.
+  [mut effects(heap_alloc)]
+  syncReloadItem() {
+    [Window mut] tab{this.app.activeWindow()}
+    if(tab.handle == this.settings.window) {
+      tab = document_window(this.app, this.settings.window)
+    }
+    [bool] wanted{tab.hasPath()}
+    if(wanted != this.reloadEnabled) {
+      [bool] changed{this.fileMenu.setEnabled(this.commands.reload, wanted)}
+      this.reloadEnabled = wanted
+    }
+  }
+
   // After every event: what the handlers changed shows, and the session is saved after a command. Closing the last
   // tab ends the app like Quit does, so the session stays as it was before it closed; the settings window is not a
   // document and goes with the last one. False when the app ends.
@@ -972,6 +1024,7 @@ Editor() {
         this.syncSidebars()
       }
     }
+    this.syncReloadItem()
     if(this.commanded && !this.sessionPending && count_documents(this.app, this.settings.window) > 0i32) {
       [bool] remembered{save_session(this.app, document_window(this.app, this.settings.window))}
     }
@@ -1133,6 +1186,13 @@ Editor() {
   }
 
   // File > Close: the active window closes, the settings window too.
+  // File > Reload: the active tab reads its file again (after asking, when it holds unsaved edits).
+  [mut effects(heap_alloc) return<bool>]
+  reloadDocument() {
+    [Window] tab{this.startCommand(false)}
+    return(reload_document(this.app, tab))
+  }
+
   [mut effects(heap_alloc)]
   closeActive() {
     [Window] tab{this.startCommand(true)}
@@ -1363,6 +1423,10 @@ main([array<string>] args) {
     editor.openFolderCommand()
   })
 
+  commands.reload = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
+    [bool] reloaded{editor.reloadDocument()}
+  })
+
   // The settings window is built when it is first opened, so its controls are found in the editor.
   handlers.onCheckBoxChangeOf([]([Reference<Editor>] editor) { return(editor.settings.restore) },
                               []([Reference<Editor>] editor, [ChangeEvent] event) {
@@ -1441,6 +1505,7 @@ main([array<string>] args) {
   file.separator()
   file.commandItem("Save", "cmd+s", commands.save)
   file.commandItem("Save As...", "cmd+shift+s", commands.saveAs)
+  file.commandItem("Reload", "", commands.reload)
   file.separator()
   file.commandItem("Close", "cmd+w", commands.close)
   file.addToBar()
@@ -1532,7 +1597,7 @@ main([array<string>] args) {
   helpMenu.help()
   helpMenu.addToBarAsHelp()
 
-  [Editor mut] editor{Editor{[app] app, [commands] commands, [viewMenu] viewMenu, [scrollMenu] scrollMenu,
+  [Editor mut] editor{Editor{[app] app, [commands] commands, [viewMenu] viewMenu, [fileMenu] file, [scrollMenu] scrollMenu,
                              [recentMenu] recentMenu}}
 
   // A file named on the command line opens in the first tab.

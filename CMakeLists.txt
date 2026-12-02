@@ -2378,6 +2378,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/ui/test_native_ui_editor.cpp
     tests/unit/ui/test_native_ui_editor_acceptance.cpp
     tests/unit/ui/test_native_ui_editor_folder.cpp
+    tests/unit/ui/test_native_ui_editor_reload.cpp
     tests/unit/ui/test_native_ui_editor_highlight.cpp
     tests/unit/ui/test_markdown.cpp
     tests/unit/ui/test_markdown_edit.cpp
@@ -2502,7 +2503,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
   # 79 cases, 10.5 s alone as one entry: two shards (each compiles the editor, 2.3 s, once).
   primestructAddDoctestShards(PrimeStruct_native_ui_editor PrimeStruct_native_ui_tests 79 40 300
                               "--test-suite=primestruct.ui.editor")
-  # File > Open Folder... (TODO-6341): the folder tree beside the tabs, watched; 11 cases, each also run by the compiled editors.
+  # File > Open Folder... (TODO-6341): the folder tree beside the tabs, watched; 12 cases, each also run by the compiled editors.
   primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
             "--test-suite=primestruct.ui.editor_folder"
             "--order-by=file")
@@ -2510,6 +2511,15 @@ if(PRIMESTRUCT_BUILD_TESTS)
     NAME PrimeStruct_native_ui_editor_folder
     COMMAND ${testCommand})
   set_tests_properties(PrimeStruct_native_ui_editor_folder
+                       PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+  # File > Reload: the current tab reads its file again; 5 cases, each also run by the compiled editors.
+  primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+            "--test-suite=primestruct.ui.editor_reload"
+            "--order-by=file")
+  add_test(
+    NAME PrimeStruct_native_ui_editor_reload
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_native_ui_editor_reload
                        PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
   primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
             "--test-suite=primestruct.ui.editor_acceptance"

@@ -457,6 +457,22 @@ bool ps_ui_menu_set_checked(uint64_t menuHandle, int32_t commandId, bool checked
   return loggedFlag(call, found);
 }
 
+bool ps_ui_menu_set_enabled(uint64_t menuHandle, int32_t commandId, bool enabled) {
+  const std::string call = "ps_ui_menu_set_enabled(" + std::to_string(menuHandle) + ", " +
+                           std::to_string(commandId) + ", " + flag(enabled) + ")";
+  Menu *m = usable() ? menu(menuHandle) : nullptr;
+  bool found = false;
+  if (m != nullptr) {
+    for (MenuEntry &entry : m->entries) {
+      if (entry.kind == MenuEntry::Kind::Item && entry.id == commandId) {
+        entry.enabled = enabled;
+        found = true;
+      }
+    }
+  }
+  return loggedFlag(call, found);
+}
+
 bool ps_ui_menu_add_submenu(uint64_t menuHandle, const char *title, uint64_t submenuHandle) {
   const std::string call = "ps_ui_menu_add_submenu(" + std::to_string(menuHandle) + ", " + quote(title) + ", " +
                            std::to_string(submenuHandle) + ")";

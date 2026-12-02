@@ -561,6 +561,9 @@ bool ps_ui_menu_add_standard(uint64_t menu, int32_t standardId);
 /* Puts or removes a check mark on the items of `menu` added with `commandId`
  * (ps_ui_menu_add_item). False for a bad menu or when no item has that id. */
 bool ps_ui_menu_set_checked(uint64_t menu, int32_t commandId, bool checked);
+/* Enables or disables (greys out, and its shortcut does nothing) the items of `menu` added with `commandId`
+ * (ps_ui_menu_add_item); items start enabled. False for a bad menu or when no item has that id. */
+bool ps_ui_menu_set_enabled(uint64_t menu, int32_t commandId, bool enabled);
 /* Adds an item titled `title` that opens `submenu` (a menu made with ps_ui_menu_create that is not
  * in the menu bar and not a submenu already). False for bad handles. */
 bool ps_ui_menu_add_submenu(uint64_t menu, const char *title, uint64_t submenu);

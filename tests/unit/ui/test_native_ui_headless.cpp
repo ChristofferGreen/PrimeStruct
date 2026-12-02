@@ -726,6 +726,24 @@ TEST_CASE("menu items carry a check mark that follows ps_ui_menu_set_checked") {
   CHECK_FALSE(ps_ui_menu_set_checked(999, 7, true));    // no such menu
 }
 
+TEST_CASE("menu items can be disabled with ps_ui_menu_set_enabled") {
+  startApp();
+  const uint64_t menu = ps_ui_menu_create("File");
+  REQUIRE(ps_ui_menu_add_item(menu, "Reload", "", 7));
+  REQUIRE(ps_ui_menu_add_item(menu, "Other", "", 8));
+  REQUIRE(ps_ui_menu_bar_add(menu));
+  CHECK(headless::menuItemEnabled(7));
+  CHECK(ps_ui_menu_set_enabled(menu, 7, false));
+  CHECK_FALSE(headless::menuItemEnabled(7));
+  CHECK(headless::menuItemEnabled(8));
+  const std::vector<std::string> disabled{"File>Reload #7 [disabled]", "File>Other #8"};
+  CHECK(headless::menuBarItems() == disabled);
+  CHECK(ps_ui_menu_set_enabled(menu, 7, true));
+  CHECK(headless::menuItemEnabled(7));
+  CHECK_FALSE(ps_ui_menu_set_enabled(menu, 99, false)); // no item with that id
+  CHECK_FALSE(ps_ui_menu_set_enabled(999, 7, false));   // no such menu
+}
+
 TEST_CASE("boolean preferences keep their value and answer the fallback when unset") {
   startApp();
   CHECK(ps_ui_pref_get_bool("lineNumbers", true));

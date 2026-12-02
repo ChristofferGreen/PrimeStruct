@@ -209,6 +209,9 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_menu_set_checked", [](uint64_t menu, int32_t commandId, bool checked) {
     return ps_ui_menu_set_checked(menu, commandId, checked);
   });
+  bindOne("ps_ui_menu_set_enabled", [](uint64_t menu, int32_t commandId, bool enabled) {
+    return ps_ui_menu_set_enabled(menu, commandId, enabled);
+  });
   bindOne("ps_ui_menu_add_submenu", [](uint64_t menu, std::string_view title, uint64_t submenu) {
     return ps_ui_menu_add_submenu(menu, text(title).c_str(), submenu);
   });

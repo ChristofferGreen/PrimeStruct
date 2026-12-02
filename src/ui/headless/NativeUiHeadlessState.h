@@ -32,6 +32,7 @@ struct MenuEntry {
   std::string shortcut;
   int32_t id = 0;
   bool checked = false;
+  bool enabled = true; // ps_ui_menu_set_enabled
   uint64_t child = 0; // the submenu of a Submenu entry
   bool followsPreview = false; // the check mark shows whether the active window has a preview
 };

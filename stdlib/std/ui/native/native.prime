@@ -448,6 +448,10 @@ ps_ui_menu_set_checked([u64] menu, [i32] commandId, [bool] checked) {
 }
 
 [host return<bool>]
+ps_ui_menu_set_enabled([u64] menu, [i32] commandId, [bool] enabled) {
+}
+
+[host return<bool>]
 ps_ui_menu_follow_preview([u64] menu, [i32] commandId) {
 }
 
@@ -972,6 +976,12 @@ Menu() {
   [public return<bool> effects(none)]
   setCommandChecked([Command] command, [bool] checked) {
     return(ps_ui_menu_set_checked(this.handle, command.id, checked))
+  }
+
+  // Enables or disables (greys out) the items of `command`; items start enabled.
+  [public return<bool> effects(none)]
+  setEnabled([Command] command, [bool] enabled) {
+    return(ps_ui_menu_set_enabled(this.handle, command.id, enabled))
   }
 
   // The check mark of the items with `commandId` shows whether the active window has a preview.

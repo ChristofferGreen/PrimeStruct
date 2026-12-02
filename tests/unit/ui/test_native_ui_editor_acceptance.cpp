@@ -204,6 +204,7 @@ TEST_CASE("acceptance: the menu bar has the standard macOS structure and shortcu
       "File>-",
       "File>Save (cmd+s)",
       "File>Save As... (cmd+shift+s)",
+      "File>Reload",
       "File>-",
       "File>Close (cmd+w)",
       "Edit>Undo (cmd+z)",
@@ -303,6 +304,7 @@ TEST_CASE("acceptance: the menu bar has the standard macOS structure and shortcu
                            "View>Wrap Lines #1000007 [checked]",
                            "File>Open Recent>Clear Menu #1000072",
                            "File>Open Folder... (cmd+shift+o) #1000073",
+                           "File>Reload #1000074 [disabled]",
                            "PrimeScroll>Settings... (cmd+,) #1000006"}) {
     CHECK_MESSAGE(std::find(items.begin(), items.end(), item) != items.end(), item);
   }
