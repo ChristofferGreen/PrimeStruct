@@ -164,6 +164,7 @@ of sync with them.
 
 ### Ready Now
 
+- TODO-6370 (editor-reload): opening an already-open file checks it against the disk
 - TODO-6369 (editor-reload): File > Reload keeps the scroll position
 - TODO-6348 (https-example): a web example runs on HTTPS with ACME
 - TODO-6338 (dev-vm-snapshot): `primevm` typed state snapshot at a stop
@@ -172,11 +173,12 @@ of sync with them.
 
 ### Immediate Next 10
 
-1. TODO-6338
-2. TODO-6335
-3. TODO-6348
-4. TODO-5603
-5. TODO-6369
+1. TODO-6370
+2. TODO-6338
+3. TODO-6335
+4. TODO-6348
+5. TODO-5603
+6. TODO-6369
 
 ### Priority Lanes
 
@@ -356,6 +358,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: scroll position kept on reload; no other scroll features.
   - repro: open a long file, scroll to the middle, choose File > Reload; the view does not stay at the same line.
+
+- [ ] TODO-6370: Opening a file that is already in a tab checks it against the disk
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-02
+  - phase: Text editor (examples/apps/text_editor)
+  - parallel_track: editor-reload
+  - scope: Asked by the owner 2026-12-02: when the system asks the editor to open a file that is already open in a tab (opened from Finder, dropped on the icon, named on the command line; `openRequested` -> `open_or_select`, which today only selects the tab), and also from File > Open, Open Recent and the folder tree, the editor selects the tab and checks whether the file on disk differs from what the tab last loaded or saved. If it does not, nothing more happens. If it does and the tab has no unsaved edits, the tab reloads (as File > Reload does). If it does and the tab has unsaved edits, it asks what to do: Save (write the tab's text over the disk version), Reload (discard the edits and show the disk version) or Cancel (keep the edits, change nothing on disk; the tab stays marked changed on disk). Reuse the reload and alert paths of File > Reload.
+  - acceptance:
+    - headless tests: opening an unchanged open file only selects its tab; opening a changed file reloads a clean tab; for a dirty tab, scripted Save writes the tab's text to disk, Reload shows the disk text and Cancel changes neither; the same through the folder tree
+    - no window opens in any test; the startup guard tests pass
+    - full release gate green
+  - stop_rule: the check on opening an already-open file; no change to the folder watch.
 
 - [ ] TODO-6335: A folder that looks like a PrimeStruct project turns on the editor's development mode
   - owner: ai
