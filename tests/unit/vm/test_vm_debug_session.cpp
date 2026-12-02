@@ -1076,5 +1076,6 @@ TEST_CASE("vm debug hook event ordering is deterministic and replayable") {
 #include "test_vm_debug_session_tasks.h"
 #include "test_vm_debug_session_snapshot.h"
 #include "test_vm_debug_session_local_names.h"
+#include "test_vm_debug_session_owners.h"
 
 TEST_SUITE_END();

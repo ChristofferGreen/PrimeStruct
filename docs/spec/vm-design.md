@@ -416,11 +416,29 @@
     scalar field, a nested struct inline with its own header, a builtin vector record five slots, and the slot that
     holds the block's address after the block), so the lowerer writes the slot of every field and the snapshot never
     derives slots from the byte offsets of the layout.
-  - `heap`: the one heap all tasks share, `{blocks, free_runs}`. A block is `{address, kind, size, size_bytes,
-    generation}` and a free run `{address, kind, size, size_bytes}`; `kind` is `slots` (`size` counts 16-byte slots) or
-    `bytes` (a byte region), `address` is a hex string, and a free run's address has no generation. Slot entries come
-    first, then byte entries, each in address order. A heap block has no type and no owner yet (the owner walk is a
-    later step of `docs/VmInspectorPlan.md`).
+  - `heap`: the one heap all tasks share, `{blocks, free_runs, no_owner}`. A block is `{address, kind, size,
+    size_bytes, generation, owner}` and a free run `{address, kind, size, size_bytes}`; `kind` is `slots` (`size`
+    counts 16-byte slots) or `bytes` (a byte region), `address` is a hex string, and a free run's address has no
+    generation. Slot entries come first, then byte entries, each in address order.
+  - **Owner and type of a block** (`include/primec/runtime/VmHeapOwners.h`, `docs/VmInspectorPlan.md` section 3): a
+    typed walk gives each live block `owner: {task, function, path}` plus `type`, `elements` and `retained_bytes`;
+    `owner` is `null` (and the block has no `type`) when no walk reaches it. The roots are the locals of every frame:
+    a struct local is read through the field types of its `IrStructLayout` (the declared type; the frame slot of a
+    pointer field is named with its value kind), a builtin `vector<T>` local (typed as the program wrote it, `vector<Bag>`: its instance struct path has no element type) through its five-slot record (header,
+    count, capacity, data pointer, owns-data flag), and a `Pointer<T>`, `Reference<T>` or `Ref<T>` local through its
+    pointee. The walk follows a pointer that holds the address of a live block (an address with a stale generation, a
+    stack address or a null owns nothing), then the elements of the block: `type` is `T` with `uninitialized<>`
+    removed (`i32`, `Bag`, `Pointer<i32>`), `elements` is the block's size in `T` slots, and a stdlib `Vector` (or a
+    builtin vector) walks only its first `count` elements. Paths read `local`, `local.field`, `local[2].field`: a
+    vector or buffer is named by the local or field that holds it, and an element by its index. A block gets the first
+    path that reaches it, in two passes: struct locals and vectors that own their buffer (`ownsData`) first, then raw
+    pointer locals and borrowed views, so a temporary pointer to a map's buffer does not take the buffer from the map.
+    `retained_bytes` is the block's bytes plus those of every block reached through its elements. A local of a type
+    without an `IrStructLayout` (a monomorph the lowerer left out) is not walked. The struct layouts give only field
+    order and types here: the slots are the frame layout of the previous bullet, never the packed byte offsets.
+  - `heap.no_owner`: `{count, size_bytes, blocks}` of the live blocks with `owner: null` (a leak, or memory held only
+    through a raw integer): "No owner" of the inspector. It is `{"count":0,"size_bytes":0,"blocks":[]}` when every
+    block has an owner. Who allocated a block (the allocation table of the plan) is not recorded yet.
 
   ```json
   {"version":1,"state":"Paused","stopped_task":1,"tasks":[{"id":1,"name":"main","frames":[{"function":"/main",
@@ -429,7 +447,7 @@
   "type":"i32","raw":3,"value":"3"},{"slot":3,"name":"y","type":"i32","raw":18446744073709551612,"value":"-4"}]},
   {"slot":4,"name":"length","type":"f64","raw":4612811918334230528,"value":"2.5"}]},{"slot":5,"name":"slot5",
   "type":"u64","raw":16,"value":"16"},{"slot":6,"name":"ready","type":"bool","raw":1,"value":"true"}]}]}],
-  "heap":{"blocks":[],"free_runs":[]}}
+  "heap":{"blocks":[],"free_runs":[],"no_owner":{"count":0,"size_bytes":0,"blocks":[]}}}
   ```
 
   (The example is one line in the wire format; `tests/fixtures/vm_snapshot/` holds the goldens of a program with

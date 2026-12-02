@@ -315,4 +315,14 @@ VmHeapDescription VmDebugSession::describeHeap() const {
   return out;
 }
 
+bool VmDebugSession::readHeapSlot(uint64_t address, uint64_t &value) const {
+  // `slotAt` only reads the tables; it is not const because the generic heap shares it with the writers.
+  const uint64_t *slot = const_cast<VmHeapCore &>(heap_).slotAt(address);
+  if (slot == nullptr) {
+    return false;
+  }
+  value = *slot;
+  return true;
+}
+
 } // namespace primec

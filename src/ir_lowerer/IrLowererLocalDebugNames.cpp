@@ -22,17 +22,8 @@ std::string wrapPointerType(LocalInfo::Kind kind, const std::string &inner) {
   return inner;
 }
 
-// The type text of a local: a struct by its path, a scalar by its name, else the type the program wrote.
-std::string localTypeText(const Expr *declaration, const LocalInfo &info) {
-  if (!info.structTypeName.empty()) {
-    return wrapPointerType(info.kind, info.structTypeName);
-  }
-  const std::string scalar = typeNameForValueKind(info.valueKind);
-  if ((info.kind == LocalInfo::Kind::Value || info.kind == LocalInfo::Kind::Pointer ||
-       info.kind == LocalInfo::Kind::Reference) &&
-      !scalar.empty()) {
-    return wrapPointerType(info.kind, scalar);
-  }
+// The type the program wrote for a binding (`vector<i32>`, `Pointer<Point>`), empty without a declaration.
+std::string declaredTypeText(const Expr *declaration) {
   std::string typeName;
   std::vector<std::string> templateArgs;
   if (declaration == nullptr || !extractFirstBindingTypeTransform(*declaration, typeName, templateArgs)) {
@@ -46,6 +37,28 @@ std::string localTypeText(const Expr *declaration, const LocalInfo &info) {
     typeName += ">";
   }
   return typeName;
+}
+
+// The type text of a local: a struct by its path, a scalar by its name, else the type the program wrote. A builtin
+// vector is named by what the program wrote (`vector<Bag>`): its struct path is an instance name without the
+// element type, which the heap walk of a debugger needs.
+std::string localTypeText(const Expr *declaration, const LocalInfo &info) {
+  if (info.kind == LocalInfo::Kind::Vector) {
+    const std::string declared = declaredTypeText(declaration);
+    if (!declared.empty()) {
+      return declared;
+    }
+  }
+  if (!info.structTypeName.empty()) {
+    return wrapPointerType(info.kind, info.structTypeName);
+  }
+  const std::string scalar = typeNameForValueKind(info.valueKind);
+  if ((info.kind == LocalInfo::Kind::Value || info.kind == LocalInfo::Kind::Pointer ||
+       info.kind == LocalInfo::Kind::Reference) &&
+      !scalar.empty()) {
+    return wrapPointerType(info.kind, scalar);
+  }
+  return declaredTypeText(declaration);
 }
 
 void addSlot(IrFunction &function, int32_t slot, std::string name, std::string typeName) {

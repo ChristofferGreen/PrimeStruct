@@ -113,7 +113,7 @@ of sync with them.
 | --- | --- | --- | --- |
 | TODO-6335 | A folder that looks like a PrimeStruct project turns on the editor's development mode | ready | dev-mode-shell |
 | TODO-6337 | Box view v1 is drawn with native UI components in development mode | blocked | dev-box-view |
-| TODO-6339 | The snapshot gives each heap block its owner and type | ready | dev-vm-ownership |
+| TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
 | TODO-6372 | The snapshot goldens use compiled programs with a real vector, map and structs | ready | dev-vm-snapshot-real |
 | TODO-6373 | The parameters of an inlined call and the address slot of a struct local are named in `localDebugSlots` | ready | dev-vm-local-names |
 | TODO-6340 | The VM inspector v1 is part of development mode | blocked | dev-vm-inspector |
@@ -167,15 +167,15 @@ of sync with them.
 
 - TODO-6369 (editor-reload): File > Reload keeps the scroll position
 - TODO-6348 (https-example): a web example runs on HTTPS with ACME
-- TODO-6339 (dev-vm-ownership): the snapshot gives each heap block its owner and type
+- TODO-6377 (dev-vm-ownership): the snapshot says which function and instruction allocated each heap block
 - TODO-6372 (dev-vm-snapshot-real): the snapshot goldens use compiled programs with a real vector, map and structs
 - TODO-6335 (dev-mode-shell): a project folder turns on the editor's development mode
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
-1. TODO-6339
-2. TODO-6372
+1. TODO-6372
+2. TODO-6377
 3. TODO-6335
 4. TODO-6348
 5. TODO-5603
@@ -184,7 +184,7 @@ of sync with them.
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example) is ready; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6372 (compiled-program snapshot goldens), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens), TODO-6377 (allocation table), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
 - Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target and TODO-6232 source units landed; TODO-5536 closed 2026-11-30); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
@@ -415,18 +415,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: names of inlined parameters and the address slot; no live ranges.
   - repro: the snapshot of `names.prime` (a struct local and a non-recursive call) lists `slotN` between `seg` and `b`.
-- [~] TODO-6339: The snapshot gives each heap block its owner and type
+- [ ] TODO-6377: The snapshot says which function and instruction allocated each heap block
   - owner: ai
   - status: ready
-  - claimed_by: heap-owner-agent (worktree-agent-a08cd404fdeab2734), 2026-12-02
-  - created_at: 2026-12-01
-  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md sections 3 and 12, slice 2)
+  - created_at: 2026-12-02
+  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 3, allocation table)
   - parallel_track: dev-vm-ownership
-  - scope: Walk from typed roots (locals, globals) through typed fields and container records to give each heap block a type and an owner path, with retained sizes; blocks no walk reaches are listed under "No owner" (a leak). Follow docs/VmInspectorPlan.md section 3 for how untyped memory gets types back.
+  - scope: Split off TODO-6339 (the owner walk landed without it): in a debug run the VM records, per live heap block, the function, the instruction and the sequence number that allocated it, in a side table (the heap's layout stays the same with and without it). `HeapAlloc`, `HeapAllocBytes` and `HeapRealloc` (which moves a record to the new address and drops the old one) write it; `HeapFree` removes it. The snapshot adds `created_by {function, instruction_pointer, line, sequence}` to each block, so a block with no owner (a leak) says where it came from. Mind tasks: the allocating task is the one that ran the step, not the one `currentThreadId` names after it.
   - acceptance:
-    - golden tests: every block of the three snapshot programs of TODO-6338 has an owner path and type; a program that leaks a block shows it under "No owner"
+    - a golden test: the leaked block of a program shows the function and line that allocated it, and a block moved by `HeapRealloc` keeps its allocation site
+    - a debug session without a snapshot request costs nothing measurable per step (the table is a side table filled only at the three opcodes)
     - full release gate green
-  - stop_rule: the walk and the allocation table; no window.
+  - stop_rule: the allocation table and its JSON member; no write log.
 
 - [ ] TODO-6340: The VM inspector v1 is part of development mode
   - owner: ai

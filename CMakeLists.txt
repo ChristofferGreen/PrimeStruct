@@ -762,6 +762,7 @@ set(PRIMESTRUCT_RUNTIME_SOURCES
   src/runtime/VmIoHelpers.cpp
   src/runtime/VmDebugAdapter.cpp
   src/runtime/VmStateSnapshot.cpp
+  src/runtime/VmHeapOwners.cpp
   src/runtime/VmDebugDap.cpp
   src/runtime/VmDebugDapProtocol.cpp
 )

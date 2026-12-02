@@ -36,6 +36,9 @@ struct VmStateFrame {
   uint32_t column = 0;
   std::string sourceUnit;
   std::vector<VmStateValue> locals;
+  // The raw 64 bits of every slot of the frame (the walk of VmHeapOwners.h reads stack addresses through them); not in
+  // the JSON.
+  std::vector<uint64_t> slots;
 };
 
 struct VmStateTask {
@@ -43,6 +46,22 @@ struct VmStateTask {
   std::string name;
   // The innermost call first.
   std::vector<VmStateFrame> frames;
+};
+
+// The owner of one live heap block (VmHeapOwners.h). `owned` is false for a block no typed path reaches: a leak, or
+// memory held only through a raw pointer.
+struct VmHeapBlockOwner {
+  bool owned = false;
+  // Where the path starts: the task and the function of the frame whose local it names.
+  uint64_t task = 0;
+  std::string function;
+  // From the local, through fields and elements: `seg.items.data`, `rows.data[2].name`.
+  std::string path;
+  // What one element of the block is: `i32`, `/Point`, `Pointer<i32>`. Empty when no walk typed the block.
+  std::string typeName;
+  uint64_t elements = 0;
+  // The block's own bytes plus those of every block reached through it.
+  uint64_t retainedBytes = 0;
 };
 
 struct VmStateSnapshot {
@@ -53,6 +72,8 @@ struct VmStateSnapshot {
   std::vector<VmStateTask> tasks;
   // The heap is one for all tasks; both lists are in address order.
   VmHeapDescription heap;
+  // One entry per `heap.blocks` entry, same order.
+  std::vector<VmHeapBlockOwner> owners;
 };
 
 // Reads the state of a session at its stop. False with `error` when a frame names a function the module lacks.

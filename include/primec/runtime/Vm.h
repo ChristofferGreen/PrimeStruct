@@ -319,6 +319,9 @@ public:
   bool threadSnapshotPayload(uint64_t threadId, VmDebugSnapshotPayload &out) const;
   // The live blocks and free runs of the session's heap, for the state snapshot (VmStateSnapshot.h).
   VmHeapDescription describeHeap() const;
+  // The 64 bits a live heap slot holds, for the walk that gives each block its owner; false when `address` names no
+  // live slot (a stale generation, a byte region, a stack address).
+  bool readHeapSlot(uint64_t address, uint64_t &value) const;
   // The schedule seed of a program with tasks (see primevm --vm-schedule-seed); set before the first step.
   void setScheduleSeed(std::optional<uint64_t> seed) {
     scheduleSeed_ = seed;

@@ -1,5 +1,6 @@
 #include "primec/runtime/VmStateSnapshot.h"
 
+#include "primec/runtime/VmHeapOwners.h"
 #include "primec/support/Json.h"
 
 #include <algorithm>
@@ -208,8 +209,10 @@ bool collectFrames(const VmDebugSnapshotPayload &payload,
         frame.sourceUnit = entry->second->sourceUnit;
       }
     }
-    frame.locals = frameLocals(
-        function, index < payload.frameLocals.size() ? payload.frameLocals[index] : noLocals);
+    const std::vector<uint64_t> &slots =
+        index < payload.frameLocals.size() ? payload.frameLocals[index] : noLocals;
+    frame.slots = slots;
+    frame.locals = frameLocals(function, slots);
     frames.push_back(std::move(frame));
   }
   return true;
@@ -249,7 +252,21 @@ void appendFrameJson(std::string &out, const VmStateFrame &frame) {
   out += "]}";
 }
 
-void appendBlocksJson(std::string &out, const std::vector<VmHeapBlock> &blocks, bool live) {
+void appendOwnerJson(std::string &out, const VmHeapBlockOwner &owner) {
+  if (!owner.owned) {
+    out += ",\"owner\":null";
+    return;
+  }
+  out += ",\"owner\":{\"task\":" + std::to_string(owner.task) + ",\"function\":\"" +
+         jsonEscape(owner.function) + "\",\"path\":\"" + jsonEscape(owner.path) +
+         "\"},\"type\":\"" + jsonEscape(owner.typeName) +
+         "\",\"elements\":" + std::to_string(owner.elements) +
+         ",\"retained_bytes\":" + std::to_string(owner.retainedBytes);
+}
+
+void appendBlocksJson(std::string &out,
+                      const std::vector<VmHeapBlock> &blocks,
+                      const std::vector<VmHeapBlockOwner> *owners) {
   out += "[";
   for (size_t i = 0; i < blocks.size(); ++i) {
     const VmHeapBlock &block = blocks[i];
@@ -259,12 +276,33 @@ void appendBlocksJson(std::string &out, const std::vector<VmHeapBlock> &blocks, 
     out += "{\"address\":\"" + hexAddress(block.address) + "\",\"kind\":\"" +
            (block.bytes ? "bytes" : "slots") + "\",\"size\":" + std::to_string(block.size) +
            ",\"size_bytes\":" + std::to_string(block.bytes ? block.size : block.size * IrSlotBytes);
-    if (live) {
+    if (owners != nullptr) {
       out += ",\"generation\":" + std::to_string((block.address >> 48) & 0x7FFF);
+      if (i < owners->size()) {
+        appendOwnerJson(out, (*owners)[i]);
+      }
     }
     out += "}";
   }
   out += "]";
+}
+
+// The live blocks no walk reaches ("No owner"): how many, their bytes, and their addresses.
+void appendNoOwnerJson(std::string &out, const VmStateSnapshot &snapshot) {
+  uint64_t bytes = 0;
+  std::string addresses;
+  size_t count = 0;
+  for (size_t i = 0; i < snapshot.heap.blocks.size() && i < snapshot.owners.size(); ++i) {
+    if (snapshot.owners[i].owned) {
+      continue;
+    }
+    const VmHeapBlock &block = snapshot.heap.blocks[i];
+    bytes += block.bytes ? block.size : block.size * IrSlotBytes;
+    addresses += (count > 0 ? ",\"" : "\"") + hexAddress(block.address) + "\"";
+    ++count;
+  }
+  out += ",\"no_owner\":{\"count\":" + std::to_string(count) +
+         ",\"size_bytes\":" + std::to_string(bytes) + ",\"blocks\":[" + addresses + "]}";
 }
 
 } // namespace
@@ -299,6 +337,9 @@ bool collectVmStateSnapshot(const VmDebugSession &session,
     out.tasks.push_back(std::move(task));
   }
   out.heap = session.describeHeap();
+  assignHeapOwners(out, module, [&](uint64_t address, uint64_t &value) {
+    return session.readHeapSlot(address, value);
+  });
   return true;
 }
 
@@ -322,9 +363,10 @@ std::string encodeVmStateSnapshotJson(const VmStateSnapshot &snapshot) {
     out += "]}";
   }
   out += "],\"heap\":{\"blocks\":";
-  appendBlocksJson(out, snapshot.heap.blocks, true);
+  appendBlocksJson(out, snapshot.heap.blocks, &snapshot.owners);
   out += ",\"free_runs\":";
-  appendBlocksJson(out, snapshot.heap.freeRuns, false);
+  appendBlocksJson(out, snapshot.heap.freeRuns, nullptr);
+  appendNoOwnerJson(out, snapshot);
   out += "}}";
   return out;
 }
