@@ -374,7 +374,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6335: A folder that looks like a PrimeStruct project turns on the editor's development mode
   - owner: ai
-  - status: ready
+  - status: in_progress
   - created_at: 2026-12-01
   - phase: Development mode (docs/AiWorkflowPlan.md section 4.1, slice 4)
   - parallel_track: dev-mode-shell
