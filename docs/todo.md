@@ -130,7 +130,6 @@ of sync with them.
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
 | TODO-6368 | The ACME client's bad-nonce retry is tested against an authority that rejects a nonce | ready | https-acme |
 | TODO-6391 | A type name that two imported modules both define resolves to one of them without a diagnostic | ready | name-resolution |
-| TODO-6392 | `PrimeStruct_native_ui_appkit_scroll_independent` failed once in a full gate: the typed edit made a second navigation | ready | test-stability |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
 | TODO-5806 | Sessions: a session store and the handler API | blocked | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -185,7 +184,7 @@ of sync with them.
 
 ### Priority Lanes
 
-- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is ready outside Ready Now; TODO-6392 (a flaky AppKit preview scroll test) is ready outside Ready Now; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
+- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is ready outside Ready Now; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
 - Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) landed, TODO-6340 (inspector v1)
 - Editor memory (markdown preview; asked 2026-12-02): TODO-6385 (memory report with the web process) landed; TODO-6386 (preview updates in place) landed; then TODO-6387 (fixed cost of a markdown window); TODO-6390 (the snapshot picture's own memory) is ready outside Ready Now
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
@@ -311,19 +310,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - repro: a program with `import /std/html/*` and `import /std/json/*` that calls `page.beginElement("p")` on a `[Writer mut] page{Writer{}}`; or `todo_web` with the `/std/html/Writer` and `/std/json/Writer` spellings of TODO-6348 reverted to `Writer`.
   - stop_rule: name lookup across imports; no new import syntax.
-
-- [ ] TODO-6392: `PrimeStruct_native_ui_appkit_scroll_independent` failed once in a full gate: the typed edit made a second navigation
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-02
-  - phase: Test stability (found by the gate of TODO-6348; nothing in that change touches the editor)
-  - parallel_track: test-stability
-  - scope: In a full `./scripts/compile.sh --release` gate (load average high, 22 parallel tests) `PrimeStruct_native_ui_appkit_scroll_independent` failed at scenario `off_page_type` with `the edit changed the page in place, without a new navigation [web_navigations == 1]`: the log line was `off_page_type (mode 0): mode=0 web_navigations=2 ... web_y=2677 web_max=5340`, while the scenarios before it had 1. Run alone it passes (10 s). So the in-place patch of the markdown preview (commit 556b2c103) fell back to a full page load once, most likely because the page's first load or its patch script was not finished when the scripted edit arrived on a loaded machine. Find the condition that makes the patch fall back (src/ui/appkit/NativeUiAppKit.mm and the preview code), make the scripted edit wait for the page's ready event instead of racing it, or make the patch queue behind the load, so that the scenario is deterministic. Not a reason to raise a timeout.
-  - acceptance:
-    - the cause is named in the commit message, and the scenario passes 20 times in a row under `nice` load from a parallel build (`ctest --repeat until-fail:20`)
-    - full release gate green
-  - repro: `./scripts/compile.sh --release` on a loaded machine (observed 2026-12-02 at 22:53 UTC, the 121st test of 3375 to finish, 12.7 s); alone: `ctest --test-dir build-release -R PrimeStruct_native_ui_appkit_scroll_independent` passes. Saved logs: LastTest.log and LastTestsFailed.log of that gate were kept by the agent that found it.
-  - stop_rule: the in-place patch's race with the load; no preview redesign.
 
 - [ ] TODO-6367: One real Let's Encrypt staging certificate is obtained and renewed on a public machine
   - owner: person

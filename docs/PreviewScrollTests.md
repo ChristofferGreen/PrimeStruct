@@ -14,6 +14,8 @@ The first load of a page and a switch of tab start it at the top. An edit does n
 document and only its body is replaced (`NativeUiAppKitPreviewPage`), so the scroll position stays and the web content
 process does not collect a document per edit. After each load or replacement the position is put back by mode:
 scrolled together it goes to where the text view is, with the cursor to the cursor's line, independent to where it was.
+An edit that arrives while a full load is still running (the first load of a page, or a note opened right after) waits
+for that load and then patches the page it loaded; it does not start a second load.
 
 ## Automated: `PrimeStruct_native_ui_appkit_scroll_*` (macOS, window server needed)
 
@@ -36,6 +38,7 @@ memory figure with anything (docs/todo_log.md, `## TODO-6385`, has the measureme
 | `off_text` | 0 | scrolling the source leaves the page at the top |
 | `off_page` | 0 | scrolling the page leaves the source at the top |
 | `off_page_type` | 0 | an edit does not send a scrolled page back to the top, and makes no new navigation |
+| `off_open_on_load` | 0 | a note opened while the first page loads (`PRIMESTRUCT_UI_OPEN_ON_LOAD`: the open happens as that load starts, not at a timed step) makes no second navigation |
 | `linear_text`, `linear_page` | 1 | the same fraction in both views, from either side |
 | `linear_type` | 1 | after an edit's reload the page is back at the source's fraction |
 | `blocks_text`, `blocks_page` | 2 | the same source line in both views, from either side |

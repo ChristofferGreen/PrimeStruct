@@ -162,6 +162,8 @@ struct State {
   std::unordered_map<uint64_t, NSView *> previewWebs;
   std::unordered_map<uint64_t, bool> previewLoading;
   std::unordered_map<uint64_t, bool> previewShellLoaded; // the page's document has loaded: edits replace its body
+  std::unordered_map<uint64_t, bool> previewLoadInFlight; // a full load was started and has not ended
+  std::unordered_map<uint64_t, bool> previewRerender; // an edit arrived during that load: it is applied when the load ends
   std::unordered_map<uint64_t, std::vector<std::string>> previewBlocks; // the top-level blocks of the body the page shows
   std::unordered_map<uint64_t, int> previewNavigations;  // navigations the delegate saw (a snapshot report)
   std::unordered_map<uint64_t, id> previewNavigation; // the navigation of the page loaded last (older ones are superseded)
@@ -262,6 +264,7 @@ struct State {
   bool snapshotCommandsSent = false;
   bool snapshotCommandsAfterOpen = false;
   bool snapshotOpened = false;
+  bool snapshotOpenOnLoad = false; // PRIMESTRUCT_UI_OPEN_ON_LOAD=1: open the file as the preview's first load starts
   bool snapshotTyped = false;
   bool snapshotTaken = false;
   uint64_t snapshotWindow = 0;
@@ -982,6 +985,20 @@ void startSnapshotReport(uint64_t window) {
   });
 }
 
+void renderPreview(uint64_t window);
+
+// A full load ended (it finished, failed or its process ended): an edit that arrived while it ran is applied now, to
+// the page that has loaded, instead of starting a second load that would supersede the first.
+void finishFullLoad(uint64_t window) {
+  State &s = state();
+  s.previewLoadInFlight[window] = false;
+  const auto queued = s.previewRerender.find(window);
+  if (queued != s.previewRerender.end() && queued->second) {
+    queued->second = false;
+    renderPreview(window);
+  }
+}
+
 // Navigation is the program's to refuse: the page the preview loads is allowed, a click on a link opens
 // the address in the default browser, and nothing else may navigate the preview.
 Class previewDelegateClass() {
@@ -1014,6 +1031,7 @@ Class previewDelegateClass() {
                       state().previewLoading[window] = false;
                       state().previewShellLoaded[window] = true;
                       restorePreviewPosition(window);
+                      finishFullLoad(window);
                     }),
                     "v@:@@");
     for (NSString *failed in @[ @"webView:didFailNavigation:withError:",
@@ -1024,6 +1042,7 @@ Class previewDelegateClass() {
                         if (isCurrentNavigation(window, navigation)) {
                           state().previewLoading[window] = false;
                           state().previewShellLoaded[window] = false;
+                          finishFullLoad(window);
                         }
                       }),
                       "v@:@@@");
@@ -1035,6 +1054,7 @@ Class previewDelegateClass() {
                       std::fprintf(stderr, "native ui: the markdown preview's web content process ended\n");
                       state().previewLoading[handleOf(web)] = false;
                       state().previewShellLoaded[handleOf(web)] = false;
+                      finishFullLoad(handleOf(web));
                     }),
                     "v@:@");
     objc_registerClassPair(made);
@@ -1062,6 +1082,42 @@ bool anyPreviewLoading() {
   return false;
 }
 
+// Opens the snapshot's file into the first text view, as the program would on Open.
+void snapshotOpenNow() {
+  State &s = state();
+  // Opens a file into the first text view, as the program would on Open.
+  s.snapshotOpened = true;
+  s.snapshotIdleSlices = 0;
+  uint64_t chosen = UINT64_MAX;
+  const bool lastTab = std::getenv("PRIMESTRUCT_UI_TARGET_LAST") != nullptr;
+  for (const auto &entry : s.textViews) {
+    if (chosen == UINT64_MAX || (lastTab ? entry.first > chosen : entry.first < chosen)) {
+      chosen = entry.first;
+    }
+  }
+  if (chosen != UINT64_MAX) {
+    if (!ps_ui_text_view_load_file(chosen, s.snapshotOpenPath.c_str())) {
+      std::fprintf(stderr, "native ui: %s\n", s.lastError.c_str());
+    }
+    ps_ui_text_view_highlight(chosen, s.snapshotOpenPath.c_str());
+    const uint64_t window = handleOf(textView(chosen).window);
+    ps_ui_window_set_title(window, s.snapshotOpenPath.c_str());
+    ps_ui_window_refresh_preview(window);
+    if (lastTab) {
+      s.snapshotWindow = window; // picture of that tab's own window
+    }
+  }
+}
+
+// PRIMESTRUCT_UI_OPEN_ON_LOAD: the file opens the moment the first full load has started, when that load cannot have
+// ended, so a test sees what an edit that arrives during a load does without depending on timing.
+void openSnapshotFileOnLoad() {
+  const State &s = state();
+  if (s.snapshotOpenOnLoad && !s.snapshotOpened && !s.snapshotOpenPath.empty()) {
+    snapshotOpenNow();
+  }
+}
+
 // Builds the page of the window's text and loads it into its web view.
 void renderPreview(uint64_t window) {
   State &s = state();
@@ -1073,8 +1129,13 @@ void renderPreview(uint64_t window) {
     s.previewLoading[window] = false;
     return;
   }
-  const char *text = view.string.UTF8String;
   s.previewLoading[window] = true;
+  if (s.previewLoadInFlight[window]) {
+    // A load is under way (its first callbacks have not come): this edit waits for it and patches the loaded page.
+    s.previewRerender[window] = true;
+    return;
+  }
+  const char *text = view.string.UTF8String;
   NSView *pageView = web->second;
   std::vector<std::string> blocks = primec::ui::markdownToHtmlBlocks(text != nullptr ? text : "");
   const auto shell = s.previewShellLoaded.find(window);
@@ -1113,6 +1174,7 @@ void renderPreview(uint64_t window) {
     return;
   }
   s.previewBlocks[window] = std::move(blocks);
+  s.previewLoadInFlight[window] = true;
   NSString *page = toNSString(primec::ui::markdownPreviewPage(text != nullptr ? text : "").c_str());
   if (s.previewScrollMode == PS_UI_SCROLL_OFF) {
     // A new page starts at the top; an independent page goes back to where it was once it has loaded.
@@ -1123,9 +1185,11 @@ void renderPreview(uint64_t window) {
       now.previewKeepY[window] = [y respondsToSelector:@selector(doubleValue)] ? [y doubleValue] : 0;
       loadPage(window, pageView, page);
     });
+    openSnapshotFileOnLoad();
     return;
   }
   loadPage(window, pageView, page);
+  openSnapshotFileOnLoad();
 }
 
 // One monitor for every preview: a wheel turn, a key or a drag over a page may have scrolled it, so the text
@@ -1190,6 +1254,8 @@ void dropPreviewState(uint64_t window) {
   s.previewLoading.erase(window);
   s.previewNavigation.erase(window);
   s.previewShellLoaded.erase(window);
+  s.previewLoadInFlight.erase(window);
+  s.previewRerender.erase(window);
   s.previewBlocks.erase(window);
   s.previewNavigations.erase(window);
   s.previewScriptsPending.erase(window);
@@ -2735,6 +2801,7 @@ bool ps_ui_init(const char *appName) {
     if (const char *report = std::getenv("PRIMESTRUCT_UI_REPORT"); report != nullptr && *report != '\0') {
       s.snapshotReportPath = report;
     }
+    s.snapshotOpenOnLoad = std::getenv("PRIMESTRUCT_UI_OPEN_ON_LOAD") != nullptr;
     if (const char *typed = std::getenv("PRIMESTRUCT_UI_TYPE"); typed != nullptr && *typed != '\0') {
       s.snapshotTypeText = typed;
       for (size_t at = s.snapshotTypeText.find("\\n"); at != std::string::npos;
@@ -2992,29 +3059,9 @@ int32_t ps_ui_wait_event(void) {
             enqueue(PS_UI_EVENT_COMMAND, 0, 0, std::atoi(s.snapshotCommands.substr(start, comma - start).c_str()));
             start = comma + 1;
           }
-        } else if (!s.snapshotOpenPath.empty() && !s.snapshotOpened && s.snapshotIdleSlices >= 4) {
-          // Opens a file into the first text view, as the program would on Open.
-          s.snapshotOpened = true;
-          s.snapshotIdleSlices = 0;
-          uint64_t chosen = UINT64_MAX;
-          const bool lastTab = std::getenv("PRIMESTRUCT_UI_TARGET_LAST") != nullptr;
-          for (const auto &entry : s.textViews) {
-            if (chosen == UINT64_MAX || (lastTab ? entry.first > chosen : entry.first < chosen)) {
-              chosen = entry.first;
-            }
-          }
-          if (chosen != UINT64_MAX) {
-            if (!ps_ui_text_view_load_file(chosen, s.snapshotOpenPath.c_str())) {
-              std::fprintf(stderr, "native ui: %s\n", s.lastError.c_str());
-            }
-            ps_ui_text_view_highlight(chosen, s.snapshotOpenPath.c_str());
-            const uint64_t window = handleOf(textView(chosen).window);
-            ps_ui_window_set_title(window, s.snapshotOpenPath.c_str());
-            ps_ui_window_refresh_preview(window);
-            if (lastTab) {
-              s.snapshotWindow = window; // picture of that tab's own window
-            }
-          }
+        } else if (!s.snapshotOpenPath.empty() && !s.snapshotOpened && !s.snapshotOpenOnLoad &&
+                   s.snapshotIdleSlices >= 4) {
+          snapshotOpenNow();
         } else if (s.snapshotCaretLine >= 0 && !s.snapshotCareted && s.snapshotIdleSlices >= 5) {
           // Puts the text cursor at the start of a line, as a click there would.
           s.snapshotCareted = true;

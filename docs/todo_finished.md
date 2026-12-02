@@ -2770,6 +2770,7 @@ are left unarchived.
 | TODO-6382 | The editor rebuilds the outline of an opened project in a background process | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6385 | The editor reports its memory, the preview's web process included | [2026-12.md](todo_archive/2026-12.md) | - |
 | TODO-6386 | The markdown preview updates its page in place instead of reloading it on every edit | [2026-12.md](todo_archive/2026-12.md) | - |
+| TODO-6392 | `PrimeStruct_native_ui_appkit_scroll_independent` failed once in a full gate: the typed edit made a second... | [undated.md](todo_archive/undated.md) | - |
 
 <!-- INDEX-END -->
 
