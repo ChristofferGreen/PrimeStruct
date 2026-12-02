@@ -111,7 +111,6 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
-| TODO-6382 | The editor rebuilds the outline of an opened project in a background process | in_progress | dev-mode-shell |
 | TODO-6383 | A library project with no `main.prime` starts an outline run for its entry file | ready | dev-mode-shell |
 | TODO-6384 | A save in the editor starts one outline run, not two | ready | dev-mode-shell |
 | TODO-6337 | Box view v1 is drawn with native UI components in development mode | ready | dev-box-view |
@@ -171,22 +170,21 @@ of sync with them.
 - TODO-6369 (editor-reload): File > Reload keeps the scroll position
 - TODO-6348 (https-example): a web example runs on HTTPS with ACME
 - TODO-6381 (dev-vm-local-names): the frame of a program that calls stdlib helpers lists their inlined locals as locals of the caller
-- TODO-6382 (dev-mode-shell): the editor rebuilds the outline of an opened project in a background process
 - TODO-6337 (dev-box-view): box view v1 is drawn with native UI components
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
-1. TODO-6382
-2. TODO-6337
-3. TODO-6348
-4. TODO-5603
-5. TODO-6369
+1. TODO-6337
+2. TODO-6348
+3. TODO-5603
+4. TODO-6369
+5. TODO-6383
 
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example) is ready; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process), TODO-6337 (box view v1), TODO-6340 (inspector v1)
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
 - Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target and TODO-6232 source units landed; TODO-5536 closed 2026-11-30); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
@@ -375,20 +373,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - compile.sh does not turn an aborted ctest run into hundreds of failing entries in docs/failing_tests.md, or the doc check explains why it may
     - full release gate green
   - stop_rule: the aborted run and the soa failure; no other test changes.
-
-- [ ] TODO-6382: The editor rebuilds the outline of an opened project in a background process
-  - owner: ai
-  - status: in_progress
-  - created_at: 2026-12-02
-  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1, slice 4)
-  - parallel_track: dev-mode-shell
-  - depends_on: TODO-6335, TODO-6333
-  - scope: Left out of TODO-6335 because the UI ABI has no way to start a process and read what it prints (`ScriptProcess` runs PrimeScript in-process for the script runner). Add one: a host call that starts `primec --emit=outline` (or the program the editor finds next to itself) on the project's entry file with the folder as an import root, reports its exit and output as an event without blocking the event loop, on the headless backend as a scripted answer. The editor starts it when a project opens (development mode on), on save of a file inside the project and on a watched change, drops a run that a newer one replaced, and keeps the last good outline when a run fails. It stores the outline text for the box view of TODO-6337 and starts nothing for a folder that is no project or when no folder is open. TODO-6340 needs the same call to run `primevm --debug-dap`; design it for both.
-  - acceptance:
-    - headless tests: opening a project folder starts one run, a save in it starts another, a change outside it starts none, two quick saves leave one result, a failing run keeps the last outline, a folder that is no project starts nothing
-    - a launch with no folder makes no process call (call log) and its startup numbers are unchanged (docs/todo_log.md)
-    - full release gate green
-  - stop_rule: the process call and the rebuild trigger; no drawing of the outline.
 
 - [ ] TODO-6383: A library project with no `main.prime` starts an outline run for its entry file
   - owner: ai
