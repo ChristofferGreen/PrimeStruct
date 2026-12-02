@@ -64,6 +64,20 @@ void pushOpenFile(std::string path);
 // in pushedScenario). An action whose watch is gone by replay time is skipped. The folders being watched, by watch.
 void pushFolderChange(uint64_t watch, int32_t kind, std::string path);
 std::vector<std::pair<uint64_t, std::string>> watchedFolders();
+// Folder trees (PS_UI_FEATURE_FOLDER_TREE). The user chooses the file `path` in `tree` (PS_UI_EVENT_TREE_FILE, delivered
+// when the tree shows that file; `treefile:H:PATH` in pushedScenario), and opens or closes the folder `path` of it (no
+// event; `treeopen:H:PATH`, `treeclose:H:PATH`). The tree reads the real disk, so a test builds its folders in a scratch
+// directory; to change them while the scenario runs it pushes `pushDiskWrite` (the file gets the text; an existing
+// file's modification time moves two seconds on, so the change shows whatever the clock's resolution), `pushDiskRemove`
+// (a file, or a folder with all it holds) and `pushDiskMakeFolder` (`diskwrite:PATH:TEXT`, `diskremove:PATH`,
+// `diskfolder:PATH`). `treeRows` is what the user sees of the tree, one line per row, top down: the item's name
+// indented two spaces for each folder above it, with "/" after a folder's name.
+void pushTreeFile(uint64_t tree, std::string path);
+void pushTreeExpand(uint64_t tree, std::string path, bool expanded);
+void pushDiskWrite(std::string path, std::string text);
+void pushDiskRemove(std::string path);
+void pushDiskMakeFolder(std::string path);
+std::vector<std::string> treeRows(uint64_t tree);
 // The user's pointer and keys (PS_UI_FEATURE_INPUT_EVENTS): the pointer moves onto or off `widget` (`enter:H:X:Y:M`,
 // `leave:H:X:Y:M`), presses or releases `button` on it (`down:H:B:X:Y:M:C`, `up:H:B:X:Y:M:C`; a whole click is a
 // down, an up and, for a button, `click:H`), or presses or releases `key` (a code of PS_UI_KEY_* or a code point)
@@ -119,6 +133,7 @@ struct WindowState {
   bool outputVisible = false; // the output pane under the content (ps_ui_window_set_output_visible, a script run)
   bool scriptRunning = false; // ps_ui_script_run until its end command is delivered
   std::string output;         // what the output pane shows
+  uint64_t sidebar = 0; // the folder tree shown at the left (ps_ui_window_set_sidebar), 0 for none
 };
 WindowState windowState(uint64_t window);
 // The page the window's preview shows (primec::ui::markdownPreviewPage of the text view's text when it

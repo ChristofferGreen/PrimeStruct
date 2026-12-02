@@ -328,6 +328,7 @@ so under `--vm-threads` a spawned task faults at the call with `<function> calle
 | Pointer and keys (feature 1) | `ps_ui_supports(PS_UI_FEATURE_INPUT_EVENTS) -> bool`; `ps_ui_widget_watch(widget, mask) -> bool` asks for the `PS_UI_WATCH_*` events of a control or text view (1 hover, 2 press, 4 release, 8 key down, 16 key up: the bits of a `/std/web` control's events; the mask replaces the earlier one, 0 stops them); the kinds `pointer_enter` (7), `pointer_leave` (8), `mouse_down` (9), `mouse_up` (10), `key_down` (11), `key_up` (12) arrive for watched widgets only, with the widget and its window; `ps_ui_event_button() -> i32` (-1 none, 0 primary, 1 secondary, 2 middle), `_x`, `_y` (points from the widget's top left corner; a text view's visible part), `_modifiers` (1 shift, 2 control, 4 alt, 8 meta), `_click_count` (2 for the second press of a double click), `_key` (a code point, or a named key below 0 as `/std/ui/events` `Key`; function keys are not reported), `_repeat -> bool`. A release goes to the widget the press went to. A text view keeps the keys it uses (typing, editing and moving keys, its shortcuts) and reports only the others (Escape, Command combinations it has no binding for), and a key up only after it reported the key down. The headless backend replays `headless::pushPointerEnter/Leave`, `pushMouseDown/Up`, `pushKeyDown/Up` (`enter:H:X:Y:M`, `down:H:B:X:Y:M:C`, `keydown:H:K:M:R` ... in scenarios, `--enter`, `--down`, `--keydown` ... in `native_ui_headless_runner`), delivers an action only when its event is watched, and models a text view's keys: a character, Enter or Tab without Control and Command is typed, Escape and Command keys are reported, the rest kept |
 | First frame (feature 2) | `ps_ui_supports(PS_UI_FEATURE_FIRST_FRAME) -> bool`; `ps_ui_watch_first_frame() -> bool` asks for `first_frame` (13): it arrives once, after the first window the program showed has been drawn (at the next wait when that has happened), with that window as `ps_ui_event_window()`; events that came before the drawing (a file the system asks the app to open at launch) are delivered first. False when it came already or the backend lacks the feature. AppKit observes the main run loop, after Core Animation's commit, as it goes to sleep or leaves (the first display is often on the way out of the first pump) and delivers once the window's views no longer need display, or after 0.5 s from a timer (a window that is not drawn soon, as in a launch into the background). The headless backend delivers it at the first wait after the first `ps_ui_window_show`, ahead of the scripted actions, or where the scenario places it (`headless::pushFirstFrame`, `frame`) |
 | Folders (feature 3) | `ps_ui_supports(PS_UI_FEATURE_FOLDER_WATCH) -> bool`; `ps_ui_open_folder_panel(title) -> String` (a panel that chooses a folder; empty means cancelled, `ps_ui_panel_chosen()` tells which); `ps_ui_folder_watch(path) -> u64` starts watching a folder and everything under it (0 for an empty path, a path that is not a folder, or a backend without the feature) and `ps_ui_folder_unwatch(watch) -> bool` stops it; a created, changed or deleted file or folder under it arrives as `folder_changed` (14) with the watch as `ps_ui_event_widget()`, the item's path as `ps_ui_event_text()` (it starts with the path as it was given) and `ps_ui_event_folder_change() -> i32` (1 created, 2 changed, 3 deleted; 0 for the other kinds). Nothing is watched, and no folder API is called, until a program asks: PrimeScroll's launch path never does. A burst of writes to one item may arrive as one event; `created` means the item appeared (new, moved in, put in place by a rename) as far as the watch has seen, so a program that holds a file open treats `created` like `changed` for it; a folder whose contents changed is reported through its items, and a change of only permissions or extended attributes is not reported. AppKit uses one FSEvents stream per watch (CoreServices, already loaded by AppKit; `NativeUiAppKitFolderWatch.mm`) on the main queue, started by the first `ps_ui_folder_watch`, and the panel is `NSOpenPanel` with `canChooseDirectories` (a snapshot run shows no panel: `PRIMESTRUCT_UI_OPEN_FOLDER_PANEL=path` answers it, otherwise it is cancelled). The headless backend watches no disk: a folder is any non-empty path, `headless::pushOpenFolderPanelAnswer(path)` (`openfolder:PATH`, `--open-folder-answer`) answers the panel and `headless::pushFolderChange(watch, kind, path)` (`fchange:H:K:PATH`, `--fchange`) is a scripted change, delivered only when the watch is live at replay time |
+| Folder trees (feature 4) | `ps_ui_supports(PS_UI_FEATURE_FOLDER_TREE) -> bool`; `ps_ui_tree_create() -> u64`; `ps_ui_tree_set_root(tree, path) -> bool` shows a folder as the root of the tree, open ("" removes it; false for a path that is not a folder that can be read, the tree then as it was); `ps_ui_tree_set_expanded(tree, path, expanded) -> bool`; `ps_ui_tree_item_changed(tree, path) -> bool` says something at `path` was created, changed or deleted (the folder that holds it is listed again when it was ever opened); `ps_ui_window_set_sidebar(window, tree) -> bool` shows the tree in a sidebar at the left of the window, beside what the window holds (0 takes it away; one tree may be in any number of windows, which share what is open); the user choosing a file arrives as `tree_file` (15) with the tree as `ps_ui_event_widget()` and the file's path as `ps_ui_event_text()` (choosing a folder opens or closes it, no event); `ps_ui_path_is_folder(path) -> bool`. The backend lists a folder when the user opens it and never before (folders first, then by name ignoring case; `.DS_Store` is not shown; a link counts as what it points to), through the shared `primec::ui::FolderTree` (`include/primec/ui/FolderTree.h`, in `primec_ui_highlight_lib`), so the rows are the same on every backend. The backend lists, not the program with `/std/dir`: the arm64 native backend answers no `__pstext_dir_list`, so a program that lists directories could not be compiled with `--emit=native`, and the editor would hold a string per row. Related: `ps_ui_text_view_changed_on_disk(view, path) -> bool` is true when the file's size or modification time differ from what the view saw when it last read it (`ps_ui_text_view_load_file`) or wrote it (`ps_ui_text_view_save_file`; a stat at each, no copy of the text). AppKit: `NativeUiAppKitTree.mm`, one `NSOutlineView` per window (view based, `NSTableCellView` with an icon and a text field) over a `PSTreeController` per tree, icons from `NSWorkspace iconForFile:` for the rows the outline view makes a view for (so the rows on screen), and the window's content view becomes an `NSSplitView` of the sidebar and a holder for the window's body (the text view, the preview split, the output pane are put in the holder by `setWindowBody`); nothing of it exists before the first `ps_ui_tree_create`. The headless backend reads the real disk; its scripted user is `headless::pushTreeFile` (`treefile:H:PATH`, delivered when the tree shows that file), `pushTreeExpand` (`treeopen:H:PATH`, `treeclose:H:PATH`) and the disk changing while a scenario runs, `pushDiskWrite`, `pushDiskRemove`, `pushDiskMakeFolder` (`diskwrite:PATH:TEXT`, `diskremove:PATH`, `diskfolder:PATH`), and `headless::treeRows(tree)` reads the rows |
 | Dialogs | `ps_ui_open_panel(title) -> String`, `ps_ui_save_panel(title, suggestedName) -> String` (empty means cancelled), `ps_ui_panel_chosen() -> bool` (whether the last panel returned a path), `ps_ui_alert(message, detail, buttons) -> i32` |
 
 - **Events.** `ps_ui_wait_event` blocks in the platform's run loop until something the program should handle happens,
@@ -353,14 +354,14 @@ so under `--vm-threads` a spawned task faults at the call with `<function> calle
   is a `const char *` valid until the next text-returning call, `ps_ui_alert` takes button titles separated by `\n` and
   returns the pressed index, and `ps_ui_init` returns false when the app is already running. The headless backend
   (`primec/ui/NativeUiHeadless.h`) ends a scripted run with `quit_requested` once its action list is empty.
-  `primec/ui/NativeUiBindings.h` binds all 134 functions into a `ScriptEngine` or `Script` under their ABI names. The
+  `primec/ui/NativeUiBindings.h` binds all 141 functions into a `ScriptEngine` or `Script` under their ABI names. The
   three text-file functions (TODO-5546) let the editor open and save before owned `String` exists (TODO-5530).
 - **Versioning.** `ps_ui_abi_version() -> i32` returns 0 for this table. Additions append functions; a change to an
   existing signature bumps the version. An addition a version-0 program could notice comes behind a feature that
   `ps_ui_supports(feature) -> bool` reports: the pointer and key events (`PS_UI_FEATURE_INPUT_EVENTS`, TODO-5725)
   reach a program only for the widgets it watches, so a program that never calls `ps_ui_widget_watch` gets exactly
   the version-0 events, and every version-0 function is unchanged; the first frame (`PS_UI_FEATURE_FIRST_FRAME`,
-  TODO-5753) reaches only a program that called `ps_ui_watch_first_frame`; the folder events (`PS_UI_FEATURE_FOLDER_WATCH`) reach only a program that called `ps_ui_folder_watch`. A backend without the feature answers false and
+  TODO-5753) reaches only a program that called `ps_ui_watch_first_frame`; the folder events (`PS_UI_FEATURE_FOLDER_WATCH`) reach only a program that called `ps_ui_folder_watch`; the tree event (`PS_UI_FEATURE_FOLDER_TREE`) reaches only a program that made a tree. A backend without the feature answers false and
   fails every watch.
 
 ## 5. The PrimeStruct surface
@@ -420,6 +421,7 @@ only widgets with such handlers.
 | `pointer_enter` (feature 1) | `onMouseOver(widget, handler)`, any control or text view as a `Widget` (`button.widget()`, `text.widget()`) | a `PointerEvent`: no button, the position, the modifiers, `clickCount` 0 |
 | `mouse_down`, `mouse_up` | `onMouseDown`, `onMouseUp(widget, handler)` | a `PointerEvent`: the button, the position, the modifiers, the click count |
 | `key_down`, `key_up` | `onKeyDown`, `onKeyUp(widget, handler)`, while the widget has focus | a `KeyEvent`: the key, the modifiers, `isRepeat`; a text view's handlers see only the keys it does not keep |
+| `tree_file` (feature 4) | `onTreeFile(handler)`, a `Function<void, Reference<State>, String>`, for every tree `app.folderTree()` made (the last handler registered is called) | the file's path, a `String` |
 | `folder_changed` (feature 3) | `onFolderChange(handler)`, a `Function<void, Reference<State>, FolderChange>`, for every watch `app.watchFolder(path)` started (the last handler registered is called) | a `FolderChange`: the watch, a `FolderChangeKind` (`created`, `changed`, `deleted`) and the path, a `String` |
 | `first_frame` (feature 2) | `onFirstFrame(handler)`, a `Function<void, Reference<State>, Window>`; registering one makes `run` ask for the event, and a backend without the feature has the handler called before the first wait | the first window the app showed, drawn; once |
 
@@ -553,6 +555,8 @@ it:
   second `ps_ui_init` is false; the platform is one of `PS_UI_PLATFORM_*`.
 - `ps_ui_folder_watch`, `ps_ui_folder_unwatch`, `ps_ui_event_folder_change`: an empty path and a bad watch fail, the
   event field reads 0 outside a folder event.
+- `ps_ui_tree_*`, `ps_ui_window_set_sidebar`, `ps_ui_path_is_folder`, `ps_ui_text_view_changed_on_disk`: a bad tree, window
+  or view fails, a path that is not a folder is no root, and a backend without trees makes none.
 - `ps_ui_supports`, `ps_ui_widget_watch`, `ps_ui_watch_first_frame`: an answer for each feature id, `false` for ids
   outside the list, and the calls of a feature agree with the answer.
 - `ps_ui_window_create`, `ps_ui_text_view_create`, `ps_ui_menu_create`, `ps_ui_checkbox_create`, `ps_ui_popup_create`,
@@ -958,3 +962,32 @@ that opens windows is an app of its own.
   window of neither kind has none. The Run menu shifts the handles of every window created after the menus by one.
   A compiled (optexe) editor crashed freeing a reassigned `String` local, so `run_script` builds its strings with
   locals and branches.
+
+## 19. Open Folder
+
+**Goal (2026-12-01, TODO-6341, done 2026-12-02): File > Open Folder... shows a folder as a file tree beside the tabs.**
+The first step of the development mode of the editor (docs/AiWorkflowPlan.md section 4.1); the mode itself is TODO-6335.
+
+How it is read: the editor (`examples/apps/text_editor`) asks for a folder (`App.chooseFolder`, the panel of
+`ps_ui_open_folder_panel`), shows it as a tree in a sidebar at the left of every tab, with the operating system's own
+file icons, and watches it (`App.watchFolder`).
+
+- **The tree.** Folders first, then by name; a folder is listed when the user opens it, never before, so a folder of ten
+  thousand items costs nothing until it is opened and the icons are made only for the rows on screen. The tree is the
+  ABI's `ps_ui_tree_*` (section 4, "Folder trees") over one shared model, `primec::ui::FolderTree`; every tab holds the
+  same tree in its sidebar and the tabs follow each other's opened folders. Clicking a file opens it as a tab
+  (`onTreeFile`, the same path as a file the system asks to open: an open tab of the file is selected instead); clicking a
+  folder opens or closes it.
+- **Watching.** A change under the folder (`onFolderChange`) makes the tree list the folder that holds the item again
+  (`itemChanged`; open folders below it stay open) and is followed by the tabs: a tab with the changed file whose text
+  the editor did not change loads the file again, a tab with unsaved edits keeps its text and shows "changed on disk" in
+  its title (saving puts the title back), and the editor's own save is no change (`ps_ui_text_view_changed_on_disk`
+  compares the file with what the view saw when it last read or wrote it).
+- **Recents and the session.** The folder joins File > Open Recent (choosing it there opens it as a folder, not as a
+  document) and is kept as the `session.folder` list, restored after the first frame with the tabs (and under the same
+  preference, "Reopen the files of the last session").
+- **Startup.** Nothing of this loads at launch unless a folder is restored: the launch makes no tree, no watch, no
+  sidebar, and reads no folder (a test of the call log of a launch with no folder checks it; the numbers are in
+  docs/todo_log.md, TODO-6341). The restored folder is made after the first frame, as the session's tabs are.
+- **Not here.** The development mode (TODO-6335), a Close Folder item, a "reveal in tree" for the active tab, and a
+  drawn "changed on disk" bar: the mark is the tab's title.

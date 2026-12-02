@@ -198,6 +198,7 @@ TEST_CASE("acceptance: the menu bar has the standard macOS structure and shortcu
       "File>New Tab (cmd+t)",
       "File>New (cmd+n)",
       "File>Open... (cmd+o)",
+      "File>Open Folder... (cmd+shift+o)",
       "File>Open Recent>",
       "File>Open Recent>Clear Menu",
       "File>-",
@@ -293,10 +294,15 @@ TEST_CASE("acceptance: the menu bar has the standard macOS structure and shortcu
   CHECK(countCalls("ps_ui_menu_bar_add_role(") == 3);
   // The editor's commands carry the ids the program dispatches on.
   const auto items = headless::menuBarItems();
-  for (const char *item : {"File>New (cmd+n) #1000000", "File>Open... (cmd+o) #1000001", "File>Save (cmd+s) #1000002",
-                           "File>Save As... (cmd+shift+s) #1000003", "File>Close (cmd+w) #1000004",
-                           "View>Show Line Numbers (cmd+shift+l) #1000005", "View>Wrap Lines #1000007 [checked]",
+  for (const char *item : {"File>New (cmd+n) #1000000",
+                           "File>Open... (cmd+o) #1000001",
+                           "File>Save (cmd+s) #1000002",
+                           "File>Save As... (cmd+shift+s) #1000003",
+                           "File>Close (cmd+w) #1000004",
+                           "View>Show Line Numbers (cmd+shift+l) #1000005",
+                           "View>Wrap Lines #1000007 [checked]",
                            "File>Open Recent>Clear Menu #1000072",
+                           "File>Open Folder... (cmd+shift+o) #1000073",
                            "PrimeScroll>Settings... (cmd+,) #1000006"}) {
     CHECK_MESSAGE(std::find(items.begin(), items.end(), item) != items.end(), item);
   }

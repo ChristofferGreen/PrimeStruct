@@ -9,7 +9,9 @@
 // asks the app to quit, `check:H` clicks check box H and `popup:H:I` chooses item I of pop-up H, `pref:key=1` presets a boolean preference and `select:H:S:E` selects bytes S to E of text view H, `recent:path` notes a recent file, `openfolder:path` answers the next folder panel, `fchange:H:K:path` reports a change K (1 created, 2 changed, 3 deleted) of path under watch H, `pint:key=3` and `plist:key=a,b` preset an integer and a list preference. Text may carry %XX escapes (for ';', '%' and line breaks).
 // The pointer and keys (headless::pushPointerEnter and the others): `enter:H:X:Y:M`, `leave:H:X:Y:M`,
 // `down:H:B:X:Y:M:C`, `up:H:B:X:Y:M:C`, `keydown:H:K:M:R` and `keyup:H:K:M`. `frame` places the first frame
-// (headless::pushFirstFrame).
+// (headless::pushFirstFrame). Folder trees: `treefile:H:path` (the user chooses a file in tree H), `treeopen:H:path` and
+// `treeclose:H:path`, and the disk changing while the scenario runs: `diskwrite:path:text`, `diskremove:path` and
+// `diskfolder:path` (paths without ':').
 #pragma once
 
 #include "primec/ui/NativeUiHeadless.h"
@@ -95,6 +97,26 @@ inline void applyHeadlessScenario(std::string_view scenario) {
           static_cast<uint64_t>(v[0]),
           int32_t(v[1]),
           colon == std::string::npos ? std::string() : decodeScenarioText(rest.substr(colon + 1)));
+    } else if (key == "treefile" || key == "treeopen" || key == "treeclose") {
+      const size_t second = rest.find(':');
+      const auto tree = static_cast<uint64_t>(std::atoll(rest.substr(0, second).c_str()));
+      const std::string path =
+          second == std::string::npos ? std::string() : decodeScenarioText(rest.substr(second + 1));
+      if (key == "treefile") {
+        headless::pushTreeFile(tree, path);
+      } else {
+        headless::pushTreeExpand(tree, path, key == "treeopen");
+      }
+    } else if (key == "diskwrite") {
+      const size_t second = rest.find(':');
+      headless::pushDiskWrite(decodeScenarioText(rest.substr(0, second)),
+                              second == std::string::npos
+                                  ? std::string()
+                                  : decodeScenarioText(rest.substr(second + 1)));
+    } else if (key == "diskremove") {
+      headless::pushDiskRemove(decodeScenarioText(rest));
+    } else if (key == "diskfolder") {
+      headless::pushDiskMakeFolder(decodeScenarioText(rest));
     } else if (key == "alert") {
       headless::pushAlertAnswer(std::atoi(rest.c_str()));
     } else if (key == "pint") {

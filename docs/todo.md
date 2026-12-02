@@ -111,8 +111,7 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
-| TODO-6341 | File > Open Folder… shows the folder as a file tree beside the tabs | ready | editor-folder-tree |
-| TODO-6335 | A folder that looks like a PrimeStruct project turns on the editor's development mode | blocked | dev-mode-shell |
+| TODO-6335 | A folder that looks like a PrimeStruct project turns on the editor's development mode | ready | dev-mode-shell |
 | TODO-6337 | Box view v1 is drawn with native UI components in development mode | blocked | dev-box-view |
 | TODO-6338 | `primevm` gives a typed state snapshot at a stop | ready | dev-vm-snapshot |
 | TODO-6339 | The snapshot gives each heap block its owner and type | blocked | dev-vm-ownership |
@@ -166,20 +165,20 @@ of sync with them.
 
 - TODO-6347 (https-acme): the server gets and renews its certificates from an ACME authority
 - TODO-6338 (dev-vm-snapshot): `primevm` typed state snapshot at a stop
-- TODO-6341 (editor-folder-tree): File > Open Folder… with a file tree beside the tabs
+- TODO-6335 (dev-mode-shell): a project folder turns on the editor's development mode
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
 1. TODO-6338
-2. TODO-6341
+2. TODO-6335
 3. TODO-6347
 4. TODO-5603
 
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME) is ready; then TODO-6348 (example)
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6338 (VM snapshot), TODO-6341 (Open Folder with a file tree), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
 - Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target and TODO-6232 source units landed; TODO-5536 closed 2026-11-30); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
@@ -335,8 +334,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6335: A folder that looks like a PrimeStruct project turns on the editor's development mode
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6341
+  - status: ready
   - created_at: 2026-12-01
   - phase: Development mode (docs/AiWorkflowPlan.md section 4.1, slice 4)
   - parallel_track: dev-mode-shell
@@ -346,21 +344,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - launch time of PrimeScroll with no folder is unchanged (measured as in docs/NativeUiPlan.md section 1, numbers in docs/todo_log.md)
     - full release gate green
   - stop_rule: project detection and the mode switch; no box view.
-
-- [~] TODO-6341: File > Open Folder… shows the folder as a file tree beside the tabs
-  - owner: ai
-  - status: ready
-  - claimed_by: folder-tree-agent (worktree-agent-a06a4651212c37c61), 2026-12-02
-  - created_at: 2026-12-01
-  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1)
-  - parallel_track: editor-folder-tree
-  - scope: Decided 2026-12-01: the editor (examples/apps/text_editor) gets File > Open Folder…, which opens any folder in a panel on the left: a tree with collapsible folders and the operating system's own file icons (AppKit: `NSWorkspace iconForFile:`), listed lazily as folders expand (`/std/dir`), sorted folders first then by name. Clicking a file opens it as a tab. The folder is watched (TODO-6334): the tree updates, a tab with no unsaved edits reloads, a tab with unsaved edits is marked changed on disk and is not overwritten. The open folder joins File > Open Recent and is restored like tabs are. Add a native tree view component with icons to the UI ABI, the AppKit backend (`NSOutlineView`) and the headless backend. Nothing of this loads at launch unless a folder is restored.
-  - acceptance:
-    - headless UI tests: a scripted folder shows its tree, expanding a folder lists its children, clicking a file opens a tab, a scripted change on disk updates the tree and reloads a clean tab and marks a dirty one
-    - the AppKit tree component compiles and is exercised without opening a window; a person checks the panel and its icons once (note in docs/todo_log.md)
-    - launch time with no folder is unchanged
-    - full release gate green
-  - stop_rule: Open Folder, the file tree panel, watching and recents; no development mode.
 
 - [ ] TODO-6337: Box view v1 is drawn with native UI components in development mode
   - owner: ai

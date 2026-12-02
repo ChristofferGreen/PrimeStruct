@@ -2747,6 +2747,7 @@ are left unarchived.
 | TODO-6333 | `primec --emit=outline` writes the outline v1 of a program as JSON | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6334 | The UI ABI can choose a folder and watch it for changes | [undated.md](todo_archive/undated.md) | - |
 | TODO-6336 | An outline becomes a display description with layout, as deterministic JSON | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
+| TODO-6341 | File > Open Folder… shows the folder as a file tree beside the tabs | [undated.md](todo_archive/undated.md) | - |
 | TODO-6342 | The first launch of PrimeScroll after a long idle took about a minute | [2026-12.md](todo_archive/2026-12.md) | - |
 | TODO-6343 | `/std/net` accepts TLS connections through OpenSSL 3 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-01 |
 | TODO-6344 | `serve` and `serveWorkers` serve HTTPS | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |

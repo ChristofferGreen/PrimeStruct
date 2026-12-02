@@ -540,6 +540,36 @@ ps_ui_folder_unwatch([u64] watch) {
 ps_ui_event_folder_change() {
 }
 
+// Folder trees (PS_UI_FEATURE_FOLDER_TREE, feature 4): `App.folderTree`, `Window.setSidebar` and
+// `AppHandlers.onTreeFile`.
+[host return<u64>]
+ps_ui_tree_create() {
+}
+
+[host return<bool>]
+ps_ui_tree_set_root([u64] tree, [/std/text/String] path) {
+}
+
+[host return<bool>]
+ps_ui_tree_item_changed([u64] tree, [/std/text/String] path) {
+}
+
+[host return<bool>]
+ps_ui_tree_set_expanded([u64] tree, [/std/text/String] path, [bool] expanded) {
+}
+
+[host return<bool>]
+ps_ui_window_set_sidebar([u64] window, [u64] tree) {
+}
+
+[host return<bool>]
+ps_ui_path_is_folder([/std/text/String] path) {
+}
+
+[host return<bool>]
+ps_ui_text_view_changed_on_disk([u64] view, [/std/text/String] path) {
+}
+
 [host return<bool>]
 ps_ui_panel_chosen() {
 }
@@ -686,6 +716,18 @@ Window() {
     return(ps_ui_window_set_toolbar(this.handle, 0u64))
   }
 
+  // Shows `tree` in a sidebar at the left of the window, beside what the window holds; hideSidebar() takes it away.
+  // The same tree may be in any number of windows.
+  [public return<bool> effects(none)]
+  setSidebar([FolderTree] tree) {
+    return(ps_ui_window_set_sidebar(this.handle, tree.handle))
+  }
+
+  [public return<bool> effects(none)]
+  hideSidebar() {
+    return(ps_ui_window_set_sidebar(this.handle, 0u64))
+  }
+
   // Runs PrimeScript `text` (named `name`) on the embedded interpreter and shows its output in the output pane under
   // the content; `endCommand` arrives as a command when the run ends. False when a run is going or the interpreter
   // cannot load.
@@ -774,6 +816,13 @@ TextView() {
   [public return<bool> effects(none)]
   loadFile([/std/text/String] path) {
     return(ps_ui_text_view_load_file(this.handle, path))
+  }
+
+  // True when the file at `path` is no longer what this view last read from it (loadFile) or wrote to it (saveFile):
+  // another program changed it. False when it is as the view left it, when it is gone, or for any other path.
+  [public return<bool> effects(none)]
+  changedOnDisk([/std/text/String] path) {
+    return(ps_ui_text_view_changed_on_disk(this.handle, path))
   }
 
   // Writes the text to the file; call clearModified() once the text counts as saved.
@@ -1310,6 +1359,40 @@ FolderWatch() {
   }
 }
 
+// A folder shown as a tree of files and folders (`App.folderTree`, shown in a window's sidebar with
+// `Window.setSidebar`), with the platform's own icons. The backend lists a folder only when the user opens it, so a
+// big folder costs nothing until then; the program says which folder is the root and when something in it changed
+// (`itemChanged`, from a `FolderChange` of `App.watchFolder`). The user choosing a file reaches the
+// `AppHandlers.onTreeFile` handler. `handle` is 0 when the backend has no trees.
+[public struct]
+FolderTree() {
+  [public u64] handle{0u64}
+
+  [public return<bool> effects(none)]
+  started() {
+    return(this.handle != 0u64)
+  }
+
+  // Shows the folder `path` as the root, open; "" removes it. False for a path that is not a folder that can be read
+  // (the tree is then as it was).
+  [public return<bool> effects(none)]
+  setRoot([/std/text/String] path) {
+    return(ps_ui_tree_set_root(this.handle, path))
+  }
+
+  // Something at `path` was created, changed or deleted: the folder that holds it is listed again if the user ever
+  // opened it. True when a folder was listed again.
+  [public return<bool> effects(none)]
+  itemChanged([/std/text/String] path) {
+    return(ps_ui_tree_item_changed(this.handle, path))
+  }
+
+  [public return<bool> effects(none)]
+  setExpanded([/std/text/String] path, [bool] expanded) {
+    return(ps_ui_tree_set_expanded(this.handle, path, expanded))
+  }
+}
+
 // What waitEvent() returns. Typing, selection, clipboard and undo are handled by
 // the native text view and never reach the program. `controlChanged` carries the check box or
 // pop-up the user changed.
@@ -1463,6 +1546,20 @@ App() {
   watchFolder([/std/text/String] path) {
     [FolderWatch] watch{[handle] ps_ui_folder_watch(path)}
     return(watch)
+  }
+
+  // A folder tree to show in windows' sidebars (`Window.setSidebar`); `started()` is false for a backend without trees
+  // (`ps_ui_supports(4)`). Nothing is listed until it has a root, so an app that opens no folder pays nothing.
+  [public return<FolderTree> effects(none)]
+  folderTree() {
+    [FolderTree] created{[handle] ps_ui_tree_create()}
+    return(created)
+  }
+
+  // True when `path` is a folder (a link to one too).
+  [public return<bool> effects(none)]
+  isFolder([/std/text/String] path) {
+    return(ps_ui_path_is_folder(path))
   }
 
   // The path of the file an `openFile` event asks to open (valid until the next waitEvent).

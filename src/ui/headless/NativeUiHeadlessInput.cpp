@@ -206,7 +206,8 @@ extern "C" {
 bool ps_ui_supports(int32_t feature) {
   return loggedFlag("ps_ui_supports(" + std::to_string(feature) + ")",
                     feature == PS_UI_FEATURE_INPUT_EVENTS || feature == PS_UI_FEATURE_FIRST_FRAME ||
-                        feature == PS_UI_FEATURE_FOLDER_WATCH);
+                        feature == PS_UI_FEATURE_FOLDER_WATCH ||
+                        feature == PS_UI_FEATURE_FOLDER_TREE);
 }
 
 // The headless "screen" draws a window as soon as it is shown: the first frame comes at the first wait after the

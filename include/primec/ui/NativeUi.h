@@ -21,7 +21,8 @@
  * with ps_ui_widget_watch, so a program that never calls it sees version 0
  * exactly; PS_UI_EVENT_FIRST_FRAME of PS_UI_FEATURE_FIRST_FRAME arrives only
  * after ps_ui_watch_first_frame; PS_UI_EVENT_FOLDER_CHANGED of PS_UI_FEATURE_FOLDER_WATCH arrives only for a folder the
- * program asked to watch with ps_ui_folder_watch.
+ * program asked to watch with ps_ui_folder_watch; PS_UI_EVENT_TREE_FILE of PS_UI_FEATURE_FOLDER_TREE arrives only
+ * for a tree the program made with ps_ui_tree_create.
  */
 
 #include <stdbool.h>
@@ -84,7 +85,10 @@ enum {
   /* A file or folder under a folder the program watches (PS_UI_FEATURE_FOLDER_WATCH, ps_ui_folder_watch) was created,
    * changed or deleted: ps_ui_event_widget() is the watch, ps_ui_event_text() the path of the item, and
    * ps_ui_event_folder_change() what happened to it. */
-  PS_UI_EVENT_FOLDER_CHANGED = 14
+  PS_UI_EVENT_FOLDER_CHANGED = 14,
+  /* The user chose a file in a folder tree (PS_UI_FEATURE_FOLDER_TREE, ps_ui_tree_create): ps_ui_event_widget() is the
+   * tree and ps_ui_event_text() the file's path. */
+  PS_UI_EVENT_TREE_FILE = 15
 };
 
 /* ps_ui_supports() features. */
@@ -95,7 +99,9 @@ enum {
   PS_UI_FEATURE_FIRST_FRAME = 2,
   /* ps_ui_open_folder_panel's folder choice, ps_ui_folder_watch, ps_ui_folder_unwatch and the
    * PS_UI_EVENT_FOLDER_CHANGED event. */
-  PS_UI_FEATURE_FOLDER_WATCH = 3
+  PS_UI_FEATURE_FOLDER_WATCH = 3,
+  /* ps_ui_tree_create and the other ps_ui_tree_* calls, ps_ui_window_set_sidebar and the PS_UI_EVENT_TREE_FILE event. */
+  PS_UI_FEATURE_FOLDER_TREE = 4
 };
 
 /* ps_ui_event_folder_change() results. */
@@ -258,6 +264,33 @@ bool ps_ui_folder_unwatch(uint64_t watch);
 /* What happened to the item of the current PS_UI_EVENT_FOLDER_CHANGED (a PS_UI_FOLDER_* value); 0 for the other
  * kinds. */
 int32_t ps_ui_event_folder_change(void);
+
+/* Folder trees (PS_UI_FEATURE_FOLDER_TREE) --------------------------------- */
+
+/* A tree shows a folder and what it holds as rows with a disclosure triangle for each folder, the platform's own icon
+ * for each item (the icon of the file or folder as the Finder shows it, loaded only for the rows on screen), folders
+ * first and then by name. The backend lists a folder when the user opens it, never before, so a big folder costs
+ * nothing until it is opened; the program only says which folder is the root and when something in it changed. A
+ * tree is shown in the sidebar of any number of windows (ps_ui_window_set_sidebar), which share what is open. A backend
+ * without the feature fails every call of this section like a bad handle. */
+uint64_t ps_ui_tree_create(void);
+/* Shows the folder `path` as the root of the tree, open, replacing the root it had. "" removes the root. False for a
+ * bad tree, or a path that is not a folder that can be read (the tree is then as it was). */
+bool ps_ui_tree_set_root(uint64_t tree, const char *path);
+/* Something at `path` (an item of the tree) was created, changed or deleted, such as a path of a
+ * PS_UI_EVENT_FOLDER_CHANGED event of a watch of the root: the folder that holds it is listed again if it was ever
+ * opened, and the rows follow. True when a folder was listed again, false for a bad tree, a path outside it, or a
+ * folder nobody opened. */
+bool ps_ui_tree_item_changed(uint64_t tree, const char *path);
+/* Opens or closes the folder at `path`. False for a bad tree, or a path that is not a folder of it. */
+bool ps_ui_tree_set_expanded(uint64_t tree, const char *path, bool expanded);
+/* Shows `tree` in a sidebar at the left of the window, beside what the window holds (its text view, its preview and
+ * its output pane keep their place), or takes the sidebar away with 0. The same tree may be in any number of windows.
+ * Choosing a file in it produces PS_UI_EVENT_TREE_FILE; choosing a folder opens or closes it. False for a bad window
+ * or tree. */
+bool ps_ui_window_set_sidebar(uint64_t window, uint64_t tree);
+/* True when `path` is a folder (a link to one too); available whether or not a backend has trees. */
+bool ps_ui_path_is_folder(const char *path);
 
 /* Window ---------------------------------------------------------------- */
 
@@ -477,6 +510,11 @@ bool ps_ui_text_view_markdown_edit(uint64_t view, int32_t operation, int32_t a, 
 bool ps_ui_text_view_set_markdown_editing(uint64_t view, bool on);
 /* True once the user changed the text since creation or the last clear. */
 bool ps_ui_text_view_is_modified(uint64_t view);
+/* True when the file at `path` is no longer what the view last read from it with ps_ui_text_view_load_file or wrote to
+ * it with ps_ui_text_view_save_file (its size or modification time differ), such as after another program saved it.
+ * False when it is as the view left it, for a file that is gone, and for a view that never read or wrote a file. The
+ * view keeps no copy of the file, only what it takes to tell. */
+bool ps_ui_text_view_changed_on_disk(uint64_t view, const char *path);
 bool ps_ui_text_view_clear_modified(uint64_t view);
 /* Shows or hides a bar of line numbers to the left of the text (one number per
  * paragraph; wrapped lines are not numbered). Presentation only: it never marks the

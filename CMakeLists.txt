@@ -924,7 +924,7 @@ primestructEnableWarnings(primec_ui_bindings_lib)
 # Syntax highlighting lexers; the backends implement
 # ps_ui_text_view_highlight with them on top of the public style calls.
 # Text helpers every UI backend shares: syntax highlighting and the markdown preview's HTML.
-add_library(primec_ui_highlight_lib STATIC src/ui/SyntaxHighlight.cpp src/ui/Markdown.cpp
+add_library(primec_ui_highlight_lib STATIC src/ui/SyntaxHighlight.cpp src/ui/Markdown.cpp src/ui/FolderTree.cpp
   src/ui/MarkdownEdit.cpp src/ui/MarkdownTable.cpp src/ui/ScriptProcess.cpp)
 target_include_directories(primec_ui_highlight_lib PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -937,6 +937,7 @@ add_library(primec_ui_headless_lib src/ui/headless/NativeUiHeadless.cpp
                                   src/ui/headless/NativeUiHeadlessControls.cpp
                                   src/ui/headless/NativeUiHeadlessToolbar.cpp
                                   src/ui/headless/NativeUiHeadlessScript.cpp
+                                  src/ui/headless/NativeUiHeadlessTree.cpp
                                   src/ui/headless/NativeUiHeadlessInput.cpp)
 target_include_directories(primec_ui_headless_lib PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -968,7 +969,8 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
     set(CMAKE_OBJCXX_COMPILER "${CMAKE_CXX_COMPILER}")
   endif()
   enable_language(OBJCXX)
-  add_library(primec_ui_appkit_lib STATIC src/ui/appkit/NativeUiAppKit.mm src/ui/appkit/NativeUiAppKitFolderWatch.mm)
+  add_library(primec_ui_appkit_lib STATIC src/ui/appkit/NativeUiAppKit.mm src/ui/appkit/NativeUiAppKitFolderWatch.mm
+                                       src/ui/appkit/NativeUiAppKitTree.mm)
   set_target_properties(primec_ui_appkit_lib PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON)
   target_compile_options(primec_ui_appkit_lib PRIVATE -fobjc-arc)
   target_include_directories(primec_ui_appkit_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -977,7 +979,8 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
 
   # The same backend as a dynamic library, for programs compiled by `primec --emit=native` (which has no
   # linker): the executable loads it and binds its `ps_ui_*` host functions at launch.
-  add_library(primec_ui_appkit_dylib SHARED src/ui/appkit/NativeUiAppKit.mm src/ui/appkit/NativeUiAppKitFolderWatch.mm)
+  add_library(primec_ui_appkit_dylib SHARED src/ui/appkit/NativeUiAppKit.mm src/ui/appkit/NativeUiAppKitFolderWatch.mm
+                                       src/ui/appkit/NativeUiAppKitTree.mm)
   set_target_properties(primec_ui_appkit_dylib PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON
                                                           OUTPUT_NAME ps_ui_appkit)
   target_compile_options(primec_ui_appkit_dylib PRIVATE -fobjc-arc)
@@ -994,6 +997,12 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   target_link_libraries(native_ui_folder_watch_probe PRIVATE primec_ui_appkit_lib)
   target_include_directories(native_ui_folder_watch_probe PRIVATE ${CMAKE_SOURCE_DIR}/include)
   primestructEnableWarnings(native_ui_folder_watch_probe)
+  # The folder tree of the AppKit backend (TODO-6341) against the real NSOutlineView, with no window on screen
+  # (tests/fixtures/ui/tree_probe.cpp, PrimeStruct_native_ui_appkit_tree).
+  add_executable(native_ui_tree_probe tests/fixtures/ui/tree_probe.cpp)
+  target_link_libraries(native_ui_tree_probe PRIVATE primec_ui_appkit_lib)
+  target_include_directories(native_ui_tree_probe PRIVATE ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/src/ui/appkit)
+  primestructEnableWarnings(native_ui_tree_probe)
   # Bundle runner: bytecode only, no compiler linked.
   add_executable(primestruct_app_runtime tools/primestruct_app/main.cpp)
   target_compile_definitions(primestruct_app_runtime PRIVATE PRIMESTRUCT_APP_RUNTIME_ONLY)
@@ -2323,6 +2332,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/ui/test_native_ui_stdlib.cpp
     tests/unit/ui/test_native_ui_editor.cpp
     tests/unit/ui/test_native_ui_editor_acceptance.cpp
+    tests/unit/ui/test_native_ui_editor_folder.cpp
     tests/unit/ui/test_native_ui_editor_highlight.cpp
     tests/unit/ui/test_markdown.cpp
     tests/unit/ui/test_markdown_edit.cpp
@@ -2364,6 +2374,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
                                                 src/ui/headless/NativeUiHeadlessControls.cpp
                                                 src/ui/headless/NativeUiHeadlessToolbar.cpp
                                                 src/ui/headless/NativeUiHeadlessScript.cpp
+                                                src/ui/headless/NativeUiHeadlessTree.cpp
                                                 src/ui/headless/NativeUiHeadlessInput.cpp
                                                 tests/fixtures/host_calls/headless_log_dump.cpp)
     set_target_properties(primec_ui_headless_dylib PROPERTIES OUTPUT_NAME ps_ui_headless)
@@ -2446,6 +2457,15 @@ if(PRIMESTRUCT_BUILD_TESTS)
   # 79 cases, 10.5 s alone as one entry: two shards (each compiles the editor, 2.3 s, once).
   primestructAddDoctestShards(PrimeStruct_native_ui_editor PrimeStruct_native_ui_tests 79 40 300
                               "--test-suite=primestruct.ui.editor")
+  # File > Open Folder... (TODO-6341): the folder tree beside the tabs, watched; 11 cases, each also run by the compiled editors.
+  primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+            "--test-suite=primestruct.ui.editor_folder"
+            "--order-by=file")
+  add_test(
+    NAME PrimeStruct_native_ui_editor_folder
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_native_ui_editor_folder
+                       PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
   primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
             "--test-suite=primestruct.ui.editor_acceptance"
             "--order-by=file")
@@ -2511,6 +2531,13 @@ if(PRIMESTRUCT_BUILD_TESTS)
     set_tests_properties(PrimeStruct_native_ui_appkit_folder_watch
                          PROPERTIES TIMEOUT 120 RESOURCE_LOCK native_ui_appkit
                          ENVIRONMENT "PRIMESTRUCT_UI_SNAPSHOT=${CMAKE_BINARY_DIR}/native_ui_folder_watch/unused.png;PRIMESTRUCT_FOLDER_WATCH_PROBE_DIR=${CMAKE_BINARY_DIR}/native_ui_folder_watch/scratch")
+    # The folder tree on the real NSOutlineView, with no window on screen: the probe makes a window it never shows,
+    # reads the rows (and the icon each shows), opens folders, chooses files and waits for the events.
+    primestructWatchedCommand(testCommand 120 $<TARGET_FILE:native_ui_tree_probe>)
+    add_test(NAME PrimeStruct_native_ui_appkit_tree COMMAND ${testCommand})
+    set_tests_properties(PrimeStruct_native_ui_appkit_tree
+                         PROPERTIES TIMEOUT 120 RESOURCE_LOCK native_ui_appkit
+                         ENVIRONMENT "PRIMESTRUCT_UI_SNAPSHOT=${CMAKE_BINARY_DIR}/native_ui_tree/unused.png;PRIMESTRUCT_TREE_PROBE_DIR=${CMAKE_BINARY_DIR}/native_ui_tree/scratch")
     # The preview's scroll modes (independent, linear, by block, with the cursor): scroll a view, move the
     # cursor, type, and assert where both views end up (docs/PreviewScrollTests.md). One entry per mode.
     foreach(scrollMode independent linear blocks_follow blocks_ends cursor_moves cursor_edits)

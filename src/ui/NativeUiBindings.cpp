@@ -166,6 +166,9 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_text_view_set_wrapping",
           [](uint64_t view, bool wrap) { return ps_ui_text_view_set_wrapping(view, wrap); });
   bindOne("ps_ui_text_view_is_modified", [](uint64_t view) { return ps_ui_text_view_is_modified(view); });
+  bindOne("ps_ui_text_view_changed_on_disk", [](uint64_t view, embed::HostTextView path) {
+    return ps_ui_text_view_changed_on_disk(view, text(path).c_str());
+  });
   bindOne("ps_ui_text_view_clear_modified", [](uint64_t view) { return ps_ui_text_view_clear_modified(view); });
 
   bindOne("ps_ui_text_view_load_file", [](uint64_t view, embed::HostTextView path) {
@@ -254,6 +257,20 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
           [](embed::HostTextView path) { return ps_ui_folder_watch(text(path).c_str()); });
   bindOne("ps_ui_folder_unwatch", [](uint64_t watch) { return ps_ui_folder_unwatch(watch); });
   bindOne("ps_ui_event_folder_change", [] { return ps_ui_event_folder_change(); });
+  bindOne("ps_ui_tree_create", [] { return ps_ui_tree_create(); });
+  bindOne("ps_ui_tree_set_root", [](uint64_t tree, embed::HostTextView path) {
+    return ps_ui_tree_set_root(tree, text(path).c_str());
+  });
+  bindOne("ps_ui_tree_item_changed", [](uint64_t tree, embed::HostTextView path) {
+    return ps_ui_tree_item_changed(tree, text(path).c_str());
+  });
+  bindOne("ps_ui_tree_set_expanded", [](uint64_t tree, embed::HostTextView path, bool expanded) {
+    return ps_ui_tree_set_expanded(tree, text(path).c_str(), expanded);
+  });
+  bindOne("ps_ui_window_set_sidebar",
+          [](uint64_t window, uint64_t tree) { return ps_ui_window_set_sidebar(window, tree); });
+  bindOne("ps_ui_path_is_folder",
+          [](embed::HostTextView path) { return ps_ui_path_is_folder(text(path).c_str()); });
   bindOne("ps_ui_panel_chosen", [] { return ps_ui_panel_chosen(); });
   bindOne("ps_ui_alert",[](std::string_view message, embed::HostTextView detail, std::string_view buttons) {
     return ps_ui_alert(text(message).c_str(), text(detail).c_str(), text(buttons).c_str());

@@ -29,7 +29,12 @@ import /std/ui/native/*
 // New 1000000, Open 1000001, Save 1000002, Save As 1000003, Close 1000004, Show Line Numbers 1000005, Settings
 // 1000006, Wrap Lines 1000007, Show Markdown Preview 1000008, `scroll` 1000009, `mode` 1000013, `format` 1000016,
 // `heading` 1000038, `table` 1000042, `align` 1000046, `tab` 1000049, Run 1000058, Stop 1000059, Show Output 1000060,
-// `scriptDone` 1000061, `recent` 1000062, Clear Menu 1000072.
+// `scriptDone` 1000061, `recent` 1000062, Clear Menu 1000072, Open Folder 1000073.
+// Open Folder (docs/NativeUiPlan.md section 19): File > Open Folder... shows a folder as a tree of files and folders in a
+// sidebar at the left of every tab, with the system's own icons, listed as the user opens folders. Choosing a file opens
+// it as a tab. The folder is watched: the tree follows what changes on disk, a tab with no unsaved edits shows the new
+// text of its file, and a tab with unsaved edits is marked as changed on disk (its text is never overwritten). The folder
+// joins File > Open Recent and comes back with the last session. Nothing of it exists until a folder is opened.
 // Running a script (docs/NativeUiPlan.md section 18): `run` executes the tab's text on the embedded interpreter and
 // shows its output in the pane under the editor, `stop` ends a run that does not end, `output` toggles the pane, and
 // the end of a run arrives as `scriptDone` (the pane already shows how it ended).
@@ -62,6 +67,7 @@ EditorCommands() {
   [public Command] scriptDone{Command{}}
   [public CommandRange] recent{CommandRange{}}
   [public Command] recentClear{Command{}}
+  [public Command] openFolder{Command{}}
 }
 
 // 0 = Save, 1 = Don't Save, 2 = Cancel.
@@ -830,6 +836,30 @@ restore_session([App] app, [Window] first) {
   return(opened)
 }
 
+// The tab shows `path` again as another program changed it: a tab with no unsaved edits loads the new text, a tab with
+// unsaved edits keeps its text and says in its title that the file changed on disk (saving clears it). True when the tab
+// loaded the new text.
+[return<bool> effects(heap_alloc)]
+follow_disk([Window] tab, [String] path) {
+  [TextView] view{tab.content()}
+  [bool mut] reloaded{false}
+  if(view.changedOnDisk(path)) {
+    if(view.isModified()) {
+      [String mut] marked{String{}}
+      marked.appendString(path)
+      marked.append(" - changed on disk")
+      tab.setTitle(marked)
+    } else {
+      if(view.loadFile(path)) {
+        view.highlight(path)
+        tab.refreshPreview()
+        reloaded = true
+      }
+    }
+  }
+  return(reloaded)
+}
+
 // The state the handlers share: the app, the menus and toolbars that follow the documents and the preferences, the
 // settings window, and the commands whose items they mark. Each tab keeps its own document path in the backend, so
 // there are no per-document fields. A handler does its own work and says what else it changed; `afterEvent` then
@@ -857,6 +887,11 @@ Editor() {
   [public bool mut] sessionPending{false}
   // False once the last document has closed: the app ends then.
   [public bool mut] running{true}
+  // The folder of File > Open Folder...: its tree (made when the first folder opens), the watch on it, and whether one is
+  // shown. The folder's path is kept as the "session.folder" list so the next launch can bring it back.
+  [public FolderTree mut] folderTree{FolderTree{}}
+  [public FolderWatch mut] folderWatch{FolderWatch{}}
+  [public bool mut] folderShown{false}
 
   // A command starts: the toolbars follow and the session is saved after it. Gives the window the command acts on: the
   // active one, or the first document while the settings window is active (the commands of its menu act on a
@@ -933,6 +968,9 @@ Editor() {
     }
     if(this.commanded || this.documentsChanged || this.quitRequested) {
       this.syncToolbars()
+      if(this.folderShown) {
+        this.syncSidebars()
+      }
     }
     if(this.commanded && !this.sessionPending && count_documents(this.app, this.settings.window) > 0i32) {
       [bool] remembered{save_session(this.app, document_window(this.app, this.settings.window))}
@@ -955,13 +993,90 @@ Editor() {
     return(this.running)
   }
 
-  // The first frame is on screen: the last session comes back now, when the launch asked for it.
+  // The first frame is on screen: the last session comes back now, when the launch asked for it (the folder too).
   [mut effects(heap_alloc)]
   restoreSession([Window] first) {
     if(this.sessionPending) {
       this.sessionPending = false
       [i32] restored{restore_session(this.app, first)}
+      if(this.app.listCount("session.folder") > 0i32) {
+        [String] saved{this.app.listGet("session.folder", 0i32)}
+        [bool] reopened{this.showFolder(saved)}
+      }
       this.documentsChanged = true
+    }
+  }
+
+  // Shows `path` as the folder: its tree in the sidebar of every document, a watch on it (the one on the folder before
+  // is stopped), a place in the recent files and in the session. False, and nothing changed, for a path that is not a
+  // folder that can be read.
+  [mut effects(heap_alloc) return<bool>]
+  showFolder([String] path) {
+    [bool mut] shown{false}
+    if(this.app.isFolder(path)) {
+      if(!this.folderTree.started()) {
+        this.folderTree = this.app.folderTree()
+      }
+      shown = this.folderTree.setRoot(path)
+    }
+    if(shown) {
+      if(this.folderWatch.started()) {
+        [bool] stopped{this.folderWatch.stop()}
+      }
+      this.folderWatch = this.app.watchFolder(path)
+      this.folderShown = true
+      this.app.listClear("session.folder")
+      this.app.listAdd("session.folder", path)
+      this.app.addRecent(path)
+      this.recentChanged = true
+      this.documentsChanged = true
+      this.syncSidebars()
+    }
+    return(shown)
+  }
+
+  // The tree is the sidebar of every document window (the settings window has none); the window that holds it already
+  // changes nothing.
+  [mut effects(heap_alloc)]
+  syncSidebars() {
+    [i32 mut] index{0i32}
+    while(index < this.app.windowCount()) {
+      [Window] each{this.app.windowAt(index)}
+      if(each.handle != this.settings.window) {
+        [bool] shown{each.setSidebar(this.folderTree)}
+      }
+      index = index + 1i32
+    }
+  }
+
+  // File > Open Folder...: asks for a folder and shows it.
+  [mut effects(heap_alloc)]
+  openFolderCommand() {
+    this.commanded = true
+    [String] chosen{this.app.chooseFolder("Open Folder")}
+    if(this.app.panelChosen()) {
+      [bool] opened{this.showFolder(chosen)}
+      if(!opened) {
+        this.app.alert("The folder could not be opened.", stringFrom("It is not a folder that can be read."), "OK")
+      }
+    }
+  }
+
+  // A change under the watched folder: the tree follows, and so do the tabs that hold the changed file.
+  [mut effects(heap_alloc)]
+  folderChanged([FolderChange] change) {
+    [bool] listed{this.folderTree.itemChanged(change.path)}
+    if(change.kind == FolderChangeKind.created || change.kind == FolderChangeKind.changed) {
+      [i32 mut] index{0i32}
+      while(index < this.app.windowCount()) {
+        [Window] each{this.app.windowAt(index)}
+        if(each.handle != this.settings.window && each.hasPath()) {
+          if(same_text(each.path(), change.path)) {
+            [bool] followed{follow_disk(each, change.path)}
+          }
+        }
+        index = index + 1i32
+      }
     }
   }
 
@@ -994,7 +1109,11 @@ Editor() {
   openRecent([i32] index) {
     [Window] tab{this.startCommand(false)}
     [String] picked{this.app.recentPath(index)}
-    [bool] reopened{open_path(this.app, tab, picked)}
+    if(this.app.isFolder(picked)) {
+      [bool] shown{this.showFolder(picked)}
+    } else {
+      [bool] reopened{open_path(this.app, tab, picked)}
+    }
     this.recentChanged = true
   }
 
@@ -1240,6 +1359,9 @@ main([array<string>] args) {
   commands.recentClear = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
     editor.clearRecent()
   })
+  commands.openFolder = handlers.command([]([Reference<Editor>] editor, [PointerEvent] event) {
+    editor.openFolderCommand()
+  })
 
   // The settings window is built when it is first opened, so its controls are found in the editor.
   handlers.onCheckBoxChangeOf([]([Reference<Editor>] editor) { return(editor.settings.restore) },
@@ -1278,6 +1400,8 @@ main([array<string>] args) {
     changed.refreshPreview()
   })
   handlers.onOpenFile([]([Reference<Editor>] editor, [String] requested) { editor.openRequested(requested) })
+  handlers.onTreeFile([]([Reference<Editor>] editor, [String] chosen) { editor.openRequested(chosen) })
+  handlers.onFolderChange([]([Reference<Editor>] editor, [FolderChange] change) { editor.folderChanged(change) })
   handlers.onFirstFrame([]([Reference<Editor>] editor, [Window] drawn) { editor.restoreSession(drawn) })
   handlers.onQuit([]([Reference<Editor>] editor) {
     [bool] quitting{editor.requestQuit()}
@@ -1311,6 +1435,7 @@ main([array<string>] args) {
   file.commandItem("New Tab", "cmd+t", commands.newTab)
   file.commandItem("New", "cmd+n", commands.newTab)
   file.commandItem("Open...", "cmd+o", commands.open)
+  file.commandItem("Open Folder...", "cmd+shift+o", commands.openFolder)
   [Menu] recentMenu{app.menu("Open Recent")}
   file.submenu("Open Recent", recentMenu)
   file.separator()

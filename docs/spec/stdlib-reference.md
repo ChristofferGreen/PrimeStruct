@@ -427,7 +427,7 @@ functions (`primec/ui/NativeUiBindings.h`) to a backend (headless in tests, AppK
 - `start_app(name) -> App`: starts the app on the calling thread; `app.started` is false when it cannot start.
 - `App`: `window(title, width, height) -> Window`, `textView() -> TextView`, `menu(title) -> Menu`,
   `waitEvent() -> AppEvent`, `openPanel(title)` and `savePanel(title, suggestedName)` (empty text means cancelled; test the result with
-  `panelChosen() -> bool`, since `count` of a host-returned text is not yet reliable), `chooseFolder(title) -> String` (the same for a folder) and `watchFolder(path) -> FolderWatch` (`started() -> bool`, `stop() -> bool`; changes under the folder reach `AppHandlers.onFolderChange`; nothing is watched before this is called),
+  `panelChosen() -> bool`, since `count` of a host-returned text is not yet reliable), `chooseFolder(title) -> String` (the same for a folder) and `watchFolder(path) -> FolderWatch` (`started() -> bool`, `stop() -> bool`; changes under the folder reach `AppHandlers.onFolderChange`; nothing is watched before this is called), `folderTree() -> FolderTree` (`started()`, `setRoot(path) -> bool`, `itemChanged(path) -> bool`, `setExpanded(path, expanded) -> bool`: a folder shown as a tree of files and folders with the system's icons in the sidebar of windows, `Window.setSidebar(tree)` and `hideSidebar()`; a folder is listed only when the user opens it; the user choosing a file reaches `AppHandlers.onTreeFile`) and `isFolder(path) -> bool`; `TextView.changedOnDisk(path) -> bool` is true when the file is no longer what the view last read or wrote,
   `alert(message, detail, buttons) -> i32` (button titles separated by `\n`, returns the pressed index), `quit()`,
   the preferences `boolPref(key, fallback) -> bool` / `setBoolPref(key, value) -> bool` (booleans kept between runs), and integers and lists of texts `intPref(key, fallback)`, `setIntPref`, `listClear(key)`, `listAdd(key, item)`, `listCount(key)`, `listGet(key, index) -> String`, and the recent files `addRecent(path)`, `recentPath(index) -> String`, `clearRecent()`.
 - `Window`: `setPreview(bool)`, `hasPreview()` and `refreshPreview()` (the markdown preview beside the window's text view), `setAutosaveName(name)` (remember the window's frame between runs), `setTitle`, `setContent(textView)`, `content() -> TextView`, `setEdited(bool)`, `show()`, `close()`,
@@ -523,6 +523,8 @@ handlers until the app quits. A handler is a `Function<void, Reference<State>, E
   first event. and `onTextChange(handler)` (`Function<void, Reference<State>, Window>`, for every
   window); without a close handler a close request closes the window. `onOpenFile(handler)` gets the path as a
   `String`. `onQuit(handler)` is a `Function<bool, Reference<State>>`: `run` returns when it gives `true`.
+- `onTreeFile(handler)` (`Function<void, Reference<State>, String>`) runs when the user chooses a file in a folder tree
+  (`App.folderTree`); the handler gets the file's path.
 - `onFolderChange(handler)` (`Function<void, Reference<State>, FolderChange>`) runs for a file or folder created, changed or
   deleted under a folder that `app.watchFolder(path)` watches: `FolderChange` has the `watch` handle, `kind`
   (`FolderChangeKind.created`, `changed`, `deleted`) and the item's `path` (a `String` that starts with the path given to

@@ -5,6 +5,8 @@
 //       [--save-answer PATH] [--alert BUTTON] [--click HANDLE] [--log]
 //       [--enter H:X:Y:M] [--leave H:X:Y:M] [--down H:B:X:Y:M:C] [--up H:B:X:Y:M:C]
 //       [--keydown H:K:M:R] [--keyup H:K:M] [--fchange WATCH:KIND:PATH]
+//       [--treefile TREE:PATH] [--treeopen TREE:PATH] [--treeclose TREE:PATH]
+//       [--diskwrite PATH:TEXT] [--diskremove PATH] [--diskfolder PATH]
 //
 // The pointer and key options take the fields of the scenario entries of the same names
 // (tests/fixtures/host_calls/scenario.h, primec/ui/NativeUiHeadless.h): `--down 4:0:5:6:0:1` presses
@@ -48,7 +50,9 @@ int main(int argc, char **argv) {
     } else if (arg == "--click" && hasValue) {
       headless::pushClickButton(static_cast<uint64_t>(std::strtoull(argv[++i], nullptr, 10)));
     } else if ((arg == "--enter" || arg == "--leave" || arg == "--down" || arg == "--up" ||
-                arg == "--keydown" || arg == "--keyup" || arg == "--fchange") &&
+                arg == "--keydown" || arg == "--keyup" || arg == "--fchange" ||
+                arg == "--treefile" || arg == "--treeopen" || arg == "--treeclose" ||
+                arg == "--diskwrite" || arg == "--diskremove" || arg == "--diskfolder") &&
                hasValue) {
       applyHeadlessScenario(arg.substr(2) + ":" + argv[++i]);
     } else if (arg == "--quit") {

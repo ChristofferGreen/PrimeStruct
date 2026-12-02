@@ -106,7 +106,7 @@ TEST_CASE(
   const bool inputEvents = ps_ui_supports(PS_UI_FEATURE_INPUT_EVENTS);
   const bool firstFrame = ps_ui_supports(PS_UI_FEATURE_FIRST_FRAME);
   CHECK_FALSE(ps_ui_supports(0));
-  CHECK_FALSE(ps_ui_supports(4));
+  CHECK_FALSE(ps_ui_supports(5));
   CHECK_FALSE(ps_ui_supports(-1));
   CHECK_FALSE(ps_ui_supports(1000));
   // A backend without a feature fails the calls of that feature (docs/NativeUiPlan.md section 4).
@@ -130,6 +130,35 @@ TEST_CASE("contract: the folder calls fail like a bad handle, whether or not the
   CHECK(ps_ui_event_folder_change() == 0);
   if (!supported) {
     CHECK(ps_ui_folder_watch("/") == 0);
+  }
+}
+
+// ps_ui_tree_create, ps_ui_tree_set_root, ps_ui_tree_item_changed, ps_ui_tree_set_expanded, ps_ui_window_set_sidebar,
+// ps_ui_path_is_folder, ps_ui_text_view_changed_on_disk
+TEST_CASE("contract: the folder tree calls fail like a bad handle") {
+  ContractApp app;
+  CHECK_FALSE(ps_ui_tree_set_root(0, "/"));
+  CHECK_FALSE(ps_ui_tree_set_root(123456, "/"));
+  CHECK_FALSE(ps_ui_tree_item_changed(123456, "/x"));
+  CHECK_FALSE(ps_ui_tree_set_expanded(123456, "/", true));
+  CHECK_FALSE(ps_ui_window_set_sidebar(123456, 0));
+  CHECK_FALSE(ps_ui_text_view_changed_on_disk(123456, "/x"));
+  CHECK_FALSE(ps_ui_path_is_folder(nullptr));
+  CHECK_FALSE(ps_ui_path_is_folder(""));
+  CHECK_FALSE(ps_ui_path_is_folder("/definitely/not/here"));
+  if (ps_ui_supports(PS_UI_FEATURE_FOLDER_TREE)) {
+    const uint64_t tree = ps_ui_tree_create();
+    CHECK(tree != 0);
+    CHECK_FALSE(ps_ui_tree_set_root(tree, nullptr));
+    CHECK_FALSE(ps_ui_tree_set_root(tree, "/definitely/not/here"));
+    CHECK_FALSE(ps_ui_window_set_sidebar(0, tree));
+    CHECK_FALSE(ps_ui_window_set_sidebar(123456, tree));
+    const uint64_t window = ps_ui_window_create("W", 200, 100);
+    CHECK_FALSE(ps_ui_window_set_sidebar(window, 123456));
+    CHECK(ps_ui_window_set_sidebar(window, tree));
+    CHECK(ps_ui_window_set_sidebar(window, 0));
+  } else {
+    CHECK(ps_ui_tree_create() == 0);
   }
 }
 

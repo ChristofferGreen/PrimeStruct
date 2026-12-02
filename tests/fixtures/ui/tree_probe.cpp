@@ -1,0 +1,194 @@
+// The AppKit folder tree (ps_ui_tree_*, ps_ui_window_set_sidebar), run against the real backend with no window on
+// screen: the driver sets PRIMESTRUCT_UI_SNAPSHOT, so the app is never active, and the probe never shows a window. A
+// window is made (the sidebar is a view of it) and never ordered front. The probe reads the rows of the real
+// NSOutlineView (with the icon each row's cell shows), opens folders and chooses files through the code a click runs,
+// and waits for the events that follow, so nothing waits for a time: a probe that stops getting events is ended by
+// the test watchdog (docs/TestWatchdog.md; every wait beats first).
+//
+//   PRIMESTRUCT_TREE_PROBE_DIR=<scratch folder> native_ui_tree_probe
+//
+// Exit code 0 when every step passed; otherwise the failed step goes to stderr and the code is 1.
+
+#include "NativeUiAppKitTree.h"
+
+#include "primec/support/ProgressBeat.h"
+#include "primec/ui/NativeUi.h"
+
+#include <cstdio>
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
+
+namespace {
+
+namespace fs = std::filesystem;
+namespace appkit = primec::ui::appkit;
+
+int failures = 0;
+
+void check(bool ok, const std::string &what) {
+  if (!ok) {
+    std::fprintf(stderr, "tree probe: FAILED: %s\n", what.c_str());
+    ++failures;
+  }
+}
+
+void writeFile(const fs::path &path, const std::string &text) {
+  std::ofstream out(path, std::ios::trunc);
+  out << text;
+}
+
+// The rows of the window's sidebar as "depth|name|kind|icon", joined by ", " for the messages.
+std::string joined(const std::vector<std::string> &rows) {
+  std::string out;
+  for (const std::string &row : rows) {
+    out += (out.empty() ? "" : ", ") + row;
+  }
+  return out;
+}
+
+void expectRows(uint64_t window,
+                const std::vector<std::string> &expected,
+                const std::string &step) {
+  const std::vector<std::string> rows = appkit::sidebarRows(window);
+  check(rows == expected,
+        step + ": rows are [" + joined(rows) + "], expected [" + joined(expected) + "]");
+}
+
+} // namespace
+
+int main(int argc, char **) {
+  const char *scratch = std::getenv("PRIMESTRUCT_TREE_PROBE_DIR");
+  if (argc != 1 || scratch == nullptr || *scratch == '\0') {
+    std::fprintf(stderr,
+                 "usage: PRIMESTRUCT_TREE_PROBE_DIR=<scratch folder> native_ui_tree_probe\n");
+    return 2;
+  }
+  std::error_code error;
+  const fs::path root = fs::weakly_canonical(scratch, error);
+  fs::remove_all(root, error);
+  fs::create_directories(root / "src");
+  fs::create_directories(root / "docs");
+  writeFile(root / "src" / "b.txt", "b\n");
+  writeFile(root / "src" / "a.prime", "a\n");
+  writeFile(root / "readme.md", "# readme\n");
+  writeFile(root / "Zed.txt", "zed\n");
+  const std::string rootText = root.string();
+  const std::string name = root.filename().string();
+
+  check(ps_ui_init("TreeProbe"), "ps_ui_init");
+  check(ps_ui_supports(PS_UI_FEATURE_FOLDER_TREE), "the backend supports folder trees");
+  check(ps_ui_tree_set_root(12345, rootText.c_str()) == false, "a bad tree has no root");
+  check(!ps_ui_window_set_sidebar(12345, 1), "a bad window has no sidebar");
+  check(ps_ui_path_is_folder(rootText.c_str()), "the scratch folder is a folder");
+  check(!ps_ui_path_is_folder((root / "readme.md").c_str()), "a file is not a folder");
+
+  const uint64_t tree = ps_ui_tree_create();
+  check(tree != 0, "a tree is made");
+  check(!ps_ui_tree_set_root(tree, (root / "readme.md").c_str()), "a file is not a root");
+  check(!ps_ui_tree_set_root(tree, (root / "missing").c_str()), "a missing folder is not a root");
+  check(ps_ui_tree_set_root(tree, rootText.c_str()), "the scratch folder is the root");
+  check(!ps_ui_window_set_sidebar(12345, tree), "a bad window cannot show a tree");
+
+  const uint64_t window = ps_ui_window_create("Tree probe", 600, 400);
+  const uint64_t view = ps_ui_text_view_create();
+  check(window != 0 && view != 0, "a window and a text view are made");
+  check(ps_ui_window_set_content(window, view), "the text view is the content");
+  check(ps_ui_window_set_sidebar(window, tree), "the tree is the sidebar");
+  check(ps_ui_window_content(window) == view, "the sidebar leaves the content as it was");
+
+  // The root is open: its folders first, then its files by name ignoring case; every row shows a 16 point icon.
+  expectRows(window,
+             {"0|" + name + "|folder|16x16",
+              "1|docs|folder|16x16",
+              "1|src|folder|16x16",
+              "1|readme.md|file|16x16",
+              "1|Zed.txt|file|16x16"},
+             "the root listed");
+
+  // The user opens src (its disclosure triangle): it is listed then.
+  check(appkit::expandSidebarRow(window, 2), "src is opened");
+  expectRows(window,
+             {"0|" + name + "|folder|16x16",
+              "1|docs|folder|16x16",
+              "1|src|folder|16x16",
+              "2|a.prime|file|16x16",
+              "2|b.txt|file|16x16",
+              "1|readme.md|file|16x16",
+              "1|Zed.txt|file|16x16"},
+             "src opened");
+
+  // A second window with the same tree shows what the first one opened, and follows what is opened afterwards.
+  const uint64_t other = ps_ui_window_create("Second", 600, 400);
+  const uint64_t otherView = ps_ui_text_view_create();
+  check(ps_ui_window_set_content(other, otherView), "the second text view is the content");
+  check(ps_ui_window_set_sidebar(other, tree), "the tree is in a second sidebar");
+  check(appkit::sidebarRows(other) == appkit::sidebarRows(window),
+        "the second window shows the same rows");
+  check(ps_ui_tree_set_expanded(tree, (root / "docs").c_str(), true),
+        "docs is opened by the program");
+  check(appkit::sidebarRows(other) == appkit::sidebarRows(window),
+        "both windows show the same rows again");
+
+  // Something is created on disk and the program says so: the folder is listed again, the rest stays as it was.
+  writeFile(root / "src" / "c.txt", "c\n");
+  check(ps_ui_tree_item_changed(tree, (root / "src" / "c.txt").c_str()), "src is listed again");
+  expectRows(window,
+             {"0|" + name + "|folder|16x16",
+              "1|docs|folder|16x16",
+              "1|src|folder|16x16",
+              "2|a.prime|file|16x16",
+              "2|b.txt|file|16x16",
+              "2|c.txt|file|16x16",
+              "1|readme.md|file|16x16",
+              "1|Zed.txt|file|16x16"},
+             "a file created");
+  fs::remove(root / "src" / "b.txt");
+  check(ps_ui_tree_item_changed(tree, (root / "src" / "b.txt").c_str()),
+        "src is listed again after a deletion");
+  check(appkit::sidebarRows(window).size() == 7,
+        "a file deleted: " + joined(appkit::sidebarRows(window)));
+  check(!ps_ui_tree_item_changed(tree, (root / "elsewhere" / "x.txt").c_str()),
+        "a folder nobody opened is not read");
+
+  // The user chooses a file: the program hears the file's path. Choosing a folder only opens or closes it.
+  check(appkit::chooseSidebarRow(window, 3), "a file row is chosen");
+  {
+    primec::emitProgressBeat("native_ui_tree_probe: waiting for the chosen file");
+    const int32_t kind = ps_ui_wait_event();
+    check(kind == PS_UI_EVENT_TREE_FILE,
+          "the choice arrives as a tree file event, kind " + std::to_string(kind));
+    check(ps_ui_event_widget() == tree, "the event names the tree");
+    check(std::string(ps_ui_event_text()) == (root / "src" / "a.prime").string(),
+          "the event carries the file's path");
+  }
+  check(appkit::chooseSidebarRow(window, 2), "the src row is chosen: it closes");
+  check(appkit::sidebarRows(window).size() == 5,
+        "src closed: " + joined(appkit::sidebarRows(window)));
+  check(appkit::sidebarRows(other).size() == 5, "src closed in the second window too");
+  check(!appkit::chooseSidebarRow(window, 99), "a row that is not there is not chosen");
+
+  // A new root replaces the tree; no root empties it.
+  check(ps_ui_tree_set_root(tree, (root / "src").c_str()), "src is the new root");
+  check(appkit::sidebarRows(window).size() == 3,
+        "the new root is listed: " + joined(appkit::sidebarRows(window)));
+  check(ps_ui_tree_set_root(tree, ""), "no root");
+  check(appkit::sidebarRows(window).empty(), "no root, no rows");
+
+  // The sidebar goes away and leaves the window with its content.
+  check(ps_ui_window_set_sidebar(window, 0), "the sidebar is taken away");
+  check(appkit::sidebarRows(window).empty(), "the window has no sidebar rows");
+  check(ps_ui_window_content(window) == view, "the content is as it was");
+  check(ps_ui_window_set_sidebar(window, tree), "the tree is shown again");
+  check(ps_ui_window_close(window) && ps_ui_window_close(other), "the windows close");
+
+  ps_ui_quit();
+  fs::remove_all(root, error);
+  if (failures != 0) {
+    return 1;
+  }
+  std::puts("native ui tree: ok");
+  return 0;
+}

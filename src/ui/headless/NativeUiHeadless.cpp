@@ -25,6 +25,8 @@
 
 using namespace primec::ui::headless;
 using namespace primec::ui::headless::detail;
+using primec::ui::FileStamp;
+using primec::ui::fileStamp;
 
 extern "C" {
 
@@ -712,6 +714,9 @@ bool ps_ui_text_view_load_file(uint64_t view, const char *path) {
     s.lastError = "invalid text view";
     return loggedFlag(call, false);
   }
+  // The stamp is taken before the read: a change after it shows up later as a different stamp.
+  FileStamp stamp;
+  const bool stamped = fileStamp(path != nullptr ? path : "", stamp);
   std::ifstream file(path != nullptr ? path : "", std::ios::binary);
   if (!file) {
     s.lastError = std::string("cannot open ") + (path != nullptr ? path : "") + ": " + std::strerror(errno);
@@ -725,13 +730,15 @@ bool ps_ui_text_view_load_file(uint64_t view, const char *path) {
   v->text = std::move(contents);
   v->modified = false;
   v->styles.clear();
+  v->diskPath = path != nullptr ? path : "";
+  v->diskStamp = stamped ? stamp : FileStamp{};
   return loggedFlag(call, true);
 }
 
 bool ps_ui_text_view_save_file(uint64_t view, const char *path) {
   State &s = state();
   const std::string call = "ps_ui_text_view_save_file(" + std::to_string(view) + ", " + quote(path) + ")";
-  const TextView *v = usable() ? textView(view) : nullptr;
+  TextView *v = usable() ? textView(view) : nullptr;
   if (v == nullptr) {
     s.lastError = "invalid text view";
     return loggedFlag(call, false);
@@ -747,6 +754,9 @@ bool ps_ui_text_view_save_file(uint64_t view, const char *path) {
     s.lastError = std::string("cannot write ") + (path != nullptr ? path : "") + ": " + std::strerror(errno);
     return loggedFlag(call, false);
   }
+  FileStamp stamp;
+  v->diskPath = path != nullptr ? path : "";
+  v->diskStamp = fileStamp(v->diskPath, stamp) ? stamp : FileStamp{};
   return loggedFlag(call, true);
 }
 

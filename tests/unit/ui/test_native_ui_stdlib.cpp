@@ -1,10 +1,13 @@
 #include "primec/embed/ScriptEngine.h"
+#include "primec/testing/TestScratch.h"
 #include "primec/ui/NativeUi.h"
 #include "primec/ui/NativeUiBindings.h"
 #include "primec/ui/NativeUiHeadless.h"
 
 #include "third_party/doctest.h"
 
+#include <filesystem>
+#include <fstream>
 #include <string>
 #include <vector>
 
@@ -309,5 +312,84 @@ main() {
   REQUIRE_MESSAGE(result.ok, result.diagnostics);
   for (const std::string &call : headless::callLog()) {
     CHECK(call.find("folder") == std::string::npos);
+  }
+}
+
+TEST_CASE(
+    "native ui handlers deliver a file chosen in a folder tree and the tree follows the program") {
+  const Script script = compileSource(R"(
+import /std/text/*
+import /std/ui/native/*
+
+[struct]
+Seen() {
+  [Window] window{Window{}}
+  [i32 mut] count{0i32}
+
+  [mut effects(heap_alloc)]
+  choose([String] path) {
+    this.count = this.count + 1i32
+    this.window.setTitle(path)
+  }
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("Trees")}
+  [Window] window{app.window("Trees", 400i32, 300i32)}
+  [String] chosen{app.chooseFolder("Open Folder")}
+  [FolderTree] tree{app.folderTree()}
+  [bool] rooted{tree.setRoot(chosen)}
+  [bool] shown{window.setSidebar(tree)}
+  [bool] isFolder{app.isFolder(chosen)}
+  [AppHandlers<Seen> mut] handlers{AppHandlers<Seen>{[state] Seen{[window] window}}}
+  handlers.onTreeFile([]([Reference<Seen>] seen, [String] path) {
+    seen.choose(path)
+  })
+  app.run(handlers)
+  [bool] listed{tree.itemChanged(chosen)}
+  [bool] opened{tree.setExpanded(chosen, true)}
+  [bool] hidden{window.hideSidebar()}
+  return(handlers.state.count * 100i32 + if(rooted, then() { 1i32 }, else() { 0i32 }) +
+         if(shown, then() { 2i32 }, else() { 0i32 }) + if(isFolder, then() { 4i32 }, else() { 0i32 }) +
+         if(hidden, then() { 8i32 }, else() { 0i32 }) + if(tree.started(), then() { 16i32 }, else() { 0i32 }))
+}
+)");
+  namespace fs = std::filesystem;
+  const fs::path root = primec::testing::testScratchDir("native_ui_stdlib_tree");
+  fs::remove_all(root);
+  fs::create_directories(root / "src");
+  std::ofstream(root / "src" / "main.prime") << "main\n";
+  headless::reset();
+  headless::pushOpenFolderPanelAnswer(root.string());
+  // The window is handle 1 and the tree handle 2.
+  headless::pushTreeExpand(2, (root / "src").string(), true);
+  headless::pushTreeFile(2, (root / "src" / "main.prime").string());
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 100 + 1 + 2 + 4 + 8 + 16);
+  CHECK(headless::windowState(1).title == (root / "src" / "main.prime").string());
+  CHECK(headless::windowState(1).sidebar == 0);
+  CHECK(headless::treeRows(2).size() == 3); // the root, src and main.prime
+}
+
+TEST_CASE("native ui folder tree is not made unless the program asks") {
+  const Script script = compileSource(R"(
+import /std/ui/native/*
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("Trees")}
+  [Window] window{app.window("Trees", 400i32, 300i32)}
+  window.show()
+  return(0i32)
+}
+)");
+  headless::reset();
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  for (const std::string &call : headless::callLog()) {
+    CHECK(call.find("_tree_") == std::string::npos);
+    CHECK(call.find("sidebar") == std::string::npos);
   }
 }

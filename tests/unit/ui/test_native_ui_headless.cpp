@@ -6,6 +6,7 @@
 
 #include "third_party/doctest.h"
 
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -47,7 +48,7 @@ TEST_CASE("headless backend reports its version and platform") {
 TEST_CASE("headless backend delivers pointer and key events only for watched widgets") {
   startApp();
   CHECK(ps_ui_supports(PS_UI_FEATURE_INPUT_EVENTS));
-  CHECK_FALSE(ps_ui_supports(4));
+  CHECK_FALSE(ps_ui_supports(5));
   const uint64_t window = ps_ui_window_create("W", 200, 100);
   const uint64_t view = ps_ui_text_view_create();
   REQUIRE(ps_ui_window_set_content(window, view));
@@ -1614,4 +1615,217 @@ TEST_CASE("headless backend refuses folder calls before init") {
   CHECK_FALSE(ps_ui_folder_unwatch(1));
   CHECK(std::string(ps_ui_open_folder_panel("Open")).empty());
   CHECK(ps_ui_event_folder_change() == 0);
+}
+
+namespace {
+// A scratch folder of the folder tree cases:
+//   <root>/docs/guide.md, <root>/src/main.prime, <root>/src/util/helper.prime, <root>/Zed.txt, <root>/alpha.txt,
+//   <root>/.DS_Store
+std::string makeTreeFixture(const std::string &name) {
+  namespace fs = std::filesystem;
+  const fs::path root = primec::testing::testScratchDir("native_ui_tree_" + name);
+  fs::remove_all(root);
+  fs::create_directories(root / "docs");
+  fs::create_directories(root / "src" / "util");
+  std::ofstream(root / "docs" / "guide.md") << "# guide\n";
+  std::ofstream(root / "src" / "main.prime") << "main\n";
+  std::ofstream(root / "src" / "util" / "helper.prime") << "helper\n";
+  std::ofstream(root / "Zed.txt") << "zed\n";
+  std::ofstream(root / "alpha.txt") << "alpha\n";
+  std::ofstream(root / ".DS_Store") << "finder\n";
+  return root.string();
+}
+
+std::vector<std::string> rowsOf(uint64_t tree) {
+  return headless::treeRows(tree);
+}
+} // namespace
+
+TEST_CASE("headless folder tree lists a folder when it is opened, folders first and then by name") {
+  startApp();
+  CHECK(ps_ui_supports(PS_UI_FEATURE_FOLDER_TREE));
+  const std::string root = makeTreeFixture("lists");
+  const std::string name = std::filesystem::path(root).filename().string();
+  const uint64_t tree = ps_ui_tree_create();
+  REQUIRE(tree != 0);
+  CHECK(rowsOf(tree).empty());
+  CHECK_FALSE(ps_ui_tree_set_root(tree, (root + "/alpha.txt").c_str())); // a file
+  CHECK_FALSE(ps_ui_tree_set_root(tree, (root + "/nothing").c_str()));
+  CHECK_FALSE(ps_ui_tree_set_root(tree, nullptr));
+  CHECK(ps_ui_tree_set_root(tree, (root + "/").c_str())); // trailing slashes are dropped
+  // The root is open; its folders are listed when they are opened, never before. The Finder's .DS_Store is not shown,
+  // and the order ignores case (alpha before Zed).
+  CHECK(rowsOf(tree) ==
+        std::vector<std::string>{name + "/", "  docs/", "  src/", "  alpha.txt", "  Zed.txt"});
+  CHECK(ps_ui_tree_set_expanded(tree, (root + "/src").c_str(), true));
+  CHECK(rowsOf(tree) == std::vector<std::string>{name + "/",
+                                                 "  docs/",
+                                                 "  src/",
+                                                 "    util/",
+                                                 "    main.prime",
+                                                 "  alpha.txt",
+                                                 "  Zed.txt"});
+  CHECK(ps_ui_tree_set_expanded(tree, (root + "/src/util").c_str(), true));
+  CHECK(rowsOf(tree).size() == 8);
+  CHECK(rowsOf(tree)[4] == "      helper.prime");
+  // Closing a folder hides what is under it and keeps what was open below it open.
+  CHECK(ps_ui_tree_set_expanded(tree, (root + "/src").c_str(), false));
+  CHECK(rowsOf(tree).size() == 5);
+  CHECK(ps_ui_tree_set_expanded(tree, (root + "/src").c_str(), true));
+  CHECK(rowsOf(tree).size() == 8);
+  CHECK_FALSE(ps_ui_tree_set_expanded(tree, (root + "/alpha.txt").c_str(), true)); // a file
+  CHECK_FALSE(ps_ui_tree_set_expanded(tree, (root + "/missing").c_str(), true));
+  CHECK_FALSE(ps_ui_tree_set_expanded(tree + 100, (root + "/src").c_str(), true));
+  // No root empties the tree.
+  CHECK(ps_ui_tree_set_root(tree, ""));
+  CHECK(rowsOf(tree).empty());
+  CHECK(headless::callLog().back() ==
+        "ps_ui_tree_set_root(" + std::to_string(tree) + ", \"\") -> true");
+}
+
+TEST_CASE("headless folder tree is listed again only where it was opened, keeping what is open") {
+  startApp();
+  namespace fs = std::filesystem;
+  const std::string root = makeTreeFixture("changes");
+  const uint64_t tree = ps_ui_tree_create();
+  REQUIRE(ps_ui_tree_set_root(tree, root.c_str()));
+  REQUIRE(ps_ui_tree_set_expanded(tree, (root + "/src").c_str(), true));
+  REQUIRE(ps_ui_tree_set_expanded(tree, (root + "/src/util").c_str(), true));
+  const size_t before = rowsOf(tree).size();
+  // A file appears in src, and a folder was never opened: only src is listed again, util stays open.
+  std::ofstream(root + "/src/extra.prime") << "extra\n";
+  CHECK(ps_ui_tree_item_changed(tree, (root + "/src/extra.prime").c_str()));
+  CHECK(rowsOf(tree).size() == before + 1);
+  CHECK(rowsOf(tree)[4] == "      helper.prime");
+  std::ofstream(root + "/docs/new.md") << "new\n";
+  CHECK_FALSE(
+      ps_ui_tree_item_changed(tree, (root + "/docs/new.md").c_str())); // docs was never opened
+  CHECK(ps_ui_tree_set_expanded(tree, (root + "/docs").c_str(), true));
+  CHECK(rowsOf(tree)[2] == "    guide.md");
+  CHECK(rowsOf(tree)[3] == "    new.md");
+  // A deletion, and a folder that goes with all it holds.
+  fs::remove(root + "/src/main.prime");
+  CHECK(ps_ui_tree_item_changed(tree, (root + "/src/main.prime").c_str()));
+  fs::remove_all(root + "/src/util");
+  CHECK(ps_ui_tree_item_changed(tree, (root + "/src/util").c_str()));
+  for (const std::string &row : rowsOf(tree)) {
+    CHECK(row.find("util") == std::string::npos);
+    CHECK(row.find("main.prime") == std::string::npos);
+    CHECK(row.find("helper") == std::string::npos);
+  }
+  // Outside the tree, and the root itself: nothing to list.
+  CHECK_FALSE(ps_ui_tree_item_changed(tree, "/elsewhere/file.txt"));
+  CHECK_FALSE(ps_ui_tree_item_changed(tree, root.c_str()));
+  CHECK_FALSE(ps_ui_tree_item_changed(tree + 100, (root + "/src/x").c_str()));
+}
+
+TEST_CASE("headless folder tree delivers the user's choices and the disk's changes in the order "
+          "scripted") {
+  startApp();
+  const std::string root = makeTreeFixture("script");
+  const uint64_t tree = ps_ui_tree_create();
+  REQUIRE(ps_ui_tree_set_root(tree, root.c_str()));
+  // A file in a folder that is closed is not on screen, so the user cannot choose it; once the folder is opened it is.
+  headless::pushTreeFile(tree, root + "/src/main.prime");
+  headless::pushTreeExpand(tree, root + "/src", true);
+  headless::pushTreeFile(tree, root + "/src/main.prime");
+  headless::pushTreeFile(tree, root + "/src"); // a folder is not a file
+  headless::pushDiskWrite(root + "/src/made.prime", "made\n");
+  headless::pushDiskMakeFolder(root + "/src/fresh");
+  headless::pushDiskRemove(root + "/Zed.txt");
+  headless::pushTreeExpand(tree, root + "/src", false);
+  headless::pushTreeFile(tree, root + "/alpha.txt");
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TREE_FILE);
+  CHECK(ps_ui_event_widget() == tree);
+  CHECK(std::string(ps_ui_event_text()) == root + "/src/main.prime");
+  // The disk changes are applied as the actions are replayed, before the event that follows them.
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TREE_FILE);
+  CHECK(std::string(ps_ui_event_text()) == root + "/alpha.txt");
+  CHECK(std::filesystem::exists(root + "/src/made.prime"));
+  CHECK(std::filesystem::is_directory(root + "/src/fresh"));
+  CHECK_FALSE(std::filesystem::exists(root + "/Zed.txt"));
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+  const std::string scenario = headless::pushedScenario();
+  CHECK(scenario.find("treefile:" + std::to_string(tree) + ":" + root +
+                      "/src/main.prime;treeopen:") == 0);
+  CHECK(scenario.find("diskwrite:" + root + "/src/made.prime:made%0A;diskfolder:" + root +
+                      "/src/fresh;diskremove:") != std::string::npos);
+  CHECK(scenario.find(";treeclose:" + std::to_string(tree) + ":" + root + "/src;") !=
+        std::string::npos);
+}
+
+TEST_CASE("headless folder tree drops a choice for a tree that is gone") {
+  startApp();
+  headless::pushTreeFile(77, "/nowhere/file.txt");
+  headless::pushTreeExpand(77, "/nowhere", true);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+}
+
+TEST_CASE("headless sidebar shows one tree in any number of windows") {
+  startApp();
+  const std::string root = makeTreeFixture("sidebar");
+  const uint64_t tree = ps_ui_tree_create();
+  const uint64_t other = ps_ui_tree_create();
+  const uint64_t first = ps_ui_window_create("One", 400, 300);
+  const uint64_t second = ps_ui_window_create("Two", 400, 300);
+  CHECK(headless::windowState(first).sidebar == 0);
+  CHECK(ps_ui_window_set_sidebar(first, tree));
+  CHECK(ps_ui_window_set_sidebar(second, tree));
+  CHECK(headless::windowState(first).sidebar == tree);
+  CHECK(headless::windowState(second).sidebar == tree);
+  CHECK(ps_ui_window_set_sidebar(first, other));
+  CHECK(headless::windowState(first).sidebar == other);
+  CHECK(headless::windowState(second).sidebar == tree);
+  CHECK(ps_ui_window_set_sidebar(first, 0));
+  CHECK(headless::windowState(first).sidebar == 0);
+  CHECK_FALSE(ps_ui_window_set_sidebar(first, 999));
+  CHECK_FALSE(ps_ui_window_set_sidebar(999, tree));
+  CHECK(headless::callLog().back() ==
+        "ps_ui_window_set_sidebar(999, " + std::to_string(tree) + ") -> false");
+  CHECK(ps_ui_tree_set_root(tree, root.c_str()));
+  CHECK(headless::windowState(second).sidebar == tree);
+}
+
+TEST_CASE("headless path_is_folder tells folders from files and links") {
+  startApp();
+  namespace fs = std::filesystem;
+  const std::string root = makeTreeFixture("kinds");
+  fs::create_directory_symlink(root + "/docs", root + "/docs_link");
+  CHECK(ps_ui_path_is_folder(root.c_str()));
+  CHECK(ps_ui_path_is_folder((root + "/docs_link").c_str()));
+  CHECK_FALSE(ps_ui_path_is_folder((root + "/alpha.txt").c_str()));
+  CHECK_FALSE(ps_ui_path_is_folder((root + "/missing").c_str()));
+  CHECK_FALSE(ps_ui_path_is_folder(""));
+  // A link is shown as what it points to.
+  const uint64_t tree = ps_ui_tree_create();
+  REQUIRE(ps_ui_tree_set_root(tree, root.c_str()));
+  const std::vector<std::string> rows = rowsOf(tree);
+  CHECK(std::find(rows.begin(), rows.end(), "  docs_link/") != rows.end());
+}
+
+TEST_CASE("headless text view tells when its file changed on disk since it read or wrote it") {
+  startApp();
+  namespace fs = std::filesystem;
+  const std::string root = makeTreeFixture("stamp");
+  const std::string path = root + "/alpha.txt";
+  const uint64_t view = ps_ui_text_view_create();
+  CHECK_FALSE(ps_ui_text_view_changed_on_disk(view, path.c_str())); // it never read a file
+  REQUIRE(ps_ui_text_view_load_file(view, path.c_str()));
+  CHECK_FALSE(ps_ui_text_view_changed_on_disk(view, path.c_str()));
+  CHECK_FALSE(ps_ui_text_view_changed_on_disk(view, (root + "/Zed.txt").c_str())); // another file
+  headless::pushDiskWrite(path, "changed by someone else\n");
+  headless::pushCommand(1);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_COMMAND); // the disk change was applied on the way
+  CHECK(ps_ui_text_view_changed_on_disk(view, path.c_str()));
+  CHECK_FALSE(ps_ui_text_view_changed_on_disk(view, (root + "/Zed.txt").c_str()));
+  // Reading it again, or writing the view's text to it, makes the file what the view left.
+  REQUIRE(ps_ui_text_view_load_file(view, path.c_str()));
+  CHECK_FALSE(ps_ui_text_view_changed_on_disk(view, path.c_str()));
+  REQUIRE(ps_ui_text_view_set_text(view, "my text\n"));
+  REQUIRE(ps_ui_text_view_save_file(view, path.c_str()));
+  CHECK_FALSE(ps_ui_text_view_changed_on_disk(view, path.c_str()));
+  // A file that is gone is not "changed".
+  fs::remove(path);
+  CHECK_FALSE(ps_ui_text_view_changed_on_disk(view, path.c_str()));
+  CHECK_FALSE(ps_ui_text_view_changed_on_disk(view + 50, path.c_str()));
 }

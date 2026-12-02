@@ -781,3 +781,18 @@
     - full release gate green
   - stop_rule: the two ABI functions, their event, both backends and the stdlib surface.
   - completed: 2026-12-02. ABI: `ps_ui_open_folder_panel(title)`, `ps_ui_folder_watch(path) -> watch`, `ps_ui_folder_unwatch(watch)`, `ps_ui_event_folder_change()`, event `PS_UI_EVENT_FOLDER_CHANGED` (14) and feature `PS_UI_FEATURE_FOLDER_WATCH` (3). AppKit: `NSOpenPanel` with `canChooseDirectories` and one FSEvents stream per watch (`NativeUiAppKitFolderWatch.mm`); the real FSEvents are tested without a window by `native_ui_folder_watch_probe` (`PrimeStruct_native_ui_appkit_folder_watch`). Headless: `pushOpenFolderPanelAnswer`, `pushFolderChange`, scenario `openfolder:` and `fchange:`. `/std/ui`: `App.chooseFolder`, `App.watchFolder -> FolderWatch`, `AppHandlers.onFolderChange`, `FolderChange`, `FolderChangeKind`.
+
+- [x] TODO-6341: File > Open Folder… shows the folder as a file tree beside the tabs
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-01
+  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1)
+  - parallel_track: editor-folder-tree
+  - scope: Decided 2026-12-01: the editor (examples/apps/text_editor) gets File > Open Folder…, which opens any folder in a panel on the left: a tree with collapsible folders and the operating system's own file icons (AppKit: `NSWorkspace iconForFile:`), listed lazily as folders expand (`/std/dir`), sorted folders first then by name. Clicking a file opens it as a tab. The folder is watched (TODO-6334): the tree updates, a tab with no unsaved edits reloads, a tab with unsaved edits is marked changed on disk and is not overwritten. The open folder joins File > Open Recent and is restored like tabs are. Add a native tree view component with icons to the UI ABI, the AppKit backend (`NSOutlineView`) and the headless backend. Nothing of this loads at launch unless a folder is restored.
+  - acceptance:
+    - headless UI tests: a scripted folder shows its tree, expanding a folder lists its children, clicking a file opens a tab, a scripted change on disk updates the tree and reloads a clean tab and marks a dirty one
+    - the AppKit tree component compiles and is exercised without opening a window; a person checks the panel and its icons once (note in docs/todo_log.md)
+    - launch time with no folder is unchanged
+    - full release gate green
+  - stop_rule: Open Folder, the file tree panel, watching and recents; no development mode.
+  - completed: 2026-12-02. A native tree view with the operating system's file icons (UI ABI feature, AppKit `NSOutlineView` in a split view beside the tab body, headless backend, `/std/ui` surface), File > Open Folder…, watching, recents and restore in the editor. The tree lists folders itself in the backend (`primec::ui::FolderTree`, shared by both backends) because the native arm64 backend has no `__pstext_dir_list`. Launch numbers and the note that a person checks the panel and icons once are in docs/todo_log.md under TODO-6341.

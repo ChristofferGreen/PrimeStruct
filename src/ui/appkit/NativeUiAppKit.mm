@@ -48,6 +48,9 @@
 #include "primec/ui/SyntaxHighlight.h"
 
 #include "NativeUiAppKitFolderWatch.h"
+#include "NativeUiAppKitTree.h"
+#include "primec/ui/FileStamp.h"
+#include "primec/ui/FolderTree.h"
 
 #include <algorithm>
 #include <cctype>
@@ -197,6 +200,12 @@ struct State {
   PendingEvent current;
   // The folders the program watches (ps_ui_folder_watch), by watch; empty until it asks for the first.
   std::unordered_map<uint64_t, std::unique_ptr<primec::ui::appkit::FolderWatcher>> folderWatches;
+  // The file each text view last read or wrote and how it looked then (ps_ui_text_view_changed_on_disk).
+  struct DiskRecord {
+    std::string path;
+    primec::ui::FileStamp stamp;
+  };
+  std::unordered_map<uint64_t, DiskRecord> diskRecords;
   // Pointer and key events: nothing below is touched until the program watches a widget.
   std::unordered_map<uint64_t, WatchInfo> watches;
   uint64_t pressWidget = 0;  // the watched widget a pointer button went down on, until it comes up
@@ -2959,7 +2968,7 @@ int32_t ps_ui_event_command(void) { requireOwnerThread("ps_ui_event_command"); r
 bool ps_ui_supports(int32_t feature) {
   requireOwnerThread("ps_ui_supports");
   return feature == PS_UI_FEATURE_INPUT_EVENTS || feature == PS_UI_FEATURE_FIRST_FRAME ||
-         feature == PS_UI_FEATURE_FOLDER_WATCH;
+         feature == PS_UI_FEATURE_FOLDER_WATCH || feature == PS_UI_FEATURE_FOLDER_TREE;
 }
 
 // The first frame: an observer of the main run loop that runs after AppKit has displayed the windows that needed it
@@ -3084,6 +3093,51 @@ int32_t ps_ui_event_folder_change(void) {
   return usable() && state().current.kind == PS_UI_EVENT_FOLDER_CHANGED
              ? state().current.folderChange
              : 0;
+}
+
+// Folder trees (PS_UI_FEATURE_FOLDER_TREE). Nothing of them (the outline views, the file icons, the folder listings) exists
+// until the program makes its first tree (NativeUiAppKitTree.mm); the user's choice of a file becomes an event.
+uint64_t ps_ui_tree_create(void) {
+  requireOwnerThread("ps_ui_tree_create");
+  if (!usable()) {
+    return 0;
+  }
+  const uint64_t tree = state().nextHandle++;
+  primec::ui::appkit::setTreeFileSink([](uint64_t chosenIn, const std::string &path) {
+    enqueue(PS_UI_EVENT_TREE_FILE, 0, chosenIn, 0, path);
+    wakeEventLoop();
+  });
+  primec::ui::appkit::createTree(tree);
+  return tree;
+}
+
+bool ps_ui_tree_set_root(uint64_t tree, const char *path) {
+  requireOwnerThread("ps_ui_tree_set_root");
+  return usable() && path != nullptr && primec::ui::appkit::setTreeRoot(tree, path);
+}
+
+bool ps_ui_tree_item_changed(uint64_t tree, const char *path) {
+  requireOwnerThread("ps_ui_tree_item_changed");
+  return usable() && path != nullptr && primec::ui::appkit::treeItemChanged(tree, path);
+}
+
+bool ps_ui_tree_set_expanded(uint64_t tree, const char *path, bool expanded) {
+  requireOwnerThread("ps_ui_tree_set_expanded");
+  return usable() && path != nullptr && primec::ui::appkit::setTreeExpanded(tree, path, expanded);
+}
+
+bool ps_ui_window_set_sidebar(uint64_t window, uint64_t tree) {
+  requireOwnerThread("ps_ui_window_set_sidebar");
+  NSWindow *w = usable() ? liveWindow(window) : nil;
+  if (w == nil || (tree != 0 && !primec::ui::appkit::treeExists(tree))) {
+    return false;
+  }
+  return primec::ui::appkit::setWindowSidebar(window, w, tree);
+}
+
+bool ps_ui_path_is_folder(const char *path) {
+  requireOwnerThread("ps_ui_path_is_folder");
+  return usable() && path != nullptr && primec::ui::isFolderPath(path);
 }
 
 // Adds the tracking area of a hover watch, or removes it with the hover bit; keys and presses need nothing installed.
@@ -3225,11 +3279,9 @@ bool ps_ui_window_set_content(uint64_t window, uint64_t widget) {
     return false;
   }
   NSScrollView *scroll = s.scrollViews[widget];
-  NSRect contentRect = [w contentRectForFrameRect:w.frame];
-  contentRect.origin = NSZeroPoint;
-  scroll.frame = contentRect;
+  scroll.frame = primec::ui::appkit::windowBodyRect(window, w);
   scroll.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-  w.contentView = scroll;
+  primec::ui::appkit::setWindowBody(window, w, scroll);
   [w makeFirstResponder:view];
   s.windowContent[window] = widget;
   return true;
@@ -3305,6 +3357,7 @@ bool ps_ui_window_close(uint64_t window) {
   state().windowTitles.erase(window);
   state().windowToolbars.erase(window);
   state().pendingToolbars.erase(window);
+  primec::ui::appkit::forgetWindowSidebar(window);
   dropPreviewState(window);
   return true;
 }
@@ -3770,6 +3823,9 @@ bool ps_ui_text_view_load_file(uint64_t view, const char *path) {
   }
   @autoreleasepool {
     NSError *error = nil;
+    // The stamp is taken before the read: a change after it shows up later as a different stamp.
+    primec::ui::FileStamp stamp;
+    const bool stamped = path != nullptr && primec::ui::fileStamp(path, stamp);
     NSString *contents = [NSString stringWithContentsOfFile:toNSString(path) encoding:NSUTF8StringEncoding error:&error];
     if (contents == nil) {
       s.lastError = std::string("cannot read ") + (path != nullptr ? path : "") + ": " +
@@ -3780,6 +3836,7 @@ bool ps_ui_text_view_load_file(uint64_t view, const char *path) {
     v.selectedRange = NSMakeRange(0, 0); // a document opens with its cursor at the start
     s.modified[view] = false;
     [v.undoManager removeAllActions];
+    s.diskRecords[view] = State::DiskRecord{path, stamped ? stamp : primec::ui::FileStamp{}};
     PS_TRACE(@"loadFile view=%llu window=%llu path=%s", view, handleOf(v.window), path != nullptr ? path : "(null)");
     return true;
   }
@@ -3800,8 +3857,23 @@ bool ps_ui_text_view_save_file(uint64_t view, const char *path) {
                     (error != nil ? error.localizedDescription.UTF8String : "unknown error");
       return false;
     }
+    primec::ui::FileStamp stamp;
+    s.diskRecords[view] = State::DiskRecord{
+        path, primec::ui::fileStamp(path, stamp) ? stamp : primec::ui::FileStamp{}};
     return true;
   }
+}
+
+bool ps_ui_text_view_changed_on_disk(uint64_t view, const char *path) {
+  requireOwnerThread("ps_ui_text_view_changed_on_disk");
+  State &s = state();
+  const auto record = s.diskRecords.find(view);
+  if (!usable() || textView(view) == nil || path == nullptr || record == s.diskRecords.end() ||
+      record->second.path != path || record->second.stamp.size < 0) {
+    return false;
+  }
+  primec::ui::FileStamp now;
+  return primec::ui::fileStamp(path, now) && !(now == record->second.stamp);
 }
 
 const char *ps_ui_last_error(void) { requireOwnerThread("ps_ui_last_error"); return state().lastError.c_str(); }
@@ -4027,7 +4099,7 @@ bool showOutputPane(uint64_t window) {
   if (s.outputSplits.count(window) != 0) {
     return true;
   }
-  NSView *main = w.contentView;
+  NSView *main = primec::ui::appkit::windowBody(window, w);
   if (main == nil) {
     return false;
   }
@@ -4058,7 +4130,7 @@ bool showOutputPane(uint64_t window) {
   split.vertical = NO;
   split.dividerStyle = NSSplitViewDividerStyleThin;
   split.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-  w.contentView = split;
+  primec::ui::appkit::setWindowBody(window, w, split);
   [main removeFromSuperview];
   [split addSubview:main];
   [split addSubview:scroll];
@@ -4081,7 +4153,7 @@ void hideOutputPane(uint64_t window) {
   [main removeFromSuperview];
   main.frame = frame;
   main.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-  w.contentView = main;
+  primec::ui::appkit::setWindowBody(window, w, main);
   s.outputSplits.erase(window);
   s.outputMains.erase(window);
 }
@@ -4425,8 +4497,7 @@ bool ps_ui_window_set_preview(uint64_t window, bool on) {
     return true; // already as asked
   }
   hideOutputPane(window); // the preview lays the window's content out itself
-  NSRect contentRect = [w contentRectForFrameRect:w.frame];
-  contentRect.origin = NSZeroPoint;
+  const NSRect contentRect = primec::ui::appkit::windowBodyRect(window, w);
   if (!on) {
     // The text view alone again.
     if (const auto web = s.previewWebs.find(window); web != s.previewWebs.end()) {
@@ -4440,7 +4511,7 @@ bool ps_ui_window_set_preview(uint64_t window, bool on) {
       [scroll removeFromSuperview];
       scroll.frame = contentRect;
       scroll.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-      w.contentView = scroll;
+      primec::ui::appkit::setWindowBody(window, w, scroll);
       [w makeFirstResponder:view];
     }
     dropPreviewState(window);
@@ -4457,7 +4528,7 @@ bool ps_ui_window_set_preview(uint64_t window, bool on) {
     split.vertical = YES;
     split.dividerStyle = NSSplitViewDividerStyleThin;
     split.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-    w.contentView = split;
+    primec::ui::appkit::setWindowBody(window, w, split);
     [split addSubview:scroll];
     // A tab behind the selected one shows no page yet: a plain view holds its place until the tab is first shown,
     // so restoring a session with previews loads no web view for the tabs nobody looks at.

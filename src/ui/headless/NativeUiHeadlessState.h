@@ -5,6 +5,8 @@
 // itself is NativeUiHeadless.cpp, the control surface of primec/ui/NativeUiHeadless.h is
 // NativeUiHeadlessControl.cpp. One instance exists per process (`state()`).
 
+#include "primec/ui/FileStamp.h"
+#include "primec/ui/FolderTree.h"
 #include "primec/ui/Markdown.h"
 #include "primec/ui/NativeUi.h"
 #include "primec/ui/NativeUiHeadless.h"
@@ -88,6 +90,9 @@ struct TextView {
   bool markdownEditing = false; // ps_ui_text_view_set_markdown_editing
   uint64_t window = 0;
   std::vector<StyleRun> styles;
+  std::string
+      diskPath; // the file the view last read or wrote, and how it looked then (ps_ui_text_view_changed_on_disk)
+  FileStamp diskStamp;
 };
 
 // A script run on a worker thread (NativeUiHeadlessScript.cpp); the destructor stops and joins the worker.
@@ -129,12 +134,18 @@ struct Action {
     WaitScript,
     Input,
     FirstFrame,
-    FolderChange
+    FolderChange,
+    TreeFile,   // the user chooses the file `text` in the tree `handle`
+    TreeExpand, // the user opens (`command` 1) or closes (0) the folder `text` of the tree `handle`
+    DiskWrite,  // the disk changes while the scenario runs: the file `text` gets the text `second`,
+    DiskRemove, //   the file or folder `text` is removed,
+    DiskFolder  //   the folder `text` is made
   } kind = Kind::Quit;
   int32_t command =
       0; // the event kind of an Input action, the PS_UI_FOLDER_* kind of a FolderChange (handle: the watch)
   uint64_t handle = 0;
   std::string text;
+  std::string second;
   InputFields input;
 };
 
@@ -158,6 +169,7 @@ struct State {
   std::deque<std::string> saveAnswers;
   std::deque<std::string> folderAnswers;
   std::map<uint64_t, std::string> folderWatches; // watch -> the folder (ps_ui_folder_watch)
+  std::map<uint64_t, std::unique_ptr<primec::ui::FolderTree>> trees; // ps_ui_tree_create
   std::deque<int32_t> alertAnswers;
   std::map<std::string, std::string> defaultApps;   // extension -> the application that opens it by default
   std::map<std::string, bool> prefs;
@@ -315,6 +327,8 @@ inline const char *eventName(int32_t kind) {
     return "first_frame";
   case PS_UI_EVENT_FOLDER_CHANGED:
     return "folder_changed";
+  case PS_UI_EVENT_TREE_FILE:
+    return "tree_file";
   default:
     return "none";
   }
@@ -388,6 +402,11 @@ inline Menu *menu(uint64_t handle) {
   return it != state().menus.end() ? &it->second : nullptr;
 }
 
+inline primec::ui::FolderTree *folderTree(uint64_t handle) {
+  auto it = state().trees.find(handle);
+  return it != state().trees.end() ? it->second.get() : nullptr;
+}
+
 inline Control *control(uint64_t handle) {
   auto it = state().controls.find(handle);
   return it != state().controls.end() ? &it->second : nullptr;
@@ -410,6 +429,9 @@ inline uint64_t windowOfControl(uint64_t handle) {
   }
   return 0;
 }
+
+// Changes the disk as a scripted action asks (DiskWrite, DiskRemove, DiskFolder), NativeUiHeadlessTree.cpp.
+void applyDiskAction(const Action &action);
 
 // With no user action left: waits for the running script of the first window that has one, appends its output to the
 // window's output text and delivers the end command. False when no script runs.
@@ -519,6 +541,26 @@ inline bool deliverNextEvent() {
         s.eventFolderChange = action.command;
         return true;
       }
+      break;
+    case Action::Kind::TreeFile: {
+      const primec::ui::FolderTree *tree = folderTree(action.handle);
+      const primec::ui::FolderTree::Node *item =
+          tree != nullptr ? tree->find(action.text) : nullptr;
+      if (item != nullptr && !item->folder) {
+        setEvent(PS_UI_EVENT_TREE_FILE, 0, action.handle, 0, action.text);
+        return true;
+      }
+      break;
+    }
+    case Action::Kind::TreeExpand:
+      if (primec::ui::FolderTree *tree = folderTree(action.handle); tree != nullptr) {
+        tree->setExpanded(action.text, action.command != 0);
+      }
+      break;
+    case Action::Kind::DiskWrite:
+    case Action::Kind::DiskRemove:
+    case Action::Kind::DiskFolder:
+      applyDiskAction(action);
       break;
     case Action::Kind::Rows: {
       Control *list = control(action.handle);
