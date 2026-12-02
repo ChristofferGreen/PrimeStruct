@@ -1,0 +1,43 @@
+#pragma once
+
+// The outline of a validated program (`primec --emit=outline`, docs/spec/integration-and-tooling.md, Program Outline):
+// one JSON document that gives the shape of a program (definitions, signatures, summaries, effects and the call graph)
+// without any body. The development-mode view reads it and never parses source (docs/AiWorkflowPlan.md, section 3).
+
+#include "primec/ast/Ast.h"
+#include "primec/frontend/ExpandedSource.h"
+#include "primec/frontend/SemanticProduct.h"
+
+#include <string>
+
+namespace primec {
+
+// The version written as `outlineVersion`. It changes when a field is removed, renamed or reinterpreted; a field added
+// at the end of an object does not change it.
+inline constexpr int ProgramOutlineVersion = 1;
+
+struct ProgramOutlineOptions {
+  // The entry point of the program: recorded as `entry`.
+  std::string entryPath;
+  // Leaves the definition at `entryPath` out of the outline. It is set when the entry is a stub added so a module
+  // without one validates.
+  bool omitEntry = false;
+  // The directory the file names of the primary and imported sources are written relative to. Empty keeps them as
+  // they are.
+  std::string baseDirectory;
+  // Lists every stdlib definition of the program. Without it only the stdlib definitions that the program's own
+  // definitions reach (through calls, directly or not) are listed.
+  bool includeStdlib = false;
+};
+
+// Writes the outline of `program` (validated, with `Program::inferredEffects` filled) to `json`, ending in a newline.
+// The output is a function of the program alone: definitions sorted by path, keys in a fixed order, no timing or
+// machine-dependent text. Returns false with `error` set when the semantic product lacks a fact.
+bool buildProgramOutline(const Program &program,
+                         const SemanticProgram &semanticProgram,
+                         const ExpandedSource &source,
+                         const ProgramOutlineOptions &options,
+                         std::string &json,
+                         std::string &error);
+
+} // namespace primec

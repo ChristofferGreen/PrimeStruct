@@ -521,6 +521,7 @@ set(PRIMESTRUCT_IR_SOURCES
   src/pipeline/LibraryOwnership.cpp
   src/pipeline/InterfaceGenerics.cpp
   src/pipeline/ModuleInterface.cpp
+  src/pipeline/ProgramOutline.cpp
   src/pipeline/CompilePipelineStages.cpp
   src/ir/IrBackendProfiles.cpp
   src/ir/IrInliner.cpp
@@ -2866,6 +2867,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/compile_run/text_filters/test_compile_run_text_filters_allow_import.cpp
     tests/unit/compile_run/text_filters/test_compile_run_text_filters_emit_deps.cpp
     tests/unit/compile_run/text_filters/test_compile_run_text_filters_emit_interface.cpp
+    tests/unit/compile_run/text_filters/test_compile_run_text_filters_emit_outline.cpp
     tests/unit/compile_run/text_filters/test_compile_run_text_filters_emit_lib.cpp
     tests/unit/compile_run/text_filters/test_compile_run_text_filters_library_consume.cpp
     tests/unit/compile_run/text_filters/test_compile_run_text_filters_library_link.cpp

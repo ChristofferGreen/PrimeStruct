@@ -1,0 +1,37 @@
+// A program for the outline golden test: a call chain main -> serve_once -> open_port that ends in a stdlib call
+// demanding net_io, and a leaf that demands nothing.
+import /std/net/*
+
+namespace app {
+  [public struct summary("A listening port.")]
+  Port() {
+    [public i32] socket{-1i32}
+
+    [public mut return<i32> effects(net_io) summary("Opens the port on the loopback address.")]
+    open([i32] number) {
+      this.socket = listenLoopback(number, 4i32)
+      return(this.socket)
+    }
+  }
+
+  [return<i32> effects(net_io)]
+  open_port([i32] number) {
+    return(listenLoopback(number, 4i32))
+  }
+
+  [public return<i32> effects(net_io) summary("Opens a port and reports its number.")]
+  serve_once([i32] number) {
+    [i32] socket{open_port(number)}
+    return(localPort(socket))
+  }
+
+  [public return<i32> effects(none) summary("A leaf that touches nothing.")]
+  clamp_port([i32] number) {
+    return(number + 1i32)
+  }
+}
+
+[return<int> effects(net_io)]
+main() {
+  return(/app/serve_once(/app/clamp_port(0i32)))
+}

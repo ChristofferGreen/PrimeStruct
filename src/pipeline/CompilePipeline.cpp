@@ -10,6 +10,7 @@
 #include "primec/backend/IrBackendProfiles.h"
 #include "primec/ir/IrPrinter.h"
 #include "primec/pipeline/ModuleInterface.h"
+#include "primec/pipeline/ProgramOutline.h"
 #include "primec/support/EmitKind.h"
 #include "primec/frontend/ImportAllowlist.h"
 #include "primec/frontend/Lexer.h"
@@ -346,6 +347,10 @@ static bool runCompilePipelineRound(const Options &options,
   // --emit=interface and --emit=symbols print a module, which has no entry point.
   const bool interfaceEmit =
       dumpStage == DumpStage::None && isPrimecInterfaceEmitKind(options.emitKind);
+  const bool programHasEntry = std::any_of(
+      output.program.definitions.begin(),
+      output.program.definitions.end(),
+      [&](const Definition &definition) { return definition.fullPath == options.entryPath; });
   if (interfaceEmit && !addInterfaceEntryStub(output.program, options.entryPath, error)) {
     diagnosticSink.setSummary(error);
     return failPipeline(CompilePipelineErrorStage::Semantic, error, capturedDiagnosticInfo);
@@ -618,6 +623,30 @@ static bool runCompilePipelineRound(const Options &options,
   }
 
   // `--emit=lib` goes on to the library build of the driver (src/pipeline/LibraryBuild.cpp).
+  if (interfaceEmit && options.emitKind == "outline") {
+    if (!output.hasSemanticProgram) {
+      error = "outline emit requested without semantic product";
+      diagnosticSink.setSummary(error);
+      return failPipeline(CompilePipelineErrorStage::Semantic, error, capturedDiagnosticInfo);
+    }
+    ProgramOutlineOptions outlineOptions;
+    outlineOptions.entryPath = options.entryPath;
+    outlineOptions.omitEntry = !programHasEntry;
+    outlineOptions.baseDirectory =
+        std::filesystem::absolute(options.inputPath).lexically_normal().parent_path().string();
+    outlineOptions.includeStdlib = options.outlineIncludeStdlib;
+    if (!buildProgramOutline(output.program,
+                             output.semanticProgram,
+                             importStage.expandedSource,
+                             outlineOptions,
+                             output.dumpOutput,
+                             error)) {
+      diagnosticSink.setSummary(error);
+      return failPipeline(CompilePipelineErrorStage::Semantic, error, capturedDiagnosticInfo);
+    }
+    output.hasDumpOutput = true;
+    return true;
+  }
   if (interfaceEmit && options.emitKind != "lib") {
     if (!output.hasSemanticProgram) {
       error = "interface emit requested without semantic product";

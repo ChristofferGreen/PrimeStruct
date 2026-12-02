@@ -111,7 +111,6 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
-| TODO-6333 | `primec --emit=outline` writes the outline v1 of a program as JSON | in_progress | dev-outline |
 | TODO-6334 | The UI ABI can choose a folder and watch it for changes | ready | dev-folder-abi |
 | TODO-6341 | File > Open Folder… shows the folder as a file tree beside the tabs | blocked | editor-folder-tree |
 | TODO-6335 | A folder that looks like a PrimeStruct project turns on the editor's development mode | blocked | dev-mode-shell |
@@ -123,6 +122,8 @@ of sync with them.
 | TODO-6361 | A host name lookup in `connectHost` can outlast its timeout | deferred | net-resolver |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
 | TODO-6360 | A VM embedding that never serves HTTPS needs no `tls_*` host bindings | ready | vm-host-verify |
+| TODO-6362 | The outline lists generic definitions that no one instantiates | ready | dev-outline |
+| TODO-6363 | The outline gives each definition its end position | ready | dev-outline |
 | TODO-6347 | The server gets and renews its certificates from an ACME authority | ready | https-acme |
 | TODO-6348 | A web example runs on HTTPS with ACME | blocked | https-example |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
@@ -164,7 +165,6 @@ of sync with them.
 ### Ready Now
 
 - TODO-6347 (https-acme): the server gets and renews its certificates from an ACME authority
-- TODO-6333 (dev-outline): `primec --emit=outline` v1
 - TODO-6334 (dev-folder-abi): choose a folder and watch it in the UI ABI
 - TODO-6336 (dev-display): an outline becomes a laid-out display description
 - TODO-6338 (dev-vm-snapshot): `primevm` typed state snapshot at a stop
@@ -172,17 +172,16 @@ of sync with them.
 
 ### Immediate Next 10
 
-1. TODO-6333
-2. TODO-6334
-3. TODO-6336
-4. TODO-6338
-5. TODO-6347
-6. TODO-5603
+1. TODO-6334
+2. TODO-6336
+3. TODO-6338
+4. TODO-6347
+5. TODO-5603
 
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME) is ready; then TODO-6348 (example)
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline), TODO-6334 (folder ABI), TODO-6336 (display description), TODO-6338 (VM snapshot); then TODO-6341 (Open Folder with a file tree), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6334 (folder ABI), TODO-6336 (display description), TODO-6338 (VM snapshot); then TODO-6341 (Open Folder with a file tree), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
 - Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target and TODO-6232 source units landed; TODO-5536 closed 2026-11-30); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
@@ -254,6 +253,32 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: remove the `tls_*` bindings from `scriptedHosts` in tests/unit/runtime/test_vm_serve_workers.cpp; every case of PrimeStruct_vm_serve_workers fails with `unbound host function: tls_pending (i32) -> i32`.
   - stop_rule: the host-import check only; no TLS changes.
 
+- [ ] TODO-6362: The outline lists generic definitions that no one instantiates
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-02
+  - phase: Development mode (found by TODO-6333)
+  - parallel_track: dev-outline
+  - scope: `primec --emit=outline` reads the program after monomorphization, which drops a public generic definition (function or struct) that nothing instantiates (`Program::templateDefinitionPaths`), so a library's generic API is missing from its outline, and a generic that is instantiated is reported as its first instance with the instance's concrete parameter types. List every generic definition (the parsed ones the way `--emit=interface` reads them from `parsedDefinitions`) with its template parameters and the types as written, and report the instances as a count.
+  - acceptance:
+    - the outline of a module whose public generic function is never called lists it with `templateParameters` and its signature as written
+    - a generic that is instantiated shows the signature as written, not that of its first instance
+    - the golden tests and docs/spec/integration-and-tooling.md (Program Outline) are updated; full release gate green
+  - repro: `[public return<T> template<T>] identity([T] value) { return(value) }` in a module with no call: `primec --emit=outline m.prime` has no `/identity`.
+  - stop_rule: generic definitions in the outline; no other fields.
+
+- [ ] TODO-6363: The outline gives each definition its end position
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-02
+  - phase: Development mode (found by TODO-6333)
+  - parallel_track: dev-outline
+  - scope: The `source` of an outline entry holds the line and column where the definition's name is written, because `Definition` records only that position. The box view opens the source at a span and an AI that edits a definition needs its range. Record the end line and column of each definition in the parser (`Definition::sourceEndLine`, `sourceEndColumn`), carry them through the rewrites that copy a definition, and write `endLine` and `endColumn` at the end of `source` (an added key, so `outlineVersion` stays 1).
+  - acceptance:
+    - the outline of tests/fixtures/outline/shapes.prime has the end of every definition, checked against the closing brace of the source
+    - a template instance and a namespace written in the source have the end of their definition; full release gate green
+  - stop_rule: the end position of a definition; no per-statement spans.
+
 - [ ] TODO-6347: The server gets and renews its certificates from an ACME authority
   - owner: ai
   - status: ready
@@ -283,20 +308,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the example and its docs.
 
-
-- [~] TODO-6333: `primec --emit=outline` writes the outline v1 of a program as JSON
-  - owner: ai
-  - status: in_progress (claimed 2026-12-02 by a worktree agent)
-  - created_at: 2026-12-01
-  - phase: Development mode (docs/AiWorkflowPlan.md section 3, slice 3)
-  - parallel_track: dev-outline
-  - scope: After semantic validation, write one deterministic JSON document with a format version. Per definition: full path, kind (function, struct, enum, method, namespace), visibility, signature with concrete or template types, `summary` text, source unit and span, declared effects, inferred transitive effects (`Program::inferredEffects`, landed with effect inference), callees and callers by path. A namespace node aggregates its children (union of effects, counts). Definitions sorted by path, keys in a fixed order. Purity, trust, coverage, contracts, raise counts and canonical hashes are later slices and are not in v1. Stdlib definitions are left out unless the program's own definitions reach them (a flag may include them).
-  - acceptance:
-    - golden-file tests of the outline of two small programs (one with namespaces, summaries, a struct with methods and a `net_io` call chain) and of `examples/apps/todo_web`
-    - the output is identical across runs and across 1, 2, 4 and 8 definition workers
-    - the format is documented in docs/spec/integration-and-tooling.md with a minimal example
-    - full release gate green
-  - stop_rule: outline v1 fields only; no view code.
 
 - [ ] TODO-6334: The UI ABI can choose a folder and watch it for changes
   - owner: ai

@@ -85,6 +85,8 @@ struct Options {
   std::string emitDepsPath;
   // --emit-uses: write the library symbols the compile resolved, sorted, one per line, to this file.
   std::string emitUsesPath;
+  // --outline-stdlib: `--emit=outline` lists every stdlib definition, not only the ones the program reaches.
+  bool outlineIncludeStdlib = false;
   std::vector<std::string> programArgs;
   std::vector<std::string> importPaths;
   // --link-arg: extra arguments for the host C++ compiler when it links an exe or optexe output,

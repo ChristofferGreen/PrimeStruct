@@ -925,6 +925,8 @@ bool parseOptions(int argc, char **argv, OptionsParserMode mode, Options &out, s
       out.emitDepsPath = argv[++i];
     } else if (arg.rfind("--emit-deps=", 0) == 0) {
       out.emitDepsPath = arg.substr(std::string("--emit-deps=").size());
+    } else if (arg == "--outline-stdlib") {
+      out.outlineIncludeStdlib = true;
     } else if (arg == "--emit-uses" && i + 1 < argc) {
       out.emitUsesPath = argv[++i];
     } else if (arg.rfind("--emit-uses=", 0) == 0) {

@@ -1,0 +1,577 @@
+#include "primec/pipeline/ProgramOutline.h"
+
+#include "DeclarationText.h"
+#include "DefinitionReferences.h"
+
+#include "primec/support/Json.h"
+#include "primec/support/SourceLocationMapper.h"
+
+#include <algorithm>
+#include <cctype>
+#include <map>
+#include <optional>
+#include <set>
+#include <unordered_map>
+
+namespace primec {
+namespace {
+
+// The part of a closure's path that follows the definition it was written in.
+constexpr const char *LambdaPathMarker = "__lambda";
+
+bool hasTransform(const std::vector<Transform> &transforms, const char *name) {
+  return std::any_of(transforms.begin(), transforms.end(), [&](const Transform &transform) {
+    return transform.name == name;
+  });
+}
+
+bool isHexDigits(const std::string &text, size_t from) {
+  if (from >= text.size()) {
+    return false;
+  }
+  for (size_t i = from; i < text.size(); ++i) {
+    if (std::isxdigit(static_cast<unsigned char>(text[i])) == 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// `/keep__tead9077f04525e0f/run` -> `/keep/run`: every template instance is reported under its template.
+std::string stripInstanceSuffixes(const std::string &path) {
+  std::string out;
+  size_t start = 0;
+  while (start < path.size()) {
+    size_t end = path.find('/', start + 1);
+    if (end == std::string::npos) {
+      end = path.size();
+    }
+    std::string segment = path.substr(start, end - start);
+    const size_t marker = segment.find("__t");
+    if (marker != std::string::npos && marker > 1 && isHexDigits(segment, marker + 3)) {
+      segment.resize(marker);
+    }
+    out += segment;
+    start = end;
+  }
+  return out;
+}
+
+// The path a definition or call target is reported under: closures belong to the definition they were written in and
+// template instances to their template. Empty for a closure whose owner is not known.
+std::string outlinePathOf(const std::string &path) {
+  std::string owner = path;
+  const size_t lambda = owner.find(LambdaPathMarker);
+  if (lambda != std::string::npos) {
+    owner.resize(lambda);
+    while (!owner.empty() && owner.back() == '/') {
+      owner.pop_back();
+    }
+  }
+  return stripInstanceSuffixes(owner);
+}
+
+// The boxes of `Function<R, A...>` values and the routines the compiler writes for them have no source of their own.
+bool isGeneratedFunctionBox(const Definition &definition) {
+  return definition.fullPath.rfind("/__Function", 0) == 0 ||
+         definition.fullPath.rfind("/__fn_", 0) == 0;
+}
+
+// What the semantic product knows about the definitions, by path.
+struct ProductFacts {
+  std::unordered_map<std::string, std::string> returnTypes;
+  std::unordered_map<std::string, std::string> categories;
+  std::unordered_map<std::string, std::string> summaries;
+};
+
+ProductFacts collectProductFacts(const SemanticProgram &semanticProgram) {
+  ProductFacts facts;
+  for (const SemanticProgramReturnFact &fact : semanticProgram.returnFacts) {
+    const std::string path(semanticProgramReturnFactDefinitionPath(semanticProgram, fact));
+    facts.returnTypes.emplace(
+        path, fact.bindingTypeText.empty() ? fact.returnKind : fact.bindingTypeText);
+  }
+  for (const SemanticProgramTypeMetadata &type : semanticProgram.typeMetadata) {
+    facts.categories.emplace(type.fullPath, type.category);
+  }
+  for (const SemanticProgramSumTypeMetadata &sum : semanticProgram.sumTypeMetadata) {
+    facts.categories.emplace(sum.fullPath, "sum");
+  }
+  for (const SemanticProgramDefinition &definition : semanticProgram.definitions) {
+    if (!definition.summary.empty()) {
+      facts.summaries.emplace(definition.fullPath, definition.summary);
+    }
+  }
+  return facts;
+}
+
+struct OutlineSource {
+  std::string unit;
+  std::string file;
+  int line = 0;
+  int column = 0;
+};
+
+// One entry of the outline: a definition, or a namespace (a written one or the prefix of a path).
+struct OutlineNode {
+  std::string path;
+  std::string kind;
+  std::string visibility;
+  bool hasSignature = false;
+  std::vector<std::string> parameters;
+  std::string returns;
+  std::string summary;
+  std::optional<OutlineSource> source;
+  bool declaresEffects = false;
+  std::set<std::string> declaredEffects;
+  std::set<std::string> inferredEffects;
+  std::set<std::string> callees;
+  std::set<std::string> callers;
+  std::set<std::string> children;
+  size_t descendants = 0;
+  // True for a stdlib definition: it is listed when the program's own definitions reach it.
+  bool isStdlib = false;
+  // The definitions that were folded into this entry (template instances) beyond the first.
+  size_t extraInstances = 0;
+};
+
+// The unit kind of a source position, or Unknown when the position maps nowhere.
+std::optional<SourceUnitLocation> locate(const SourceLocationMapper &mapper, int line, int column) {
+  if (line <= 0) {
+    return std::nullopt;
+  }
+  return mapper.mapExpandedSourceLocation(line, column);
+}
+
+// A file name without the machine: the primary and imported sources relative to the base directory, and a stdlib file
+// from the `std` directory on.
+std::string
+displayFile(const std::string &file, SourceUnitKind kind, const std::string &baseDirectory) {
+  if (kind == SourceUnitKind::Stdlib) {
+    const size_t stdlib = file.rfind("/stdlib/");
+    return stdlib == std::string::npos ? file
+                                       : file.substr(stdlib + std::string("/stdlib/").size());
+  }
+  if (!baseDirectory.empty() && file.size() > baseDirectory.size() + 1 &&
+      file.compare(0, baseDirectory.size(), baseDirectory) == 0 &&
+      file[baseDirectory.size()] == '/') {
+    return file.substr(baseDirectory.size() + 1);
+  }
+  return file;
+}
+
+std::string visibilityOf(const Definition &definition) {
+  if (hasTransform(definition.transforms, "namespace")) {
+    return "";
+  }
+  return hasTransform(definition.transforms, "public") &&
+                 !hasTransform(definition.transforms, "private")
+             ? "public"
+             : "private";
+}
+
+// An enum is expanded to a struct with one `value` field and a static constant of its own type per value.
+bool isExpandedEnum(const Definition &definition) {
+  size_t constants = 0;
+  size_t fields = 0;
+  for (const Expr &statement : definition.statements) {
+    if (!statement.isBinding) {
+      return false;
+    }
+    if (!hasTransform(statement.transforms, "static")) {
+      if (statement.name != "value") {
+        return false;
+      }
+      ++fields;
+    } else if (hasTransform(statement.transforms, definition.fullPath.c_str())) {
+      ++constants;
+    } else {
+      return false;
+    }
+  }
+  return fields == 1 && constants > 0;
+}
+
+std::string kindOf(const Definition &definition,
+                   const ProductFacts &facts,
+                   const std::unordered_map<std::string, std::string> &categoryOfPath) {
+  if (hasTransform(definition.transforms, "namespace")) {
+    return "namespace";
+  }
+  const auto category = facts.categories.find(definition.fullPath);
+  if (category != facts.categories.end()) {
+    if (category->second == "sum") {
+      return "sum";
+    }
+    return category->second == "enum" || isExpandedEnum(definition) ? "enum" : "struct";
+  }
+  if (hasTransform(definition.transforms, "struct")) {
+    return "struct";
+  }
+  if (definition.isNested) {
+    const auto parent = categoryOfPath.find(parentDefinitionPath(definition.fullPath));
+    if (parent != categoryOfPath.end()) {
+      return "method";
+    }
+  }
+  return "function";
+}
+
+// The callees of a definition: the definitions its body calls, by the path the validator resolved.
+class CallCollector {
+public:
+  explicit CallCollector(std::set<std::string> &callees) : callees_(callees) {
+  }
+
+  void add(const Definition &definition) {
+    for (const Expr &parameter : definition.parameters) {
+      addExpr(parameter);
+    }
+    for (const Expr &statement : definition.statements) {
+      addExpr(statement);
+    }
+    if (definition.returnExpr.has_value()) {
+      addExpr(*definition.returnExpr);
+    }
+  }
+
+private:
+  void addExpr(const Expr &expr) {
+    if (!expr.resolvedCallPath.empty()) {
+      callees_.insert(outlinePathOf(expr.resolvedCallPath));
+    }
+    for (const Expr &arg : expr.args) {
+      addExpr(arg);
+    }
+    for (const Expr &body : expr.bodyArguments) {
+      addExpr(body);
+    }
+    for (const Expr &capture : expr.lambdaInitCaptures) {
+      addExpr(capture);
+    }
+  }
+
+  std::set<std::string> &callees_;
+};
+
+void foldInto(OutlineNode &node, const OutlineNode &other) {
+  node.declaredEffects.insert(other.declaredEffects.begin(), other.declaredEffects.end());
+  node.declaresEffects = node.declaresEffects || other.declaresEffects;
+  node.inferredEffects.insert(other.inferredEffects.begin(), other.inferredEffects.end());
+  node.callees.insert(other.callees.begin(), other.callees.end());
+  if (node.summary.empty()) {
+    node.summary = other.summary;
+  }
+  ++node.extraInstances;
+}
+
+// The entries of the definitions of the program, keyed by the path they are reported under.
+std::map<std::string, OutlineNode> collectDefinitionNodes(const Program &program,
+                                                          const ProductFacts &facts,
+                                                          const SourceLocationMapper &mapper,
+                                                          const ProgramOutlineOptions &options,
+                                                          std::string &error) {
+  std::unordered_map<std::string, std::string> categoryOfPath;
+  for (const auto &[path, category] : facts.categories) {
+    categoryOfPath.emplace(path, category);
+  }
+  std::map<std::string, OutlineNode> nodes;
+  // Definitions are visited in path order so the entry a template's instances fold into does not depend on the order
+  // the compiler produced them in.
+  std::vector<const Definition *> ordered;
+  for (const Definition &definition : program.definitions) {
+    ordered.push_back(&definition);
+  }
+  std::sort(ordered.begin(), ordered.end(), [](const Definition *left, const Definition *right) {
+    return left->fullPath < right->fullPath;
+  });
+  for (const Definition *definition : ordered) {
+    if ((options.omitEntry && definition->fullPath == options.entryPath) ||
+        isGeneratedFunctionBox(*definition)) {
+      continue;
+    }
+    const std::string path = outlinePathOf(definition->fullPath);
+    if (path.empty() || definition->fullPath.find(LambdaPathMarker) != std::string::npos) {
+      continue;
+    }
+    const std::optional<SourceUnitLocation> location =
+        locate(mapper, definition->sourceLine, definition->sourceColumn);
+    if (!location.has_value() || location->unitKind == SourceUnitKind::Generated ||
+        location->unitKind == SourceUnitKind::Unknown) {
+      continue;
+    }
+    OutlineNode node;
+    node.path = path;
+    node.kind = kindOf(*definition, facts, categoryOfPath);
+    node.visibility = visibilityOf(*definition);
+    node.isStdlib = location->unitKind == SourceUnitKind::Stdlib;
+    node.source =
+        OutlineSource{std::string(sourceUnitKindName(location->unitKind)),
+                      displayFile(location->file, location->unitKind, options.baseDirectory),
+                      location->line,
+                      location->column};
+    const auto summary = facts.summaries.find(definition->fullPath);
+    if (summary != facts.summaries.end()) {
+      node.summary = summary->second;
+    }
+    if (node.kind == "function" || node.kind == "method") {
+      node.hasSignature = true;
+      for (const Expr &parameter : definition->parameters) {
+        node.parameters.push_back(declarationParameterText(parameter));
+      }
+      const auto returnType = facts.returnTypes.find(definition->fullPath);
+      if (returnType != facts.returnTypes.end()) {
+        node.returns = returnType->second;
+      } else if (const auto declared = std::find_if(definition->transforms.begin(),
+                                                    definition->transforms.end(),
+                                                    [](const Transform &transform) {
+                                                      return transform.name == "return" &&
+                                                             !transform.templateArgs.empty();
+                                                    });
+                 declared != definition->transforms.end()) {
+        node.returns = declared->templateArgs.front();
+      } else {
+        error = "no resolved return type for " + definition->fullPath;
+        return {};
+      }
+    }
+    for (const Transform &transform : definition->transforms) {
+      if (transform.name == "effects" && transform.templateArgs.empty()) {
+        node.declaresEffects = true;
+        node.declaredEffects.insert(transform.arguments.begin(), transform.arguments.end());
+      }
+    }
+    if (const auto inferred = program.inferredEffects.find(definition->fullPath);
+        inferred != program.inferredEffects.end()) {
+      node.inferredEffects.insert(inferred->second.begin(), inferred->second.end());
+    }
+    CallCollector(node.callees).add(*definition);
+    if (node.kind != "function" && node.kind != "method") {
+      node.callees.erase(path);
+    }
+    const auto existing = nodes.find(path);
+    if (existing == nodes.end()) {
+      nodes.emplace(path, std::move(node));
+    } else {
+      foldInto(existing->second, node);
+    }
+  }
+  return nodes;
+}
+
+// Keeps the program's own definitions and the stdlib definitions they reach through calls (all of them with
+// `includeStdlib`), and drops the calls to what is left out.
+void dropUnreachedStdlib(std::map<std::string, OutlineNode> &nodes, bool includeStdlib) {
+  std::set<std::string> kept;
+  std::vector<std::string> pending;
+  for (const auto &[path, node] : nodes) {
+    if (!node.isStdlib || includeStdlib) {
+      kept.insert(path);
+      pending.push_back(path);
+    }
+  }
+  while (!pending.empty()) {
+    const std::string path = std::move(pending.back());
+    pending.pop_back();
+    for (const std::string &callee : nodes.at(path).callees) {
+      if (nodes.count(callee) != 0 && kept.insert(callee).second) {
+        pending.push_back(callee);
+      }
+    }
+  }
+  for (auto it = nodes.begin(); it != nodes.end();) {
+    it = kept.count(it->first) == 0 ? nodes.erase(it) : std::next(it);
+  }
+  for (auto &[path, node] : nodes) {
+    for (auto callee = node.callees.begin(); callee != node.callees.end();) {
+      callee = nodes.count(*callee) == 0 ? node.callees.erase(callee) : std::next(callee);
+    }
+  }
+}
+
+void addCallers(std::map<std::string, OutlineNode> &nodes) {
+  for (const auto &[path, node] : nodes) {
+    for (const std::string &callee : node.callees) {
+      nodes.at(callee).callers.insert(path);
+    }
+  }
+}
+
+// Adds an entry for every namespace path that has definitions beneath it and no entry of its own, and links each
+// entry to its parent.
+void addNamespaces(std::map<std::string, OutlineNode> &nodes) {
+  std::set<std::string> missing;
+  for (const auto &[path, node] : nodes) {
+    for (std::string parent = parentDefinitionPath(path); !parent.empty();
+         parent = parentDefinitionPath(parent)) {
+      if (nodes.count(parent) == 0) {
+        missing.insert(parent);
+      }
+    }
+  }
+  for (const std::string &path : missing) {
+    OutlineNode node;
+    node.path = path;
+    node.kind = "namespace";
+    nodes.emplace(path, std::move(node));
+  }
+  for (const auto &[path, node] : nodes) {
+    const std::string parent = parentDefinitionPath(path);
+    if (!parent.empty() && nodes.count(parent) != 0) {
+      nodes.at(parent).children.insert(path);
+    }
+  }
+}
+
+// A namespace answers for what is inside it: the union of the effects beneath it and the number of entries beneath it.
+void aggregateNamespaces(std::map<std::string, OutlineNode> &nodes) {
+  // Longest paths first, so a child is complete before its parent reads it.
+  std::vector<std::string> byDepth;
+  for (const auto &entry : nodes) {
+    byDepth.push_back(entry.first);
+  }
+  std::sort(byDepth.begin(), byDepth.end(), [](const std::string &left, const std::string &right) {
+    return left.size() != right.size() ? left.size() > right.size() : left < right;
+  });
+  for (const std::string &path : byDepth) {
+    OutlineNode &node = nodes.at(path);
+    for (const std::string &child : node.children) {
+      const OutlineNode &childNode = nodes.at(child);
+      node.descendants += 1 + childNode.descendants;
+      if (node.kind == "namespace") {
+        node.inferredEffects.insert(childNode.inferredEffects.begin(),
+                                    childNode.inferredEffects.end());
+      }
+    }
+  }
+}
+
+class JsonWriter {
+public:
+  explicit JsonWriter(std::string &out) : out_(out) {
+  }
+
+  void string(const std::string &text) {
+    out_ += "\"" + jsonEscape(text) + "\"";
+  }
+
+  void stringArray(const std::set<std::string> &values) {
+    out_ += "[";
+    bool first = true;
+    for (const std::string &value : values) {
+      out_ += first ? "" : ", ";
+      string(value);
+      first = false;
+    }
+    out_ += "]";
+  }
+
+  void stringArray(const std::vector<std::string> &values) {
+    out_ += "[";
+    for (size_t i = 0; i < values.size(); ++i) {
+      out_ += i == 0 ? "" : ", ";
+      string(values[i]);
+    }
+    out_ += "]";
+  }
+
+  void raw(const std::string &text) {
+    out_ += text;
+  }
+
+private:
+  std::string &out_;
+};
+
+void writeNode(JsonWriter &json, const OutlineNode &node) {
+  json.raw("    {\n      \"path\": ");
+  json.string(node.path);
+  json.raw(",\n      \"kind\": ");
+  json.string(node.kind);
+  json.raw(",\n      \"visibility\": ");
+  if (node.kind == "namespace") {
+    json.raw("null");
+  } else {
+    json.string(node.visibility);
+  }
+  json.raw(",\n      \"signature\": ");
+  if (node.hasSignature) {
+    json.raw("{\"parameters\": ");
+    json.stringArray(node.parameters);
+    json.raw(", \"returns\": ");
+    json.string(node.returns);
+    json.raw("}");
+  } else {
+    json.raw("null");
+  }
+  json.raw(",\n      \"summary\": ");
+  json.string(node.summary);
+  json.raw(",\n      \"source\": ");
+  if (node.source.has_value()) {
+    json.raw("{\"unit\": ");
+    json.string(node.source->unit);
+    json.raw(", \"file\": ");
+    json.string(node.source->file);
+    json.raw(", \"line\": " + std::to_string(node.source->line) +
+             ", \"column\": " + std::to_string(node.source->column) + "}");
+  } else {
+    json.raw("null");
+  }
+  json.raw(",\n      \"effects\": {\"declared\": ");
+  if (node.declaresEffects) {
+    json.stringArray(node.declaredEffects);
+  } else {
+    json.raw("null");
+  }
+  json.raw(", \"inferred\": ");
+  json.stringArray(node.inferredEffects);
+  json.raw("},\n      \"callees\": ");
+  json.stringArray(node.callees);
+  json.raw(",\n      \"callers\": ");
+  json.stringArray(node.callers);
+  json.raw(",\n      \"children\": ");
+  json.stringArray(node.children);
+  json.raw(",\n      \"descendants\": " + std::to_string(node.descendants));
+  json.raw(",\n      \"instances\": " +
+           std::to_string(node.extraInstances == 0 ? 0 : node.extraInstances + 1));
+  json.raw("\n    }");
+}
+
+} // namespace
+
+bool buildProgramOutline(const Program &program,
+                         const SemanticProgram &semanticProgram,
+                         const ExpandedSource &source,
+                         const ProgramOutlineOptions &options,
+                         std::string &json,
+                         std::string &error) {
+  json.clear();
+  error.clear();
+  const ProductFacts facts = collectProductFacts(semanticProgram);
+  const SourceLocationMapper mapper(source);
+  std::map<std::string, OutlineNode> nodes =
+      collectDefinitionNodes(program, facts, mapper, options, error);
+  if (!error.empty()) {
+    return false;
+  }
+  dropUnreachedStdlib(nodes, options.includeStdlib);
+  addCallers(nodes);
+  addNamespaces(nodes);
+  aggregateNamespaces(nodes);
+
+  JsonWriter writer(json);
+  writer.raw("{\n  \"outlineVersion\": " + std::to_string(ProgramOutlineVersion) +
+             ",\n  \"entry\": ");
+  writer.string(options.entryPath);
+  writer.raw(",\n  \"definitions\": [\n");
+  bool first = true;
+  for (const auto &entry : nodes) {
+    writer.raw(first ? "" : ",\n");
+    writeNode(writer, entry.second);
+    first = false;
+  }
+  writer.raw(first ? "]\n}\n" : "\n  ]\n}\n");
+  return true;
+}
+
+} // namespace primec

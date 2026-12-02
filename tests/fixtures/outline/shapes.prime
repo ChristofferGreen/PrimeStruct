@@ -1,0 +1,44 @@
+// A small program for the outline golden test: namespaces, summaries, a struct with a method, an enum and a call chain.
+[namespace summary("Geometry helpers.")]
+geometry {
+  [public struct summary("A point on the grid.")]
+  Point() {
+    [public i32] x{0i32}
+    [public i32] y{0i32}
+
+    [public return<i32> effects(none) summary("The sum of both coordinates.")]
+    total() {
+      return(this.x + this.y)
+    }
+  }
+
+  [public enum]
+  Axis {
+    Horizontal
+    Vertical
+  }
+
+  [public return<i32> effects(none) summary("Doubles a number.")]
+  double_it([i32] value) {
+    return(value + value)
+  }
+
+  [return<i32> effects(none)]
+  helper([i32] value) {
+    return(double_it(value) + 1i32)
+  }
+
+  [namespace]
+  inner {
+    [public return<i32> effects(none) summary("Applies the helper twice.")]
+    twice([i32] value) {
+      return(helper(helper(value)))
+    }
+  }
+}
+
+[return<int> effects(none)]
+main() {
+  [/geometry/Point] origin{/geometry/Point{[x] 3i32, [y] 4i32}}
+  return(/geometry/inner/twice(origin.total()))
+}

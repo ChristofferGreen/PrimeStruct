@@ -235,6 +235,72 @@ The table begins with `"interfaceHash"`: the SHA-256 of the sorted `path kind si
 of a `summary` leaves it, and every `signature`, alone; a change of a signature, or an added or removed public symbol,
 moves it. Output is byte-identical for equal input.
 
+### Program Outline
+`primec --emit=outline <program.prime>` prints the outline of a program as one JSON document to standard output
+(docs/AiWorkflowPlan.md, section 3): the shape of the program without any body, for the development-mode box view and
+for an AI that reads signatures instead of source. The compile runs through semantic validation, so a program that does
+not validate is a diagnostic, exit code 2 and no output. A file without an entry point is read as for
+`--emit=interface` (a stub stands in for the entry, and the entry is left out of the outline).
+
+```
+primec --emit=outline main.prime
+{
+  "outlineVersion": 1,
+  "entry": "/main",
+  "definitions": [
+    {
+      "path": "/add_one",
+      "kind": "function",
+      "visibility": "public",
+      "signature": {"parameters": ["[i32] value"], "returns": "i32"},
+      "summary": "Adds one.",
+      "source": {"unit": "primary", "file": "main.prime", "line": 2, "column": 1},
+      "effects": {"declared": [], "inferred": []},
+      "callees": [],
+      "callers": ["/main"],
+      "children": [],
+      "descendants": 0,
+      "instances": 0
+    },
+    ...
+  ]
+}
+```
+
+The document is a function of the program alone: the same program gives the same bytes on every run and for every
+number of definition workers (`--benchmark-semantic-definition-validation-workers`). `definitions` is sorted by `path`
+(bytewise), every object has its keys in the order below, sets (effects, callees, callers, children) are sorted, and no
+timing, process or machine-dependent text is written. One definition is one entry of `definitions`:
+
+| Key | Value |
+| --- | --- |
+| `path` | The full path (`/ui/Point/sum`). A template instance is reported under its template (`/keep__t<hash>` is `/keep`); an overload keeps its `__ov<N>` suffix |
+| `kind` | `function`, `method` (a definition nested in a struct, enum or sum), `struct`, `enum`, `sum` or `namespace` |
+| `visibility` | `public` or `private`; `null` for a namespace |
+| `signature` | `{"parameters": [declaration text, ...], "returns": type}` for a function or method (resolved types, defaults printed as written); `null` for everything else |
+| `summary` | The text of the `summary("...")` transform, `""` when there is none |
+| `source` | `{"unit": "primary"\|"import"\|"stdlib"\|"library", "file", "line", "column"}`, the position of the definition's name; `file` is relative to the directory of the primary file, and a stdlib file is written from `std/` on; `null` for a namespace that is only a path prefix |
+| `effects` | `{"declared": [...] or null, "inferred": [...]}`: the set written with `[effects(...)]` (`null` when the definition has no `effects`, `[]` for `effects(none)`), and the set the definition and everything it calls demand together (`Program::inferredEffects`, docs/spec/language-core.md, effects) |
+| `callees`, `callers` | Paths of the listed definitions a definition calls, and that call it, through the path the validator resolved, a method call and a struct construction included; a closure counts for the definition it is written in. Empty for a namespace |
+| `children` | The entries directly beneath this path (a namespace's members, a struct's methods) |
+| `descendants` | The number of entries beneath this one at any depth |
+| `instances` | The number of template instances reported under this entry; `0` for a definition that is not a template |
+
+A namespace entry answers for what is inside it: its `effects.inferred` is the union of the effects beneath it and its
+`descendants` the count beneath it. A namespace is an entry when it is written (`[namespace]`) or when a definition
+lies beneath it.
+
+The outline lists the program's own definitions (the primary file, its imports and `--library` interfaces) and the
+stdlib definitions they reach through calls, directly or not; `--outline-stdlib` lists every stdlib definition the
+compile loaded. Compiler-generated definitions (the boxes of `Function<R, A...>` values) are not listed. Purity, trust,
+coverage, contracts, raisable-construct counts and canonical hashes are later versions; a version adds keys at the end
+of an object and changes `outlineVersion` only when a key is removed, renamed or reinterpreted. Generic definitions
+that no one instantiates have no instance after validation and are not listed.
+
+The goldens are `tests/fixtures/outline/*.outline.json` (two small programs and `examples/apps/todo_web`); the test
+`emit-outline ... matches the golden` rewrites them when `PRIMESTRUCT_UPDATE_OUTLINE_GOLDENS` is set, so a change of the
+format shows as a diff of the JSON.
+
 ### Library Archive
 `primec --emit=lib <root.prime> -o <name>.psa` writes the library archive of a module (docs/ModulesAndLibrariesPlan.md,
 sections 6 and 7): its interface, its symbol table and the unoptimized IR of its public functions, in one file. The
