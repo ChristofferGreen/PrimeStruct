@@ -1,0 +1,175 @@
+// An HTTPS client for tests/unit/backend_host/test_tls_client.cpp, which runs it on the VM and as an optexe program
+// against a loopback TLS server written with OpenSSL. The environment says what it does:
+//   CLIENT_MODE   get, post, chunked, untrusted, hostname, nxdomain or contexts (below)
+//   CLIENT_PORT   the server's port on 127.0.0.1
+//   CLIENT_CA     a PEM file with the CA that signed the server's certificate
+//   CLIENT_OTHER  a PEM file with another CA
+// The server answers GET /hello with "hello client" and the header `X-Reply: yes`, echoes a POST body (with its
+// content type) as "echo:<body>", and answers GET /chunked in three chunks. The exit code is 0 when every step held and
+// otherwise names the step that failed (the numbers in `return`). Every call that waits has a 30 s timeout that only
+// guards against a hang.
+import /std/collections/*
+import /std/http/*
+import /std/http/client/*
+import /std/net/*
+import /std/net/tls/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+[return<String> effects(heap_alloc)]
+setting([string] name) {
+  return(envOr(stringFrom(name), stringFrom("")))
+}
+
+[return<ClientConfig> effects(heap_alloc)]
+trusting([String] authorityFile) {
+  [ClientConfig mut] config{ClientConfig{}}
+  config.systemRoots = false
+  config.authoritiesFile.appendBytes(authorityFile.data, authorityFile.count())
+  return(config)
+}
+
+[unsafe return<i32> effects(heap_alloc, net_io, file_read)]
+mode_get([i32] port) {
+  [ClientResponse] response{https_get(trusting(setting("CLIENT_CA")), "localhost", port, "/hello")}
+  if(!response.succeeded()) {
+    return(10i32 - response.error)
+  }
+  if(response.status != 200i32) {
+    return(11i32)
+  }
+  if(!response.body.view().equalsText("hello client")) {
+    return(12i32)
+  }
+  if(!response.header("x-reply").equalsText("yes")) {
+    return(13i32)
+  }
+  return(0i32)
+}
+
+[unsafe return<i32> effects(heap_alloc, net_io, file_read)]
+mode_post([i32] port) {
+  [ClientResponse] response{https_post(trusting(setting("CLIENT_CA")), "localhost", port, "/echo", "text/plain", "name=value")}
+  if(!response.succeeded()) {
+    return(20i32 - response.error)
+  }
+  if(response.status != 201i32) {
+    return(21i32)
+  }
+  if(!response.body.view().equalsText("echo:text/plain:name=value")) {
+    return(22i32)
+  }
+  return(0i32)
+}
+
+[unsafe return<i32> effects(heap_alloc, net_io, file_read)]
+mode_chunked([i32] port) {
+  [ClientResponse] response{https_get(trusting(setting("CLIENT_CA")), "localhost", port, "/chunked")}
+  if(!response.succeeded()) {
+    return(30i32 - response.error)
+  }
+  if(!response.body.view().equalsText("one two three")) {
+    return(31i32)
+  }
+  if(!response.header("Transfer-Encoding").equalsText("chunked")) {
+    return(32i32)
+  }
+  return(0i32)
+}
+
+// A server whose CA is not trusted (no CA file, no system roots) is refused, and so is one that another CA signed.
+[unsafe return<i32> effects(heap_alloc, net_io, file_read)]
+mode_untrusted([i32] port) {
+  [ClientConfig mut] nobody{ClientConfig{}}
+  nobody.systemRoots = false
+  [ClientResponse] first{https_get(nobody, "localhost", port, "/hello")}
+  if(first.error != certificateUntrustedCode() || first.status != 0i32) {
+    return(40i32)
+  }
+  [ClientResponse] second{https_get(trusting(setting("CLIENT_OTHER")), "localhost", port, "/hello")}
+  if(second.error != certificateUntrustedCode()) {
+    return(41i32)
+  }
+  return(0i32)
+}
+
+// The CA is trusted, but the certificate is for localhost and the request asks for another name, whether it connects to
+// the name or to an address.
+[unsafe return<i32> effects(heap_alloc, net_io, file_read)]
+mode_hostname([i32] port) {
+  [ClientRequest mut] request{client_request("GET", "wrong.example", port, "/hello")}
+  request.address.append("127.0.0.1")
+  [ClientResponse] response{https_request(trusting(setting("CLIENT_CA")), request)}
+  if(response.error != hostnameMismatchCode()) {
+    return(50i32)
+  }
+  [ClientRequest mut] byAddress{client_request("GET", "127.0.0.1", port, "/hello")}
+  [ClientResponse] other{https_request(trusting(setting("CLIENT_CA")), byAddress)}
+  if(other.error != hostnameMismatchCode()) {
+    return(51i32)
+  }
+  return(0i32)
+}
+
+// A name that does not resolve and a request that is not valid are answered without touching the network.
+[unsafe return<i32> effects(heap_alloc, net_io, file_read)]
+mode_nxdomain([i32] port) {
+  [ClientResponse] missing{https_get(trusting(setting("CLIENT_CA")), "no-such-host.invalid", port, "/")}
+  if(missing.error != resolveFailedCode()) {
+    return(60i32)
+  }
+  [ClientResponse] bad{https_get(trusting(setting("CLIENT_CA")), "local host", port, "/")}
+  if(bad.error != clientInvalidRequestCode()) {
+    return(61i32)
+  }
+  [String mut] missingFile{setting("CLIENT_CA")}
+  missingFile.append("-missing")
+  [ClientResponse] noFile{https_get(trusting(missingFile), "localhost", port, "/")}
+  if(noFile.error >= 0i32) {
+    return(62i32)
+  }
+  return(0i32)
+}
+
+// A context with no certificate in its text is rejected, and a closed port is a connection error, not a TLS one.
+[unsafe return<i32> effects(heap_alloc, net_io, file_read)]
+mode_contexts([i32] port) {
+  [String] notPem{stringFrom("not a certificate")}
+  if(tlsClientContext(notPem.view().bytes(), false) != certificateRejectedCode()) {
+    return(70i32)
+  }
+  [ClientResponse] refused{https_get(trusting(setting("CLIENT_CA")), "localhost", 1i32, "/")}
+  if(refused.error >= 0i32 || refused.error == certificateUntrustedCode()) {
+    return(71i32)
+  }
+  return(0i32)
+}
+
+[unsafe return<int> effects(heap_alloc, net_io, file_read)]
+main() {
+  [i32] port{setting("CLIENT_PORT").view().parseI32Or(-1i32)}
+  [String] mode{setting("CLIENT_MODE")}
+  if(mode.view().equalsText("get")) {
+    return(mode_get(port))
+  }
+  if(mode.view().equalsText("post")) {
+    return(mode_post(port))
+  }
+  if(mode.view().equalsText("chunked")) {
+    return(mode_chunked(port))
+  }
+  if(mode.view().equalsText("untrusted")) {
+    return(mode_untrusted(port))
+  }
+  if(mode.view().equalsText("hostname")) {
+    return(mode_hostname(port))
+  }
+  if(mode.view().equalsText("nxdomain")) {
+    return(mode_nxdomain(port))
+  }
+  if(mode.view().equalsText("contexts")) {
+    return(mode_contexts(port))
+  }
+  return(99i32)
+}

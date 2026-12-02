@@ -1,4 +1,4 @@
-// Server-side TLS over OpenSSL 3 for /std/net (docs/spec/stdlib-reference.md, Network). The host side is
+// TLS over OpenSSL 3 for /std/net, server and client (docs/spec/stdlib-reference.md, Network). The host side is
 // stdlib/std/net/native/tls_shim.cpp, linked together with net_shim.cpp and the OpenSSL libraries:
 //   primec --emit=optexe app.prime -o app --link-arg stdlib/std/net/native/net_shim.cpp \
 //     --link-arg stdlib/std/net/native/tls_shim.cpp $(scripts/openssl3_flags.sh)
@@ -47,6 +47,14 @@ tls_socket([i32] connection) {
 }
 
 [host return<i32>]
+tls_client_context_new([Pointer<u8>] authorities, [u64] authoritiesLength, [i32] systemRoots) {
+}
+
+[host return<i32>]
+tls_connect([i32] context, [i32] socket, [Pointer<u8>] serverName, [u64] serverNameLength, [i32] timeoutMs) {
+}
+
+[host return<i32>]
 tls_close([i32] connection) {
 }
 
@@ -80,6 +88,19 @@ namespace tls {
     return(-7i32)
   }
 
+  // The server's certificate did not verify: its chain does not end at a trusted authority, it has expired, or it is not
+  // valid for a server.
+  [public return<i32> effects(none)]
+  certificateUntrustedCode() {
+    return(-9i32)
+  }
+
+  // The server's certificate verified but is not valid for the name that `tlsConnect` asked for.
+  [public return<i32> effects(none)]
+  hostnameMismatchCode() {
+    return(-10i32)
+  }
+
   // A context from a PEM certificate chain (the server's certificate first, then the intermediates) and the PEM private
   // key that belongs to it (without a password). Returns the context, a positive handle, or a negative code
   // (certificateRejectedCode()). TLS 1.2 and 1.3 only; ALPN answers http/1.1.
@@ -110,6 +131,43 @@ namespace tls {
   [public unsafe return<i32> effects(net_io)]
   tlsReplaceCertificate([i32] context, [ReadSlice<u8>] certificatePem, [ReadSlice<u8>] keyPem) {
     return(tls_context_replace(context, certificatePem.dataUnsafe(), convert<u64>(certificatePem.count()), keyPem.dataUnsafe(), convert<u64>(keyPem.count())))
+  }
+
+  // A client context that trusts the certificate authorities in `authoritiesPem` (PEM text with one or more
+  // certificates; empty for none) and, when `systemRoots` is true, the system trust store as well (OpenSSL's default
+  // locations, with SSL_CERT_FILE and SSL_CERT_DIR honoured). A context with neither trusts nobody, so every
+  // `tlsConnect` is refused. Returns the context or a negative code (certificateRejectedCode() when the text holds no
+  // certificate). TLS 1.2 and 1.3 only; ALPN offers http/1.1.
+  [public unsafe return<i32> effects(net_io)]
+  tlsClientContext([ReadSlice<u8>] authoritiesPem, [bool] systemRoots) {
+    [i32] roots{if(systemRoots, then() { 1i32 }, else() { 0i32 })}
+    return(tls_client_context_new(authoritiesPem.dataUnsafe(), convert<u64>(authoritiesPem.count()), roots))
+  }
+
+  // `tlsClientContext` with the extra authorities read from the PEM file `authoritiesPath` (at most 1 MiB), or only the
+  // system trust store when the path is empty. Returns the context, the code of `readFile` (/std/os) when the file cannot
+  // be read, or certificateRejectedCode().
+  [public unsafe return<i32> effects(net_io, file_read, heap_alloc)]
+  tlsClientContextFromFile([String] authoritiesPath, [bool] systemRoots) {
+    [String mut] authorities{stringFrom("")}
+    if(authoritiesPath.count() > 0i32) {
+      [i32] read{readFile(authoritiesPath, authorities, 1048576i32)}
+      if(read != 0i32) {
+        return(read)
+      }
+    }
+    return(tlsClientContext(authorities.view().bytes(), systemRoots))
+  }
+
+  // Runs the client handshake on a connected socket (`connectHost`) for at most `timeoutMs` (negative waits forever). The
+  // hello asks for `serverName` (SNI), and the server's certificate must chain to an authority of the context and be valid
+  // for that name: a DNS name is matched against the certificate's DNS names, an IP address literal against its IP entries.
+  // On success the connection owns the socket: `tlsClose` closes it. On any failure the socket is still the caller's to
+  // close with `close`. Failures: certificateUntrustedCode(), hostnameMismatchCode(), handshakeFailedCode(), closedCode(),
+  // timeoutCode() or another negative code.
+  [public unsafe return<i32> effects(net_io)]
+  tlsConnect([i32] context, [i32] socket, [ReadSlice<u8>] serverName, [i32] timeoutMs) {
+    return(tls_connect(context, socket, serverName.dataUnsafe(), convert<u64>(serverName.count()), timeoutMs))
   }
 
   // Releases a context. Connections made from it stay valid.

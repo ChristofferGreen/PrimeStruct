@@ -37,6 +37,10 @@ net_close([i32] socket) {
 net_connect([i32] port, [i32] timeoutMs) {
 }
 
+[host return<i32>]
+net_connect_host([Pointer<u8>] host, [u64] hostLength, [i32] port, [i32] timeoutMs) {
+}
+
 [host return<i64>]
 net_wake_open() {
 }
@@ -155,6 +159,21 @@ namespace net {
   [public return<i32> effects(net_io)]
   connectLoopback([i32] port, [i32] timeoutMs) {
     return(net_connect(port, timeoutMs))
+  }
+
+  // The host name did not resolve to any address.
+  [public return<i32> effects(none)]
+  resolveFailedCode() {
+    return(-8i32)
+  }
+
+  // A client connection to `host` (a DNS name or an IP address literal, as bytes: `name.view().bytes()`) at `port`. The
+  // name is resolved with the system resolver, which has no timeout of its own, and each address (IPv4 and IPv6) is
+  // tried in turn within `timeoutMs` (negative waits forever). Returns the socket, resolveFailedCode(), or the code of
+  // the last address that failed (timeoutCode(), -100 - errno).
+  [public unsafe return<i32> effects(net_io)]
+  connectHost([ReadSlice<u8>] host, [i32] port, [i32] timeoutMs) {
+    return(net_connect_host(host.dataUnsafe(), convert<u64>(host.count()), port, timeoutMs))
   }
 
   // A pipe with which one thread wakes another that waits in `poll`: the waiting thread watches `reader` with its

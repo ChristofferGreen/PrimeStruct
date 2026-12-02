@@ -158,6 +158,13 @@ challenge answer will be served there); `hstsSeconds` adds HSTS; `Response.setCo
 set `tls` links without OpenSSL (weak stand-ins in `net_shim.cpp`). `todo_web` and `hello_button` read `TLS_CERT_FILE`,
 `TLS_KEY_FILE` and `REDIRECT_PORT`.
 
+Landed: a verifying TLS client in `/std/net/tls` and a minimal HTTPS client in `/std/http/client` (TODO-6345;
+docs/spec/stdlib-reference.md, TLS and HTTPS client). `connectHost` resolves a name and connects; `tlsClientContext` trusts
+the system store and optionally extra authorities (a test server's CA, Pebble's); `tlsConnect` sends SNI and checks the
+chain and the name (`certificateUntrustedCode`, `hostnameMismatchCode`). `https_get`, `https_post` and `https_request` read
+the status, headers and body (`Content-Length`, chunked or until close), one connection per request, no pooling. The ACME
+client of TODO-6347 uses them with `/std/json`.
+
 HTTPS against HTTP, measured 2026-12-02 (`python3 benchmarks/http/run_http_benchmarks.py`, list page with 200 items, 16
 clients, 10 s, a new connection and a full TLS handshake with an ECDSA P-256 certificate per request, no session
 resumption, same machine as above). The machine was far from idle (load average 30 to 65 from other agents' builds), so

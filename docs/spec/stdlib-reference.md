@@ -659,6 +659,10 @@ Linux and macOS:
   time, or `interruptedCode()` when a signal arrived.
 - `close(socket) -> i32`: 0 or a negative code.
 - `connectLoopback(port, timeoutMs) -> i32`: a client connection to 127.0.0.1, for tests and health checks.
+- `connectHost(host, port, timeoutMs) -> i32`: a client connection to a DNS name or an address literal (`host` is
+  `name.view().bytes()`). The name is resolved with the system resolver (`getaddrinfo`, which has no timeout of its own),
+  and each address, IPv4 and IPv6, is tried in turn within the one `timeoutMs`. Returns the socket,
+  `resolveFailedCode()` (-8) when the name does not resolve, or the code of the last address that failed.
 - `wakePipe() -> WakePipe`: a pipe with which one thread wakes another that waits in `poll`. `WakePipe` has two
   descriptors, `reader` and `writer`, both non-blocking; when opening fails, `reader` is the negative code. The
   waiting thread marks `reader` in its `poll` interest beside its sockets. Close both ends with `close`.
@@ -673,7 +677,7 @@ report `unbound host function: net_listen ...`; native, wasm and GLSL reject hos
 
 #### TLS (`/std/net/tls`)
 
-`import /std/net/tls/*` (beside `/std/net/*`) adds server-side TLS over OpenSSL 3, the same library on every
+`import /std/net/tls/*` (beside `/std/net/*`) adds server-side and client-side TLS over OpenSSL 3, the same library on every
 platform. TLS 1.2 and 1.3 only, OpenSSL's default ciphers, ALPN `http/1.1`. The host side is
 `stdlib/std/net/native/tls_shim.cpp`, linked with `net_shim.cpp` and the OpenSSL libraries into an `--emit=optexe`
 program; `scripts/openssl3_flags.sh` prints the `--link-arg` flags that find OpenSSL 3:
@@ -689,14 +693,17 @@ looked for and exits 1 when OpenSSL 3 is missing, and `tls_shim.cpp` stops with 
 headers; nothing is installed or downloaded. The VM has no sockets of its own: an embedding that binds the `net_*`
 and `tls_*` host functions (tests/unit/backend_host/test_tls.cpp binds the shims) runs the same program.
 
-A context holds a certificate chain and a key; a connection is an accepted socket that has done the handshake. Both
-are small positive `i32` handles; a handle that was closed answers `-100 - EBADF` instead of reaching freed memory.
-The codes are those of `/std/net` plus two:
+A server context holds a certificate chain and a key; a client context holds trusted certificate authorities. A
+connection is a socket that has done the handshake. Both are small positive `i32` handles; a handle that was closed
+answers `-100 - EBADF` instead of reaching freed memory. The codes are those of `/std/net` plus these:
 
 | Code | Function | Meaning |
 | --- | --- | --- |
 | -5 | `handshakeFailedCode()` | the handshake failed: the peer spoke plain HTTP or another protocol, offered no TLS version or cipher in common, or sent a malformed message |
 | -6 | `certificateRejectedCode()` | a certificate or key was rejected: not PEM, encrypted, not usable, or the key does not belong to the certificate |
+| -7 | `tlsUnavailableCode()` | the program was linked without `tls_shim.cpp` (the stand-ins in `net_shim.cpp` answer this) |
+| -9 | `certificateUntrustedCode()` | client: the server's certificate did not verify: no chain to a trusted authority, expired, not valid for a server |
+| -10 | `hostnameMismatchCode()` | client: the certificate verified but is not valid for the name that was asked for |
 
 - `tlsContext(certificatePem, keyPem) -> i32`: a context from PEM bytes (`ReadSlice<u8>`): the certificate chain, the
   server's certificate first, and the private key without a password. The bytes can come from a file
@@ -723,6 +730,34 @@ The codes are those of `/std/net` plus two:
 - `tlsClose(connection) -> i32`: sends close_notify without waiting for the answer and closes the socket.
 
 One connection has one user at a time; different threads may use different connections, and one context, at once.
+
+**The client side.** A client verifies the server; there is no way to turn the check off.
+
+- `tlsClientContext(authoritiesPem, systemRoots) -> i32`: a context that trusts the certificates in `authoritiesPem`
+  (PEM text, one or more, or empty for none) and, when `systemRoots` is true, the system trust store as well: OpenSSL's
+  default locations of the OpenSSL 3 the program links (Homebrew's `openssl@3` has its own `cert.pem`; a Linux
+  package uses `/etc/ssl`), with `SSL_CERT_FILE` and `SSL_CERT_DIR` honoured. A context with neither trusts nobody.
+  `certificateRejectedCode()` when the text holds no certificate. `tlsClientContextFromFile(path, systemRoots)` reads
+  the authorities from a PEM file (an empty path means none). TLS 1.2 and 1.3 only; ALPN offers `http/1.1`.
+- `tlsConnect(context, socket, serverName, timeoutMs) -> i32`: the client handshake on a connected socket
+  (`connectHost`), waiting at most `timeoutMs`. The hello carries `serverName` (SNI), and the certificate must chain to
+  an authority of the context and be valid for that name: a DNS name is matched against the certificate's DNS entries
+  (wildcards as in RFC 6125), an IP address literal against its IP entries (and sent without SNI). On success the
+  connection owns the socket, and `tlsRecvInto`, `tlsSendFrom` and `tlsClose` are the ones of the server side; on any
+  failure the socket is still the caller's to `close`. A server that closes without close_notify reads as end of input.
+  Failures are `certificateUntrustedCode()` or `hostnameMismatchCode()` for the certificate, `handshakeFailedCode()` for
+  a peer that does not speak TLS, `closedCode()`, `timeoutCode()` or another negative code.
+
+```
+[i32] context{tlsClientContext(authorities.view().bytes(), true)}
+[i32] socket{connectHost(host.view().bytes(), 443i32, 10000i32)}
+[i32] connection{tlsConnect(context, socket, host.view().bytes(), 10000i32)}
+```
+
+A program that does not use TLS links without OpenSSL: `net_shim.cpp` defines every `tls_*` host function weakly,
+answering `tlsUnavailableCode()`. An embedding that binds host functions to the VM binds the ones the program refers
+to (`tls_client_context_new` and `tls_connect` for the client, `net_connect_host` for `connectHost`);
+`tests/unit/backend_host/tls_test_support.h` binds the whole set.
 
 `examples/apps/http_hello/main.prime` is a complete server on `/std/http/server`: a `Router` behind
 `withRequestLog`, served until SIGTERM, with the port and bind address taken from the environment.
@@ -1306,6 +1341,38 @@ functions replace the stand-ins. The VM runs `serve` over HTTPS when the embeddi
 poller that waits on a real socket never lets a worker run, and the worker loop over sockets is for optexe.
 `examples/apps/todo_web` and `examples/apps/hello_button` serve HTTPS when `TLS_CERT_FILE` and `TLS_KEY_FILE` name PEM
 files (`REDIRECT_PORT` adds the redirect listener).
+
+#### HTTPS client (`/std/http/client`)
+
+`import /std/http/client/*` is a minimal HTTPS client on `/std/net/tls`: one request on one connection that is closed
+afterwards, no pooling, no redirects, no cookies, no HTTP/2. Build with the shims and OpenSSL as for TLS above (the
+ACME client of TODO-6347 uses it).
+
+```
+[ClientConfig mut] config{ClientConfig{}}
+[ClientResponse] page{https_get(config, "example.org", 443i32, "/index.html")}
+if(page.succeeded() && page.status == 200i32) {
+  print_line(page.body.view())
+}
+```
+
+- `ClientConfig`: `authoritiesFile{""}` (a PEM file with extra authorities to trust, such as a test server's CA),
+  `systemRoots{true}`, `timeoutMs{30000}` (each step: connect, handshake, one read or write), `maxBodyBytes{16 MiB}`,
+  `maxHeadBytes{64 KiB}`.
+- `ClientRequest`: `method`, `host` (the name the certificate must be valid for, and the `Host` header), `port{443}`,
+  `target`, `address` (where to connect when it is not `host`), `body`, and `header(name, value)` (CR and LF bytes are
+  dropped). `client_request(method, host, port, target)` makes one. The client writes `Host`, `Connection: close`,
+  `Accept-Encoding: identity` and, for a body or a POST or PUT, `Content-Length`.
+- `https_request(config, request)`, `https_get(config, host, port, target)` and `https_post(config, host, port, target,
+  contentType, body)` return a `ClientResponse`: `status` (0 when none was read), `error` (0, or a negative code),
+  `headerLines` (the lines after the status line), `body`, `succeeded()` and `header(name)` (first match, ASCII
+  case-insensitive, trimmed; empty when absent). The body ends at `Content-Length`, at the last chunk of `Transfer-Encoding:
+  chunked` (extensions and trailers are skipped), or at the end of the connection; a HEAD, 1xx, 204 or 304 answer has none.
+- Errors are the codes of `/std/net` and `/std/net/tls` (`resolveFailedCode()`, `timeoutCode()`, `closedCode()`,
+  `certificateUntrustedCode()`, `hostnameMismatchCode()`, `tlsUnavailableCode()`, ...) or `clientInvalidResponseCode()`
+  (-20: not HTTP/1.x, bad framing, or a connection that ended inside a framed body), `clientTooLargeCode()` (-21) and
+  `clientInvalidRequestCode()` (-22: an empty method, host or target, or one with a space or control byte, or a bad port).
+  A redirect is an answer like any other: read `Location` and ask again.
 
 ### Static files (`/std/http/files`)
 

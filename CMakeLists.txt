@@ -1893,6 +1893,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
       tests/unit/test_main.cpp
       tests/unit/backend_host/test_tls.cpp
       tests/unit/backend_host/test_https.cpp
+      tests/unit/backend_host/test_tls_client.cpp
       stdlib/std/net/native/net_shim.cpp
       stdlib/std/net/native/tls_shim.cpp
     )

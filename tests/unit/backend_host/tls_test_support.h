@@ -20,6 +20,7 @@
 #include <openssl/rand.h>
 #include <openssl/ssl.h>
 #include <openssl/x509.h>
+#include <openssl/x509v3.h>
 
 #include <arpa/inet.h>
 #include <netinet/in.h>
@@ -56,6 +57,7 @@ int64_t net_send(int32_t socket, uint8_t *data, uint64_t length, int32_t timeout
 int32_t net_poll(uint8_t *interest, uint64_t length, int32_t timeoutMs);
 int32_t net_close(int32_t fd);
 int32_t net_connect(int32_t port, int32_t timeoutMs);
+int32_t net_connect_host(uint8_t *host, uint64_t hostLength, int32_t port, int32_t timeoutMs);
 int64_t net_wake_open();
 int32_t net_wake(int32_t writer);
 int32_t net_wake_drain(int32_t reader);
@@ -74,6 +76,13 @@ int64_t tls_recv(int32_t connection, uint8_t *buffer, uint64_t length, int32_t t
 int64_t tls_send(int32_t connection, uint8_t *data, uint64_t length, int32_t timeoutMs);
 int32_t tls_pending(int32_t connection);
 int32_t tls_socket(int32_t connection);
+int32_t
+tls_client_context_new(uint8_t *authorities, uint64_t authoritiesLength, int32_t systemRoots);
+int32_t tls_connect(int32_t context,
+                    int32_t socket,
+                    uint8_t *serverName,
+                    uint64_t serverNameLength,
+                    int32_t timeoutMs);
 int32_t tls_close(int32_t connection);
 }
 
@@ -136,7 +145,8 @@ inline std::string fingerprintOf(X509 *certificate) {
 }
 
 // A self-signed ECDSA P-256 certificate for `name`, valid from yesterday for two days, with a random serial number.
-inline Credentials makeCredentials(const char *name) {
+// `alternativeNames` (an OpenSSL subjectAltName list such as "DNS:localhost") adds the names a verifying client checks.
+inline Credentials makeCredentials(const char *name, const char *alternativeNames = nullptr) {
   EVP_PKEY *key = EVP_EC_gen("P-256");
   REQUIRE(key != nullptr);
   X509 *certificate = X509_new();
@@ -155,6 +165,16 @@ inline Credentials makeCredentials(const char *name) {
       subject, "CN", MBSTRING_ASC, reinterpret_cast<const unsigned char *>(name), -1, -1, 0);
   X509_set_issuer_name(certificate, subject);
   X509_set_pubkey(certificate, key);
+  if (alternativeNames != nullptr) {
+    X509V3_CTX extensionContext;
+    X509V3_set_ctx_nodb(&extensionContext);
+    X509V3_set_ctx(&extensionContext, certificate, certificate, nullptr, nullptr, 0);
+    X509_EXTENSION *names =
+        X509V3_EXT_conf_nid(nullptr, &extensionContext, NID_subject_alt_name, alternativeNames);
+    REQUIRE(names != nullptr);
+    X509_add_ext(certificate, names, -1);
+    X509_EXTENSION_free(names);
+  }
   REQUIRE(X509_sign(certificate, key, EVP_sha256()) > 0);
   Credentials credentials;
   credentials.certificatePem =
@@ -514,6 +534,9 @@ inline VmHostFunctions makeHosts(const Environment &environment, HostState &stat
   bindHost(hosts, "net_connect", {I32, I32}, I32, [](const uint64_t *a) {
     return slot(net_connect(i32Of(a[0]), i32Of(a[1])));
   });
+  bindHost(hosts, "net_connect_host", {Buffer, U64, I32, I32}, I32, [](const uint64_t *a) {
+    return slot(net_connect_host(bytesOf(a[0]), a[1], i32Of(a[2]), i32Of(a[3])));
+  });
   bindHost(hosts, "net_wake_open", {}, I64, [](const uint64_t *) { return slot(net_wake_open()); });
   bindHost(hosts, "net_wake", {I32}, I32, [](const uint64_t *a) {
     return slot(net_wake(i32Of(a[0])));
@@ -551,6 +574,12 @@ inline VmHostFunctions makeHosts(const Environment &environment, HostState &stat
   });
   bindHost(hosts, "tls_socket", {I32}, I32, [](const uint64_t *a) {
     return slot(tls_socket(i32Of(a[0])));
+  });
+  bindHost(hosts, "tls_client_context_new", {Buffer, U64, I32}, I32, [](const uint64_t *a) {
+    return slot(tls_client_context_new(bytesOf(a[0]), a[1], i32Of(a[2])));
+  });
+  bindHost(hosts, "tls_connect", {I32, I32, Buffer, U64, I32}, I32, [](const uint64_t *a) {
+    return slot(tls_connect(i32Of(a[0]), i32Of(a[1]), bytesOf(a[2]), a[3], i32Of(a[4])));
   });
   bindHost(hosts, "tls_close", {I32}, I32, [](const uint64_t *a) {
     return slot(tls_close(i32Of(a[0])));

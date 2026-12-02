@@ -1,4 +1,5 @@
-// Server-side TLS for /std/net (stdlib/std/net/tls.prime), over OpenSSL 3. Link it with net_shim.cpp into an
+// TLS for /std/net (stdlib/std/net/tls.prime), over OpenSSL 3: server connections from a certificate and key, and client
+// connections that verify the server. Link it with net_shim.cpp into an
 // --emit=optexe program with --link-arg, together with the OpenSSL headers and libraries (docs/spec/stdlib-reference.md,
 // Network; scripts/openssl3_flags.sh prints them). TLS 1.2 and 1.3 only, OpenSSL's default ciphers, ALPN http/1.1.
 //
@@ -18,11 +19,14 @@
 #include <openssl/pem.h>
 #include <openssl/ssl.h>
 #include <openssl/x509.h>
+#include <openssl/x509_vfy.h>
+#include <openssl/x509v3.h>
 
 #if OPENSSL_VERSION_NUMBER < 0x30000000L
 #error "tls_shim.cpp: the OpenSSL headers found are older than 3; point -I at openssl@3"
 #endif
 
+#include <arpa/inet.h>
 #include <fcntl.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -33,6 +37,7 @@
 #include <cstdint>
 #include <memory>
 #include <mutex>
+#include <string>
 #include <vector>
 
 namespace {
@@ -127,6 +132,7 @@ struct Connection {
   int fd = -1;
   bool established = false;
   bool failed = false;
+  bool client = false;
 
   ~Connection() {
     if (ssl != nullptr) {
@@ -304,6 +310,61 @@ SslContext buildContext(const uint8_t *certificate,
   return context;
 }
 
+// A client context that verifies the server: the system trust store when `systemRoots`, plus every certificate of the
+// PEM text (extra CAs, for a test server or a private one), or null with the reason in `code`.
+SslContext buildClientContext(const uint8_t *authorities,
+                              uint64_t authoritiesLength,
+                              bool systemRoots,
+                              int32_t &code) {
+  code = CertificateRejectedCode;
+  if (authoritiesLength > INT_MAX || (authoritiesLength > 0 && authorities == nullptr)) {
+    return nullptr;
+  }
+  ERR_clear_error();
+  SslContext context(SSL_CTX_new(TLS_client_method()), SslContextDeleter());
+  if (context == nullptr) {
+    code = -100 - ENOMEM;
+    return nullptr;
+  }
+  SSL_CTX *raw = context.get();
+  SSL_CTX_set_min_proto_version(raw, TLS1_2_VERSION);
+  SSL_CTX_set_options(
+      raw, SSL_OP_NO_RENEGOTIATION | SSL_OP_NO_COMPRESSION | SSL_OP_IGNORE_UNEXPECTED_EOF);
+  SSL_CTX_set_mode(raw, SSL_MODE_ENABLE_PARTIAL_WRITE | SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
+  SSL_CTX_set_verify(raw, SSL_VERIFY_PEER, nullptr);
+  static const unsigned char Offered[] = {8, 'h', 't', 't', 'p', '/', '1', '.', '1'};
+  SSL_CTX_set_alpn_protos(raw, Offered, sizeof(Offered));
+  if (systemRoots && SSL_CTX_set_default_verify_paths(raw) != 1) {
+    ERR_clear_error();
+  }
+  if (authoritiesLength > 0) {
+    BioPtr bio(BIO_new_mem_buf(authorities, static_cast<int>(authoritiesLength)));
+    if (bio == nullptr) {
+      return nullptr;
+    }
+    X509_STORE *store = SSL_CTX_get_cert_store(raw);
+    int added = 0;
+    for (;;) {
+      X509 *authority = PEM_read_bio_X509(bio.get(), nullptr, noPassword, nullptr);
+      if (authority == nullptr) {
+        break;
+      }
+      const bool stored = X509_STORE_add_cert(store, authority) == 1;
+      X509_free(authority);
+      if (!stored) {
+        return nullptr;
+      }
+      ++added;
+    }
+    if (added == 0) {
+      return nullptr;
+    }
+  }
+  ERR_clear_error();
+  code = 0;
+  return context;
+}
+
 // ---- waiting with a deadline ----
 
 // The end of a call's time: a negative timeout never ends.
@@ -393,7 +454,10 @@ int32_t invalidHandle() {
   return -100 - EBADF;
 }
 
-int32_t beginConnection(int32_t contextHandle, int32_t socket) {
+// Starts a connection on `socket`. A client (`serverName` given) asks for that name in the hello and checks the
+// certificate against it; a server waits for the hello.
+int32_t
+beginConnection(int32_t contextHandle, int32_t socket, const std::string *serverName = nullptr) {
   const std::shared_ptr<Context> context = contexts().find(contextHandle);
   if (context == nullptr || socket < 0) {
     return invalidHandle();
@@ -414,12 +478,44 @@ int32_t beginConnection(int32_t contextHandle, int32_t socket) {
     return -100 - ENOMEM;
   }
   SSL_set_bio(connection->ssl, bio, bio);
-  SSL_set_accept_state(connection->ssl);
+  if (serverName != nullptr) {
+    connection->client = true;
+    unsigned char address[sizeof(in6_addr)];
+    const bool isAddress = inet_pton(AF_INET, serverName->c_str(), address) == 1 ||
+                           inet_pton(AF_INET6, serverName->c_str(), address) == 1;
+    // An address is checked against the certificate's IP entries and sent without SNI (RFC 6066 allows names only).
+    const bool named = isAddress ? X509_VERIFY_PARAM_set1_ip_asc(SSL_get0_param(connection->ssl),
+                                                                 serverName->c_str()) == 1
+                                 : SSL_set1_host(connection->ssl, serverName->c_str()) == 1;
+    if (!named ||
+        (!isAddress && SSL_set_tlsext_host_name(connection->ssl, serverName->c_str()) != 1)) {
+      ERR_clear_error();
+      return CertificateRejectedCode;
+    }
+    SSL_set_connect_state(connection->ssl);
+  } else {
+    SSL_set_accept_state(connection->ssl);
+  }
   connection->fd = socket;
   noSigPipe(socket);
   fcntl(socket, F_SETFL, fcntl(socket, F_GETFL, 0) | O_NONBLOCK);
   const int32_t handle = connections().add(connection);
   return handle != 0 ? handle : -100 - EMFILE;
+}
+
+// A handshake that failed on a client: when the cause was the server's certificate, say so, and whether the name or the
+// chain was at fault.
+int32_t clientFailureCode(const Connection &connection, int32_t code) {
+  if (code != HandshakeFailedCode) {
+    return code;
+  }
+  const long verified = SSL_get_verify_result(connection.ssl);
+  if (verified == X509_V_OK) {
+    return code;
+  }
+  return verified == X509_V_ERR_HOSTNAME_MISMATCH || verified == X509_V_ERR_IP_ADDRESS_MISMATCH
+             ? HostnameMismatchCode
+             : CertificateUntrustedCode;
 }
 
 int32_t handshakeConnection(Connection &connection, int32_t timeoutMs) {
@@ -430,8 +526,8 @@ int32_t handshakeConnection(Connection &connection, int32_t timeoutMs) {
     return HandshakeFailedCode;
   }
   const Deadline deadline(timeoutMs);
-  const int64_t result =
-      runWithin(connection, deadline, true, [&connection] { return SSL_accept(connection.ssl); });
+  const int64_t result = runWithin(
+      connection, deadline, true, [&connection] { return SSL_do_handshake(connection.ssl); });
   if (result > 0) {
     connection.established = true;
     return 0;
@@ -439,8 +535,27 @@ int32_t handshakeConnection(Connection &connection, int32_t timeoutMs) {
   // A timeout leaves the handshake where it stood, so the caller may call again; any other result ends it.
   if (result != TimeoutCode && result != InterruptedCode) {
     connection.failed = true;
+    if (connection.client) {
+      return clientFailureCode(connection, static_cast<int32_t>(result));
+    }
   }
   return static_cast<int32_t>(result);
+}
+
+// A connection that has done its handshake, or the failure with the socket handed back to the caller.
+int32_t finishAtOnce(int32_t handle, int32_t timeoutMs) {
+  if (handle < 0) {
+    return handle;
+  }
+  const std::shared_ptr<Connection> connection = connections().find(handle);
+  const int32_t result = handshakeConnection(*connection, timeoutMs);
+  if (result != 0) {
+    // Give the socket back: the caller still owns it and its state is whatever the handshake left.
+    connection->fd = -1;
+    connections().remove(handle);
+    return result;
+  }
+  return handle;
 }
 
 } // namespace
@@ -507,19 +622,40 @@ int32_t tls_handshake(int32_t handle, int32_t timeoutMs) {
 // tls_begin and tls_handshake in one call. On success the connection owns the socket; on any failure the socket is
 // still the caller's (and the connection is gone), so the caller closes it.
 int32_t tls_accept(int32_t context, int32_t socket, int32_t timeoutMs) {
-  const int32_t handle = beginConnection(context, socket);
-  if (handle < 0) {
-    return handle;
+  return finishAtOnce(beginConnection(context, socket), timeoutMs);
+}
+
+// A client context from PEM text holding extra certificate authorities (empty for none), and the system trust store
+// when `systemRoots` is nonzero. Returns the context handle (> 0), or CertificateRejectedCode when the text holds no
+// certificate or is not PEM.
+int32_t
+tls_client_context_new(uint8_t *authorities, uint64_t authoritiesLength, int32_t systemRoots) {
+  int32_t code = 0;
+  SslContext built = buildClientContext(authorities, authoritiesLength, systemRoots != 0, code);
+  if (built == nullptr) {
+    return code;
   }
-  const std::shared_ptr<Connection> connection = connections().find(handle);
-  const int32_t result = handshakeConnection(*connection, timeoutMs);
-  if (result != 0) {
-    // Give the socket back: the caller still owns it and its state is whatever the handshake left.
-    connection->fd = -1;
-    connections().remove(handle);
-    return result;
+  auto context = std::make_shared<Context>();
+  context->current = std::move(built);
+  const int32_t handle = contexts().add(context);
+  return handle != 0 ? handle : -100 - EMFILE;
+}
+
+// The client handshake on a connected socket, asking for `serverName` (a DNS name, or an IP address literal) and
+// verifying the server's certificate against the context and that name. On success the connection owns the socket; on
+// any failure the socket is still the caller's. Failures: CertificateUntrustedCode, HostnameMismatchCode,
+// HandshakeFailedCode, ClosedCode, TimeoutCode (the server did not finish in time) or another negative code.
+int32_t tls_connect(int32_t context,
+                    int32_t socket,
+                    uint8_t *serverName,
+                    uint64_t serverNameLength,
+                    int32_t timeoutMs) {
+  if (serverName == nullptr || serverNameLength == 0 || serverNameLength > 255) {
+    return CertificateRejectedCode;
   }
-  return handle;
+  const std::string name(reinterpret_cast<const char *>(serverName),
+                         static_cast<size_t>(serverNameLength));
+  return finishAtOnce(beginConnection(context, socket, &name), timeoutMs);
 }
 
 int64_t tls_recv(int32_t handle, uint8_t *buffer, uint64_t length, int32_t timeoutMs) {

@@ -1,0 +1,424 @@
+// A minimal HTTPS client over /std/net and /std/net/tls (docs/spec/stdlib-reference.md, /std/http/client): one request
+// on one connection that is closed afterwards, no pooling, no redirects, no cookies. The server is verified: its
+// certificate must chain to the system trust store (and to the authorities of `ClientConfig.authoritiesFile`, for a
+// test or a private server) and be valid for the host of the request. Build an app with the shims and OpenSSL:
+//   primec --emit=optexe app.prime -o app --link-arg <stdlib>/std/net/native/net_shim.cpp \
+//     --link-arg <stdlib>/std/net/native/tls_shim.cpp --link-arg <stdlib>/std/os/os_posix.cpp $(scripts/openssl3_flags.sh)
+// A request is sent with `Connection: close`; the response body ends at its `Content-Length`, at the last chunk of
+// `Transfer-Encoding: chunked`, or at the end of the connection. A failure is reported in `ClientResponse.error`:
+// a code of /std/net and /std/net/tls (timeoutCode, closedCode, resolveFailedCode, certificateUntrustedCode,
+// hostnameMismatchCode, ...) or one of `clientInvalidResponseCode`, `clientTooLargeCode` and `clientInvalidRequestCode`.
+import /std/collections/*
+import /std/net/*
+import /std/net/tls/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+namespace std {
+namespace http {
+
+  // The response was not HTTP/1.x, or its body framing was malformed or cut short.
+  [public return<i32> effects(none)]
+  clientInvalidResponseCode() {
+    return(-20i32)
+  }
+
+  // The head or the body of the response is larger than the config allows.
+  [public return<i32> effects(none)]
+  clientTooLargeCode() {
+    return(-21i32)
+  }
+
+  // The method, host or target of the request is empty or holds a space or a control byte.
+  [public return<i32> effects(none)]
+  clientInvalidRequestCode() {
+    return(-22i32)
+  }
+
+  // How a client trusts the server and how long it waits.
+  [public struct]
+  ClientConfig() {
+    // A PEM file with extra certificate authorities to trust (a test server's CA); empty for none.
+    [public String mut] authoritiesFile{String{}}
+    // Whether the system trust store is trusted as well.
+    [public bool mut] systemRoots{true}
+    // The longest any one step waits (connecting, the handshake, one read or write), in milliseconds.
+    [public i32 mut] timeoutMs{30000i32}
+    // The largest body, and the largest head, that is accepted.
+    [public i32 mut] maxBodyBytes{16777216i32}
+    [public i32 mut] maxHeadBytes{65536i32}
+  }
+
+  // A request under construction.
+  [public struct]
+  ClientRequest() {
+    [public String mut] method{String{}}
+    // The name the server's certificate must be valid for, and the Host header.
+    [public String mut] host{String{}}
+    [public i32 mut] port{443i32}
+    // The path and query, starting with "/".
+    [public String mut] target{String{}}
+    // Where to connect when it is not `host` (an address, for a test or a pinned server); empty means `host`.
+    [public String mut] address{String{}}
+    // The header lines added so far, each ending in CR LF.
+    [public String mut] headerLines{String{}}
+    [public String mut] body{String{}}
+
+    // Adds a header line. CR and LF bytes are dropped from `name` and `value`. `Host`, `Connection` and
+    // `Content-Length` are written by the client; do not add them.
+    [mut effects(heap_alloc)]
+    header([StringView] name, [StringView] value) {
+      this.appendHeaderText(name)
+      this.headerLines.append(": ")
+      this.appendHeaderText(value)
+      this.headerLines.append("\r\n")
+    }
+
+    [mut effects(heap_alloc)]
+    appendHeaderText([StringView] text) {
+      [i32 mut] index{0i32}
+      while(index < text.count()) {
+        [u8] byte{text.byteAt(index)}
+        if(byte != 13u8 && byte != 10u8) {
+          this.headerLines.pushByte(byte)
+        }
+        index = index + 1i32
+      }
+    }
+  }
+
+  // The answer: the status, the header lines and the body, or the reason there is none.
+  [public struct]
+  ClientResponse() {
+    // The status code, 0 when no response was read.
+    [public i32 mut] status{0i32}
+    // 0, or the negative code of what went wrong (see the top of this file).
+    [public i32 mut] error{0i32}
+    // The header lines after the status line, separated by CR LF, without the blank line that ends them.
+    [public String mut] headerLines{String{}}
+    [public String mut] body{String{}}
+
+    [return<bool> effects(none)]
+    succeeded() {
+      return(this.error == 0i32)
+    }
+
+    // The value of the first header called `name` (ASCII case-insensitive), without surrounding white space; empty when
+    // there is none.
+    [return<StringView> effects(none)]
+    header([StringView] name) {
+      [StringView] lines{this.headerLines.view()}
+      [i32 mut] index{0i32}
+      while(index < lines.lineCount()) {
+        [StringView] line{lines.lineAt(index)}
+        if(header_line_name(line).trim().equalsIgnoreAsciiCase(name)) {
+          return(header_line_value(line))
+        }
+        index = index + 1i32
+      }
+      return(StringView{})
+    }
+  }
+
+  // A request with `method`, `host`, `port` and `target`.
+  [public return<ClientRequest> effects(heap_alloc)]
+  client_request([StringView] method, [StringView] host, [i32] port, [StringView] target) {
+    [ClientRequest mut] request{ClientRequest{}}
+    request.method.appendBytes(method.data, method.count())
+    request.host.appendBytes(host.data, host.count())
+    request.port = port
+    request.target.appendBytes(target.data, target.count())
+    return(request)
+  }
+
+  // A response that holds only the reason for a failure.
+  [return<ClientResponse> effects(none)]
+  client_failure([i32] code) {
+    [ClientResponse mut] response{ClientResponse{}}
+    response.error = code
+    return(response)
+  }
+
+  // Whether `text` is empty or holds a space or a control byte.
+  [return<bool> effects(none)]
+  client_text_unusable([StringView] text) {
+    if(text.empty()) {
+      return(true)
+    }
+    [i32 mut] index{0i32}
+    while(index < text.count()) {
+      [u8] byte{text.byteAt(index)}
+      if(byte <= 32u8 || byte == 127u8) {
+        return(true)
+      }
+      index = index + 1i32
+    }
+    return(false)
+  }
+
+  // The request as sent: the request line, `Host`, `Connection: close`, the added headers, `Content-Length` when there
+  // is a body or the method is POST or PUT, a blank line and the body.
+  [return<String> effects(heap_alloc)]
+  client_request_text([ClientRequest] request) {
+    [String mut] text{String{}}
+    text.appendBytes(request.method.data, request.method.count())
+    text.append(" ")
+    text.appendBytes(request.target.data, request.target.count())
+    text.append(" HTTP/1.1\r\nHost: ")
+    text.appendBytes(request.host.data, request.host.count())
+    if(request.port != 443i32) {
+      text.append(":")
+      text.appendI64(convert<i64>(request.port))
+    }
+    text.append("\r\nConnection: close\r\nAccept-Encoding: identity\r\n")
+    text.appendBytes(request.headerLines.data, request.headerLines.count())
+    if(request.body.count() > 0i32 || request.method.view().equalsText("POST") || request.method.view().equalsText("PUT")) {
+      text.append("Content-Length: ")
+      text.appendI64(convert<i64>(request.body.count()))
+      text.append("\r\n")
+    }
+    text.append("\r\n")
+    text.appendBytes(request.body.data, request.body.count())
+    return(text)
+  }
+
+  // Reads what has arrived into `inbox`, using `chunk` as the receive buffer. Returns the count read, 0 at the end of
+  // the connection (an orderly close, or a close without close_notify), or a negative code.
+  [unsafe return<i64> effects(net_io, heap_alloc)]
+  client_read_more([i32] connection, [String mut] inbox, [String mut] chunk, [i32] timeoutMs) {
+    [WriteSlice<u8>] window{writeSliceMake<u8>(chunk.data, chunk.count())}
+    [i64] got{tlsRecvInto(connection, window, timeoutMs)}
+    if(got > 0i64) {
+      inbox.appendBytes(chunk.data, convert<i32>(got))
+      return(got)
+    }
+    if(got == 0i64 || got == convert<i64>(closedCode())) {
+      return(0i64)
+    }
+    return(got)
+  }
+
+  // Decodes the chunked body in `raw` (RFC 9112 section 7.1) into `out`. 1 when the last chunk and its trailers are
+  // all there, 0 when more bytes are needed, -1 when the framing is malformed, -2 when the body would pass `limit`.
+  [return<i32> effects(heap_alloc)]
+  client_decode_chunked([StringView] raw, [String mut] out, [i32] limit) {
+    out.clear()
+    [i32 mut] at{0i32}
+    while(true) {
+      [i32] lineEnd{raw.indexOfFrom("\r\n", at)}
+      if(lineEnd < 0i32) {
+        return(if(raw.count() - at > 1024i32, then() { -1i32 }, else() { 0i32 }))
+      }
+      [StringView mut] sizeText{raw.slice(at, lineEnd)}
+      [i32] semicolon{sizeText.indexOfByte(59u8)}
+      if(semicolon >= 0i32) {
+        sizeText = sizeText.slice(0i32, semicolon)
+      }
+      [u64 mut] size{0u64}
+      if(!sizeText.trim().parseU64RadixInto(16i32, size)) {
+        return(-1i32)
+      }
+      if(size > 2147483647u64) {
+        return(-1i32)
+      }
+      [i32 mut] next{lineEnd + 2i32}
+      if(size == 0u64) {
+        // Trailer lines, then the empty line that ends the message.
+        while(true) {
+          [i32] trailerEnd{raw.indexOfFrom("\r\n", next)}
+          if(trailerEnd < 0i32) {
+            return(0i32)
+          }
+          if(trailerEnd == next) {
+            return(1i32)
+          }
+          next = trailerEnd + 2i32
+        }
+      }
+      [i32] length{convert<i32>(size)}
+      if(length > limit - out.count()) {
+        return(-2i32)
+      }
+      if(raw.count() - next < length + 2i32) {
+        return(0i32)
+      }
+      [StringView] piece{raw.slice(next, next + length)}
+      out.appendBytes(piece.data, piece.count())
+      if(raw.byteAt(next + length) != 13u8 || raw.byteAt(next + length + 1i32) != 10u8) {
+        return(-1i32)
+      }
+      at = next + length + 2i32
+    }
+    return(-1i32)
+  }
+
+  // Reads until `inbox` holds a whole response head. Returns the index of its blank line's first CR, or a negative
+  // code.
+  [unsafe return<i32> effects(net_io, heap_alloc)]
+  client_read_head([i32] connection, [String mut] inbox, [String mut] chunk, [ClientConfig] config) {
+    while(true) {
+      [i32] headEnd{inbox.view().indexOf("\r\n\r\n")}
+      if(headEnd >= 0i32) {
+        return(headEnd)
+      }
+      if(inbox.count() > config.maxHeadBytes) {
+        return(clientTooLargeCode())
+      }
+      [i64] got{client_read_more(connection, inbox, chunk, config.timeoutMs)}
+      if(got < 0i64) {
+        return(convert<i32>(got))
+      }
+      if(got == 0i64) {
+        return(if(inbox.count() == 0i32, then() { closedCode() }, else() { clientInvalidResponseCode() }))
+      }
+    }
+    return(clientInvalidResponseCode())
+  }
+
+  // The status of "HTTP/1.x 200 OK", or -1 when the line is not a status line.
+  [return<i32> effects(none)]
+  client_status_of([StringView] line) {
+    if(!line.startsWith("HTTP/1.")) {
+      return(-1i32)
+    }
+    [i32] space{line.indexOfByte(32u8)}
+    if(space < 0i32 || line.count() < space + 4i32) {
+      return(-1i32)
+    }
+    [i32] code{line.slice(space + 1i32, space + 4i32).parseI32Or(-1i32)}
+    return(if(code >= 100i32 && code <= 599i32, then() { code }, else() { -1i32 }))
+  }
+
+  // Reads the body that follows the head into `body`: by `Content-Length`, by chunks, or until the connection ends.
+  // Returns 0 or a negative code. `bodyStart` is where the body begins in `inbox`.
+  [unsafe return<i32> effects(net_io, heap_alloc)]
+  client_read_body([i32] connection, [String mut] inbox, [String mut] chunk, [ClientConfig] config, [ClientResponse] head, [i32] bodyStart, [bool] expectBody, [String mut] body) {
+    if(!expectBody) {
+      return(0i32)
+    }
+    [StringView] encoding{head.header("Transfer-Encoding")}
+    [bool] chunked{encoding.contains("chunked") || encoding.equalsIgnoreAsciiCase("chunked")}
+    [i32] length{head.header("Content-Length").parseI32Or(-1i32)}
+    if(!chunked && length > config.maxBodyBytes) {
+      return(clientTooLargeCode())
+    }
+    while(true) {
+      if(chunked) {
+        [i32] decoded{client_decode_chunked(inbox.view().slice(bodyStart, inbox.count()), body, config.maxBodyBytes)}
+        if(decoded == 1i32) {
+          return(0i32)
+        }
+        if(decoded == -1i32) {
+          return(clientInvalidResponseCode())
+        }
+        if(decoded == -2i32) {
+          return(clientTooLargeCode())
+        }
+      }
+      if(!chunked && length >= 0i32 && inbox.count() - bodyStart >= length) {
+        body.appendBytes(inbox.view().slice(bodyStart, bodyStart + length).data, length)
+        return(0i32)
+      }
+      if(!chunked && length < 0i32 && inbox.count() - bodyStart > config.maxBodyBytes) {
+        return(clientTooLargeCode())
+      }
+      [i64] got{client_read_more(connection, inbox, chunk, config.timeoutMs)}
+      if(got < 0i64) {
+        return(convert<i32>(got))
+      }
+      if(got == 0i64) {
+        if(chunked || length >= 0i32) {
+          return(clientInvalidResponseCode())
+        }
+        body.appendBytes(inbox.view().slice(bodyStart, inbox.count()).data, inbox.count() - bodyStart)
+        return(0i32)
+      }
+    }
+    return(clientInvalidResponseCode())
+  }
+
+  // Sends `request` over the open TLS `connection` and reads the response.
+  [unsafe return<ClientResponse> effects(net_io, heap_alloc)]
+  client_exchange([i32] connection, [ClientConfig] config, [ClientRequest] request) {
+    [String] text{client_request_text(request)}
+    if(tlsSendFrom(connection, text.view().bytes(), config.timeoutMs) != convert<i64>(text.count())) {
+      return(client_failure(closedCode()))
+    }
+    [String mut] inbox{String{}}
+    [String mut] chunk{String{}}
+    chunk.resize(8192i32, 0u8)
+    [i32] headEnd{client_read_head(connection, inbox, chunk, config)}
+    if(headEnd < 0i32) {
+      return(client_failure(headEnd))
+    }
+    [StringView] head{inbox.view().slice(0i32, headEnd)}
+    [i32] firstLineEnd{head.indexOf("\r\n")}
+    [StringView] statusLine{if(firstLineEnd < 0i32, then() { head }, else() { head.slice(0i32, firstLineEnd) })}
+    [i32] status{client_status_of(statusLine)}
+    if(status < 0i32) {
+      return(client_failure(clientInvalidResponseCode()))
+    }
+    [ClientResponse mut] response{ClientResponse{}}
+    response.status = status
+    if(firstLineEnd >= 0i32) {
+      [StringView] lines{head.slice(firstLineEnd + 2i32, head.count())}
+      response.headerLines.appendBytes(lines.data, lines.count())
+    }
+    [bool] expectBody{!request.method.view().equalsText("HEAD") && status != 204i32 && status != 304i32 && status >= 200i32}
+    [String mut] body{String{}}
+    [i32] bodyResult{client_read_body(connection, inbox, chunk, config, response, headEnd + 4i32, expectBody, body)}
+    if(bodyResult != 0i32) {
+      response.error = bodyResult
+      return(response)
+    }
+    response.body.appendBytes(body.data, body.count())
+    return(response)
+  }
+
+  // Sends `request` over a new connection: resolves the host, connects, verifies the server and reads the response.
+  // The connection is closed before this returns, whatever the result.
+  [public unsafe return<ClientResponse> effects(net_io, file_read, heap_alloc)]
+  https_request([ClientConfig] config, [ClientRequest] request) {
+    if(client_text_unusable(request.method.view()) || client_text_unusable(request.host.view()) || client_text_unusable(request.target.view()) || request.port <= 0i32 || request.port > 65535i32) {
+      return(client_failure(clientInvalidRequestCode()))
+    }
+    [i32] context{tlsClientContextFromFile(config.authoritiesFile, config.systemRoots)}
+    if(context < 0i32) {
+      return(client_failure(context))
+    }
+    [StringView] where{if(request.address.count() > 0i32, then() { request.address.view() }, else() { request.host.view() })}
+    [i32] socket{connectHost(where.bytes(), request.port, config.timeoutMs)}
+    if(socket < 0i32) {
+      tlsFreeContext(context)
+      return(client_failure(socket))
+    }
+    [i32] connection{tlsConnect(context, socket, request.host.view().bytes(), config.timeoutMs)}
+    if(connection <= 0i32) {
+      close(socket)
+      tlsFreeContext(context)
+      return(client_failure(if(connection == 0i32, then() { handshakeFailedCode() }, else() { connection })))
+    }
+    [ClientResponse] response{client_exchange(connection, config, request)}
+    tlsClose(connection)
+    tlsFreeContext(context)
+    return(response)
+  }
+
+  // GET `target` of `host:port` (a `ClientRequest` with the same defaults as `client_request("GET", ...)`).
+  [public unsafe return<ClientResponse> effects(net_io, file_read, heap_alloc)]
+  https_get([ClientConfig] config, [StringView] host, [i32] port, [StringView] target) {
+    return(https_request(config, client_request("GET", host, port, target)))
+  }
+
+  // POST `body` to `target` of `host:port` with `Content-Type: contentType`.
+  [public unsafe return<ClientResponse> effects(net_io, file_read, heap_alloc)]
+  https_post([ClientConfig] config, [StringView] host, [i32] port, [StringView] target, [StringView] contentType, [StringView] body) {
+    [ClientRequest mut] request{client_request("POST", host, port, target)}
+    request.header("Content-Type", contentType)
+    request.body.appendBytes(body.data, body.count())
+    return(https_request(config, request))
+  }
+
+}
+}

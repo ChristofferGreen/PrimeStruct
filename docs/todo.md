@@ -120,10 +120,10 @@ of sync with them.
 | TODO-6338 | `primevm` gives a typed state snapshot at a stop | ready | dev-vm-snapshot |
 | TODO-6339 | The snapshot gives each heap block its owner and type | blocked | dev-vm-ownership |
 | TODO-6340 | The VM inspector v1 is part of development mode | blocked | dev-vm-inspector |
-| TODO-6345 | `/std/net` opens TLS client connections that verify the server | in_progress | https-tls-client |
+| TODO-6361 | A host name lookup in `connectHost` can outlast its timeout | deferred | net-resolver |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
 | TODO-6360 | A VM embedding that never serves HTTPS needs no `tls_*` host bindings | ready | vm-host-verify |
-| TODO-6347 | The server gets and renews its certificates from an ACME authority | blocked | https-acme |
+| TODO-6347 | The server gets and renews its certificates from an ACME authority | ready | https-acme |
 | TODO-6348 | A web example runs on HTTPS with ACME | blocked | https-example |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
 | TODO-5806 | Sessions: a session store and the handler API | deferred | web-sessions |
@@ -163,7 +163,7 @@ of sync with them.
 
 ### Ready Now
 
-- TODO-6345 (https-tls-client): `/std/net` opens TLS client connections that verify the server
+- TODO-6347 (https-acme): the server gets and renews its certificates from an ACME authority
 - TODO-6333 (dev-outline): `primec --emit=outline` v1
 - TODO-6334 (dev-folder-abi): choose a folder and watch it in the UI ABI
 - TODO-6336 (dev-display): an outline becomes a laid-out display description
@@ -176,12 +176,12 @@ of sync with them.
 2. TODO-6334
 3. TODO-6336
 4. TODO-6338
-5. TODO-6345
+5. TODO-6347
 6. TODO-5603
 
 ### Priority Lanes
 
-- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS and HTTPS client) is ready; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; then TODO-6347 (ACME), TODO-6348 (example)
+- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME) is ready; then TODO-6348 (example)
 - Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline), TODO-6334 (folder ABI), TODO-6336 (display description), TODO-6338 (VM snapshot); then TODO-6341 (Open Folder with a file tree), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
@@ -215,18 +215,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 ### Task Blocks
 
 
-- [~] TODO-6345: `/std/net` opens TLS client connections that verify the server
+- [ ] TODO-6361: A host name lookup in `connectHost` can outlast its timeout
   - owner: ai
-  - status: in_progress (claimed 2026-12-02 by a worktree agent)
-  - created_at: 2026-12-01
-  - phase: Web apps, HTTPS (needed by ACME, TODO-6347)
-  - parallel_track: https-tls-client
-  - scope: Outbound TCP connect (with DNS name resolution) if `/std/net` lacks it, and a TLS client on top: SNI, certificate verification against the system trust store (and an extra CA file, for test servers), hostname check, and the same `recv`/`send`/`close` as the server side. A minimal HTTPS client in `/std/http` (GET and POST with headers and a body, reading the status, headers and body) that the ACME client uses.
+  - status: deferred
+  - created_at: 2026-12-02
+  - phase: Web apps, HTTPS (found by TODO-6345)
+  - parallel_track: net-resolver
+  - scope: `net_connect_host` (stdlib/std/net/native/net_shim.cpp) resolves with `getaddrinfo`, which has no timeout, so an unreachable resolver holds the call past `timeoutMs` (and past a signal: it is not interruptible). Resolve in a helper thread, or with `getaddrinfo_a` or `gai_suspend` where available, and give up at the deadline with `timeoutCode()`; the stop signal of /std/os should end the wait with `interruptedCode()`.
   - acceptance:
-    - loopback tests: a client verifies a test server whose CA is given, refuses one whose CA is not, and refuses a wrong hostname
-    - the HTTPS client fetches from the loopback server of TODO-6343 on the VM and optexe
+    - a lookup that does not answer returns `timeoutCode()` within `timeoutMs`, tested without the network (a hook that replaces the resolver in the test build, not the system resolver)
     - full release gate green
-  - stop_rule: TLS client and a minimal HTTPS client; no connection pooling.
+  - repro: point the resolver at a silent server and call `connectHost("example.org", 443, 1000)`: it returns after the resolver's own timeout (five seconds or more per attempt), not after one second.
+  - stop_rule: the lookup deadline only; no caching, no DNS-over-anything.
 
 - [ ] TODO-6359: The HTTPS benchmark numbers are repeated on an idle machine
   - owner: ai
@@ -256,12 +256,11 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6347: The server gets and renews its certificates from an ACME authority
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6345
+  - status: ready
   - created_at: 2026-12-01
   - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
   - parallel_track: https-acme
-  - depends_on: TODO-6345, TODO-6346
+  - depends_on: TODO-6345, TODO-6346 (both landed: `/std/http/client` and `/std/json`)
   - scope: Decided 2026-12-01: ACME (RFC 8555, Let's Encrypt) from the first HTTPS version. An ACME manager, given domain names, a contact and a state folder: creates and keeps an account key (ECDSA P-256 through OpenSSL), signs requests as JWS, runs directory, nonce, account, order, authorization, the HTTP-01 challenge (answered by the redirect listener of TODO-6344 on port 80 at `/.well-known/acme-challenge/`), finalize with a CSR, and download; stores the key and chain in the state folder (atomic replace) and loads them at start; renews at two thirds of the lifetime, and swaps the certificate into the running server (TODO-6343) without a restart. Staging and production directory URLs are options, staging first in docs. A failed renewal keeps the old certificate and retries with backoff, and is logged.
   - acceptance:
     - tested against Pebble (Let's Encrypt's test ACME server) in its own CTest entry: obtain, restart and reuse from the state folder, renew and hot swap; the test is skipped with a clear message when Pebble is not installed, as the wasmtime checks are, and the release gate on CI installs it
@@ -587,6 +586,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - not fixed, needs the owner: nothing in the repository can stop CTest counting sleep: `scripts/compile.sh` is frozen, CTest has no awake-time `TIMEOUT`, and a wrapped entry's `TIMEOUT` is also its hard cap. The only repository-side fix is a CTest `TIMEOUT` for wrapped entries well above the wrapper's cap (the wrapper's own cap and silence limit, measured awake, would stay the authority). That raises a timeout, which the owner bans, so it is left as a decision. The operational fix is not to run a gate with the lid closed on battery: keep the lid open, or be on AC and use `caffeinate -is`. A gate that crosses a sleep is void, not red.
   - note: 2026-12-01: recurrences in the gates of TODO-6274 and TODO-6305 (release build, `caffeinate -i`, 11 cores, load average 180 to 540 from other agents, so a quiet gate was not possible for most of the day). Gate 1 had 6 `Timeout` results at about 302 s (`collection_parity_soa_part_1_of_2` and `_2_of_2`, `embed_exports_11_20` and `_21_29`, `vm_serve_workers`, `u8_scalar_string_owned_21_25`) plus the three native UI editor entries; a gate at load 500 had 87 `Timeout` results, all program-matrix and compile-run shards, and was stopped. The last gate (load 100 to 240, 2006 s) had one hard-cap kill: `PrimeStruct_primestruct_program_matrix_closures_routers_slow_7_9` ("test_watchdog: killed at the hard cap of 295 s; last beat: "primec: semantics" at 288.9 s after start", "clocks since start: 295.4 s wall, 295.4 s awake (monotonic); asleep 0 s", load average 177.7 117.3 135.4, "group CPU time 1.1 s over 296.0 s elapsed: 0% of one core", the group held `./primec --emit=exe` as a child after 288 s of `clang++ is running` beats); it passes alone in 79 s. So this one is awake time and load: an `exe` compile of the host C++ compiler starved by other agents' builds.
   - note: 2026-12-02: recurrence in the gate of TODO-6343 (release build, `caffeinate -i`, 11 cores, load average 308 at the kill, other agents' gates running): 1 `Timeout`, `PrimeStruct_vm_serve_workers` (297.19 s); `test_watchdog: killed at the hard cap of 295 s; last beat: "primec: semantics" at 291.8 s after start`, 40 beats, group CPU 20.0 s over 297 s (7% of one core), swap 5609 of 7168 MB used. Alone it passed in 32.6 s. The other 3349 entries, the new `PrimeStruct_tls_vm` and `PrimeStruct_tls_optexe` among them, passed in the same gate.
+  - note: 2026-12-02: recurrence in the gate of TODO-6345 (release build, `caffeinate -i`, other agents' gates running): 1 `Timeout`, `PrimeStruct_new_collection_zero_cpp_gate_self_test` (85.12 s; a plain Python script with no watchdog wrapper, so there is no `test_watchdog` line to quote; it passes alone in 0.55 s), the only failure of that gate; the rerun of the single test passed.
   - acceptance:
     - the next gate that hits a hard cap or a silence kill records the new message in `docs/failing_tests.md`, and the cause it names is fixed here (a shared cost paid once, or the test made cheaper); no timeout is raised and no test is retried
     - or twenty consecutive release gates pass with no kill, then this leaf is closed as not reproducible

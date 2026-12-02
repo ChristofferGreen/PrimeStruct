@@ -7,21 +7,25 @@
 
 #include <arpa/inet.h>
 #include <fcntl.h>
+#include <netdb.h>
 #include <netinet/in.h>
 #include <poll.h>
 #include <sys/socket.h>
 #include <unistd.h>
 
 #include <cerrno>
+#include <chrono>
 #include <cstdint>
+#include <cstring>
+#include <string>
 #include <vector>
 
 namespace {
 
 using namespace netshim;
 
-int newSocket() {
-  const int fd = socket(AF_INET, SOCK_STREAM, 0);
+int newSocket(int family = AF_INET) {
+  const int fd = socket(family, SOCK_STREAM, 0);
   if (fd >= 0) {
     fcntl(fd, F_SETFD, FD_CLOEXEC);
     noSigPipe(fd);
@@ -35,6 +39,37 @@ sockaddr_in addressOf(int32_t port, uint32_t host) {
   address.sin_port = htons(static_cast<uint16_t>(port));
   address.sin_addr.s_addr = htonl(host);
   return address;
+}
+
+// A connected, blocking socket for `address`, waiting at most `timeoutMs` (negative waits forever), or a code.
+int32_t connectTo(int family, const sockaddr *address, socklen_t length, int32_t timeoutMs) {
+  const int fd = newSocket(family);
+  if (fd < 0) {
+    return codeOf(errno);
+  }
+  // Connect without blocking, wait up to the timeout, then put the socket back in blocking mode.
+  const int flags = fcntl(fd, F_GETFL, 0);
+  fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+  int32_t result = 0;
+  if (connect(fd, address, length) != 0) {
+    if (errno != EINPROGRESS) {
+      result = codeOf(errno);
+    } else {
+      result = waitFor(fd, POLLOUT, timeoutMs);
+      if (result == 0) {
+        int error = 0;
+        socklen_t errorLength = sizeof(error);
+        getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &errorLength);
+        result = error != 0 ? codeOf(error) : 0;
+      }
+    }
+  }
+  if (result != 0) {
+    close(fd);
+    return result;
+  }
+  fcntl(fd, F_SETFL, flags);
+  return fd;
 }
 
 } // namespace
@@ -185,34 +220,49 @@ int32_t net_connect(int32_t port, int32_t timeoutMs) {
   if (port <= 0 || port > 65535) {
     return -100 - EINVAL;
   }
-  const int fd = newSocket();
-  if (fd < 0) {
-    return codeOf(errno);
-  }
-  // Connect without blocking, wait up to the timeout, then put the socket back in blocking mode.
-  const int flags = fcntl(fd, F_GETFL, 0);
-  fcntl(fd, F_SETFL, flags | O_NONBLOCK);
   const sockaddr_in address = addressOf(port, INADDR_LOOPBACK);
-  int32_t result = 0;
-  if (connect(fd, reinterpret_cast<const sockaddr *>(&address), sizeof(address)) != 0) {
-    if (errno != EINPROGRESS) {
-      result = codeOf(errno);
-    } else {
-      result = waitFor(fd, POLLOUT, timeoutMs);
-      if (result == 0) {
-        int error = 0;
-        socklen_t length = sizeof(error);
-        getsockopt(fd, SOL_SOCKET, SO_ERROR, &error, &length);
-        result = error != 0 ? codeOf(error) : 0;
-      }
+  return connectTo(
+      AF_INET, reinterpret_cast<const sockaddr *>(&address), sizeof(address), timeoutMs);
+}
+
+// A client connection to `host` (a name or an address literal) at `port`: the name is resolved with getaddrinfo
+// (which has no timeout of its own, so a dead resolver can hold the call longer than `timeoutMs`), and each address
+// is tried in turn, IPv4 and IPv6, sharing the one `timeoutMs` budget. Returns the socket, ResolveFailedCode when the
+// name does not resolve, or the code of the last failed address.
+int32_t net_connect_host(uint8_t *host, uint64_t hostLength, int32_t port, int32_t timeoutMs) {
+  if (port <= 0 || port > 65535) {
+    return -100 - EINVAL;
+  }
+  if (host == nullptr || hostLength == 0 || hostLength > 255) {
+    return ResolveFailedCode;
+  }
+  const std::string name(reinterpret_cast<const char *>(host), static_cast<size_t>(hostLength));
+  const std::string service = std::to_string(port);
+  addrinfo hints = {};
+  hints.ai_family = AF_UNSPEC;
+  hints.ai_socktype = SOCK_STREAM;
+  addrinfo *found = nullptr;
+  if (getaddrinfo(name.c_str(), service.c_str(), &hints, &found) != 0 || found == nullptr) {
+    return ResolveFailedCode;
+  }
+  const auto end =
+      std::chrono::steady_clock::now() + std::chrono::milliseconds(timeoutMs < 0 ? 0 : timeoutMs);
+  int32_t result = ResolveFailedCode;
+  for (const addrinfo *entry = found; entry != nullptr; entry = entry->ai_next) {
+    int32_t left = -1;
+    if (timeoutMs >= 0) {
+      const auto remaining = std::chrono::duration_cast<std::chrono::milliseconds>(
+                                 end - std::chrono::steady_clock::now())
+                                 .count();
+      left = remaining <= 0 ? 0 : static_cast<int32_t>(remaining);
+    }
+    result = connectTo(entry->ai_family, entry->ai_addr, entry->ai_addrlen, left);
+    if (result >= 0 || result == InterruptedCode) {
+      break;
     }
   }
-  if (result != 0) {
-    close(fd);
-    return result;
-  }
-  fcntl(fd, F_SETFL, flags);
-  return fd;
+  freeaddrinfo(found);
+  return result;
 }
 }
 
@@ -251,6 +301,12 @@ PS_TLS_STUB int32_t tls_pending(int32_t) {
   return 0;
 }
 PS_TLS_STUB int32_t tls_socket(int32_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_TLS_STUB int32_t tls_client_context_new(uint8_t *, uint64_t, int32_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_TLS_STUB int32_t tls_connect(int32_t, int32_t, uint8_t *, uint64_t, int32_t) {
   return netshim::TlsUnavailableCode;
 }
 PS_TLS_STUB int32_t tls_close(int32_t) {

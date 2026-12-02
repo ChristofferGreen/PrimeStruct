@@ -20,6 +20,12 @@ inline constexpr int32_t HandshakeFailedCode = -5;
 inline constexpr int32_t CertificateRejectedCode = -6;
 // TLS: the program was linked without tls_shim.cpp, so there is no TLS (net_shim.cpp's stubs answer this).
 inline constexpr int32_t TlsUnavailableCode = -7;
+// A host name did not resolve to any address.
+inline constexpr int32_t ResolveFailedCode = -8;
+// TLS client: the server's certificate did not verify (unknown CA, expired, not valid for the use).
+inline constexpr int32_t CertificateUntrustedCode = -9;
+// TLS client: the server's certificate is not valid for the name that was asked for.
+inline constexpr int32_t HostnameMismatchCode = -10;
 
 // errno as a neutral code: the same on every platform for the cases callers act on, -100 - errno otherwise.
 inline int32_t codeOf(int error) {
