@@ -503,12 +503,17 @@ TEST_CASE("highlight: files past 64 KiB are styled too, and only huge ones are n
 
 TEST_CASE("highlight: a file opened into a fresh New tab is styled") {
   const std::string md = fixturePath("sample.md");
+  // A copy of the sample: opening the very same file again would select its tab instead.
+  const std::filesystem::path dir = primec::testing::testScratchDir("native_ui_editor_highlight");
+  std::filesystem::create_directories(dir);
+  const std::string copy = (dir / "copy.md").string();
+  std::ofstream(copy, std::ios::binary) << readFile(md);
   headless::reset();
   headless::pushCommand(CommandOpen);
   headless::pushOpenPanelAnswer(md);
   headless::pushCommand(CommandNew); // New: a second, untitled tab (window 18, text view 19: the first markdown file built the toolbar and its three menus)
   headless::pushCommand(CommandOpen);
-  headless::pushOpenPanelAnswer(md);
+  headless::pushOpenPanelAnswer(copy);
   headless::pushCloseWindow(19);
   headless::pushCloseWindow(EditorWindow);
   const Script script = compiledEditor();
@@ -520,7 +525,7 @@ TEST_CASE("highlight: a file opened into a fresh New tab is styled") {
   REQUIRE(!expected.empty());
   CHECK(headless::styleRuns(EditorView).size() == expected.size());
   CHECK(headless::styleRuns(20).size() == expected.size());
-  CHECK(headless::windowPath(19) == md);
+  CHECK(headless::windowPath(19) == copy);
   // The open went into the New tab (reused, not a third tab).
   CHECK(headless::tabGroup(EditorWindow).size() == 0);
   CHECK(headless::windowState(20).exists == false);
