@@ -48,6 +48,21 @@ struct VmStateTask {
   std::vector<VmStateFrame> frames;
 };
 
+// Where a live heap block was allocated, from the session's allocation table (VmAllocationTable.h). `known` is false
+// for a block the table has no record of.
+struct VmHeapCreatedBy {
+  bool known = false;
+  std::string function;
+  size_t functionIndex = 0;
+  size_t instructionPointer = 0;
+  // 0 when the instruction has no source position.
+  uint32_t line = 0;
+  uint32_t column = 0;
+  // The task that ran the allocating step, and the block's number among the session's allocations (from 1).
+  uint64_t task = 0;
+  uint64_t sequence = 0;
+};
+
 // The owner of one live heap block (VmHeapOwners.h). `owned` is false for a block no typed path reaches: a leak, or
 // memory held only through a raw pointer.
 struct VmHeapBlockOwner {
@@ -62,6 +77,7 @@ struct VmHeapBlockOwner {
   uint64_t elements = 0;
   // The block's own bytes plus those of every block reached through it.
   uint64_t retainedBytes = 0;
+  VmHeapCreatedBy createdBy;
 };
 
 struct VmStateSnapshot {

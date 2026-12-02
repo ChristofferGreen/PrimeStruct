@@ -33,6 +33,7 @@ bool VmDebugSession::initFromModule(const IrModule &module,
   localCounts_.assign(module.functions.size(), 0);
   stack_.clear();
   heap_ = VmHeapCore{};
+  allocations_->clear();
   textHeap_ = std::make_shared<VmTextHeap>();
   frames_.clear();
   tasks_.reset();

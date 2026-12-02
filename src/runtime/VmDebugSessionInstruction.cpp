@@ -24,6 +24,7 @@ VmDebugSession::StepOutcome VmDebugSession::stepInstruction(std::string &error) 
                                             hostFunctions_ ? &*hostFunctions_ : nullptr,
                                             heap_,
                                             *textHeap_,
+                                            allocations_.get(),
                                             localCounts_,
                                             scheduleSeed_);
   }
@@ -83,14 +84,23 @@ VmDebugSession::StepOutcome VmDebugSession::stepInstruction(std::string &error) 
     return StepOutcome::Fault;
   };
   emitInstructionHook(hooks_.beforeInstruction);
+  // Name the site only for the opcodes that reach the allocation table; no other step pays for it.
+  if (inst.op == IrOpcode::HeapAlloc || inst.op == IrOpcode::HeapAllocBytes ||
+      inst.op == IrOpcode::HeapRealloc) {
+    allocations_->beginSite(frame.functionIndex, frame.ip, currentThreadId());
+  }
 
   vm_detail::VmKernelStepEvent event;
   vm_detail::VmKernelStepOutcome stepped;
   if (tasks_) {
     stepped = tasks_->scheduler.step(event, result_, error);
   } else {
-    VmDebugKernelHost host(
-        argCount_, argvViews_, hostFunctions_ ? &*hostFunctions_ : nullptr, heap_, *textHeap_);
+    VmDebugKernelHost host(argCount_,
+                           argvViews_,
+                           hostFunctions_ ? &*hostFunctions_ : nullptr,
+                           heap_,
+                           *textHeap_,
+                           allocations_.get());
     stepped = vm_detail::stepVmKernel(
         *module_, host, stack_, frames_, localCounts_, result_, event, error);
   }

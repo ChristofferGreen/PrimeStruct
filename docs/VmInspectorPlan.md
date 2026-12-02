@@ -278,7 +278,7 @@ All of it is for unoptimized runs.
 
 1. **Snapshot v1.** `primevm` emits the state snapshot at a stop: frames with typed locals, heap blocks, free runs.
    Golden-file tests.
-2. **Typed walk and allocation table.** The ownership tree, retained sizes, "no owner". (The walk landed 2026-12-02: owner path, type, retained size and `no_owner` in the snapshot, `docs/spec/vm-design.md`; the allocation table is TODO-6377.)
+2. **Typed walk and allocation table.** The ownership tree, retained sizes, "no owner". (The walk landed 2026-12-02: owner path, type, retained size and `no_owner` in the snapshot, `docs/spec/vm-design.md`; the allocation table landed with TODO-6377: `created_by` per block.)
 3. **Inspector window v1.** The tree in "State" with objects, fields value first, struct tables; a session started
    from PrimeScroll against `primevm --debug-dap`; line breakpoints and single steps. Read-only.
 4. **Functions in the tree.** Code view with gutter breakpoints, locals under functions, live ranges, step over,

@@ -456,3 +456,7 @@ open-work-only scope rule as `docs/todo.md` itself.
 ## TODO-6378
 
 - 2026-12-02: full `caffeinate -i ./scripts/compile.sh --release` on master 1afe53d40 (contains the memory-owner walk, 2250d8f98, and its fix for TODO-6379): 3,366 of 3,366 tests passed, 1152.7 s of ctest.
+
+## TODO-6377
+
+- 2026-12-02 (release build, macOS arm64, one debug session stepping a 300,000-iteration counter loop with `continueExecution`, no snapshot request, best of 5 runs, repeated runs listed): before the allocation table 11.20 and 11.04 ns per step for a loop with no heap opcode, 17.38 and 17.48 ns per step for a loop that allocates and frees 2 slots each iteration (14 steps per iteration); after it 11.93, 11.67, 11.39 and 11.67 ns per step, and 20.31, 20.23, 20.39 and 20.20 ns per step. The steps that are not heap opcodes pay one opcode test (about 0.5 ns, 4 percent, close to the run-to-run spread of 0.3 ns); a HeapAlloc plus HeapFree pair pays about 40 ns for the table insert and erase. A run that is not a debug session has no table and its dispatch is untouched. The measurement was a temporary test case, not committed.

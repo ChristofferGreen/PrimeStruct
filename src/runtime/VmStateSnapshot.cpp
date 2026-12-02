@@ -282,6 +282,27 @@ void retypeDeclaredFields(VmStateValue &value,
 
 using SourceMap = std::unordered_map<uint32_t, const IrInstructionSourceMapEntry *>;
 
+VmHeapCreatedBy
+createdBy(const VmAllocationSite &site, const IrModule &module, const SourceMap &sourceMap) {
+  const IrFunction &function = module.functions[site.functionIndex];
+  VmHeapCreatedBy out;
+  out.known = true;
+  out.function = function.name;
+  out.functionIndex = site.functionIndex;
+  out.instructionPointer = site.instructionPointer;
+  out.task = site.task;
+  out.sequence = site.sequence;
+  if (site.instructionPointer < function.instructions.size() &&
+      function.instructions[site.instructionPointer].debugId != 0) {
+    const auto entry = sourceMap.find(function.instructions[site.instructionPointer].debugId);
+    if (entry != sourceMap.end()) {
+      out.line = entry->second->line;
+      out.column = entry->second->column;
+    }
+  }
+  return out;
+}
+
 bool collectFrames(const VmDebugSnapshotPayload &payload,
                    const IrModule &module,
                    const StructLayouts &layouts,
@@ -369,7 +390,21 @@ void appendFrameJson(std::string &out, const VmStateFrame &frame) {
   out += "]}";
 }
 
+void appendCreatedByJson(std::string &out, const VmHeapCreatedBy &site) {
+  if (!site.known) {
+    out += ",\"created_by\":null";
+    return;
+  }
+  out += ",\"created_by\":{\"function\":\"" + jsonEscape(site.function) +
+         "\",\"function_index\":" + std::to_string(site.functionIndex) +
+         ",\"instruction_pointer\":" + std::to_string(site.instructionPointer) +
+         ",\"line\":" + std::to_string(site.line) + ",\"column\":" + std::to_string(site.column) +
+         ",\"task\":" + std::to_string(site.task) +
+         ",\"sequence\":" + std::to_string(site.sequence) + "}";
+}
+
 void appendOwnerJson(std::string &out, const VmHeapBlockOwner &owner) {
+  appendCreatedByJson(out, owner.createdBy);
   if (!owner.owned) {
     out += ",\"owner\":null";
     return;
@@ -461,6 +496,12 @@ bool collectVmStateSnapshot(const VmDebugSession &session,
   assignHeapOwners(out, module, [&](uint64_t address, uint64_t &value) {
     return session.readHeapSlot(address, value);
   });
+  for (size_t i = 0; i < out.heap.blocks.size() && i < out.owners.size(); ++i) {
+    const VmAllocationSite *site = session.allocationSite(out.heap.blocks[i].address);
+    if (site != nullptr && site->functionIndex < module.functions.size()) {
+      out.owners[i].createdBy = createdBy(*site, module, sourceMap);
+    }
+  }
   return true;
 }
 

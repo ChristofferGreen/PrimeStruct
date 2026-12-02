@@ -1,6 +1,7 @@
 #pragma once
 
 #include "primec/runtime/Vm.h"
+#include "primec/runtime/VmAllocationTable.h"
 
 #include "VmExecution.h"
 #include "VmHeapHelpers.h"
@@ -17,9 +18,10 @@ public:
                     const std::vector<std::string_view> *args,
                     const VmHostFunctions *hostFunctions,
                     VmHeapCore &heap,
-                    VmTextHeap &textHeap)
+                    VmTextHeap &textHeap,
+                    VmAllocationTable *allocations)
       : argCount_(argCount), args_(args), hostFunctions_(hostFunctions), heap_(heap),
-        textHeap_(textHeap) {
+        textHeap_(textHeap), allocations_(allocations) {
   }
 
   uint64_t argumentCount() const override {
@@ -45,10 +47,18 @@ public:
     return vm_detail::resolveAtomicAddress(address, slotBytes(), locals, heap_, slot, error);
   }
   bool allocateHeapSlots(uint64_t slotCount, uint64_t &address, std::string &error) override {
-    return heap_.allocate(slotCount, address, error);
+    if (!heap_.allocate(slotCount, address, error)) {
+      return false;
+    }
+    allocations_->recordAllocation(address);
+    return true;
   }
   bool allocateHeapBytes(uint64_t byteCount, uint64_t &address, std::string &error) override {
-    return heap_.allocateBytes(byteCount, address, error);
+    if (!heap_.allocateBytes(byteCount, address, error)) {
+      return false;
+    }
+    allocations_->recordAllocation(address);
+    return true;
   }
   bool loadHeapByte(uint64_t address,
                     std::vector<uint64_t> &locals,
@@ -63,13 +73,21 @@ public:
     return vm_detail::storeHeapByte(address, slotBytes(), locals, heap_, value, error);
   }
   bool freeHeapSlots(uint64_t address, std::string &error) override {
-    return heap_.release(address, error);
+    if (!heap_.release(address, error)) {
+      return false;
+    }
+    allocations_->recordFree(address);
+    return true;
   }
   bool reallocHeapSlots(uint64_t address,
                         uint64_t slotCount,
                         uint64_t &newAddress,
                         std::string &error) override {
-    return heap_.reallocate(address, slotCount, newAddress, error);
+    if (!heap_.reallocate(address, slotCount, newAddress, error)) {
+      return false;
+    }
+    allocations_->recordRealloc(address, newAddress);
+    return true;
   }
   bool handlePrintInstruction(const IrModule &module,
                               const IrInstruction &inst,
@@ -98,6 +116,7 @@ private:
   const VmHostFunctions *hostFunctions_ = nullptr;
   VmHeapCore &heap_;
   VmTextHeap &textHeap_;
+  VmAllocationTable *allocations_;
 };
 
 // The task scheduler of a debug session on a program with tasks, with the host it steps on.
@@ -108,9 +127,10 @@ struct VmDebugTasks {
                const VmHostFunctions *hostFunctions,
                VmHeapCore &heap,
                VmTextHeap &textHeap,
+               VmAllocationTable *allocations,
                const std::vector<size_t> &localCounts,
                std::optional<uint64_t> seed)
-      : host(argCount, args, hostFunctions, heap, textHeap),
+      : host(argCount, args, hostFunctions, heap, textHeap, allocations),
         scheduler(module, host, localCounts, seed) {
   }
   VmDebugKernelHost host;

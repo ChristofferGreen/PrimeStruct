@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "primec/ir/Ir.h"
+#include "primec/runtime/VmAllocationTable.h"
 #include "primec/runtime/VmExecutionKernel.h"
 #include "primec/runtime/VmHeapCore.h"
 #include "primec/runtime/VmTextHeap.h"
@@ -322,6 +323,11 @@ public:
   // The 64 bits a live heap slot holds, for the walk that gives each block its owner; false when `address` names no
   // live slot (a stale generation, a byte region, a stack address).
   bool readHeapSlot(uint64_t address, uint64_t &value) const;
+  // The function, instruction and task that allocated the live block at `address`; null when the table has no record
+  // (a block allocated by a host function, or an address that names no block).
+  const VmAllocationSite *allocationSite(uint64_t address) const {
+    return allocations_ ? allocations_->find(address) : nullptr;
+  }
   // The schedule seed of a program with tasks (see primevm --vm-schedule-seed); set before the first step.
   void setScheduleSeed(std::optional<uint64_t> seed) {
     scheduleSeed_ = seed;
@@ -365,6 +371,8 @@ private:
   bool usesTasks_ = false;
   std::optional<uint64_t> scheduleSeed_;
   std::shared_ptr<VmDebugTasks> tasks_;
+  // Where each live block was allocated; filled only at the heap opcodes of a debug run.
+  std::shared_ptr<VmAllocationTable> allocations_ = std::make_shared<VmAllocationTable>();
 };
 
 } // namespace primec

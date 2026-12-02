@@ -425,7 +425,7 @@
     kind says. A compiled program inlines the stdlib bodies of a call into the frame of its caller, so the frame of
     a program that builds a `map` lists the locals and the unnamed temporaries of those bodies too (TODO-6381).
   - `heap`: the one heap all tasks share, `{blocks, free_runs, no_owner}`. A block is `{address, kind, size,
-    size_bytes, generation, owner}` and a free run `{address, kind, size, size_bytes}`; `kind` is `slots` (`size`
+    size_bytes, generation, created_by, owner}` and a free run `{address, kind, size, size_bytes}`; `kind` is `slots` (`size`
     counts 16-byte slots) or `bytes` (a byte region), `address` is a hex string, and a free run's address has no
     generation. Slot entries come first, then byte entries, each in address order.
   - **Owner and type of a block** (`include/primec/runtime/VmHeapOwners.h`, `docs/VmInspectorPlan.md` section 3): a
@@ -446,7 +446,16 @@
     order and types here: the slots are the frame layout of the previous bullet, never the packed byte offsets.
   - `heap.no_owner`: `{count, size_bytes, blocks}` of the live blocks with `owner: null` (a leak, or memory held only
     through a raw integer): "No owner" of the inspector. It is `{"count":0,"size_bytes":0,"blocks":[]}` when every
-    block has an owner. Who allocated a block (the allocation table of the plan) is not recorded yet.
+    block has an owner.
+  - **Allocation table** (`include/primec/runtime/VmAllocationTable.h`): a debug session records, per live heap block,
+    the function, instruction, task and allocation number that made it, in a side table filled only when the step is a
+    `HeapAlloc`, `HeapAllocBytes`, `HeapRealloc` or `HeapFree` (a normal run has no table, and the heap's layout is the
+    same with and without it). Each block of `heap.blocks` has `created_by: {function, function_index,
+    instruction_pointer, line, column, task, sequence}`, or `created_by: null` for a block the table has no record of
+    (one a host function allocated). `sequence` counts the blocks the session has allocated, from 1; `line` and
+    `column` are 0 when the instruction has no source position. A block moved by `HeapRealloc` keeps its site and its
+    sequence; a freed block's record is dropped. `task` is the task that ran the allocating step (the thread id of the
+    DAP: the main task is 1, task n is n + 1), taken before the step, not the one that runs next after it.
 
   ```json
   {"version":1,"state":"Paused","stopped_task":1,"tasks":[{"id":1,"name":"main","frames":[{"function":"/main",
