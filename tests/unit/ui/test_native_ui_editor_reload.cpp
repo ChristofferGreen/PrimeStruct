@@ -10,6 +10,7 @@
 
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <string>
 
 namespace headless = primec::ui::headless;
@@ -17,11 +18,13 @@ using primec::embed::Script;
 using primec::embed::ScriptEngine;
 
 // File > Reload of the editor (examples/apps/text_editor/main.prime): the current tab reads its file again from disk.
+// Opening a file that a tab already holds checks it against the disk the same way.
 // Every case runs the editor on the VM and again as the compiled programs (the mirror).
 TEST_SUITE_BEGIN("primestruct.ui.editor_reload");
 
 namespace {
 constexpr int32_t CommandOpen = 1000001;
+constexpr int32_t CommandRecent = 1000062;
 constexpr int32_t CommandReload = 1000074;
 constexpr uint64_t EditorWindow = 1;
 constexpr uint64_t EditorView = 2;
@@ -70,6 +73,11 @@ int countContaining(const std::string &text) {
     }
   }
   return count;
+}
+
+std::string readFile(const std::string &path) {
+  std::ifstream file(path, std::ios::binary);
+  return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
 }
 
 std::string viewText(uint64_t view) {
@@ -160,6 +168,96 @@ TEST_CASE("editor reload of a file that is gone leaves the tab as it was and say
   CHECK(headless::windowState(EditorWindow).title == file);
   CHECK(countCalls("ps_ui_alert(\"The file could not be reloaded.\", \"cannot open " + file) == 1);
   CHECK(headless::windowState(EditorWindow).closed);
+}
+
+TEST_CASE("opening a file that is already in a tab and unchanged on disk only selects the tab") {
+  const std::string file = writeScratch("reopen_same.txt", "old\n");
+  headless::reset();
+  openFile(file);
+  openFile(file);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(viewText(EditorView) == "old\n");
+  CHECK(countCalls("ps_ui_text_view_load_file(") == 1);
+  CHECK(countCalls("ps_ui_window_create(\"Untitled\"") == 1);
+  CHECK(countCalls("ps_ui_alert(") == 0);
+}
+
+TEST_CASE("opening a changed file that is already in a clean tab reloads it") {
+  const std::string file = writeScratch("reopen_clean.txt", "old\n");
+  headless::reset();
+  openFile(file);
+  headless::pushDiskWrite(file, "new text\n");
+  openFile(file);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(viewText(EditorView) == "new text\n");
+  CHECK(countCalls("ps_ui_text_view_load_file(") == 2);
+  CHECK(countCalls("ps_ui_window_create(\"Untitled\"") == 1);
+  CHECK(countCalls("ps_ui_alert(") == 0);
+}
+
+TEST_CASE("reopening a file with unsaved edits and a changed disk saves on Save") {
+  const std::string file = writeScratch("reopen_save.txt", "old\n");
+  headless::reset();
+  openFile(file);
+  headless::pushTypeText(0, "my edit");
+  headless::pushDiskWrite(file, "disk\n");
+  openFile(file);
+  headless::pushAlertAnswer(0); // Save
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(readFile(file) == "old\nmy edit");
+  CHECK(viewText(EditorView) == "old\nmy edit");
+  CHECK(countCalls("ps_ui_alert(") == 1);
+  CHECK_FALSE(headless::windowState(EditorWindow).edited);
+}
+
+TEST_CASE("reopening a file with unsaved edits and a changed disk reloads on Reload") {
+  const std::string file = writeScratch("reopen_reload.txt", "old\n");
+  headless::reset();
+  openFile(file);
+  headless::pushTypeText(0, "my edit");
+  headless::pushDiskWrite(file, "disk\n");
+  openFile(file);
+  headless::pushAlertAnswer(1); // Reload
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(viewText(EditorView) == "disk\n");
+  CHECK(readFile(file) == "disk\n");
+  CHECK(countCalls("ps_ui_alert(") == 1);
+  CHECK_FALSE(headless::windowState(EditorWindow).edited);
+  CHECK(headless::windowState(EditorWindow).title == file);
+}
+
+TEST_CASE("reopening a file with unsaved edits and a changed disk changes nothing on Cancel") {
+  const std::string file = writeScratch("reopen_cancel.txt", "old\n");
+  headless::reset();
+  openFile(file);
+  headless::pushTypeText(0, "my edit");
+  headless::pushDiskWrite(file, "disk\n");
+  openFile(file);
+  headless::pushAlertAnswer(2); // Cancel
+  headless::pushAlertAnswer(1); // Don't Save when the tab closes
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(viewText(EditorView) == "old\nmy edit");
+  CHECK(readFile(file) == "disk\n");
+  CHECK(headless::windowState(EditorWindow).title == file + " - changed on disk");
+  CHECK(countCalls("ps_ui_text_view_load_file(") == 1);
+}
+
+TEST_CASE("opening a changed file from the recent files checks the tab that holds it") {
+  const std::string file = writeScratch("reopen_recent.txt", "old\n");
+  headless::reset();
+  openFile(file);
+  headless::pushDiskWrite(file, "new text\n");
+  headless::pushCommand(CommandRecent);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(viewText(EditorView) == "new text\n");
+  CHECK(countCalls("ps_ui_text_view_load_file(") == 2);
+  CHECK(countCalls("ps_ui_window_create(\"Untitled\"") == 1);
 }
 
 TEST_SUITE_END();

@@ -2757,6 +2757,7 @@ are left unarchived.
 | TODO-6347 | The server gets and renews its certificates from an ACME authority | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6355 | The operator prediction types calls, methods and fields of math types | [2026-12.md](todo_archive/2026-12.md) | - |
 | TODO-6366 | File > Reload loads the current tab's file again from disk | [undated.md](todo_archive/undated.md) | - |
+| TODO-6370 | Opening a file that is already in a tab checks it against the disk | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 
 <!-- INDEX-END -->
 

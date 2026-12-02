@@ -33,6 +33,9 @@ import /std/ui/native/*
 // Reload: File > Reload reads the file of the current tab again from disk and shows it (text, colours, preview, and no
 // "changed on disk" mark). A tab with unsaved edits first asks whether to discard them (Reload or Cancel); the item is
 // greyed for a tab with no file, and a file that cannot be read leaves the tab as it was.
+// Opening a file a tab already holds (Finder, File > Open, Open Recent, the folder tree) selects that tab and checks the
+// file against the disk: unchanged does nothing, changed reloads a clean tab, and a tab with unsaved edits asks Save,
+// Reload or Cancel (Cancel keeps the tab marked as changed on disk).
 // Open Folder (docs/NativeUiPlan.md section 19): File > Open Folder... shows a folder as a tree of files and folders in a
 // sidebar at the left of every tab, with the system's own icons, listed as the user opens folders. Choosing a file opens
 // it as a tab. The folder is watched: the tree follows what changes on disk, a tab with no unsaved edits shows the new
@@ -681,35 +684,13 @@ open_path([App] app, [Window] tab, [String] chosen) {
   return(true)
 }
 
-// Opens `requested` (a file the system asks the app to open), or selects the tab that already holds it: macOS also
-// reports a file named on the command line as such a request.
-[return<bool> effects(heap_alloc)]
-open_or_select([App] app, [Window] tab, [String] requested, [u64] settingsWindow) {
-  [bool mut] found{false}
-  [i32 mut] index{0i32}
-  while(!found && index < app.windowCount()) {
-    [Window] each{app.windowAt(index)}
-    if(each.handle != settingsWindow && each.hasPath()) {
-      if(same_text(each.path(), requested)) {
-        found = each.select()
-      }
-    }
-    index = index + 1i32
-  }
-  [bool mut] opened{found}
-  if(!found) {
-    opened = open_path(app, tab, requested)
-  }
-  return(opened)
-}
-
 // Asks for a file and opens it.
 [return<bool> effects(heap_alloc)]
-open_document([App] app, [Window] tab) {
+open_document([App] app, [Window] tab, [u64] settingsWindow) {
   [String] chosen{app.openPanel("Open")}
   [bool mut] opened{false}
   if(app.panelChosen()) {
-    opened = open_path(app, tab, chosen)
+    opened = open_or_select(app, tab, chosen, settingsWindow)
   }
   return(opened)
 }
@@ -872,7 +853,6 @@ reload_document([App] app, [Window] tab) {
   [bool mut] reloaded{false}
   if(tab.hasPath()) {
     [TextView] view{tab.content()}
-    [String] path{tab.path()}
     [bool mut] go{true}
     if(view.isModified()) {
       [i32] answer{app.alert("Do you want to reload the file?",
@@ -881,18 +861,83 @@ reload_document([App] app, [Window] tab) {
       go = answer == 0i32
     }
     if(go) {
-      if(view.loadFile(path)) {
-        tab.setTitle(path)
-        view.highlight(path)
-        tab.setEdited(false)
-        tab.refreshPreview()
-        reloaded = true
-      } else {
-        app.alert("The file could not be reloaded.", app.lastError(), "OK")
-      }
+      reloaded = reload_from_disk(app, tab)
     }
   }
   return(reloaded)
+}
+
+// `tab` shows its file again as it is on disk, dropping unsaved edits, with the colours and the preview of it and no
+// mark of a change on disk. A file that cannot be read leaves the tab as it was and says so. True when the tab shows
+// the text of the disk.
+[return<bool> effects(heap_alloc)]
+reload_from_disk([App] app, [Window] tab) {
+  [TextView] view{tab.content()}
+  [String] path{tab.path()}
+  [bool mut] reloaded{false}
+  if(view.loadFile(path)) {
+    tab.setTitle(path)
+    view.highlight(path)
+    tab.setEdited(false)
+    tab.refreshPreview()
+    reloaded = true
+  } else {
+    app.alert("The file could not be reloaded.", app.lastError(), "OK")
+  }
+  return(reloaded)
+}
+
+// The tab that already holds a file the user asked to open is checked against the disk. A file as the tab last loaded
+// or saved it changes nothing. A changed file replaces the text of a tab with no unsaved edits. A tab with unsaved
+// edits asks: Save writes its text over the disk version, Reload shows the disk version, Cancel keeps the edits and
+// leaves the tab marked as changed on disk.
+[return<bool> effects(heap_alloc)]
+check_open_tab([App] app, [Window] tab) {
+  [TextView] view{tab.content()}
+  [bool mut] handled{false}
+  if(tab.hasPath() && view.changedOnDisk(tab.path())) {
+    if(view.isModified()) {
+      [bool] marked{follow_disk(tab, tab.path())}
+      [i32] answer{app.alert("The file changed on disk and this tab has unsaved changes.",
+                             stringFrom("Save writes your text over the disk version; Reload discards your changes."),
+                             "Save\nReload\nCancel")}
+      if(answer == 0i32) {
+        handled = save_document(app, tab, false)
+      }
+      if(answer == 1i32) {
+        handled = reload_from_disk(app, tab)
+      }
+    } else {
+      handled = follow_disk(tab, tab.path())
+    }
+  }
+  return(handled)
+}
+
+// Opens `requested` (a file the system asks the app to open, or one chosen in File > Open, Open Recent or the folder
+// tree), or selects the tab that already holds it and checks it against the disk: macOS also reports a file named on
+// the command line as such a request.
+[return<bool> effects(heap_alloc)]
+open_or_select([App] app, [Window] tab, [String] requested, [u64] settingsWindow) {
+  [bool mut] found{false}
+  [i32 mut] index{0i32}
+  while(!found && index < app.windowCount()) {
+    [Window] each{app.windowAt(index)}
+    if(each.handle != settingsWindow && each.hasPath()) {
+      if(same_text(each.path(), requested)) {
+        found = each.select()
+        if(found) {
+          [bool] checked{check_open_tab(app, each)}
+        }
+      }
+    }
+    index = index + 1i32
+  }
+  [bool mut] opened{found}
+  if(!found) {
+    opened = open_path(app, tab, requested)
+  }
+  return(opened)
 }
 
 // The state the handlers share: the app, the menus and toolbars that follow the documents and the preferences, the
@@ -1153,7 +1198,7 @@ Editor() {
   [mut effects(heap_alloc)]
   openDocument() {
     [Window] tab{this.startCommand(false)}
-    [bool] opened{open_document(this.app, tab)}
+    [bool] opened{open_document(this.app, tab, this.settings.window)}
     this.recentChanged = true
   }
 
@@ -1165,7 +1210,7 @@ Editor() {
     if(this.app.isFolder(picked)) {
       [bool] shown{this.showFolder(picked)}
     } else {
-      [bool] reopened{open_path(this.app, tab, picked)}
+      [bool] reopened{open_or_select(this.app, tab, picked, this.settings.window)}
     }
     this.recentChanged = true
   }

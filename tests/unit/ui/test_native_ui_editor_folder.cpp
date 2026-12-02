@@ -195,6 +195,25 @@ TEST_CASE(
   CHECK(countCalls("ps_ui_alert(") == 0);
 }
 
+TEST_CASE("editor checks a file against the disk when the folder tree opens it again") {
+  const FolderHandles handles = folderHandles();
+  const std::string root = makeFolder("reopen");
+  const std::string file = root + "/readme.md";
+  headless::reset();
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushTreeFile(handles.tree, file);
+  headless::pushTypeText(0, "my edit");
+  headless::pushDiskWrite(file, "written by someone else\n");
+  headless::pushTreeFile(handles.tree, file);
+  headless::pushAlertAnswer(1); // Reload
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(viewText(EditorView) == "written by someone else\n");
+  CHECK(countCalls("ps_ui_window_create(\"Untitled\"") == 1);
+  CHECK(countCalls("ps_ui_alert(") == 1);
+}
+
 TEST_CASE("editor keeps the unsaved text of a tab whose file changed on disk and says so") {
   const FolderHandles handles = folderHandles();
   const std::string root = makeFolder("dirty");
