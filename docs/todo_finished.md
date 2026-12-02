@@ -2746,6 +2746,7 @@ are left unarchived.
 | TODO-6332 | A comma always separates arguments, and `_` is the digit separator | [2026-12.md](todo_archive/2026-12.md) | 2026-12-01 |
 | TODO-6333 | `primec --emit=outline` writes the outline v1 of a program as JSON | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6334 | The UI ABI can choose a folder and watch it for changes | [undated.md](todo_archive/undated.md) | - |
+| TODO-6335 | A folder that looks like a PrimeStruct project turns on the editor's development mode | [undated.md](todo_archive/undated.md) | - |
 | TODO-6336 | An outline becomes a display description with layout, as deterministic JSON | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6338 | `primevm` gives a typed state snapshot at a stop | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6339 | The snapshot gives each heap block its owner and type | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |

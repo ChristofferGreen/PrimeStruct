@@ -111,12 +111,12 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
-| TODO-6335 | A folder that looks like a PrimeStruct project turns on the editor's development mode | ready | dev-mode-shell |
-| TODO-6337 | Box view v1 is drawn with native UI components in development mode | blocked | dev-box-view |
+| TODO-6382 | The editor rebuilds the outline of an opened project in a background process | ready | dev-mode-shell |
+| TODO-6337 | Box view v1 is drawn with native UI components in development mode | ready | dev-box-view |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
 | TODO-6373 | The parameters of an inlined call and the address slot of a struct local are named in `localDebugSlots` | ready | dev-vm-local-names |
 | TODO-6381 | The frame of a program that calls stdlib helpers lists their inlined locals and temporaries as locals of the caller | ready | dev-vm-local-names |
-| TODO-6340 | The VM inspector v1 is part of development mode | blocked | dev-vm-inspector |
+| TODO-6340 | The VM inspector v1 is part of development mode | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6361 | A host name lookup in `connectHost` can outlast its timeout | deferred | net-resolver |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
@@ -169,20 +169,22 @@ of sync with them.
 - TODO-6369 (editor-reload): File > Reload keeps the scroll position
 - TODO-6348 (https-example): a web example runs on HTTPS with ACME
 - TODO-6381 (dev-vm-local-names): the frame of a program that calls stdlib helpers lists their inlined locals as locals of the caller
-- TODO-6335 (dev-mode-shell): a project folder turns on the editor's development mode
+- TODO-6382 (dev-mode-shell): the editor rebuilds the outline of an opened project in a background process
+- TODO-6337 (dev-box-view): box view v1 is drawn with native UI components
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
-1. TODO-6335
-2. TODO-6348
-3. TODO-5603
-4. TODO-6369
+1. TODO-6382
+2. TODO-6337
+3. TODO-6348
+4. TODO-5603
+5. TODO-6369
 
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example) is ready; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6377 (allocation table), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6340 (inspector v1)
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process), TODO-6337 (box view v1), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
 - Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target and TODO-6232 source units landed; TODO-5536 closed 2026-11-30); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
@@ -372,31 +374,30 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the aborted run and the soa failure; no other test changes.
 
-- [ ] TODO-6335: A folder that looks like a PrimeStruct project turns on the editor's development mode
+- [ ] TODO-6382: The editor rebuilds the outline of an opened project in a background process
   - owner: ai
-  - status: in_progress
-  - created_at: 2026-12-01
+  - status: ready
+  - created_at: 2026-12-02
   - phase: Development mode (docs/AiWorkflowPlan.md section 4.1, slice 4)
   - parallel_track: dev-mode-shell
-  - scope: Decided 2026-12-01: the development GUI (box view, lenses, VM inspector) is a mode of the text editor (examples/apps/text_editor) that is on only when the folder opened with File > Open Folder… (TODO-6341) looks like a PrimeStruct project: a `main.prime` or `make.prime` at its root, or a `.ps` folder. A user who never opens such a folder sees none of it, and the editor's launch loads none of it. In development mode the folder is an import root; `main.prime` at its root is the entry point, otherwise it is a library. The window gets the development area (empty placeholder for the box view of TODO-6337) beside the file tree; the outline is rebuilt on save and on a watched change.
+  - depends_on: TODO-6335, TODO-6333
+  - scope: Left out of TODO-6335 because the UI ABI has no way to start a process and read what it prints (`ScriptProcess` runs PrimeScript in-process for the script runner). Add one: a host call that starts `primec --emit=outline` (or the program the editor finds next to itself) on the project's entry file with the folder as an import root, reports its exit and output as an event without blocking the event loop, on the headless backend as a scripted answer. The editor starts it when a project opens (development mode on), on save of a file inside the project and on a watched change, drops a run that a newer one replaced, and keeps the last good outline when a run fails. It stores the outline text for the box view of TODO-6337 and starts nothing for a folder that is no project or when no folder is open. TODO-6340 needs the same call to run `primevm --debug-dap`; design it for both.
   - acceptance:
-    - headless UI tests: opening a scripted folder with `main.prime` shows the development area; a folder of plain text files shows only the file tree; without such a folder no development item exists in the menus or the window
-    - launch time of PrimeScroll with no folder is unchanged (measured as in docs/NativeUiPlan.md section 1, numbers in docs/todo_log.md)
+    - headless tests: opening a project folder starts one run, a save in it starts another, a change outside it starts none, two quick saves leave one result, a failing run keeps the last outline, a folder that is no project starts nothing
+    - a launch with no folder makes no process call (call log) and its startup numbers are unchanged (docs/todo_log.md)
     - full release gate green
-  - notes: Read 2026-12-02 (no build, disk too low): detect the project in `showFolder` of examples/apps/text_editor/main.prime (the restore path in `restoreSession` goes through it too); the UI ABI has `ps_ui_window_set_sidebar` but no second pane, so the placeholder area needs one new call (NativeUi.h, NativeUiBindings.cpp, stdlib/std/ui/native/native.prime, AppKit NativeUiAppKitTree.mm, headless NativeUiHeadlessTree.cpp and the window state in NativeUiHeadless.h); tests fit suite primestruct.ui.editor_folder (helpers `makeFolder`, `folderHandles`); create the area only in the project branch of `showFolder` so the no-folder launch is unchanged; measure with scripts/measure_startup.sh. A first release build plus the gate needs roughly 10 GiB free.
-  - stop_rule: project detection and the mode switch; no box view.
+  - stop_rule: the process call and the rebuild trigger; no drawing of the outline.
 
 - [ ] TODO-6337: Box view v1 is drawn with native UI components in development mode
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6335
+  - status: ready
   - created_at: 2026-12-01
   - phase: Development mode (docs/AiWorkflowPlan.md section 4, slice 4)
   - parallel_track: dev-box-view
   - depends_on: TODO-6333, TODO-6336
-  - scope: Decided 2026-12-01: the box view is drawn with native UI components; only a part that needs complicated graphics may use a Metal view. Add the native components the description needs (box, label, badge, scroll area) to the UI ABI and the AppKit and headless backends, and draw the description of TODO-6336 in the development area of TODO-6335: clicking a box enters it (header report on top), clicking a leaf opens the source at its span, callers and callees are lists on the selected box (no edge drawing). The outline is rebuilt in a background process on project open, on save and on a watched change; the view and the compiler work load only when a project is opened.
+  - scope: Decided 2026-12-01: the box view is drawn with native UI components; only a part that needs complicated graphics may use a Metal view. Add the native components the description needs (box, label, badge, scroll area) to the UI ABI and the AppKit and headless backends, and draw the description of TODO-6336 in the development area of TODO-6335 (landed: `Window.setDevelopmentArea` shows an empty area beside the tree for a project folder; the box view fills it): clicking a box enters it (header report on top), clicking a leaf opens the source at its span, callers and callees are lists on the selected box (no edge drawing). The outline is rebuilt by TODO-6382 (a background process on project open, on save and on a watched change); this leaf draws a description it is given and redraws when a new one arrives; the view and the compiler work load only when a project is opened.
   - acceptance:
-    - headless tests: the components of a fixture description are created with the right text and badges, a scripted click on a leaf opens its file at its line, a save rebuilds the view
+    - headless tests: the components of a fixture description are created with the right text and badges, a scripted click on a leaf opens its file at its line, a new description replaces the view
     - a person checks the view on a real project (TODO-style hand check in docs/todo_log.md); no test opens a window
     - full release gate green
   - stop_rule: box view v1; no lenses beyond effect badges.
@@ -429,8 +430,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: `PRIMESTRUCT_UPDATE_SNAPSHOT_GOLDENS=1 build-release/PrimeStruct_backend_runtime_tests --test-case="vm state snapshot golden*"` and read `compiled_collections.snapshot.json`: `main` has 509 locals.
 - [ ] TODO-6340: The VM inspector v1 is part of development mode
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6335
+  - status: ready
   - created_at: 2026-12-01
   - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12, slice 3)
   - parallel_track: dev-vm-inspector
