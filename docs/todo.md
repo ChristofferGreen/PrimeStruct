@@ -114,7 +114,6 @@ of sync with them.
 | TODO-6335 | A folder that looks like a PrimeStruct project turns on the editor's development mode | ready | dev-mode-shell |
 | TODO-6337 | Box view v1 is drawn with native UI components in development mode | blocked | dev-box-view |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
-| TODO-6372 | The snapshot goldens use compiled programs with a real vector, map and structs | ready | dev-vm-snapshot-real |
 | TODO-6373 | The parameters of an inlined call and the address slot of a struct local are named in `localDebugSlots` | ready | dev-vm-local-names |
 | TODO-6381 | The frame of a program that calls stdlib helpers lists their inlined locals and temporaries as locals of the caller | ready | dev-vm-local-names |
 | TODO-6340 | The VM inspector v1 is part of development mode | blocked | dev-vm-inspector |
@@ -170,13 +169,12 @@ of sync with them.
 - TODO-6369 (editor-reload): File > Reload keeps the scroll position
 - TODO-6348 (https-example): a web example runs on HTTPS with ACME
 - TODO-6377 (dev-vm-ownership): the snapshot says which function and instruction allocated each heap block
-- TODO-6372 (dev-vm-snapshot-real): the snapshot goldens use compiled programs with a real vector, map and structs
+- TODO-6381 (dev-vm-local-names): the frame of a program that calls stdlib helpers lists their inlined locals as locals of the caller
 - TODO-6335 (dev-mode-shell): a project folder turns on the editor's development mode
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
-1. TODO-6372
 2. TODO-6377
 3. TODO-6335
 4. TODO-6348
@@ -186,7 +184,7 @@ of sync with them.
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example) is ready; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens), TODO-6377 (allocation table), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6340 (inspector v1)
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6377 (allocation table), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
 - Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target and TODO-6232 source units landed; TODO-5536 closed 2026-11-30); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
@@ -403,21 +401,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a person checks the view on a real project (TODO-style hand check in docs/todo_log.md); no test opens a window
     - full release gate green
   - stop_rule: box view v1; no lenses beyond effect badges.
-
-- [~] TODO-6372: The snapshot goldens use compiled programs with a real vector, map and structs
-  - owner: ai
-  - status: ready
-  - claimed_by: snapshot-real-agent (worktree-agent-ae83fc1afeeadf37b), 2026-12-02
-  - created_at: 2026-12-02
-  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12, slice 1)
-  - parallel_track: dev-vm-snapshot-real
-  - scope: The goldens of TODO-6338 run hand-built IR (a struct in frame slots, heap blocks shaped like a vector and a map, two tasks). TODO-6371 verified the struct frame layout (a header slot, then a 16-byte slot per scalar field, a nested struct inline with its own header, then the slot that holds the block's address) and the snapshot now follows the dotted debug names the lowerer writes; still not verified: what a real `vector<T>` or `map<K, V>` record looks like in a frame (the lowerer names the extra slots of a vector record `local.field#1`, `#2`, ...). Add goldens of compiled programs, and fix the snapshot's slot mapping where it differs.
-  - acceptance:
-    - golden tests of the snapshot of a compiled program with structs on the stack, one with a vector and a map, and one with two tasks, at fixed breakpoints
-    - a struct local with a nested struct and a `bool` field shows each field with its own value
-    - full release gate green
-  - stop_rule: slot mapping and goldens; the owner walk stays TODO-6339.
-
 
 - [ ] TODO-6373: The parameters of an inlined call and the address slot of a struct local are named in `localDebugSlots`
   - owner: ai
