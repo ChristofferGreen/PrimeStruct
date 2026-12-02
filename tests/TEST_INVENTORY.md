@@ -13892,7 +13892,7 @@ Total: 11825 test cases across 688 files.
 - headless backend refuses folder calls before init
 - headless folder tree lists a folder when it is opened, folders first and then by name
 - headless folder tree is listed again only where it was opened, keeping what is open
-- headless folder tree delivers the user's choices and the disk's changes in the order scripted
+- headless folder tree delivers the user's choices and the disk's changes in the order 
 - headless folder tree drops a choice for a tree that is gone
 - headless sidebar shows one tree in any number of windows
 - headless path_is_folder tells folders from files and links
