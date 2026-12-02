@@ -383,6 +383,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - headless UI tests: opening a scripted folder with `main.prime` shows the development area; a folder of plain text files shows only the file tree; without such a folder no development item exists in the menus or the window
     - launch time of PrimeScroll with no folder is unchanged (measured as in docs/NativeUiPlan.md section 1, numbers in docs/todo_log.md)
     - full release gate green
+  - notes: Read 2026-12-02 (no build, disk too low): detect the project in `showFolder` of examples/apps/text_editor/main.prime (the restore path in `restoreSession` goes through it too); the UI ABI has `ps_ui_window_set_sidebar` but no second pane, so the placeholder area needs one new call (NativeUi.h, NativeUiBindings.cpp, stdlib/std/ui/native/native.prime, AppKit NativeUiAppKitTree.mm, headless NativeUiHeadlessTree.cpp and the window state in NativeUiHeadless.h); tests fit suite primestruct.ui.editor_folder (helpers `makeFolder`, `folderHandles`); create the area only in the project branch of `showFolder` so the no-folder launch is unchanged; measure with scripts/measure_startup.sh. A first release build plus the gate needs roughly 10 GiB free.
   - stop_rule: project detection and the mode switch; no box view.
 
 - [ ] TODO-6337: Box view v1 is drawn with native UI components in development mode
