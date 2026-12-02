@@ -128,7 +128,7 @@ of sync with them.
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
 | TODO-6368 | The ACME client's bad-nonce retry is tested against an authority that rejects a nonce | ready | https-acme |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
-| TODO-5806 | Sessions: a session store and the handler API | deferred | web-sessions |
+| TODO-5806 | Sessions: a session store and the handler API | blocked | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
@@ -196,7 +196,7 @@ of sync with them.
 - Fused `fma` (IR opcodes `FmaF32` and `FmaF64`, done on the VM, the C++ emitters, arm64 native and GLSL): deferred TODO-6067 (x86_64 native FMA3, needs an x86_64 machine) (Wasm exact emulation)
 - macOS support: TODO-5545 (needs macOS)
 - Optimizing backends (docs/OptimizingBackendsPlan.md): flags ; IR dump ; benchmarks ; test matrix; VM speed ; passes ; real calls TODO-5752
-- Multithreading (docs/MultithreadingPrototype.md, Threads For Real; docs/WebAppsPlan.md, Concurrency; after the startup lane): TODO-5872; sessions:  (`Request.cookie`) (`setCookie`) (`randomHex`); deferred TODO-5806 (the session store and handler API, options in the leaf)
+- Multithreading (docs/MultithreadingPrototype.md, Threads For Real; docs/WebAppsPlan.md, Concurrency; after the startup lane): TODO-5872; sessions:  (`Request.cookie`) (`setCookie`) (`randomHex`); TODO-5806 (sessions, option A) split into TODO-6374 (store with expiry, ready), TODO-6375 (handler API) and TODO-6376 (example and docs)
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
@@ -482,9 +482,51 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: transform positions for this one diagnostic; no change to other messages.
   - notes: 2026-11-23, looked at and left: the span of the type needs the position of the template argument (a `Transform` carries the position of its name only; `Transform::templateArgs` has none) and the return-kind diagnostic is built in two local lambdas of src/semantics/SemanticsValidatorBuildReturnKinds.cpp (`failReturnKindDiagnostic` through `failDefinitionDiagnostic`, and `addReturnKindDiagnostic` for `--collect-diagnostics`) that choose the span by hand, `failDefinitionDiagnostic` clearing the context a caller sets first. Giving them another span means editing the semantics diagnostic builder (src/semantics/SemanticsValidatorDiagnostics.cpp and those lambdas), which TODO-5977 (one diagnostics builder) owns. Do it after that leaf: record the position of the first template argument in the parser (`ParserListsTransforms.cpp`, `Transform` in include/primec/ast/Ast.h, a full rebuild), add the offset of the unknown name inside the argument text, and pass the span to the builder.
 
-- [ ] TODO-5806: Sessions: a session store and the handler API
+- [ ] TODO-6374: `Sessions<Data>` stores session data by id with idle expiry
   - owner: ai
   - status: ready
+  - created_at: 2026-12-02
+  - phase: Web apps (docs/WebAppsPlan.md, Concurrency)
+  - parallel_track: web-sessions
+  - scope: First slice of TODO-5806 (option A, decided 2026-12-01). A stdlib struct `Sessions<Data>` (in `/std/http`, next to the server) with a `SessionConfig` (`idleMs`, default 30 minutes; `cookieName`; `secure`, off by default) that maps session ids to `Data` values: create a session (16 random bytes from the random source, 32 lowercase hex digits), look one up by id with a constant-time id comparison, refresh its expiry on use, and drop sessions idle longer than `idleMs` (`/std/os` `monotonicMs`, swept on access, no timer thread). No HTTP yet.
+  - acceptance:
+    - tests on a scripted clock: a created session is found by its id, an unknown or malformed id is not, a session idle past `idleMs` is gone and one refreshed before it is kept; ids are 32 hex digits and two sessions get different ids
+    - runs on the VM and optexe
+    - full release gate green
+  - stop_rule: the store and its config; no cookies or handler API.
+
+- [ ] TODO-6375: Handlers open and find their session through `state.sessions`
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6374
+  - created_at: 2026-12-02
+  - phase: Web apps (docs/WebAppsPlan.md, Concurrency)
+  - parallel_track: web-sessions
+  - scope: Second slice of TODO-5806 (option A). `state.sessions.open(request, response)` returns a `Reference<Data>` to the request's session: it reads the session cookie (`Request.cookie`), refreshes a live session, or creates one and sets the cookie (`setCookie`, HttpOnly, SameSite=Lax, Path=/; `Secure` when `SessionConfig.secure` is on or the server runs TLS, as `Response.secure` does). `state.sessions.find(request)` reads without creating or refreshing and is allowed in a read-only `app.view` handler; `open` in a view is the existing compile error for a view that writes its state. Works with `WebApp<State>`, `AppRouter<State>`, `serve` and `serveWorkers`.
+  - acceptance:
+    - loopback tests: the first request gets a Set-Cookie with the flags above and later requests with that cookie reach the same data; an expired or forged cookie gets a new session; `find` in a view sees the data and sets no cookie; `open` in a view does not compile
+    - runs on the VM and optexe, under `serve` and `serveWorkers`
+    - full release gate green
+  - stop_rule: `open` and `find`; no example changes.
+
+- [ ] TODO-6376: `todo_web` counts visits per session, and sessions are documented
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6375
+  - created_at: 2026-12-02
+  - phase: Web apps (docs/WebAppsPlan.md, Concurrency)
+  - parallel_track: web-sessions
+  - scope: Last slice of TODO-5806. `examples/apps/todo_web` keeps a per-session visit counter shown on its page, through `state.sessions`. docs/spec/stdlib-reference.md documents `Sessions<Data>`, `SessionConfig`, `open` and `find` with a minimal example; docs/WebAppsPlan.md says sessions landed and what they do not do (no persistence across restarts, no CSRF tokens).
+  - acceptance:
+    - the example's loopback tests show two clients with separate counters, on the VM and optexe
+    - full release gate green
+  - stop_rule: the example and the docs; closes TODO-5806.
+
+- [ ] TODO-5806: Sessions: a session store and the handler API
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6376
+  - split: TODO-6374 (store with expiry), TODO-6375 (handler API), TODO-6376 (example and docs); this block closes with the last of them
   - created_at: 2026-11-09
   - phase: Web apps (docs/WebAppsPlan.md, Concurrency)
   - parallel_track: web-sessions
