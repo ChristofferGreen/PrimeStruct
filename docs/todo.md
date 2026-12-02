@@ -362,9 +362,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: scroll position kept on reload; no other scroll features.
   - repro: open a long file, scroll to the middle, choose File > Reload; the view does not stay at the same line.
 
-- [ ] TODO-6370: Opening a file that is already in a tab checks it against the disk
+- [~] TODO-6370: Opening a file that is already in a tab checks it against the disk
   - owner: ai
   - status: ready
+  - claimed_by: reopen-agent (worktree-agent-ab7d4827c6a4eafeb), 2026-12-02
   - created_at: 2026-12-02
   - phase: Text editor (examples/apps/text_editor)
   - parallel_track: editor-reload
