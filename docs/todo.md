@@ -168,18 +168,16 @@ of sync with them.
 - TODO-6380 (test-stability): why a release ctest run stopped after 49 tests
 - TODO-6369 (editor-reload): File > Reload keeps the scroll position
 - TODO-6348 (https-example): a web example runs on HTTPS with ACME
-- TODO-6377 (dev-vm-ownership): the snapshot says which function and instruction allocated each heap block
 - TODO-6381 (dev-vm-local-names): the frame of a program that calls stdlib helpers lists their inlined locals as locals of the caller
 - TODO-6335 (dev-mode-shell): a project folder turns on the editor's development mode
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
-2. TODO-6377
-3. TODO-6335
-4. TODO-6348
-5. TODO-5603
-6. TODO-6369
+1. TODO-6335
+2. TODO-6348
+3. TODO-5603
+4. TODO-6369
 
 ### Priority Lanes
 
@@ -428,20 +426,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the frame of a debugger compile; no change to the optimizer's inlining for other compiles.
   - repro: `PRIMESTRUCT_UPDATE_SNAPSHOT_GOLDENS=1 build-release/PrimeStruct_backend_runtime_tests --test-case="vm state snapshot golden*"` and read `compiled_collections.snapshot.json`: `main` has 509 locals.
-- [~] TODO-6377: The snapshot says which function and instruction allocated each heap block
-  - owner: ai
-  - status: ready
-  - claimed_by: alloc-table-agent (worktree-agent-ae180c070037887dd), 2026-12-02
-  - created_at: 2026-12-02
-  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 3, allocation table)
-  - parallel_track: dev-vm-ownership
-  - scope: Split off TODO-6339 (the owner walk landed without it): in a debug run the VM records, per live heap block, the function, the instruction and the sequence number that allocated it, in a side table (the heap's layout stays the same with and without it). `HeapAlloc`, `HeapAllocBytes` and `HeapRealloc` (which moves a record to the new address and drops the old one) write it; `HeapFree` removes it. The snapshot adds `created_by {function, instruction_pointer, line, sequence}` to each block, so a block with no owner (a leak) says where it came from. Mind tasks: the allocating task is the one that ran the step, not the one `currentThreadId` names after it.
-  - acceptance:
-    - a golden test: the leaked block of a program shows the function and line that allocated it, and a block moved by `HeapRealloc` keeps its allocation site
-    - a debug session without a snapshot request costs nothing measurable per step (the table is a side table filled only at the three opcodes)
-    - full release gate green
-  - stop_rule: the allocation table and its JSON member; no write log.
-
 - [ ] TODO-6340: The VM inspector v1 is part of development mode
   - owner: ai
   - status: blocked
