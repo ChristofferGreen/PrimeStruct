@@ -352,9 +352,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: Open Folder, the file tree panel, watching and recents; no development mode.
 
-- [ ] TODO-6336: An outline becomes a display description with layout, as deterministic JSON
+- [~] TODO-6336: An outline becomes a display description with layout, as deterministic JSON
   - owner: ai
   - status: ready
+  - claimed_by: display-agent (worktree-agent-a4583e111129c6e86), 2026-12-02
   - created_at: 2026-12-01
   - phase: Development mode (docs/AiWorkflowPlan.md section 4.2)
   - parallel_track: dev-display
