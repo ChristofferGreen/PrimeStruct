@@ -347,9 +347,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: project detection and the mode switch; no box view.
 
-- [ ] TODO-6341: File > Open Folder… shows the folder as a file tree beside the tabs
+- [~] TODO-6341: File > Open Folder… shows the folder as a file tree beside the tabs
   - owner: ai
   - status: ready
+  - claimed_by: folder-tree-agent (worktree-agent-a06a4651212c37c61), 2026-12-02
   - created_at: 2026-12-01
   - phase: Development mode (docs/AiWorkflowPlan.md section 4.1)
   - parallel_track: editor-folder-tree
