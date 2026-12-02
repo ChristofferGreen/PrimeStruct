@@ -656,6 +656,9 @@ namespace http {
     [public String mut] body{String{}}
     // The header lines added so far, each ending in CR LF.
     [public String mut] headerLines{String{}}
+    // Whether `setCookie` adds `Secure`. The server sets it once, when it serves HTTPS (`ServerConfig.tls`, unless
+    // `secureCookies` is false); `clear()` keeps it. false for a response made by hand.
+    [public bool mut] secure{false}
 
     // Adds a header line. CR and LF bytes are dropped from `name` and `value`, so a header cannot end the head early.
     // `Content-Length` and `Connection` are written by `serialize()`; do not add them.
@@ -715,7 +718,8 @@ namespace http {
     }
 
     // Adds `Set-Cookie: name=value; Path=/; HttpOnly; SameSite=Lax`, the attributes of a session cookie that the page's
-    // scripts cannot read and other sites cannot send along. Returns false and adds no header when `name` is empty or
+    // scripts cannot read and other sites cannot send along, and `; Secure` (the browser sends it over HTTPS only) when
+    // `secure` is set, which the server does when it serves HTTPS. Returns false and adds no header when `name` is empty or
     // has a byte outside the cookie-octet set of RFC 6265 (controls, space, `"`, `,`, `;`, `\`, `=`, non-ASCII) or
     // when `value` has one, so a handler cannot split the header or add an attribute of its own.
     [mut return<bool> effects(heap_alloc)]
@@ -751,6 +755,9 @@ namespace http {
       line.append("=")
       line.appendBytes(value.data, value.count())
       line.append("; Path=/; HttpOnly; SameSite=Lax")
+      if(this.secure) {
+        line.append("; Secure")
+      }
       if(withMaxAge) {
         line.append("; Max-Age=")
         line.appendI64(convert<i64>(maxAgeSeconds))

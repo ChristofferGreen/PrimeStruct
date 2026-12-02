@@ -150,6 +150,29 @@ swaps its certificate while connections are open (the ACME renewal path); `tlsBe
 poller start many handshakes without waiting on a slow client; `scripts/openssl3_flags.sh` finds OpenSSL 3, and the TLS tests
 are skipped with a message where it is missing.
 
+Landed: HTTPS in `serve` and `serveWorkers` (TODO-6344; docs/spec/stdlib-reference.md, HTTPS). `ServerConfig.tls` takes a context
+(`tlsContextFromFiles(certificate, key)`; the ACME manager of TODO-6347 will keep the context and swap its certificate with
+`tlsReplaceCertificate`, so the config does not change). The handshake runs where the first read runs, a worker under
+`serveWorkers`, without waiting; keep-alive works; `redirectPort` opens a plain-HTTP listener that answers 301 (the ACME
+challenge answer will be served there); `hstsSeconds` adds HSTS; `Response.setCookie` adds `Secure`. A program that does not
+set `tls` links without OpenSSL (weak stand-ins in `net_shim.cpp`). `todo_web` and `hello_button` read `TLS_CERT_FILE`,
+`TLS_KEY_FILE` and `REDIRECT_PORT`.
+
+HTTPS against HTTP, measured 2026-12-02 (`python3 benchmarks/http/run_http_benchmarks.py`, list page with 200 items, 16
+clients, 10 s, a new connection and a full TLS handshake with an ECDSA P-256 certificate per request, no session
+resumption, same machine as above). The machine was far from idle (load average 30 to 65 from other agents' builds), so
+the absolute numbers, and the plain `serve` row in particular (114 requests/s against 189 for one worker), are not
+reliable; read them as a sketch:
+
+| Server | HTTP requests/s | HTTPS requests/s | HTTPS against HTTP |
+| --- | ---: | ---: | ---: |
+| `serve` | 114 | 185 | 1.62x (a noisy plain run) |
+| 1 worker | 189 | 178 | 0.94x |
+| 4 workers | 577 | 288 | 0.50x |
+
+With a worker the page costs about the same over TLS as over plain HTTP, and four workers pay for the handshakes (p50 27
+ms plain, 35 ms TLS, p99 40 ms and 214 ms). A repeat on an idle machine would replace these numbers (TODO filed below).
+
 ## Concurrency
 
 `serve` uses one core. `serveWorkers(handler, config)` (docs/spec/stdlib-reference.md, Workers;

@@ -30,8 +30,15 @@ that both load generators report failures (`tests/scripts/test_http_load.py`) an
 | List page with 200 items, `GET /` | `examples/apps/todo_web` | A page written by a `view` handler, so under the read lock |
 | 32 KB form, `POST /form` | `bench_server` | Receiving and parsing, which workers do side by side |
 | About 1 ms of work, `GET /work` | `bench_server` | A `view` handler that computes: read-only handlers share the read lock |
+| List page over HTTPS, `GET /` | `examples/apps/todo_web` with `tls_shim.cpp` | The cost of TLS: a full handshake per request (new connection each time, ECDSA P-256), against the same page over plain HTTP |
 
 `serve` for the list page is a copy of the example with `serveWorkers(` replaced by `serve(`.
+
+The HTTPS scenario needs OpenSSL 3 (`scripts/openssl3_flags.sh`): `run_http_benchmarks.py` then builds `http_load` with
+`-DHTTP_LOAD_TLS` (it speaks `https://`, without checking the certificate), builds both `todo_web` servers with
+`tls_shim.cpp`, makes a throwaway certificate with the `openssl` command and prints a second table that compares each
+server with the same server over plain HTTP. Without OpenSSL 3 it says so and skips the scenario; `--skip-https` skips
+it too. The servers read the certificate from `TLS_CERT_FILE` and `TLS_KEY_FILE`.
 
 ## Running
 

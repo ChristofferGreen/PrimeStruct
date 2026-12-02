@@ -1892,6 +1892,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     add_executable(PrimeStruct_tls_tests
       tests/unit/test_main.cpp
       tests/unit/backend_host/test_tls.cpp
+      tests/unit/backend_host/test_https.cpp
       stdlib/std/net/native/net_shim.cpp
       stdlib/std/net/native/tls_shim.cpp
     )
@@ -1917,11 +1918,25 @@ if(PRIMESTRUCT_BUILD_TESTS)
     primestructWatchedCommand(testCommand 900 $<TARGET_FILE:PrimeStruct_tls_tests>
               "--test-suite=primestruct.backend.tls"
               "--test-case=*through optexe*"
+              "--test-case-exclude=the * example serves HTTPS through optexe"
               "--order-by=file")
     add_test(
       NAME PrimeStruct_tls_optexe
       COMMAND ${testCommand})
     set_tests_properties(PrimeStruct_tls_optexe PROPERTIES TIMEOUT 900 LABELS "parallel-safe")
+    # Each web example over HTTPS builds an optexe program of its own (minutes in a gate, as the plain examples of
+    # PrimeStruct_net do), so each is a CTest entry with a long timeout.
+    foreach(primestructHttpsExample todo_web hello_button)
+      primestructWatchedCommand(testCommand 1800 $<TARGET_FILE:PrimeStruct_tls_tests>
+                "--test-suite=primestruct.backend.tls"
+                "--test-case=the ${primestructHttpsExample} example serves HTTPS through optexe"
+                "--order-by=file")
+      add_test(
+        NAME PrimeStruct_tls_optexe_${primestructHttpsExample}
+        COMMAND ${testCommand})
+      set_tests_properties(PrimeStruct_tls_optexe_${primestructHttpsExample}
+                           PROPERTIES TIMEOUT 1800 LABELS "parallel-safe")
+    endforeach()
   else()
     message(STATUS "TLS tests skipped: ${primestructOpenSslReason}")
     add_test(

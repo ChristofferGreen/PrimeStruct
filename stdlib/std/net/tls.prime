@@ -73,6 +73,13 @@ namespace tls {
     return(-6i32)
   }
 
+  // The program was linked without tls_shim.cpp: net_shim.cpp's stand-ins answer this to every TLS call, so a program
+  // that never uses TLS links without OpenSSL, and one that asks for it learns why it cannot have it.
+  [public return<i32> effects(none)]
+  tlsUnavailableCode() {
+    return(-7i32)
+  }
+
   // A context from a PEM certificate chain (the server's certificate first, then the intermediates) and the PEM private
   // key that belongs to it (without a password). Returns the context, a positive handle, or a negative code
   // (certificateRejectedCode()). TLS 1.2 and 1.3 only; ALPN answers http/1.1.

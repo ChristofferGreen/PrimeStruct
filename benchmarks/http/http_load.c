@@ -10,6 +10,10 @@
  *
  *   cc -O2 -pthread benchmarks/http/http_load.c -o http_load
  *   http_load http://127.0.0.1:8080/form --form-bytes 32768 --connections 16 --seconds 10 --json
+ *
+ * With -DHTTP_LOAD_TLS and the OpenSSL 3 headers and libraries (scripts/openssl3_flags.sh), https:// URLs work too:
+ * every request makes a new connection and runs a full TLS handshake (no session resumption), driven by the same
+ * poll() loop; the certificate is not checked, because the servers under test use a throwaway one.
  */
 #include <arpa/inet.h>
 #include <errno.h>
@@ -29,8 +33,13 @@
 #include <time.h>
 #include <unistd.h>
 
+#ifdef HTTP_LOAD_TLS
+#include <openssl/err.h>
+#include <openssl/ssl.h>
+#endif
+
 enum { ExitBadStatus = 1, ExitConnection = 2, ExitUsage = 64 };
-enum { Idle, Connecting, Sending, Reading };
+enum { Idle, Connecting, Handshaking, Sending, Reading };
 
 typedef struct {
   int fd;
@@ -40,6 +49,11 @@ typedef struct {
   char first[16];
   int64_t startedUs;
   long remaining;
+  /* The events to wait for when TLS needs the other direction than the state's usual one; 0 uses the usual. */
+  short want;
+#ifdef HTTP_LOAD_TLS
+  SSL *ssl;
+#endif
 } Client;
 
 typedef struct {
@@ -51,6 +65,9 @@ typedef struct {
   double timeout;
   long requestsPerClient;
   int64_t deadlineUs;
+#ifdef HTTP_LOAD_TLS
+  SSL_CTX *tls; /* NULL for http:// */
+#endif
 } Job;
 
 typedef struct {
@@ -86,6 +103,29 @@ static void fail(Worker *worker, const char *what) {
   if (worker->error[0] == 0) snprintf(worker->error, sizeof worker->error, "%s: %s", what, strerror(errno));
 }
 
+/* Closes the connection of `client` (a TLS one says close_notify first) and marks it free. */
+static void closeClient(Client *client) {
+#ifdef HTTP_LOAD_TLS
+  if (client->ssl != NULL) {
+    SSL_shutdown(client->ssl);
+    SSL_free(client->ssl);
+    client->ssl = NULL;
+  }
+#endif
+  if (client->fd >= 0) close(client->fd);
+  client->fd = -1;
+}
+
+static int tlsOf(const Client *client, const Job *job) {
+#ifdef HTTP_LOAD_TLS
+  return client->ssl != NULL && job->tls != NULL;
+#else
+  (void)client;
+  (void)job;
+  return 0;
+#endif
+}
+
 static int startConnect(Worker *worker, Client *client) {
   const Job *job = worker->job;
   int fd = socket(job->address.ss_family, SOCK_STREAM, 0);
@@ -100,11 +140,19 @@ static int startConnect(Worker *worker, Client *client) {
   client->sent = 0;
   client->head = 0;
   client->startedUs = nowUs();
+  client->want = 0;
+#ifdef HTTP_LOAD_TLS
+  client->ssl = NULL;
+  if (job->tls != NULL) {
+    client->ssl = SSL_new(job->tls);
+    SSL_set_fd(client->ssl, fd);
+    SSL_set_connect_state(client->ssl);
+  }
+#endif
   int rc = connect(fd, (const struct sockaddr *)&job->address, job->addressLength);
   if (rc != 0 && errno != EINPROGRESS) {
     fail(worker, "cannot connect");
-    close(fd);
-    client->fd = -1;
+    closeClient(client);
     return -1;
   }
   client->state = Connecting;
@@ -145,7 +193,7 @@ static void *runWorker(void *argument) {
     int64_t now = nowUs();
     for (int i = 0; i < worker->clients; i++) {
       fds[i].fd = clients[i].fd;
-      fds[i].events = clients[i].state == Reading ? POLLIN : POLLOUT;
+      fds[i].events = clients[i].want ? clients[i].want : clients[i].state == Reading ? POLLIN : POLLOUT;
       fds[i].revents = 0;
       if (clients[i].fd >= 0 && now - clients[i].startedUs > timeoutUs) {
         errno = ETIMEDOUT;
@@ -170,22 +218,79 @@ static void *runWorker(void *argument) {
           fail(worker, "cannot connect");
           goto finished;
         }
+        client->state = tlsOf(client, job) ? Handshaking : Sending;
+      }
+#ifdef HTTP_LOAD_TLS
+      if (client->state == Handshaking) {
+        int result = SSL_connect(client->ssl);
+        if (result != 1) {
+          int reason = SSL_get_error(client->ssl, result);
+          if (reason == SSL_ERROR_WANT_READ || reason == SSL_ERROR_WANT_WRITE) {
+            client->want = reason == SSL_ERROR_WANT_READ ? POLLIN : POLLOUT;
+            continue;
+          }
+          errno = 0;
+          fail(worker, "TLS handshake failed");
+          goto finished;
+        }
+        client->want = 0;
         client->state = Sending;
       }
+#endif
       if (client->state == Sending) {
-        ssize_t n = send(client->fd, job->request + client->sent, job->requestLength - client->sent, 0);
+        ssize_t n;
+#ifdef HTTP_LOAD_TLS
+        if (client->ssl != NULL) {
+          int result = SSL_write(client->ssl, job->request + client->sent, (int)(job->requestLength - client->sent));
+          n = result;
+          if (result <= 0) {
+            int reason = SSL_get_error(client->ssl, result);
+            if (reason != SSL_ERROR_WANT_READ && reason != SSL_ERROR_WANT_WRITE) {
+              errno = 0;
+              fail(worker, "TLS write failed");
+              goto finished;
+            }
+            client->want = reason == SSL_ERROR_WANT_READ ? POLLIN : POLLOUT;
+            continue;
+          }
+        } else
+#endif
+          n = send(client->fd, job->request + client->sent, job->requestLength - client->sent, 0);
         if (n < 0 && errno != EAGAIN && errno != EWOULDBLOCK && errno != EINTR) {
           fail(worker, "connection failed");
           goto finished;
         }
         if (n > 0) client->sent += (size_t)n;
+        client->want = 0;
         if (client->sent == job->requestLength) client->state = Reading;
         else continue;
         fds[i].revents |= POLLIN;
       }
       if (client->state == Reading && (fds[i].revents & (POLLIN | POLLHUP | POLLERR))) {
         for (;;) {
-          ssize_t n = recv(client->fd, buffer, sizeof buffer, 0);
+          ssize_t n;
+          int ended = 0;
+#ifdef HTTP_LOAD_TLS
+          if (client->ssl != NULL) {
+            int result = SSL_read(client->ssl, buffer, sizeof buffer);
+            n = result;
+            if (result <= 0) {
+              int reason = SSL_get_error(client->ssl, result);
+              if (reason == SSL_ERROR_WANT_READ || reason == SSL_ERROR_WANT_WRITE) {
+                client->want = reason == SSL_ERROR_WANT_READ ? POLLIN : POLLOUT;
+                break;
+              }
+              /* close_notify, or the server closing without it after its response: the end of the response. */
+              if (reason != SSL_ERROR_ZERO_RETURN && reason != SSL_ERROR_SYSCALL) {
+                errno = 0;
+                fail(worker, "TLS read failed");
+                goto finished;
+              }
+              ended = 1;
+            }
+          } else
+#endif
+            n = recv(client->fd, buffer, sizeof buffer, 0);
           if (n > 0) {
             if (client->head < sizeof client->first) {
               size_t take = sizeof client->first - client->head;
@@ -194,15 +299,14 @@ static void *runWorker(void *argument) {
             }
             continue;
           }
-          if (n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) break;
-          if (n < 0 && errno == EINTR) continue;
-          if (n < 0) {
+          if (!ended && n < 0 && (errno == EAGAIN || errno == EWOULDBLOCK)) break;
+          if (!ended && n < 0 && errno == EINTR) continue;
+          if (!ended && n < 0) {
             /* a reset after the request was sent counts as a failed connection */
             fail(worker, "connection failed");
             goto finished;
           }
-          close(client->fd);
-          client->fd = -1;
+          closeClient(client);
           record(worker, client);
           if (worker->badStatus) goto finished;
           if (client->remaining > 0) client->remaining--;
@@ -220,7 +324,7 @@ static void *runWorker(void *argument) {
 finished:
   worker->endedUs = nowUs();
   for (int i = 0; i < worker->clients; i++)
-    if (clients[i].fd >= 0) close(clients[i].fd);
+    if (clients[i].fd >= 0) closeClient(&clients[i]);
   free(clients);
   free(fds);
   return NULL;
@@ -243,7 +347,7 @@ static void jsonString(const char *text) {
 static int usage(const char *message) {
   fprintf(stderr, "http_load: error: %s\n", message);
   fprintf(stderr,
-          "usage: http_load URL [--connections N] [--threads N] [--seconds S] [--requests N] [--method M]\n"
+          "usage: http_load URL (http://, or https:// when built with -DHTTP_LOAD_TLS) [--connections N] [--threads N] [--seconds S] [--requests N] [--method M]\n"
           "                 [--body TEXT | --form-bytes N] [--timeout S] [--json]\n");
   return ExitUsage;
 }
@@ -268,19 +372,24 @@ int main(int argc, char **argv) {
     else if (a[0] != '-' && url == NULL) url = a;
     else return usage("unknown or incomplete option");
   }
-  if (url == NULL || strncmp(url, "http://", 7) != 0) return usage("the URL must be http://host:port/path");
+  int secure = url != NULL && strncmp(url, "https://", 8) == 0;
+#ifndef HTTP_LOAD_TLS
+  if (secure) return usage("this http_load was built without TLS (-DHTTP_LOAD_TLS)");
+#endif
+  if (url == NULL || (!secure && strncmp(url, "http://", 7) != 0))
+    return usage("the URL must be http://host:port/path or https://host:port/path");
   if (connections < 1 || requests < 0 || seconds <= 0 || formBytes < 0 || timeout <= 0)
     return usage("--connections must be at least 1, --seconds above 0, --requests and --form-bytes not negative");
   if (body != NULL && formBytes > 0) return usage("give --body or --form-bytes, not both");
 
   char host[256], path[2048] = "/";
-  const char *rest = url + 7;
+  const char *rest = url + (secure ? 8 : 7);
   size_t hostEnd = strcspn(rest, ":/");
   if (hostEnd == 0 || hostEnd >= sizeof host) return usage("the URL must be http://host:port/path");
   memcpy(host, rest, hostEnd);
   host[hostEnd] = 0;
   rest += hostEnd;
-  int port = 80;
+  int port = secure ? 443 : 80;
   if (*rest == ':') port = atoi(rest + 1), rest += strcspn(rest, "/");
   if (*rest == '/') snprintf(path, sizeof path, "%s", rest);
 
@@ -328,6 +437,14 @@ int main(int argc, char **argv) {
   job.seconds = seconds;
   job.timeout = timeout;
   job.requestsPerClient = requests;
+#ifdef HTTP_LOAD_TLS
+  if (secure) {
+    job.tls = SSL_CTX_new(TLS_client_method());
+    SSL_CTX_set_min_proto_version(job.tls, TLS1_2_VERSION);
+    SSL_CTX_set_verify(job.tls, SSL_VERIFY_NONE, NULL);
+    SSL_CTX_set_mode(job.tls, SSL_MODE_ENABLE_PARTIAL_WRITE | SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER);
+  }
+#endif
   int64_t startedUs = nowUs();
   job.deadlineUs = startedUs + (int64_t)(seconds * 1000000.0);
 

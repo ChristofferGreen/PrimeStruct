@@ -120,8 +120,9 @@ of sync with them.
 | TODO-6338 | `primevm` gives a typed state snapshot at a stop | ready | dev-vm-snapshot |
 | TODO-6339 | The snapshot gives each heap block its owner and type | blocked | dev-vm-ownership |
 | TODO-6340 | The VM inspector v1 is part of development mode | blocked | dev-vm-inspector |
-| TODO-6344 | `serve` and `serveWorkers` serve HTTPS | in_progress | https-server |
 | TODO-6345 | `/std/net` opens TLS client connections that verify the server | ready | https-tls-client |
+| TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
+| TODO-6360 | A VM embedding that never serves HTTPS needs no `tls_*` host bindings | ready | vm-host-verify |
 | TODO-6347 | The server gets and renews its certificates from an ACME authority | blocked | https-acme |
 | TODO-6348 | A web example runs on HTTPS with ACME | blocked | https-example |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
@@ -162,7 +163,6 @@ of sync with them.
 
 ### Ready Now
 
-- TODO-6344 (https-server): `serve` and `serveWorkers` serve HTTPS
 - TODO-6345 (https-tls-client): `/std/net` opens TLS client connections that verify the server
 - TODO-6333 (dev-outline): `primec --emit=outline` v1
 - TODO-6334 (dev-folder-abi): choose a folder and watch it in the UI ABI
@@ -176,13 +176,12 @@ of sync with them.
 2. TODO-6334
 3. TODO-6336
 4. TODO-6338
-5. TODO-6344
-6. TODO-6345
-5. TODO-5603
+5. TODO-6345
+6. TODO-5603
 
 ### Priority Lanes
 
-- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) and TODO-6345 (TLS and HTTPS client) are ready; then TODO-6347 (ACME), TODO-6348 (example)
+- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS and HTTPS client) is ready; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; then TODO-6347 (ACME), TODO-6348 (example)
 - Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline), TODO-6334 (folder ABI), TODO-6336 (display description), TODO-6338 (VM snapshot); then TODO-6341 (Open Folder with a file tree), TODO-6335 (a project folder turns on the mode), TODO-6337 (box view v1), TODO-6339 (heap owners), TODO-6340 (inspector v1)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
@@ -216,21 +215,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 ### Task Blocks
 
 
-- [ ] TODO-6344: `serve` and `serveWorkers` serve HTTPS
-  - owner: ai
-  - status: in_progress (claimed 2026-12-02 by worktree agent)
-  - created_at: 2026-12-01
-  - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
-  - parallel_track: https-server
-  - scope: `ServerConfig` gets a TLS section (certificate and key files, or a certificate source such as the ACME manager of TODO-6347). With it, `serve` and `serveWorkers` speak HTTPS: the handshake runs where the request read runs today (a worker under `serveWorkers`), so a slow handshake never blocks the accept loop; keep-alive works over TLS. Optional: a plain HTTP listener that redirects to HTTPS (and serves ACME challenges, TODO-6347), and an HSTS header. When TLS is on, `Response.setCookie` sets `Secure` by default. `WebApp<State>` and `AppRouter<State>` apps need only the config change.
-  - acceptance:
-    - `todo_web` and `hello_button` run over HTTPS in loopback tests (VM and optexe) with a test certificate; the redirect listener answers 301 to the HTTPS URL
-    - the HTTP benchmark (benchmarks/http) gets an HTTPS scenario; the numbers against plain HTTP are recorded in docs/WebAppsPlan.md
-    - docs/spec/stdlib-reference.md and docs/WebAppsPlan.md updated
-    - full release gate green
-  - notes: The TLS server API landed with TODO-6343 (docs/spec/stdlib-reference.md, TLS): `tlsContext`/`tlsContextFromFiles`, `tlsReplaceCertificate`, `tlsBegin` + `tlsHandshake(connection, timeoutMs)` (resumable: `timeoutCode()` keeps the handshake where it was) for a poller that must not wait on a slow client, `tlsAccept`, `tlsRecvInto`/`tlsSendFrom`, `tlsPending` (bytes OpenSSL already read are not seen by `poll`; check before waiting) and `tlsSocket` (the descriptor to watch). Link flags: `scripts/openssl3_flags.sh`. The test pattern is tests/unit/backend_host/test_tls.cpp (OpenSSL client in the test, certificates made in memory, the listening socket made by the test).
-  - stop_rule: HTTPS in the two servers with file certificates; no ACME.
-
 - [ ] TODO-6345: `/std/net` opens TLS client connections that verify the server
   - owner: ai
   - status: ready
@@ -244,10 +228,36 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: TLS client and a minimal HTTPS client; no connection pooling.
 
+- [ ] TODO-6359: The HTTPS benchmark numbers are repeated on an idle machine
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-02
+  - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
+  - parallel_track: https-bench
+  - scope: The HTTPS scenario of benchmarks/http (list page over TLS against plain HTTP) was measured on 2026-12-02 with a load average of 30 to 65 from other agents' builds, so the plain `serve` row (114 requests/s against 189 for one worker) is not trustworthy. Repeat `python3 benchmarks/http/run_http_benchmarks.py --build-dir build-release` alone on an idle machine (load average under 1 before each scenario) and replace the table in docs/WebAppsPlan.md (HTTPS); if the handshake dominates, say what share of a request it is.
+  - acceptance:
+    - the table in docs/WebAppsPlan.md has load averages under 1 and no plain-HTTP row that is slower than the same server with more work
+  - repro: run the benchmark script on a busy machine; the plain `serve` list page row comes out slower than `1 worker`.
+  - stop_rule: re-measure and record; no server changes.
+
+- [ ] TODO-6360: A VM embedding that never serves HTTPS needs no `tls_*` host bindings
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-02
+  - phase: Web apps, HTTPS (found by TODO-6344)
+  - parallel_track: vm-host-verify
+  - scope: `serve` and `serveWorkers` refer to the `tls_*` host functions (they serve HTTPS when `ServerConfig.tls` is set), and `VmHostFunctions::verify` (src/runtime/VmHost.cpp) rejects every unbound host import of the module at load. So each VM embedding that runs the HTTP server must bind `tls_begin`, `tls_handshake`, `tls_recv`, `tls_send`, `tls_pending` and `tls_close` even when it never serves TLS; optexe does not have the problem (weak stand-ins in net_shim.cpp). TODO-6344 bound stand-ins in tests/unit/runtime/test_vm_serve_workers.cpp. Fix in `verify` or in how the IR collects host imports: for example, defer the unbound-import error to the first call of that import (the message `unbound host function: <name>` stays), or leave out imports that no reachable code calls.
+  - acceptance:
+    - a VM embedding that binds only the `net_*` and `/std/os` host functions runs a plain-HTTP `serve` and `serveWorkers`, and a call to an unbound function still reports `unbound host function: <name>`
+    - the stand-in bindings are removed from tests/unit/runtime/test_vm_serve_workers.cpp
+    - full release gate green
+  - repro: remove the `tls_*` bindings from `scriptedHosts` in tests/unit/runtime/test_vm_serve_workers.cpp; every case of PrimeStruct_vm_serve_workers fails with `unbound host function: tls_pending (i32) -> i32`.
+  - stop_rule: the host-import check only; no TLS changes.
+
 - [ ] TODO-6347: The server gets and renews its certificates from an ACME authority
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-6344
+  - blocked_on: TODO-6345
   - created_at: 2026-12-01
   - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
   - parallel_track: https-acme

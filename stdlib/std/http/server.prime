@@ -11,9 +11,16 @@
 // write holds one worker and not the loop. The handler is held in an `RwLock`: a request that only reads the state
 // (`AppRouter.view`, `WebApp.view`) runs under the read lock beside other readers, any other request alone under the
 // write lock.
+// HTTPS: set `ServerConfig.tls` to a context of /std/net/tls (`tlsContextFromFiles(certificate, key)`) and both loops
+// speak TLS. A new connection starts its handshake where its first request would be read (the loop under `serve`, a
+// worker under `serveWorkers`), with no wait: a client that has not sent its hello goes back to the poll and holds
+// only its own slot until `readTimeoutMs`. `redirectPort` adds a plain-HTTP listener that answers every request 301 to
+// the HTTPS address. A program that never sets `tls` needs no OpenSSL: link only net_shim.cpp, whose stubs answer
+// tlsUnavailableCode(); add tls_shim.cpp and the flags of scripts/openssl3_flags.sh to serve HTTPS.
 import /std/collections/*
 import /std/http/*
 import /std/net/*
+import /std/net/tls/*
 import /std/os/*
 import /std/sync/*
 import /std/text/*
@@ -54,6 +61,26 @@ namespace server {
     // How long an answered connection waits for its next request before the server closes it, on /std/os
     // `monotonicMs()`. Once the first bytes of a request arrive, `readTimeoutMs` applies.
     [public i32] keepAliveTimeoutMs{5000i32}
+    // HTTPS: 0 serves plain HTTP. A positive value is a TLS context from /std/net/tls (`tlsContext`,
+    // `tlsContextFromFiles`; the server never frees it, and a certificate swapped in with `tlsReplaceCertificate`
+    // reaches the next handshake). A negative value is the code of a context that could not be made, such as
+    // `tlsContextFromFiles` returns, and `serve` returns it as its error, so `tls{tlsContextFromFiles(...)}` needs no check.
+    [public i32] tls{0i32}
+    // With TLS on: the `max-age` in seconds of a `Strict-Transport-Security` header on every response; 0 sends none.
+    [public i32] hstsSeconds{0i32}
+    // With TLS on: whether `Response.setCookie` adds `Secure` (the browser then sends the cookie over HTTPS only).
+    [public bool] secureCookies{true}
+    // With TLS on: the port of a plain-HTTP listener that answers every request 301 to the same path on HTTPS (and
+    // `Host`, where a certificate for that name is served); -1 starts none, 0 picks a free one (see `announce`).
+    [public i32] redirectPort{-1i32}
+    // The port of the HTTPS address in the redirect: 0 is the port the server listens on, 443 is left out. For a
+    // server behind a port mapping. (The server fills in the port it listens on in its own copy of the config.)
+    [public i32 mut] publicPort{0i32}
+    // A socket that is already listening, served instead of listening on `port` (a test that must know its port, a
+    // socket handed over by a supervisor). The server closes it when it stops. -1 listens on `port`.
+    [public i32] listener{-1i32}
+    // The same for the redirect listener.
+    [public i32] redirectListener{-1i32}
   }
 
   // Why `serve` could not start: a /std/net code from listening.
@@ -72,14 +99,148 @@ namespace server {
       if(err.code == -148i32 || err.code == -198i32) {
         return("cannot listen: the port is in use"utf8)
       }
+      if(err.code == certificateRejectedCode()) {
+        return("cannot serve HTTPS: the certificate or key was rejected"utf8)
+      }
+      if(err.code == tlsUnavailableCode()) {
+        return("cannot serve HTTPS: this program was linked without tls_shim.cpp"utf8)
+      }
+      if(err.code == -102i32) {
+        return("cannot serve HTTPS: the certificate or key file was not found"utf8)
+      }
       return("cannot listen"utf8)
     }
   }
 
+  // ---- the transport: a socket, or a TLS connection over one ----
+  // A connection is its socket and, when the server serves HTTPS, the TLS connection (`session`) that owns the socket;
+  // `session` is 0 while there is none, and then the plain socket is used.
+
   // Sends all of `text`, or as much as the timeout allows.
   [effects(net_io)]
-  send_text([i32] connection, [String] text, [i32] timeoutMs) {
+  send_text([i32] connection, [i32] session, [String] text, [i32] timeoutMs) {
+    if(session > 0i32) {
+      tlsSendFrom(session, text.view().bytes(), timeoutMs)
+      return()
+    }
     send(connection, text.data, convert<u64>(text.count()), timeoutMs)
+  }
+
+  // Reads what has arrived, without waiting.
+  [return<i64> effects(net_io)]
+  recv_bytes([i32] connection, [i32] session, [WriteSlice<u8>] window) {
+    if(session > 0i32) {
+      return(tlsRecvInto(session, window, 0i32))
+    }
+    return(recvInto(connection, window, 0i32))
+  }
+
+  // Closes the connection; a TLS connection says close_notify first and closes the socket itself.
+  [effects(net_io)]
+  close_connection([i32] connection, [i32] session) {
+    if(session > 0i32) {
+      tlsClose(session)
+      return()
+    }
+    close(connection)
+  }
+
+  // Whether the TLS connection holds decrypted bytes that `poll` on its socket cannot show, so they must be read before
+  // waiting again.
+  [return<bool> effects(net_io)]
+  bytes_waiting([i32] session) {
+    return(session > 0i32 && tlsPending(session) != 0i32)
+  }
+
+  // Where a TLS handshake stands after one try.
+  [struct]
+  HandshakeStep() {
+    [i32] session{0i32}
+    // 0 when the connection can be read (plain, or the handshake is done), 1 when the client has not finished and the
+    // connection is to be watched again, 2 when the handshake failed and the connection is closed.
+    [i32] state{0i32}
+  }
+
+  // Starts TLS on a new connection and runs the handshake as far as the client's bytes allow, without waiting: a slow
+  // client costs the caller one try, never a wait. A plain server, and the redirect listener's connections, are ready
+  // at once. `session` and `shaking` are what the connection's last step returned (0 and 0 for a new one).
+  [return<HandshakeStep> effects(net_io)]
+  advance_handshake([ServerConfig] config, [i32] connection, [i32] session, [i32] shaking, [i32] redirect) {
+    if(config.tls <= 0i32 || redirect != 0i32) {
+      return(HandshakeStep{})
+    }
+    [i32 mut] handle{session}
+    [i32 mut] unfinished{shaking}
+    if(handle <= 0i32) {
+      handle = tlsBegin(config.tls, connection)
+      if(handle <= 0i32) {
+        close(connection)
+        return(HandshakeStep{[state] 2i32})
+      }
+      unfinished = 1i32
+    }
+    if(unfinished == 0i32) {
+      return(HandshakeStep{[session] handle})
+    }
+    [i32] result{tlsHandshake(handle, 0i32)}
+    if(result == 0i32) {
+      return(HandshakeStep{[session] handle})
+    }
+    if(result == timeoutCode() || result == againCode() || result == interruptedCode()) {
+      return(HandshakeStep{[session] handle, [state] 1i32})
+    }
+    tlsClose(handle)
+    return(HandshakeStep{[state] 2i32})
+  }
+
+  // The host name of a `Host` header value: without its port, and with the brackets of an IPv6 address.
+  [return<StringView> effects(none)]
+  host_name([StringView] host) {
+    if(host.empty()) {
+      return(host)
+    }
+    if(host.byteAt(0i32) == 91u8) {
+      [i32] closing{host.indexOfByte(93u8)}
+      if(closing >= 0i32) {
+        return(host.slice(0i32, closing + 1i32))
+      }
+      return(host)
+    }
+    [i32] colon{host.indexOfByte(58u8)}
+    if(colon >= 0i32) {
+      return(host.slice(0i32, colon))
+    }
+    return(host)
+  }
+
+  // The answer of the redirect listener to a complete request: 301 to the same target on `https://<host>[:port]`
+  // (the port is left out for 443), or 400 for a request without a `Host`.
+  [return<String> effects(heap_alloc)]
+  redirect_response([Request] request, [i32] httpsPort) {
+    [StringView] host{host_name(request.header("Host"))}
+    if(host.empty()) {
+      return(statusResponse(400i32))
+    }
+    [String mut] location{stringFrom("https://")}
+    location.appendBytes(host.data, host.count())
+    if(httpsPort != 443i32) {
+      location.append(":")
+      location.appendI64(convert<i64>(httpsPort))
+    }
+    location.appendBytes(request.target.data, request.target.count())
+    [Response mut] answer{Response{}}
+    answer.redirect(301i32, location.view())
+    return(answer.serialize())
+  }
+
+  // What every response of an HTTPS server carries besides the handler's headers.
+  [effects(heap_alloc)]
+  finish_response([Response mut] response, [ServerConfig] config) {
+    if(config.tls > 0i32 && config.hstsSeconds > 0i32) {
+      [String mut] policy{stringFrom("max-age=")}
+      policy.appendI64(convert<i64>(config.hstsSeconds))
+      response.header("Strict-Transport-Security", policy.view())
+    }
   }
 
   // The open connections of `serveUntil`. Slot i holds one socket (-1 when free), its state (0 free, 1 reading a
@@ -93,6 +254,30 @@ namespace server {
     [vector<i64> mut] deadlines{vector<i64>()}
     [vector<i32> mut] counts{vector<i32>()}
     [vector<i32> mut] served{vector<i32>()}
+    // The TLS connection that owns slot i's socket (0: none yet, or a plain slot), whether its handshake is
+    // unfinished (1), and whether it came to the redirect listener (1: plain HTTP, answered with a 301).
+    [vector<i32> mut] sessions{vector<i32>()}
+    [vector<i32> mut] shaking{vector<i32>()}
+    [vector<i32> mut] redirects{vector<i32>()}
+  }
+
+  // `slots` free slots.
+  [return<Connections> effects(heap_alloc)]
+  make_connections([i32] slots) {
+    [Connections mut] table{Connections{}}
+    [i32 mut] slot{0i32}
+    while(slot < slots) {
+      table.sockets.push(-1i32)
+      table.states.push(0i32)
+      table.deadlines.push(0i64)
+      table.counts.push(0i32)
+      table.served.push(0i32)
+      table.sessions.push(0i32)
+      table.shaking.push(0i32)
+      table.redirects.push(0i32)
+      slot = slot + 1i32
+    }
+    return(table)
   }
 
   // How long a rejected connection is drained between rounds of input, and how many rounds it may take.
@@ -143,14 +328,31 @@ namespace server {
   // Closes the socket in `slot` and frees the slot.
   [effects(net_io)]
   close_slot([Connections mut] table, [i32] slot) {
-    close(table.sockets[slot])
+    close_connection(table.sockets[slot], table.sessions[slot])
     table.sockets[slot] = -1i32
     table.states[slot] = 0i32
+    table.sessions[slot] = 0i32
+    table.shaking[slot] = 0i32
+    table.redirects[slot] = 0i32
   }
 
-  // Puts a new connection in the first free slot (the caller checked that one is free).
+  // Whether a slot is free.
+  [return<bool> effects(none)]
+  has_free_slot([Connections] table) {
+    [i32 mut] slot{0i32}
+    while(slot < table.states.count()) {
+      if(table.states[slot] == 0i32) {
+        return(true)
+      }
+      slot = slot + 1i32
+    }
+    return(false)
+  }
+
+  // Puts a new connection in the first free slot (the caller checked that one is free). `redirect` is 1 for a
+  // connection of the redirect listener.
   [effects(heap_alloc)]
-  open_slot([Connections mut] table, [vector<u8> mut] buffers, [i32] connection, [ServerConfig] config) {
+  open_slot([Connections mut] table, [vector<u8> mut] buffers, [i32] connection, [i32] redirect, [ServerConfig] config) {
     [i32 mut] slot{0i32}
     while(table.states[slot] != 0i32) {
       slot = slot + 1i32
@@ -163,6 +365,9 @@ namespace server {
     table.states[slot] = 1i32
     table.counts[slot] = 0i32
     table.served[slot] = 0i32
+    table.sessions[slot] = 0i32
+    table.shaking[slot] = 0i32
+    table.redirects[slot] = redirect
     table.deadlines[slot] = monotonicMs() + convert<i64>(config.readTimeoutMs)
   }
 
@@ -185,15 +390,18 @@ namespace server {
   [effects(net_io, heap_alloc)]
   reject_slot([Connections mut] table, [i32] slot, [i32] status, [ServerConfig] config) {
     [String] bytes{statusResponse(status)}
-    send_text(table.sockets[slot], bytes, config.writeTimeoutMs)
+    send_text(table.sockets[slot], table.sessions[slot], bytes, config.writeTimeoutMs)
     table.states[slot] = 2i32
     table.counts[slot] = 0i32
     table.deadlines[slot] = monotonicMs() + drain_wait_ms()
   }
 
-  // Reads what has arrived on a ready reading slot. A complete request is handed to the handler and answered, and the
-  // connection then waits for its next request or closes (`keeps_connection`); a rejected one, or one that does not fit in `maxRequestBytes` (413), is answered and drained; a closed or
-  // failed connection is dropped without an answer.
+  // Reads what has arrived on a ready reading slot. A new HTTPS connection first runs its handshake as far as the
+  // client's bytes allow (`advance_handshake`), here, so a slow client holds only its slot. A complete request is
+  // handed to the handler and answered, and the connection then waits for its next request or closes
+  // (`keeps_connection`); on the redirect listener the answer is the 301 and the connection closes. A rejected request,
+  // or one that does not fit in `maxRequestBytes` (413), is answered and drained; a closed or failed connection is
+  // dropped without an answer. A TLS connection that holds more decrypted bytes is read again before the loop waits.
   [effects(net_io, heap_alloc)]
   read_slot<Handler>([Handler mut] handler,
                      [Connections mut] table,
@@ -204,45 +412,71 @@ namespace server {
     [i32] capacity{config.maxRequestBytes}
     [i32] base{slot * capacity}
     [i32] connection{table.sockets[slot]}
-    [i32] received{table.counts[slot]}
-    [mut] window{buffers.sliceMut(base + received, base + capacity)}
-    [i64] got{recvInto(connection, window, 0i32)}
-    if(not_ready(got)) {
+    [HandshakeStep] step{advance_handshake(config, connection, table.sessions[slot], table.shaking[slot], table.redirects[slot])}
+    if(step.state == 2i32) {
+      table.sockets[slot] = -1i32
+      table.states[slot] = 0i32
+      table.sessions[slot] = 0i32
+      table.shaking[slot] = 0i32
       return()
     }
-    if(got <= 0i64) {
-      close_slot(table, slot)
+    table.sessions[slot] = step.session
+    table.shaking[slot] = step.state
+    if(step.state == 1i32) {
       return()
     }
-    [i32] total{received + convert<i32>(got)}
-    table.counts[slot] = total
-    if(received == 0i32 && table.served[slot] > 0i32) {
-      // The next request of a kept connection has begun: it has `readTimeoutMs` from now to arrive whole.
-      table.deadlines[slot] = monotonicMs() + convert<i64>(config.readTimeoutMs)
-    }
-    [Request] request{parseRequestBytes(buffers.slice(base, base + total), capacity)}
-    [i32] outcome{request.outcome()}
-    if(outcome == 0i32) {
-      [bool] keep{keeps_connection(request, config, table.served[slot], total)}
-      response.clear()
-      handler(request, location(response))
-      [String] bytes{response.serializeConnection(keep)}
-      send_text(connection, bytes, config.writeTimeoutMs)
-      if(keep) {
-        table.served[slot] = table.served[slot] + 1i32
-        table.counts[slot] = 0i32
-        table.deadlines[slot] = monotonicMs() + convert<i64>(config.keepAliveTimeoutMs)
-      } else {
-        close_slot(table, slot)
+    [i32] session{step.session}
+    [bool mut] reading{true}
+    while(reading) {
+      [i32] received{table.counts[slot]}
+      [mut] window{buffers.sliceMut(base + received, base + capacity)}
+      [i64] got{recv_bytes(connection, session, window)}
+      if(not_ready(got)) {
+        return()
       }
-      return()
-    }
-    if(outcome >= 400i32) {
-      reject_slot(table, slot, outcome, config)
-      return()
-    }
-    if(total >= capacity) {
-      reject_slot(table, slot, 413i32, config)
+      if(got <= 0i64) {
+        close_slot(table, slot)
+        return()
+      }
+      [i32] total{received + convert<i32>(got)}
+      table.counts[slot] = total
+      if(received == 0i32 && table.served[slot] > 0i32) {
+        // The next request of a kept connection has begun: it has `readTimeoutMs` from now to arrive whole.
+        table.deadlines[slot] = monotonicMs() + convert<i64>(config.readTimeoutMs)
+      }
+      [Request] request{parseRequestBytes(buffers.slice(base, base + total), capacity)}
+      [i32] outcome{request.outcome()}
+      if(outcome == 0i32) {
+        if(table.redirects[slot] != 0i32) {
+          [String] moved{redirect_response(request, config.publicPort)}
+          send_text(connection, 0i32, moved, config.writeTimeoutMs)
+          close_slot(table, slot)
+          return()
+        }
+        [bool] keep{keeps_connection(request, config, table.served[slot], total) && !bytes_waiting(session)}
+        response.clear()
+        handler(request, location(response))
+        finish_response(response, config)
+        [String] bytes{response.serializeConnection(keep)}
+        send_text(connection, session, bytes, config.writeTimeoutMs)
+        if(keep) {
+          table.served[slot] = table.served[slot] + 1i32
+          table.counts[slot] = 0i32
+          table.deadlines[slot] = monotonicMs() + convert<i64>(config.keepAliveTimeoutMs)
+        } else {
+          close_slot(table, slot)
+        }
+        return()
+      }
+      if(outcome >= 400i32) {
+        reject_slot(table, slot, outcome, config)
+        return()
+      }
+      if(total >= capacity) {
+        reject_slot(table, slot, 413i32, config)
+        return()
+      }
+      reading = bytes_waiting(session)
     }
   }
 
@@ -252,7 +486,7 @@ namespace server {
     [i32] capacity{config.maxRequestBytes}
     [i32] base{slot * capacity}
     [mut] window{buffers.sliceMut(base, base + capacity)}
-    [i64] got{recvInto(table.sockets[slot], window, 0i32)}
+    [i64] got{recv_bytes(table.sockets[slot], table.sessions[slot], window)}
     if(not_ready(got)) {
       return()
     }
@@ -265,34 +499,95 @@ namespace server {
     table.deadlines[slot] = monotonicMs() + drain_wait_ms()
   }
 
+  // The sockets a server listens on.
+  [struct]
+  Listeners() {
+    [i32] primary{-1i32}
+    // The redirect listener, or -1 when there is none.
+    [i32] redirect{-1i32}
+    // 0, or the negative code that stopped the server from starting (the sockets opened before it are closed).
+    [i32] error{0i32}
+  }
+
+  // Whether a plain-HTTP listener answers with a redirect: it needs TLS, and a port or a socket for it.
+  [return<bool> effects(none)]
+  wants_redirect([ServerConfig] config) {
+    return(config.tls > 0i32 && (config.redirectPort >= 0i32 || config.redirectListener >= 0i32))
+  }
+
+  // Listens on `port`, on 127.0.0.1 only when `config.loopbackOnly`.
+  [return<i32> effects(net_io)]
+  listen_on([ServerConfig] config, [i32] port) {
+    return(if(config.loopbackOnly, then() { listenLoopback(port, config.backlog) }, else() { listen(port, config.backlog) }))
+  }
+
+  // Opens the listener (and the redirect listener) and announces them. A context that failed to be made
+  // (`config.tls` below 0) stops the server before it listens.
+  [return<Listeners> effects(net_io, io_err)]
+  open_listeners([ServerConfig] config) {
+    if(config.tls < 0i32) {
+      return(Listeners{[error] config.tls})
+    }
+    [i32 mut] primary{config.listener}
+    if(primary < 0i32) {
+      primary = listen_on(config, config.port)
+    }
+    if(primary < 0i32) {
+      return(Listeners{[error] primary})
+    }
+    [i32 mut] redirect{-1i32}
+    if(wants_redirect(config)) {
+      redirect = config.redirectListener
+      if(redirect < 0i32) {
+        redirect = listen_on(config, config.redirectPort)
+      }
+      if(redirect < 0i32) {
+        close(primary)
+        return(Listeners{[error] redirect})
+      }
+    }
+    if(config.announce) {
+      [i32] port{localPort(primary)}
+      print_error("listening on ")
+      print_line_error(port)
+      if(redirect >= 0i32) {
+        [i32] redirectAt{localPort(redirect)}
+        print_error("redirecting on ")
+        print_line_error(redirectAt)
+      }
+    }
+    return(Listeners{[primary] primary, [redirect] redirect})
+  }
+
+  // The config a server runs with: `publicPort` is the port of the HTTPS address when the config left it at 0.
+  [return<ServerConfig> effects(net_io)]
+  running_config([ServerConfig] config, [Listeners] listeners) {
+    [ServerConfig mut] running{config}
+    if(config.publicPort <= 0i32) {
+      running.publicPort = localPort(listeners.primary)
+    }
+    return(running)
+  }
+
   // Serves requests with `handler`, any callable taking (Request, Reference<Response>), until `stop()` is true. The
   // stop condition is checked at least every `acceptTimeoutMs` and whenever a signal interrupts the wait. Returns an
   // error only when it cannot listen.
   [public effects(net_io, heap_alloc, io_err) return<Result<ServeError>>]
-  serveUntil<Handler, Stop>([Handler mut] handler, [ServerConfig] config, [Stop mut] stop) {
-    [i32] listener{if(config.loopbackOnly, then() { listenLoopback(config.port, config.backlog) }, else() { listen(config.port, config.backlog) })}
-    if(listener < 0i32) {
-      return(listener)
+  serveUntil<Handler, Stop>([Handler mut] handler, [ServerConfig] asked, [Stop mut] stop) {
+    [Listeners] listeners{open_listeners(asked)}
+    if(listeners.error < 0i32) {
+      return(listeners.error)
     }
-    if(config.announce) {
-      [i32] port{localPort(listener)}
-      print_error("listening on ")
-      print_line_error(port)
-    }
+    [i32] listener{listeners.primary}
+    [i32] redirectListener{listeners.redirect}
+    [ServerConfig] config{running_config(asked, listeners)}
     [i32] slots{if(config.maxConnections > 0i32, then() { config.maxConnections }, else() { 1i32 })}
-    [Connections mut] table{Connections{}}
+    [Connections mut] table{make_connections(slots)}
     [i32 mut] slot{0i32}
-    while(slot < slots) {
-      table.sockets.push(-1i32)
-      table.states.push(0i32)
-      table.deadlines.push(0i64)
-      table.counts.push(0i32)
-      table.served.push(0i32)
-      slot = slot + 1i32
-    }
     [vector<u8> mut] buffers{vector<u8>()}
     [vector<u8> mut] interest{vector<u8>()}
     [Response mut] response{Response{}}
+    response.secure = config.tls > 0i32 && config.secureCookies
     while(!stop()) {
       // Wait on every open connection, and on the listener while a slot is free, until the first deadline.
       [i64] now{monotonicMs()}
@@ -314,6 +609,9 @@ namespace server {
       [bool] room{open < slots}
       if(room) {
         watch_socket(interest, listener)
+        if(redirectListener >= 0i32) {
+          watch_socket(interest, redirectListener)
+        }
       }
       // After a timeout or a signal nothing is ready; the loop then checks deadlines and `stop()`.
       wait_ready(interest, wait)
@@ -338,7 +636,14 @@ namespace server {
       if(room && take_ready(interest, listener)) {
         [i32] connection{accept(listener, 0i32)}
         if(connection >= 0i32) {
-          open_slot(table, buffers, connection, config)
+          open_slot(table, buffers, connection, 0i32, config)
+        }
+      }
+      // A visitor of the redirect listener waits in the backlog while the connection accepted above took the last slot.
+      if(room && redirectListener >= 0i32 && take_ready(interest, redirectListener) && has_free_slot(table)) {
+        [i32] visitor{accept(redirectListener, 0i32)}
+        if(visitor >= 0i32) {
+          open_slot(table, buffers, visitor, 1i32, config)
         }
       }
     }
@@ -350,6 +655,9 @@ namespace server {
       slot = slot + 1i32
     }
     close(listener)
+    if(redirectListener >= 0i32) {
+      close(redirectListener)
+    }
     return(Result.ok())
   }
 
@@ -380,6 +688,11 @@ namespace server {
     [i32] received{0i32}
     // How many requests the connection has answered.
     [i32] served{0i32}
+    // The TLS connection over the socket (0: none yet, or a plain server), whether its handshake is unfinished (1),
+    // and whether the socket came to the redirect listener (1).
+    [i32] session{0i32}
+    [i32] shaking{0i32}
+    [i32] redirect{0i32}
   }
 
   // A slot on its way back to the poller. `state` is 0 when the worker closed the connection (the client went away,
@@ -393,6 +706,17 @@ namespace server {
     [i32] received{0i32}
     [i32] state{0i32}
     [i32] served{0i32}
+    [i32] session{0i32}
+    [i32] shaking{0i32}
+    [i32] redirect{0i32}
+  }
+
+  // The slot `job` held, handed back in `state` with `received` bytes of a request read, the TLS connection `session`
+  // (`shaking`: its handshake is unfinished) and `served` requests answered.
+  [return<SlotDone> effects(none)]
+  slot_done([SlotJob] job, [i32] state, [i32] received, [i32] session, [i32] shaking, [i32] served) {
+    return(SlotDone{[slot] job.slot, [socket] job.socket, [received] received, [state] state, [served] served,
+                    [session] session, [shaking] shaking, [redirect] job.redirect})
   }
 
   // The most workers `serveWorkers` starts.
@@ -440,9 +764,11 @@ namespace server {
     return(readSliceMake<u8>(own.data, total))
   }
 
-  // A worker's turn with a readable connection: reads what has arrived and, once the request is complete, calls the
-  // handler inside the app's mutex and answers. Only the handler call holds the mutex; reading, parsing, serializing
-  // and sending run beside the other workers.
+  // A worker's turn with a readable connection. A new HTTPS connection first runs its handshake as far as the client's
+  // bytes allow (`advance_handshake`, no waiting: a client that has not finished goes back to the poller). Then it reads
+  // what has arrived and, once the request is complete, calls the handler inside the app's lock and answers; the
+  // redirect listener's connections are answered with the 301 instead. Only the handler call holds the lock; the
+  // handshake, reading, parsing, serializing and sending run beside the other workers.
   [effects(net_io, heap_alloc, lock, atomic) return<SlotDone>]
   work_slot<Handler>([RwLock<Handler>] app,
             [SlotJob] job,
@@ -454,58 +780,80 @@ namespace server {
     [i32] capacity{buffers.capacity}
     [i32] connection{job.socket}
     if(stopping.load() != 0i32) {
-      close(connection)
-      return(SlotDone{[slot] job.slot, [socket] connection, [received] 0i32, [state] 0i32})
+      close_connection(connection, job.session)
+      return(slot_done(job, 0i32, 0i32, 0i32, 0i32, 0i32))
     }
-    [i64] got{recvInto(connection, slot_window(buffers, job.slot, job.received), 0i32)}
-    if(not_ready(got)) {
-      return(SlotDone{[slot] job.slot, [socket] connection, [received] job.received, [state] 1i32, [served] job.served})
+    [HandshakeStep] step{advance_handshake(config, connection, job.session, job.shaking, job.redirect)}
+    if(step.state == 2i32) {
+      return(slot_done(job, 0i32, 0i32, 0i32, 0i32, 0i32))
     }
-    if(got <= 0i64) {
-      close(connection)
-      return(SlotDone{[slot] job.slot, [socket] connection, [received] 0i32, [state] 0i32})
+    [i32] session{step.session}
+    if(step.state == 1i32) {
+      return(slot_done(job, 1i32, job.received, session, 1i32, job.served))
     }
-    [i32] total{job.received + convert<i32>(got)}
-    // Parsed from a copy in this worker's own block: a byte of a block another thread allocated (the slots are the
-    // poller's) is checked against the other arena's tables, about 1.17 times the instructions of a byte of the
-    // worker's own block since TODO-5872 (twice the cost of `serve` before). Dropping the copy was not measured on
-    // an idle machine, so it stays.
-    copy_slot_request(own, buffers, job.slot, total)
-    [Request] request{parseRequestBytes(own_bytes(own, total), capacity)}
-    [i32] outcome{request.outcome()}
-    if(outcome == 0i32) {
-      [bool] keep{stopping.load() == 0i32 && keeps_connection(request, config, job.served, total)}
-      response.clear()
-      // A request that only reads the handler's state (`readsOnly`) is answered under the read lock, beside other
-      // readers; any other runs alone under the write lock. The handler's tables do not change while serving.
-      [bool] viewed{app.read([request, ref response]([Handler] handler) {
-        if(readsOnly(handler, request)) {
-          callView(handler, request, location(response))
-          return(true)
+    [i32 mut] received{job.received}
+    while(true) {
+      [i64] got{recv_bytes(connection, session, slot_window(buffers, job.slot, received))}
+      if(not_ready(got)) {
+        return(slot_done(job, 1i32, received, session, 0i32, job.served))
+      }
+      if(got <= 0i64) {
+        close_connection(connection, session)
+        return(slot_done(job, 0i32, 0i32, 0i32, 0i32, 0i32))
+      }
+      [i32] total{received + convert<i32>(got)}
+      // Parsed from a copy in this worker's own block: a byte of a block another thread allocated (the slots are the
+      // poller's) is checked against the other arena's tables, about 1.17 times the instructions of a byte of the
+      // worker's own block since TODO-5872 (twice the cost of `serve` before). Dropping the copy was not measured on
+      // an idle machine, so it stays.
+      copy_slot_request(own, buffers, job.slot, total)
+      [Request] request{parseRequestBytes(own_bytes(own, total), capacity)}
+      [i32] outcome{request.outcome()}
+      if(outcome == 0i32) {
+        if(job.redirect != 0i32) {
+          [String] moved{redirect_response(request, config.publicPort)}
+          send_text(connection, 0i32, moved, config.writeTimeoutMs)
+          close_connection(connection, 0i32)
+          return(slot_done(job, 0i32, 0i32, 0i32, 0i32, 0i32))
         }
-        return(false)
-      })}
-      if(!viewed) {
-        [mut] answer{[ref request, ref response]([Reference<Handler>] handler) {
-          handler(request, location(response))
-        }}
-        app.write(answer)
+        [bool] keep{stopping.load() == 0i32 && keeps_connection(request, config, job.served, total) && !bytes_waiting(session)}
+        response.clear()
+        // A request that only reads the handler's state (`readsOnly`) is answered under the read lock, beside other
+        // readers; any other runs alone under the write lock. The handler's tables do not change while serving.
+        [bool] viewed{app.read([request, ref response]([Handler] handler) {
+          if(readsOnly(handler, request)) {
+            callView(handler, request, location(response))
+            return(true)
+          }
+          return(false)
+        })}
+        if(!viewed) {
+          [mut] answer{[ref request, ref response]([Reference<Handler>] handler) {
+            handler(request, location(response))
+          }}
+          app.write(answer)
+        }
+        finish_response(response, config)
+        [String] bytes{response.serializeConnection(keep)}
+        send_text(connection, session, bytes, config.writeTimeoutMs)
+        if(keep) {
+          return(slot_done(job, 1i32, 0i32, session, 0i32, job.served + 1i32))
+        }
+        close_connection(connection, session)
+        return(slot_done(job, 0i32, 0i32, 0i32, 0i32, 0i32))
       }
-      [String] bytes{response.serializeConnection(keep)}
-      send_text(connection, bytes, config.writeTimeoutMs)
-      if(keep) {
-        return(SlotDone{[slot] job.slot, [socket] connection, [received] 0i32, [state] 1i32, [served] job.served + 1i32})
+      [i32] status{if(outcome >= 400i32, then() { outcome }, else() { if(total >= capacity, then() { 413i32 }, else() { 0i32 }) })}
+      if(status != 0i32) {
+        [String] bytes{statusResponse(status)}
+        send_text(connection, session, bytes, config.writeTimeoutMs)
+        return(slot_done(job, 2i32, 0i32, session, 0i32, job.served))
       }
-      close(connection)
-      return(SlotDone{[slot] job.slot, [socket] connection, [received] 0i32, [state] 0i32})
+      received = total
+      if(!bytes_waiting(session)) {
+        return(slot_done(job, 1i32, total, session, 0i32, job.served))
+      }
     }
-    [i32] status{if(outcome >= 400i32, then() { outcome }, else() { if(total >= capacity, then() { 413i32 }, else() { 0i32 }) })}
-    if(status != 0i32) {
-      [String] bytes{statusResponse(status)}
-      send_text(connection, bytes, config.writeTimeoutMs)
-      return(SlotDone{[slot] job.slot, [socket] connection, [received] 0i32, [state] 2i32})
-    }
-    return(SlotDone{[slot] job.slot, [socket] connection, [received] total, [state] 1i32, [served] job.served})
+    return(slot_done(job, 0i32, 0i32, 0i32, 0i32, 0i32))
   }
 
   // Hands a finished slot back to the poller. A slot whose connection is closed needs no wake: the poller takes it
@@ -538,6 +886,7 @@ namespace server {
     [String mut] own{String{}}
     own.reserve(buffers.capacity)
     [Response mut] response{Response{}}
+    response.secure = config.tls > 0i32 && config.secureCookies
     [bool mut] open{true}
     while(open) {
       pick(jobs.receive()) {
@@ -558,11 +907,17 @@ namespace server {
     if(done.state == 0i32) {
       table.sockets[slot] = -1i32
       table.states[slot] = 0i32
+      table.sessions[slot] = 0i32
+      table.shaking[slot] = 0i32
+      table.redirects[slot] = 0i32
       return()
     }
     table.states[slot] = done.state
     table.counts[slot] = done.received
     table.served[slot] = done.served
+    table.sessions[slot] = done.session
+    table.shaking[slot] = done.shaking
+    table.redirects[slot] = done.redirect
     if(done.state == 2i32) {
       table.deadlines[slot] = monotonicMs() + drain_wait_ms()
     }
@@ -592,7 +947,7 @@ namespace server {
   // Discards what has arrived on a ready draining slot, as `drain_slot` does, into the slot's own bytes.
   [effects(net_io)]
   drain_shared_slot([Connections mut] table, [SlotBuffers] buffers, [i32] slot) {
-    [i64] got{recvInto(table.sockets[slot], slot_window(buffers, slot, 0i32), 0i32)}
+    [i64] got{recv_bytes(table.sockets[slot], table.sessions[slot], slot_window(buffers, slot, 0i32))}
     if(not_ready(got)) {
       return()
     }
@@ -603,6 +958,26 @@ namespace server {
     }
     table.counts[slot] = rounds
     table.deadlines[slot] = monotonicMs() + drain_wait_ms()
+  }
+
+  // Gives a newly accepted connection the first free slot and sends it straight to a worker: the request of a new
+  // connection has usually arrived with it (and a TLS client's hello). When it has not, the worker hands the slot back
+  // to be watched until `readTimeoutMs` from now. `redirect` is 1 for a connection of the redirect listener.
+  [effects(net_io, heap_alloc, channel, atomic)]
+  hand_over_connection([Connections mut] table, [Channel<SlotJob>] jobs, [i32] connection, [i32] redirect, [ServerConfig] config) {
+    [i32 mut] free{0i32}
+    while(table.states[free] != 0i32) {
+      free = free + 1i32
+    }
+    table.sockets[free] = connection
+    table.states[free] = 3i32
+    table.counts[free] = 0i32
+    table.served[free] = 0i32
+    table.sessions[free] = 0i32
+    table.shaking[free] = 0i32
+    table.redirects[free] = redirect
+    table.deadlines[free] = monotonicMs() + convert<i64>(config.readTimeoutMs)
+    jobs.send(SlotJob{[slot] free, [socket] connection, [received] 0i32, [served] 0i32, [redirect] redirect})
   }
 
   // The poller of `serveWorkersUntil`: accepts, watches the open connections and the wake pipe, hands each new and
@@ -619,19 +994,12 @@ namespace server {
                    [SlotBuffers] buffers,
                    [ServerConfig] config,
                    [i32] listener,
+                   [i32] redirectListener,
                    [i32] wakeReader,
                    [i32] slots,
                    [Stop mut] stop) {
-    [Connections mut] table{Connections{}}
+    [Connections mut] table{make_connections(slots)}
     [i32 mut] slot{0i32}
-    while(slot < slots) {
-      table.sockets.push(-1i32)
-      table.states.push(0i32)
-      table.deadlines.push(0i64)
-      table.counts.push(0i32)
-      table.served.push(0i32)
-      slot = slot + 1i32
-    }
     [vector<u8> mut] interest{vector<u8>()}
     // Readable once SIGTERM or SIGINT has arrived, on whichever thread and however early.
     [i32] stopSignal{stopSignalFd()}
@@ -658,6 +1026,9 @@ namespace server {
       [bool] room{open < slots}
       if(room) {
         watch_socket(interest, listener)
+        if(redirectListener >= 0i32) {
+          watch_socket(interest, redirectListener)
+        }
       }
       watch_socket(interest, wakeReader)
       // Watched only until the signal has been seen, so a `stop` that ignores the signal does not spin. A signal
@@ -696,7 +1067,8 @@ namespace server {
               // The next request of a kept connection has begun: it has `readTimeoutMs` from now to arrive whole.
               table.deadlines[slot] = monotonicMs() + convert<i64>(config.readTimeoutMs)
             }
-            jobs.send(SlotJob{[slot] slot, [socket] table.sockets[slot], [received] table.counts[slot], [served] table.served[slot]})
+            jobs.send(SlotJob{[slot] slot, [socket] table.sockets[slot], [received] table.counts[slot], [served] table.served[slot],
+                              [session] table.sessions[slot], [shaking] table.shaking[slot], [redirect] table.redirects[slot]})
           } else {
             if(readable) {
               drain_shared_slot(table, buffers, slot)
@@ -714,22 +1086,21 @@ namespace server {
       if(room && take_ready(interest, listener)) {
         [i32] connection{accept(listener, 0i32)}
         if(connection >= 0i32) {
-          [i32 mut] free{0i32}
-          while(table.states[free] != 0i32) {
-            free = free + 1i32
-          }
-          // Straight to a worker: the request of a new connection has usually arrived with it. When it has not,
-          // the worker hands the slot back to be watched until `readTimeoutMs` from now.
-          table.sockets[free] = connection
-          table.states[free] = 3i32
-          table.counts[free] = 0i32
-          table.served[free] = 0i32
-          table.deadlines[free] = monotonicMs() + convert<i64>(config.readTimeoutMs)
-          jobs.send(SlotJob{[slot] free, [socket] connection, [received] 0i32, [served] 0i32})
+          hand_over_connection(table, jobs, connection, 0i32, config)
+        }
+      }
+      // A visitor of the redirect listener waits in the backlog while the connection accepted above took the last slot.
+      if(room && redirectListener >= 0i32 && take_ready(interest, redirectListener) && has_free_slot(table)) {
+        [i32] visitor{accept(redirectListener, 0i32)}
+        if(visitor >= 0i32) {
+          hand_over_connection(table, jobs, visitor, 1i32, config)
         }
       }
     }
     close(listener)
+    if(redirectListener >= 0i32) {
+      close(redirectListener)
+    }
     stopping.store(1i32)
     jobs.close()
     // A connection accepted before the stop but not yet taken by a worker (all of them busy) is held by no worker:
@@ -741,7 +1112,7 @@ namespace server {
           pending = false
         }
         some(job) {
-          close(job.socket)
+          close_connection(job.socket, job.session)
           table.sockets[job.slot] = -1i32
           table.states[job.slot] = 0i32
         }
@@ -768,16 +1139,17 @@ namespace server {
                     [SlotBuffers] buffers,
                     [ServerConfig] config,
                     [i32] listener,
+                    [i32] redirectListener,
                     [WakePipe] pipe,
                     [i32] slots,
                     [i32] remaining,
                     [Stop mut] stop) {
     if(remaining <= 0i32) {
-      poll_slots<Stop>(jobs, finished, ready, full, stopping, buffers, config, listener, pipe.reader, slots, stop)
+      poll_slots<Stop>(jobs, finished, ready, full, stopping, buffers, config, listener, redirectListener, pipe.reader, slots, stop)
       return()
     }
     [Task<void>] worker{[spawn] work_slots<Handler>(app, jobs, finished, ready, full, stopping, buffers, pipe.writer, config)}
-    run_workers<Handler, Stop>(app, jobs, finished, ready, full, stopping, buffers, config, listener, pipe, slots, remaining - 1i32, stop)
+    run_workers<Handler, Stop>(app, jobs, finished, ready, full, stopping, buffers, config, listener, redirectListener, pipe, slots, remaining - 1i32, stop)
     wait(worker)
   }
 
@@ -785,7 +1157,7 @@ namespace server {
   [effects(net_io)]
   close_returned([SlotDone] done) {
     if(done.state != 0i32) {
-      close(done.socket)
+      close_connection(done.socket, done.session)
     }
   }
 
@@ -798,28 +1170,29 @@ namespace server {
   // server stops listening and closes the connections that wait for input at once, and returns when each worker
   // has finished the request it is answering.
   [public effects(net_io, heap_alloc, io_err, task, lock, channel, atomic) return<Result<ServeError>>]
-  serveWorkersUntil<Handler, Stop>([Handler move] handler, [ServerConfig] config, [Stop mut] stop) {
-    [i32] listener{if(config.loopbackOnly, then() { listenLoopback(config.port, config.backlog) }, else() { listen(config.port, config.backlog) })}
-    if(listener < 0i32) {
-      return(listener)
+  serveWorkersUntil<Handler, Stop>([Handler move] handler, [ServerConfig] asked, [Stop mut] stop) {
+    [Listeners] listeners{open_listeners(asked)}
+    if(listeners.error < 0i32) {
+      return(listeners.error)
     }
+    [i32] listener{listeners.primary}
+    [i32] redirectListener{listeners.redirect}
     [WakePipe] pipe{wakePipe()}
     if(pipe.reader < 0i32) {
       close(listener)
+      if(redirectListener >= 0i32) {
+        close(redirectListener)
+      }
       return(pipe.reader)
     }
-    if(config.announce) {
-      [i32] port{localPort(listener)}
-      print_error("listening on ")
-      print_line_error(port)
-    }
+    [ServerConfig] config{running_config(asked, listeners)}
     [i32] capacity{if(config.maxRequestBytes > 0i32, then() { config.maxRequestBytes }, else() { 1i32 })}
     // The slots' bytes are one block of at most 1 GiB, so many slots of large requests are cut to what fits.
     [i32] fitting{1073741824i32 / capacity}
     [i32] wanted{if(config.maxConnections > 0i32, then() { config.maxConnections }, else() { 1i32 })}
     [i32] slots{if(wanted < fitting, then() { wanted }, else() { fitting })}
-    [i32] asked{if(config.workers > 0i32, then() { config.workers }, else() { cpuCount() })}
-    [i32] workers{if(asked < max_workers(), then() { asked }, else() { max_workers() })}
+    [i32] wantedWorkers{if(config.workers > 0i32, then() { config.workers }, else() { cpuCount() })}
+    [i32] workers{if(wantedWorkers < max_workers(), then() { wantedWorkers }, else() { max_workers() })}
     [String mut] store{slot_store(slots * capacity)}
     [SlotBuffers] buffers{slot_buffers(store, capacity)}
     [RwLock<Handler>] app{RwLock<Handler>{move(handler)}}
@@ -828,7 +1201,7 @@ namespace server {
     ready{Atomic<i32>{0i32}}
     full{Atomic<i32>{0i32}}
     stopping{Atomic<i32>{0i32}}
-    run_workers<Handler, Stop>(app, jobs, finished, ready, full, stopping, buffers, config, listener, pipe, slots, workers, stop)
+    run_workers<Handler, Stop>(app, jobs, finished, ready, full, stopping, buffers, config, listener, redirectListener, pipe, slots, workers, stop)
     // Every worker has ended. What they handed back since the poller stopped is still open.
     [i32 mut] left{ready.exchange(0i32)}
     while(left > 0i32) {

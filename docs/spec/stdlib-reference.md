@@ -826,7 +826,9 @@ no chunked encoding and no TLS; `Connection: keep-alive` and `close` are honored
   - `setCookie(name, value) -> bool` adds `Set-Cookie: name=value; Path=/; HttpOnly; SameSite=Lax`, and
     `setCookie(name, value, maxAgeSeconds) -> bool` adds `; Max-Age=<n>` after those attributes. `clearCookie(name) ->
     bool` adds the same cookie with an empty value and `Max-Age=0`, which tells the browser to drop it. These
-    attributes are always written (there is no `Secure` yet: it needs a way to know the connection is TLS). A call
+    attributes are always written, and `; Secure` follows them when the server serves HTTPS (`Response.secure`, which
+    `serve` and `serveWorkers` set when `ServerConfig.tls` is on and `secureCookies` is true; a response made by hand
+    has it false; [HTTPS](#https-serverconfigtls) below). A call
     returns false and adds no header when the name is empty or holds `=`, when the name or the value holds a byte
     outside the cookie-octet set of RFC 6265 (controls, space, `"`, `,`, `;`, `\`, non-ASCII), or when
     `maxAgeSeconds` is negative; a handler therefore cannot add an attribute or split the header block. Each call
@@ -1253,6 +1255,57 @@ main() {
   return(0i32)
 }
 ```
+
+#### HTTPS (`ServerConfig.tls`)
+
+`serve`, `serveUntil`, `serveWorkers` and `serveWorkersUntil` speak HTTPS when `ServerConfig.tls` holds a TLS context of
+`/std/net/tls` ([TLS](#tls-stdnettls)). The handler, the routers and the apps are unchanged: `WebApp<State>` and
+`AppRouter<State>` need only the config.
+
+```
+[ServerConfig] config{ServerConfig{[port] 8443i32, [tls] tlsContextFromFiles(certificate, key), [hstsSeconds] 31536000i32,
+                                   [redirectPort] 8080i32}}
+serveWorkers(withRequestLog(app), config)?
+```
+
+- `tls{0}`: 0 serves plain HTTP; a positive value is a context (`tlsContext`, `tlsContextFromFiles`); a negative value is
+  the code of a context that could not be made, which `serve` returns as its `ServeError` before it listens, so
+  `[tls] tlsContextFromFiles(...)` needs no check (`why()` says "the certificate or key was rejected" for -6, "the
+  certificate or key file was not found" for -102 and "linked without tls_shim.cpp" for -7). The server does not free
+  the context, and a certificate swapped in with `tlsReplaceCertificate` reaches the next handshake: this is where a
+  certificate source that renews (ACME) plugs in, with no other change to the config.
+- **The handshake runs where the request read runs.** Under `serve` a new connection takes a slot like any other and
+  `tlsBegin` plus a non-waiting `tlsHandshake` run when the slot is first ready to read; under `serveWorkers` the
+  poller hands the new connection to a worker, which does the same. A client that has not sent its hello (or has sent
+  half of it) costs the try that found it unready and then holds only its slot, which the poll watches again, until
+  `readTimeoutMs` after the accept; a client that speaks plain HTTP to the HTTPS port fails the handshake and is
+  closed. The accept loop never handshakes and never waits.
+- **Keep-alive works as over plain HTTP** (same `keepAlive`, `maxRequestsPerConnection` and `keepAliveTimeoutMs`); a
+  request is read again at once while the TLS connection holds decrypted bytes (`tlsPending`), because `poll` on the
+  socket does not see them, and a connection with decrypted bytes left after a response is not kept (a pipelined
+  request is closed as over plain HTTP). A closing connection sends close_notify.
+- `hstsSeconds{0}`: when positive, every response carries `Strict-Transport-Security: max-age=<n>`. It is not sent
+  on the redirect, because browsers ignore HSTS received over plain HTTP.
+- `secureCookies{true}`: `Response.setCookie` adds `; Secure` while TLS is on.
+- **The redirect listener:** with `tls` on, `redirectPort{-1}` (a port; 0 picks a free one, announced as `redirecting
+  on <port>`) opens a plain-HTTP listener that is polled with the others (under `serveWorkers` it is accepted by the
+  poller and answered by a worker, so it never blocks either). Every request on it is answered `301 Moved
+  Permanently` with `Location: https://<Host without its port>[:port]<target>` and `Content-Length: 0`, and a request
+  without a `Host` gets 400. The port is `publicPort{0}`, which defaults to the port the server listens on and is left
+  out when it is 443. It holds a slot of `maxConnections` while a visitor is connected. (The ACME challenge answer of
+  TODO-6347 will be served here, under `/.well-known/acme-challenge/`.)
+- `listener{-1}` and `redirectListener{-1}`: descriptors of sockets that are already listening, served instead of
+  listening on `port` and `redirectPort`; the server closes them when it stops. A supervisor that hands over a socket
+  and a test that must know its port use them.
+
+Linking: `/std/http/server` refers to the `tls_*` host functions, so `net_shim.cpp` carries weak stand-ins that answer
+`tlsUnavailableCode()` (-7). A program that never sets `tls` links with `net_shim.cpp` and `os_posix.cpp` alone and
+needs no OpenSSL; one that serves HTTPS adds `tls_shim.cpp` and the flags of `scripts/openssl3_flags.sh`, whose real
+functions replace the stand-ins. The VM runs `serve` over HTTPS when the embedding binds the `net_*`, `tls_*` and
+`/std/os` host functions (tests/unit/backend_host/test_https.cpp does); its `serveWorkers` tasks are cooperative, so a
+poller that waits on a real socket never lets a worker run, and the worker loop over sockets is for optexe.
+`examples/apps/todo_web` and `examples/apps/hello_button` serve HTTPS when `TLS_CERT_FILE` and `TLS_KEY_FILE` name PEM
+files (`REDIRECT_PORT` adds the redirect listener).
 
 ### Static files (`/std/http/files`)
 

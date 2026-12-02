@@ -215,3 +215,46 @@ int32_t net_connect(int32_t port, int32_t timeoutMs) {
   return fd;
 }
 }
+
+// ---- TLS stubs ----
+// /std/http/server calls the tls_* host functions when `ServerConfig.tls` is set, so every program that imports it
+// refers to them. These weak definitions let such a program link with net_shim.cpp alone, without OpenSSL; they answer
+// TlsUnavailableCode (no context can be made, so the server never reaches the rest). Linking tls_shim.cpp as well
+// replaces them with the real ones.
+extern "C" {
+#define PS_TLS_STUB __attribute__((weak))
+PS_TLS_STUB int32_t tls_context_new(uint8_t *, uint64_t, uint8_t *, uint64_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_TLS_STUB int32_t tls_context_replace(int32_t, uint8_t *, uint64_t, uint8_t *, uint64_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_TLS_STUB int32_t tls_context_free(int32_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_TLS_STUB int32_t tls_begin(int32_t, int32_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_TLS_STUB int32_t tls_handshake(int32_t, int32_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_TLS_STUB int32_t tls_accept(int32_t, int32_t, int32_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_TLS_STUB int64_t tls_recv(int32_t, uint8_t *, uint64_t, int32_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_TLS_STUB int64_t tls_send(int32_t, uint8_t *, uint64_t, int32_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_TLS_STUB int32_t tls_pending(int32_t) {
+  return 0;
+}
+PS_TLS_STUB int32_t tls_socket(int32_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_TLS_STUB int32_t tls_close(int32_t) {
+  return netshim::TlsUnavailableCode;
+}
+#undef PS_TLS_STUB
+}

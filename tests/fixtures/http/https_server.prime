@@ -1,0 +1,86 @@
+// An HTTPS server for tests/unit/backend_host/test_https.cpp, which runs it on the VM (`serve`) and as an optexe program
+// (`serveWorkers`) and talks to it with an OpenSSL client. The test makes the listening sockets, so no port is guessed.
+// The environment says what it does:
+//   MODE                 serve or workers
+//   LISTENER             the descriptor of the HTTPS listening socket (on 127.0.0.1)
+//   REDIRECT_LISTENER    the descriptor of the plain-HTTP listening socket that answers 301
+//   TLS_CERT_FILE, TLS_KEY_FILE  the PEM files of the certificate and its key
+//   HSTS_SECONDS         the max-age of Strict-Transport-Security; 0 sends none
+//   PUBLIC_PORT          the port in the redirect's Location; 0 is the port of LISTENER
+//   KEEP_ALIVE_MS        how long an answered connection waits for its next request
+// Routes: GET /hello, GET /cookie (sets a session cookie), POST /size (the length of the request body), GET /count
+// (how many requests the app has answered).
+import /std/http/*
+import /std/http/server/*
+import /std/net/*
+import /std/net/tls/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+Counter() {
+  [i32 mut] hits{0i32}
+}
+
+[effects(io_err)]
+log_serve_error([ServeError] err) {
+  print_line_error(err.why())
+}
+
+[effects(heap_alloc)]
+say_hello([Reference<Counter>] counter, [Request] request, [Reference<Response>] response) {
+  counter.hits = counter.hits + 1i32
+  response.body.append("hello over TLS")
+}
+
+[effects(heap_alloc)]
+give_cookie([Reference<Counter>] counter, [Request] request, [Reference<Response>] response) {
+  counter.hits = counter.hits + 1i32
+  [bool] set{response.setCookie("sid", "abc123", 3600i32)}
+  response.body.append("cookie")
+}
+
+[effects(heap_alloc)]
+size_of_body([Reference<Counter>] counter, [Request] request, [Reference<Response>] response) {
+  counter.hits = counter.hits + 1i32
+  response.body.appendI64(convert<i64>(request.body.count()))
+}
+
+[effects(heap_alloc)]
+show_count([Reference<Counter>] counter, [Request] request, [Reference<Response>] response) {
+  response.body.appendI64(convert<i64>(counter.hits))
+}
+
+[return<i32> effects(heap_alloc)]
+setting([string] name, [i32] fallback) {
+  [String] text{envOr(stringFrom(name), stringFrom(""))}
+  return(text.view().parseI32Or(fallback))
+}
+
+[return<int> effects(heap_alloc, io_err, net_io, file_read, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
+main() {
+  [String] mode{envOr(stringFrom("MODE"), stringFrom("serve"))}
+  [String] certificate{envOr(stringFrom("TLS_CERT_FILE"), stringFrom(""))}
+  [String] key{envOr(stringFrom("TLS_KEY_FILE"), stringFrom(""))}
+  [AppRouter<Counter> mut] router{AppRouter<Counter>{Counter{}}}
+  router.get("/hello", say_hello)
+  router.get("/cookie", give_cookie)
+  router.post("/size", size_of_body)
+  router.get("/count", show_count)
+  [ServerConfig] config{ServerConfig{[port] 0i32, [loopbackOnly] true, [announce] false,
+                                     [readTimeoutMs] 30000i32, [acceptTimeoutMs] 100i32, [maxConnections] 16i32,
+                                     [maxRequestBytes] 131072i32, [workers] 2i32,
+                                     [keepAliveTimeoutMs] setting("KEEP_ALIVE_MS", 30000i32),
+                                     [tls] tlsContextFromFiles(certificate, key),
+                                     [hstsSeconds] setting("HSTS_SECONDS", 0i32),
+                                     [publicPort] setting("PUBLIC_PORT", 0i32),
+                                     [listener] setting("LISTENER", -1i32),
+                                     [redirectListener] setting("REDIRECT_LISTENER", -1i32)}}
+  if(mode.equalsText("workers")) {
+    serveWorkers(router, config)?
+  } else {
+    serve(router, config)?
+  }
+  return(0i32)
+}

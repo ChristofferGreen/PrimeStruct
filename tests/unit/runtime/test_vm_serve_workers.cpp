@@ -238,6 +238,14 @@ VmHostFunctions scriptedHosts(ScriptedNet &net, bool withClose = true) {
     net.wakePending = false;
     return slot(0);
   });
+  // The server also refers to the TLS host functions (it serves HTTPS when `ServerConfig.tls` is set); these scenarios
+  // are plain HTTP, so none is called, and a call would answer "TLS unavailable" (-7).
+  bind(hosts, "tls_begin", {I32, I32}, I32, [](const uint64_t *) { return slot(-7); });
+  bind(hosts, "tls_handshake", {I32, I32}, I32, [](const uint64_t *) { return slot(-7); });
+  bind(hosts, "tls_recv", {I32, Buffer, U64, I32}, I64, [](const uint64_t *) { return slot(-7); });
+  bind(hosts, "tls_send", {I32, Buffer, U64, I32}, I64, [](const uint64_t *) { return slot(-7); });
+  bind(hosts, "tls_pending", {I32}, I32, [](const uint64_t *) { return slot(0); });
+  bind(hosts, "tls_close", {I32}, I32, [](const uint64_t *) { return slot(-7); });
   bind(
       hosts, "ps_os_monotonic_ms", {}, I64, [&net](const uint64_t *) { return slot(net.clockMs); });
   bind(hosts, "ps_os_stop_requested", {}, IrHostValueKind::Bool, [&net](const uint64_t *) {

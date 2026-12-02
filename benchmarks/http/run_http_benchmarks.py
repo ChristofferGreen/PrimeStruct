@@ -8,6 +8,10 @@ Builds examples/apps/todo_web, a copy of it that calls `serve`, and benchmarks/h
 scripts/http_load.py instead), then runs the generator against each scenario on `serve`, 1 worker and --workers
 workers, back to back, and prints a Markdown table with the load average before each scenario.
 
+Where OpenSSL 3 is found (scripts/openssl3_flags.sh) it also builds both todo_web servers with the TLS shim, makes a
+throwaway certificate with the `openssl` command, and repeats the list page scenario over HTTPS (a new connection and
+a full handshake per request; `--skip-https` leaves it out), with a column that compares it to plain HTTP.
+
 Run it by hand on an otherwise idle machine. It is not a test: nothing in the gate measures time or throughput.
 """
 
@@ -16,6 +20,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shlex
 import signal
 import subprocess
 import sys
@@ -24,22 +29,50 @@ from pathlib import Path
 
 Repo = Path(__file__).resolve().parents[2]
 Shims = ["stdlib/std/net/native/net_shim.cpp", "stdlib/std/os/os_posix.cpp"]
+TlsShim = "stdlib/std/net/native/tls_shim.cpp"
 
 
-def build(primec: Path, source: Path, exe: Path) -> None:
+def openssl_flag(mode: str) -> str | None:
+    """What scripts/openssl3_flags.sh prints for `mode` (--include-dir, --library-dir), or None without OpenSSL 3."""
+    done = subprocess.run(["sh", str(Repo / "scripts/openssl3_flags.sh"), mode], capture_output=True, text=True,
+                          check=False)
+    return done.stdout.strip() if done.returncode == 0 else None
+
+
+def build(primec: Path, source: Path, exe: Path, tls: bool = False) -> None:
     command = [str(primec), "--emit=optexe", str(source), "-o", str(exe)]
-    for shim in Shims:
+    for shim in Shims + ([TlsShim] if tls else []):
         command += ["--link-arg", str(Repo / shim)]
+    if tls:
+        command += shlex.split(subprocess.run(["sh", str(Repo / "scripts/openssl3_flags.sh")], capture_output=True,
+                                              text=True, check=True).stdout)
     print(f"building {exe.name}", file=sys.stderr)
     subprocess.run(command, check=True)
 
 
-def build_generator(exe: Path) -> None:
-    """benchmarks/http/http_load.c: non-blocking sockets and poll(), a few microseconds of CPU per request."""
+def build_generator(exe: Path) -> bool:
+    """benchmarks/http/http_load.c: non-blocking sockets and poll(), a few microseconds of CPU per request. With
+    OpenSSL 3 it is built to speak https:// too; the result says whether it does."""
     compiler = os.environ.get("CC", "cc")
+    include, library = openssl_flag("--include-dir"), openssl_flag("--library-dir")
+    command = [compiler, "-O2", "-pthread", str(Repo / "benchmarks/http/http_load.c"), "-o", str(exe)]
+    if include and library:
+        command += ["-DHTTP_LOAD_TLS", f"-I{include}", f"-L{library}", f"-Wl,-rpath,{library}", "-lssl", "-lcrypto"]
     print(f"building {exe.name}", file=sys.stderr)
-    subprocess.run([compiler, "-O2", "-pthread", str(Repo / "benchmarks/http/http_load.c"), "-o", str(exe)],
-                   check=True)
+    subprocess.run(command, check=True)
+    return bool(include and library)
+
+
+def make_certificate(out: Path) -> tuple[Path, Path]:
+    """A throwaway self-signed ECDSA P-256 certificate for localhost, made with the `openssl` command."""
+    library = openssl_flag("--library-dir")
+    candidates = [Path(library).parent / "bin" / "openssl"] if library else []
+    command = next((str(c) for c in candidates if c.exists()), "openssl")
+    certificate, key = out / "bench.crt.pem", out / "bench.key.pem"
+    subprocess.run([command, "req", "-x509", "-newkey", "ec", "-pkeyopt", "ec_paramgen_curve:prime256v1", "-nodes",
+                    "-keyout", str(key), "-out", str(certificate), "-days", "2", "-subj", "/CN=localhost"],
+                   check=True, capture_output=True)
+    return certificate, key
 
 
 def serve_copy(out: Path) -> Path:
@@ -84,8 +117,8 @@ class Server:
 Generator: list[str] = [sys.executable, str(Repo / "scripts/http_load.py")]
 
 
-def load(port: int, path: str, *options: str) -> dict:
-    command = [*Generator, f"http://127.0.0.1:{port}{path}", "--json"]
+def load(port: int, path: str, *options: str, scheme: str = "http") -> dict:
+    command = [*Generator, f"{scheme}://127.0.0.1:{port}{path}", "--json"]
     done = subprocess.run(command + list(options), capture_output=True, text=True, check=False)
     if done.returncode != 0:
         raise SystemExit(f"http_load failed ({done.returncode}): {done.stderr}")
@@ -101,19 +134,30 @@ def main() -> int:
     parser.add_argument("--items", type=int, default=200, help="todos on the list page (default 200)")
     parser.add_argument("--python-load", action="store_true", help="use scripts/http_load.py, not http_load.c")
     parser.add_argument("--skip-build", action="store_true", help="use the programs of an earlier run")
+    parser.add_argument("--skip-https", action="store_true", help="leave out the HTTPS scenario")
     options = parser.parse_args()
     build_dir = options.build_dir.resolve()
     out = build_dir / "benchmarks" / "http"
     out.mkdir(parents=True, exist_ok=True)
     generator = out / "http_load"
     todo, todo_serve, bench = out / "todo_web", out / "todo_web_serve", out / "bench_server"
+    generator_speaks_tls = False
     if not options.python_load:
-        build_generator(generator)
+        generator_speaks_tls = build_generator(generator)
+    https = not options.skip_https and not options.python_load and generator_speaks_tls
+    if not options.skip_https and not https:
+        print("no HTTPS scenario: it needs OpenSSL 3 (scripts/openssl3_flags.sh) and the compiled load generator",
+              file=sys.stderr)
+    todo_tls, todo_serve_tls = out / "todo_web_tls", out / "todo_web_serve_tls"
     if not options.skip_build:
         primec = build_dir / "primec"
         build(primec, Repo / "examples/apps/todo_web/main.prime", todo)
         build(primec, serve_copy(out), todo_serve)
         build(primec, Repo / "benchmarks/http/bench_server.prime", bench)
+        if https:
+            build(primec, Repo / "examples/apps/todo_web/main.prime", todo_tls, tls=True)
+            build(primec, serve_copy(out), todo_serve_tls, tls=True)
+    certificate, key = make_certificate(out) if https else (None, None)
 
     if not options.python_load:
         Generator[:] = [str(generator)]
@@ -132,6 +176,7 @@ def main() -> int:
     print(f"{os.cpu_count()} processors, {options.connections} connections, {options.seconds:g} s per run\n")
     print("| Scenario | Load average before | Server | Requests/s | p50 ms | p99 ms | Against `serve` |")
     print("| --- | --- | --- | ---: | ---: | ---: | ---: |")
+    plain_rates: dict[str, float] = {}
     for title, is_todo, path, extra in scenarios:
         before = "%.2f %.2f %.2f" % os.getloadavg()
         baseline = 0.0
@@ -147,9 +192,33 @@ def main() -> int:
                 server.stop()
             rate = result["requests_per_second"]
             baseline = rate if name == "serve" else baseline
+            if is_todo:
+                plain_rates[name] = rate
             ratio = "1.00x" if name == "serve" else "%.2fx" % (rate / baseline)
             print(f"| {title} | {before} | {name} | {rate:.0f} | {result['p50_ms']:.2f} | {result['p99_ms']:.2f} "
                   f"| {ratio} |", flush=True)
+    if https:
+        print("\nOver HTTPS: the list page again, a new connection and a full TLS handshake (ECDSA P-256) per request.\n")
+        print("| Scenario | Load average before | Server | Requests/s | p50 ms | p99 ms | Against `serve` | Against plain HTTP |")
+        print("| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |")
+        before = "%.2f %.2f %.2f" % os.getloadavg()
+        secure = {"TLS_CERT_FILE": str(certificate), "TLS_KEY_FILE": str(key)}
+        baseline = 0.0
+        for name, plain_exe, environment in servers:
+            exe = todo_serve_tls if name == "serve" else todo_tls
+            server = Server(exe, {**environment, **secure, "BIND": "loopback"}, out / "server.log")
+            try:
+                load(server.port, "/todos", "--body", "title=buy+more+milk+on+the+way+home", "--connections", "1",
+                     "--requests", str(options.items), scheme="https")
+                result = load(server.port, "/", *run_options, scheme="https")
+            finally:
+                server.stop()
+            rate = result["requests_per_second"]
+            baseline = rate if name == "serve" else baseline
+            ratio = "1.00x" if name == "serve" else "%.2fx" % (rate / baseline)
+            print(f"| list page over HTTPS, {options.items} items | {before} | {name} | {rate:.0f} "
+                  f"| {result['p50_ms']:.2f} | {result['p99_ms']:.2f} | {ratio} | {rate / plain_rates[name]:.2f}x |",
+                  flush=True)
     return 0
 
 

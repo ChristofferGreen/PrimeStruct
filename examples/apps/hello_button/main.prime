@@ -4,11 +4,16 @@
 //     --link-arg stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp
 //   PORT=8080 ./hello_button     (PORT=0 picks a free port; BIND=loopback listens on 127.0.0.1 only)
 // The server answers on worker threads (`serveWorkers`): one per processor, or WORKERS of them.
+// HTTPS: with TLS_CERT_FILE and TLS_KEY_FILE (PEM files) the server speaks TLS, and REDIRECT_PORT adds a plain-HTTP port
+// that answers 301 to the HTTPS address. The program then also links tls_shim.cpp and OpenSSL 3:
+//   primec ... --link-arg stdlib/std/net/native/tls_shim.cpp $(scripts/openssl3_flags.sh)
+// Without those two files it serves plain HTTP and needs no OpenSSL.
 // The button is registered once, at setup, with a closure. The app gives it the route POST /_on/hello/click, and the
 // page writes it as a form that posts there; each click calls the closure and redirects back to the page.
 import /std/html/*
 import /std/http/*
 import /std/http/server/*
+import /std/net/tls/*
 import /std/os/*
 import /std/text/*
 import /std/text/view/*
@@ -84,13 +89,19 @@ log_serve_error([ServeError] err) {
   print_line_error(err.why())
 }
 
-[return<int> effects(heap_alloc, io_err, net_io, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
+[return<int> effects(heap_alloc, io_err, net_io, file_read, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
 main() {
   [String] portText{envOr(stringFrom("PORT"), stringFrom("8080"))}
   [String] bind{envOr(stringFrom("BIND"), stringFrom("all"))}
   [String] workers{envOr(stringFrom("WORKERS"), stringFrom("0"))}
+  [String] certificate{envOr(stringFrom("TLS_CERT_FILE"), stringFrom(""))}
+  [String] key{envOr(stringFrom("TLS_KEY_FILE"), stringFrom(""))}
+  [String] redirectPort{envOr(stringFrom("REDIRECT_PORT"), stringFrom("-1"))}
+  // 0 serves plain HTTP; a context that cannot be made (a missing file) is a negative code that `serveWorkers` returns.
+  [i32] context{if(certificate.empty(), then() { 0i32 }, else() { tlsContextFromFiles(certificate, key) })}
   [ServerConfig] config{ServerConfig{[port] portText.view().parseI32Or(8080i32), [loopbackOnly] bind.equalsText("loopback"),
-                                     [workers] workers.view().parseI32Or(0i32)}}
+                                     [workers] workers.view().parseI32Or(0i32), [tls] context,
+                                     [redirectPort] redirectPort.view().parseI32Or(-1i32)}}
   serveWorkers(withRequestLog(hello_app()), config)?
   return(0i32)
 }
