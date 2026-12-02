@@ -111,9 +111,10 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
+| TODO-6388 | The box view lays out for the width of the development area and again when it is resized | ready | dev-box-view |
+| TODO-6389 | Each document window draws its own copy of the box view | ready | dev-box-view |
 | TODO-6383 | A library project with no `main.prime` starts an outline run for its entry file | ready | dev-mode-shell |
 | TODO-6384 | A save in the editor starts one outline run, not two | ready | dev-mode-shell |
-| TODO-6337 | Box view v1 is drawn with native UI components in development mode | ready | dev-box-view |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
 | TODO-6373 | The parameters of an inlined call and the address slot of a struct local are named in `localDebugSlots` | ready | dev-vm-local-names |
 | TODO-6381 | The frame of a program that calls stdlib helpers lists their inlined locals and temporaries as locals of the caller | ready | dev-vm-local-names |
@@ -170,25 +171,24 @@ of sync with them.
 - TODO-6369 (editor-reload): File > Reload keeps the scroll position
 - TODO-6348 (https-example): a web example runs on HTTPS with ACME
 - TODO-6381 (dev-vm-local-names): the frame of a program that calls stdlib helpers lists their inlined locals as locals of the caller
-- TODO-6337 (dev-box-view): box view v1 is drawn with native UI components
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6385 (editor-memory): the editor reports its memory, the preview's web process included
 
 ### Immediate Next 10
 
-1. TODO-6337
-2. TODO-6385
-3. TODO-6386
-4. TODO-6348
-5. TODO-5603
-6. TODO-6369
-7. TODO-6383
-8. TODO-6387
+1. TODO-6385
+2. TODO-6386
+3. TODO-6348
+4. TODO-5603
+5. TODO-6369
+6. TODO-6383
+7. TODO-6387
+8. TODO-6388
 
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example) is ready; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1), TODO-6340 (inspector v1)
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) landed, TODO-6340 (inspector v1)
 - Editor memory (markdown preview; asked 2026-12-02): TODO-6385 (memory report with the web process), then TODO-6386 (preview updates in place) and TODO-6387 (fixed cost of a markdown window)
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
@@ -453,19 +453,31 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the duplicate run; no new ABI call unless the existing one cannot tell.
 
-- [ ] TODO-6337: Box view v1 is drawn with native UI components in development mode
+- [ ] TODO-6388: The box view lays out for the width of the development area and again when it is resized
   - owner: ai
   - status: ready
-  - created_at: 2026-12-01
-  - phase: Development mode (docs/AiWorkflowPlan.md section 4, slice 4)
+  - created_at: 2026-12-02
+  - phase: Development mode (docs/AiWorkflowPlan.md section 4)
   - parallel_track: dev-box-view
-  - depends_on: TODO-6333, TODO-6336
-  - scope: Decided 2026-12-01: the box view is drawn with native UI components; only a part that needs complicated graphics may use a Metal view. Add the native components the description needs (box, label, badge, scroll area) to the UI ABI and the AppKit and headless backends, and draw the description of TODO-6336 in the development area of TODO-6335 (landed: `Window.setDevelopmentArea` shows an empty area beside the tree for a project folder; the box view fills it): clicking a box enters it (header report on top), clicking a leaf opens the source at its span, callers and callees are lists on the selected box (no edge drawing). The outline is rebuilt by TODO-6382 (a background process on project open, on save and on a watched change); this leaf draws a description it is given and redraws when a new one arrives; the view and the compiler work load only when a project is opened.
+  - scope: Found with TODO-6337: the editor describes the view for a fixed 640 layout units (`box_view_width`), so a wider area shows empty space and a narrower one scrolls sideways. Give the display a size call or event for the width of its area (both backends) and describe again for it.
   - acceptance:
-    - headless tests: the components of a fixture description are created with the right text and badges, a scripted click on a leaf opens its file at its line, a new description replaces the view
-    - a person checks the view on a real project (TODO-style hand check in docs/todo_log.md); no test opens a window
+    - headless test: a scripted resize of the area redraws the description for the new width
     - full release gate green
-  - stop_rule: box view v1; no lenses beyond effect badges.
+  - stop_rule: the width of the area; no new kind of node.
+  - repro: open a project, drag the sidebar divider; the boxes keep their 640-unit width.
+
+- [ ] TODO-6389: Each document window draws its own copy of the box view
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-02
+  - phase: Development mode (docs/AiWorkflowPlan.md section 4)
+  - parallel_track: dev-box-view
+  - scope: Found with TODO-6337: `syncBoxView` draws the description in the development area of every document window, so n windows build n identical node trees and each redraw repeats it n times. Draw once per outline version and let a window that opens later reuse the picture (or share one display between windows).
+  - acceptance:
+    - headless test: with two windows one new outline makes one description and one set of node calls per window at most, and a window opened later shows the current picture
+    - full release gate green
+  - stop_rule: the repeated drawing; no change to the picture.
+  - repro: open a project, open a second window (File > New Window); each new outline draws twice in the call log.
 
 - [ ] TODO-6373: The parameters of an inlined call and the address slot of a struct local are named in `localDebugSlots`
   - owner: ai

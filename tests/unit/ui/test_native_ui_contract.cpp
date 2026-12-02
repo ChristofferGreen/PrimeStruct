@@ -106,7 +106,7 @@ TEST_CASE(
   const bool inputEvents = ps_ui_supports(PS_UI_FEATURE_INPUT_EVENTS);
   const bool firstFrame = ps_ui_supports(PS_UI_FEATURE_FIRST_FRAME);
   CHECK_FALSE(ps_ui_supports(0));
-  CHECK_FALSE(ps_ui_supports(6));
+  CHECK_FALSE(ps_ui_supports(7));
   CHECK_FALSE(ps_ui_supports(-1));
   CHECK_FALSE(ps_ui_supports(1000));
   // A backend without a feature fails the calls of that feature (docs/NativeUiPlan.md section 4).
@@ -187,6 +187,28 @@ TEST_CASE("contract: the folder tree calls fail like a bad handle") {
   } else {
     CHECK(ps_ui_tree_create() == 0);
   }
+}
+
+// ps_ui_display_create, ps_ui_display_clear, ps_ui_display_set_size, ps_ui_display_add_box, ps_ui_display_add_label,
+// ps_ui_display_add_badge, ps_ui_text_view_goto_line
+TEST_CASE("contract: the display calls and go-to-line fail like a bad handle") {
+  ContractApp app;
+  CHECK(ps_ui_display_create(0) == 0);
+  CHECK(ps_ui_display_create(123456) == 0);
+  CHECK_FALSE(ps_ui_display_clear(123456));
+  CHECK_FALSE(ps_ui_display_set_size(123456, 10, 10));
+  CHECK(ps_ui_display_add_box(123456, 0, 0, 0, 10, 10, "namespace", "/a") == 0);
+  CHECK(ps_ui_display_add_label(123456, 0, 0, 0, 10, 10, "text", "a") == 0);
+  CHECK(ps_ui_display_add_badge(123456, 0, 0, 0, 10, 10, "public", "a") == 0);
+  CHECK_FALSE(ps_ui_text_view_goto_line(123456, 1));
+  const uint64_t window = ps_ui_window_create("W", 200, 100);
+  CHECK(ps_ui_display_create(window) == 0); // no development area
+  const uint64_t view = ps_ui_text_view_create();
+  REQUIRE(view != 0);
+  CHECK_FALSE(ps_ui_text_view_goto_line(view, 0));
+  CHECK_FALSE(ps_ui_text_view_goto_line(view, -3));
+  CHECK(ps_ui_text_view_goto_line(view, 1));
+  CHECK_FALSE(ps_ui_text_view_is_modified(view));
 }
 
 // ps_ui_window_create, ps_ui_text_view_create, ps_ui_menu_create, ps_ui_checkbox_create, ps_ui_popup_create,

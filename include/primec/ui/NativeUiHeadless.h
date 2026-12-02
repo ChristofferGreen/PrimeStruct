@@ -99,6 +99,16 @@ void pushDiskWrite(std::string path, std::string text);
 void pushDiskRemove(std::string path);
 void pushDiskMakeFolder(std::string path);
 std::vector<std::string> treeRows(uint64_t tree);
+// Displays (PS_UI_FEATURE_DISPLAY). The user clicks the box with `id` of `display` (PS_UI_EVENT_DISPLAY_CLICK, delivered
+// when the display has a clickable box with that id; `dclick:H:ID` in pushedScenario). `windowDisplay` is the last display
+// of a window's development area (0 for none; it may be closed). `displayNodes` is what the user sees of it, one line per node, children indented
+// two spaces under their box, in the order they were added (the last picture of a display whose area went or whose window
+// closed stays readable, though its calls fail): `box X,Y WxH color id=ID` (no id for a box that cannot be
+// clicked), `label X,Y WxH color "text"` and `badge X,Y WxH color "text"`; `displaySize` is the content size.
+void pushDisplayClick(uint64_t display, std::string id);
+uint64_t windowDisplay(uint64_t window);
+std::vector<std::string> displayNodes(uint64_t display);
+std::pair<int32_t, int32_t> displaySize(uint64_t display);
 // The user's pointer and keys (PS_UI_FEATURE_INPUT_EVENTS): the pointer moves onto or off `widget` (`enter:H:X:Y:M`,
 // `leave:H:X:Y:M`), presses or releases `button` on it (`down:H:B:X:Y:M:C`, `up:H:B:X:Y:M:C`; a whole click is a
 // down, an up and, for a button, `click:H`), or presses or releases `key` (a code of PS_UI_KEY_* or a code point)

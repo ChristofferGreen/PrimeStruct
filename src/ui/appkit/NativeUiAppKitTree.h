@@ -49,6 +49,8 @@ NSView *windowBody(uint64_t window, NSWindow *w);
 void setWindowBody(uint64_t window, NSWindow *w, NSView *view);
 // Shows or hides the empty development area between the sidebar and the body; false for a window with no sidebar.
 bool setWindowDevelopmentArea(uint64_t window, NSWindow *w, bool shown);
+// The development area's view (what a display fills), nil when the window has none.
+NSView *windowDevelopmentView(uint64_t window);
 NSRect windowBodyRect(uint64_t window, NSWindow *w);
 #endif
 // Forgets the sidebar of a window that closed.

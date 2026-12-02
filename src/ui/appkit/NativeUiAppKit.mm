@@ -50,6 +50,7 @@
 #include "primec/ui/SyntaxHighlight.h"
 
 #include "NativeUiAppKitFolderWatch.h"
+#include "NativeUiAppKitDisplay.h"
 #include "NativeUiAppKitTree.h"
 #include "primec/ui/FileStamp.h"
 #include "primec/ui/FolderTree.h"
@@ -2988,7 +2989,7 @@ bool ps_ui_supports(int32_t feature) {
   requireOwnerThread("ps_ui_supports");
   return feature == PS_UI_FEATURE_INPUT_EVENTS || feature == PS_UI_FEATURE_FIRST_FRAME ||
          feature == PS_UI_FEATURE_FOLDER_WATCH || feature == PS_UI_FEATURE_FOLDER_TREE ||
-         feature == PS_UI_FEATURE_PROCESS;
+         feature == PS_UI_FEATURE_PROCESS || feature == PS_UI_FEATURE_DISPLAY;
 }
 
 // The first frame: an observer of the main run loop that runs after AppKit has displayed the windows that needed it
@@ -3285,6 +3286,118 @@ bool ps_ui_window_set_development_area(uint64_t window, bool shown) {
   requireOwnerThread("ps_ui_window_set_development_area");
   NSWindow *w = usable() ? liveWindow(window) : nil;
   return w != nil && primec::ui::appkit::setWindowDevelopmentArea(window, w, shown);
+}
+
+// Displays (PS_UI_FEATURE_DISPLAY). Nothing of them (the scroll area, the views) exists until the program makes its first
+// display (NativeUiAppKitDisplay.mm); the user's click on a box becomes an event.
+uint64_t ps_ui_display_create(uint64_t window) {
+  requireOwnerThread("ps_ui_display_create");
+  NSWindow *w = usable() ? liveWindow(window) : nil;
+  if (w == nil) {
+    return 0;
+  }
+  const uint64_t existing = primec::ui::appkit::windowDisplay(window);
+  if (existing != 0) {
+    return existing;
+  }
+  primec::ui::appkit::setDisplayClickSink([window](uint64_t display, const std::string &id) {
+    enqueue(PS_UI_EVENT_DISPLAY_CLICK, window, display, 0, id);
+    wakeEventLoop();
+  });
+  const uint64_t display = state().nextHandle++;
+  return primec::ui::appkit::createDisplay(window, display) ? display : 0;
+}
+
+bool ps_ui_display_clear(uint64_t display) {
+  requireOwnerThread("ps_ui_display_clear");
+  return usable() && primec::ui::appkit::clearDisplay(display);
+}
+
+bool ps_ui_display_set_size(uint64_t display, int32_t width, int32_t height) {
+  requireOwnerThread("ps_ui_display_set_size");
+  return usable() && primec::ui::appkit::setDisplaySize(display, width, height);
+}
+
+namespace {
+uint64_t addDisplayNode(uint64_t display,
+                        uint64_t parent,
+                        primec::ui::appkit::DisplayNodeKind kind,
+                        int32_t x,
+                        int32_t y,
+                        int32_t width,
+                        int32_t height,
+                        const char *color,
+                        const char *text) {
+  if (!usable() || !primec::ui::appkit::displayExists(display)) {
+    return 0;
+  }
+  const uint64_t node = state().nextHandle++;
+  return primec::ui::appkit::addDisplayNode(display,
+                                            node,
+                                            parent,
+                                            kind,
+                                            x,
+                                            y,
+                                            width,
+                                            height,
+                                            color != nullptr ? color : "",
+                                            text != nullptr ? text : "")
+             ? node
+             : 0;
+}
+} // namespace
+
+uint64_t ps_ui_display_add_box(uint64_t display,
+                               uint64_t parent,
+                               int32_t x,
+                               int32_t y,
+                               int32_t width,
+                               int32_t height,
+                               const char *color,
+                               const char *id) {
+  requireOwnerThread("ps_ui_display_add_box");
+  return addDisplayNode(
+      display, parent, primec::ui::appkit::DisplayNodeKind::Box, x, y, width, height, color, id);
+}
+
+uint64_t ps_ui_display_add_label(uint64_t display,
+                                 uint64_t parent,
+                                 int32_t x,
+                                 int32_t y,
+                                 int32_t width,
+                                 int32_t height,
+                                 const char *color,
+                                 const char *text) {
+  requireOwnerThread("ps_ui_display_add_label");
+  return addDisplayNode(display,
+                        parent,
+                        primec::ui::appkit::DisplayNodeKind::Label,
+                        x,
+                        y,
+                        width,
+                        height,
+                        color,
+                        text);
+}
+
+uint64_t ps_ui_display_add_badge(uint64_t display,
+                                 uint64_t parent,
+                                 int32_t x,
+                                 int32_t y,
+                                 int32_t width,
+                                 int32_t height,
+                                 const char *color,
+                                 const char *text) {
+  requireOwnerThread("ps_ui_display_add_badge");
+  return addDisplayNode(display,
+                        parent,
+                        primec::ui::appkit::DisplayNodeKind::Badge,
+                        x,
+                        y,
+                        width,
+                        height,
+                        color,
+                        text);
 }
 
 bool ps_ui_path_is_file(const char *path) {
@@ -3959,6 +4072,27 @@ bool ps_ui_text_view_add_style(uint64_t view, int32_t startByte, int32_t endByte
 bool ps_ui_text_view_is_modified(uint64_t view) {
   requireOwnerThread("ps_ui_text_view_is_modified");
   return usable() && textView(view) != nil && state().modified[view];
+}
+
+bool ps_ui_text_view_goto_line(uint64_t view, int32_t line) {
+  requireOwnerThread("ps_ui_text_view_goto_line");
+  NSTextView *v = usable() ? textView(view) : nil;
+  if (v == nil || line < 1) {
+    return false;
+  }
+  NSString *text = v.string;
+  // A line past the last one is the last (the empty line after a final line break is not a line).
+  NSUInteger start = 0;
+  NSUInteger end = 0;
+  NSUInteger contentsEnd = 0;
+  [text getLineStart:&start end:&end contentsEnd:&contentsEnd forRange:NSMakeRange(0, 0)];
+  for (int32_t at = 1; at < line && end < text.length; ++at) {
+    [text getLineStart:&start end:&end contentsEnd:&contentsEnd forRange:NSMakeRange(end, 0)];
+  }
+  const NSRange range = NSMakeRange(start, contentsEnd - start);
+  [v setSelectedRange:range];
+  [v scrollRangeToVisible:range];
+  return true;
 }
 
 bool ps_ui_text_view_clear_modified(uint64_t view) {

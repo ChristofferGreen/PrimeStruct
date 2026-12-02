@@ -1,4 +1,8 @@
+import /std/collections/*
+import /std/json/*
+import /std/outline/*
 import /std/text/*
+import /std/text/view/*
 import /std/ui/events/*
 import /std/ui/native/*
 
@@ -972,6 +976,87 @@ open_or_select([App] app, [Window] tab, [String] requested, [u64] settingsWindow
   return(opened)
 }
 
+// The width, in layout units, the box view is described for; a narrower development area scrolls sideways.
+[return<i32> effects(none)]
+box_view_width() {
+  return(640i32)
+}
+
+// `view` as an owned `String`.
+[return<String> effects(heap_alloc)]
+owned_text([StringView] view) {
+  [String mut] copy{String{}}
+  appendView(copy, view)
+  return(copy)
+}
+
+// The path of the box that holds the box at `path` (`/app/Port` for `/app/Port/open`), empty for a top-level box.
+[return<String> effects(heap_alloc)]
+parent_path([String] path) {
+  [i32 mut] at{path.count() - 1i32}
+  while(at >= 0i32 && convert<i32>(path.byteAt(at)) != 47i32) {
+    at = at - 1i32
+  }
+  if(at <= 0i32) {
+    return(String{})
+  }
+  return(path.substr(0i32, at))
+}
+
+// Draws a display description (`/std/outline` `describe`) with the display's native boxes, labels and badges: one node
+// per node of the description, `offsetY` layout units lower, a node inside the box it lies in.
+[struct]
+BoxPainter() {
+  [public Document mut] description{Document{}}
+  [public Display mut] display{Display{}}
+  [public i32 mut] offsetY{0i32}
+  [public i32 mut] nodes{0i32}
+
+  [return<i32> effects(none)]
+  number([i32] node, [StringView] key) {
+    return(convert<i32>(this.description.asI64Or(this.description.get(node, key), 0i64)))
+  }
+
+  // The node of the description's view box.
+  [return<i32> effects(none)]
+  top() {
+    [i32] document{this.description.root()}
+    return(this.description.get(document, "root"))
+  }
+
+  [mut effects(heap_alloc)]
+  paint([i32] node, [u64] parent, [i32] depth) {
+    if(depth > 64i32) {
+      return()
+    }
+    [bool] isBox{this.description.text(this.description.get(node, "type")).equalsText("box")}
+    [bool] isBadge{this.description.text(this.description.get(node, "type")).equalsText("badge")}
+    [i32] x{this.number(node, "x")}
+    [i32] y{this.number(node, "y") + this.offsetY}
+    [i32] width{this.number(node, "width")}
+    [i32] height{this.number(node, "height")}
+    [String] color{owned_text(this.description.text(this.description.get(node, "color")))}
+    if(isBox) {
+      [String] id{owned_text(this.description.text(this.description.get(node, "id")))}
+      [u64] box{this.display.addBox(parent, x, y, width, height, color, id)}
+      this.nodes = this.nodes + 1i32
+      [i32 mut] child{this.description.firstChild(this.description.get(node, "children"))}
+      while(box != 0u64 && child >= 0i32) {
+        this.paint(child, box, depth + 1i32)
+        child = this.description.nextSibling(child)
+      }
+      return()
+    }
+    [String] text{owned_text(this.description.text(this.description.get(node, "text")))}
+    this.nodes = this.nodes + 1i32
+    if(isBadge) {
+      [u64] badge{this.display.addBadge(parent, x, y, width, height, color, text)}
+    } else {
+      [u64] label{this.display.addLabel(parent, x, y, width, height, color, text)}
+    }
+  }
+}
+
 // The state the handlers share: the app, the menus and toolbars that follow the documents and the preferences, the
 // settings window, and the commands whose items they mark. Each tab keeps its own document path in the backend, so
 // there are no per-document fields. A handler does its own work and says what else it changed; `afterEvent` then
@@ -1017,6 +1102,181 @@ Editor() {
   // for a folder that is no project or when no folder is open.
   [public String mut] projectFolder{String{}}
   [public BackgroundRun mut] outline{BackgroundRun{}}
+  // The box view (docs/AiWorkflowPlan.md section 4): the box it has entered ("" for the whole program), and what it
+  // shows. `boxVersion` goes up whenever the picture should change (a new outline, another box entered, a project
+  // opened); `boxWindows[i]` drew version `boxVersions[i]`, so a window that opens later draws too, and `boxSeenKey`
+  // is the state of the outline run the view last saw. All of it stays idle outside development mode.
+  [public String mut] boxEntered{String{}}
+  [public i32 mut] boxVersion{0i32}
+  [public i32 mut] boxSeenKey{-1i32}
+  [public vector<u64> mut] boxWindows{vector<u64>()}
+  [public vector<i32> mut] boxVersions{vector<i32>()}
+
+  // The state of the outline run as the view shows it: the results so far, whether a run goes, whether the last failed.
+  [return<i32> effects(none)]
+  boxStateKey() {
+    [i32 mut] key{this.outline.runs * 4i32}
+    if(this.outline.running()) {
+      key = key + 1i32
+    }
+    if(this.outline.failedLast) {
+      key = key + 2i32
+    }
+    return(key)
+  }
+
+  // Starts the box view over for the project that just opened: the whole program, drawn again in every window.
+  [mut effects(heap_alloc)]
+  resetBoxView() {
+    this.boxEntered = String{}
+    this.boxVersion = this.boxVersion + 1i32
+    this.boxWindows = vector<u64>()
+    this.boxVersions = vector<i32>()
+  }
+
+  // One muted line in place of the view: the outline is not there yet.
+  [mut effects(heap_alloc)]
+  drawBoxNote([Display] shown) {
+    [String mut] note{String{}}
+    if(this.outline.running()) {
+      note.append("Building the outline...")
+    } else {
+      if(this.outline.failedLast) {
+        note.append("The outline could not be built.")
+      } else {
+        note.append("There is no main.prime at the root of the project, so there is no outline.")
+      }
+    }
+    [u64] noted{shown.addLabel(0u64, 8i32, 8i32, note.count() * 8i32, 16i32, stringFrom("muted"), note)}
+    [bool] sized{shown.setSize(note.count() * 8i32 + 16i32, 32i32)}
+  }
+
+  // Draws the box view in `shown`: the outline's description of the box entered, with a row at the top that goes back up
+  // when a box is entered (the description has its header report on top); until the first outline arrives, a note.
+  [mut effects(heap_alloc)]
+  drawBoxView([Display] shown) {
+    [bool] cleared{shown.clear()}
+    [String] latest{this.outline.latest()}
+    if(latest.empty()) {
+      this.drawBoxNote(shown)
+      return()
+    }
+    if(!this.boxEntered.empty()) {
+      [Location] entered{locate(latest.view(), this.boxEntered.view())}
+      if(!entered.found) {
+        this.boxEntered = String{}
+      }
+    }
+    [i32 mut] offset{0i32}
+    [i32 mut] rowWidth{0i32}
+    if(!this.boxEntered.empty()) {
+      [String mut] label{String{}}
+      label.append("< ")
+      [String] up{parent_path(this.boxEntered)}
+      if(up.empty()) {
+        label.append("program")
+      } else {
+        label.appendString(up)
+      }
+      rowWidth = label.count() * 8i32 + 8i32
+      [u64] row{shown.addBox(0u64, 8i32, 8i32, rowWidth, 20i32, stringFrom("link"), stringFrom(".."))}
+      [u64] rowLabel{shown.addLabel(row, 12i32, 10i32, label.count() * 8i32, 16i32, stringFrom("link"), label)}
+      offset = 36i32
+    }
+    [String] description{describe(latest.view(), this.boxEntered.view(), box_view_width())}
+    [BoxPainter mut] painter{BoxPainter{}}
+    painter.display = shown
+    painter.offsetY = offset
+    painter.description = parse(description.view())
+    [i32] root{painter.top()}
+    painter.paint(root, 0u64, 0i32)
+    [i32] width{painter.number(root, "width")}
+    [i32] height{painter.number(root, "height")}
+    [bool] sized{shown.setSize(width, height + offset)}
+  }
+
+  // The box view follows the project: in development mode every document window draws it when its picture is out of
+  // date (the outline run changed, a box was entered, a project opened, the window is new); outside it, nothing is
+  // drawn, and nothing runs.
+  [mut effects(heap_alloc)]
+  syncBoxView() {
+    if(!this.developmentMode) {
+      if(this.boxWindows.count() > 0i32) {
+        this.boxWindows = vector<u64>()
+        this.boxVersions = vector<i32>()
+      }
+      return()
+    }
+    [i32] key{this.boxStateKey()}
+    if(key != this.boxSeenKey) {
+      this.boxSeenKey = key
+      this.boxVersion = this.boxVersion + 1i32
+    }
+    [i32 mut] index{0i32}
+    while(index < this.app.windowCount()) {
+      [Window] each{this.app.windowAt(index)}
+      if(each.handle != this.settings.window) {
+        [i32 mut] slot{-1i32}
+        for([i32 mut] seen{0i32}; seen < this.boxWindows.count(); ++seen) {
+          if(this.boxWindows[seen] == each.handle) {
+            slot = seen
+          }
+        }
+        if(slot < 0i32 || this.boxVersions[slot] != this.boxVersion) {
+          [Display] shown{each.developmentDisplay()}
+          if(shown.started()) {
+            this.drawBoxView(shown)
+            if(slot < 0i32) {
+              this.boxWindows.push(each.handle)
+              this.boxVersions.push(this.boxVersion)
+            } else {
+              this.boxVersions[slot] = this.boxVersion
+            }
+          }
+        }
+      }
+      index = index + 1i32
+    }
+  }
+
+  // The user clicked the box `id` of the box view: the row at the top goes up one box, a box that holds others is entered,
+  // a leaf opens its source file at its line.
+  [mut effects(heap_alloc)]
+  boxClicked([String] id) {
+    if(!this.developmentMode) {
+      return()
+    }
+    if(id.equalsText("..")) {
+      this.boxEntered = parent_path(this.boxEntered)
+      this.boxVersion = this.boxVersion + 1i32
+      return()
+    }
+    [String] latest{this.outline.latest()}
+    [Location] place{locate(latest.view(), id.view())}
+    if(!place.found) {
+      return()
+    }
+    if(!place.leaf) {
+      this.boxEntered = String{}
+      this.boxEntered.appendString(id)
+      this.boxVersion = this.boxVersion + 1i32
+      return()
+    }
+    [String mut] source{String{}}
+    if(place.file.count() > 0i32 && convert<i32>(place.file.byteAt(0i32)) == 47i32) {
+      source.appendString(place.file)
+    } else {
+      source.appendString(this.projectFolder)
+      source.append("/")
+      source.appendString(place.file)
+    }
+    if(!place.file.empty() && this.app.isFile(source)) {
+      this.openRequested(source)
+      [Window] shown{document_window(this.app, this.settings.window)}
+      [TextView] view{shown.content()}
+      [bool] moved{view.gotoLine(place.line)}
+    }
+  }
 
   // A command starts: the toolbars follow and the session is saved after it. Gives the window the command acts on: the
   // active one, or the first document while the settings window is active (the commands of its menu act on a
@@ -1111,6 +1371,7 @@ Editor() {
         this.syncSidebars()
       }
     }
+    this.syncBoxView()
     this.syncReloadItem()
     if(this.commanded && !this.sessionPending && count_documents(this.app, this.settings.window) > 0i32) {
       [bool] remembered{save_session(this.app, document_window(this.app, this.settings.window))}
@@ -1172,6 +1433,7 @@ Editor() {
         }
         this.projectFolder = String{}
         this.projectFolder.appendString(path)
+        this.resetBoxView()
         this.rebuildOutline()
       } else {
         this.projectFolder = String{}
@@ -1603,6 +1865,7 @@ main([array<string>] args) {
   })
   handlers.onOpenFile([]([Reference<Editor>] editor, [String] requested) { editor.openRequested(requested) })
   handlers.onTreeFile([]([Reference<Editor>] editor, [String] chosen) { editor.openRequested(chosen) })
+  handlers.onDisplayClick([]([Reference<Editor>] editor, [String] id) { editor.boxClicked(id) })
   handlers.onFolderChange([]([Reference<Editor>] editor, [FolderChange] change) { editor.folderChanged(change) })
   handlers.onProcessEvent([]([Reference<Editor>] editor, [ProcessEvent] event) { editor.processEvent(event) })
   handlers.onFirstFrame([]([Reference<Editor>] editor, [Window] drawn) { editor.restoreSession(drawn) })

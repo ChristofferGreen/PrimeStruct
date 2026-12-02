@@ -48,7 +48,7 @@ TEST_CASE("headless backend reports its version and platform") {
 TEST_CASE("headless backend delivers pointer and key events only for watched widgets") {
   startApp();
   CHECK(ps_ui_supports(PS_UI_FEATURE_INPUT_EVENTS));
-  CHECK_FALSE(ps_ui_supports(6));
+  CHECK_FALSE(ps_ui_supports(7));
   const uint64_t window = ps_ui_window_create("W", 200, 100);
   const uint64_t view = ps_ui_text_view_create();
   REQUIRE(ps_ui_window_set_content(window, view));

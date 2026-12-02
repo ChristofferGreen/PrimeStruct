@@ -157,6 +157,7 @@ bool ps_ui_window_set_sidebar(uint64_t window, uint64_t tree) {
     w->state.sidebar = tree;
     if (tree == 0) {
       w->state.developmentArea = false;
+      dropWindowDisplay(window);
     }
   }
   return loggedFlag(call, ok);
@@ -169,6 +170,9 @@ bool ps_ui_window_set_development_area(uint64_t window, bool shown) {
   const bool ok = w != nullptr && w->state.sidebar != 0;
   if (ok) {
     w->state.developmentArea = shown;
+    if (!shown) {
+      dropWindowDisplay(window);
+    }
   }
   return loggedFlag(call, ok);
 }

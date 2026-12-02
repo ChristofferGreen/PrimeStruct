@@ -152,7 +152,9 @@ the effect badges ("touches the network" for `net_io`, "writes files" for `file_
 definitions responsible for each, calls and called by as link rows) are in docs/spec/stdlib-reference.md, "Outline
 display description". The snapshots are `tests/fixtures/display/*.display.json`.
 
-The renderer is open (section 10). Today the native UI has no label, box or canvas widget, and `/std/scene` has no
+Built (box view v1, TODO-6337): the renderer is the second route's native cousin: one native component per node, not a canvas. The UI ABI has a display (`ps_ui_display_*`, docs/NativeUiPlan.md): a scroll area in the development area of a window that holds boxes, labels and badges, so `Window.developmentDisplay` plus `Display.addBox`, `addLabel` and `addBadge` draw a description, and a click on a box with an id is an event. The editor draws `describe` in every document window of a project, enters a box that holds others, opens a leaf's source at its line and redraws when a new outline arrives (`locate` in `/std/outline` finds the span). Callers and callees are the link rows of the entered box; no edges, no lens beyond the effect badges. A Metal view stays reserved for a part that needs complicated graphics.
+
+The renderer was open (section 10). Today the native UI has no label, box or canvas widget, and `/std/scene` has no
 text. Three routes:
 
 | Route | Text | Cost |

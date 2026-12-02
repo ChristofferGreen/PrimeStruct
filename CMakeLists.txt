@@ -944,6 +944,7 @@ add_library(primec_ui_headless_lib src/ui/headless/NativeUiHeadless.cpp
                                   src/ui/headless/NativeUiHeadlessToolbar.cpp
                                   src/ui/headless/NativeUiHeadlessScript.cpp
                                   src/ui/headless/NativeUiHeadlessTree.cpp
+                                  src/ui/headless/NativeUiHeadlessDisplay.cpp
                                   src/ui/headless/NativeUiHeadlessProcess.cpp
                                   src/ui/headless/NativeUiHeadlessInput.cpp)
 target_include_directories(primec_ui_headless_lib PUBLIC
@@ -977,7 +978,8 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   endif()
   enable_language(OBJCXX)
   add_library(primec_ui_appkit_lib STATIC src/ui/appkit/NativeUiAppKit.mm src/ui/appkit/NativeUiAppKitFolderWatch.mm
-                                       src/ui/appkit/NativeUiAppKitTree.mm)
+                                       src/ui/appkit/NativeUiAppKitTree.mm
+                                       src/ui/appkit/NativeUiAppKitDisplay.mm)
   set_target_properties(primec_ui_appkit_lib PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON)
   target_compile_options(primec_ui_appkit_lib PRIVATE -fobjc-arc)
   target_include_directories(primec_ui_appkit_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -987,7 +989,8 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   # The same backend as a dynamic library, for programs compiled by `primec --emit=native` (which has no
   # linker): the executable loads it and binds its `ps_ui_*` host functions at launch.
   add_library(primec_ui_appkit_dylib SHARED src/ui/appkit/NativeUiAppKit.mm src/ui/appkit/NativeUiAppKitFolderWatch.mm
-                                       src/ui/appkit/NativeUiAppKitTree.mm)
+                                       src/ui/appkit/NativeUiAppKitTree.mm
+                                       src/ui/appkit/NativeUiAppKitDisplay.mm)
   set_target_properties(primec_ui_appkit_dylib PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON
                                                           OUTPUT_NAME ps_ui_appkit)
   target_compile_options(primec_ui_appkit_dylib PRIVATE -fobjc-arc)
@@ -2392,6 +2395,8 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/ui/test_native_ui_editor_acceptance.cpp
     tests/unit/ui/test_native_ui_editor_folder.cpp
     tests/unit/ui/test_native_ui_editor_outline.cpp
+    tests/unit/ui/test_native_ui_editor_boxview.cpp
+    tests/unit/ui/test_native_ui_display.cpp
     tests/unit/ui/test_native_ui_process.cpp
     tests/unit/ui/test_process_host.cpp
     tests/unit/ui/test_native_ui_editor_reload.cpp
@@ -2437,6 +2442,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
                                                 src/ui/headless/NativeUiHeadlessToolbar.cpp
                                                 src/ui/headless/NativeUiHeadlessScript.cpp
                                                 src/ui/headless/NativeUiHeadlessTree.cpp
+                                  src/ui/headless/NativeUiHeadlessDisplay.cpp
                                                 src/ui/headless/NativeUiHeadlessProcess.cpp
                                                 src/ui/headless/NativeUiHeadlessInput.cpp
                                                 tests/fixtures/host_calls/headless_log_dump.cpp)
@@ -2537,6 +2543,25 @@ if(PRIMESTRUCT_BUILD_TESTS)
     NAME PrimeStruct_native_ui_editor_outline
     COMMAND ${testCommand})
   set_tests_properties(PrimeStruct_native_ui_editor_outline
+                       PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+  # The box view of development mode (TODO-6337): the outline drawn with native display components, a click entering a box or
+  # opening a leaf's source at its line, a new outline replacing the view; each case also run by the compiled editors.
+  primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+            "--test-suite=primestruct.ui.editor_boxview"
+            "--order-by=file")
+  add_test(
+    NAME PrimeStruct_native_ui_editor_boxview
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_native_ui_editor_boxview
+                       PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+  # The display calls of the UI ABI (boxes, labels, badges, the click event, go to line) on the headless backend.
+  primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+            "--test-suite=primestruct.ui.display"
+            "--order-by=file")
+  add_test(
+    NAME PrimeStruct_native_ui_display
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_native_ui_display
                        PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
   # The process calls of the UI ABI on the headless backend and the stdlib's BackgroundRun.
   primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>

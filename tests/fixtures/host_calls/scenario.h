@@ -128,6 +128,12 @@ inline void applyHeadlessScenario(std::string_view scenario) {
       } else {
         headless::pushTreeExpand(tree, path, key == "treeopen");
       }
+    } else if (key == "dclick") {
+      const size_t second = rest.find(':');
+      headless::pushDisplayClick(static_cast<uint64_t>(std::atoll(rest.substr(0, second).c_str())),
+                                 second == std::string::npos
+                                     ? std::string()
+                                     : decodeScenarioText(rest.substr(second + 1)));
     } else if (key == "diskwrite") {
       const size_t second = rest.find(':');
       headless::pushDiskWrite(decodeScenarioText(rest.substr(0, second)),

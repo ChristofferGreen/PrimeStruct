@@ -1,0 +1,295 @@
+// Displays on the headless backend (PS_UI_FEATURE_DISPLAY): the nodes a program adds are kept as a tree tests read back,
+// and the user's click on a box is a scripted action.
+
+#include "NativeUiHeadlessState.h"
+
+#include "primec/ui/NativeUi.h"
+#include "primec/ui/NativeUiHeadless.h"
+
+#include <string>
+#include <utility>
+#include <vector>
+
+using namespace primec::ui::headless::detail;
+
+namespace primec::ui::headless {
+void recordScenario(const std::string &entry);
+std::string encodeScenarioText(const std::string &text);
+
+void pushDisplayClick(uint64_t displayHandle, std::string id) {
+  recordScenario("dclick:" + std::to_string(displayHandle) + ":" + encodeScenarioText(id));
+  Action action;
+  action.kind = Action::Kind::DisplayClick;
+  action.handle = displayHandle;
+  action.text = std::move(id);
+  state().actions.push_back(std::move(action));
+}
+
+uint64_t windowDisplay(uint64_t window) {
+  const auto found = state().windows.find(window);
+  return found != state().windows.end() ? found->second.display : 0;
+}
+
+namespace {
+const char *kindName(DisplayNode::Kind kind) {
+  switch (kind) {
+  case DisplayNode::Kind::Box:
+    return "box";
+  case DisplayNode::Kind::Label:
+    return "label";
+  case DisplayNode::Kind::Badge:
+    return "badge";
+  }
+  return "box";
+}
+
+void appendNode(const Display &shown, uint64_t handle, int depth, std::vector<std::string> &lines) {
+  const DisplayNode &node = shown.nodes.at(handle);
+  std::string line(static_cast<size_t>(depth) * 2, ' ');
+  line += kindName(node.kind);
+  line += " " + std::to_string(node.x) + "," + std::to_string(node.y) + " " +
+          std::to_string(node.width) + "x" + std::to_string(node.height) + " " + node.color;
+  if (node.kind == DisplayNode::Kind::Box) {
+    if (!node.id.empty()) {
+      line += " id=" + node.id;
+    }
+  } else {
+    line += " \"" + node.text + "\"";
+  }
+  lines.push_back(line);
+  for (const uint64_t child : shown.order) {
+    if (shown.nodes.at(child).parent == handle) {
+      appendNode(shown, child, depth + 1, lines);
+    }
+  }
+}
+} // namespace
+
+std::vector<std::string> displayNodes(uint64_t displayHandle) {
+  std::vector<std::string> lines;
+  const Display *shown = displayEvenClosed(displayHandle);
+  if (shown == nullptr) {
+    return lines;
+  }
+  for (const uint64_t handle : shown->order) {
+    if (shown->nodes.at(handle).parent == 0) {
+      appendNode(*shown, handle, 0, lines);
+    }
+  }
+  return lines;
+}
+
+std::pair<int32_t, int32_t> displaySize(uint64_t displayHandle) {
+  const Display *shown = displayEvenClosed(displayHandle);
+  return shown != nullptr ? std::make_pair(shown->width, shown->height) : std::make_pair(0, 0);
+}
+
+} // namespace primec::ui::headless
+
+namespace primec::ui::headless::detail {
+
+void dropWindowDisplay(uint64_t window) {
+  const auto found = state().windows.find(window);
+  if (found == state().windows.end() || found->second.display == 0) {
+    return;
+  }
+  if (Display *shown = displayEvenClosed(found->second.display)) {
+    shown->closed = true;
+  }
+}
+
+bool displayHasClickable(const Display &shown, const std::string &id) {
+  if (id.empty()) {
+    return false;
+  }
+  for (const auto &entry : shown.nodes) {
+    if (entry.second.kind == DisplayNode::Kind::Box && entry.second.id == id) {
+      return true;
+    }
+  }
+  return false;
+}
+
+namespace {
+uint64_t addNode(const std::string &call,
+                 DisplayNode::Kind kind,
+                 uint64_t displayHandle,
+                 uint64_t parent,
+                 int32_t x,
+                 int32_t y,
+                 int32_t width,
+                 int32_t height,
+                 const char *color,
+                 const char *text) {
+  Display *shown = usable() ? display(displayHandle) : nullptr;
+  uint64_t handle = 0;
+  const bool parentOk = parent == 0 || (shown != nullptr && shown->nodes.count(parent) != 0 &&
+                                        shown->nodes.at(parent).kind == DisplayNode::Kind::Box);
+  if (shown != nullptr && parentOk && width >= 0 && height >= 0) {
+    handle = state().nextHandle++;
+    DisplayNode node;
+    node.kind = kind;
+    node.parent = parent;
+    node.x = x;
+    node.y = y;
+    node.width = width;
+    node.height = height;
+    node.color = color != nullptr ? color : "";
+    if (kind == DisplayNode::Kind::Box) {
+      node.id = text != nullptr ? text : "";
+    } else {
+      node.text = text != nullptr ? text : "";
+    }
+    shown->nodes[handle] = std::move(node);
+    shown->order.push_back(handle);
+  }
+  return loggedHandle(call, handle);
+}
+
+std::string addCall(const char *name,
+                    uint64_t displayHandle,
+                    uint64_t parent,
+                    int32_t x,
+                    int32_t y,
+                    int32_t width,
+                    int32_t height,
+                    const char *color,
+                    const char *text) {
+  return std::string(name) + "(" + std::to_string(displayHandle) + ", " + std::to_string(parent) +
+         ", " + std::to_string(x) + ", " + std::to_string(y) + ", " + std::to_string(width) + ", " +
+         std::to_string(height) + ", " + quote(color) + ", " + quote(text) + ")";
+}
+} // namespace
+
+} // namespace primec::ui::headless::detail
+
+extern "C" {
+
+uint64_t ps_ui_display_create(uint64_t window) {
+  const std::string call = "ps_ui_display_create(" + std::to_string(window) + ")";
+  Window *w = usable() ? liveWindow(window) : nullptr;
+  uint64_t handle = 0;
+  if (w != nullptr && w->state.developmentArea) {
+    if (display(w->display) == nullptr) {
+      w->display = state().nextHandle++;
+      Display created;
+      created.window = window;
+      state().displays[w->display] = std::move(created);
+    }
+    handle = w->display;
+  }
+  return loggedHandle(call, handle);
+}
+
+bool ps_ui_display_clear(uint64_t displayHandle) {
+  const std::string call = "ps_ui_display_clear(" + std::to_string(displayHandle) + ")";
+  Display *shown = usable() ? display(displayHandle) : nullptr;
+  if (shown != nullptr) {
+    shown->nodes.clear();
+    shown->order.clear();
+    shown->width = 0;
+    shown->height = 0;
+  }
+  return loggedFlag(call, shown != nullptr);
+}
+
+bool ps_ui_display_set_size(uint64_t displayHandle, int32_t width, int32_t height) {
+  const std::string call = "ps_ui_display_set_size(" + std::to_string(displayHandle) + ", " +
+                           std::to_string(width) + ", " + std::to_string(height) + ")";
+  Display *shown = usable() ? display(displayHandle) : nullptr;
+  const bool ok = shown != nullptr && width >= 0 && height >= 0;
+  if (ok) {
+    shown->width = width;
+    shown->height = height;
+  }
+  return loggedFlag(call, ok);
+}
+
+uint64_t ps_ui_display_add_box(uint64_t displayHandle,
+                               uint64_t parent,
+                               int32_t x,
+                               int32_t y,
+                               int32_t width,
+                               int32_t height,
+                               const char *color,
+                               const char *id) {
+  return addNode(
+      addCall("ps_ui_display_add_box", displayHandle, parent, x, y, width, height, color, id),
+      DisplayNode::Kind::Box,
+      displayHandle,
+      parent,
+      x,
+      y,
+      width,
+      height,
+      color,
+      id);
+}
+
+uint64_t ps_ui_display_add_label(uint64_t displayHandle,
+                                 uint64_t parent,
+                                 int32_t x,
+                                 int32_t y,
+                                 int32_t width,
+                                 int32_t height,
+                                 const char *color,
+                                 const char *text) {
+  return addNode(
+      addCall("ps_ui_display_add_label", displayHandle, parent, x, y, width, height, color, text),
+      DisplayNode::Kind::Label,
+      displayHandle,
+      parent,
+      x,
+      y,
+      width,
+      height,
+      color,
+      text);
+}
+
+uint64_t ps_ui_display_add_badge(uint64_t displayHandle,
+                                 uint64_t parent,
+                                 int32_t x,
+                                 int32_t y,
+                                 int32_t width,
+                                 int32_t height,
+                                 const char *color,
+                                 const char *text) {
+  return addNode(
+      addCall("ps_ui_display_add_badge", displayHandle, parent, x, y, width, height, color, text),
+      DisplayNode::Kind::Badge,
+      displayHandle,
+      parent,
+      x,
+      y,
+      width,
+      height,
+      color,
+      text);
+}
+
+bool ps_ui_text_view_goto_line(uint64_t view, int32_t line) {
+  const std::string call =
+      "ps_ui_text_view_goto_line(" + std::to_string(view) + ", " + std::to_string(line) + ")";
+  TextView *v = usable() ? textView(view) : nullptr;
+  const bool ok = v != nullptr && line >= 1;
+  if (ok) {
+    // The selection is the line, without its line break; a line past the last is the last (the empty line after a final
+    // line break is not a line).
+    size_t start = 0;
+    for (int32_t at = 1; at < line; ++at) {
+      const size_t next = v->text.find('\n', start);
+      if (next == std::string::npos || next + 1 >= v->text.size()) {
+        break;
+      }
+      start = next + 1;
+    }
+    size_t end = v->text.find('\n', start);
+    end = end == std::string::npos ? v->text.size() : end;
+    v->selectionStart = start;
+    v->selectionEnd = end;
+  }
+  return loggedFlag(call, ok);
+}
+
+} // extern "C"

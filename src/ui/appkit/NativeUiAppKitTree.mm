@@ -5,6 +5,8 @@
 
 #include "NativeUiAppKitTree.h"
 
+#include "NativeUiAppKitDisplay.h"
+
 #include "primec/ui/FolderTree.h"
 
 #import <AppKit/AppKit.h>
@@ -20,7 +22,7 @@ namespace {
 constexpr CGFloat SidebarWidth = 220;
 constexpr CGFloat SidebarMinimum = 120;
 constexpr CGFloat SidebarMaximum = 480;
-constexpr CGFloat DevelopmentAreaWidth = 320;
+constexpr CGFloat DevelopmentAreaWidth = 480;
 constexpr CGFloat IconSize = 16;
 
 NSString *stringOf(const std::string &text) { return [NSString stringWithUTF8String:text.c_str()] ?: @""; }
@@ -454,6 +456,11 @@ NSRect windowBodyRect(uint64_t window, NSWindow *w) {
   return rect;
 }
 
+NSView *windowDevelopmentView(uint64_t window) {
+  const Sidebar *sidebar = sidebarOf(window);
+  return sidebar != nullptr ? sidebar->development : nil;
+}
+
 bool setWindowDevelopmentArea(uint64_t window, NSWindow *w, bool shown) {
   (void)w;
   Trees *all = existing();
@@ -472,6 +479,7 @@ bool setWindowDevelopmentArea(uint64_t window, NSWindow *w, bool shown) {
     [changed.split setPosition:SidebarWidth + DevelopmentAreaWidth ofDividerAtIndex:1];
     changed.development = area;
   } else {
+    forgetWindowDisplay(window);
     [changed.development removeFromSuperview];
     changed.development = nil;
   }
@@ -491,6 +499,7 @@ bool setWindowSidebar(uint64_t window, NSWindow *w, uint64_t tree) {
     NSView *body = gone.holder.subviews.firstObject;
     [body removeFromSuperview];
     [all->controllers[gone.tree] forgetOutline:gone.outline];
+    forgetWindowDisplay(window);
     all->sidebars.erase(window);
     if (body != nil) {
       NSRect rect = [w contentRectForFrameRect:w.frame];
@@ -568,6 +577,7 @@ void forgetWindowSidebar(uint64_t window) {
     return;
   }
   [all->controllers[sidebar->tree] forgetOutline:sidebar->outline];
+  forgetWindowDisplay(window);
   all->sidebars.erase(window);
 }
 

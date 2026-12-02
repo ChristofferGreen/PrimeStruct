@@ -1,0 +1,407 @@
+#include "primec/embed/ScriptEngine.h"
+#include "primec/testing/TestScratch.h"
+#include "primec/ui/NativeUi.h"
+#include "primec/ui/NativeUiBindings.h"
+#include "primec/ui/NativeUiHeadless.h"
+
+#include "tests/unit/ui/CompiledEditorMirror.h"
+
+#include "third_party/doctest.h"
+
+#include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
+
+namespace headless = primec::ui::headless;
+using primec::embed::Script;
+using primec::embed::ScriptEngine;
+
+// The box view of the editor's development mode (examples/apps/text_editor/main.prime, docs/AiWorkflowPlan.md section 4): the
+// outline of an opened project, described by /std/outline, drawn with native display components in the development area,
+// entered by a click on a box, a leaf opening its source at its line, and redrawn when a new outline arrives. The headless
+// backend starts no process: each start gets a scripted answer, here an outline. Every case runs the editor on the VM and
+// again as the compiled programs (the mirror); no window is opened.
+TEST_SUITE_BEGIN("primestruct.ui.editor_boxview");
+
+namespace {
+constexpr int32_t CommandNewTab = 1000000;
+constexpr int32_t CommandOpenFolder = 1000073;
+constexpr uint64_t EditorWindow = 1;
+constexpr uint64_t EditorView = 2;
+
+Script compileEditor() {
+  static const Script compiled = [] {
+    ScriptEngine engine;
+    primec::ui::bindNativeUi(engine);
+    return engine.compileFile(std::string(PRIMESTRUCT_SOURCE_DIR) +
+                              "/examples/apps/text_editor/main.prime");
+  }();
+  REQUIRE_MESSAGE(compiled.valid(), compiled.diagnostics());
+  return compiled;
+}
+
+void runEditorOn(const Script &script, bool mirrored) {
+  compiled_editor::Mirror mirror;
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 0);
+  if (mirrored) {
+    mirror.expectSame(result.exitCode);
+  }
+}
+
+void runEditor() {
+  runEditorOn(compileEditor(), true);
+}
+
+// A project: a main.prime and src/lib.prime with five short lines (line 3 is "l3"). Each case gets its own folder.
+std::string makeProject(const std::string &name) {
+  namespace fs = std::filesystem;
+  const fs::path root = primec::testing::testScratchDir("native_ui_editor_boxview_" + name);
+  fs::remove_all(root);
+  fs::create_directories(root / "src");
+  std::ofstream(root / "main.prime") << "main\n";
+  std::ofstream(root / "src" / "lib.prime") << "l1\nl2\nl3\nl4\nl5\n";
+  return root.string();
+}
+
+int countCalls(const std::string &prefix) {
+  int count = 0;
+  for (const auto &entry : headless::callLog()) {
+    if (entry.rfind(prefix, 0) == 0) {
+      ++count;
+    }
+  }
+  return count;
+}
+
+uint64_t returnedHandle(const std::string &prefix) {
+  uint64_t found = 0;
+  for (const auto &entry : headless::callLog()) {
+    const size_t arrow = entry.rfind(" -> ");
+    if (entry.rfind(prefix, 0) == 0 && arrow != std::string::npos) {
+      found = std::strtoull(entry.c_str() + arrow + 4, nullptr, 10);
+    }
+  }
+  return found;
+}
+
+// One definition of an outline (the output of `primec --emit=outline`, version 1).
+struct Def {
+  std::string path;
+  std::string kind;
+  std::string visibility; // "" for none
+  std::string summary;
+  std::string file;
+  int line = 1;
+  std::string signature; // "" for none, else the text of the JSON object
+  std::string effects;   // the inferred effects as JSON array text
+  std::string callees = "[]";
+  std::string callers = "[]";
+  std::string children = "[]";
+};
+
+std::string outlineJson(const std::vector<Def> &defs) {
+  std::string out = "{\"outlineVersion\": 1, \"entry\": \"/app/serve\", \"definitions\": [\n";
+  for (size_t i = 0; i < defs.size(); ++i) {
+    const Def &d = defs[i];
+    out += "{\"path\": \"" + d.path + "\", \"kind\": \"" + d.kind + "\", \"visibility\": " +
+           (d.visibility.empty() ? std::string("null") : "\"" + d.visibility + "\"") +
+           ", \"signature\": " + (d.signature.empty() ? std::string("null") : d.signature) +
+           ", \"summary\": \"" + d.summary +
+           "\", \"source\": {\"unit\": \"primary\", \"file\": \"" + d.file +
+           "\", \"line\": " + std::to_string(d.line) +
+           ", \"column\": 1}, \"effects\": {\"declared\": null, \"inferred\": " + d.effects +
+           "}, \"callees\": " + d.callees + ", \"callers\": " + d.callers +
+           ", \"children\": " + d.children + ", \"descendants\": 0, \"instances\": 0}";
+    out += i + 1 < defs.size() ? ",\n" : "\n";
+  }
+  return out + "]}\n";
+}
+
+// /app (a namespace) holds /app/open_port (in src/lib.prime line 3, touches the network, called by serve) and
+// /app/serve (in main.prime line 7).
+std::string appOutline(const std::string &openName) {
+  const std::string open = "/app/" + openName;
+  return outlineJson({{"/app",
+                       "namespace",
+                       "",
+                       "",
+                       "main.prime",
+                       1,
+                       "",
+                       "[\"net_io\"]",
+                       "[]",
+                       "[]",
+                       "[\"" + open + "\", \"/app/serve\"]"},
+                      {open,
+                       "function",
+                       "public",
+                       "Opens the port.",
+                       "src/lib.prime",
+                       3,
+                       "{\"parameters\": [\"[i32] number\"], \"returns\": \"i32\"}",
+                       "[\"net_io\"]",
+                       "[]",
+                       "[\"/app/serve\"]",
+                       "[]"},
+                      {"/app/serve",
+                       "function",
+                       "public",
+                       "",
+                       "main.prime",
+                       7,
+                       "{\"parameters\": [], \"returns\": \"i32\"}",
+                       "[\"net_io\"]",
+                       "[\"" + open + "\"]",
+                       "[]",
+                       "[]"}});
+}
+
+headless::ProcessAnswer succeeds(const std::string &outline) {
+  headless::ProcessAnswer answer;
+  answer.output = outline;
+  return answer;
+}
+
+// The first line of `lines` that holds `part`, or -1.
+int lineWith(const std::vector<std::string> &lines, const std::string &part) {
+  for (size_t i = 0; i < lines.size(); ++i) {
+    if (lines[i].find(part) != std::string::npos) {
+      return static_cast<int>(i);
+    }
+  }
+  return -1;
+}
+
+// Opens `root` (scripted answers first) and returns the display the editor made for its window after the scripted
+// `clicks`, which name boxes of the display; the scenario shape is the same with or without them, so the display handle is
+// the same in a first run that learns it.
+uint64_t displayHandleOf(const std::string &root, const std::string &outline) {
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  return headless::windowDisplay(EditorWindow);
+}
+} // namespace
+
+TEST_CASE("the box view draws the description of the outline with native components") {
+  const std::string root = makeProject("draws");
+  const uint64_t display = displayHandleOf(root, appOutline("open_port"));
+  REQUIRE(display != 0);
+  CHECK(headless::windowState(EditorWindow).developmentArea);
+  const std::vector<std::string> nodes = headless::displayNodes(display);
+  // The view box holds the report and the boxes of the definitions; each box with an id can be clicked.
+  CHECK(nodes.front().find("box 0,0 640x") == 0);
+  CHECK(nodes.front().find("background") != std::string::npos);
+  CHECK(lineWith(nodes, "header") > 0);
+  CHECK(lineWith(nodes, "label ") > 0);
+  CHECK(lineWith(nodes, "label 16,16 56x16 title \"program\"") > 0);
+  CHECK(lineWith(nodes, "id=/app") > 0);
+  CHECK(lineWith(nodes, "namespace id=/app") > 0);
+  CHECK(lineWith(nodes, "function id=/app/open_port") > 0);
+  CHECK(lineWith(nodes, "function id=/app/serve") > 0);
+  // Text and badges: the name, the kind, the visibility mark, the network badge of the namespace and of its definitions.
+  CHECK(lineWith(nodes, "title \"open_port\"") > 0);
+  CHECK(lineWith(nodes, "muted \"function\"") > 0);
+  CHECK(lineWith(nodes, "text \"open_port([i32] number) -> i32\"") > 0);
+  CHECK(lineWith(nodes, "badge ") > 0);
+  CHECK(lineWith(nodes, "public \"public\"") > 0);
+  CHECK(lineWith(nodes, "network \"touches the network\"") > 0);
+  CHECK(headless::displaySize(display).first == 640);
+  CHECK(headless::displaySize(display).second > 100);
+  CHECK(countCalls("ps_ui_display_clear(") == 2); // the note while the run goes, then the outline
+}
+
+TEST_CASE("a click on a box that holds others enters it, and the row at the top goes back") {
+  const std::string root = makeProject("enters");
+  const std::string outline = appOutline("open_port");
+  const uint64_t display = displayHandleOf(root, outline);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "/app");
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  std::vector<std::string> nodes = headless::displayNodes(display);
+  // Entered: the row to go up first, then the report of /app on top of its definitions.
+  CHECK(nodes.front().find("link id=..") != std::string::npos);
+  CHECK(lineWith(nodes, "link \"< program\"") > 0);
+  CHECK(lineWith(nodes, "title \"/app\"") > 0);
+  CHECK(lineWith(nodes, "muted \"source main.prime:1\"") > 0);
+  CHECK(lineWith(nodes, "function id=/app/open_port") > 0);
+  CHECK(countCalls("ps_ui_display_clear(") == 3);
+  // Back up: the whole program again, with no row at the top.
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "/app");
+  headless::pushDisplayClick(display, "..");
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  nodes = headless::displayNodes(display);
+  CHECK(nodes.front().find("box 0,0 640x") == 0);
+  CHECK(lineWith(nodes, "id=..") < 0);
+  CHECK(lineWith(nodes, "title \"program\"") > 0);
+  CHECK(countCalls("ps_ui_display_clear(") == 4);
+  // A link row of the report names a definition: a click on a leaf there opens its source, as on the leaf's own box.
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "/app");
+  headless::pushDisplayClick(display, "/app/open_port");
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(headless::windowPath(EditorWindow) == root + "/src/lib.prime");
+}
+
+TEST_CASE("a click on a leaf opens its source file at its line") {
+  const std::string root = makeProject("leaf");
+  const std::string outline = appOutline("open_port");
+  const uint64_t display = displayHandleOf(root, outline);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "/app/open_port");
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(headless::windowPath(EditorWindow) == root + "/src/lib.prime");
+  CHECK(std::string(ps_ui_text_view_get_text(EditorView)) == "l1\nl2\nl3\nl4\nl5\n");
+  // Line 3 is selected: "l3", bytes 6 to 8.
+  CHECK(headless::selection(EditorView) == std::make_pair(6, 8));
+  CHECK_FALSE(ps_ui_text_view_is_modified(EditorView));
+  CHECK(countCalls("ps_ui_text_view_goto_line(2, 3)") == 1);
+  CHECK(countCalls("ps_ui_alert(") == 0);
+}
+
+TEST_CASE("a leaf whose file is not on disk opens nothing") {
+  const std::string root = makeProject("missing");
+  // /app/serve is in main.prime, which exists; point the outline at a file that does not.
+  std::string outline = appOutline("open_port");
+  const size_t at = outline.find("src/lib.prime");
+  REQUIRE(at != std::string::npos);
+  outline.replace(at, std::string("src/lib.prime").size(), "src/gone.prime");
+  const uint64_t display = displayHandleOf(root, outline);
+  REQUIRE(display != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayClick(display, "/app/open_port");
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(countCalls("ps_ui_text_view_goto_line(") == 0);
+  CHECK(headless::windowPath(EditorWindow) != root + "/src/gone.prime");
+  CHECK(countCalls("ps_ui_alert(") == 0);
+}
+
+TEST_CASE("a new outline replaces the view") {
+  const std::string root = makeProject("replaces");
+  // The handle of the folder watch depends only on what the editor creates before it.
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(appOutline("open_port")));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  const uint64_t watch = returnedHandle("ps_ui_folder_watch(");
+  REQUIRE(watch != 0);
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(appOutline("open_port")));
+  headless::pushProcessAnswer(succeeds(appOutline("listen")));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushFolderChange(watch, PS_UI_FOLDER_CHANGED, root + "/src/lib.prime");
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  const std::vector<std::string> nodes =
+      headless::displayNodes(headless::windowDisplay(EditorWindow));
+  CHECK(lineWith(nodes, "function id=/app/listen") > 0);
+  CHECK(lineWith(nodes, "title \"listen\"") > 0);
+  CHECK(lineWith(nodes, "open_port") < 0);
+  CHECK(countCalls("ps_ui_display_clear(") == 4); // note, outline, running again, new outline
+}
+
+TEST_CASE("until an outline arrives the view says so, and a failing run says that") {
+  const std::string root = makeProject("note");
+  headless::reset();
+  headless::ProcessAnswer failing;
+  failing.errors = "main.prime:1: error";
+  failing.status = 1;
+  headless::pushProcessAnswer(failing);
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  std::vector<std::string> nodes = headless::displayNodes(headless::windowDisplay(EditorWindow));
+  CHECK(lineWith(nodes, "muted \"The outline could not be built.\"") == 0);
+  CHECK(nodes.size() == 1);
+  // A project with no main.prime at its root has nothing to compile.
+  namespace fs = std::filesystem;
+  const fs::path built = primec::testing::testScratchDir("native_ui_editor_boxview_make_only");
+  fs::remove_all(built);
+  fs::create_directories(built);
+  std::ofstream(built / "make.prime") << "make\n";
+  headless::reset();
+  headless::pushOpenFolderPanelAnswer(built.string());
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  nodes = headless::displayNodes(headless::windowDisplay(EditorWindow));
+  CHECK(lineWith(nodes, "There is no main.prime at the root of the project") >= 0);
+}
+
+TEST_CASE("a tab opened in development mode draws the view too") {
+  const std::string root = makeProject("tabs");
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(appOutline("open_port")));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushCommand(CommandNewTab);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  int drawn = 0;
+  for (uint64_t window = 1; window < 80; ++window) {
+    const uint64_t display = headless::windowDisplay(window);
+    if (display != 0 && lineWith(headless::displayNodes(display), "function id=/app/serve") > 0) {
+      ++drawn;
+    }
+  }
+  CHECK(drawn == 2);
+}
+
+TEST_CASE("a launch with no folder and a folder that is no project make no display call") {
+  headless::reset();
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  for (const std::string &call : headless::callLog()) {
+    CHECK(call.find("ps_ui_display") == std::string::npos);
+    CHECK(call.find("goto_line") == std::string::npos);
+    CHECK(call.find("display_click") == std::string::npos);
+  }
+  namespace fs = std::filesystem;
+  const fs::path plain = primec::testing::testScratchDir("native_ui_editor_boxview_plain");
+  fs::remove_all(plain);
+  fs::create_directories(plain / "src");
+  std::ofstream(plain / "readme.md") << "readme\n";
+  headless::reset();
+  headless::pushOpenFolderPanelAnswer(plain.string());
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(countCalls("ps_ui_tree_create(") == 1);
+  CHECK(countCalls("ps_ui_display") == 0);
+}
+
+TEST_SUITE_END();

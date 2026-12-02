@@ -142,6 +142,8 @@ namespace native {
     [public vector<NativeFileHandler<State>> mut] opens{vector<NativeFileHandler<State>>()}
     // The handlers of the user choosing a file in a folder tree; the last one registered is called.
     [public vector<NativeFileHandler<State>> mut] treeFiles{vector<NativeFileHandler<State>>()}
+    // The handlers of the user clicking a box of a display; the last one registered is called.
+    [public vector<NativeFileHandler<State>> mut] displayClicks{vector<NativeFileHandler<State>>()}
     // The handlers of changes under watched folders; the last one registered is called.
     [public vector<NativeFolderHandler<State>> mut] folders{vector<NativeFolderHandler<State>>()}
     // The handlers of the events of started processes; the last one registered is called.
@@ -416,6 +418,13 @@ namespace native {
       this.treeFiles.push(NativeFileHandler<State>{[handler] handler})
     }
 
+    // Registers the handler of the user clicking a box of a display (`Window.developmentDisplay`); it gets the box's id.
+    // A later handler replaces an earlier one.
+    [mut effects(heap_alloc)]
+    onDisplayClick([Function<void, Reference<State>, /std/text/String> move] handler) {
+      this.displayClicks.push(NativeFileHandler<State>{[handler] handler})
+    }
+
     // Registers the handler of the system's request to open a file (a file dropped on the app's icon, or opened
     // with it); it gets the path.
     [mut effects(heap_alloc)]
@@ -562,6 +571,13 @@ namespace native {
             this.treeFiles[this.treeFiles.count() - 1i32].handler(state, chosen)
           }
         }
+        if(kind == 18i32) {
+          // The user clicked a box of a display (only for a display made with `Window.developmentDisplay`).
+          if(this.displayClicks.count() > 0i32) {
+            [/std/text/String] boxId{ps_ui_event_text()}
+            this.displayClicks[this.displayClicks.count() - 1i32].handler(state, boxId)
+          }
+        }
         if(kind >= 7i32 && kind <= 10i32) {
           // The pointer entering (7) or leaving (8) a widget, a press (9) or release (10) on it; they come only for
           // widgets with such handlers. The last handler registered for the event of the widget is called (the
@@ -603,7 +619,7 @@ namespace native {
           window = shown
           windowHandler = this.firstFrameHandler
         }
-        if(kind == 4i32 || kind < 1i32 || kind > 17i32) {
+        if(kind == 4i32 || kind < 1i32 || kind > 18i32) {
           quitting = true
         }
 

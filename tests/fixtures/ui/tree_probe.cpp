@@ -9,6 +9,7 @@
 //
 // Exit code 0 when every step passed; otherwise the failed step goes to stderr and the code is 1.
 
+#include "NativeUiAppKitDisplay.h"
 #include "NativeUiAppKitTree.h"
 
 #include "primec/support/ProgressBeat.h"
@@ -55,6 +56,14 @@ void expectRows(uint64_t window,
   const std::vector<std::string> rows = appkit::sidebarRows(window);
   check(rows == expected,
         step + ": rows are [" + joined(rows) + "], expected [" + joined(expected) + "]");
+}
+
+void expectDisplay(uint64_t window,
+                   const std::vector<std::string> &expected,
+                   const std::string &step) {
+  const std::vector<std::string> views = appkit::displayViews(window);
+  check(views == expected,
+        step + ": views are [" + joined(views) + "], expected [" + joined(expected) + "]");
 }
 
 } // namespace
@@ -185,6 +194,53 @@ int main(int argc, char **) {
         "the new root is listed: " + joined(appkit::sidebarRows(window)));
   check(ps_ui_tree_set_root(tree, ""), "no root");
   check(appkit::sidebarRows(window).empty(), "no root, no rows");
+
+  // A display in the development area: boxes, labels and badges become real views (frames in the parent's coordinates), a click
+  // on a clickable box arrives as an event with its id, and taking the area away takes the display with it.
+  check(ps_ui_supports(PS_UI_FEATURE_DISPLAY), "the backend supports displays");
+  check(ps_ui_display_create(window) == 0, "no development area, no display");
+  check(ps_ui_window_set_development_area(window, true),
+        "the development area is shown for a display");
+  const uint64_t display = ps_ui_display_create(window);
+  check(display != 0, "a display is made");
+  check(ps_ui_display_create(window) == display, "the same display again");
+  check(appkit::windowDisplay(window) == display, "the window knows its display");
+  const uint64_t outer = ps_ui_display_add_box(display, 0, 8, 70, 400, 60, "function", "/app/open");
+  check(outer != 0, "a clickable box is added");
+  check(ps_ui_display_add_label(display, outer, 16, 78, 72, 16, "title", "open") != 0,
+        "a label is added");
+  check(ps_ui_display_add_badge(
+            display, outer, 100, 78, 160, 16, "network", "touches the network") != 0,
+        "a badge is added");
+  check(ps_ui_display_add_box(display, 0, 8, 8, 400, 40, "header", "") != 0,
+        "a box that cannot be clicked is added");
+  check(ps_ui_display_add_label(display, 123456, 0, 0, 8, 16, "text", "x") == 0,
+        "a bad parent is refused");
+  check(ps_ui_display_set_size(display, 640, 300), "the content size is set");
+  check(appkit::displayDocumentSize(window) == "640x300", "the scroll area scrolls 640x300");
+  expectDisplay(window,
+                {"0|box|8,70 400x60|/app/open",
+                 "1|label|8,8 72x16|open",
+                 "1|badge|92,8 160x16|",
+                 "2|label|0,0 160x16|touches the network",
+                 "0|box|8,8 400x40|"},
+                "the display's views");
+  check(appkit::clickDisplayBox(window, "/app/open"), "the box is clicked");
+  {
+    primec::emitProgressBeat("native_ui_tree_probe: waiting for the display click");
+    const int32_t kind = ps_ui_wait_event();
+    check(kind == PS_UI_EVENT_DISPLAY_CLICK,
+          "the click arrives as a display click event, kind " + std::to_string(kind));
+    check(ps_ui_event_widget() == display, "the event names the display");
+    check(std::string(ps_ui_event_text()) == "/app/open", "the event carries the box's id");
+  }
+  check(!appkit::clickDisplayBox(window, ""), "a box with no id cannot be clicked");
+  check(!appkit::clickDisplayBox(window, "/nowhere"), "a box that is not there cannot be clicked");
+  check(ps_ui_display_clear(display), "the display is cleared");
+  check(appkit::displayViews(window).empty(), "no views after a clear");
+  check(ps_ui_window_set_development_area(window, false), "the area is taken away");
+  check(!ps_ui_display_clear(display), "its display is gone with it");
+  check(appkit::windowDisplay(window) == 0, "the window has no display");
 
   // The sidebar goes away and leaves the window with its content.
   check(ps_ui_window_set_sidebar(window, 0), "the sidebar is taken away");

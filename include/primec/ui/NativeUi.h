@@ -23,7 +23,8 @@
  * after ps_ui_watch_first_frame; PS_UI_EVENT_FOLDER_CHANGED of PS_UI_FEATURE_FOLDER_WATCH arrives only for a folder the
  * program asked to watch with ps_ui_folder_watch; PS_UI_EVENT_TREE_FILE of PS_UI_FEATURE_FOLDER_TREE arrives only
  * for a tree the program made with ps_ui_tree_create; PS_UI_EVENT_PROCESS_OUTPUT and PS_UI_EVENT_PROCESS_EXIT of
- * PS_UI_FEATURE_PROCESS arrive only for a process the program started with ps_ui_process_start.
+ * PS_UI_FEATURE_PROCESS arrive only for a process the program started with ps_ui_process_start;
+ * PS_UI_EVENT_DISPLAY_CLICK of PS_UI_FEATURE_DISPLAY arrives only for a display the program made with ps_ui_display_create.
  */
 
 #include <stdbool.h>
@@ -97,7 +98,10 @@ enum {
   /* A process ended (after all its output events): ps_ui_event_widget() is the process, ps_ui_event_process_status()
    * how it ended and ps_ui_event_process_timed_out() whether the timeout of ps_ui_process_start ended it. The handle is
    * invalid after this event. A process the program stopped with ps_ui_process_stop sends no event. */
-  PS_UI_EVENT_PROCESS_EXIT = 17
+  PS_UI_EVENT_PROCESS_EXIT = 17,
+  /* The user clicked a box of a display (PS_UI_FEATURE_DISPLAY, ps_ui_display_create): ps_ui_event_widget() is the
+   * display and ps_ui_event_text() the id the box was added with. */
+  PS_UI_EVENT_DISPLAY_CLICK = 18
 };
 
 /* ps_ui_supports() features. */
@@ -113,7 +117,9 @@ enum {
   PS_UI_FEATURE_FOLDER_TREE = 4,
   /* ps_ui_process_start and the other ps_ui_process_* calls, and the PS_UI_EVENT_PROCESS_OUTPUT and
    * PS_UI_EVENT_PROCESS_EXIT events. */
-  PS_UI_FEATURE_PROCESS = 5
+  PS_UI_FEATURE_PROCESS = 5,
+  /* ps_ui_display_create and the other ps_ui_display_* calls, and the PS_UI_EVENT_DISPLAY_CLICK event. */
+  PS_UI_FEATURE_DISPLAY = 6
 };
 
 /* ps_ui_event_process_stream() results. */
@@ -349,6 +355,52 @@ bool ps_ui_window_set_sidebar(uint64_t window, uint64_t tree);
  * the window to have a sidebar (ps_ui_window_set_sidebar); taking the sidebar away takes the area away too. The area is
  * a placeholder for the development views of the editor. False for a bad window or a window with no sidebar. */
 bool ps_ui_window_set_development_area(uint64_t window, bool shown);
+/* Displays (PS_UI_FEATURE_DISPLAY) ------------------------------------------ */
+
+/* A display draws a description made of boxes, labels and badges with the platform's own components, in a scroll area
+ * that fills the development area of a window (ps_ui_window_set_development_area); the program lays the description out
+ * and the display only draws it, so a view costs nothing until the first ps_ui_display_create. Positions and sizes are
+ * in layout units (points), absolute from the top left of the display's content. A node is added to the display
+ * itself (`parent` 0) or inside a box, in drawing order. A `color` is a token (`background`, `header`, `namespace`,
+ * `struct`, `enum`, `sum`, `function`, `method`, `title`, `text`, `muted`, `link`, `public`, `private`, `network`,
+ * `files`, `state`, `error`) that the backend maps to its theme, never a color value; an unknown token draws as
+ * `text`. A backend without the feature fails every call of this section like a bad handle. */
+/* The display in the development area of `window`: made on the first call, the same handle after it, and gone when the
+ * area is taken away or the window closes. 0 for a bad window or a window with no development area. */
+uint64_t ps_ui_display_create(uint64_t window);
+/* Removes every node. False for a bad display. */
+bool ps_ui_display_clear(uint64_t display);
+/* The size of the content the scroll area scrolls, in layout units. False for a bad display or a negative size. */
+bool ps_ui_display_set_size(uint64_t display, int32_t width, int32_t height);
+/* Adds a rectangle that may hold other nodes. A box with a non-empty `id` can be clicked: a click on it, or on a node it
+ * holds that is not a clickable box itself, produces PS_UI_EVENT_DISPLAY_CLICK with that id. Returns the node (non-zero),
+ * or 0 for a bad display or parent. */
+uint64_t ps_ui_display_add_box(uint64_t display,
+                               uint64_t parent,
+                               int32_t x,
+                               int32_t y,
+                               int32_t width,
+                               int32_t height,
+                               const char *color,
+                               const char *id);
+/* Adds one line of text, clipped to its rectangle; `color` is the color of the text. Returns the node, or 0. */
+uint64_t ps_ui_display_add_label(uint64_t display,
+                                 uint64_t parent,
+                                 int32_t x,
+                                 int32_t y,
+                                 int32_t width,
+                                 int32_t height,
+                                 const char *color,
+                                 const char *text);
+/* Adds a short text on a plate of `color`. Returns the node, or 0. */
+uint64_t ps_ui_display_add_badge(uint64_t display,
+                                 uint64_t parent,
+                                 int32_t x,
+                                 int32_t y,
+                                 int32_t width,
+                                 int32_t height,
+                                 const char *color,
+                                 const char *text);
 /* True when `path` is a folder (a link to one too); available whether or not a backend has trees. */
 bool ps_ui_path_is_folder(const char *path);
 /* True when `path` is a file that is not a folder (a link to one too); available whether or not a backend has trees. */
@@ -578,6 +630,10 @@ bool ps_ui_text_view_is_modified(uint64_t view);
  * view keeps no copy of the file, only what it takes to tell. */
 bool ps_ui_text_view_changed_on_disk(uint64_t view, const char *path);
 bool ps_ui_text_view_clear_modified(uint64_t view);
+/* Selects line `line` (counted from 1, a line ends at a line break) and scrolls it into view, as a go-to-line command
+ * does. A line past the last one selects the last. Moving the selection is not a change: the view stays unmodified and
+ * no event is produced. False for a bad view or a line below 1. */
+bool ps_ui_text_view_goto_line(uint64_t view, int32_t line);
 /* Shows or hides a bar of line numbers to the left of the text (one number per
  * paragraph; wrapped lines are not numbered). Presentation only: it never marks the
  * view modified or produces events. Views start without the bar. */

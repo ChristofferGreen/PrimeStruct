@@ -292,6 +292,49 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_window_set_development_area", [](uint64_t window, bool shown) {
     return ps_ui_window_set_development_area(window, shown);
   });
+  bindOne("ps_ui_display_create", [](uint64_t window) { return ps_ui_display_create(window); });
+  bindOne("ps_ui_display_clear", [](uint64_t display) { return ps_ui_display_clear(display); });
+  bindOne("ps_ui_display_set_size", [](uint64_t display, int32_t width, int32_t height) {
+    return ps_ui_display_set_size(display, width, height);
+  });
+  bindOne("ps_ui_display_add_box",
+          [](uint64_t display,
+             uint64_t parent,
+             int32_t x,
+             int32_t y,
+             int32_t width,
+             int32_t height,
+             embed::HostTextView color,
+             embed::HostTextView id) {
+            return ps_ui_display_add_box(
+                display, parent, x, y, width, height, text(color).c_str(), text(id).c_str());
+          });
+  bindOne("ps_ui_display_add_label",
+          [](uint64_t display,
+             uint64_t parent,
+             int32_t x,
+             int32_t y,
+             int32_t width,
+             int32_t height,
+             embed::HostTextView color,
+             embed::HostTextView label) {
+            return ps_ui_display_add_label(
+                display, parent, x, y, width, height, text(color).c_str(), text(label).c_str());
+          });
+  bindOne("ps_ui_display_add_badge",
+          [](uint64_t display,
+             uint64_t parent,
+             int32_t x,
+             int32_t y,
+             int32_t width,
+             int32_t height,
+             embed::HostTextView color,
+             embed::HostTextView label) {
+            return ps_ui_display_add_badge(
+                display, parent, x, y, width, height, text(color).c_str(), text(label).c_str());
+          });
+  bindOne("ps_ui_text_view_goto_line",
+          [](uint64_t view, int32_t line) { return ps_ui_text_view_goto_line(view, line); });
   bindOne("ps_ui_path_is_folder",
           [](embed::HostTextView path) { return ps_ui_path_is_folder(text(path).c_str()); });
   bindOne("ps_ui_path_is_file",

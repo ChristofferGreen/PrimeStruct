@@ -78,6 +78,17 @@ namespace outline {
     return(path.slice(slash + 1i32, path.count()))
   }
 
+  // Where a definition is: `found` says the outline has it, `leaf` that it holds no definitions (a click on it opens its
+  // source, a click on a box that is not a leaf enters it), `file` and `line` its source span as the outline spells them
+  // (a file relative to the folder the compiler ran in for a source of the project).
+  [public struct]
+  Location() {
+    [public bool mut] found{false}
+    [public bool mut] leaf{false}
+    [public String mut] file{String{}}
+    [public i32 mut] line{0i32}
+  }
+
   // Reads an outline and writes its description. `entered` is the path of the box entered, or empty for the whole
   // program. One value serves one description (`describe` makes it).
   [public struct]
@@ -247,6 +258,20 @@ namespace outline {
       line.append(") -> ")
       appendView(line, this.outline.text(this.outline.get(signature, "returns")))
       return(line)
+    }
+
+    // The location of the definition at index `i`.
+    [return<Location> effects(heap_alloc)]
+    locationAt([i32] i) {
+      [Location mut] place{Location{}}
+      place.found = true
+      place.leaf = this.outline.firstChild(this.childrenAt(i)) < 0i32
+      [i32] source{this.outline.get(this.nodes[i], "source")}
+      if(this.outline.isObject(source)) {
+        appendView(place.file, this.outline.text(this.outline.get(source, "file")))
+        place.line = convert<i32>(this.outline.asI64Or(this.outline.get(source, "line"), 0i64))
+      }
+      return(place)
     }
 
     // ---- sizes ----
@@ -677,6 +702,21 @@ namespace outline {
       this.closeBox()
       this.out.endObject()
     }
+  }
+
+  // The location of the definition at `path` in `outlineText` (the output of `primec --emit=outline`); `found` is false for
+  // a text that is not an outline or a path with no definition.
+  [public return<Location> effects(heap_alloc)]
+  locate([StringView] outlineText, [StringView] path) {
+    [Describer mut] describer{Describer{}}
+    describer.load(outlineText)
+    if(describer.valid()) {
+      [i32] at{describer.indexOf(path)}
+      if(at >= 0i32) {
+        return(describer.locationAt(at))
+      }
+    }
+    return(Location{})
   }
 
   // The description of `outlineText` (the output of `primec --emit=outline`) as JSON text, one node per line, laid out

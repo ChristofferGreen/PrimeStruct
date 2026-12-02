@@ -599,6 +599,35 @@ ps_ui_window_set_sidebar([u64] window, [u64] tree) {
 ps_ui_window_set_development_area([u64] window, [bool] shown) {
 }
 
+// Displays (PS_UI_FEATURE_DISPLAY, feature 6): `Window.developmentDisplay`, `Display` and `AppHandlers.onDisplayClick`.
+[host return<u64>]
+ps_ui_display_create([u64] window) {
+}
+
+[host return<bool>]
+ps_ui_display_clear([u64] display) {
+}
+
+[host return<bool>]
+ps_ui_display_set_size([u64] display, [i32] width, [i32] height) {
+}
+
+[host return<u64>]
+ps_ui_display_add_box([u64] display, [u64] parent, [i32] x, [i32] y, [i32] width, [i32] height, [/std/text/String] color, [/std/text/String] id) {
+}
+
+[host return<u64>]
+ps_ui_display_add_label([u64] display, [u64] parent, [i32] x, [i32] y, [i32] width, [i32] height, [/std/text/String] color, [/std/text/String] text) {
+}
+
+[host return<u64>]
+ps_ui_display_add_badge([u64] display, [u64] parent, [i32] x, [i32] y, [i32] width, [i32] height, [/std/text/String] color, [/std/text/String] text) {
+}
+
+[host return<bool>]
+ps_ui_text_view_goto_line([u64] view, [i32] line) {
+}
+
 [host return<bool>]
 ps_ui_path_is_folder([/std/text/String] path) {
 }
@@ -776,6 +805,14 @@ Window() {
     return(ps_ui_window_set_development_area(this.handle, shown))
   }
 
+  // The display in the development area (made on the first call, the same one after it, gone when the area is taken
+  // away or the window closes); its `handle` is 0 for a window with no development area.
+  [public return<Display> effects(none)]
+  developmentDisplay() {
+    [Display] shown{[handle] ps_ui_display_create(this.handle)}
+    return(shown)
+  }
+
   // Runs PrimeScript `text` (named `name`) on the embedded interpreter and shows its output in the output pane under
   // the content; `endCommand` arrives as a command when the run ends. False when a run is going or the interpreter
   // cannot load.
@@ -864,6 +901,13 @@ TextView() {
   [public return<bool> effects(none)]
   loadFile([/std/text/String] path) {
     return(ps_ui_text_view_load_file(this.handle, path))
+  }
+
+  // Selects line `line` (from 1) and scrolls it into view; a line past the last selects the last. The text stays
+  // unmodified. False for a line below 1.
+  [public return<bool> effects(none)]
+  gotoLine([i32] line) {
+    return(ps_ui_text_view_goto_line(this.handle, line))
   }
 
   // True when the file at `path` is no longer what this view last read from it (loadFile) or wrote to it (saveFile):
@@ -1471,6 +1515,51 @@ Process() {
   [public return<bool> effects(none)]
   stop() {
     return(ps_ui_process_stop(this.handle))
+  }
+}
+
+// A description drawn with native boxes, labels and badges in a scroll area that fills the development area of a window
+// (`Window.developmentDisplay`). The program lays the description out and adds its nodes in drawing order, a node inside a
+// box through its `parent` (0 for the display itself); positions are absolute in layout units. A `color` is a token the
+// backend maps to its theme (see `ps_ui_display_create` in include/primec/ui/NativeUi.h). A click on a box that has an id
+// reaches `AppHandlers.onDisplayClick`. `handle` is 0 when there is no display.
+[public struct]
+Display() {
+  [public u64] handle{0u64}
+
+  [public return<bool> effects(none)]
+  started() {
+    return(this.handle != 0u64)
+  }
+
+  // Removes every node and the content size.
+  [public return<bool> effects(none)]
+  clear() {
+    return(ps_ui_display_clear(this.handle))
+  }
+
+  // The size the scroll area scrolls.
+  [public return<bool> effects(none)]
+  setSize([i32] width, [i32] height) {
+    return(ps_ui_display_set_size(this.handle, width, height))
+  }
+
+  // A rectangle that may hold nodes; clickable when `id` is not empty. Returns the node (0 when it was refused).
+  [public return<u64> effects(none)]
+  addBox([u64] parent, [i32] x, [i32] y, [i32] width, [i32] height, [/std/text/String] color, [/std/text/String] id) {
+    return(ps_ui_display_add_box(this.handle, parent, x, y, width, height, color, id))
+  }
+
+  // One line of text in the color of the token, clipped to its rectangle.
+  [public return<u64> effects(none)]
+  addLabel([u64] parent, [i32] x, [i32] y, [i32] width, [i32] height, [/std/text/String] color, [/std/text/String] text) {
+    return(ps_ui_display_add_label(this.handle, parent, x, y, width, height, color, text))
+  }
+
+  // A short text on a plate of the token's color.
+  [public return<u64> effects(none)]
+  addBadge([u64] parent, [i32] x, [i32] y, [i32] width, [i32] height, [/std/text/String] color, [/std/text/String] text) {
+    return(ps_ui_display_add_badge(this.handle, parent, x, y, width, height, color, text))
   }
 }
 

@@ -99,8 +99,33 @@ struct TextView {
 // A script run on a worker thread (NativeUiHeadlessScript.cpp); the destructor stops and joins the worker.
 struct ScriptSession;
 
+// A node of a display (ps_ui_display_add_box, _label, _badge).
+struct DisplayNode {
+  enum class Kind { Box, Label, Badge } kind = Kind::Box;
+  uint64_t parent = 0; // 0 for a node of the display itself
+  int32_t x = 0;
+  int32_t y = 0;
+  int32_t width = 0;
+  int32_t height = 0;
+  std::string color;
+  std::string id;   // a box: what a click reports ("" for a box that is not clickable)
+  std::string text; // a label or badge
+};
+
+// The display in a window's development area (ps_ui_display_create), NativeUiHeadlessDisplay.cpp.
+struct Display {
+  uint64_t window = 0;
+  bool closed =
+      false; // its area went or its window closed: calls fail, and the last picture stays readable
+  int32_t width = 0;
+  int32_t height = 0;
+  std::map<uint64_t, DisplayNode> nodes;
+  std::vector<uint64_t> order; // the nodes in the order they were added
+};
+
 struct Window {
   WindowState state;
+  uint64_t display = 0; // the display of the development area, 0 for none
   std::shared_ptr<ScriptSession> script;
   std::string previewPage;
   std::string path;
@@ -141,6 +166,7 @@ struct Action {
     DiskWrite,  // the disk changes while the scenario runs: the file `text` gets the text `second`,
     DiskRemove, //   the file or folder `text` is removed,
     DiskFolder, //   the folder `text` is made
+    DisplayClick,  // the user clicks the box with the id `text` of the display `handle`
     ProcessOutput, // the process `handle` wrote `text` to the stream `command`
     ProcessExit // the process `handle` ended with status `command` (`second` is "t" when it ran out of time)
   } kind = Kind::Quit;
@@ -186,6 +212,7 @@ struct State {
   std::map<uint64_t, ProcessRecord> processes;   // the processes that run (ps_ui_process_start)
   std::deque<primec::ui::headless::ProcessAnswer> processAnswers;
   std::map<uint64_t, std::unique_ptr<primec::ui::FolderTree>> trees; // ps_ui_tree_create
+  std::map<uint64_t, Display> displays;                              // ps_ui_display_create
   std::deque<int32_t> alertAnswers;
   std::map<std::string, std::string> defaultApps;   // extension -> the application that opens it by default
   std::map<std::string, bool> prefs;
@@ -352,6 +379,8 @@ inline const char *eventName(int32_t kind) {
     return "process_output";
   case PS_UI_EVENT_PROCESS_EXIT:
     return "process_exit";
+  case PS_UI_EVENT_DISPLAY_CLICK:
+    return "display_click";
   default:
     return "none";
   }
@@ -452,6 +481,22 @@ inline uint64_t windowOfControl(uint64_t handle) {
   }
   return 0;
 }
+
+// The live display `handle`; `displayEvenClosed` also finds one whose area went or whose window closed.
+inline Display *displayEvenClosed(uint64_t handle) {
+  auto it = state().displays.find(handle);
+  return it != state().displays.end() ? &it->second : nullptr;
+}
+
+inline Display *display(uint64_t handle) {
+  Display *found = displayEvenClosed(handle);
+  return found != nullptr && !found->closed ? found : nullptr;
+}
+
+// Takes the display of `window` away (its area went, or the window closed), NativeUiHeadlessDisplay.cpp.
+void dropWindowDisplay(uint64_t window);
+// True when the display has a clickable box with this id.
+bool displayHasClickable(const Display &display, const std::string &id);
 
 // Changes the disk as a scripted action asks (DiskWrite, DiskRemove, DiskFolder), NativeUiHeadlessTree.cpp.
 void applyDiskAction(const Action &action);
@@ -591,6 +636,14 @@ inline bool deliverNextEvent() {
           tree != nullptr ? tree->find(action.text) : nullptr;
       if (item != nullptr && !item->folder) {
         setEvent(PS_UI_EVENT_TREE_FILE, 0, action.handle, 0, action.text);
+        return true;
+      }
+      break;
+    }
+    case Action::Kind::DisplayClick: {
+      const Display *shown = display(action.handle);
+      if (shown != nullptr && displayHasClickable(*shown, action.text)) {
+        setEvent(PS_UI_EVENT_DISPLAY_CLICK, shown->window, action.handle, 0, action.text);
         return true;
       }
       break;

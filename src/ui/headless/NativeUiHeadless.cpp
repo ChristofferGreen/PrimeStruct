@@ -164,6 +164,7 @@ bool ps_ui_window_close(uint64_t window) {
     w->state.shown = false;
     w->script.reset(); // stops a running script
     w->state.scriptRunning = false;
+    dropWindowDisplay(window);
     if (TextView *content = textView(w->state.content)) {
       content->window = 0;
     }

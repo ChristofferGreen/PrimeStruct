@@ -525,6 +525,12 @@ handlers until the app quits. A handler is a `Function<void, Reference<State>, E
   `String`. `onQuit(handler)` is a `Function<bool, Reference<State>>`: `run` returns when it gives `true`.
 - `onTreeFile(handler)` (`Function<void, Reference<State>, String>`) runs when the user chooses a file in a folder tree
   (`App.folderTree`); the handler gets the file's path.
+- `onDisplayClick(handler)` (`Function<void, Reference<State>, String>`) runs when the user clicks a box with an id of a
+  display (`Window.developmentDisplay() -> Display`: `started()`, `clear()`, `setSize(width, height)`, `addBox(parent, x, y,
+  width, height, color, id)`, `addLabel(parent, x, y, width, height, color, text)` and `addBadge(...)`, each add returning
+  the node, or 0; native boxes, labels and badges in a scroll area in the window's development area, `color` a theme
+  token such as the ones of the outline display description); the handler gets the box's id. `TextView.gotoLine(line)`
+  selects a line (from 1) and scrolls it into view.
 - `onProcessEvent(handler)` (`Function<void, Reference<State>, ProcessEvent>`) runs for the output and the end of the child
   processes `app.startProcess(program, arguments, folder, timeoutMs) -> Process` starts (`program` a path or a name looked
   up beside the app, `arguments` one argument per line, `folder` the working folder or "", `timeoutMs` 0 for no limit; the
@@ -2087,6 +2093,11 @@ definition. A definition is responsible for an effect when it is inside the ente
 definitions of its own and calls nothing inside the box that demands it, so a link names where the effect enters the
 box. For the whole program the report is the title `program`, `entry <path>` and the same effect rows. A link row is a
 box with the path as `id` that holds one `link` text. Effects are listed in bytewise order.
+
+`locate(outlineText, path)` gives a `Location` for the definition at `path`: `found`, `leaf` (it holds no definitions: a
+click on it opens its source, a click on another box enters it), `file` and `line` of its source span as the outline spells
+them (a file relative to the folder the compiler ran in). `found` is false for a text that is not an outline of version 1
+and for a path with no definition. The editor's box view uses it (docs/NativeUiPlan.md section 19).
 
 A text that is not an outline of version 1 (its parse error is the text) or an `entered` path with no definition gives a
 description with the view box and one `error` text, so a renderer has one thing to draw. A cycle in `children` is cut at
