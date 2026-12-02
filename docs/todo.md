@@ -289,9 +289,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a template instance and a namespace written in the source have the end of their definition; full release gate green
   - stop_rule: the end position of a definition; no per-statement spans.
 
-- [ ] TODO-6347: The server gets and renews its certificates from an ACME authority
+- [~] TODO-6347: The server gets and renews its certificates from an ACME authority
   - owner: ai
   - status: ready
+  - claimed_by: acme-agent (worktree-agent-a0d7bea82cde2ed6a), 2026-12-02
   - created_at: 2026-12-01
   - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
   - parallel_track: https-acme
