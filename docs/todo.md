@@ -111,7 +111,7 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
-| TODO-6382 | The editor rebuilds the outline of an opened project in a background process | ready | dev-mode-shell |
+| TODO-6382 | The editor rebuilds the outline of an opened project in a background process | in_progress | dev-mode-shell |
 | TODO-6337 | Box view v1 is drawn with native UI components in development mode | ready | dev-box-view |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
 | TODO-6373 | The parameters of an inlined call and the address slot of a struct local are named in `localDebugSlots` | ready | dev-vm-local-names |
@@ -376,7 +376,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6382: The editor rebuilds the outline of an opened project in a background process
   - owner: ai
-  - status: ready
+  - status: in_progress
   - created_at: 2026-12-02
   - phase: Development mode (docs/AiWorkflowPlan.md section 4.1, slice 4)
   - parallel_track: dev-mode-shell
