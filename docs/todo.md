@@ -120,7 +120,7 @@ of sync with them.
 | TODO-6338 | `primevm` gives a typed state snapshot at a stop | ready | dev-vm-snapshot |
 | TODO-6339 | The snapshot gives each heap block its owner and type | blocked | dev-vm-ownership |
 | TODO-6340 | The VM inspector v1 is part of development mode | blocked | dev-vm-inspector |
-| TODO-6345 | `/std/net` opens TLS client connections that verify the server | ready | https-tls-client |
+| TODO-6345 | `/std/net` opens TLS client connections that verify the server | in_progress | https-tls-client |
 | TODO-6359 | The HTTPS benchmark numbers are repeated on an idle machine | ready | https-bench |
 | TODO-6360 | A VM embedding that never serves HTTPS needs no `tls_*` host bindings | ready | vm-host-verify |
 | TODO-6347 | The server gets and renews its certificates from an ACME authority | blocked | https-acme |
@@ -215,9 +215,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 ### Task Blocks
 
 
-- [ ] TODO-6345: `/std/net` opens TLS client connections that verify the server
+- [~] TODO-6345: `/std/net` opens TLS client connections that verify the server
   - owner: ai
-  - status: ready
+  - status: in_progress (claimed 2026-12-02 by a worktree agent)
   - created_at: 2026-12-01
   - phase: Web apps, HTTPS (needed by ACME, TODO-6347)
   - parallel_track: https-tls-client
