@@ -410,10 +410,12 @@
   - a local is `{slot, name, type, raw, value}`: `name` and `type` come from the function's `IrLocalDebugSlot` (an
     unnamed slot is `slotN` of type `u64`), `raw` is the slot's 64 bits in decimal and `value` reads them as the type
     (`i32`, `i64`, `u32`, `u8`, `bool`, `f32`, `f64`; an address, with a `Pointer<`, `Reference<` or `Ref<` type, in
-    hex; any other type as the decimal of `raw`). A local whose type names an `IrStructLayout` (with or without its
-    leading `/`) has `fields` instead of `raw` and `value`: one `{slot, name, type, ...}` per non-static field in
-    layout order, nested structs expanded the same way, one 16-byte frame slot per scalar field (the layout's byte
-    offsets are not used, since a frame holds a slot per field).
+    hex; any other type as the decimal of `raw`). A struct local has `fields` instead of `raw` and `value`: the
+    debug slots the lowerer names `local.field` (and `local.field.inner` for a nested struct) are its fields, in slot
+    order. The frame block of a struct is not the packed `IrStructLayout` (a header slot, then a 16-byte slot per
+    scalar field, a nested struct inline with its own header, a builtin vector record five slots, and the slot that
+    holds the block's address after the block), so the lowerer writes the slot of every field and the snapshot never
+    derives slots from the byte offsets of the layout.
   - `heap`: the one heap all tasks share, `{blocks, free_runs}`. A block is `{address, kind, size, size_bytes,
     generation}` and a free run `{address, kind, size, size_bytes}`; `kind` is `slots` (`size` counts 16-byte slots) or
     `bytes` (a byte region), `address` is a hex string, and a free run's address has no generation. Slot entries come
@@ -422,16 +424,19 @@
 
   ```json
   {"version":1,"state":"Paused","stopped_task":1,"tasks":[{"id":1,"name":"main","frames":[{"function":"/main",
-  "function_index":0,"instruction_pointer":8,"line":7,"column":3,"source":"segment.prime","locals":[{"slot":0,
-  "name":"seg","type":"/Segment","fields":[{"slot":0,"name":"start","type":"/Point","fields":[{"slot":0,"name":"x",
-  "type":"i32","raw":3,"value":"3"},{"slot":1,"name":"y","type":"i32","raw":18446744073709551612,"value":"-4"}]},
-  {"slot":2,"name":"length","type":"f64","raw":4612811918334230528,"value":"2.5"}]},{"slot":3,"name":"ready",
-  "type":"bool","raw":1,"value":"true"}]}]}],"heap":{"blocks":[],"free_runs":[]}}
+  "function_index":0,"instruction_pointer":14,"line":7,"column":3,"source":"segment.prime","locals":[{"slot":0,
+  "name":"seg","type":"/Segment","fields":[{"slot":1,"name":"start","type":"/Point","fields":[{"slot":2,"name":"x",
+  "type":"i32","raw":3,"value":"3"},{"slot":3,"name":"y","type":"i32","raw":18446744073709551612,"value":"-4"}]},
+  {"slot":4,"name":"length","type":"f64","raw":4612811918334230528,"value":"2.5"}]},{"slot":5,"name":"slot5",
+  "type":"u64","raw":16,"value":"16"},{"slot":6,"name":"ready","type":"bool","raw":1,"value":"true"}]}]}],
+  "heap":{"blocks":[],"free_runs":[]}}
   ```
 
   (The example is one line in the wire format; `tests/fixtures/vm_snapshot/` holds the goldens of a program with
-  structs on the stack, one with heap blocks and a free run, and one with two tasks.) The lowerer does not name locals
-  yet, so a compiled program shows `slotN` until it does (tracked in `docs/todo.md`).
+  structs on the stack, one with heap blocks and a free run, and one with two tasks.) A compile for a
+  debugger (`--debug-json`, `--debug-dap`, a debug trace, or `--emit=ir`, the switch of `wantsUserSourceColumns`) has
+  the lowerer name each local and each parameter of a function that is called (not one that is inlined: its locals
+  are named in the caller's frame, its parameters are not) in `IrLocalDebugSlot`; any other compile writes no names.
 - **Tasks on threads (the VM, `--vm-threads`):** `primevm --vm-threads` and `primec --emit=vm --vm-threads` (the
   embedder's `Vm::setTaskThreads`) run each `TaskSpawn` on an OS thread of its own instead of under the deterministic
   scheduler; the default stays the deterministic scheduler and threads are opt-in (decided 2026-11-18), so without the

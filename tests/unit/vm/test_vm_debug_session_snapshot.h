@@ -45,40 +45,39 @@ primec::IrFunction snapshotFunction(std::string name,
   return function;
 }
 
-primec::IrStructField snapshotField(std::string name, std::string envelope) {
-  primec::IrStructField field;
-  field.name = std::move(name);
-  field.envelope = std::move(envelope);
-  return field;
-}
-
-// main builds a `Segment` (a `Point` and a length) in its frame slots and stops after the stores, at ip 8.
+// main builds a `Segment` (a `Point` and a length) the way the lowerer does: a block of a header slot, the nested
+// header, two scalar slots and a scalar slot (slots 0 to 4), the slot that holds the block's address (5), then a
+// `bool` (6). It stops after the stores, at ip 14.
 primec::IrModule snapshotStructsModule() {
   using primec::IrOpcode;
   primec::IrModule module;
-  primec::IrStructLayout point;
-  point.name = "/Point";
-  point.fields = {snapshotField("x", "i32"), snapshotField("y", "i32")};
-  primec::IrStructLayout segment;
-  segment.name = "/Segment";
-  segment.fields = {snapshotField("start", "/Point"), snapshotField("length", "f64")};
-  module.structLayouts = {point, segment};
   primec::IrFunction main = snapshotFunction("/main",
-                                             {{IrOpcode::PushI32, 3, 1},
+                                             {{IrOpcode::PushI32, 4, 1},
                                               {IrOpcode::StoreLocal, 0, 2},
-                                              {IrOpcode::PushI32, static_cast<uint64_t>(-4), 3},
+                                              {IrOpcode::PushI32, 2, 3},
                                               {IrOpcode::StoreLocal, 1, 4},
-                                              {IrOpcode::PushF64, 0x4004000000000000ull, 5},
+                                              {IrOpcode::PushI32, 3, 5},
                                               {IrOpcode::StoreLocal, 2, 6},
-                                              {IrOpcode::PushI32, 1, 7},
+                                              {IrOpcode::PushI32, static_cast<uint64_t>(-4), 7},
                                               {IrOpcode::StoreLocal, 3, 8},
-                                              {IrOpcode::PushI32, 0, 9},
-                                              {IrOpcode::ReturnI32, 0, 10}});
-  main.localDebugSlots = {{0, "seg", "/Segment"}, {3, "ready", "bool"}};
+                                              {IrOpcode::PushF64, 0x4004000000000000ull, 9},
+                                              {IrOpcode::StoreLocal, 4, 10},
+                                              {IrOpcode::AddressOfLocal, 0, 11},
+                                              {IrOpcode::StoreLocal, 5, 12},
+                                              {IrOpcode::PushI32, 1, 13},
+                                              {IrOpcode::StoreLocal, 6, 14},
+                                              {IrOpcode::PushI32, 0, 15},
+                                              {IrOpcode::ReturnI32, 0, 16}});
+  main.localDebugSlots = {{0, "seg", "/Segment"},
+                          {1, "seg.start", "/Point"},
+                          {2, "seg.start.x", "i32"},
+                          {3, "seg.start.y", "i32"},
+                          {4, "seg.length", "f64"},
+                          {6, "ready", "bool"}};
   module.functions.push_back(std::move(main));
   module.entryIndex = 0;
   module.instructionSourceMap.push_back(
-      {9u, 7u, 3u, primec::IrSourceMapProvenance::CanonicalAst, "segment.prime"});
+      {15u, 7u, 3u, primec::IrSourceMapProvenance::CanonicalAst, "segment.prime"});
   return module;
 }
 
@@ -156,7 +155,7 @@ std::string dapFrame(const std::string &payload) {
 } // namespace
 
 TEST_CASE("vm state snapshot expands struct locals on the stack") {
-  const SnapshotStop stop = snapshotAtBreakpoint(snapshotStructsModule(), 0, 8);
+  const SnapshotStop stop = snapshotAtBreakpoint(snapshotStructsModule(), 0, 14);
   REQUIRE_MESSAGE(stop.ok, stop.error);
   checkSnapshotGolden(stop.json, "structs.snapshot.json");
 }

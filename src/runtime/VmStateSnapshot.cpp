@@ -10,8 +10,6 @@
 namespace primec {
 namespace {
 
-constexpr int MaxStructDepth = 16;
-
 std::string hexAddress(uint64_t value) {
   char buffer[24];
   std::snprintf(buffer, sizeof(buffer), "0x%llx", static_cast<unsigned long long>(value));
@@ -61,43 +59,6 @@ std::string readValue(const std::string &typeName, uint64_t raw) {
   return std::to_string(raw);
 }
 
-// The struct layouts of a module by name, found with or without the leading slash.
-class StructLayouts {
-public:
-  explicit StructLayouts(const IrModule &module) {
-    for (const IrStructLayout &layout : module.structLayouts) {
-      byName_.emplace(stripSlash(layout.name), &layout);
-    }
-  }
-
-  const IrStructLayout *find(const std::string &typeName) const {
-    const auto found = byName_.find(stripSlash(typeName));
-    return found == byName_.end() ? nullptr : found->second;
-  }
-
-  // The frame slots a value of the type takes: one 16-byte slot per scalar field, a nested struct inline.
-  uint32_t slotCount(const std::string &typeName, int depth = 0) const {
-    const IrStructLayout *layout = find(typeName);
-    if (layout == nullptr || depth > MaxStructDepth) {
-      return 1;
-    }
-    uint32_t count = 0;
-    for (const IrStructField &field : layout->fields) {
-      if (!field.isStatic) {
-        count += slotCount(field.envelope, depth + 1);
-      }
-    }
-    return std::max<uint32_t>(count, 1);
-  }
-
-private:
-  static std::string stripSlash(const std::string &name) {
-    return !name.empty() && name.front() == '/' ? name.substr(1) : name;
-  }
-
-  std::unordered_map<std::string, const IrStructLayout *> byName_;
-};
-
 VmStateValue makeValue(uint32_t slot,
                        std::string name,
                        std::string typeName,
@@ -111,60 +72,101 @@ VmStateValue makeValue(uint32_t slot,
   return value;
 }
 
-// Fills `value.fields` from the layout of its type, one slot per scalar field from `value.slot` on.
-void expandFields(VmStateValue &value,
-                  const IrStructLayout &layout,
-                  const StructLayouts &layouts,
-                  const std::vector<uint64_t> &locals,
-                  int depth) {
-  uint32_t slot = value.slot;
-  value.raw = 0;
-  value.value.clear();
-  for (const IrStructField &field : layout.fields) {
-    if (field.isStatic) {
-      continue;
+// One debug slot and the debug slots that name its fields.
+struct DebugNode {
+  const IrLocalDebugSlot *slot = nullptr;
+  std::string leafName;
+  std::vector<size_t> children;
+  bool isTopLevel = true;
+};
+
+VmStateValue materialize(const std::vector<DebugNode> &nodes,
+                         size_t index,
+                         const std::vector<uint64_t> &locals) {
+  const DebugNode &node = nodes[index];
+  VmStateValue value = makeValue(node.slot->slotIndex,
+                                 node.leafName,
+                                 node.slot->typeName.empty() ? "u64" : node.slot->typeName,
+                                 locals);
+  if (!node.children.empty()) {
+    value.raw = 0;
+    value.value.clear();
+    for (const size_t child : node.children) {
+      value.fields.push_back(materialize(nodes, child, locals));
     }
-    VmStateValue child = makeValue(slot, field.name, field.envelope, locals);
-    const IrStructLayout *nested = depth < MaxStructDepth ? layouts.find(field.envelope) : nullptr;
-    if (nested != nullptr) {
-      expandFields(child, *nested, layouts, locals, depth + 1);
-    }
-    slot += layouts.slotCount(field.envelope, depth + 1);
-    value.fields.push_back(std::move(child));
   }
+  return value;
 }
 
-// The locals of one frame in slot order: a named slot with its type, an unnamed one as `slotN` of type `u64`, a
-// struct local expanded into its fields (the slots of the fields are not listed again).
+// The locals of one frame in slot order: a named slot with its type, an unnamed one as `slotN` of type `u64`. The
+// lowerer names the slots of a struct local `local`, `local.field`, `local.field.inner` (IrLowererLocalDebugNames.h):
+// the dotted ones become the fields of the struct, in slot order.
 std::vector<VmStateValue> frameLocals(const IrFunction &function,
-                                      const std::vector<uint64_t> &locals,
-                                      const StructLayouts &layouts) {
-  std::unordered_map<uint32_t, const IrLocalDebugSlot *> debugBySlot;
-  for (const IrLocalDebugSlot &slot : function.localDebugSlots) {
-    debugBySlot.emplace(slot.slotIndex, &slot);
-  }
+                                      const std::vector<uint64_t> &locals) {
+  std::vector<DebugNode> nodes;
+  nodes.reserve(function.localDebugSlots.size());
+  // The same name can name several locals (one per scope); a field belongs to the nearest one before it.
+  std::unordered_map<std::string, std::vector<size_t>> byName;
   uint32_t slotCount = static_cast<uint32_t>(locals.size());
   for (const IrLocalDebugSlot &slot : function.localDebugSlots) {
+    if (slot.name.empty()) {
+      continue;
+    }
+    DebugNode node;
+    node.slot = &slot;
+    node.leafName = slot.name;
+    byName[slot.name].push_back(nodes.size());
+    nodes.push_back(std::move(node));
     slotCount = std::max(slotCount, slot.slotIndex + 1);
   }
-
-  std::vector<VmStateValue> out;
-  uint32_t slot = 0;
-  while (slot < slotCount) {
-    const auto debug = debugBySlot.find(slot);
-    const bool named = debug != debugBySlot.end() && !debug->second->name.empty();
-    std::string name = named ? debug->second->name : "slot" + std::to_string(slot);
-    std::string typeName = debug != debugBySlot.end() && !debug->second->typeName.empty()
-                               ? debug->second->typeName
-                               : "u64";
-    VmStateValue value = makeValue(slot, std::move(name), typeName, locals);
-    uint32_t width = 1;
-    if (const IrStructLayout *layout = layouts.find(typeName); layout != nullptr) {
-      expandFields(value, *layout, layouts, locals, 1);
-      width = layouts.slotCount(typeName);
+  std::vector<size_t> order(nodes.size());
+  for (size_t i = 0; i < order.size(); ++i) {
+    order[i] = i;
+  }
+  std::stable_sort(order.begin(), order.end(), [&](size_t a, size_t b) {
+    return nodes[a].slot->slotIndex < nodes[b].slot->slotIndex;
+  });
+  for (const size_t index : order) {
+    const std::string &name = nodes[index].slot->name;
+    const size_t dot = name.rfind('.');
+    if (dot == std::string::npos) {
+      continue;
     }
-    out.push_back(std::move(value));
-    slot += width;
+    const auto candidates = byName.find(name.substr(0, dot));
+    if (candidates == byName.end()) {
+      continue;
+    }
+    size_t parent = index;
+    for (const size_t candidate : candidates->second) {
+      if (candidate != index && nodes[candidate].slot->slotIndex <= nodes[index].slot->slotIndex &&
+          (parent == index || nodes[candidate].slot->slotIndex >= nodes[parent].slot->slotIndex)) {
+        parent = candidate;
+      }
+    }
+    if (parent == index) {
+      continue;
+    }
+    nodes[index].leafName = name.substr(dot + 1);
+    nodes[index].isTopLevel = false;
+    nodes[parent].children.push_back(index);
+  }
+
+  std::unordered_map<uint32_t, size_t> topBySlot;
+  std::unordered_map<uint32_t, bool> covered;
+  for (const size_t index : order) {
+    covered[nodes[index].slot->slotIndex] = true;
+    if (nodes[index].isTopLevel) {
+      topBySlot.emplace(nodes[index].slot->slotIndex, index);
+    }
+  }
+  std::vector<VmStateValue> out;
+  for (uint32_t slot = 0; slot < slotCount; ++slot) {
+    const auto top = topBySlot.find(slot);
+    if (top != topBySlot.end()) {
+      out.push_back(materialize(nodes, top->second, locals));
+    } else if (covered.find(slot) == covered.end()) {
+      out.push_back(makeValue(slot, "slot" + std::to_string(slot), "u64", locals));
+    }
   }
   return out;
 }
@@ -173,7 +175,6 @@ using SourceMap = std::unordered_map<uint32_t, const IrInstructionSourceMapEntry
 
 bool collectFrames(const VmDebugSnapshotPayload &payload,
                    const IrModule &module,
-                   const StructLayouts &layouts,
                    const SourceMap &sourceMap,
                    std::vector<VmStateFrame> &frames,
                    std::string &error) {
@@ -207,10 +208,8 @@ bool collectFrames(const VmDebugSnapshotPayload &payload,
         frame.sourceUnit = entry->second->sourceUnit;
       }
     }
-    frame.locals =
-        frameLocals(function,
-                    index < payload.frameLocals.size() ? payload.frameLocals[index] : noLocals,
-                    layouts);
+    frame.locals = frameLocals(
+        function, index < payload.frameLocals.size() ? payload.frameLocals[index] : noLocals);
     frames.push_back(std::move(frame));
   }
   return true;
@@ -277,7 +276,6 @@ bool collectVmStateSnapshot(const VmDebugSession &session,
   out = {};
   out.state = session.snapshot().state;
   out.stoppedTask = session.currentThreadId();
-  const StructLayouts layouts(module);
   SourceMap sourceMap;
   sourceMap.reserve(module.instructionSourceMap.size());
   for (const IrInstructionSourceMapEntry &entry : module.instructionSourceMap) {
@@ -295,7 +293,7 @@ bool collectVmStateSnapshot(const VmDebugSession &session,
     VmStateTask task;
     task.id = thread.id;
     task.name = thread.name;
-    if (!collectFrames(payload, module, layouts, sourceMap, task.frames, error)) {
+    if (!collectFrames(payload, module, sourceMap, task.frames, error)) {
       return false;
     }
     out.tasks.push_back(std::move(task));

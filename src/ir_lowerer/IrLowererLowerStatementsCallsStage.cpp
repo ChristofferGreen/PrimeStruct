@@ -6,6 +6,7 @@
 #include "primec/ir_lowerer/IrLowererCallHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/ir_lowerer/IrLowererFlowHelpers.h"
+#include "primec/ir_lowerer/IrLowererLocalDebugNames.h"
 #include "primec/ir_lowerer/IrLowererLowerEffects.h"
 #include "primec/ir_lowerer/IrLowererLowerStatementsCallsStep.h"
 #include "primec/ir_lowerer/IrLowererLowerStatementsEntryExecutionStep.h"
@@ -392,6 +393,19 @@ bool runLowerStatementsCallsStage(const LowerStatementsCallsStageInput &input,
           stackSlots += static_cast<uint32_t>(slotCount);
         }
         input.function->parameterCount = stackSlots;
+      }
+
+      if (input.nameLocals) {
+        if (takesThis) {
+          if (const auto thisIt = input.locals->find("this"); thisIt != input.locals->end()) {
+            recordParameterDebugSlot(*input.function, "this", nullptr, thisIt->second);
+          }
+        }
+        for (const Expr &param : def.parameters) {
+          if (const auto localIt = input.locals->find(param.name); localIt != input.locals->end()) {
+            recordParameterDebugSlot(*input.function, param.name, &param, localIt->second);
+          }
+        }
       }
 
       if (isImportedDefinition(def)) {

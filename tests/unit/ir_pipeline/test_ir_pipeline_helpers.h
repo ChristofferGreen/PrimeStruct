@@ -114,12 +114,14 @@ struct PreparedCompilePipelineIrForTesting {
   std::string backendKind;
 };
 
-inline bool prepareIrThroughCompilePipeline(const std::string &source,
-                                            const std::string &entryPath,
-                                            std::string_view emitKind,
-                                            PreparedCompilePipelineIrForTesting &prepared,
-                                            std::string &error,
-                                            primec::CompilePipelineDiagnosticInfo *diagnosticInfo = nullptr) {
+inline bool
+prepareIrThroughCompilePipeline(const std::string &source,
+                                const std::string &entryPath,
+                                std::string_view emitKind,
+                                PreparedCompilePipelineIrForTesting &prepared,
+                                std::string &error,
+                                primec::CompilePipelineDiagnosticInfo *diagnosticInfo = nullptr,
+                                bool forDebugger = false) {
   const std::filesystem::path tempPath = makeTempIrPipelineSourcePath();
   {
     std::ofstream file(tempPath);
@@ -135,6 +137,7 @@ inline bool prepareIrThroughCompilePipeline(const std::string &source,
   prepared.options.entryPath = entryPath;
   prepared.options.emitKind = std::string(emitKind);
   prepared.options.wasmProfile = "wasi";
+  prepared.options.debugDap = forDebugger;
   prepared.options.defaultEffects = {"io_out", "io_err"};
   prepared.options.entryDefaultEffects = prepared.options.defaultEffects;
   applyCompilePipelineSemanticProductIntentForTesting(

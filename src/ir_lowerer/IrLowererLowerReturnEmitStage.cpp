@@ -16,6 +16,7 @@
 #include "primec/ir_lowerer/IrLowererInlineParamHelpers.h"
 #include "primec/ir_lowerer/IrLowererInlineStructArgHelpers.h"
 #include "IrLowererLowerEmitExprCollectionHelpers.h"
+#include "primec/ir_lowerer/IrLowererLocalDebugNames.h"
 #include "IrLowererLowerEmitExprPrintArg.h"
 #include "IrLowererLowerEmitExprTailDispatchHelpers.h"
 #include "IrLowererLowerEmitExprTryHelpers.h"
@@ -760,9 +761,13 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
   emitStatement = [&, emitStatementBody = std::move(emitStatement)](const Expr &stmt,
                                                                     LocalMap &localsIn) -> bool {
     const size_t firstTemporary = setupStage.statementTemporaryDrops.size();
+    const size_t firstInstruction = function.instructions.size();
     ++setupStage.statementNesting;
     const bool lowered = emitStatementBody(stmt, localsIn);
     --setupStage.statementNesting;
+    if (lowered && stmt.isBinding && setupStage.userSourceColumns) {
+      recordBindingDebugSlots(function, stmt, localsIn, firstInstruction, resolveStructSlotLayout);
+    }
     while (setupStage.statementTemporaryDrops.size() > firstTemporary) {
       const int32_t scopeEntry = setupStage.statementTemporaryDrops.back();
       setupStage.statementTemporaryDrops.pop_back();

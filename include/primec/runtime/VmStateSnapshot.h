@@ -11,7 +11,8 @@ namespace primec {
 
 // The typed state of a stopped debug session (docs/spec/vm-design.md, State snapshot): per task its frames with
 // locals by name and type, and the heap the tasks share. Locals take their names and types from
-// `IrLocalDebugSlot`; a local whose type has an `IrStructLayout` expands into its fields.
+// `IrLocalDebugSlot`; the slots the lowerer names `local.field` are the fields of the struct local `local`
+// (primec/ir_lowerer/IrLowererLocalDebugNames.h).
 
 // One local or one field of a struct local. `slot` is the frame slot that holds the value; a struct value has
 // `fields` and no value of its own (`raw` is 0).

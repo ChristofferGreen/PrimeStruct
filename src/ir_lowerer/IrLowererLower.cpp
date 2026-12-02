@@ -352,6 +352,7 @@ bool IrLowerer::lower(const Program &program,
                             .entryHasResultInfo = entryHasResultInfo,
                             .entryResultInfo = &entryResultInfo,
                             .function = &function,
+                            .nameLocals = userSourceColumns,
                             .locals = &locals,
                             .outModule = &out,
                             .inferExprKind =

@@ -40,6 +40,8 @@ struct LowerStatementsCallsStageInput {
   const ResultReturnInfo *entryResultInfo = nullptr;
 
   IrFunction *function = nullptr;
+  // Name the parameters of each function in `IrFunction::localDebugSlots` (a debugger compile).
+  bool nameLocals = false;
   LocalMap *locals = nullptr;
   IrModule *outModule = nullptr;
 
