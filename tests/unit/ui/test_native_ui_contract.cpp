@@ -106,7 +106,7 @@ TEST_CASE(
   const bool inputEvents = ps_ui_supports(PS_UI_FEATURE_INPUT_EVENTS);
   const bool firstFrame = ps_ui_supports(PS_UI_FEATURE_FIRST_FRAME);
   CHECK_FALSE(ps_ui_supports(0));
-  CHECK_FALSE(ps_ui_supports(5));
+  CHECK_FALSE(ps_ui_supports(6));
   CHECK_FALSE(ps_ui_supports(-1));
   CHECK_FALSE(ps_ui_supports(1000));
   // A backend without a feature fails the calls of that feature (docs/NativeUiPlan.md section 4).
@@ -131,6 +131,25 @@ TEST_CASE("contract: the folder calls fail like a bad handle, whether or not the
   if (!supported) {
     CHECK(ps_ui_folder_watch("/") == 0);
   }
+}
+
+// ps_ui_process_start, ps_ui_process_write, ps_ui_process_close_input, ps_ui_process_stop and the event accessors
+TEST_CASE("contract: the process calls fail like a bad handle, whether or not the backend runs "
+          "processes") {
+  ContractApp app;
+  CHECK(ps_ui_process_start("", "", "", 0) == 0);
+  CHECK(ps_ui_process_start(nullptr, "", "", 0) == 0);
+  CHECK(ps_ui_process_start("/bin/sh", "", "", -1) == 0);
+  CHECK_FALSE(ps_ui_process_write(0, "x"));
+  CHECK_FALSE(ps_ui_process_write(123456, "x"));
+  CHECK_FALSE(ps_ui_process_close_input(0));
+  CHECK_FALSE(ps_ui_process_close_input(123456));
+  CHECK_FALSE(ps_ui_process_stop(0));
+  CHECK_FALSE(ps_ui_process_stop(123456));
+  // No process event is current: the accessors of an event kind that is not the current one give 0.
+  CHECK(ps_ui_event_process_stream() == 0);
+  CHECK(ps_ui_event_process_status() == 0);
+  CHECK_FALSE(ps_ui_event_process_timed_out());
 }
 
 // ps_ui_tree_create, ps_ui_tree_set_root, ps_ui_tree_item_changed, ps_ui_tree_set_expanded, ps_ui_window_set_sidebar,

@@ -58,6 +58,11 @@ if [[ $NATIVE -eq 1 && -x "$BUILD_DIR/primestruct_app" ]]; then
   cp "$BUILD_DIR/primestruct_app" "$APP/Contents/MacOS/PrimeScriptRunner"
   cp -R "$ROOT_DIR/stdlib" "$APP/Contents/Resources/stdlib"
 fi
+# The compiler the editor starts in the background for a project's outline (ps_ui_process_start finds it beside the
+# program; it finds the bundled stdlib through PRIMESTRUCT_STDLIB).
+if [[ $NATIVE -eq 1 && -x "$BUILD_DIR/primec" ]]; then
+  cp "$BUILD_DIR/primec" "$APP/Contents/MacOS/primec"
+fi
 
 ICON_KEY=""
 if [[ -n "$ICON" ]]; then
@@ -113,6 +118,10 @@ if [[ $NATIVE -eq 1 ]]; then
   if [[ -f "$APP/Contents/MacOS/PrimeScriptRunner" ]]; then
     codesign --force --sign - "$APP/Contents/MacOS/PrimeScriptRunner" >/dev/null 2>&1 \
       || echo "warning: ad-hoc signing of the script runner failed" >&2
+  fi
+  if [[ -f "$APP/Contents/MacOS/primec" ]]; then
+    codesign --force --sign - "$APP/Contents/MacOS/primec" >/dev/null 2>&1 \
+      || echo "warning: ad-hoc signing of the compiler failed" >&2
   fi
 fi
 codesign --force --sign - "$APP" >/dev/null 2>&1 || echo "warning: ad-hoc signing failed" >&2

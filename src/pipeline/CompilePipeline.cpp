@@ -74,6 +74,11 @@ void appendStdlibAncestors(const std::filesystem::path &base,
 std::vector<std::string> stdlibSearchCandidates(const std::string &inputPath) {
   std::vector<std::string> candidates;
   std::error_code ec;
+  // A host that runs the compiler as a child (a bundled app with its own copy of the stdlib) names the folder.
+  if (const char *fromHost = std::getenv("PRIMESTRUCT_STDLIB");
+      fromHost != nullptr && *fromHost != '\0') {
+    candidates.push_back(fromHost);
+  }
   if (!inputPath.empty()) {
     std::filesystem::path resolved = std::filesystem::absolute(inputPath, ec);
     if (ec) {

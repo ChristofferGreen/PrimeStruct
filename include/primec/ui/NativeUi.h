@@ -22,7 +22,8 @@
  * exactly; PS_UI_EVENT_FIRST_FRAME of PS_UI_FEATURE_FIRST_FRAME arrives only
  * after ps_ui_watch_first_frame; PS_UI_EVENT_FOLDER_CHANGED of PS_UI_FEATURE_FOLDER_WATCH arrives only for a folder the
  * program asked to watch with ps_ui_folder_watch; PS_UI_EVENT_TREE_FILE of PS_UI_FEATURE_FOLDER_TREE arrives only
- * for a tree the program made with ps_ui_tree_create.
+ * for a tree the program made with ps_ui_tree_create; PS_UI_EVENT_PROCESS_OUTPUT and PS_UI_EVENT_PROCESS_EXIT of
+ * PS_UI_FEATURE_PROCESS arrive only for a process the program started with ps_ui_process_start.
  */
 
 #include <stdbool.h>
@@ -88,7 +89,15 @@ enum {
   PS_UI_EVENT_FOLDER_CHANGED = 14,
   /* The user chose a file in a folder tree (PS_UI_FEATURE_FOLDER_TREE, ps_ui_tree_create): ps_ui_event_widget() is the
    * tree and ps_ui_event_text() the file's path. */
-  PS_UI_EVENT_TREE_FILE = 15
+  PS_UI_EVENT_TREE_FILE = 15,
+  /* A process the program started (PS_UI_FEATURE_PROCESS, ps_ui_process_start) wrote to its standard output or error:
+   * ps_ui_event_widget() is the process, ps_ui_event_text() what it wrote (a piece of the stream, which may end in the
+   * middle of a line or of a UTF-8 character) and ps_ui_event_process_stream() which stream it was. */
+  PS_UI_EVENT_PROCESS_OUTPUT = 16,
+  /* A process ended (after all its output events): ps_ui_event_widget() is the process, ps_ui_event_process_status()
+   * how it ended and ps_ui_event_process_timed_out() whether the timeout of ps_ui_process_start ended it. The handle is
+   * invalid after this event. A process the program stopped with ps_ui_process_stop sends no event. */
+  PS_UI_EVENT_PROCESS_EXIT = 17
 };
 
 /* ps_ui_supports() features. */
@@ -101,8 +110,14 @@ enum {
    * PS_UI_EVENT_FOLDER_CHANGED event. */
   PS_UI_FEATURE_FOLDER_WATCH = 3,
   /* ps_ui_tree_create and the other ps_ui_tree_* calls, ps_ui_window_set_sidebar and the PS_UI_EVENT_TREE_FILE event. */
-  PS_UI_FEATURE_FOLDER_TREE = 4
+  PS_UI_FEATURE_FOLDER_TREE = 4,
+  /* ps_ui_process_start and the other ps_ui_process_* calls, and the PS_UI_EVENT_PROCESS_OUTPUT and
+   * PS_UI_EVENT_PROCESS_EXIT events. */
+  PS_UI_FEATURE_PROCESS = 5
 };
+
+/* ps_ui_event_process_stream() results. */
+enum { PS_UI_PROCESS_NONE = 0, PS_UI_PROCESS_STDOUT = 1, PS_UI_PROCESS_STDERR = 2 };
 
 /* ps_ui_event_folder_change() results. */
 enum {
@@ -264,6 +279,47 @@ bool ps_ui_folder_unwatch(uint64_t watch);
 /* What happened to the item of the current PS_UI_EVENT_FOLDER_CHANGED (a PS_UI_FOLDER_* value); 0 for the other
  * kinds. */
 int32_t ps_ui_event_folder_change(void);
+
+/* Processes (PS_UI_FEATURE_PROCESS) ------------------------------------------ */
+
+/* Starts a program as a child process without waiting for it: its standard output and error arrive as
+ * PS_UI_EVENT_PROCESS_OUTPUT events and its end as PS_UI_EVENT_PROCESS_EXIT, so the event loop never blocks on the
+ * child, and a child that dies, hangs or prints without end cannot take the program with it. Input can be written to it
+ * later (ps_ui_process_write), so the call serves a program that runs once and a long-lived one that is talked to (a
+ * debug adapter).
+ *
+ * `program` is a path (it holds a "/"), or a bare name that is looked up beside the running program (a bundle's
+ * Contents/MacOS) and, in a development tree, in the build directory; PATH is not searched. `arguments` is the
+ * argument list, one argument per line ("" for none; an argument cannot hold a line break). `workingFolder` is the
+ * child's working folder ("" keeps the program's). `timeoutMs` ends a child that is still running after that many
+ * milliseconds (it is terminated, and the exit event says so); 0 means no limit. The child's standard input is a pipe
+ * the program writes to; its environment is the program's, plus PRIMESTRUCT_STDLIB when the bundle holds the stdlib.
+ *
+ * Output is delivered in order within a stream, and an exit event comes after the last output event of both streams.
+ * At most a few megabytes of output wait for the program at a time: a child that prints faster than the program
+ * reads is made to wait. Nothing of this exists until the first call, so a program that never starts a process pays
+ * nothing. Returns the process (non-zero), or 0 for an empty program, a program that is not found or cannot be
+ * started, or a backend without the feature. */
+uint64_t ps_ui_process_start(const char *program,
+                             const char *arguments,
+                             const char *workingFolder,
+                             int32_t timeoutMs);
+/* Queues `text` for the child's standard input and returns at once (the child may read it later). False for a bad or
+ * ended process, a closed input, or more than a few megabytes waiting. */
+bool ps_ui_process_write(uint64_t process, const char *text);
+/* Closes the child's standard input after what was written; many programs end when it closes. False for a bad process
+ * or an input that is closed. */
+bool ps_ui_process_close_input(uint64_t process);
+/* Ends the process (a termination request, and a kill when it does not end soon) and invalidates the handle: events of
+ * it that were queued are dropped and it sends no exit event. False for a bad handle. */
+bool ps_ui_process_stop(uint64_t process);
+/* Which stream wrote the current PS_UI_EVENT_PROCESS_OUTPUT (a PS_UI_PROCESS_* value); 0 for the other kinds. */
+int32_t ps_ui_event_process_stream(void);
+/* How the process of the current PS_UI_EVENT_PROCESS_EXIT ended: its exit code (0 or more), or minus the number of the
+ * signal that ended it; 0 for the other kinds. */
+int32_t ps_ui_event_process_status(void);
+/* True when the current PS_UI_EVENT_PROCESS_EXIT is the end of a process that ran out of time. */
+bool ps_ui_event_process_timed_out(void);
 
 /* Folder trees (PS_UI_FEATURE_FOLDER_TREE) --------------------------------- */
 

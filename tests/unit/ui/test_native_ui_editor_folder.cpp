@@ -351,6 +351,7 @@ TEST_CASE("editor with no folder opened makes no tree, no watch and no sidebar")
     CHECK(call.find("path_is_folder") == std::string::npos);
     CHECK(call.find("path_is_file") == std::string::npos);
     CHECK(call.find("development_area") == std::string::npos);
+    CHECK(call.find("ps_ui_process") == std::string::npos);
   }
 }
 

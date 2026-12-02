@@ -89,6 +89,12 @@ namespace native {
     [public Function<void, Reference<State>, FolderChange> mut] handler
   }
 
+  // The handler of an event of a process (`App.startProcess`): it gets the `ProcessEvent`.
+  [public struct]
+  NativeProcessHandler<State>() {
+    [public Function<void, Reference<State>, ProcessEvent> mut] handler
+  }
+
   // The handler of a request to quit: true lets the app quit, false keeps it running. An `afterEvent` handler has the
   // same type: true keeps `run` going.
   [public struct]
@@ -138,6 +144,8 @@ namespace native {
     [public vector<NativeFileHandler<State>> mut] treeFiles{vector<NativeFileHandler<State>>()}
     // The handlers of changes under watched folders; the last one registered is called.
     [public vector<NativeFolderHandler<State>> mut] folders{vector<NativeFolderHandler<State>>()}
+    // The handlers of the events of started processes; the last one registered is called.
+    [public vector<NativeProcessHandler<State>> mut] processes{vector<NativeProcessHandler<State>>()}
     // The quit and after-event handlers, and which one of each is called.
     [public vector<NativeQuitHandler<State>> mut] decisions{vector<NativeQuitHandler<State>>()}
     [public i32 mut] quitHandler{-1i32}
@@ -394,6 +402,13 @@ namespace native {
       this.folders.push(NativeFolderHandler<State>{[handler] handler})
     }
 
+    // Registers the handler of the output and the end of the processes `App.startProcess` starts; it gets the
+    // `ProcessEvent`. A later handler replaces an earlier one.
+    [mut effects(heap_alloc)]
+    onProcessEvent([Function<void, Reference<State>, ProcessEvent> move] handler) {
+      this.processes.push(NativeProcessHandler<State>{[handler] handler})
+    }
+
     // Registers the handler of the user choosing a file in a folder tree (`App.folderTree`); it gets the file's path.
     // A later handler replaces an earlier one.
     [mut effects(heap_alloc)]
@@ -533,6 +548,13 @@ namespace native {
             this.folders[this.folders.count() - 1i32].handler(state, folderEvent)
           }
         }
+        if(kind == 16i32 || kind == 17i32) {
+          // The output or the end of a process (only after `App.startProcess`).
+          if(this.processes.count() > 0i32) {
+            [ProcessEvent] processEvent{process_event(kind)}
+            this.processes[this.processes.count() - 1i32].handler(state, processEvent)
+          }
+        }
         if(kind == 15i32) {
           // The user chose a file in a folder tree (only for a tree made with `App.folderTree`).
           if(this.treeFiles.count() > 0i32) {
@@ -581,7 +603,7 @@ namespace native {
           window = shown
           windowHandler = this.firstFrameHandler
         }
-        if(kind == 4i32 || kind < 1i32 || kind > 15i32) {
+        if(kind == 4i32 || kind < 1i32 || kind > 17i32) {
           quitting = true
         }
 
@@ -708,6 +730,23 @@ namespace native {
       kind = FolderChangeKind.deleted
     }
     return(FolderChange{[watch] ps_ui_event_widget(), [kind] kind, [path] ps_ui_event_text()})
+  }
+
+  // The process event the platform reports now (`kind` is 16, output, or 17, exit).
+  [return<ProcessEvent> effects(none)]
+  process_event([i32] kind) {
+    if(kind == 16i32) {
+      [i32] stream{ps_ui_event_process_stream()}
+      [ProcessStream mut] which{ProcessStream.unknown}
+      if(stream == 1i32) {
+        which = ProcessStream.standardOutput
+      }
+      if(stream == 2i32) {
+        which = ProcessStream.standardError
+      }
+      return(ProcessEvent{[process] ps_ui_event_widget(), [kind] ProcessEventKind.output, [stream] which, [text] ps_ui_event_text()})
+    }
+    return(ProcessEvent{[process] ps_ui_event_widget(), [kind] ProcessEventKind.exit, [status] ps_ui_event_process_status(), [timedOut] ps_ui_event_process_timed_out()})
   }
 
   // The key event the platform reports now.

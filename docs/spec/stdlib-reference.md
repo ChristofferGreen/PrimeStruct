@@ -525,6 +525,17 @@ handlers until the app quits. A handler is a `Function<void, Reference<State>, E
   `String`. `onQuit(handler)` is a `Function<bool, Reference<State>>`: `run` returns when it gives `true`.
 - `onTreeFile(handler)` (`Function<void, Reference<State>, String>`) runs when the user chooses a file in a folder tree
   (`App.folderTree`); the handler gets the file's path.
+- `onProcessEvent(handler)` (`Function<void, Reference<State>, ProcessEvent>`) runs for the output and the end of the child
+  processes `app.startProcess(program, arguments, folder, timeoutMs) -> Process` starts (`program` a path or a name looked
+  up beside the app, `arguments` one argument per line, `folder` the working folder or "", `timeoutMs` 0 for no limit; the
+  call returns at once and `started()` is false when it could not start). `ProcessEvent` has the `process` handle, `kind`
+  (`ProcessEventKind.output` or `exit`), for output the `stream` (`ProcessStream.standardOutput`, `standardError`) and the
+  `text` (a piece: join pieces before reading), for the end the `status` (exit code, or minus the signal) and `timedOut`.
+  `Process` has `write(text)`, `closeInput()` and `stop()` (no exit event follows a stop). `BackgroundRun`
+  (`stdlib/std/ui/native/background.prime`) wraps the common case: `start(app, program, arguments, folder, timeoutMs)`
+  replaces a run in flight, `take(event)` collects the standard output of the run in flight, `latest()` is the output of
+  the last run that ended with code 0 in time (a failing run leaves it), `runs` counts those runs, `failedLast`, `running()`,
+  `cancel()` and `forget()`.
 - `onFolderChange(handler)` (`Function<void, Reference<State>, FolderChange>`) runs for a file or folder created, changed or
   deleted under a folder that `app.watchFolder(path)` watches: `FolderChange` has the `watch` handle, `kind`
   (`FolderChangeKind.created`, `changed`, `deleted`) and the item's `path` (a `String` that starts with the path given to

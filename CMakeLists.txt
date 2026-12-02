@@ -928,7 +928,10 @@ primestructEnableWarnings(primec_ui_bindings_lib)
 # ps_ui_text_view_highlight with them on top of the public style calls.
 # Text helpers every UI backend shares: syntax highlighting and the markdown preview's HTML.
 add_library(primec_ui_highlight_lib STATIC src/ui/SyntaxHighlight.cpp src/ui/Markdown.cpp src/ui/FolderTree.cpp
-  src/ui/MarkdownEdit.cpp src/ui/MarkdownTable.cpp src/ui/ScriptProcess.cpp)
+  src/ui/MarkdownEdit.cpp src/ui/MarkdownTable.cpp src/ui/ScriptProcess.cpp src/ui/ProcessHost.cpp
+  src/ui/ProcessProgram.cpp)
+# Where a program a UI backend starts by name is found in a development tree (include/primec/ui/ProcessProgram.h).
+target_compile_definitions(primec_ui_highlight_lib PRIVATE PRIMESTRUCT_PROCESS_BUILD_DIR="${CMAKE_BINARY_DIR}")
 target_include_directories(primec_ui_highlight_lib PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
@@ -941,6 +944,7 @@ add_library(primec_ui_headless_lib src/ui/headless/NativeUiHeadless.cpp
                                   src/ui/headless/NativeUiHeadlessToolbar.cpp
                                   src/ui/headless/NativeUiHeadlessScript.cpp
                                   src/ui/headless/NativeUiHeadlessTree.cpp
+                                  src/ui/headless/NativeUiHeadlessProcess.cpp
                                   src/ui/headless/NativeUiHeadlessInput.cpp)
 target_include_directories(primec_ui_headless_lib PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -1000,6 +1004,12 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   target_link_libraries(native_ui_folder_watch_probe PRIVATE primec_ui_appkit_lib)
   target_include_directories(native_ui_folder_watch_probe PRIVATE ${CMAKE_SOURCE_DIR}/include)
   primestructEnableWarnings(native_ui_folder_watch_probe)
+  # The child processes of the AppKit backend (TODO-6382) against real programs, with no window
+  # (tests/fixtures/ui/process_probe.cpp, PrimeStruct_native_ui_appkit_process).
+  add_executable(native_ui_process_probe tests/fixtures/ui/process_probe.cpp)
+  target_link_libraries(native_ui_process_probe PRIVATE primec_ui_appkit_lib)
+  target_include_directories(native_ui_process_probe PRIVATE ${CMAKE_SOURCE_DIR}/include)
+  primestructEnableWarnings(native_ui_process_probe)
   # The folder tree of the AppKit backend (TODO-6341) against the real NSOutlineView, with no window on screen
   # (tests/fixtures/ui/tree_probe.cpp, PrimeStruct_native_ui_appkit_tree).
   add_executable(native_ui_tree_probe tests/fixtures/ui/tree_probe.cpp)
@@ -2381,6 +2391,9 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/ui/test_native_ui_editor.cpp
     tests/unit/ui/test_native_ui_editor_acceptance.cpp
     tests/unit/ui/test_native_ui_editor_folder.cpp
+    tests/unit/ui/test_native_ui_editor_outline.cpp
+    tests/unit/ui/test_native_ui_process.cpp
+    tests/unit/ui/test_process_host.cpp
     tests/unit/ui/test_native_ui_editor_reload.cpp
     tests/unit/ui/test_native_ui_editor_highlight.cpp
     tests/unit/ui/test_markdown.cpp
@@ -2424,6 +2437,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
                                                 src/ui/headless/NativeUiHeadlessToolbar.cpp
                                                 src/ui/headless/NativeUiHeadlessScript.cpp
                                                 src/ui/headless/NativeUiHeadlessTree.cpp
+                                                src/ui/headless/NativeUiHeadlessProcess.cpp
                                                 src/ui/headless/NativeUiHeadlessInput.cpp
                                                 tests/fixtures/host_calls/headless_log_dump.cpp)
     set_target_properties(primec_ui_headless_dylib PROPERTIES OUTPUT_NAME ps_ui_headless)
@@ -2515,6 +2529,33 @@ if(PRIMESTRUCT_BUILD_TESTS)
     COMMAND ${testCommand})
   set_tests_properties(PrimeStruct_native_ui_editor_folder
                        PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+  # The outline of an opened project rebuilt in a background process (TODO-6382); 10 cases, each also run by the compiled editors.
+  primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+            "--test-suite=primestruct.ui.editor_outline"
+            "--order-by=file")
+  add_test(
+    NAME PrimeStruct_native_ui_editor_outline
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_native_ui_editor_outline
+                       PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+  # The process calls of the UI ABI on the headless backend and the stdlib's BackgroundRun.
+  primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+            "--test-suite=primestruct.ui.process"
+            "--order-by=file")
+  add_test(
+    NAME PrimeStruct_native_ui_process
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_native_ui_process
+                       PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+  # The real child processes of the UI backends (ProcessHost), against /bin/sh and a few POSIX tools.
+  primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+            "--test-suite=primestruct.ui.process_host"
+            "--order-by=file")
+  add_test(
+    NAME PrimeStruct_native_ui_process_host
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_native_ui_process_host
+                       PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
   # File > Reload: the current tab reads its file again, and opening a file already in a tab checks it; 11 cases, each also run by the compiled editors.
   primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
             "--test-suite=primestruct.ui.editor_reload"
@@ -2589,6 +2630,13 @@ if(PRIMESTRUCT_BUILD_TESTS)
     set_tests_properties(PrimeStruct_native_ui_appkit_folder_watch
                          PROPERTIES TIMEOUT 120 RESOURCE_LOCK native_ui_appkit
                          ENVIRONMENT "PRIMESTRUCT_UI_SNAPSHOT=${CMAKE_BINARY_DIR}/native_ui_folder_watch/unused.png;PRIMESTRUCT_FOLDER_WATCH_PROBE_DIR=${CMAKE_BINARY_DIR}/native_ui_folder_watch/scratch")
+    # The child processes on the real backend, with no window: the probe starts /bin/sh, /bin/cat and /bin/sleep and waits for
+    # each event; one that stops getting events is ended by the watchdog's silence limit.
+    primestructWatchedCommand(testCommand 120 $<TARGET_FILE:native_ui_process_probe>)
+    add_test(NAME PrimeStruct_native_ui_appkit_process COMMAND ${testCommand})
+    set_tests_properties(PrimeStruct_native_ui_appkit_process
+                         PROPERTIES TIMEOUT 120 RESOURCE_LOCK native_ui_appkit
+                         ENVIRONMENT "PRIMESTRUCT_UI_SNAPSHOT=${CMAKE_BINARY_DIR}/native_ui_process/unused.png")
     # The folder tree on the real NSOutlineView, with no window on screen: the probe makes a window it never shows,
     # reads the rows (and the icon each shows), opens folders, chooses files and waits for the events.
     primestructWatchedCommand(testCommand 120 $<TARGET_FILE:native_ui_tree_probe>)

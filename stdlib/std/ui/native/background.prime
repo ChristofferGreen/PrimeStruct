@@ -1,0 +1,94 @@
+// A program that runs again and again in the background, such as the compiler rebuilding an outline whenever a file
+// changes (docs/AiWorkflowPlan.md section 4.1). `BackgroundRun` starts it with `App.startProcess`, collects what it
+// writes, replaces a run that a newer one overtakes, and keeps the output of the last run that succeeded, so a failing
+// run leaves the old result in place. The app reads `latest()` and compares `generation()` with the one it last drew.
+import /std/text/*
+
+namespace std {
+namespace ui {
+namespace native {
+
+  [public struct]
+  BackgroundRun() {
+    // The run in flight (its handle is 0 when none is) and what it has written to its standard output so far.
+    [public Process mut] process{Process{}}
+    [public String mut] output{stringFrom("")}
+    // The standard output of the last run that ended with code 0 in time, and how many such runs there were.
+    [public String mut] result{stringFrom("")}
+    [public i32 mut] runs{0i32}
+    // True when the last run that ended (or tried to start) did not succeed.
+    [public bool mut] failedLast{false}
+
+    // Starts the program (see `App.startProcess`; `timeoutMs` 0 is no limit). A run in flight is ended first and its
+    // output and end are dropped, so only the newest run ever reports. False, and `failedLast` set, when the program
+    // cannot be started.
+    [public mut return<bool> effects(heap_alloc)]
+    start([App] app, [/std/text/String] program, [/std/text/String] arguments, [/std/text/String] folder, [i32] timeoutMs) {
+      [bool] cancelled{this.cancel()}
+      this.output = stringFrom("")
+      this.process = app.startProcess(program, arguments, folder, timeoutMs)
+      this.failedLast = !this.process.started()
+      return(this.process.started())
+    }
+
+    // Ends the run in flight and drops what it wrote; false when none was running.
+    [public mut return<bool> effects(heap_alloc)]
+    cancel() {
+      [bool mut] stopped{false}
+      if(this.process.started()) {
+        stopped = this.process.stop()
+      }
+      this.process = Process{}
+      this.output = stringFrom("")
+      return(stopped)
+    }
+
+    // Ends the run in flight and forgets the result (the program's input changed so much that the old result no longer
+    // belongs to it); `runs` goes up by one so that whoever draws the result sees the change.
+    [public mut effects(heap_alloc)]
+    forget() {
+      [bool] cancelled{this.cancel()}
+      this.result = stringFrom("")
+      this.runs = this.runs + 1i32
+      this.failedLast = false
+    }
+
+    [public return<bool> effects(none)]
+    running() {
+      return(this.process.started())
+    }
+
+    [public return</std/text/String> effects(heap_alloc)]
+    latest() {
+      return(this.result)
+    }
+
+    // Takes a process event: false when it is not of the run in flight (an event of another process, or of a run that
+    // was replaced), true when it was. Standard output is collected; the end of the run decides whether its output
+    // becomes the result.
+    [public mut return<bool> effects(heap_alloc)]
+    take([ProcessEvent] event) {
+      if(!this.process.started() || event.process != this.process.handle) {
+        return(false)
+      }
+      if(event.kind == ProcessEventKind.output) {
+        if(event.stream == ProcessStream.standardOutput) {
+          this.output.appendString(event.text)
+        }
+        return(true)
+      }
+      [bool] succeeded{event.status == 0i32 && !event.timedOut}
+      if(succeeded) {
+        this.result = this.output
+        this.runs = this.runs + 1i32
+      }
+      this.failedLast = !succeeded
+      this.process = Process{}
+      this.output = stringFrom("")
+      return(true)
+    }
+  }
+
+}
+}
+}

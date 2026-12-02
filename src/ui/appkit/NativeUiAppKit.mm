@@ -44,6 +44,8 @@
 #include "primec/ui/NativeUiShortcut.h"
 #include "primec/ui/NativeUiStandardItems.h"
 #include "primec/ui/PendingScriptCount.h"
+#include "primec/ui/ProcessHost.h"
+#include "primec/ui/ProcessProgram.h"
 #include "primec/ui/ScriptRunner.h"
 #include "primec/ui/SyntaxHighlight.h"
 
@@ -57,6 +59,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
+#include <chrono>
 #include <cstring>
 #include <cerrno>
 #include <deque>
@@ -95,6 +98,10 @@ struct PendingEvent {
   uint64_t widget = 0;
   int32_t command = 0;
   int32_t folderChange = 0; // the PS_UI_FOLDER_* kind of a PS_UI_EVENT_FOLDER_CHANGED
+  // The fields of a PS_UI_EVENT_PROCESS_OUTPUT (the stream) and PS_UI_EVENT_PROCESS_EXIT (how it ended).
+  int32_t processStream = 0;
+  int32_t processStatus = 0;
+  bool processTimedOut = false;
   // The fields of a pointer or key event (PS_UI_FEATURE_INPUT_EVENTS).
   int32_t button = PS_UI_BUTTON_NONE;
   int32_t x = 0;
@@ -201,6 +208,9 @@ struct State {
   PendingEvent current;
   // The folders the program watches (ps_ui_folder_watch), by watch; empty until it asks for the first.
   std::unordered_map<uint64_t, std::unique_ptr<primec::ui::appkit::FolderWatcher>> folderWatches;
+  // The processes the program started (ps_ui_process_start) and the host that runs them; none until the first start.
+  std::unique_ptr<primec::ui::ProcessHost> processHost;
+  std::unordered_set<uint64_t> processes;
   // The file each text view last read or wrote and how it looked then (ps_ui_text_view_changed_on_disk).
   struct DiskRecord {
     std::string path;
@@ -2713,6 +2723,9 @@ void ps_ui_quit(void) {
   if (usable()) {
     state().quitting = true;
     state().folderWatches.clear();
+    // The children that still run end with the app (the host kills them and joins its threads, which does not wait for them).
+    state().processes.clear();
+    state().processHost.reset();
   }
 }
 
@@ -2758,6 +2771,10 @@ void realizeShownTabs() {
 }
 } // namespace
 
+namespace {
+void noteProcessEventTaken(const PendingEvent &event);
+} // namespace
+
 int32_t ps_ui_wait_event(void) {
   requireOwnerThread("ps_ui_wait_event");
   if (!usable()) {
@@ -2769,6 +2786,7 @@ int32_t ps_ui_wait_event(void) {
     if (!s.pending.empty()) {
       s.current = s.pending.front();
       s.pending.pop_front();
+      noteProcessEventTaken(s.current);
       return s.current.kind;
     }
     if (s.quitting) {
@@ -2969,7 +2987,8 @@ int32_t ps_ui_event_command(void) { requireOwnerThread("ps_ui_event_command"); r
 bool ps_ui_supports(int32_t feature) {
   requireOwnerThread("ps_ui_supports");
   return feature == PS_UI_FEATURE_INPUT_EVENTS || feature == PS_UI_FEATURE_FIRST_FRAME ||
-         feature == PS_UI_FEATURE_FOLDER_WATCH || feature == PS_UI_FEATURE_FOLDER_TREE;
+         feature == PS_UI_FEATURE_FOLDER_WATCH || feature == PS_UI_FEATURE_FOLDER_TREE ||
+         feature == PS_UI_FEATURE_PROCESS;
 }
 
 // The first frame: an observer of the main run loop that runs after AppKit has displayed the windows that needed it
@@ -3094,6 +3113,132 @@ int32_t ps_ui_event_folder_change(void) {
   return usable() && state().current.kind == PS_UI_EVENT_FOLDER_CHANGED
              ? state().current.folderChange
              : 0;
+}
+
+// Processes (PS_UI_FEATURE_PROCESS). Nothing exists until the program starts one: then a ProcessHost runs each child with a
+// thread of its own that reads its output and writes its input (ProcessHost.cpp), and hands every event over to the main
+// thread, where it is queued like any other and wakes the wait.
+namespace {
+
+// On the main thread: the event of a process that is still the program's goes to the queue; one of a stopped process is
+// dropped (its output is given back to the host, which has dropped it already).
+void deliverProcessEvent(const primec::ui::ProcessEvent &processEvent) {
+  State &s = state();
+  if (s.processes.count(processEvent.process) == 0) {
+    return;
+  }
+  PendingEvent event;
+  event.widget = processEvent.process;
+  if (processEvent.kind == primec::ui::ProcessEvent::Kind::Output) {
+    event.kind = PS_UI_EVENT_PROCESS_OUTPUT;
+    event.text = processEvent.text;
+    event.processStream = static_cast<int32_t>(processEvent.stream);
+  } else {
+    event.kind = PS_UI_EVENT_PROCESS_EXIT;
+    event.processStatus = processEvent.status;
+    event.processTimedOut = processEvent.timedOut;
+  }
+  s.pending.push_back(std::move(event));
+  wakeEventLoop();
+}
+
+// The program took an event off the queue: output it has read lets the process write more, and an ended process is
+// forgotten.
+void noteProcessEventTaken(const PendingEvent &event) {
+  State &s = state();
+  if (event.kind == PS_UI_EVENT_PROCESS_OUTPUT && s.processHost != nullptr) {
+    s.processHost->acknowledge(event.widget, event.text.size());
+  } else if (event.kind == PS_UI_EVENT_PROCESS_EXIT) {
+    s.processes.erase(event.widget);
+  }
+}
+
+} // namespace
+
+uint64_t ps_ui_process_start(const char *program, const char *arguments, const char *workingFolder, int32_t timeoutMs) {
+  requireOwnerThread("ps_ui_process_start");
+  State &s = state();
+  if (!usable() || program == nullptr || *program == '\0' || timeoutMs < 0) {
+    return 0;
+  }
+  primec::ui::ProcessOptions options;
+  options.program = primec::ui::locateProgram(program);
+  if (options.program.empty()) {
+    s.lastError = std::string("the program was not found: ") + program;
+    return 0;
+  }
+  for (size_t from = 0; arguments != nullptr && arguments[from] != '\0';) {
+    const char *end = std::strchr(arguments + from, '\n');
+    const size_t length = end != nullptr ? static_cast<size_t>(end - (arguments + from)) : std::strlen(arguments + from);
+    options.arguments.emplace_back(arguments + from, length);
+    from += length + (end != nullptr ? 1 : 0);
+  }
+  options.workingFolder = workingFolder != nullptr ? workingFolder : "";
+  options.timeout = std::chrono::milliseconds(timeoutMs);
+  if (std::getenv("PRIMESTRUCT_STDLIB") == nullptr) {
+    const std::string stdlib = primec::ui::bundledStdlibFolder();
+    if (!stdlib.empty()) {
+      options.environment.emplace_back("PRIMESTRUCT_STDLIB", stdlib);
+    }
+  }
+  if (s.processHost == nullptr) {
+    s.processHost = std::make_unique<primec::ui::ProcessHost>([](primec::ui::ProcessEvent &&event) {
+      // On the process's thread: hand the event to the main thread.
+      auto shared = std::make_shared<primec::ui::ProcessEvent>(std::move(event));
+      dispatch_async(dispatch_get_main_queue(), ^{
+        deliverProcessEvent(*shared);
+      });
+      wakeEventLoop();
+    });
+  }
+  const uint64_t process = s.nextHandle++;
+  std::string error;
+  if (!s.processHost->start(process, options, error)) {
+    s.lastError = error;
+    return 0;
+  }
+  s.processes.insert(process);
+  return process;
+}
+
+bool ps_ui_process_write(uint64_t process, const char *text) {
+  requireOwnerThread("ps_ui_process_write");
+  State &s = state();
+  return usable() && text != nullptr && s.processes.count(process) != 0 && s.processHost->write(process, text);
+}
+
+bool ps_ui_process_close_input(uint64_t process) {
+  requireOwnerThread("ps_ui_process_close_input");
+  State &s = state();
+  return usable() && s.processes.count(process) != 0 && s.processHost->closeInput(process);
+}
+
+bool ps_ui_process_stop(uint64_t process) {
+  requireOwnerThread("ps_ui_process_stop");
+  State &s = state();
+  if (!usable() || s.processes.erase(process) == 0) {
+    return false;
+  }
+  s.processHost->stop(process);
+  std::erase_if(s.pending, [process](const PendingEvent &event) {
+    return (event.kind == PS_UI_EVENT_PROCESS_OUTPUT || event.kind == PS_UI_EVENT_PROCESS_EXIT) && event.widget == process;
+  });
+  return true;
+}
+
+int32_t ps_ui_event_process_stream(void) {
+  requireOwnerThread("ps_ui_event_process_stream");
+  return usable() && state().current.kind == PS_UI_EVENT_PROCESS_OUTPUT ? state().current.processStream : 0;
+}
+
+int32_t ps_ui_event_process_status(void) {
+  requireOwnerThread("ps_ui_event_process_status");
+  return usable() && state().current.kind == PS_UI_EVENT_PROCESS_EXIT ? state().current.processStatus : 0;
+}
+
+bool ps_ui_event_process_timed_out(void) {
+  requireOwnerThread("ps_ui_event_process_timed_out");
+  return usable() && state().current.kind == PS_UI_EVENT_PROCESS_EXIT && state().current.processTimedOut;
 }
 
 // Folder trees (PS_UI_FEATURE_FOLDER_TREE). Nothing of them (the outline views, the file icons, the folder listings) exists

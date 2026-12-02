@@ -112,6 +112,8 @@ of sync with them.
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
 | TODO-6382 | The editor rebuilds the outline of an opened project in a background process | in_progress | dev-mode-shell |
+| TODO-6383 | A library project with no `main.prime` starts an outline run for its entry file | ready | dev-mode-shell |
+| TODO-6384 | A save in the editor starts one outline run, not two | ready | dev-mode-shell |
 | TODO-6337 | Box view v1 is drawn with native UI components in development mode | ready | dev-box-view |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
 | TODO-6373 | The parameters of an inlined call and the address slot of a struct local are named in `localDebugSlots` | ready | dev-vm-local-names |
@@ -387,6 +389,34 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a launch with no folder makes no process call (call log) and its startup numbers are unchanged (docs/todo_log.md)
     - full release gate green
   - stop_rule: the process call and the rebuild trigger; no drawing of the outline.
+
+- [ ] TODO-6383: A library project with no `main.prime` starts an outline run for its entry file
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-02
+  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1)
+  - parallel_track: dev-mode-shell
+  - depends_on: TODO-6382
+  - scope: The editor starts the outline run only when `main.prime` exists in the project folder, so a library project that has `make.prime` or only `.ps` sources gets no outline. Pick the entry file from the folder (`main.prime`, else the entry that `make.prime` names, else the first `.prime` file at the top) and start the run on it.
+  - repro: headless: open a folder holding only `lib.prime` and `make.prime`; `ps_ui_process_start` is never called.
+  - acceptance:
+    - headless test: a folder without `main.prime` but with a `make.prime` starts one run on the chosen entry file; a folder with no `.prime` file starts none
+    - full release gate green
+  - stop_rule: the entry choice; no change to the process call.
+
+- [ ] TODO-6384: A save in the editor starts one outline run, not two
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-02
+  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1)
+  - parallel_track: dev-mode-shell
+  - depends_on: TODO-6382
+  - scope: File > Save starts a run, and the watch event of the editor's own write then starts a second run that replaces the first. Skip the watch event when the file on disk is what the editor just wrote (for example `ps_ui_text_view_changed_on_disk` is false), keeping a change by another program.
+  - repro: headless: open a project, save a `.prime` file in it, then deliver the folder watch event for that file; two runs start after the open run.
+  - acceptance:
+    - headless test: a save followed by the watch event of its own write starts one run; a write by another program still starts one
+    - full release gate green
+  - stop_rule: the duplicate run; no new ABI call unless the existing one cannot tell.
 
 - [ ] TODO-6337: Box view v1 is drawn with native UI components in development mode
   - owner: ai

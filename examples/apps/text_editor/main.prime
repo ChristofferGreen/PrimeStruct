@@ -769,6 +769,18 @@ is_project_folder([App] app, [String] folder) {
   return(app.isFolder(folder_entry(folder, ".ps")))
 }
 
+// True when `path` is a file under `folder` (not the folder itself).
+[return<bool> effects(heap_alloc)]
+is_inside_folder([String] path, [String] folder) {
+  [i32] size{folder.count()}
+  [bool mut] inside{false}
+  if(path.count() > size + 1i32) {
+    [String] head{path.substr(0i32, size)}
+    inside = same_text(head, folder) && convert<i32>(path.byteAt(size)) == 47i32
+  }
+  return(inside)
+}
+
 // Opens the files the last session had open, one tab each in the same order, and selects the tab that was active. A
 // file that is gone is skipped. It runs after the first frame, so the window is on screen first: when the first window
 // holds a document by then (the file the system asked the app to open at launch), the session's tabs open behind it,
@@ -999,6 +1011,12 @@ Editor() {
   // development area beside the tree; `developmentApplied` is what they were last told.
   [public bool mut] developmentMode{false}
   [public bool mut] developmentApplied{false}
+  // The project's folder, and its outline: `primec --emit=outline` runs in a background process when a project opens,
+  // when a source file in it is saved and when one changes on disk (`rebuildOutline`). `outline.latest()` is the JSON of
+  // the last run that worked (a failing run leaves it), `outline.runs` says when it changed; nothing here is touched
+  // for a folder that is no project or when no folder is open.
+  [public String mut] projectFolder{String{}}
+  [public BackgroundRun mut] outline{BackgroundRun{}}
 
   // A command starts: the toolbars follow and the session is saved after it. Gives the window the command acts on: the
   // active one, or the first document while the settings window is active (the commands of its menu act on a
@@ -1148,6 +1166,17 @@ Editor() {
       this.folderWatch = this.app.watchFolder(path)
       this.folderShown = true
       this.developmentMode = is_project_folder(this.app, path)
+      if(this.developmentMode) {
+        if(!same_text(this.projectFolder, path)) {
+          this.outline.forget()
+        }
+        this.projectFolder = String{}
+        this.projectFolder.appendString(path)
+        this.rebuildOutline()
+      } else {
+        this.projectFolder = String{}
+        this.outline.forget()
+      }
       this.app.listClear("session.folder")
       this.app.listAdd("session.folder", path)
       this.app.addRecent(path)
@@ -1156,6 +1185,35 @@ Editor() {
       this.syncSidebars()
     }
     return(shown)
+  }
+
+  // Starts the compiler on the project's `main.prime` in a background process, with the folder as an import root; a run
+  // still going is replaced. A project with no `main.prime` at its root has nothing to compile (starts nothing).
+  [mut effects(heap_alloc)]
+  rebuildOutline() {
+    if(this.developmentMode) {
+      [String] entry{folder_entry(this.projectFolder, "main.prime")}
+      if(this.app.isFile(entry)) {
+        [String mut] arguments{String{}}
+        arguments.append("--emit=outline\n--import-path\n")
+        arguments.appendString(this.projectFolder)
+        arguments.append("\n")
+        arguments.appendString(entry)
+        [bool] started{this.outline.start(this.app, stringFrom("primec"), arguments, this.projectFolder, 60000i32)}
+      }
+    }
+  }
+
+  // The output or end of a process: the outline run is the only one the editor starts.
+  [mut effects(heap_alloc)]
+  processEvent([ProcessEvent] event) {
+    [bool] mine{this.outline.take(event)}
+  }
+
+  // True when a change to `path` can change the outline: a `.prime` file inside the project.
+  [return<bool> effects(heap_alloc)]
+  affectsOutline([String] path) {
+    return(this.developmentMode && ends_with_text(path, ".prime", 6i32) && is_inside_folder(path, this.projectFolder))
   }
 
   // The tree is the sidebar of every document window (the settings window has none); the window that holds it already
@@ -1193,6 +1251,9 @@ Editor() {
   [mut effects(heap_alloc)]
   folderChanged([FolderChange] change) {
     [bool] listed{this.folderTree.itemChanged(change.path)}
+    if(this.affectsOutline(change.path)) {
+      this.rebuildOutline()
+    }
     if(change.kind == FolderChangeKind.created || change.kind == FolderChangeKind.changed) {
       [i32 mut] index{0i32}
       while(index < this.app.windowCount()) {
@@ -1257,6 +1318,9 @@ Editor() {
     [Window] tab{this.startCommand(false)}
     [bool] saved{save_document(this.app, tab, chooseFile)}
     this.recentChanged = true
+    if(saved && this.affectsOutline(tab.path())) {
+      this.rebuildOutline()
+    }
   }
 
   // File > Close: the active window closes, the settings window too.
@@ -1540,6 +1604,7 @@ main([array<string>] args) {
   handlers.onOpenFile([]([Reference<Editor>] editor, [String] requested) { editor.openRequested(requested) })
   handlers.onTreeFile([]([Reference<Editor>] editor, [String] chosen) { editor.openRequested(chosen) })
   handlers.onFolderChange([]([Reference<Editor>] editor, [FolderChange] change) { editor.folderChanged(change) })
+  handlers.onProcessEvent([]([Reference<Editor>] editor, [ProcessEvent] event) { editor.processEvent(event) })
   handlers.onFirstFrame([]([Reference<Editor>] editor, [Window] drawn) { editor.restoreSession(drawn) })
   handlers.onQuit([]([Reference<Editor>] editor) {
     [bool] quitting{editor.requestQuit()}

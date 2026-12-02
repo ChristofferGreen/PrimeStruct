@@ -260,6 +260,23 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
           [](embed::HostTextView path) { return ps_ui_folder_watch(text(path).c_str()); });
   bindOne("ps_ui_folder_unwatch", [](uint64_t watch) { return ps_ui_folder_unwatch(watch); });
   bindOne("ps_ui_event_folder_change", [] { return ps_ui_event_folder_change(); });
+  bindOne("ps_ui_process_start",
+          [](embed::HostTextView program,
+             embed::HostTextView arguments,
+             embed::HostTextView folder,
+             int32_t timeoutMs) {
+            return ps_ui_process_start(
+                text(program).c_str(), text(arguments).c_str(), text(folder).c_str(), timeoutMs);
+          });
+  bindOne("ps_ui_process_write", [](uint64_t process, embed::HostTextView input) {
+    return ps_ui_process_write(process, text(input).c_str());
+  });
+  bindOne("ps_ui_process_close_input",
+          [](uint64_t process) { return ps_ui_process_close_input(process); });
+  bindOne("ps_ui_process_stop", [](uint64_t process) { return ps_ui_process_stop(process); });
+  bindOne("ps_ui_event_process_stream", [] { return ps_ui_event_process_stream(); });
+  bindOne("ps_ui_event_process_status", [] { return ps_ui_event_process_status(); });
+  bindOne("ps_ui_event_process_timed_out", [] { return ps_ui_event_process_timed_out(); });
   bindOne("ps_ui_tree_create", [] { return ps_ui_tree_create(); });
   bindOne("ps_ui_tree_set_root", [](uint64_t tree, embed::HostTextView path) {
     return ps_ui_tree_set_root(tree, text(path).c_str());

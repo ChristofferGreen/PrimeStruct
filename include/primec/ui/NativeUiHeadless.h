@@ -64,6 +64,27 @@ void pushOpenFile(std::string path);
 // in pushedScenario). An action whose watch is gone by replay time is skipped. The folders being watched, by watch.
 void pushFolderChange(uint64_t watch, int32_t kind, std::string path);
 std::vector<std::pair<uint64_t, std::string>> watchedFolders();
+// Processes (PS_UI_FEATURE_PROCESS). The headless backend starts no process: ps_ui_process_start answers a non-empty
+// program with a handle and takes the next scripted answer, which becomes the process's events. The answer's output
+// (stdout) and errors (stderr) arrive as PS_UI_EVENT_PROCESS_OUTPUT events, then the exit event with `status` (and
+// `timedOut`), unless `hangs` is set (the process never ends, as a hung child). `after` is how many actions that are
+// queued already come first, so a test places the child's answer among the user's actions; 0 answers at once. A start
+// with no answer left hangs, silently. `procanswer:A:S:F:OUT:ERR` in pushedScenario (F: 1 timed out, 2 hangs; the
+// texts have ':' as %3A). Events of a process that was stopped, or has ended, are skipped at replay.
+struct ProcessAnswer {
+  std::string output;
+  std::string errors;
+  int32_t status = 0;
+  bool timedOut = false;
+  bool hangs = false;
+  int32_t after = 0;
+};
+void pushProcessAnswer(ProcessAnswer answer);
+// The text the program wrote to a process's input so far, and whether it closed the input.
+std::string processInput(uint64_t process);
+bool processInputClosed(uint64_t process);
+// The processes that run now (started, not ended, not stopped), ascending.
+std::vector<uint64_t> runningProcesses();
 // Folder trees (PS_UI_FEATURE_FOLDER_TREE). The user chooses the file `path` in `tree` (PS_UI_EVENT_TREE_FILE, delivered
 // when the tree shows that file; `treefile:H:PATH` in pushedScenario), and opens or closes the folder `path` of it (no
 // event; `treeopen:H:PATH`, `treeclose:H:PATH`). The tree reads the real disk, so a test builds its folders in a scratch

@@ -544,6 +544,35 @@ ps_ui_folder_unwatch([u64] watch) {
 ps_ui_event_folder_change() {
 }
 
+// Processes (PS_UI_FEATURE_PROCESS, feature 5): `App.startProcess`, `Process` and `AppHandlers.onProcessEvent`.
+[host return<u64>]
+ps_ui_process_start([/std/text/String] program, [/std/text/String] arguments, [/std/text/String] workingFolder, [i32] timeoutMs) {
+}
+
+[host return<bool>]
+ps_ui_process_write([u64] process, [/std/text/String] text) {
+}
+
+[host return<bool>]
+ps_ui_process_close_input([u64] process) {
+}
+
+[host return<bool>]
+ps_ui_process_stop([u64] process) {
+}
+
+[host return<i32>]
+ps_ui_event_process_stream() {
+}
+
+[host return<i32>]
+ps_ui_event_process_status() {
+}
+
+[host return<bool>]
+ps_ui_event_process_timed_out() {
+}
+
 // Folder trees (PS_UI_FEATURE_FOLDER_TREE, feature 4): `App.folderTree`, `Window.setSidebar` and
 // `AppHandlers.onTreeFile`.
 [host return<u64>]
@@ -1384,6 +1413,67 @@ FolderWatch() {
   }
 }
 
+// What a process reports to `AppHandlers.onProcessEvent`: `output` (some of what it wrote) or `exit` (it ended).
+[public enum generate(Equal, NotEqual)]
+ProcessEventKind() {
+  output = 0i32
+  exit
+}
+
+// Which stream wrote a piece of output.
+[public enum generate(Equal, NotEqual)]
+ProcessStream() {
+  unknown = 0i32
+  standardOutput
+  standardError
+}
+
+// An event of a process (`App.startProcess`), as `AppHandlers.onProcessEvent` hands it to its handler: the process
+// (`Process.handle`) and what happened. `output`: `stream` and `text` (a piece of the stream, which may end in the middle of
+// a line or of a UTF-8 character: join the pieces before reading them). `exit`: `status` is the exit code (0 or more) or
+// minus the number of the signal that ended the process, and `timedOut` says the time limit of `startProcess` ended it.
+// The process is gone after its `exit` event.
+[public struct]
+ProcessEvent() {
+  [public u64] process{0u64}
+  [public ProcessEventKind] kind{ProcessEventKind.output}
+  [public ProcessStream] stream{ProcessStream.unknown}
+  [public String] text{stringFrom("")}
+  [public i32] status{0i32}
+  [public bool] timedOut{false}
+}
+
+// A program running as a child process (`App.startProcess`). Its output and its end arrive as `ProcessEvent`s at the
+// `AppHandlers.onProcessEvent` handler of `run`, so the event loop never waits for it; what is written to it
+// reaches its standard input. `handle` is 0 when it could not be started.
+[public struct]
+Process() {
+  [public u64] handle{0u64}
+
+  [public return<bool> effects(none)]
+  started() {
+    return(this.handle != 0u64)
+  }
+
+  // Queues `text` for the process's standard input; false when the process is gone or the input is closed.
+  [public return<bool> effects(none)]
+  write([/std/text/String] text) {
+    return(ps_ui_process_write(this.handle, text))
+  }
+
+  // Closes the process's standard input after what was written (many programs end then).
+  [public return<bool> effects(none)]
+  closeInput() {
+    return(ps_ui_process_close_input(this.handle))
+  }
+
+  // Ends the process and forgets it: events of it that were queued are dropped and no `exit` event comes.
+  [public return<bool> effects(none)]
+  stop() {
+    return(ps_ui_process_stop(this.handle))
+  }
+}
+
 // A folder shown as a tree of files and folders (`App.folderTree`, shown in a window's sidebar with
 // `Window.setSidebar`), with the platform's own icons. The backend lists a folder only when the user opens it, so a
 // big folder costs nothing until then; the program says which folder is the root and when something in it changed
@@ -1571,6 +1661,18 @@ App() {
   watchFolder([/std/text/String] path) {
     [FolderWatch] watch{[handle] ps_ui_folder_watch(path)}
     return(watch)
+  }
+
+  // Starts `program` as a child process without waiting for it: a path, or a name looked up beside the app (and, in a
+  // development tree, in its build folder). `arguments` is one argument per line ("" for none), `folder` the working
+  // folder ("" keeps the app's) and `timeoutMs` ends a process that still runs after that long (0 for no limit). Its
+  // output and end arrive at the `AppHandlers.onProcessEvent` handler of `run`. `started()` is false when the
+  // program is not found or cannot be started, or on a backend without processes (`ps_ui_supports(5)`). Nothing exists
+  // before the first call, so an app that starts no process pays nothing.
+  [public return<Process> effects(none)]
+  startProcess([/std/text/String] program, [/std/text/String] arguments, [/std/text/String] folder, [i32] timeoutMs) {
+    [Process] process{[handle] ps_ui_process_start(program, arguments, folder, timeoutMs)}
+    return(process)
   }
 
   // A folder tree to show in windows' sidebars (`Window.setSidebar`); `started()` is false for a backend without trees

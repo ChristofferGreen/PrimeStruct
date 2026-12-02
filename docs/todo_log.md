@@ -453,6 +453,12 @@ open-work-only scope rule as `docs/todo.md` itself.
 
 - 2026-12-02 (to be done by a person, TODO-6367): obtain, restart-reuse and renew one certificate from Let's Encrypt staging on a public machine with ports 80 and 443 reachable, and record the result here. Everything so far ran against Pebble (loopback, a test authority); no real authority, DNS name or port 80 from the internet has been involved.
 
+## TODO-6382
+
+- 2026-12-02 (release build, macOS arm64, `PrimeStruct_native_ui_startup_guard_editor`, snapshot mode, no folder, 3 launches after one warm-up, median ms, load average 3.7): main 14, app_init 68, loop 106, window 132, text 137, frame 158 (settled 158); 87.7 ms in `ps_ui` calls before the event loop (init 55.4, window_create 26.7, text_view_create 3.5, window_show 2.1), 0 after. Images loaded 1164, 2 beyond the reference app: the same count as the TODO-6335 record, so the change adds no framework link and no eager lookup (the process host is created on the first `ps_ui_process_start`). A launch with no folder makes no `ps_ui_process` call (the no-folder editor test checks the call log). The numbers are not slower than the TODO-6335 record (main 13, loop 119, frame 186); the machine was quieter, so no before/after series was taken.
+- 2026-12-02: a failed run keeps the last outline but its stderr text is not stored; diagnostics for it belong to TODO-6337 and later. A folder with only `make.prime` or `.ps` files starts no run (TODO-6383); File > Save is followed by the watch event of the editor's own write and starts a second run (TODO-6384).
+- 2026-12-02: while testing, an editor scenario that never closed its dirty tab looped on quit requests in the headless backend and its call log grew until free disk fell to 356 MiB; the scenarios now answer the alert, and the suites run in 2.7 s with no disk change. That was the cause of the coordinator's disk dip.
+
 ## TODO-6378
 
 - 2026-12-02: full `caffeinate -i ./scripts/compile.sh --release` on master 1afe53d40 (contains the memory-owner walk, 2250d8f98, and its fix for TODO-6379): 3,366 of 3,366 tests passed, 1152.7 s of ctest.

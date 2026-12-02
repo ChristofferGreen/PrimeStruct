@@ -140,7 +140,9 @@ struct Action {
     TreeExpand, // the user opens (`command` 1) or closes (0) the folder `text` of the tree `handle`
     DiskWrite,  // the disk changes while the scenario runs: the file `text` gets the text `second`,
     DiskRemove, //   the file or folder `text` is removed,
-    DiskFolder  //   the folder `text` is made
+    DiskFolder, //   the folder `text` is made
+    ProcessOutput, // the process `handle` wrote `text` to the stream `command`
+    ProcessExit // the process `handle` ended with status `command` (`second` is "t" when it ran out of time)
   } kind = Kind::Quit;
   int32_t command =
       0; // the event kind of an Input action, the PS_UI_FOLDER_* kind of a FolderChange (handle: the watch)
@@ -148,6 +150,17 @@ struct Action {
   std::string text;
   std::string second;
   InputFields input;
+};
+
+// A process the program started (ps_ui_process_start), as the headless backend keeps it: what it was asked, and what the
+// program wrote to its input.
+struct ProcessRecord {
+  std::string program;
+  std::string arguments;
+  std::string workingFolder;
+  int32_t timeoutMs = 0;
+  std::string input;
+  bool inputClosed = false;
 };
 
 struct State {
@@ -170,6 +183,8 @@ struct State {
   std::deque<std::string> saveAnswers;
   std::deque<std::string> folderAnswers;
   std::map<uint64_t, std::string> folderWatches; // watch -> the folder (ps_ui_folder_watch)
+  std::map<uint64_t, ProcessRecord> processes;   // the processes that run (ps_ui_process_start)
+  std::deque<primec::ui::headless::ProcessAnswer> processAnswers;
   std::map<uint64_t, std::unique_ptr<primec::ui::FolderTree>> trees; // ps_ui_tree_create
   std::deque<int32_t> alertAnswers;
   std::map<std::string, std::string> defaultApps;   // extension -> the application that opens it by default
@@ -183,6 +198,9 @@ struct State {
   uint64_t eventWidget = 0;
   int32_t eventCommand = 0;
   int32_t eventFolderChange = 0; // the PS_UI_FOLDER_* kind of a PS_UI_EVENT_FOLDER_CHANGED
+  int32_t eventProcessStream = 0; // the PS_UI_PROCESS_* stream of a PS_UI_EVENT_PROCESS_OUTPUT
+  int32_t eventProcessStatus = 0; // the status of a PS_UI_EVENT_PROCESS_EXIT
+  bool eventProcessTimedOut = false;
   std::string eventText;
   InputFields eventInput;
   std::map<uint64_t, int32_t> watches;            // widget -> PS_UI_WATCH_* bits (ps_ui_widget_watch)
@@ -330,6 +348,10 @@ inline const char *eventName(int32_t kind) {
     return "folder_changed";
   case PS_UI_EVENT_TREE_FILE:
     return "tree_file";
+  case PS_UI_EVENT_PROCESS_OUTPUT:
+    return "process_output";
+  case PS_UI_EVENT_PROCESS_EXIT:
+    return "process_exit";
   default:
     return "none";
   }
@@ -463,6 +485,9 @@ inline void setEvent(int32_t kind, uint64_t window = 0, uint64_t widget = 0, int
   s.eventWidget = widget;
   s.eventCommand = command;
   s.eventFolderChange = 0;
+  s.eventProcessStream = 0;
+  s.eventProcessStatus = 0;
+  s.eventProcessTimedOut = false;
   s.eventInput = InputFields{};
 }
 
@@ -540,6 +565,23 @@ inline bool deliverNextEvent() {
       if (s.folderWatches.count(action.handle) != 0) {
         setEvent(PS_UI_EVENT_FOLDER_CHANGED, 0, action.handle, 0, action.text);
         s.eventFolderChange = action.command;
+        return true;
+      }
+      break;
+    case Action::Kind::ProcessOutput:
+      // Delivered only for a process that runs at replay time (not one that was stopped or has ended).
+      if (s.processes.count(action.handle) != 0) {
+        setEvent(PS_UI_EVENT_PROCESS_OUTPUT, 0, action.handle, 0, action.text);
+        s.eventProcessStream = action.command;
+        return true;
+      }
+      break;
+    case Action::Kind::ProcessExit:
+      if (s.processes.count(action.handle) != 0) {
+        s.processes.erase(action.handle);
+        setEvent(PS_UI_EVENT_PROCESS_EXIT, 0, action.handle);
+        s.eventProcessStatus = action.command;
+        s.eventProcessTimedOut = action.second == "t";
         return true;
       }
       break;

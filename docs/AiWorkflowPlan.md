@@ -115,6 +115,14 @@ Proposed, not yet decided:
 - **Window:** a project window shows the box view first; files open as tabs from it. Recent projects join
   File > Open Recent and a project window is restored like tabs are.
 - **Refresh on save:** saving a file in the editor rebuilds the outline too.
+- **Built (TODO-6382):** the editor rebuilds the outline of an opened project in a background process: `primec
+  --emit=outline --import-path <folder> <folder>/main.prime`, run in the folder, with a 60 s limit (`ps_ui_process_start`,
+  `BackgroundRun`). It starts when the project opens, when a `.prime` file inside it is saved with File > Save and when a
+  `.prime` file under the folder changes on disk (the watch also reports the editor's own save, so a save starts a second
+  run that replaces the first). A newer run replaces one in flight, a failing or timed out run keeps the last good outline
+  (`outline.latest()`, `outline.runs` says when it changed), and a project with no `main.prime` at its root (a library, a
+  `make.prime` or `.ps` only) starts nothing yet. A bundle carries `primec` beside the program and points it at the bundled
+  stdlib (`PRIMESTRUCT_STDLIB`).
 
 Needed first: a choose-folder call in the UI ABI (`openPanel` picks files only), a directory listing in the stdlib
 (none found in `/std/os` or `/std/file`), a folder-watch call and event in the UI ABI, and the display view of
