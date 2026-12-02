@@ -38,6 +38,7 @@
 #import <objc/runtime.h>
 
 #include "primec/ui/Markdown.h"
+#include "primec/ui/MarkdownPatch.h"
 #include "primec/ui/MarkdownEdit.h"
 #include "primec/ui/NativeUi.h"
 #include "primec/ui/NativeUiRecentFiles.h"
@@ -52,6 +53,7 @@
 #include "NativeUiAppKitFolderWatch.h"
 #include "NativeUiAppKitDisplay.h"
 #include "NativeUiAppKitMemoryReport.h"
+#include "NativeUiAppKitPreviewPage.h"
 #include "NativeUiAppKitTree.h"
 #include "primec/ui/FileStamp.h"
 #include "primec/ui/FolderTree.h"
@@ -159,6 +161,9 @@ struct State {
   std::unordered_map<uint64_t, NSSplitView *> previewSplits;
   std::unordered_map<uint64_t, NSView *> previewWebs;
   std::unordered_map<uint64_t, bool> previewLoading;
+  std::unordered_map<uint64_t, bool> previewShellLoaded; // the page's document has loaded: edits replace its body
+  std::unordered_map<uint64_t, std::vector<std::string>> previewBlocks; // the top-level blocks of the body the page shows
+  std::unordered_map<uint64_t, int> previewNavigations;  // navigations the delegate saw (a snapshot report)
   std::unordered_map<uint64_t, id> previewNavigation; // the navigation of the page loaded last (older ones are superseded)
   std::unordered_map<uint64_t, double> previewKeepY; // where an independent page was before it reloaded
   std::unordered_map<uint64_t, int> previewScriptsPending; // scripts sent to the page that have not answered
@@ -583,6 +588,7 @@ Class webKitClass(NSString *name) {
 // Loads a page and remembers its navigation: a load that supersedes one still in flight must not be mistaken for the
 // end of the newer one (the older navigation's callbacks arrive after the new load began).
 void loadPage(uint64_t window, NSView *web, NSString *page) {
+  state().previewShellLoaded[window] = false;
   id navigation = [web performSelector:NSSelectorFromString(@"loadHTMLString:baseURL:") withObject:page withObject:nil];
   state().previewNavigation[window] = navigation;
 }
@@ -950,8 +956,8 @@ void startSnapshotReport(uint64_t window) {
     return;
   }
   const double total = textLineCount(view);
-  NSString *head = [NSString stringWithFormat:@"mode=%d\ntext_line=%.3f\ntext_fraction=%.4f\ncaret_line=%lu\ntext_lines=%.0f\n",
-                                              s.previewScrollMode, textScrollLine(scroll), textScrollFraction(scroll),
+  NSString *head = [NSString stringWithFormat:@"mode=%d\nweb_navigations=%d\ntext_line=%.3f\ntext_fraction=%.4f\ncaret_line=%lu\ntext_lines=%.0f\n",
+                                              s.previewScrollMode, s.previewNavigations[window], textScrollLine(scroll), textScrollFraction(scroll),
                                               static_cast<unsigned long>(lineSpotAtIndex(view.string, view.selectedRange.location).line),
                                               total];
   NSString *path = toNSString(s.snapshotReportPath.c_str());
@@ -982,10 +988,11 @@ Class previewDelegateClass() {
   static Class created = [] {
     Class made = objc_allocateClassPair([NSObject class], "PSPreviewDelegate", 0);
     class_addMethod(made, NSSelectorFromString(@"webView:decidePolicyForNavigationAction:decisionHandler:"),
-                    imp_implementationWithBlock(^(id, id, id action, void (^decide)(NSInteger)) {
+                    imp_implementationWithBlock(^(id, id web, id action, void (^decide)(NSInteger)) {
                       const NSInteger type = [[action valueForKey:@"navigationType"] integerValue];
                       NSURL *url = [[action valueForKey:@"request"] URL];
                       if (type == -1 || [url.absoluteString hasPrefix:@"about:blank"]) {
+                        state().previewNavigations[handleOf(web)] += 1;
                         decide(1);
                         return;
                       }
@@ -1005,6 +1012,7 @@ Class previewDelegateClass() {
                         return;
                       }
                       state().previewLoading[window] = false;
+                      state().previewShellLoaded[window] = true;
                       restorePreviewPosition(window);
                     }),
                     "v@:@@");
@@ -1015,6 +1023,7 @@ Class previewDelegateClass() {
                         const uint64_t window = handleOf(web);
                         if (isCurrentNavigation(window, navigation)) {
                           state().previewLoading[window] = false;
+                          state().previewShellLoaded[window] = false;
                         }
                       }),
                       "v@:@@@");
@@ -1025,6 +1034,7 @@ Class previewDelegateClass() {
                     imp_implementationWithBlock(^(id, id web) {
                       std::fprintf(stderr, "native ui: the markdown preview's web content process ended\n");
                       state().previewLoading[handleOf(web)] = false;
+                      state().previewShellLoaded[handleOf(web)] = false;
                     }),
                     "v@:@");
     objc_registerClassPair(made);
@@ -1065,8 +1075,45 @@ void renderPreview(uint64_t window) {
   }
   const char *text = view.string.UTF8String;
   s.previewLoading[window] = true;
-  NSString *page = toNSString(primec::ui::markdownPreviewPage(text != nullptr ? text : "").c_str());
   NSView *pageView = web->second;
+  std::vector<std::string> blocks = primec::ui::markdownToHtmlBlocks(text != nullptr ? text : "");
+  const auto shell = s.previewShellLoaded.find(window);
+  if (shell != s.previewShellLoaded.end() && shell->second) {
+    // The document is loaded: an edit replaces the blocks it changed (the scroll position stays), then the mode puts
+    // the position. A page that does not look as planned gets its whole body replaced.
+    const std::vector<std::string> &shown = s.previewBlocks[window];
+    const primec::ui::BodyPatch patch = primec::ui::planBodyPatch(shown, blocks);
+    if (patch.empty()) {
+      s.previewBlocks[window] = std::move(blocks);
+      s.previewLoading[window] = false;
+      return;
+    }
+    NSString *script = primec::ui::appkit::previewPatchScript(patch, shown.size());
+    std::string body;
+    for (const std::string &block : blocks) {
+      body += block;
+    }
+    s.previewBlocks[window] = std::move(blocks);
+    s.previewScriptsPending[window] += 1;
+    evaluateScript(pageView, script, ^(id applied) {
+      const auto finish = ^{
+        State &after = state();
+        primec::ui::finishPendingScript(after.previewScriptsPending, window);
+        after.previewLoading[window] = false;
+        restorePreviewPosition(window);
+      };
+      if ([applied respondsToSelector:@selector(intValue)] && [applied intValue] == 1) {
+        finish();
+        return;
+      }
+      evaluateScript(pageView, primec::ui::appkit::previewBodyScript(body), ^(id) {
+        finish();
+      });
+    });
+    return;
+  }
+  s.previewBlocks[window] = std::move(blocks);
+  NSString *page = toNSString(primec::ui::markdownPreviewPage(text != nullptr ? text : "").c_str());
   if (s.previewScrollMode == PS_UI_SCROLL_OFF) {
     // A new page starts at the top; an independent page goes back to where it was once it has loaded.
     s.previewScriptsPending[window] += 1;
@@ -1142,6 +1189,9 @@ void dropPreviewState(uint64_t window) {
   s.previewWebs.erase(window);
   s.previewLoading.erase(window);
   s.previewNavigation.erase(window);
+  s.previewShellLoaded.erase(window);
+  s.previewBlocks.erase(window);
+  s.previewNavigations.erase(window);
   s.previewScriptsPending.erase(window);
   s.previewFraction.erase(window);
   s.previewKeepY.erase(window);
@@ -2544,7 +2594,16 @@ std::vector<NSView *> memoryReportViews() {
 bool advanceMemoryReport() {
   static bool written = false;
   const bool more = primec::ui::appkit::memoryReportAdvance(memoryReportViews(), [] {
+    // PRIMESTRUCT_UI_MEMORY_EDIT=1: every refresh follows a real edit (a paragraph added in the middle of the text),
+    // not a refresh of the same text.
+    static const bool edit = std::getenv("PRIMESTRUCT_UI_MEMORY_EDIT") != nullptr;
+    static int edits = 0;
     for (const auto &entry : memoryReportPages()) {
+      const auto content = state().windowContent.find(entry.first);
+      if (NSTextView *view = edit && content != state().windowContent.end() ? textView(content->second) : nil) {
+        NSString *added = [NSString stringWithFormat:@"\n\nEdited paragraph %d.\n\n", ++edits];
+        [view.textStorage replaceCharactersInRange:NSMakeRange(view.string.length / 2, 0) withString:added];
+      }
       renderPreview(entry.first);
     }
   });

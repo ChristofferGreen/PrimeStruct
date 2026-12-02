@@ -13,12 +13,18 @@
 
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace primec::ui {
 
 // The HTML for the body of a document. With `sourceLines` every block (and list item) carries
 // data-line="N", the 0-based line of the source it starts on, so a preview can scroll to a source line.
 std::string markdownToHtml(std::string_view markdown, bool sourceLines = false);
+
+// The same body (with source lines) as its top-level blocks, one element each: their concatenation is
+// markdownToHtml(markdown, true). A preview that is already showing a body uses it to replace only the blocks
+// that an edit changed (MarkdownPatch.h).
+std::vector<std::string> markdownToHtmlBlocks(std::string_view markdown);
 
 // A complete HTML page around that body (with source lines), with a stylesheet that follows the system's
 // light or dark mode.

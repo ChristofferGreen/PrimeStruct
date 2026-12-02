@@ -928,7 +928,7 @@ primestructEnableWarnings(primec_ui_bindings_lib)
 # ps_ui_text_view_highlight with them on top of the public style calls.
 # Text helpers every UI backend shares: syntax highlighting and the markdown preview's HTML.
 add_library(primec_ui_highlight_lib STATIC src/ui/SyntaxHighlight.cpp src/ui/Markdown.cpp src/ui/FolderTree.cpp
-  src/ui/MarkdownEdit.cpp src/ui/MarkdownTable.cpp src/ui/ScriptProcess.cpp src/ui/ProcessHost.cpp
+  src/ui/MarkdownEdit.cpp src/ui/MarkdownPatch.cpp src/ui/MarkdownTable.cpp src/ui/ScriptProcess.cpp src/ui/ProcessHost.cpp
   src/ui/ProcessProgram.cpp)
 # Where a program a UI backend starts by name is found in a development tree (include/primec/ui/ProcessProgram.h).
 target_compile_definitions(primec_ui_highlight_lib PRIVATE PRIMESTRUCT_PROCESS_BUILD_DIR="${CMAKE_BINARY_DIR}")
@@ -980,6 +980,7 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   add_library(primec_ui_appkit_lib STATIC src/ui/appkit/NativeUiAppKit.mm src/ui/appkit/NativeUiAppKitFolderWatch.mm
                                        src/ui/appkit/NativeUiAppKitTree.mm
                                        src/ui/appkit/NativeUiAppKitMemoryReport.mm
+                                       src/ui/appkit/NativeUiAppKitPreviewPage.mm
                                        src/ui/appkit/NativeUiAppKitDisplay.mm)
   set_target_properties(primec_ui_appkit_lib PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON)
   target_compile_options(primec_ui_appkit_lib PRIVATE -fobjc-arc)
@@ -992,6 +993,7 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   add_library(primec_ui_appkit_dylib SHARED src/ui/appkit/NativeUiAppKit.mm src/ui/appkit/NativeUiAppKitFolderWatch.mm
                                        src/ui/appkit/NativeUiAppKitTree.mm
                                        src/ui/appkit/NativeUiAppKitMemoryReport.mm
+                                       src/ui/appkit/NativeUiAppKitPreviewPage.mm
                                        src/ui/appkit/NativeUiAppKitDisplay.mm)
   set_target_properties(primec_ui_appkit_dylib PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON
                                                           OUTPUT_NAME ps_ui_appkit)

@@ -10,9 +10,10 @@ The preview of a markdown tab scrolls with its source in one of four modes (`ps_
 | 2 By block (default) | both show the same source line; the page maps lines to its blocks (`data-line`) |
 | 3 With the cursor | the page follows the text cursor (its line a third of the page below the top); scrolling a view alone moves nothing |
 
-A page that is reloaded (every edit rebuilds it) starts at the top, so after each load the position is put back by
-mode: scrolled together it goes to where the text view is, with the cursor to the cursor's line, independent to where
-it was.
+The first load of a page and a switch of tab start it at the top. An edit does not reload it: the page keeps its
+document and only its body is replaced (`NativeUiAppKitPreviewPage`), so the scroll position stays and the web content
+process does not collect a document per edit. After each load or replacement the position is put back by mode:
+scrolled together it goes to where the text view is, with the cursor to the cursor's line, independent to where it was.
 
 ## Automated: `PrimeStruct_native_ui_appkit_scroll_*` (macOS, window server needed)
 
@@ -21,12 +22,12 @@ it was.
 `scrollMode` set through `PRIMESTRUCT_UI_PREFS`. The harness scrolls a view (`PRIMESTRUCT_UI_SCROLL=text:0.5` or
 `preview:0.5`), puts the cursor on a line (`PRIMESTRUCT_UI_CARET=N`), types (`PRIMESTRUCT_UI_TYPE`, after the scroll with
 `PRIMESTRUCT_UI_TYPE_AFTER_SCROLL`) and writes where both views ended up (`PRIMESTRUCT_UI_REPORT`: `text_line`,
-`text_fraction`, `caret_line`, `text_lines`, `web_line`, `web_y`, `web_max`); the script asserts on those numbers.
+`text_fraction`, `caret_line`, `text_lines`, `web_line`, `web_y`, `web_max`, and `web_navigations`, the navigations the preview delegate saw); the script asserts on those numbers.
 Each mode is a CTest entry of its own (`_independent`, `_linear`, `_blocks`, `_cursor`), and they run the editor bundle
 that `PrimeStruct_native_ui_appkit_editor_bundle` builds once.
 
 The `_memory` entry is not a scroll scenario: it runs the same bundle with the preview on and
-`PRIMESTRUCT_UI_MEMORY_REPORT=<path>` and `PRIMESTRUCT_UI_MEMORY_REFRESHES=1,2`, and asserts that the report has a number
+`PRIMESTRUCT_UI_MEMORY_REPORT=<path>` and `PRIMESTRUCT_UI_MEMORY_REFRESHES=1,2`, and asserts that the two refreshes made no new navigation (`web_navigations=1`) and that the report has a number
 for `app_footprint`, `web_footprint` and the web content process after the load and after each refresh. It compares no
 memory figure with anything (docs/todo_log.md, `## TODO-6385`, has the measurements and the command).
 
@@ -34,7 +35,7 @@ memory figure with anything (docs/todo_log.md, `## TODO-6385`, has the measureme
 | --- | --- | --- |
 | `off_text` | 0 | scrolling the source leaves the page at the top |
 | `off_page` | 0 | scrolling the page leaves the source at the top |
-| `off_page_type` | 0 | an edit does not send a scrolled page back to the top |
+| `off_page_type` | 0 | an edit does not send a scrolled page back to the top, and makes no new navigation |
 | `linear_text`, `linear_page` | 1 | the same fraction in both views, from either side |
 | `linear_type` | 1 | after an edit's reload the page is back at the source's fraction |
 | `blocks_text`, `blocks_page` | 2 | the same source line in both views, from either side |

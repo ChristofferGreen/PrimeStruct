@@ -97,7 +97,7 @@ endfunction()
 # expect(<name> <expression python>) evaluates a Python expression over the report's numbers.
 function(expect name what expression)
   set(prelude "")
-  foreach(key mode text_line text_fraction caret_line text_lines web_line web_y web_max)
+  foreach(key mode web_navigations text_line text_fraction caret_line text_lines web_line web_y web_max)
     string(APPEND prelude "${key}=float('${report_${key}}');")
   endforeach()
   execute_process(
@@ -121,6 +121,7 @@ expect(off_page "the source stayed" "text_line < 1")
 # ... and a reload after typing keeps an independent page where it was.
 run(off_page_type 0 "${Long}" SCROLL preview:0.5 CARET 20 TYPE x AFTER_SCROLL)
 expect(off_page_type "the page is still scrolled after the reload" "web_y > 100")
+expect(off_page_type "the edit changed the page in place, without a new navigation" "web_navigations == 1")
 endif()
 
 # Linear: the same fraction of what each can scroll.
@@ -134,6 +135,7 @@ expect(linear_page "the source is at the same fraction" "abs(text_fraction - web
 run(linear_type 1 "${Long}" SCROLL text:0.5 CARET 100 TYPE x AFTER_SCROLL)
 expect(linear_type "after the reload the page is back at the source's fraction"
        "web_max > 0 and abs(web_y / web_max - text_fraction) < 0.06 and text_fraction > 0.3 and text_fraction < 0.7")
+expect(linear_type "the edit changed the page in place, without a new navigation" "web_navigations == 1")
 endif()
 
 # By block: the same source line.
@@ -157,6 +159,7 @@ expect(blocks_page_end "the end of the page is the end of the source" "text_frac
 run(blocks_type 2 "${Long}" SCROLL text:0.5 CARET 100 TYPE x AFTER_SCROLL)
 expect(blocks_type "after the reload the page is back at the source's line (not at the top or the end)"
        "text_line > 60 and text_line < 150 and web_y > 100 and web_max - web_y > 100 and abs(web_line - text_line) < 4")
+expect(blocks_type "the edit changed the page in place, without a new navigation" "web_navigations == 1")
 endif()
 
 # With the cursor: the page follows the cursor; scrolling a view alone moves nothing.
@@ -185,6 +188,7 @@ if(PART STREQUAL "memory")
   set(report "${WORK_DIR}/memory.txt")
   set(ENV{PRIMESTRUCT_UI_SNAPSHOT} "${WORK_DIR}/memory.png")
   set(ENV{PRIMESTRUCT_UI_MEMORY_REPORT} "${report}")
+  set(ENV{PRIMESTRUCT_UI_REPORT} "${WORK_DIR}/memory_pages.txt")
   set(ENV{PRIMESTRUCT_UI_MEMORY_REFRESHES} "1,2")
   set(ENV{PRIMESTRUCT_UI_OPEN} "${Long}")
   set(ENV{PRIMESTRUCT_UI_COMMANDS} "1000008")
@@ -201,6 +205,12 @@ if(PART STREQUAL "memory")
       set(Failures "${Failures}\n  the report has no number for ${field}")
     endif()
   endforeach()
+  # Two scripted refreshes changed the page in place: the delegate saw the one navigation of the first load.
+  file(READ "${WORK_DIR}/memory_pages.txt" pages)
+  string(REGEX MATCH "(^|\n)web_navigations=([0-9]+)\n" navigations "${pages}")
+  if(NOT CMAKE_MATCH_2 STREQUAL "1")
+    set(Failures "${Failures}\n  the refreshes were not in place: web_navigations=${CMAKE_MATCH_2} (expected 1)")
+  endif()
   if(Failures STREQUAL "")
     message(STATUS "memory report written with both footprints")
   endif()

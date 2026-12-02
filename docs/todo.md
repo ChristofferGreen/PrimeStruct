@@ -173,24 +173,22 @@ of sync with them.
 - TODO-6348 (https-example): a web example runs on HTTPS with ACME
 - TODO-6381 (dev-vm-local-names): the frame of a program that calls stdlib helpers lists their inlined locals as locals of the caller
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6386 (editor-memory): the markdown preview updates its page in place instead of reloading it on every edit
 - TODO-6387 (editor-memory): opening a markdown file costs 19 MB more than a plain text file before any preview
 
 ### Immediate Next 10
 
-1. TODO-6386
-2. TODO-6348
-3. TODO-5603
-4. TODO-6369
-5. TODO-6383
-6. TODO-6387
-7. TODO-6388
+1. TODO-6348
+2. TODO-5603
+3. TODO-6369
+4. TODO-6383
+5. TODO-6387
+6. TODO-6388
 
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example) is ready; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
 - Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) landed, TODO-6340 (inspector v1)
-- Editor memory (markdown preview; asked 2026-12-02): TODO-6385 (memory report with the web process) landed; then TODO-6386 (preview updates in place) and TODO-6387 (fixed cost of a markdown window); TODO-6390 (the snapshot picture's own memory) is ready outside Ready Now
+- Editor memory (markdown preview; asked 2026-12-02): TODO-6385 (memory report with the web process) landed; TODO-6386 (preview updates in place) landed; then TODO-6387 (fixed cost of a markdown window); TODO-6390 (the snapshot picture's own memory) is ready outside Ready Now
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
 - Native UI (docs/NativeUiPlan.md): bytecode size (TODO-6233 benchmark, TODO-6240 VM target and TODO-6232 source units landed; TODO-5536 closed 2026-11-30); ready outside Ready Now  (the inline report) (the backend contract test) (shortcut parsing); deferred TODO-5533 (Windows and Linux backends, platform scope to decide)
@@ -393,21 +391,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - headless test: a folder without `main.prime` but with a `make.prime` starts one run on the chosen entry file; a folder with no `.prime` file starts none
     - full release gate green
   - stop_rule: the entry choice; no change to the process call.
-
-- [ ] TODO-6386: The markdown preview updates its page in place instead of reloading it on every edit
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-02
-  - phase: Editor memory (markdown preview)
-  - parallel_track: editor-memory
-  - depends_on: none (TODO-6385 landed: the report and the baseline numbers are in docs/todo_log.md, `## TODO-6385`)
-  - scope: Measured by TODO-6385 (75 KB `.md`, scripted refreshes, one per run-loop turn): the web content process is 40 MB after the load, 50 MB after 1 refresh, 115 MB after 10 and 120 to 136 MB after 20 to 200, so it levels off but at about three times its first size and twice the app process; the app process stays flat (+1.3 MB over 200 refreshes). Repeat with `PRIMESTRUCT_UI_MEMORY_REPORT=<txt> PRIMESTRUCT_UI_MEMORY_REFRESHES=1,50,200` (see the log for the full command). `renderPreview` (src/ui/appkit/NativeUiAppKit.mm) converts the whole text with `markdownPreviewPage` and calls `loadHTMLString:baseURL:` on every refresh (one per run-loop turn while typing), so each edit is a navigation: a new document in the web content process, a back-forward list entry, and possibly a page kept in WebKit's page cache. Load the page shell once and then replace the body (or only the changed blocks) through `evaluateJavaScript` (injected scripts run while `allowsContentJavaScript` stays off for the page); keep the scroll modes, the source-line markers and the snapshot wait for a loaded page working.
-  - repro: `PRIMESTRUCT_UI_MEMORY_REPORT=<txt> PRIMESTRUCT_UI_MEMORY_REFRESHES=1,50,200 PRIMESTRUCT_UI_PREFS=previewMarkdown=1 PRIMESTRUCT_UI_SNAPSHOT=<png>` on a natively bundled editor with a 75 KB `.md`: `sample.refreshes_200.web0` against `sample.loaded.web0`.
-  - acceptance:
-    - the TODO-6385 numbers before and after are recorded in docs/todo_log.md; the web process footprint after 20 and after 200 refreshes is no more than a few MB above the footprint after 1 (it was 126 and 130 MB against 50 MB)
-    - the existing preview snapshot and scroll tests pass; a test shows an edit changes the page without a new navigation
-    - full release gate green
-  - stop_rule: in-place update of the page; no change to the markdown converter's output.
 
 - [ ] TODO-6387: Opening a markdown file costs 19 MB more than a plain text file before any preview
   - owner: ai

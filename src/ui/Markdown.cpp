@@ -826,7 +826,11 @@ std::string lineAttribute(long base, size_t index) {
   return base < 0 ? std::string() : " data-line=\"" + std::to_string(base + static_cast<long>(index)) + "\"";
 }
 
-void renderBlocks(const Lines &lines, bool tight, std::string &out, long base);
+void renderBlocks(const Lines &lines,
+                  bool tight,
+                  std::string &out,
+                  long base,
+                  std::vector<size_t> *starts = nullptr);
 
 // The list that starts at lines[i]; returns the index after it. Each item's lines, with the marker's
 // indentation removed, are blocks of their own; the list is loose when blank lines separate its items or
@@ -914,7 +918,9 @@ size_t renderList(const Lines &lines, size_t i, std::string &out, long base) {
   return cur;
 }
 
-void renderBlocks(const Lines &lines, bool tight, std::string &out, long base) {
+// `starts`, when given, receives the offset in `out` where each of these (top-level) blocks begins.
+void renderBlocks(
+    const Lines &lines, bool tight, std::string &out, long base, std::vector<size_t> *starts) {
   const size_t n = lines.size();
   size_t i = 0;
   while (i < n) {
@@ -925,6 +931,9 @@ void renderBlocks(const Lines &lines, bool tight, std::string &out, long base) {
     }
     const size_t blockStart = i;
     const std::string where = lineAttribute(base, blockStart);
+    if (starts != nullptr) {
+      starts->push_back(out.size());
+    }
     // Fenced code.
     const Fence fence = parseFence(line);
     if (fence.ok) {
@@ -1104,6 +1113,18 @@ Lines splitLines(std::string_view markdown) {
 }
 
 } // namespace
+
+std::vector<std::string> markdownToHtmlBlocks(std::string_view markdown) {
+  std::string out;
+  std::vector<size_t> starts;
+  renderBlocks(splitLines(markdown), false, out, 0, &starts);
+  std::vector<std::string> blocks;
+  for (size_t k = 0; k < starts.size(); ++k) {
+    const size_t end = k + 1 < starts.size() ? starts[k + 1] : out.size();
+    blocks.push_back(out.substr(starts[k], end - starts[k]));
+  }
+  return blocks;
+}
 
 std::string markdownToHtml(std::string_view markdown, bool sourceLines) {
   std::string out;

@@ -1,11 +1,15 @@
 #include "primec/ui/Markdown.h"
+#include "primec/ui/MarkdownPatch.h"
 
 #include "third_party/doctest.h"
 
 #include <string>
+#include <vector>
 
 using primec::ui::markdownPreviewPage;
 using primec::ui::markdownToHtml;
+using primec::ui::markdownToHtmlBlocks;
+using primec::ui::planBodyPatch;
 
 TEST_SUITE_BEGIN("primestruct.ui.markdown");
 
@@ -158,4 +162,52 @@ TEST_CASE("odd and hostile input does not crash") {
   CHECK_FALSE(markdownToHtml(lists).empty());
   CHECK_FALSE(markdownToHtml(std::string(2000, '[') + std::string(2000, ']') + "(x)").empty());
   CHECK_FALSE(markdownToHtml(std::string("a\0b", 3)).empty());
+}
+
+TEST_CASE("the body's top-level blocks join to the whole body") {
+  const std::string text =
+      "# Title\n\nA paragraph\nover two lines.\n\n- one\n- two\n  - nested\n\n> quoted\n> text\n\n"
+      "```\ncode\n\nmore\n```\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n---\n";
+  const std::vector<std::string> blocks = markdownToHtmlBlocks(text);
+  CHECK(blocks.size() == 7);
+  std::string joined;
+  for (const std::string &block : blocks) {
+    joined += block;
+  }
+  CHECK(joined == markdownToHtml(text, true));
+  CHECK(markdownToHtmlBlocks("").empty());
+}
+
+TEST_CASE("an edit patches only the blocks it changed") {
+  const auto blocks = [](const std::string &text) { return markdownToHtmlBlocks(text); };
+  const std::vector<std::string> before = blocks("# A\n\nfirst\n\nsecond\n\nthird\n");
+  CHECK(planBodyPatch(before, before).empty());
+
+  // A word of the second block changes: one block goes, one comes, the rest stays where it is.
+  const primec::ui::BodyPatch edited =
+      planBodyPatch(before, blocks("# A\n\nfirst\n\nsecond!\n\nthird\n"));
+  CHECK(edited.keepFront == 2);
+  CHECK(edited.removeCount == 1);
+  CHECK(edited.insert.size() == 1);
+  CHECK(edited.keepBack == 1);
+  CHECK(edited.lineShift == 0);
+
+  // A line inserted in the first block moves every later block down by one line: they stay, shifted.
+  const primec::ui::BodyPatch grown =
+      planBodyPatch(before, blocks("# A\n\nfirst\nand more\n\nsecond\n\nthird\n"));
+  CHECK(grown.keepFront == 1);
+  CHECK(grown.removeCount == 1);
+  CHECK(grown.insert.size() == 1);
+  CHECK(grown.keepBack == 2);
+  CHECK(grown.lineShift == 1);
+
+  // A block appended at the end; and a text cleared away.
+  const primec::ui::BodyPatch appended =
+      planBodyPatch(before, blocks("# A\n\nfirst\n\nsecond\n\nthird\n\nfourth\n"));
+  CHECK(appended.keepFront == 4);
+  CHECK(appended.removeCount == 0);
+  CHECK(appended.insert.size() == 1);
+  const primec::ui::BodyPatch cleared = planBodyPatch(before, blocks(""));
+  CHECK(cleared.removeCount == before.size());
+  CHECK(cleared.insert.empty());
 }
