@@ -343,9 +343,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the one guard and its test.
 
-- [ ] TODO-6366: File > Reload loads the current tab's file again from disk
+- [~] TODO-6366: File > Reload loads the current tab's file again from disk
   - owner: ai
   - status: ready
+  - claimed_by: reload-agent (worktree-agent-afa0c09266c32bd72), 2026-12-02
   - created_at: 2026-12-02
   - phase: Text editor (examples/apps/text_editor)
   - parallel_track: editor-reload
