@@ -60,6 +60,10 @@ inline constexpr char kRootedVectorCapacity[] = "/vector/capacity";
 inline constexpr char kRootedVectorCount[] = "/vector/count";
 inline constexpr char kRootedVectorRemoveAt[] = "/vector/remove_at";
 
+// --- Type-text spellings of a vector type, as a debugger reads a local's type ---
+inline constexpr char kVectorTypeTextPrefix[] = "vector<";
+inline constexpr char kStdlibVectorTypeTextPrefix[] = "Vector<";
+
 // --- Canonical /std/collections paths ---
 inline constexpr char kCanonicalCollectionsRoot[] = "/std/collections/";
 inline constexpr char kCanonicalContainerErrorType[] = "/std/collections/ContainerError";

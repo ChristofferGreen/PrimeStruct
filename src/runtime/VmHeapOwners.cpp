@@ -1,4 +1,5 @@
 #include "primec/runtime/VmHeapOwners.h"
+#include "primec/support/CollectionHelperNames.h"
 
 #include <algorithm>
 #include <unordered_map>
@@ -43,7 +44,8 @@ bool pointeeOf(const std::string &typeName, std::string &pointee) {
 }
 
 bool vectorElementOf(const std::string &typeName, std::string &element) {
-  return unwrap(typeName, "vector<", element) || unwrap(typeName, "Vector<", element);
+  return unwrap(typeName, collection_helpers::kVectorTypeTextPrefix, element) ||
+         unwrap(typeName, collection_helpers::kStdlibVectorTypeTextPrefix, element);
 }
 
 // The slot shape of struct types: the frame block of a struct is a header slot and then the slots of its fields,

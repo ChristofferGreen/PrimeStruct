@@ -166,6 +166,7 @@ of sync with them.
 ### Ready Now
 
 - TODO-6378 (dev-vm-ownership): the owed full release gate on the memory-owner walk
+- TODO-6380 (test-stability): why a release ctest run stopped after 49 tests
 - TODO-6369 (editor-reload): File > Reload keeps the scroll position
 - TODO-6348 (https-example): a web example runs on HTTPS with ACME
 - TODO-6377 (dev-vm-ownership): the snapshot says which function and instruction allocated each heap block
@@ -371,6 +372,20 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - acceptance:
     - a full release gate green on a tree containing 2250d8f98, with the commit and test count recorded in docs/todo_log.md
   - stop_rule: the gate run and fixes for what it finds; no new features.
+
+- [ ] TODO-6380: A release ctest run stopped after 49 of 3,366 tests with one soa parity failure
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-02
+  - phase: Test infrastructure
+  - parallel_track: test-stability
+  - scope: The first gate run for TODO-6378 (master 82906f7a3, 2026-12-02 15:47 CET, about 5.6 GiB free and falling during the build, another worker's builds on the machine) ended with `Errors while running CTest` right after result 49/3366, `PrimeStruct_collection_parity_soa_part_1_of_2 ***Failed 15.14 sec`, with no failure output and a LastTest.log holding only the start and end lines; compile.sh then wrote 255 not-run entries into docs/failing_tests.md. The test passed alone (9.1 s) and in the next full run. Find why ctest stopped (a signal, the disk filling, the test killing its process group, or another cause) and whether the soa case failed on its own; fix the cause, or show it was outside the repo and say so. Under the no-flaky rule the failure is a bug until explained.
+  - repro: unknown; the one occurrence is described above. Try the soa parity shards under load and with the disk near full.
+  - acceptance:
+    - the cause is named with evidence in this block; if it is a test or script bug it is fixed with a test
+    - compile.sh does not turn an aborted ctest run into hundreds of failing entries in docs/failing_tests.md, or the doc check explains why it may
+    - full release gate green
+  - stop_rule: the aborted run and the soa failure; no other test changes.
 
 - [ ] TODO-6335: A folder that looks like a PrimeStruct project turns on the editor's development mode
   - owner: ai
