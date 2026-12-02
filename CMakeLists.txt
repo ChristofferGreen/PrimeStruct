@@ -2007,6 +2007,17 @@ if(PRIMESTRUCT_BUILD_TESTS)
       set_tests_properties(PrimeStruct_acme_pebble_${primestructPebbleCase}
                            PROPERTIES TIMEOUT 1200 SKIP_RETURN_CODE 77 LABELS "parallel-safe")
     endforeach()
+    # The todo_web example with a domain gets its certificate from Pebble. It builds an optexe program of its own (minutes in
+    # a gate), so it is an entry of its own with a long timeout, and skipped without Pebble like the entries above.
+    primestructWatchedCommand(testCommand 1800 $<TARGET_FILE:PrimeStruct_tls_tests>
+              "--test-suite=primestruct.backend.acme"
+              "--test-case=the todo_web example serves HTTPS with a Pebble certificate through optexe"
+              "--order-by=file")
+    add_test(
+      NAME PrimeStruct_acme_pebble_todo_web
+      COMMAND sh "${CMAKE_SOURCE_DIR}/scripts/run_with_pebble.sh" ${testCommand})
+    set_tests_properties(PrimeStruct_acme_pebble_todo_web
+                         PROPERTIES TIMEOUT 1800 SKIP_RETURN_CODE 77 LABELS "parallel-safe")
     # Each web example over HTTPS builds an optexe program of its own (minutes in a gate, as the plain examples of
     # PrimeStruct_net do), so each is a CTest entry with a long timeout.
     foreach(primestructHttpsExample todo_web hello_button)

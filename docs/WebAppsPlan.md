@@ -200,6 +200,73 @@ reliable; read them as a sketch:
 With a worker the page costs about the same over TLS as over plain HTTP, and four workers pay for the handshakes (p50 27
 ms plain, 35 ms TLS, p99 40 ms and 214 ms). A repeat on an idle machine would replace these numbers (TODO filed below).
 
+Landed: `todo_web` deployed with ACME (TODO-6348, a web example runs on HTTPS with ACME). Given a domain (first argument or
+`DOMAIN`) and a state folder (second argument or `STATE_FOLDER`) it gets and renews its certificate and serves HTTPS on 443
+with plain HTTP on 80; without a domain it serves plain HTTP, as before. The next section says how to run it.
+
+## Deploying with HTTPS
+
+`examples/apps/todo_web` is the pattern for any app: the deployment is one optexe binary, built where it runs or copied
+to a machine of the same kind. No container, image or orchestrator is involved, and none is planned.
+
+Build it with the shims and OpenSSL 3 (`scripts/openssl3_flags.sh` prints the flags; the machine needs the OpenSSL 3
+runtime library, nothing else):
+
+```
+primec --emit=optexe examples/apps/todo_web/main.prime -o todo_web \
+  --link-arg stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/net/native/tls_shim.cpp \
+  --link-arg stdlib/std/net/native/acme_shim.cpp --link-arg stdlib/std/os/os_posix.cpp $(scripts/openssl3_flags.sh)
+```
+
+- **Name and ports.** The domain's DNS record must point at the machine, and the machine must be reachable from the
+  internet on both ports: **80** for the authority's HTTP-01 challenge (and the redirect to HTTPS), **443** for HTTPS.
+  Both are privileged ports. Either start the binary as root and let a service manager drop privileges, or give the
+  binary the right to bind low ports (a systemd `AmbientCapabilities=CAP_NET_BIND_SERVICE`, or
+  `net.ipv4.ip_unprivileged_port_start=80`); do not run the app as root for its whole life. `PORT` and `REDIRECT_PORT`
+  override 443 and 80 for a machine behind a port mapping, but the authority itself always connects to port 80.
+- **State folder.** `./todo_web example.org /var/lib/todo_web` (or `DOMAIN` and `STATE_FOLDER`). The folder holds
+  `account.key.pem` (the ACME account), `server.pem` (the certificate's private key and chain, mode 0600, replaced
+  atomically) and `challenges/` while an order is open. Put it on persistent storage and make it writable by the service's
+  user and no one else. A restart reuses the stored certificate and does not contact the authority; losing the folder means a
+  new order, and Let's Encrypt limits how many a domain may make.
+- **Staging first.** The default authority is Let's Encrypt staging: its certificates are not trusted by browsers
+  (`openssl s_client -connect example.org:443 -servername example.org` shows the chain; `curl -k` fetches the page), but
+  its rate limits are loose, so a wrong DNS record or a closed port costs nothing. The program refuses to start until
+  `ACME_AGREE_TERMS=yes` says the owner has read the authority's terms of service. When staging works end to end (first
+  order, a restart, the log line `acme: obtained a certificate`), switch with `ACME_DIRECTORY=production` and a
+  new state folder (staging and production certificates must not share one). `ACME_EMAIL` gives the address the authority
+  warns when a certificate is about to expire. Turn `HSTS_SECONDS` on only after production works: browsers remember it.
+- **Renewal.** A task beside the server looks at the certificate every hour and renews it at two thirds of its lifetime
+  (about 60 days of 90) and swaps it in without a restart. A failed renewal is logged to stderr and retried after one
+  minute, doubling to one hour, while the old certificate keeps serving. Watch the log for
+  `acme: renewing the certificate failed`.
+- **Running it as a service.** A systemd unit keeps it alive and restarts it (`Restart=on-failure`), with the settings in
+  `Environment=` and the log going to the journal (the server writes its request log and the ACME lines to stderr):
+
+```
+[Unit]
+Description=todo_web
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=todo
+Environment=DOMAIN=example.org STATE_FOLDER=/var/lib/todo_web ACME_AGREE_TERMS=yes ACME_EMAIL=admin@example.org
+ExecStart=/opt/todo_web/todo_web
+Restart=on-failure
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+StateDirectory=todo_web
+
+[Install]
+WantedBy=multi-user.target
+```
+
+  `systemctl stop` sends SIGTERM, which the server takes as an orderly stop (open requests finish). The todos live in
+  memory, so a restart empties the list; the certificate does not depend on it. Updating the app is a new binary and a
+  restart. The tests run the same program against Pebble, the authority's test server, on loopback
+  (`PrimeStruct_acme_pebble_todo_web`; skipped where Pebble is not installed); a real staging order from a public machine
+  is TODO-6367 (one real Let's Encrypt staging certificate, obtained and renewed, by a person).
+
 ## Concurrency
 
 `serve` uses one core. `serveWorkers(handler, config)` (docs/spec/stdlib-reference.md, Workers;

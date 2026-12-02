@@ -199,7 +199,11 @@ bool socketsPermitted(const Listener &listener) {
 // `environment` is what the program reads with `envOr`.
 class RunningProgram {
 public:
-  RunningProgram(Backend backend, const std::string &program, Environment environment)
+  // `arguments` follow the program's name on an optexe program's command line (the VM runs without any).
+  RunningProgram(Backend backend,
+                 const std::string &program,
+                 Environment environment,
+                 const std::vector<std::string> &arguments = {})
       : backend_(backend), environment_(std::move(environment)) {
     if (backend == Backend::Vm) {
       const IrModule &module = vmModuleOf(program);
@@ -236,8 +240,13 @@ public:
     posix_spawn_file_actions_adddup2(&actions, pipeEnds[1], STDERR_FILENO);
     posix_spawn_file_actions_addclose(&actions, pipeEnds[0]);
     posix_spawn_file_actions_addclose(&actions, pipeEnds[1]);
-    char *arguments[] = {const_cast<char *>(program.c_str()), nullptr};
-    if (posix_spawn(&pid_, program.c_str(), &actions, nullptr, arguments, pointers.data()) != 0) {
+    std::vector<char *> command = {const_cast<char *>(program.c_str())};
+    for (const std::string &argument : arguments) {
+      command.push_back(const_cast<char *>(argument.c_str()));
+    }
+    command.push_back(nullptr);
+    if (posix_spawn(&pid_, program.c_str(), &actions, nullptr, command.data(), pointers.data()) !=
+        0) {
       pid_ = -1;
     }
     posix_spawn_file_actions_destroy(&actions);
@@ -664,6 +673,127 @@ void runsUnits(Backend backend) {
   CHECK_MESSAGE(run.stop() == 0, "check number " << run.stop() << " failed\n" << run.log());
 }
 
+// ---- the todo_web example ----
+
+const std::string TodoWebExample = SourceDir + "/examples/apps/todo_web/main.prime";
+
+// The number after the first `marker` of the program's log ("listening on 40123"), or 0 while it has not been logged.
+int loggedPort(RunningProgram &program, const std::string &marker) {
+  const std::string text = program.log();
+  const size_t at = text.find(marker);
+  if (at == std::string::npos || text.find('\n', at) == std::string::npos) {
+    return 0;
+  }
+  return std::atoi(text.c_str() + at + marker.size());
+}
+
+// One GET over a TLS connection to 127.0.0.1:`port`: the response.
+std::string getOverTls(int port, const std::string &path) {
+  Client client;
+  REQUIRE_MESSAGE(client.connectTcp(port), client.error());
+  REQUIRE_MESSAGE(client.handshake(), client.error());
+  const std::string response =
+      client.request("GET " + path + " HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n");
+  client.close();
+  return response;
+}
+
+// The plain-HTTP port answers 301 to the HTTPS address.
+void checkRedirectToHttps(int plainPort, int httpsPort) {
+  Client visitor;
+  REQUIRE(visitor.connectTcp(plainPort));
+  REQUIRE(visitor.writePlain(
+      "GET /todos?x=1 HTTP/1.1\r\nHost: localhost:" + std::to_string(plainPort) + "\r\n\r\n"));
+  const std::string answer = visitor.readPlainAll();
+  CHECK_MESSAGE(answer.rfind("HTTP/1.1 301 Moved Permanently\r\n", 0) == 0, answer);
+  CHECK_MESSAGE(answer.find("Location: https://localhost:" + std::to_string(httpsPort) +
+                            "/todos?x=1\r\n") != std::string::npos,
+                answer);
+}
+
+// The example with a domain: the domain and the state folder from its arguments, a certificate from Pebble over HTTP-01 on
+// the plain-HTTP port (the authority's validation connects to the port this test gave Pebble), HTTPS on the other, a
+// redirect from the plain port. A restart with the same two from the environment reuses the stored certificate. Without
+// ACME_AGREE_TERMS=yes the program says so and exits with 1 before it contacts anyone.
+void todoWebGetsACertificate() {
+  const std::string binary = pebbleBinary();
+  if (binary.empty()) {
+    return;
+  }
+  Listener probe;
+  if (!socketsPermitted(probe)) {
+    return;
+  }
+  const std::string program = optexeOf(TodoWebExample, "todo_web_acme");
+  const std::string state = stateFolder("todo_web_acme_state");
+  const int plainPort = freePort();
+  Pebble pebble(plainPort, binary);
+  beat("starting Pebble");
+  REQUIRE_MESSAGE(pebble.waitUntilReady(), "Pebble did not start:\n" << pebble.log());
+  const Environment environment = {{"PORT", "0"},
+                                   {"BIND", "loopback"},
+                                   {"WORKERS", "2"},
+                                   {"REDIRECT_PORT", std::to_string(plainPort)},
+                                   {"ACME_DIRECTORY", pebble.directoryUrl()},
+                                   {"ACME_AUTHORITIES", pebble.authoritiesFile()},
+                                   {"ACME_AGREE_TERMS", "yes"}};
+
+  // Arguments: the domain, then the state folder.
+  std::string fingerprint;
+  {
+    RunningProgram server(Backend::Optexe, program, environment, {"localhost", state});
+    beat("first start: ordering");
+    REQUIRE_MESSAGE(server.waitFor("redirecting on"),
+                    "the server did not start:\n"
+                        << server.log() << "\nPebble:\n"
+                        << pebble.log());
+    CHECK(server.count("acme: obtained a certificate") == 1);
+    const int httpsPort = loggedPort(server, "listening on ");
+    REQUIRE_MESSAGE(httpsPort > 0, server.log());
+    CHECK(loggedPort(server, "redirecting on ") == plainPort);
+    fingerprint = storedCertificate(state).fingerprint;
+    CHECK(servedFingerprint(httpsPort) == fingerprint);
+    CHECK(challengeFolderEmpty(state));
+    CHECK(pebble.log().find("/.well-known/acme-challenge/") != std::string::npos);
+    const std::string page = getOverTls(httpsPort, "/");
+    CHECK_MESSAGE(page.rfind("HTTP/1.1 200 OK\r\n", 0) == 0, page);
+    CHECK_MESSAGE(page.find("<h1>Todos</h1>") != std::string::npos, page);
+    checkRedirectToHttps(plainPort, httpsPort);
+    CHECK_MESSAGE(server.stop() == 0, server.log());
+  }
+
+  // The environment: DOMAIN and STATE_FOLDER. The certificate in the folder is still good, so nothing is ordered.
+  {
+    Environment again = environment;
+    again["DOMAIN"] = "localhost";
+    again["STATE_FOLDER"] = state;
+    RunningProgram server(Backend::Optexe, program, again);
+    beat("second start: reusing");
+    REQUIRE_MESSAGE(server.waitFor("redirecting on"),
+                    "the server did not restart:\n"
+                        << server.log());
+    CHECK(server.count("obtained a certificate") == 0);
+    const int httpsPort = loggedPort(server, "listening on ");
+    REQUIRE_MESSAGE(httpsPort > 0, server.log());
+    CHECK(servedFingerprint(httpsPort) == fingerprint);
+    CHECK_MESSAGE(server.stop() == 0, server.log());
+  }
+
+  // Without agreeing to the terms it exits with 1 and says why, and the authority is not asked.
+  {
+    Environment unagreed = environment;
+    for (auto &entry : unagreed) {
+      if (entry.first == "ACME_AGREE_TERMS") {
+        entry.second = "no";
+      }
+    }
+    RunningProgram server(
+        Backend::Optexe, program, unagreed, {"localhost", stateFolder("todo_web_acme_unagreed")});
+    REQUIRE_MESSAGE(server.waitFor("ACME_AGREE_TERMS=yes"), server.log());
+    CHECK(server.stop() == 1);
+  }
+}
+
 } // namespace
 
 TEST_CASE("the ACME shim makes keys, signatures and requests that OpenSSL accepts") {
@@ -870,4 +1000,8 @@ TEST_CASE("the ACME renewal loop through optexe logs a failure and stops when as
 TEST_CASE(
     "an ACME server against Pebble through optexe gets, reuses, renews and swaps its certificate") {
   getsReusesRenewsAndSwaps(Backend::Optexe);
+}
+
+TEST_CASE("the todo_web example serves HTTPS with a Pebble certificate through optexe") {
+  todoWebGetsACertificate();
 }

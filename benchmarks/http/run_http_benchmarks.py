@@ -79,7 +79,7 @@ def serve_copy(out: Path) -> Path:
     """examples/apps/todo_web with `serve` where the example calls `serveWorkers`; everything else is the same."""
     source = (Repo / "examples/apps/todo_web/main.prime").read_text(encoding="utf-8")
     call = "  serveWorkers(withRequestLog("
-    if source.count(call) != 1:
+    if source.count(call) < 1:
         raise SystemExit("examples/apps/todo_web/main.prime no longer calls serveWorkers(withRequestLog(...")
     copy = out / "todo_web_serve.prime"
     copy.write_text(source.replace(call, "  serve(withRequestLog("), encoding="utf-8")

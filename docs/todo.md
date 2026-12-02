@@ -127,9 +127,10 @@ of sync with them.
 | TODO-6362 | The outline lists generic definitions that no one instantiates | ready | dev-outline |
 | TODO-6363 | The outline gives each definition its end position | ready | dev-outline |
 | TODO-6364 | `print` and `print_line` refuse a `String` or `StringView` | ready | print-text |
-| TODO-6348 | A web example runs on HTTPS with ACME | ready | https-example |
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
 | TODO-6368 | The ACME client's bad-nonce retry is tested against an authority that rejects a nonce | ready | https-acme |
+| TODO-6391 | A type name that two imported modules both define resolves to one of them without a diagnostic | ready | name-resolution |
+| TODO-6392 | `PrimeStruct_native_ui_appkit_scroll_independent` failed once in a full gate: the typed edit made a second navigation | ready | test-stability |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
 | TODO-5806 | Sessions: a session store and the handler API | blocked | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -170,23 +171,21 @@ of sync with them.
 
 - TODO-6380 (test-stability): why a release ctest run stopped after 49 tests
 - TODO-6369 (editor-reload): File > Reload keeps the scroll position
-- TODO-6348 (https-example): a web example runs on HTTPS with ACME
 - TODO-6381 (dev-vm-local-names): the frame of a program that calls stdlib helpers lists their inlined locals as locals of the caller
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6387 (editor-memory): opening a markdown file costs 19 MB more than a plain text file before any preview
 
 ### Immediate Next 10
 
-1. TODO-6348
-2. TODO-5603
-3. TODO-6369
-4. TODO-6383
-5. TODO-6387
-6. TODO-6388
+1. TODO-5603
+2. TODO-6369
+3. TODO-6383
+4. TODO-6387
+5. TODO-6388
 
 ### Priority Lanes
 
-- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example) is ready; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
+- HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is ready outside Ready Now; TODO-6392 (a flaky AppKit preview scroll test) is ready outside Ready Now; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
 - Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) landed, TODO-6340 (inspector v1)
 - Editor memory (markdown preview; asked 2026-12-02): TODO-6385 (memory report with the web process) landed; TODO-6386 (preview updates in place) landed; then TODO-6387 (fixed cost of a markdown window); TODO-6390 (the snapshot picture's own memory) is ready outside Ready Now
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
@@ -299,18 +298,32 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a template instance and a namespace written in the source have the end of their definition; full release gate green
   - stop_rule: the end position of a definition; no per-statement spans.
 
-- [ ] TODO-6348: A web example runs on HTTPS with ACME
+- [ ] TODO-6391: A type name that two imported modules both define resolves to one of them without a diagnostic
   - owner: ai
   - status: ready
-  - created_at: 2026-12-01
-  - phase: Web apps, HTTPS (docs/WebAppsPlan.md, HTTPS)
-  - parallel_track: https-example
-  - scope: `examples/apps/todo_web` takes its domain and state folder from arguments or the environment and serves HTTPS with an ACME certificate when given a domain, plain HTTP otherwise; docs/WebAppsPlan.md gets a "Deploying with HTTPS" section (ports 80 and 443, the state folder, staging first, running the binary as a service).
+  - created_at: 2026-12-02
+  - phase: Frontend (found by TODO-6348)
+  - parallel_track: name-resolution
+  - scope: `/std/html` and `/std/json` each define a struct `Writer`. A program that imports both (`todo_web` does since it imports `/std/acme`, whose client imports `/std/json`) resolves every unqualified `Writer`, in the program and inside the stdlib modules, to the same one of the two, so `/std/web` (which means the html one) and `/std/acme/client` (the json one) each failed with `unknown method: /std/json/Writer/beginElement` or `unknown call target: beginObject`, or `Reference binding type mismatch`, depending on the order of the imports. TODO-6348 worked around it by writing `/std/html/Writer` and `/std/json/Writer` in full in the stdlib code and in the example. Make a name that is visible from two imported modules a diagnostic that names both paths at the use site (or resolve it in the module that wrote the name: imports of one module must not change what another module's names mean), and then drop the qualification where it was only a workaround.
   - acceptance:
-    - the example's loopback tests cover both modes (the ACME mode against Pebble, skipped without it)
+    - a program that imports `/std/html/*` and `/std/json/*` and writes `[Writer mut] w{Writer{}}` gets a diagnostic naming `/std/html/Writer` and `/std/json/Writer`; the same program with the full path compiles
+    - a stdlib module that writes `Writer` means its own import whatever else the program imports (a test that imports `/std/web/*` and `/std/acme/manager/*` together)
     - full release gate green
-  - stop_rule: the example and its docs.
+  - repro: a program with `import /std/html/*` and `import /std/json/*` that calls `page.beginElement("p")` on a `[Writer mut] page{Writer{}}`; or `todo_web` with the `/std/html/Writer` and `/std/json/Writer` spellings of TODO-6348 reverted to `Writer`.
+  - stop_rule: name lookup across imports; no new import syntax.
 
+- [ ] TODO-6392: `PrimeStruct_native_ui_appkit_scroll_independent` failed once in a full gate: the typed edit made a second navigation
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-02
+  - phase: Test stability (found by the gate of TODO-6348; nothing in that change touches the editor)
+  - parallel_track: test-stability
+  - scope: In a full `./scripts/compile.sh --release` gate (load average high, 22 parallel tests) `PrimeStruct_native_ui_appkit_scroll_independent` failed at scenario `off_page_type` with `the edit changed the page in place, without a new navigation [web_navigations == 1]`: the log line was `off_page_type (mode 0): mode=0 web_navigations=2 ... web_y=2677 web_max=5340`, while the scenarios before it had 1. Run alone it passes (10 s). So the in-place patch of the markdown preview (commit 556b2c103) fell back to a full page load once, most likely because the page's first load or its patch script was not finished when the scripted edit arrived on a loaded machine. Find the condition that makes the patch fall back (src/ui/appkit/NativeUiAppKit.mm and the preview code), make the scripted edit wait for the page's ready event instead of racing it, or make the patch queue behind the load, so that the scenario is deterministic. Not a reason to raise a timeout.
+  - acceptance:
+    - the cause is named in the commit message, and the scenario passes 20 times in a row under `nice` load from a parallel build (`ctest --repeat until-fail:20`)
+    - full release gate green
+  - repro: `./scripts/compile.sh --release` on a loaded machine (observed 2026-12-02 at 22:53 UTC, the 121st test of 3375 to finish, 12.7 s); alone: `ctest --test-dir build-release -R PrimeStruct_native_ui_appkit_scroll_independent` passes. Saved logs: LastTest.log and LastTestsFailed.log of that gate were kept by the agent that found it.
+  - stop_rule: the in-place patch's race with the load; no preview redesign.
 
 - [ ] TODO-6367: One real Let's Encrypt staging certificate is obtained and renewed on a public machine
   - owner: person

@@ -4,10 +4,20 @@
 //     --link-arg stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp
 //   PORT=8080 ./todo_web     (PORT=0 picks a free port; BIND=loopback listens on 127.0.0.1 only)
 // The server answers on worker threads (`serveWorkers`): one per processor, or WORKERS of them.
-// HTTPS: with TLS_CERT_FILE and TLS_KEY_FILE (PEM files) the server speaks TLS, and REDIRECT_PORT adds a plain-HTTP port
-// that answers 301 to the HTTPS address. The program then also links tls_shim.cpp and OpenSSL 3:
-//   primec ... --link-arg stdlib/std/net/native/tls_shim.cpp $(scripts/openssl3_flags.sh)
-// Without those two files it serves plain HTTP and needs no OpenSSL.
+// HTTPS: with a domain the server gets and renews its own certificate from an ACME authority (Let's Encrypt) and serves
+// HTTPS on port 443, with plain HTTP on port 80 answering the authority's challenge and redirecting everything else:
+//   ./todo_web example.org /var/lib/todo_web     (or DOMAIN=example.org STATE_FOLDER=/var/lib/todo_web)
+// The domain (several, separated by commas) is the first argument and the state folder (it keeps the account key and the
+// certificate, so a restart reuses them) the second; each falls back to the environment variable above, and the folder to
+// "todo_web_state". The authority is Let's Encrypt staging; ACME_DIRECTORY=production asks the real one (a URL names
+// another), ACME_EMAIL gives the address it may warn, ACME_AGREE_TERMS=yes agrees to its terms of service (required),
+// ACME_AUTHORITIES names a PEM file of extra authorities to trust for the authority's own HTTPS (a test server), and
+// HSTS_SECONDS turns on Strict-Transport-Security. PORT and REDIRECT_PORT (here the plain-HTTP port) override 443 and 80.
+// The program then also links the TLS and ACME shims and OpenSSL 3:
+//   primec ... --link-arg stdlib/std/net/native/tls_shim.cpp --link-arg stdlib/std/net/native/acme_shim.cpp \
+//     $(scripts/openssl3_flags.sh)
+// Without a domain, TLS_CERT_FILE and TLS_KEY_FILE (PEM files) make the server speak TLS with those, and REDIRECT_PORT adds
+// a plain-HTTP port that answers 301 to the HTTPS address. With neither it serves plain HTTP and needs no OpenSSL.
 // Routes:
 //   GET  /                   the list, a form that adds a todo, and a Done and a Delete button per todo
 //   POST /todos              adds the form's `title`
@@ -18,6 +28,8 @@
 // they post with fetch and the app answers with the list alone, which replaces the old one in place. The todos live
 // in memory, in the app's state. `serveWorkers` runs the handlers that change it one at a time, so the state needs no
 // locking of its own, and the page (`app.view`, which cannot change the state) many at a time.
+import /std/acme/*
+import /std/acme/manager/*
 import /std/collections/*
 import /std/html/*
 import /std/http/*
@@ -27,6 +39,8 @@ import /std/os/*
 import /std/text/*
 import /std/text/view/*
 import /std/web/*
+
+// The page writer is named in full: /std/acme brings /std/json into the program, and its `Writer` has the same name.
 
 // One todo. Its id stays the same while others are added and deleted, so a button can name it in its route.
 [struct]
@@ -79,7 +93,7 @@ TodoList() {
 
 // The page's stylesheet, inline in its head: markup the program wrote, so `raw` writes it as it is.
 [effects(heap_alloc)]
-write_style([Writer mut] page) {
+write_style([/std/html/Writer mut] page) {
   page.beginElement("style")
   page.raw("body{font:16px/1.5 system-ui,sans-serif;max-width:32rem;margin:2rem auto;padding:0 1rem;color:#222}")
   page.raw("form{margin:0}form.add{display:flex;gap:.5rem}form.add input{flex:1;padding:.4rem}")
@@ -102,7 +116,7 @@ todo_route([i32] id, [StringView] action) {
 // A form with one button that posts to `action` and replaces the list: a button that runs a route and comes back to
 // the page, or, with the fragment script, gets the new list.
 [effects(heap_alloc)]
-button_form([Writer mut] page, [String] action, [StringView] label) {
+button_form([/std/html/Writer mut] page, [String] action, [StringView] label) {
   page.beginForm("post", action.view())
   page.fragmentTarget("todos")
   page.button(label)
@@ -111,7 +125,7 @@ button_form([Writer mut] page, [String] action, [StringView] label) {
 
 // One todo: its title between a button that toggles it and one that deletes it.
 [effects(heap_alloc)]
-write_todo([Writer mut] page, [Todo] todo) {
+write_todo([/std/html/Writer mut] page, [Todo] todo) {
   page.beginElement("li")
   if(todo.done) {
     page.attribute("class", "done")
@@ -124,7 +138,7 @@ write_todo([Writer mut] page, [Todo] todo) {
 
 // The items of the list, read-only: the page writes them inside `<ul id="todos">`.
 [effects(heap_alloc)]
-write_items([Reference<Writer>] page, [TodoList] list) {
+write_items([Reference</std/html/Writer>] page, [TodoList] list) {
   for([i32 mut] index{0i32}; index < list.todos.count(); ++index) {
     write_todo(page, list.todos[index])
   }
@@ -132,14 +146,14 @@ write_items([Reference<Writer>] page, [TodoList] list) {
 
 // The region "todos": the app answers a Done or Delete button's fragment request with the items.
 [effects(heap_alloc)]
-write_todos([Reference<Writer>] page, [Reference<TodoList>] list) {
+write_todos([Reference</std/html/Writer>] page, [Reference<TodoList>] list) {
   write_items(page, list)
 }
 
 // The whole page: the form that adds a todo, then the list.
 [return<String> effects(heap_alloc)]
 todo_page([TodoList] list) {
-  [Writer mut] page{Writer{}}
+  [/std/html/Writer mut] page{/std/html/Writer{}}
   page.beginPage("Todos")
   write_style(page)
   writeFragmentScript(page)
@@ -198,19 +212,96 @@ log_serve_error([ServeError] err) {
   print_line_error(err.why())
 }
 
-[return<int> effects(heap_alloc, io_err, net_io, file_read, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
-main() {
-  [String] portText{envOr(stringFrom("PORT"), stringFrom("8080"))}
-  [String] bind{envOr(stringFrom("BIND"), stringFrom("all"))}
-  [String] workers{envOr(stringFrom("WORKERS"), stringFrom("0"))}
-  [String] certificate{envOr(stringFrom("TLS_CERT_FILE"), stringFrom(""))}
-  [String] key{envOr(stringFrom("TLS_KEY_FILE"), stringFrom(""))}
-  [String] redirectPort{envOr(stringFrom("REDIRECT_PORT"), stringFrom("-1"))}
+// The environment variable `name`, or `fallback` when it is not set.
+[return<String> effects(heap_alloc)]
+setting([string] name, [string] fallback) {
+  return(envOr(stringFrom(name), stringFrom(fallback)))
+}
+
+// The ACME authority's directory URL for ACME_DIRECTORY: staging when it is empty or "staging", the real authority for
+// "production", and otherwise the URL itself.
+[return<String> effects(heap_alloc)]
+acme_directory_setting() {
+  [String] name{setting("ACME_DIRECTORY", "staging")}
+  if(name.equalsText("staging")) {
+    return(stringFrom(acme_staging_directory()))
+  }
+  if(name.equalsText("production")) {
+    return(stringFrom(acme_production_directory()))
+  }
+  return(name)
+}
+
+// The ACME configuration for `domain` and `state` with the rest from the environment.
+[return<AcmeConfig> effects(heap_alloc)]
+acme_settings([String] domain, [String] state) {
+  [AcmeConfig mut] acme{acme_config(domain.view(), setting("ACME_EMAIL", "").view(), state.view())}
+  acme.directoryUrl = acme_directory_setting()
+  acme.authoritiesFile = setting("ACME_AUTHORITIES", "")
+  acme.termsOfServiceAgreed = setting("ACME_AGREE_TERMS", "").equalsText("yes")
+  return(acme)
+}
+
+// Serves HTTPS with a certificate from the ACME authority for `domain`: the certificate in the state folder when it is
+// still good, otherwise a new one (the authority validates the domain on the plain-HTTP port, which this program listens
+// on until the server takes it over), and a task that renews it before it expires and swaps it in without a restart.
+[return<int> effects(heap_alloc, io_err, net_io, file_read, file_write, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
+serve_with_acme([String] domain, [String] state, [ServerConfig] base) {
+  [AcmeConfig mut] acme{acme_settings(domain, state)}
+  if(!acme.termsOfServiceAgreed) {
+    print_line_error("ACME needs ACME_AGREE_TERMS=yes: read the authority's terms of service, then agree to them"utf8)
+    return(1i32)
+  }
+  // The first certificate: no server yet, so this program answers the authority on the plain-HTTP port itself.
+  [i32] challenges{listen(base.redirectPort, 16i32)}
+  if(challenges < 0i32) {
+    log_serve_error(ServeError{[code] challenges})
+    return(1i32)
+  }
+  acme.challengeListener = challenges
+  [i32] context{acme_context(acme)}
+  close(challenges)
+  acme.challengeListener = -1i32
+  if(context <= 0i32) {
+    print_line_error("no certificate: the reason is logged above"utf8)
+    return(1i32)
+  }
+  [i32] hsts{setting("HSTS_SECONDS", "0").view().parseI32Or(0i32)}
+  [ServerConfig] config{ServerConfig{[port] base.port, [loopbackOnly] base.loopbackOnly, [workers] base.workers,
+                                     [tls] context, [redirectPort] base.redirectPort, [hstsSeconds] hsts,
+                                     [acmeChallenges] acme_challenge_folder(acme)}}
+  [Task<void>] renewals{[spawn] acme_renew_loop(acme, context)}
+  serveWorkers(withRequestLog(todo_app()), config)?
+  wait(renewals)
+  return(0i32)
+}
+
+[return<int> effects(heap_alloc, io_err, net_io, file_read, file_write, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
+main([array<string>] args) {
+  // The arguments win over the environment. (The optimized backends count the arguments in `main` only.)
+  [String mut] domain{setting("DOMAIN", "")}
+  [String mut] state{setting("STATE_FOLDER", "todo_web_state")}
+  if(args.count() > 1i32) {
+    domain = argumentText(1i32)
+  }
+  if(args.count() > 2i32) {
+    state = argumentText(2i32)
+  }
+  [bool] acmeMode{!domain.empty()}
+  [String] portText{setting("PORT", if(acmeMode, then() { "443" }, else() { "8080" }))}
+  [String] redirectPort{setting("REDIRECT_PORT", if(acmeMode, then() { "80" }, else() { "-1" }))}
+  [String] bind{setting("BIND", "all")}
+  [String] workers{setting("WORKERS", "0")}
+  [String] certificate{setting("TLS_CERT_FILE", "")}
+  [String] key{setting("TLS_KEY_FILE", "")}
   // 0 serves plain HTTP; a context that cannot be made (a missing file) is a negative code that `serveWorkers` returns.
   [i32] context{if(certificate.empty(), then() { 0i32 }, else() { tlsContextFromFiles(certificate, key) })}
   [ServerConfig] config{ServerConfig{[port] portText.view().parseI32Or(8080i32), [loopbackOnly] bind.equalsText("loopback"),
                                      [workers] workers.view().parseI32Or(0i32), [tls] context,
                                      [redirectPort] redirectPort.view().parseI32Or(-1i32)}}
+  if(acmeMode) {
+    return(serve_with_acme(domain, state, config))
+  }
   serveWorkers(withRequestLog(todo_app()), config)?
   return(0i32)
 }

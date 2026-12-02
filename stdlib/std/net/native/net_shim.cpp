@@ -314,3 +314,37 @@ PS_TLS_STUB int32_t tls_close(int32_t) {
 }
 #undef PS_TLS_STUB
 }
+
+// ---- ACME stubs ----
+// A program that imports /std/acme/manager (the web examples do, for their HTTPS mode) refers to the acme_* host functions
+// even when it never asks for a certificate. These weak definitions let it link with net_shim.cpp alone, without OpenSSL;
+// each answers a negative code, so a program that does ask for one gets the cryptography's failure. Linking acme_shim.cpp as
+// well replaces them with the real ones.
+extern "C" {
+#define PS_ACME_STUB __attribute__((weak))
+PS_ACME_STUB int64_t acme_key_new(uint8_t *, uint64_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_ACME_STUB int64_t acme_jwk(uint8_t *, uint64_t, uint8_t *, uint64_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_ACME_STUB int64_t acme_base64url(uint8_t *, uint64_t, uint8_t *, uint64_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_ACME_STUB int64_t acme_sha256_base64url(uint8_t *, uint64_t, uint8_t *, uint64_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_ACME_STUB int64_t acme_sign(uint8_t *, uint64_t, uint8_t *, uint64_t, uint8_t *, uint64_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_ACME_STUB int64_t acme_csr(uint8_t *, uint64_t, uint8_t *, uint64_t, uint8_t *, uint64_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_ACME_STUB int64_t acme_certificate_time(uint8_t *, uint64_t, int32_t) {
+  return netshim::TlsUnavailableCode;
+}
+PS_ACME_STUB int32_t acme_certificate_covers(uint8_t *, uint64_t, uint8_t *, uint64_t) {
+  return netshim::TlsUnavailableCode;
+}
+#undef PS_ACME_STUB
+}

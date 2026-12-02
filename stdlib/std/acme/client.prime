@@ -164,7 +164,7 @@ namespace acme {
   // The text of one flattened JWS (RFC 7515, section 7.2.1) from its three base64url parts.
   [return<String> effects(heap_alloc)]
   jws_text([StringView] protectedPart, [StringView] payloadPart, [StringView] signature) {
-    [Writer mut] writer{Writer{}}
+    [/std/json/Writer mut] writer{/std/json/Writer{}}
     writer.beginObject()
     writer.key("protected")
     writer.stringValue(protectedPart)
@@ -322,7 +322,7 @@ namespace acme {
             return(request_failure(fetched))
           }
         }
-        [Writer mut] header{Writer{}}
+        [/std/json/Writer mut] header{/std/json/Writer{}}
         header.beginObject()
         header.key("alg")
         header.stringValue("ES256")
@@ -379,7 +379,7 @@ namespace acme {
         this.problem.appendBytes(this.termsOfService.data, this.termsOfService.count())
         return(acmeTermsNotAgreedCode())
       }
-      [Writer mut] body{Writer{}}
+      [/std/json/Writer mut] body{/std/json/Writer{}}
       body.beginObject()
       body.key("termsOfServiceAgreed")
       body.boolValue(agreed)
@@ -435,7 +435,7 @@ namespace acme {
     // Asks for a certificate for the comma separated DNS `names` (RFC 8555, section 7.4).
     [mut unsafe return<i32> effects(net_io, file_read, heap_alloc)]
     newOrder([StringView] names, [AcmeOrder mut] order) {
-      [Writer mut] body{Writer{}}
+      [/std/json/Writer mut] body{/std/json/Writer{}}
       body.beginObject()
       body.key("identifiers")
       body.beginArray()
@@ -527,7 +527,7 @@ namespace acme {
     // section 7.4) and reads the order that comes back.
     [mut unsafe return<i32> effects(net_io, file_read, heap_alloc)]
     finalizeOrder([StringView] csr, [AcmeOrder mut] order) {
-      [Writer mut] body{Writer{}}
+      [/std/json/Writer mut] body{/std/json/Writer{}}
       body.beginObject()
       body.key("csr")
       body.stringValue(csr)

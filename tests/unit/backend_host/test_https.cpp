@@ -7,7 +7,7 @@
 // has a 30 s limit that only guards against a hang. The VM runs `serve` (single thread): its tasks are cooperative, so
 // the worker loop of `serveWorkers` is covered through optexe, where it runs on real threads. This binary exists only
 // where OpenSSL 3 was found at configure time (scripts/openssl3_flags.sh).
-#include "tests/unit/backend_host/tls_test_support.h"
+#include "tests/unit/backend_host/acme_test_support.h"
 
 #include "third_party/doctest.h"
 
@@ -71,9 +71,12 @@ std::string vmExampleOf(const std::string &name) {
   const std::string path = SourceDir + "/examples/apps/" + name + "/main.prime";
   std::string source = readFile(path);
   const std::string workers = "serveWorkers(";
-  const size_t at = source.find(workers);
+  size_t at = source.find(workers);
   REQUIRE_MESSAGE(at != std::string::npos, path << " no longer calls serveWorkers");
-  source.replace(at, workers.size(), "serve(");
+  // Every call: an example with a domain starts the server in two places.
+  for (; at != std::string::npos; at = source.find(workers, at)) {
+    source.replace(at, workers.size(), "serve(");
+  }
   const std::string copy = scratch(name + "_vm.prime");
   std::ofstream(copy, std::ios::binary) << source;
   return copy;
@@ -104,7 +107,8 @@ public:
     if (backend == Backend::Vm) {
       const IrModule &module = vmModuleOf(program);
       thread_ = std::thread([this, &module] {
-        const VmHostFunctions hosts = makeHosts(environment_, state_);
+        VmHostFunctions hosts = makeHosts(environment_, state_);
+        addAcmeHosts(hosts);
         Vm vm;
         uint64_t raw = 0;
         std::string error;
@@ -616,7 +620,10 @@ void todoWebOverHttps(Backend backend) {
     return;
   }
   ExampleServer example(backend, "todo_web");
-  REQUIRE_MESSAGE(example.httpsPort > 0, "the server announced no ports: " << example.server().log());
+  if (example.httpsPort <= 0) {
+    example.server().finish();
+    FAIL("the server announced no ports: " << example.server().log() << example.server().vmError());
+  }
   Client client;
   connectTls(client, example.httpsPort);
   const std::string empty = client.request(get("/"));
@@ -655,7 +662,10 @@ void helloButtonOverHttps(Backend backend) {
     return;
   }
   ExampleServer example(backend, "hello_button");
-  REQUIRE_MESSAGE(example.httpsPort > 0, "the server announced no ports: " << example.server().log());
+  if (example.httpsPort <= 0) {
+    example.server().finish();
+    FAIL("the server announced no ports: " << example.server().log() << example.server().vmError());
+  }
   Client client;
   connectTls(client, example.httpsPort);
   const std::string head =
