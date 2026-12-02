@@ -415,9 +415,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: names of inlined parameters and the address slot; no live ranges.
   - repro: the snapshot of `names.prime` (a struct local and a non-recursive call) lists `slotN` between `seg` and `b`.
-- [ ] TODO-6339: The snapshot gives each heap block its owner and type
+- [~] TODO-6339: The snapshot gives each heap block its owner and type
   - owner: ai
   - status: ready
+  - claimed_by: heap-owner-agent (worktree-agent-a08cd404fdeab2734), 2026-12-02
   - created_at: 2026-12-01
   - phase: Development mode, VM inspector (docs/VmInspectorPlan.md sections 3 and 12, slice 2)
   - parallel_track: dev-vm-ownership
