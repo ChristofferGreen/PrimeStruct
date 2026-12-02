@@ -385,9 +385,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: box view v1; no lenses beyond effect badges.
 
-- [ ] TODO-6338: `primevm` gives a typed state snapshot at a stop
+- [~] TODO-6338: `primevm` gives a typed state snapshot at a stop
   - owner: ai
   - status: ready
+  - claimed_by: snapshot-agent (worktree-agent-aa5e07b7474d6ef84), 2026-12-02
   - created_at: 2026-12-01
   - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 12, slice 1)
   - parallel_track: dev-vm-snapshot
