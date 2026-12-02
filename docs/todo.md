@@ -163,6 +163,7 @@ of sync with them.
 
 ### Ready Now
 
+- TODO-6366 (editor-reload): File > Reload loads the current tab's file again
 - TODO-6347 (https-acme): the server gets and renews its certificates from an ACME authority
 - TODO-6338 (dev-vm-snapshot): `primevm` typed state snapshot at a stop
 - TODO-6335 (dev-mode-shell): a project folder turns on the editor's development mode
@@ -170,10 +171,11 @@ of sync with them.
 
 ### Immediate Next 10
 
-1. TODO-6338
-2. TODO-6335
-3. TODO-6347
-4. TODO-5603
+1. TODO-6366
+2. TODO-6338
+3. TODO-6335
+4. TODO-6347
+5. TODO-5603
 
 ### Priority Lanes
 
@@ -332,6 +334,20 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the open panel returns "" (cancelled) in a snapshot run without an answer, with a driver step that checks it without a window
     - full release gate green
   - stop_rule: the one guard and its test.
+
+- [ ] TODO-6366: File > Reload loads the current tab's file again from disk
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-02
+  - phase: Text editor (examples/apps/text_editor)
+  - parallel_track: editor-reload
+  - scope: Asked by the owner 2026-12-02: the editor gets File > Reload, which reads the file of the current tab again from disk and shows it (text, highlighting, preview), keeping the scroll position where the text allows. A tab with unsaved edits first asks whether to discard them (a sheet or alert with Reload and Cancel; Cancel changes nothing); a tab with no file (untitled) has the item disabled; a file that no longer exists or cannot be read leaves the tab as it was and says so. Reload clears the "changed on disk" title mark. Reuse the reload path of `follow_disk` in `main.prime`. Nothing is added to the launch path.
+  - acceptance:
+    - headless UI tests: Reload of a clean tab shows the new disk text; Reload of a dirty tab with a scripted Cancel keeps the edits and with a scripted Reload shows the disk text; the item is disabled for an untitled tab; a deleted file leaves the tab unchanged with a message
+    - no window opens in any test; the startup guard tests pass
+    - docs (the editor's menu list, if documented) updated
+    - full release gate green
+  - stop_rule: File > Reload for the current tab; no reload-all and no automatic reload changes.
 
 - [ ] TODO-6335: A folder that looks like a PrimeStruct project turns on the editor's development mode
   - owner: ai
