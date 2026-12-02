@@ -452,3 +452,7 @@ open-work-only scope rule as `docs/todo.md` itself.
 ## TODO-6347
 
 - 2026-12-02 (to be done by a person, TODO-6367): obtain, restart-reuse and renew one certificate from Let's Encrypt staging on a public machine with ports 80 and 443 reachable, and record the result here. Everything so far ran against Pebble (loopback, a test authority); no real authority, DNS name or port 80 from the internet has been involved.
+
+## TODO-6378
+
+- 2026-12-02: full `caffeinate -i ./scripts/compile.sh --release` on master 1afe53d40 (contains the memory-owner walk, 2250d8f98, and its fix for TODO-6379): 3,366 of 3,366 tests passed, 1152.7 s of ctest.
