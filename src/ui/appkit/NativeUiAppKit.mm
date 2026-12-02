@@ -3136,6 +3136,17 @@ bool ps_ui_window_set_sidebar(uint64_t window, uint64_t tree) {
   return primec::ui::appkit::setWindowSidebar(window, w, tree);
 }
 
+bool ps_ui_window_set_development_area(uint64_t window, bool shown) {
+  requireOwnerThread("ps_ui_window_set_development_area");
+  NSWindow *w = usable() ? liveWindow(window) : nil;
+  return w != nil && primec::ui::appkit::setWindowDevelopmentArea(window, w, shown);
+}
+
+bool ps_ui_path_is_file(const char *path) {
+  requireOwnerThread("ps_ui_path_is_file");
+  return usable() && path != nullptr && primec::ui::isFilePath(path);
+}
+
 bool ps_ui_path_is_folder(const char *path) {
   requireOwnerThread("ps_ui_path_is_folder");
   return usable() && path != nullptr && primec::ui::isFolderPath(path);

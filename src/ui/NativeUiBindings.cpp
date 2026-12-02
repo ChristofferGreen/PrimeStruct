@@ -272,8 +272,13 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   });
   bindOne("ps_ui_window_set_sidebar",
           [](uint64_t window, uint64_t tree) { return ps_ui_window_set_sidebar(window, tree); });
+  bindOne("ps_ui_window_set_development_area", [](uint64_t window, bool shown) {
+    return ps_ui_window_set_development_area(window, shown);
+  });
   bindOne("ps_ui_path_is_folder",
           [](embed::HostTextView path) { return ps_ui_path_is_folder(text(path).c_str()); });
+  bindOne("ps_ui_path_is_file",
+          [](embed::HostTextView path) { return ps_ui_path_is_file(text(path).c_str()); });
   bindOne("ps_ui_panel_chosen", [] { return ps_ui_panel_chosen(); });
   bindOne("ps_ui_alert",[](std::string_view message, embed::HostTextView detail, std::string_view buttons) {
     return ps_ui_alert(text(message).c_str(), text(detail).c_str(), text(buttons).c_str());

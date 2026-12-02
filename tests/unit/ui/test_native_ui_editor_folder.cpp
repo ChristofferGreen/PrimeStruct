@@ -349,6 +349,8 @@ TEST_CASE("editor with no folder opened makes no tree, no watch and no sidebar")
     CHECK(call.find("folder_watch") == std::string::npos);
     CHECK(call.find("changed_on_disk") == std::string::npos);
     CHECK(call.find("path_is_folder") == std::string::npos);
+    CHECK(call.find("path_is_file") == std::string::npos);
+    CHECK(call.find("development_area") == std::string::npos);
   }
 }
 
@@ -371,4 +373,67 @@ TEST_CASE("editor reload takes the changed on disk mark off a tab and shows the 
   CHECK(headless::windowState(EditorWindow).title == file);
   CHECK_FALSE(headless::windowState(EditorWindow).edited);
   CHECK(countCalls("ps_ui_alert(") == 1);
+}
+
+namespace {
+// Whether the editor window has the development area after the folder `root` was opened with File > Open Folder...
+bool developmentAreaAfterOpening(const std::string &root) {
+  headless::reset();
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(headless::windowState(EditorWindow).sidebar != 0);
+  return headless::windowState(EditorWindow).developmentArea;
+}
+} // namespace
+
+TEST_CASE("editor turns development mode on for a folder with a main.prime") {
+  const std::string root = makeFolder("dev_main");
+  std::ofstream(root + "/main.prime") << "main\n";
+  CHECK(developmentAreaAfterOpening(root));
+  CHECK(countCalls("ps_ui_window_set_development_area(1, true)") > 0);
+}
+
+TEST_CASE("editor turns development mode on for a folder with a make.prime or a .ps folder") {
+  const std::string build = makeFolder("dev_make");
+  std::ofstream(build + "/make.prime") << "make\n";
+  CHECK(developmentAreaAfterOpening(build));
+  const std::string marked = makeFolder("dev_marked");
+  std::filesystem::create_directories(marked + "/.ps");
+  CHECK(developmentAreaAfterOpening(marked));
+}
+
+TEST_CASE("editor shows only the file tree for a folder of plain text files") {
+  // makeFolder has src/main.prime one folder down, and a folder named like the marker file is not the file.
+  const std::string root = makeFolder("dev_plain");
+  std::filesystem::create_directories(root + "/main.prime.d");
+  CHECK_FALSE(developmentAreaAfterOpening(root));
+  CHECK(countCalls("ps_ui_window_set_development_area(") == 0);
+}
+
+TEST_CASE("editor takes development mode away when a folder that is no project is opened next") {
+  const std::string project = makeFolder("dev_project");
+  std::ofstream(project + "/main.prime") << "main\n";
+  const std::string plain = makeFolder("dev_after");
+  headless::reset();
+  headless::pushOpenFolderPanelAnswer(project);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushOpenFolderPanelAnswer(plain);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(countCalls("ps_ui_window_set_development_area(1, true)") > 0);
+  CHECK(countCalls("ps_ui_window_set_development_area(1, false)") > 0);
+  CHECK_FALSE(headless::windowState(EditorWindow).developmentArea);
+}
+
+TEST_CASE("editor brings development mode back with the folder of the last session") {
+  const std::string root = makeFolder("dev_session");
+  std::ofstream(root + "/main.prime") << "main\n";
+  headless::reset();
+  headless::setPrefList("session.folder", {root});
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(headless::windowState(EditorWindow).developmentArea);
 }

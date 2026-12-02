@@ -289,8 +289,14 @@ bool ps_ui_tree_set_expanded(uint64_t tree, const char *path, bool expanded);
  * Choosing a file in it produces PS_UI_EVENT_TREE_FILE; choosing a folder opens or closes it. False for a bad window
  * or tree. */
 bool ps_ui_window_set_sidebar(uint64_t window, uint64_t tree);
+/* Shows an empty development area between the sidebar and the body of the window, or takes it away with false. It needs
+ * the window to have a sidebar (ps_ui_window_set_sidebar); taking the sidebar away takes the area away too. The area is
+ * a placeholder for the development views of the editor. False for a bad window or a window with no sidebar. */
+bool ps_ui_window_set_development_area(uint64_t window, bool shown);
 /* True when `path` is a folder (a link to one too); available whether or not a backend has trees. */
 bool ps_ui_path_is_folder(const char *path);
+/* True when `path` is a file that is not a folder (a link to one too); available whether or not a backend has trees. */
+bool ps_ui_path_is_file(const char *path);
 
 /* Window ---------------------------------------------------------------- */
 

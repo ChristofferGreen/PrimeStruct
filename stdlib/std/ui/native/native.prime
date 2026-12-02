@@ -567,7 +567,15 @@ ps_ui_window_set_sidebar([u64] window, [u64] tree) {
 }
 
 [host return<bool>]
+ps_ui_window_set_development_area([u64] window, [bool] shown) {
+}
+
+[host return<bool>]
 ps_ui_path_is_folder([/std/text/String] path) {
+}
+
+[host return<bool>]
+ps_ui_path_is_file([/std/text/String] path) {
 }
 
 [host return<bool>]
@@ -730,6 +738,13 @@ Window() {
   [public return<bool> effects(none)]
   hideSidebar() {
     return(ps_ui_window_set_sidebar(this.handle, 0u64))
+  }
+
+  // Shows an empty development area between the sidebar and what the window holds, or takes it away; false for a
+  // window with no sidebar.
+  [public return<bool> effects(none)]
+  setDevelopmentArea([bool] shown) {
+    return(ps_ui_window_set_development_area(this.handle, shown))
   }
 
   // Runs PrimeScript `text` (named `name`) on the embedded interpreter and shows its output in the output pane under
@@ -1564,6 +1579,12 @@ App() {
   folderTree() {
     [FolderTree] created{[handle] ps_ui_tree_create()}
     return(created)
+  }
+
+  // True when `path` is a file that is not a folder (a link to a file too).
+  [public return<bool> effects(none)]
+  isFile([/std/text/String] path) {
+    return(ps_ui_path_is_file(path))
   }
 
   // True when `path` is a folder (a link to one too).

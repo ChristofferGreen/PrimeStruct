@@ -134,6 +134,8 @@ struct WindowState {
   bool scriptRunning = false; // ps_ui_script_run until its end command is delivered
   std::string output;         // what the output pane shows
   uint64_t sidebar = 0; // the folder tree shown at the left (ps_ui_window_set_sidebar), 0 for none
+  // The development area beside the sidebar (ps_ui_window_set_development_area).
+  bool developmentArea = false;
 };
 WindowState windowState(uint64_t window);
 // The page the window's preview shows (primec::ui::markdownPreviewPage of the text view's text when it

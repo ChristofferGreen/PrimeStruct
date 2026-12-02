@@ -155,6 +155,20 @@ bool ps_ui_window_set_sidebar(uint64_t window, uint64_t tree) {
   const bool ok = w != nullptr && (tree == 0 || folderTree(tree) != nullptr);
   if (ok) {
     w->state.sidebar = tree;
+    if (tree == 0) {
+      w->state.developmentArea = false;
+    }
+  }
+  return loggedFlag(call, ok);
+}
+
+bool ps_ui_window_set_development_area(uint64_t window, bool shown) {
+  const std::string call =
+      "ps_ui_window_set_development_area(" + std::to_string(window) + ", " + flag(shown) + ")";
+  Window *w = usable() ? liveWindow(window) : nullptr;
+  const bool ok = w != nullptr && w->state.sidebar != 0;
+  if (ok) {
+    w->state.developmentArea = shown;
   }
   return loggedFlag(call, ok);
 }
@@ -162,6 +176,11 @@ bool ps_ui_window_set_sidebar(uint64_t window, uint64_t tree) {
 bool ps_ui_path_is_folder(const char *path) {
   const std::string call = "ps_ui_path_is_folder(" + quote(path) + ")";
   return loggedFlag(call, usable() && path != nullptr && primec::ui::isFolderPath(path));
+}
+
+bool ps_ui_path_is_file(const char *path) {
+  const std::string call = "ps_ui_path_is_file(" + quote(path) + ")";
+  return loggedFlag(call, usable() && path != nullptr && primec::ui::isFilePath(path));
 }
 
 bool ps_ui_text_view_changed_on_disk(uint64_t view, const char *path) {

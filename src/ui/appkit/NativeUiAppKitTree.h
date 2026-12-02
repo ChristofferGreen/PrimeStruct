@@ -47,6 +47,8 @@ bool setWindowSidebar(uint64_t window, NSWindow *w, uint64_t tree);
 // rectangle, origin at zero, when there is no sidebar).
 NSView *windowBody(uint64_t window, NSWindow *w);
 void setWindowBody(uint64_t window, NSWindow *w, NSView *view);
+// Shows or hides the empty development area between the sidebar and the body; false for a window with no sidebar.
+bool setWindowDevelopmentArea(uint64_t window, NSWindow *w, bool shown);
 NSRect windowBodyRect(uint64_t window, NSWindow *w);
 #endif
 // Forgets the sidebar of a window that closed.

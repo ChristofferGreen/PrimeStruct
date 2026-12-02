@@ -749,6 +749,26 @@ restore_preview([App] app, [Window] tab, [i32] position) {
   return(shown)
 }
 
+// `folder/name`.
+[return<String> effects(heap_alloc)]
+folder_entry([String] folder, [string] name) {
+  [String mut] entry{String{}}
+  entry.appendString(folder)
+  entry.append("/")
+  entry.append(name)
+  return(entry)
+}
+
+// True when `folder` looks like a PrimeStruct project: a `main.prime` or `make.prime` at its root, or a `.ps` folder.
+// Opening such a folder turns on the editor's development mode.
+[return<bool> effects(heap_alloc)]
+is_project_folder([App] app, [String] folder) {
+  if(app.isFile(folder_entry(folder, "main.prime")) || app.isFile(folder_entry(folder, "make.prime"))) {
+    return(true)
+  }
+  return(app.isFolder(folder_entry(folder, ".ps")))
+}
+
 // Opens the files the last session had open, one tab each in the same order, and selects the tab that was active. A
 // file that is gone is skipped. It runs after the first frame, so the window is on screen first: when the first window
 // holds a document by then (the file the system asked the app to open at launch), the session's tabs open behind it,
@@ -975,6 +995,10 @@ Editor() {
   [public FolderTree mut] folderTree{FolderTree{}}
   [public FolderWatch mut] folderWatch{FolderWatch{}}
   [public bool mut] folderShown{false}
+  // Development mode: on while the folder looks like a PrimeStruct project (`is_project_folder`). The windows show the
+  // development area beside the tree; `developmentApplied` is what they were last told.
+  [public bool mut] developmentMode{false}
+  [public bool mut] developmentApplied{false}
 
   // A command starts: the toolbars follow and the session is saved after it. Gives the window the command acts on: the
   // active one, or the first document while the settings window is active (the commands of its menu act on a
@@ -1123,6 +1147,7 @@ Editor() {
       }
       this.folderWatch = this.app.watchFolder(path)
       this.folderShown = true
+      this.developmentMode = is_project_folder(this.app, path)
       this.app.listClear("session.folder")
       this.app.listAdd("session.folder", path)
       this.app.addRecent(path)
@@ -1142,9 +1167,13 @@ Editor() {
       [Window] each{this.app.windowAt(index)}
       if(each.handle != this.settings.window) {
         [bool] shown{each.setSidebar(this.folderTree)}
+        if(this.developmentMode || this.developmentApplied) {
+          [bool] developing{each.setDevelopmentArea(this.developmentMode)}
+        }
       }
       index = index + 1i32
     }
+    this.developmentApplied = this.developmentMode
   }
 
   // File > Open Folder...: asks for a folder and shows it.

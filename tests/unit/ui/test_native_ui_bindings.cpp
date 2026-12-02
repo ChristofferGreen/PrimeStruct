@@ -162,7 +162,7 @@ main() {
 
 TEST_CASE("native ui bindings cover every ABI function once") {
   const auto signatures = primec::ui::nativeUiBindingSignatures();
-  CHECK(signatures.size() == 142);
+  CHECK(signatures.size() == 144);
   for (const char *expected : {"ps_ui_init(string) -> bool",
                                "ps_ui_window_create(string, i32, i32) -> u64",
                                "ps_ui_text_view_get_text(u64) -> text",
@@ -249,7 +249,9 @@ TEST_CASE("native ui bindings cover every ABI function once") {
                                "ps_ui_tree_item_changed(u64, text) -> bool",
                                "ps_ui_tree_set_expanded(u64, text, bool) -> bool",
                                "ps_ui_window_set_sidebar(u64, u64) -> bool",
+                               "ps_ui_window_set_development_area(u64, bool) -> bool",
                                "ps_ui_path_is_folder(text) -> bool",
+                               "ps_ui_path_is_file(text) -> bool",
                                "ps_ui_text_view_changed_on_disk(u64, text) -> bool",
                                "ps_ui_window_add_background_tab(u64, u64) -> bool"}) {
     CHECK_MESSAGE(std::find(signatures.begin(), signatures.end(), expected) != signatures.end(),

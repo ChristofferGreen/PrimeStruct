@@ -143,6 +143,11 @@ TEST_CASE("contract: the folder tree calls fail like a bad handle") {
   CHECK_FALSE(ps_ui_tree_set_expanded(123456, "/", true));
   CHECK_FALSE(ps_ui_window_set_sidebar(123456, 0));
   CHECK_FALSE(ps_ui_text_view_changed_on_disk(123456, "/x"));
+  CHECK_FALSE(ps_ui_window_set_development_area(123456, true));
+  CHECK_FALSE(ps_ui_path_is_file(nullptr));
+  CHECK_FALSE(ps_ui_path_is_file(""));
+  CHECK_FALSE(ps_ui_path_is_file("/"));
+  CHECK_FALSE(ps_ui_path_is_file("/definitely/not/here"));
   CHECK_FALSE(ps_ui_path_is_folder(nullptr));
   CHECK_FALSE(ps_ui_path_is_folder(""));
   CHECK_FALSE(ps_ui_path_is_folder("/definitely/not/here"));
@@ -155,7 +160,10 @@ TEST_CASE("contract: the folder tree calls fail like a bad handle") {
     CHECK_FALSE(ps_ui_window_set_sidebar(123456, tree));
     const uint64_t window = ps_ui_window_create("W", 200, 100);
     CHECK_FALSE(ps_ui_window_set_sidebar(window, 123456));
+    CHECK_FALSE(ps_ui_window_set_development_area(window, true));
     CHECK(ps_ui_window_set_sidebar(window, tree));
+    CHECK(ps_ui_window_set_development_area(window, true));
+    CHECK(ps_ui_window_set_development_area(window, false));
     CHECK(ps_ui_window_set_sidebar(window, 0));
   } else {
     CHECK(ps_ui_tree_create() == 0);

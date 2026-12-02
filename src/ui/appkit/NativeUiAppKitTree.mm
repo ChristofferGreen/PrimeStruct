@@ -20,6 +20,7 @@ namespace {
 constexpr CGFloat SidebarWidth = 220;
 constexpr CGFloat SidebarMinimum = 120;
 constexpr CGFloat SidebarMaximum = 480;
+constexpr CGFloat DevelopmentAreaWidth = 320;
 constexpr CGFloat IconSize = 16;
 
 NSString *stringOf(const std::string &text) { return [NSString stringWithUTF8String:text.c_str()] ?: @""; }
@@ -329,7 +330,7 @@ primec::ui::appkit::TreeFileSink &fileSink() {
   return NO;
 }
 - (BOOL)splitView:(NSSplitView *)splitView shouldAdjustSizeOfSubview:(NSView *)view {
-  return view != splitView.subviews.firstObject;
+  return view == splitView.subviews.lastObject;
 }
 @end
 
@@ -344,6 +345,7 @@ struct Sidebar {
   NSView *holder = nil;
   NSScrollView *scroll = nil;
   NSOutlineView *outline = nil;
+  NSView *development = nil; // the empty development area between the outline and the holder, nil for none
   uint64_t tree = 0;
 };
 
@@ -450,6 +452,31 @@ NSRect windowBodyRect(uint64_t window, NSWindow *w) {
   NSRect rect = [w contentRectForFrameRect:w.frame];
   rect.origin = NSZeroPoint;
   return rect;
+}
+
+bool setWindowDevelopmentArea(uint64_t window, NSWindow *w, bool shown) {
+  (void)w;
+  Trees *all = existing();
+  const Sidebar *current = sidebarOf(window);
+  if (current == nullptr) {
+    return false;
+  }
+  if (shown == (current->development != nil)) {
+    return true;
+  }
+  Sidebar changed = *current;
+  if (shown) {
+    NSView *area = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, DevelopmentAreaWidth, changed.split.bounds.size.height)];
+    area.autoresizingMask = NSViewHeightSizable;
+    [changed.split addSubview:area positioned:NSWindowAbove relativeTo:changed.scroll];
+    [changed.split setPosition:SidebarWidth + DevelopmentAreaWidth ofDividerAtIndex:1];
+    changed.development = area;
+  } else {
+    [changed.development removeFromSuperview];
+    changed.development = nil;
+  }
+  all->sidebars[window] = changed;
+  return true;
 }
 
 bool setWindowSidebar(uint64_t window, NSWindow *w, uint64_t tree) {

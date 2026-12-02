@@ -99,6 +99,15 @@ int main(int argc, char **) {
   check(ps_ui_window_set_sidebar(window, tree), "the tree is the sidebar");
   check(ps_ui_window_content(window) == view, "the sidebar leaves the content as it was");
 
+  // The development area sits between the sidebar and the body, and the rows and the content stay as they were.
+  check(ps_ui_window_set_development_area(window, true), "the development area is shown");
+  check(ps_ui_window_set_development_area(window, true), "showing it again changes nothing");
+  check(ps_ui_window_content(window) == view, "the development area leaves the content as it was");
+  check(ps_ui_window_set_development_area(window, false), "the development area is taken away");
+  check(!ps_ui_window_set_development_area(12345, true), "a bad window has no development area");
+  check(ps_ui_path_is_file((root / "readme.md").c_str()), "a file is a file");
+  check(!ps_ui_path_is_file(rootText.c_str()), "a folder is not a file");
+
   // The root is open: its folders first, then its files by name ignoring case; every row shows a 16 point icon.
   expectRows(window,
              {"0|" + name + "|folder|16x16",

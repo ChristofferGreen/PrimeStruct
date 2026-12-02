@@ -2506,7 +2506,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
   # 79 cases, 10.5 s alone as one entry: two shards (each compiles the editor, 2.3 s, once).
   primestructAddDoctestShards(PrimeStruct_native_ui_editor PrimeStruct_native_ui_tests 79 40 300
                               "--test-suite=primestruct.ui.editor")
-  # File > Open Folder... (TODO-6341): the folder tree beside the tabs, watched; 13 cases, each also run by the compiled editors.
+  # File > Open Folder... (TODO-6341): the folder tree beside the tabs, watched; 18 cases, each also run by the compiled editors.
   primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
             "--test-suite=primestruct.ui.editor_folder"
             "--order-by=file")

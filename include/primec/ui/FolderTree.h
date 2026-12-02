@@ -26,6 +26,9 @@ bool listFolder(const std::string &path, std::vector<FolderEntry> &entries);
 // True when `path` is a folder (a link to one too).
 bool isFolderPath(const std::string &path);
 
+// True when `path` is a file that is not a folder (a link to a file too).
+bool isFilePath(const std::string &path);
+
 // A root folder and the folders opened under it. A folder is listed when it is first opened and again when
 // `itemChanged` says something in it changed; a folder that was never opened is never read.
 class FolderTree {

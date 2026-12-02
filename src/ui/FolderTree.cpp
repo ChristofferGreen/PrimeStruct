@@ -62,6 +62,11 @@ bool isFolderPath(const std::string &path) {
   return !path.empty() && fs::is_directory(path, error);
 }
 
+bool isFilePath(const std::string &path) {
+  std::error_code error;
+  return !path.empty() && fs::exists(path, error) && !fs::is_directory(path, error);
+}
+
 bool listFolder(const std::string &path, std::vector<FolderEntry> &entries) {
   entries.clear();
   std::error_code error;
