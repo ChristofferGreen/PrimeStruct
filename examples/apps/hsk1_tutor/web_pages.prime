@@ -651,6 +651,67 @@ text_map_page([Course] course, [Learner] learner) {
   return(page.out)
 }
 
+// The practice history, newest first: the day, what it was about, and the outcome. The state keeps the latest
+// `history_limit()` lines, and the export carries them.
+[effects(heap_alloc)]
+write_history([/std/html/Writer mut] page, [Course] course, [Learner] learner) {
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "Practice history")
+  [String mut] intro{stringFrom("The latest ")}
+  intro.appendString(number_string(history_limit()))
+  intro.append(" answers and level changes, newest first. Older ones are dropped; the export includes this list.")
+  text_tag(page, "p", "small", intro.view())
+  if(learner.history.count() == 0) {
+    text_tag(page, "p", "muted", "Nothing yet: answer a question and it appears here.")
+  } else {
+    open_tag(page, "ol", "plain history")
+    for([i32 mut] n{learner.history.count() - 1}; n >= 0; --n) {
+      [HistoryEvent] event{learner.history[n]}
+      [i32] itemPos{item_index(course.items, event.subject.view())}
+      [i32 mut] skill{-1}
+      if(event.kind.view().equalsText("level")) {
+        skill = skill_pos(learner, event.subject.view())
+      } else {
+        if(itemPos >= 0) {
+          skill = skill_pos(learner, course.items[itemPos].skill.view())
+        }
+      }
+      [String mut] line{date_text(event.day)}
+      line.append(": ")
+      if(event.kind.view().equalsText("placement")) {
+        line.append("Find my level, ")
+      }
+      if(event.kind.view().equalsText("assessment")) {
+        line.append("Assessment, ")
+      }
+      if(skill >= 0) {
+        line.appendString(course.skills[skill].name)
+      } else {
+        line.appendString(event.subject)
+      }
+      if(!event.kind.view().equalsText("level") && itemPos >= 0) {
+        line.append(" (")
+        line.appendString(event.subject)
+        line.append(")")
+      }
+      line.append(" - ")
+      line.appendString(history_outcome_text(event))
+      text_tag(page, "li", "", line.view())
+    }
+    page.endElement("ol")
+  }
+  page.endElement("section")
+}
+
+// What the app cannot certify, said plainly.
+[effects(heap_alloc)]
+write_limits_note([/std/html/Writer mut] page) {
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "About the curriculum")
+  text_tag(page, "p", "small", "StepByStep checks reading, typed Hanzi, pinyin and word order against stored answers. It cannot check your pronunciation, free conversation, handwriting or an explanation you write in your own words, and listening and speech stay pending until audio exists. A correct answer that is not among the stored ones may be marked wrong, so treat a miss as a prompt to check, not as a verdict. Levels describe this course's checks; they are not an official HSK result.")
+  page.endElement("section")
+}
+
 // The save and restore page: the state as JSON to copy, a form to paste it back, and the result of the last import.
 [String effects(heap_alloc)]
 export_page([Course] course, [Learner] learner, [StringView] message, [bool] failed) {
@@ -681,6 +742,8 @@ export_page([Course] course, [Learner] learner, [StringView] message, [bool] fai
   page.endElement("textarea")
   link_tag(page, "/export.json", "btn", "Download as a file")
   page.endElement("section")
+  write_history(page, course, learner)
+  write_limits_note(page)
   open_tag(page, "section", "card")
   text_tag(page, "h2", "", "Restore state")
   page.beginForm("post", "/import")

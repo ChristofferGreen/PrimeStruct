@@ -141,7 +141,6 @@ of sync with them.
 | TODO-6451 | StepByStep follows the system's dark mode | ready | hsk1-tutor |
 | TODO-6452 | The final assessment samples vocabulary and a failed real attempt lowers the failed skills | ready | hsk1-tutor |
 | TODO-6453 | A new learner's Today page offers the brief's three starts and shows progress at a glance | ready | hsk1-tutor |
-| TODO-6457 | Save and restore shows the practice history and what the app cannot check | ready | hsk1-tutor |
 | TODO-6458 | A view of a String field of a temporary struct reads freed text | ready | lifecycle-slots |
 | TODO-6459 | Quick lessons of most skills show the exact answer of the check that follows | ready | hsk1-tutor |
 | TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | ready | hsk1-tutor |
@@ -664,18 +663,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a quick question for 在 or "where" returns the grammar point and its example, and the learner's session is unchanged
   - stop_rule: Today and the quick-question lookup; no free-text tutoring.
   - repro: open https://stepbystep.heuristics.art/ in a fresh browser: the page recommends the tones lesson, and nothing offers a quick question.
-
-- [ ] TODO-6457: Save and restore shows the practice history and what the app cannot check
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; seen running the alternate implementation the owner shared, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - scope: the alternate app's settings page lists the practice history (time, skill or word, outcome: independent correct, coached correct, needs review, level changes, placement and assessment results) and an "About the curriculum" note saying plainly what it cannot certify (pronunciation, free conversation, handwriting, free-text explanations; alternative answers may need a check). Ours has neither. Record a capped history (latest 120 events) in the learner state and show it on /export with the limits note; include the history in the export.
-  - acceptance:
-    - web_check: after two answers the history lists both with their outcome; the export round-trips the history
-  - stop_rule: history and the note.
-  - repro: open https://stepbystep.heuristics.art/export after practising: no history is shown.
 
 - [ ] TODO-6458: A view of a String field of a temporary struct reads freed text
   - owner: ai

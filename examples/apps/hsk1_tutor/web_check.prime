@@ -121,6 +121,57 @@ check_style([Reference<Checks> mut] c) {
   c.expect(has(css, "min-height:44px"), "targets are at least 44 px")
 }
 
+[effects(heap_alloc)]
+check_history_page([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  [String] empty{export_page(course, learner, textOf(""), false)}
+  c.expect(has(empty, "Practice history") && has(empty, "Nothing yet"), "an empty history says so")
+  c.expect(has(empty, "About the curriculum") && has(empty, "pronunciation") && has(empty, "free conversation") &&
+           has(empty, "handwriting") && has(empty, "your own words"), "the page says what the app cannot check")
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(learner, course.lessons[n].number)
+  }
+  learner.focus = stringFrom("L2")
+  [NextTask] first{task_for_skill(learner, course, textOf("L2"), false, "focus", textOf(""))}
+  [TutorTurn] began{tutor_begin(learner, course, first)}
+  [Item] firstItem{course.items[item_index(course.items, first.itemId.view())]}
+  [String] firstAnswer{model_answer(firstItem)}
+  [TutorTurn] right{tutor_answer(learner, course, learner.turn, firstAnswer, 19999i64)}
+  [NextTask] second{task_for_skill(learner, course, textOf("L2"), false, "focus", textOf(""))}
+  [TutorTurn] again{tutor_begin(learner, course, second)}
+  [TutorTurn] wrong{tutor_dont_know(learner, course, learner.turn, 20000i64)}
+  c.expect(learner.history.count() >= 2, "two answers make at least two history lines")
+  [String] page{export_page(course, learner, textOf(""), false)}
+  c.expect(has(page, "2024-10-03") || has(page, "2024-10-04"), "the history shows the day of an answer")
+  c.expect(has(page, "Independent correct") && has(page, "Needs review"), "the history shows both outcomes")
+  c.expect(!has(page, "Nothing yet"), "a history is listed instead of the empty note")
+  [String] saved{export_state(learner, course)}
+  [ImportResult] loaded{import_state(saved.view(), course)}
+  c.expect(loaded.ok && loaded.learner.history.count() == learner.history.count(), "the export round-trips the history")
+  [String] resaved{export_state(loaded.learner, course)}
+  c.expect(resaved.view().equals(saved.view()), "the history survives export, import, export")
+  // State exported before the history existed still imports, with an empty history.
+  [String] exported{export_state(learner, course)}
+  [i32] cut{exported.view().indexOf(textOf(",\"history\":"))}
+  c.expect(cut > 0, "the export holds a history entry")
+  [String mut] older{exported.substr(0, cut)}
+  older.append("}")
+  [ImportResult] old{import_state(older.view(), course)}
+  c.expect(old.ok && old.learner.history.count() == 0, "an older export without a history imports")
+  // The history keeps only the latest lines.
+  for([i32 mut] n{0}; n < history_limit() + 30; ++n) {
+    history_add(learner, textOf("answer"), textOf("L2-c1"), 0, 0, 20000i64 + convert<i64>(n))
+  }
+  c.expect(learner.history.count() == history_limit(), "the history is capped")
+  c.expect(learner.history[learner.history.count() - 1].day == 20000i64 + convert<i64>(history_limit() + 29), "the newest line is kept")
+  [String] cappedText{export_state(learner, course)}
+  [ImportResult] capped{import_state(cappedText.view(), course)}
+  c.expect(capped.ok && capped.learner.history.count() == history_limit(), "a capped history round-trips")
+  [String] epoch{date_text(0i64)}
+  [String] later{date_text(20000i64)}
+  c.expect(epoch.view().equalsText("1970-01-01") && later.view().equalsText("2024-10-04"), "day numbers read as dates")
+}
+
 [int effects(heap_alloc, file_read, file_write)]
 main() {
   [CourseLoad] loaded{load_shipped_course()}
@@ -136,6 +187,7 @@ main() {
   check_today(checks, course)
   check_map(checks, course)
   check_progress_pages(checks, course)
+  check_history_page(checks, course)
   check_style(checks)
   [String mut] out{String{}}
   for([i32 mut] n{0}; n < checks.failures.count(); ++n) {
