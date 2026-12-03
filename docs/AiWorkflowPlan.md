@@ -120,8 +120,9 @@ Proposed, not yet decided:
   `BackgroundRun`). It starts when the project opens, when a `.prime` file inside it is saved with File > Save and when a
   `.prime` file under the folder changes on disk (the watch also reports the editor's own save, so a save starts a second
   run that replaces the first). A newer run replaces one in flight, a failing or timed out run keeps the last good outline
-  (`outline.latest()`, `outline.runs` says when it changed), and a project with no `main.prime` at its root (a library, a
-  `make.prime` or `.ps` only) starts nothing yet. A bundle carries `primec` beside the program and points it at the bundled
+  (`outline.latest()`, `outline.runs` says when it changed). The entry is `main.prime`, else the first `.prime`
+  string `make.prime` names (its text is read, never run), else the first `.prime` file at the top in sorted order
+  (`ps_ui_project_entry`, TODO-6383; `make.prime` itself is never the entry); a project with no `.prime` file at its top starts nothing. A bundle carries `primec` beside the program and points it at the bundled
   stdlib (`PRIMESTRUCT_STDLIB`).
 
 Needed first: a choose-folder call in the UI ABI (`openPanel` picks files only), a directory listing in the stdlib

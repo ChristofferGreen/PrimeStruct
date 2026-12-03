@@ -927,7 +927,7 @@ primestructEnableWarnings(primec_ui_bindings_lib)
 # Syntax highlighting lexers; the backends implement
 # ps_ui_text_view_highlight with them on top of the public style calls.
 # Text helpers every UI backend shares: syntax highlighting and the markdown preview's HTML.
-add_library(primec_ui_highlight_lib STATIC src/ui/SyntaxHighlight.cpp src/ui/Markdown.cpp src/ui/FolderTree.cpp
+add_library(primec_ui_highlight_lib STATIC src/ui/SyntaxHighlight.cpp src/ui/Markdown.cpp src/ui/FolderTree.cpp src/ui/ProjectEntry.cpp
   src/ui/MarkdownEdit.cpp src/ui/MarkdownPatch.cpp src/ui/MarkdownTable.cpp src/ui/ScriptProcess.cpp src/ui/ProcessHost.cpp
   src/ui/ProcessProgram.cpp)
 # Where a program a UI backend starts by name is found in a development tree (include/primec/ui/ProcessProgram.h).

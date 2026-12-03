@@ -100,9 +100,9 @@ uint64_t returnedHandle(const std::string &prefix) {
 }
 
 // The call that starts the compiler on the outline of `root`.
-std::string outlineStart(const std::string &root) {
+std::string outlineStart(const std::string &root, const std::string &entry = "main.prime") {
   return "ps_ui_process_start(\"primec\", \"--emit=outline\\n--import-path\\n" + root + "\\n" +
-         root + "/main.prime\", \"" + root + "\", 60000) -> ";
+         root + "/" + entry + "\", \"" + root + "\", 60000) -> ";
 }
 
 // The handles of the tree and the watch the editor makes when a project opens; they depend only on what it creates before.
@@ -189,6 +189,57 @@ TEST_CASE("a launch with no folder, a folder with no project and a cancelled pan
   headless::pushCloseWindow(EditorWindow);
   runEditor();
   CHECK(countCalls("ps_ui_tree_create(") == 1);
+  CHECK(countCalls("ps_ui_process") == 0);
+}
+
+// Opens `root` and returns after the editor closed; the call log tells what ran.
+void openProjectFolder(const std::string &root) {
+  headless::reset();
+  headless::pushProcessAnswer(succeeds("{}"));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+}
+
+TEST_CASE("a project without main.prime starts its run on the file make.prime names") {
+  namespace fs = std::filesystem;
+  const std::string root = makePlainFolder("make_names");
+  fs::create_directories(root + "/src");
+  std::ofstream(root + "/src/app.prime") << "app\n";
+  std::ofstream(root + "/lib.prime") << "lib\n";
+  std::ofstream(root + "/make.prime")
+      << "build(b) { b.library(\"core\", cc, \"src/app.prime\") }\n";
+  openProjectFolder(root);
+  CHECK(countCalls("ps_ui_process_start(") == 1);
+  const auto &log = headless::callLog();
+  CHECK(std::find(log.begin(),
+                  log.end(),
+                  outlineStart(root, "src/app.prime") +
+                      std::to_string(returnedHandle("ps_ui_process_start("))) != log.end());
+}
+
+TEST_CASE("a project without main.prime and with a make.prime that names no file starts on the "
+          "first top file") {
+  const std::string root = makePlainFolder("make_first");
+  std::ofstream(root + "/zeta.prime") << "z\n";
+  std::ofstream(root + "/alpha.prime") << "a\n";
+  std::ofstream(root + "/make.prime")
+      << "build(b) { b.library(\"core\", cc, \"../outside.prime\") }\n";
+  openProjectFolder(root);
+  CHECK(countCalls("ps_ui_process_start(") == 1);
+  const auto &log = headless::callLog();
+  CHECK(std::find(log.begin(),
+                  log.end(),
+                  outlineStart(root, "alpha.prime") +
+                      std::to_string(returnedHandle("ps_ui_process_start("))) != log.end());
+}
+
+TEST_CASE("a project folder with no .prime file at its top starts no run") {
+  const std::string root = makePlainFolder("no_source");
+  std::ofstream(root + "/make.prime") << "build(b) { }\n";
+  openProjectFolder(root);
+  CHECK(headless::windowState(EditorWindow).developmentArea);
   CHECK(countCalls("ps_ui_process") == 0);
 }
 

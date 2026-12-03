@@ -644,6 +644,10 @@ ps_ui_path_is_folder([/std/text/String] path) {
 ps_ui_path_is_file([/std/text/String] path) {
 }
 
+[host return</std/text/String>]
+ps_ui_project_entry([/std/text/String] folder) {
+}
+
 [host return<bool>]
 ps_ui_text_view_changed_on_disk([u64] view, [/std/text/String] path) {
 }
@@ -1803,6 +1807,13 @@ App() {
   [public return<bool> effects(none)]
   isFolder([/std/text/String] path) {
     return(ps_ui_path_is_folder(path))
+  }
+
+  // The file a project folder is compiled from, relative to it: `main.prime`, else the first `.prime` file `make.prime`
+  // names, else the first `.prime` file at the top; empty when there is none.
+  [public return</std/text/String> effects(none)]
+  projectEntry([/std/text/String] folder) {
+    return(ps_ui_project_entry(folder))
   }
 
   // The path of the file an `openFile` event asks to open (valid until the next waitEvent).

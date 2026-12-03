@@ -57,6 +57,7 @@
 #include "NativeUiAppKitTree.h"
 #include "primec/ui/FileStamp.h"
 #include "primec/ui/FolderTree.h"
+#include "primec/ui/ProjectEntry.h"
 
 #include <algorithm>
 #include <cctype>
@@ -3627,6 +3628,13 @@ uint64_t ps_ui_display_add_badge(uint64_t display,
 bool ps_ui_path_is_file(const char *path) {
   requireOwnerThread("ps_ui_path_is_file");
   return usable() && path != nullptr && primec::ui::isFilePath(path);
+}
+
+const char *ps_ui_project_entry(const char *folder) {
+  requireOwnerThread("ps_ui_project_entry");
+  State &s = state();
+  s.returnedText = usable() && folder != nullptr ? primec::ui::projectEntry(folder) : std::string();
+  return s.returnedText.c_str();
 }
 
 bool ps_ui_path_is_folder(const char *path) {

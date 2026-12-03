@@ -1156,7 +1156,7 @@ Editor() {
       if(this.outline.failedLast) {
         note.append("The outline could not be built.")
       } else {
-        note.append("There is no main.prime at the root of the project, so there is no outline.")
+        note.append("There is no .prime file to build at the top of the project, so there is no outline.")
       }
     }
     [u64] noted{shown.addLabel(0u64, 8i32, 8i32, note.count() * 8i32, 16i32, stringFrom("muted"), note)}
@@ -1461,13 +1461,18 @@ Editor() {
     return(shown)
   }
 
-  // Starts the compiler on the project's `main.prime` in a background process, with the folder as an import root; a run
-  // still going is replaced. A project with no `main.prime` at its root has nothing to compile (starts nothing).
+  // Starts the compiler on the project's entry file (`main.prime`, else the file `make.prime` names, else the first
+  // `.prime` file at the top: `projectEntry`) in a background process, with the folder as an import root; a run still
+  // going is replaced. A project with no `.prime` file has nothing to compile (starts nothing).
   [mut effects(heap_alloc)]
   rebuildOutline() {
     if(this.developmentMode) {
-      [String] entry{folder_entry(this.projectFolder, "main.prime")}
-      if(this.app.isFile(entry)) {
+      [String] chosen{this.app.projectEntry(this.projectFolder)}
+      if(chosen.count() > 0i32) {
+        [String mut] entry{String{}}
+        entry.appendString(this.projectFolder)
+        entry.append("/")
+        entry.appendString(chosen)
         [String mut] arguments{String{}}
         arguments.append("--emit=outline\n--import-path\n")
         arguments.appendString(this.projectFolder)

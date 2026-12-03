@@ -347,7 +347,7 @@ TEST_CASE("until an outline arrives the view says so, and a failing run says tha
   std::vector<std::string> nodes = headless::displayNodes(headless::windowDisplay(EditorWindow));
   CHECK(lineWith(nodes, "muted \"The outline could not be built.\"") == 0);
   CHECK(nodes.size() == 1);
-  // A project with no main.prime at its root has nothing to compile.
+  // A project with only a make.prime has no source to compile.
   namespace fs = std::filesystem;
   const fs::path built = primec::testing::testScratchDir("native_ui_editor_boxview_make_only");
   fs::remove_all(built);
@@ -359,7 +359,7 @@ TEST_CASE("until an outline arrives the view says so, and a failing run says tha
   headless::pushCloseWindow(EditorWindow);
   runEditor();
   nodes = headless::displayNodes(headless::windowDisplay(EditorWindow));
-  CHECK(lineWith(nodes, "There is no main.prime at the root of the project") >= 0);
+  CHECK(lineWith(nodes, "There is no .prime file to build at the top of the project") >= 0);
 }
 
 TEST_CASE("a tab opened in development mode draws the view too") {

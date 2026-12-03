@@ -7,6 +7,7 @@
 #include "primec/ui/FolderTree.h"
 #include "primec/ui/NativeUi.h"
 #include "primec/ui/NativeUiHeadless.h"
+#include "primec/ui/ProjectEntry.h"
 
 #include <chrono>
 #include <filesystem>
@@ -185,6 +186,13 @@ bool ps_ui_path_is_folder(const char *path) {
 bool ps_ui_path_is_file(const char *path) {
   const std::string call = "ps_ui_path_is_file(" + quote(path) + ")";
   return loggedFlag(call, usable() && path != nullptr && primec::ui::isFilePath(path));
+}
+
+const char *ps_ui_project_entry(const char *folder) {
+  const std::string call = "ps_ui_project_entry(" + quote(folder) + ")";
+  State &s = state();
+  s.returnedText = usable() && folder != nullptr ? primec::ui::projectEntry(folder) : std::string();
+  return logged(call, s.returnedText.c_str(), quote(s.returnedText));
 }
 
 bool ps_ui_text_view_changed_on_disk(uint64_t view, const char *path) {

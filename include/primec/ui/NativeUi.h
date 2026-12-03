@@ -405,6 +405,10 @@ uint64_t ps_ui_display_add_badge(uint64_t display,
 bool ps_ui_path_is_folder(const char *path);
 /* True when `path` is a file that is not a folder (a link to one too); available whether or not a backend has trees. */
 bool ps_ui_path_is_file(const char *path);
+/* The source file a project folder is compiled from, relative to the folder: main.prime, else the first `.prime` file
+ * make.prime names (its text is read, never run), else the first `.prime` file at the top in sorted order; "" for none.
+ * Valid until the next call; available whether or not a backend has trees. */
+const char *ps_ui_project_entry(const char *folder);
 
 /* Window ---------------------------------------------------------------- */
 

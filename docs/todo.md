@@ -114,7 +114,6 @@ of sync with them.
 | TODO-6388 | The box view lays out for the width of the development area and again when it is resized | ready | dev-box-view |
 | TODO-6389 | Each document window draws its own copy of the box view | ready | dev-box-view |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
-| TODO-6383 | A library project with no `main.prime` starts an outline run for its entry file | ready | dev-mode-shell |
 | TODO-6384 | A save in the editor starts one outline run, not two | ready | dev-mode-shell |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
 | TODO-6373 | The parameters of an inlined call and the address slot of a struct local are named in `localDebugSlots` | ready | dev-vm-local-names |
@@ -177,10 +176,9 @@ of sync with them.
 ### Immediate Next 10
 
 1. TODO-5603
-2. TODO-6383
-3. TODO-6387
-4. TODO-6388
-5. TODO-6395
+2. TODO-6387
+3. TODO-6388
+4. TODO-6395
 
 ### Priority Lanes
 
@@ -375,20 +373,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - acceptance:
     - the cause is named with evidence, and fixed with a test or shown to be outside the repo
   - stop_rule: the one abort; no other test changes.
-
-- [ ] TODO-6383: A library project with no `main.prime` starts an outline run for its entry file
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-02
-  - phase: Development mode (docs/AiWorkflowPlan.md section 4.1)
-  - parallel_track: dev-mode-shell
-  - depends_on: TODO-6382
-  - scope: The editor starts the outline run only when `main.prime` exists in the project folder, so a library project that has `make.prime` or only `.ps` sources gets no outline. Pick the entry file from the folder (`main.prime`, else the entry that `make.prime` names, else the first `.prime` file at the top) and start the run on it.
-  - repro: headless: open a folder holding only `lib.prime` and `make.prime`; `ps_ui_process_start` is never called.
-  - acceptance:
-    - headless test: a folder without `main.prime` but with a `make.prime` starts one run on the chosen entry file; a folder with no `.prime` file starts none
-    - full release gate green
-  - stop_rule: the entry choice; no change to the process call.
 
 - [ ] TODO-6387: Opening a markdown file costs 19 MB more than a plain text file before any preview
   - owner: ai

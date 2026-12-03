@@ -341,6 +341,9 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
           [](uint64_t view, int32_t line) { return ps_ui_text_view_set_first_line(view, line); });
   bindOne("ps_ui_path_is_folder",
           [](embed::HostTextView path) { return ps_ui_path_is_folder(text(path).c_str()); });
+  bindOne("ps_ui_project_entry", [](embed::HostTextView folder) {
+    return embed::HostText(ps_ui_project_entry(text(folder).c_str()));
+  });
   bindOne("ps_ui_path_is_file",
           [](embed::HostTextView path) { return ps_ui_path_is_file(text(path).c_str()); });
   bindOne("ps_ui_panel_chosen", [] { return ps_ui_panel_chosen(); });
