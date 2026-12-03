@@ -135,6 +135,7 @@ of sync with them.
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
 | TODO-6461 | Reviews are scheduled with FSRS-6 instead of a fixed ladder | ready | hsk1-tutor |
+| TODO-6462 | Quick question accepts pinyin with tone numbers | ready | hsk1-tutor |
 | TODO-6447 | Every vocabulary entry gets its own recognition and recall reviews | ready | hsk1-tutor |
 | TODO-6448 | A first miss offers a choice scaffold before the learner recalls again | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
@@ -585,6 +586,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the optcpp build used for the deploy compiles the floating-point math (exp, pow)
   - stop_rule: the scheduler and skill reviews; word tracks are TODO-6447.
   - repro: read check_ladder in examples/apps/hsk1_tutor/engine_check.prime: every skill gets the same 1/3/7/14/30-day ladder whatever the learner's answers.
+
+- [ ] TODO-6462: Quick question accepts pinyin with tone numbers
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found on the live site after TODO-6453)
+  - parallel_track: hsk1-tutor
+  - scope: /ask matches Hanzi, English and pinyin with or without tone marks (`ni`, `nǐ`), but learners without a pinyin keyboard often type tone numbers (`ni3`, `zai4`, `nv3`), and `ni3` finds nothing. Accept tone numbers 1-5 after each syllable in engine_lookup.prime (match the marked syllable, so `ni3` finds 你 and not 呢), and mention them in the no-match hint.
+  - acceptance:
+    - web_check: `ni3` finds 你, `zai4` finds 在, `ni2` does not find 你
+  - stop_rule: the lookup only.
+  - repro: https://stepbystep.heuristics.art/ask?q=ni3 says nothing in the course matches.
 
 - [ ] TODO-6447: Every vocabulary entry gets its own recognition and recall reviews
   - owner: ai
