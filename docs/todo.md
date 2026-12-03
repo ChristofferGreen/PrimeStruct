@@ -134,6 +134,7 @@ of sync with them.
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
+| TODO-6461 | Reviews are scheduled with FSRS-6 instead of a fixed ladder | ready | hsk1-tutor |
 | TODO-6447 | Every vocabulary entry gets its own recognition and recall reviews | ready | hsk1-tutor |
 | TODO-6448 | A first miss offers a choice scaffold before the learner recalls again | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
@@ -570,17 +571,33 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: playback of listening items; speech capture is TODO-6438.
   - repro: on the live site every listening item shows "This question needs listening" with no way to play it.
 
+- [ ] TODO-6461: Reviews are scheduled with FSRS-6 instead of a fixed ladder
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; the owner asked for the best spaced-repetition algorithm, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: the engine schedules skill reviews on a fixed ladder (1, 3, 7, 14, 30 days, a failed review back to 1 day; check_ladder in engine_check.prime). The best-measured open algorithm is FSRS-6 (open-spaced-repetition; on the srs-benchmark of about 10,000 Anki collections it predicts recall better than SM-2 in over 99% of them, and Anki ships it). Add engine_fsrs.prime implementing FSRS-6 with the 21 published default weights (no per-learner optimisation: a learner has far too few reviews to fit them): memory state per track (stability S in days, difficulty D in 1..10, last review day); retrievability R = (1 + FACTOR*t/S)^DECAY with DECAY = -w20, FACTOR = 0.9^(1/DECAY) - 1; initial S0 = w[G-1], D0 = w4 - exp(w5*(G-1)) + 1; difficulty update with linear damping and mean reversion to D0(Easy) (w6, w7); recall stability S*(1 + e^w8 * (11-D) * S^-w9 * (e^((1-R)*w10) - 1) * hard w15 * easy w16); lapse stability min(w11 * D^-w12 * ((S+1)^w13 - 1) * e^((1-R)*w14), S/e^(w17*w18)); same-day stability S * max(1, e^(w17*(G-3+w18)) * S^-w19) for a pass; interval = round(S/FACTOR * (0.9^(1/DECAY) - 1)), at least 1 day, at most 36500, desired retention 0.9, no fuzzing (determinism). Constants and formulas as in py-fsrs fsrs/scheduler.py (MIT). Map tutor outcomes to grades: wrong = Again, right after narrowing, a scaffold or a hint = Hard, right and independent = Good; Easy is not used. Replace the ladder for skill reviews (keep the level rules: a failed review still lowers one level) and give the scheduler a per-track API that TODO-6447's word tracks reuse. Store S, D and the last review day in the learner state and export; an older export without them imports as a new card whose first review sets them.
+  - acceptance:
+    - engine_check pins FSRS-6 numbers against the reference implementation for a fixed review sequence (for example Good on day 0, Good on day 3, Again on day 10, Good on day 11): S, D and the next interval each match py-fsrs to 3 decimals
+    - check_ladder is replaced by checks that a Good review lengthens the interval, an Again shortens it and lowers the level, and a same-day pass earns no delayed credit
+    - an export from before this change imports, and an export after it round-trips S and D
+    - the optcpp build used for the deploy compiles the floating-point math (exp, pow)
+  - stop_rule: the scheduler and skill reviews; word tracks are TODO-6447.
+  - repro: read check_ladder in examples/apps/hsk1_tutor/engine_check.prime: every skill gets the same 1/3/7/14/30-day ladder whatever the learner's answers.
+
 - [ ] TODO-6447: Every vocabulary entry gets its own recognition and recall reviews
   - owner: ai
   - status: ready
   - created_at: 2026-12-03
   - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
   - parallel_track: hsk1-tutor
-  - scope: the alternate app turns each of the 300 syllabus words into two review tracks (recognition: Hanzi to meaning; recall: meaning to Hanzi), each with its own spaced schedule (1, 3, 7, 14, 30 days), and counts a word mastered at two delayed passes in both directions. It mixes one word review into every third turn and has a Vocabulary page with search, the pinyin and gloss, and each word's status. The brief (V2, V3) asks to track recognition separately from recall and to recycle words; our words are practised only inside authored items, so 185 of the 309 entries in course/vocabulary.json have no practice at all (TODO-6409). Generate the two tracks from vocabulary.json, schedule them with the engine's review ladder, interleave them in the tutor session, and add a /words page (search, status per direction, "practise this word").
+  - scope: the alternate app turns each of the 300 syllabus words into two review tracks (recognition: Hanzi to meaning; recall: meaning to Hanzi), each with its own spaced schedule (1, 3, 7, 14, 30 days; ours uses FSRS-6 from TODO-6461), and counts a word mastered at two delayed passes in both directions. It mixes one word review into every third turn and has a Vocabulary page with search, the pinyin and gloss, and each word's status. The brief (V2, V3) asks to track recognition separately from recall and to recycle words; our words are practised only inside authored items, so 185 of the 309 entries in course/vocabulary.json have no practice at all (TODO-6409). Generate the two tracks from vocabulary.json, schedule each track with the FSRS-6 scheduler of TODO-6461, interleave them in the tutor session, and add a /words page (search, status per direction, "practise this word").
   - acceptance:
     - engine_check: a word's recognition and recall tracks advance and fall separately, and a pass on the same day as the first sight earns no delayed credit
     - /words lists every vocabulary entry with its two statuses; the coverage audit counts a word practised once either track has a graded answer
   - stop_rule: word tracks, their scheduling and the page; authored sentence items stay TODO-6409.
+  - depends_on: TODO-6461
   - repro: open /coverage: 185 syllabus words are listed as not taught and not practised.
 
 - [ ] TODO-6448: A first miss offers a choice scaffold before the learner recalls again
