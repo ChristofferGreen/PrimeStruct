@@ -146,6 +146,7 @@ of sync with them.
 | TODO-6450 | A learner can flag an answer they think is right | ready | hsk1-tutor |
 | TODO-6451 | StepByStep follows the system's dark mode | ready | hsk1-tutor |
 | TODO-6452 | The final assessment samples vocabulary and a failed real attempt lowers the failed skills | ready | hsk1-tutor |
+| TODO-6453 | A new learner's Today page offers the brief's three starts and shows progress at a glance | ready | hsk1-tutor |
 | TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | ready | hsk1-tutor |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
@@ -728,6 +729,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - an attempt includes twelve vocabulary questions, both directions
   - stop_rule: the vocabulary section and the failure rule.
   - repro: run a preview attempt at /assessment: no vocabulary question appears.
+
+- [ ] TODO-6453: A new learner's Today page offers the brief's three starts and shows progress at a glance
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: brief section 4 says to start with **Find my level**, **Start from the beginning** and **Ask a quick question**. Our Today page for a new learner leads with "New: Four tones and the neutral tone" and "Today's session also covers your 0 due reviews", with Find my level as a small link, and there is no quick-question path at all. The alternate app's Today page leads a new learner with "Find your starting point" (placement as the primary button, the graph as the second), then three figures (skills at target of all skills, words retained in both directions, reviews due as skills and words), the reason for the recommendation, and a three-line "how the system works" note (answer before a hint, narrowing then explaining, delayed recall at levels 4 and 5). Give a learner with no evidence the three starts as the main choice. Add "Ask a quick question": a text box that answers a one-off grammar or vocabulary question from the course data (word lookup by Hanzi, pinyin or English; grammar point by keyword) and returns the learner to their place. Show the three figures on Today and drop the "0 due reviews" sentence when nothing is due.
+  - acceptance:
+    - web_check: a new learner's Today shows the three starts; a learner with evidence shows the recommendation and the three figures
+    - a quick question for 在 or "where" returns the grammar point and its example, and the learner's session is unchanged
+  - stop_rule: Today and the quick-question lookup; no free-text tutoring.
+  - repro: open https://stepbystep.heuristics.art/ in a fresh browser: the page recommends the tones lesson, and nothing offers a quick question.
 
 - [ ] TODO-6406: Deploy the HSK 1 tutor to the owner's server under Cosmos
   - owner: human
