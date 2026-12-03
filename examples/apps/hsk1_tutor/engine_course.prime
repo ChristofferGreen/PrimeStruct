@@ -15,6 +15,7 @@ import<"./engine_progress.prime">
 import<"./engine_choose.prime">
 import<"./engine_tutor.prime">
 import<"./engine_placement.prime">
+import<"./engine_assessment.prime">
 import<"./engine_state.prime">
 import /std/collections/*
 import /std/text/*

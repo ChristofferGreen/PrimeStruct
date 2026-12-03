@@ -1,0 +1,438 @@
+// The final assessment (brief section 7): a mixed form with one fresh withheld item for every skill, in an order that
+// interleaves the branches, then the integrative scenario (the "SC" items: read a message with a changed time, ask where
+// to meet, reply with the time and place). Feedback is withheld until the last question; the result scores every skill
+// and the scenario, and an attempt passes only when each of them passes.
+//
+// The learner record holds the position (`assessment` "active", `assessItems`, `assessPos`, `assessResults`), so a saved
+// record resumes at the pending question; an answer that names another `assessTurn` is stale and records nothing, so a
+// reload, a double submit or an old import never gives credit twice. Every answer is also logged as ordinary
+// independent evidence (the successful ones count toward levels like any other check).
+//
+// Fresh forms: each skill's item is the least exposed of its withheld items, so the next attempt uses different items
+// until a skill runs out of fresh ones. After a failure the failed skills are practised (the tutor starts with their
+// remediation items) and the next attempt is a new form. After a pass the maintenance reviews are scheduled.
+//
+// The unlock rules: every skill at the target level in every modality it needs, and a complete, verified syllabus
+// coverage audit. A learner can switch on a clearly labelled preview that skips both rules; a preview attempt also waives
+// the skills whose items need audio (so it can be completed while audio is deferred), and never counts as course mastery.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+[enum generate(Equal, NotEqual)]
+Verdict() {
+  passed
+  failed
+  pending
+}
+
+// What an answer submitted to the assessment did.
+[enum generate(Equal, NotEqual)]
+AssessmentStep() {
+  stale
+  taken
+  again
+}
+
+// The verdict for one skill: the item that was asked and how it went.
+[struct]
+SkillResult() {
+  [String mut] skill{String{}}
+  [String mut] item{String{}}
+  [Verdict mut] verdict{Verdict.pending}
+}
+
+[struct]
+AssessmentResult() {
+  [vector<SkillResult> mut] skills{vector<SkillResult>()}
+  [bool mut] hasScenario{false}
+  [Verdict mut] scenario{Verdict.passed}
+  [Verdict mut] overall{Verdict.passed}
+  [i32 mut] passedCount{0}
+  [i32 mut] failedCount{0}
+  [i32 mut] pendingCount{0}
+}
+
+// The figures behind the unlock rules.
+[struct]
+AssessmentGate() {
+  [i32 mut] skillTotal{0}
+  [i32 mut] skillsBelow{0}
+  [i32 mut] gaps{0}
+  [i32 mut] unlisted{0}
+  [bool mut] verified{false}
+}
+
+[bool effects(none)]
+is_scenario_item([Item] item) {
+  return(item.id.view().startsWith("SC"))
+}
+
+[AssessmentGate effects(none)]
+assessment_gate([Learner] learner, [Course] course, [CoverageReport] coverage) {
+  return(AssessmentGate{[skillTotal] learner.skills.count(), [skillsBelow] learner.skills.count() - skills_at_target(learner),
+                        [gaps] coverage.gaps.count(), [unlisted] coverage.unlisted(),
+                        [verified] course.syllabus.verification.view().equalsText("verified")})
+}
+
+[bool effects(none)]
+coverage_complete([AssessmentGate] gate) {
+  return(gate.gaps == 0 && gate.unlisted == 0 && gate.verified)
+}
+
+// Whether both unlock rules hold.
+[bool effects(none)]
+gate_open([AssessmentGate] gate) {
+  return(gate.skillsBelow == 0 && coverage_complete(gate))
+}
+
+// Whether an attempt can start: the rules hold, or the learner switched on the preview.
+[bool effects(none)]
+assessment_available([Learner] learner, [AssessmentGate] gate) {
+  return(gate_open(gate) || learner.assessUnlocked)
+}
+
+[bool effects(none)]
+assessment_active([Learner] learner) {
+  return(learner.assessment.view().equalsText("active"))
+}
+
+// Whether an attempt has ended (passed, failed or pending), so its result is there to show.
+[bool effects(none)]
+assessment_finished([Learner] learner) {
+  [StringView] status{learner.assessment.view()}
+  return(status.equalsText("passed") || status.equalsText("failed") || status.equalsText("pending"))
+}
+
+// How many questions the attempt has.
+[i32 effects(none)]
+assessment_total([Learner] learner) {
+  return(list_count(learner.assessItems.view(), " "))
+}
+
+// The position in the course of the pending question, or -1 when no attempt is under way.
+[i32 effects(none)]
+assessment_pending_index([Learner] learner, [Course] course) {
+  if(!assessment_active(learner) || learner.assessPos >= assessment_total(learner)) {
+    return(-1)
+  }
+  return(item_index(course.items, list_piece(learner.assessItems.view(), " ", learner.assessPos)))
+}
+
+// The withheld item of `skill` for the next attempt: the least exposed one, preferring an item the learner can do now.
+// A reviewer item cannot be graded here and is never chosen.
+[i32 effects(heap_alloc)]
+assessment_pick([Learner] learner, [Course] course, [StringView] skill) {
+  [i32 mut] best{-1}
+  [i32 mut] bestCost{0}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    [Item] item{course.items[n]}
+    if(item.skill.view().equals(skill) && item.role.view().equalsText("withheld") && !is_scenario_item(item) &&
+       !item.scoring.view().equalsText("reviewer")) {
+      [i32] cost{exposure_of(learner, item.id.view()) * 10 + if(item_playable(learner, item), then() { 0 }, else() { 1000 })}
+      if(best < 0 || cost < bestCost) {
+        best = n
+        bestCost = cost
+      }
+    }
+  }
+  return(best)
+}
+
+// The form of the scenario for the next attempt: the id prefix ("SC1", "SC2") of the least exposed group of steps.
+[String effects(heap_alloc)]
+assessment_scenario_form([Learner] learner, [Course] course) {
+  [String mut] chosen{String{}}
+  [i32 mut] chosenCost{0}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    [Item] item{course.items[n]}
+    if(item.role.view().equalsText("withheld") && is_scenario_item(item)) {
+      [StringView] form{list_piece(item.id.view(), "-", 0)}
+      [i32 mut] cost{0}
+      for([i32 mut] m{0}; m < course.items.count(); ++m) {
+        if(is_scenario_item(course.items[m]) && list_piece(course.items[m].id.view(), "-", 0).equals(form)) {
+          cost = cost + exposure_of(learner, course.items[m].id.view())
+        }
+      }
+      if(chosen.count() == 0 || cost < chosenCost) {
+        chosen = form.toOwned()
+        chosenCost = cost
+      }
+    }
+  }
+  return(chosen)
+}
+
+// The positions of the attempt's items: one per skill, taken branch by branch in turns so neighbours are unrelated, then
+// the steps of the scenario.
+[vector<i32> effects(heap_alloc)]
+assessment_order([Learner] learner, [Course] course) {
+  [vector<i32> mut] order{vector<i32>()}
+  for([i32 mut] round{0}; round < course.skills.count(); ++round) {
+    for([i32 mut] b{0}; b < course.branches.count(); ++b) {
+      [i32 mut] seen{0}
+      for([i32 mut] s{0}; s < course.skills.count(); ++s) {
+        if(course.skills[s].branch.view().equals(course.branches[b].id.view())) {
+          if(seen == round) {
+            [i32] pick{assessment_pick(learner, course, course.skills[s].id.view())}
+            if(pick >= 0) {
+              order.push(pick)
+            }
+          }
+          seen = seen + 1
+        }
+      }
+    }
+  }
+  [String] form{assessment_scenario_form(learner, course)}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    if(form.count() > 0 && is_scenario_item(course.items[n]) && list_piece(course.items[n].id.view(), "-", 0).equals(form.view())) {
+      order.push(n)
+    }
+  }
+  return(order)
+}
+
+// Starts a new attempt at the first question (any attempt under way is replaced; its answers stay recorded). `preview` says
+// the unlock rules were skipped. False when the course has no items for a form.
+[bool effects(heap_alloc)]
+assessment_begin([Reference<Learner> mut] learner, [Course] course, [bool] preview) {
+  [vector<i32>] order{assessment_order(learner, course)}
+  if(order.count() == 0) {
+    return(false)
+  }
+  [String mut] ids{String{}}
+  for([i32 mut] n{0}; n < order.count(); ++n) {
+    words_add(ids, course.items[order[n]].id.view())
+  }
+  learner.assessItems = ids
+  learner.assessResults = String{}
+  learner.assessPos = 0
+  learner.assessAttempts = learner.assessAttempts + 1
+  learner.assessPreview = preview
+  learner.assessTurn = learner.assessTurn + 1
+  learner.assessment = stringFrom("active")
+  return(true)
+}
+
+[String effects(heap_alloc)]
+result_entry([StringView] id, [i32] outcome) {
+  [String mut] text{id.toOwned()}
+  text.append("=")
+  text.appendI64(convert<i64>(outcome))
+  return(text)
+}
+
+// The outcome recorded for the item in the attempt (0 right, 1 wrong, 2 skipped), or -1 when it was not answered.
+[i32 effects(none)]
+assessment_outcome([Learner] learner, [StringView] id) {
+  [StringView] results{learner.assessResults.view()}
+  for([i32 mut] n{0}; n < list_count(results, " "); ++n) {
+    [StringView] piece{list_piece(results, " ", n)}
+    [i32] at{piece.indexOf("=")}
+    if(at > 0 && piece.slice(0, at).equals(id)) {
+      return(piece.slice(at + 1, piece.count()).parseI32Or(-1))
+    }
+  }
+  return(-1)
+}
+
+[Verdict effects(none)]
+verdict_of([i32] outcome) {
+  if(outcome == 0) {
+    return(Verdict.passed)
+  }
+  if(outcome == 1) {
+    return(Verdict.failed)
+  }
+  return(Verdict.pending)
+}
+
+// Scores the attempt: one verdict per skill, the scenario's verdict and the overall one. A skipped or unanswered item is
+// pending; pending skills block a pass, except in a preview attempt, which waives them.
+[AssessmentResult effects(heap_alloc)]
+assessment_result([Learner] learner, [Course] course) {
+  [AssessmentResult mut] result{AssessmentResult{}}
+  for([i32 mut] n{0}; n < assessment_total(learner); ++n) {
+    [StringView] id{list_piece(learner.assessItems.view(), " ", n)}
+    [i32] index{item_index(course.items, id)}
+    if(index >= 0) {
+      [Verdict] verdict{verdict_of(assessment_outcome(learner, id))}
+      if(is_scenario_item(course.items[index])) {
+        result.hasScenario = true
+        if(verdict == Verdict.failed) {
+          result.scenario = Verdict.failed
+        }
+        if(verdict == Verdict.pending && result.scenario != Verdict.failed) {
+          result.scenario = Verdict.pending
+        }
+      } else {
+        result.skills.push(SkillResult{[skill] course.items[index].skill.view().toOwned(), [item] id.toOwned(), [verdict] verdict})
+        if(verdict == Verdict.passed) {
+          result.passedCount = result.passedCount + 1
+        }
+        if(verdict == Verdict.failed) {
+          result.failedCount = result.failedCount + 1
+        }
+        if(verdict == Verdict.pending) {
+          result.pendingCount = result.pendingCount + 1
+        }
+      }
+    }
+  }
+  [bool] scenarioPending{result.hasScenario && result.scenario == Verdict.pending}
+  [bool] scenarioFailed{result.hasScenario && result.scenario == Verdict.failed}
+  result.overall = Verdict.passed
+  if((result.pendingCount > 0 || scenarioPending) && !learner.assessPreview) {
+    result.overall = Verdict.pending
+  }
+  if(result.failedCount > 0 || scenarioFailed) {
+    result.overall = Verdict.failed
+  }
+  return(result)
+}
+
+// Ends the attempt: the status, the practice focus after a failure, and the maintenance reviews after a pass.
+[effects(heap_alloc)]
+assessment_finish([Reference<Learner> mut] learner, [Course] course, [i64] day) {
+  [AssessmentResult] result{assessment_result(learner, course)}
+  if(result.overall == Verdict.passed) {
+    learner.assessment = stringFrom("passed")
+    for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
+      if(learner.skills[n].dueDay < 0) {
+        learner.skills[n].dueDay = day + ladder_days(learner, 4)
+      }
+    }
+    return()
+  }
+  if(result.overall == Verdict.pending) {
+    learner.assessment = stringFrom("pending")
+    return()
+  }
+  learner.assessment = stringFrom("failed")
+  for([i32 mut] n{0}; n < result.skills.count(); ++n) {
+    if(result.skills[n].verdict == Verdict.failed) {
+      learner.focus = result.skills[n].skill
+      return()
+    }
+  }
+}
+
+// Records the answer to the pending question (`result` 0 right, 1 wrong, 2 skipped; `evidence` the evidence outcome) and
+// moves on, or finishes the attempt after the last question.
+[effects(heap_alloc)]
+assessment_take([Reference<Learner> mut] learner, [Course] course, [i32] index, [i32] result, [i32] evidence, [i64] day) {
+  [Item] item{course.items[index]}
+  record_evidence(learner, item, item.skill.view(), max_i32(0, modality_code(item.modality.view())), evidence, 0, true, day)
+  [String] entry{result_entry(item.id.view(), result)}
+  words_add(learner.assessResults, entry.view())
+  learner.assessPos = learner.assessPos + 1
+  learner.assessTurn = learner.assessTurn + 1
+  if(learner.assessPos >= assessment_total(learner)) {
+    assessment_finish(learner, course, day)
+  }
+}
+
+// Grades `answer` for the pending question. A question that names another turn, or none pending, is stale and changes
+// nothing; an empty answer is asked again without a record.
+[AssessmentStep effects(heap_alloc)]
+assessment_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [String] answer, [i64] day) {
+  [i32] index{assessment_pending_index(learner, course)}
+  if(index < 0 || turnNumber != learner.assessTurn) {
+    return(AssessmentStep.stale)
+  }
+  [Grade] grade{grade_answer(course.items[index], answer)}
+  if(grade.outcome == 3) {
+    return(AssessmentStep.again)
+  }
+  [i32 mut] result{1}
+  [i32 mut] evidence{1}
+  if(grade.outcome == 0) {
+    result = 0
+    evidence = 0
+  }
+  if(grade.outcome == 2) {
+    evidence = 5
+  }
+  assessment_take(learner, course, index, result, evidence, day)
+  return(AssessmentStep.taken)
+}
+
+// "I don't know" is a wrong answer.
+[AssessmentStep effects(heap_alloc)]
+assessment_dont_know([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i64] day) {
+  [i32] index{assessment_pending_index(learner, course)}
+  if(index < 0 || turnNumber != learner.assessTurn) {
+    return(AssessmentStep.stale)
+  }
+  assessment_take(learner, course, index, 1, 1, day)
+  return(AssessmentStep.taken)
+}
+
+// "Can't listen now": the item is skipped and its skill stays pending for this attempt.
+[AssessmentStep effects(heap_alloc)]
+assessment_cant_listen([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i64] day) {
+  [i32] index{assessment_pending_index(learner, course)}
+  if(index < 0 || turnNumber != learner.assessTurn) {
+    return(AssessmentStep.stale)
+  }
+  if(modality_code(course.items[index].modality.view()) == 0) {
+    learner.audio = false
+  }
+  assessment_take(learner, course, index, 2, 2, day)
+  return(AssessmentStep.taken)
+}
+
+// The learner's weakest `count` skills by evidence: the lowest level first, then the most wrong or assisted answers, then
+// course order. Skills with no evidence at all are included last among equals.
+[vector<i32> effects(heap_alloc)]
+weakest_skills([Learner] learner, [i32] count) {
+  [vector<i32> mut] scores{vector<i32>()}
+  for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
+    [i32] wrong{wrong_answers(learner, n)}
+    scores.push(skill_level(learner, n) * 1000 - min_i32(wrong, 99) * 10)
+  }
+  [vector<i32> mut] found{vector<i32>()}
+  for([i32 mut] k{0}; k < count && k < scores.count(); ++k) {
+    [i32 mut] best{-1}
+    for([i32 mut] n{0}; n < scores.count(); ++n) {
+      [bool mut] used{false}
+      for([i32 mut] f{0}; f < found.count(); ++f) {
+        if(found[f] == n) {
+          used = true
+        }
+      }
+      if(!used && (best < 0 || scores[n] < scores[best])) {
+        best = n
+      }
+    }
+    found.push(best)
+  }
+  return(found)
+}
+
+// How many wrong or assisted answers the log holds for skill `skill`.
+[i32 effects(none)]
+wrong_answers([Learner] learner, [i32] skill) {
+  [i32 mut] wrong{0}
+  for([i32 mut] e{0}; e < learner.log.count(); ++e) {
+    if(learner.log[e].skill.view().equals(learner.skills[skill].id.view()) &&
+       (learner.log[e].outcome == 1 || learner.log[e].outcome == 4)) {
+      wrong = wrong + 1
+    }
+  }
+  return(wrong)
+}
+
+// The earliest scheduled review day over all skills, or -1 when none is scheduled.
+[i64 effects(none)]
+first_review_day([Learner] learner) {
+  [i64 mut] first{-1i64}
+  for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
+    if(learner.skills[n].dueDay >= 0 && (first < 0 || learner.skills[n].dueDay < first)) {
+      first = learner.skills[n].dueDay
+    }
+  }
+  return(first)
+}

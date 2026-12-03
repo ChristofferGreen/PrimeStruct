@@ -129,6 +129,23 @@ export_state([Learner] learner, [Course] course) {
   json.stringValue(learner.misconceptions.view())
   json.key("assessment")
   json.stringValue(learner.assessment.view())
+  json.key("assess")
+  json.beginObject()
+  json.key("items")
+  json.stringValue(learner.assessItems.view())
+  json.key("results")
+  json.stringValue(learner.assessResults.view())
+  json.key("pos")
+  write_number(json, convert<i64>(learner.assessPos))
+  json.key("turn")
+  write_number(json, convert<i64>(learner.assessTurn))
+  json.key("attempts")
+  write_number(json, convert<i64>(learner.assessAttempts))
+  json.key("unlocked")
+  json.boolValue(learner.assessUnlocked)
+  json.key("preview")
+  json.boolValue(learner.assessPreview)
+  json.endObject()
   json.key("tutor")
   json.beginObject()
   json.key("phase")
@@ -276,6 +293,41 @@ check_evidence([Document] doc, [i32] list, [Course] course) {
   return(String{})
 }
 
+// The problem with the assessment status and position, or an empty text. The `assess` object is optional (state saved
+// before the assessment existed has none); when it is there its ids must be items of this course.
+[String effects(heap_alloc)]
+check_assessment([Document] doc, [i32] root, [Course] course) {
+  [StringView] status{doc.text(doc.get(root, "assessment"))}
+  if(!(status.equalsText("locked") || status.equalsText("active") || status.equalsText("failed") ||
+       status.equalsText("pending") || status.equalsText("passed"))) {
+    return(stringFrom("The assessment status is not valid."))
+  }
+  [i32] assess{doc.get(root, "assess")}
+  if(!doc.isObject(assess)) {
+    if(status.equalsText("active")) {
+      return(stringFrom("The assessment position is missing."))
+    }
+    return(String{})
+  }
+  if(!doc.isString(doc.get(assess, "items")) || !doc.isString(doc.get(assess, "results")) ||
+     !doc.isBool(doc.get(assess, "unlocked")) || !doc.isBool(doc.get(assess, "preview")) ||
+     !int_in_range(doc, doc.get(assess, "pos"), 0, 1000) || !int_in_range(doc, doc.get(assess, "turn"), 0, 99999999) ||
+     !int_in_range(doc, doc.get(assess, "attempts"), 0, 99999999)) {
+    return(stringFrom("The assessment position is not valid."))
+  }
+  [StringView] items{doc.text(doc.get(assess, "items"))}
+  for([i32 mut] n{0}; n < list_count(items, " "); ++n) {
+    if(item_index(course.items, list_piece(items, " ", n)) < 0) {
+      return(stringFrom("An assessment question is not in this course."))
+    }
+  }
+  if(convert<i32>(doc.asI64Or(doc.get(assess, "pos"), 0i64)) > list_count(items, " ") ||
+     (status.equalsText("active") && convert<i32>(doc.asI64Or(doc.get(assess, "pos"), 0i64)) >= list_count(items, " "))) {
+    return(stringFrom("The assessment position is past its last question."))
+  }
+  return(String{})
+}
+
 // The problem with the header fields (format, version, course, target, minutes, tutor phase), or an empty text.
 [String effects(heap_alloc)]
 check_header([Document] doc, [i32] root, [Course] course) {
@@ -306,6 +358,10 @@ check_header([Document] doc, [i32] root, [Course] course) {
   }
   if(phase.equalsText("asking") && item_index(course.items, doc.text(doc.get(tutor, "item"))) < 0) {
     return(stringFrom("The pending question is not in this course."))
+  }
+  [String] assessment{check_assessment(doc, root, course)}
+  if(assessment.count() > 0) {
+    return(assessment)
   }
   if(!doc.isString(doc.get(root, "focus")) || !doc.isString(doc.get(root, "taught")) ||
      !doc.isString(doc.get(root, "ladder"))) {
@@ -385,6 +441,16 @@ import_state([StringView] text, [Course] course) {
   learner.taught = string_of(doc, doc.get(root, "taught"))
   learner.misconceptions = string_of(doc, doc.get(root, "misconceptions"))
   learner.assessment = string_of(doc, doc.get(root, "assessment"))
+  [i32] assess{doc.get(root, "assess")}
+  if(doc.isObject(assess)) {
+    learner.assessItems = string_of(doc, doc.get(assess, "items"))
+    learner.assessResults = string_of(doc, doc.get(assess, "results"))
+    learner.assessPos = int_of(doc, doc.get(assess, "pos"))
+    learner.assessTurn = int_of(doc, doc.get(assess, "turn"))
+    learner.assessAttempts = int_of(doc, doc.get(assess, "attempts"))
+    learner.assessUnlocked = doc.boolValue(doc.get(assess, "unlocked"))
+    learner.assessPreview = doc.boolValue(doc.get(assess, "preview"))
+  }
   [i32] tutor{doc.get(root, "tutor")}
   learner.phase = string_of(doc, doc.get(tutor, "phase"))
   learner.itemId = string_of(doc, doc.get(tutor, "item"))

@@ -1,0 +1,59 @@
+# StepByStep: an HSK 1 Mandarin tutor
+
+A server-rendered web app in PrimeStruct (`/std/web`), compiled to one optimized native binary. No accounts, no model,
+no database: the course is JSON files, the learner's state is one JSON file per visitor. The plan and the rules are in
+`docs/Hsk1TutorPlan.md`; the requirements are in `docs/hsk1_tutor_brief.md`.
+
+## Build and run
+
+From the repository root, after `./scripts/compile.sh --release --skip-tests`:
+
+```bash
+./build-release/primec --emit=optexe examples/apps/hsk1_tutor/main.prime -o hsk1_tutor \
+  --link-arg stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp
+PORT=8080 DATA_DIR=state COURSE_DIR=examples/apps/hsk1_tutor/course ./hsk1_tutor
+```
+
+Open `http://localhost:8080/`. `PORT=0 BIND=loopback` picks a free port and listens on 127.0.0.1 only. The optimized
+compile takes several minutes. A course file that is missing, malformed or breaks a rule stops the server before it
+listens, with a message naming the file and the entry. `deploy/` has the container recipe (see `deploy/README.md`).
+
+## Screens
+
+- **Today**: the one recommended next action, 5/10/20 minute sessions, what is due, course mastery.
+- **Skill Map**: the 24 skills in seven branches, levels 0 to 5, the target (Independent or Full mastery), focus.
+- **Tutor**: one question per turn, narrower question after a miss, explanation after two, retest with a fresh item.
+- **Find my level**: five questions, no feedback until the end.
+- **Assessment**: the final assessment (below). **Coverage audit** (`/coverage`): syllabus figures, gaps and the
+  searchable vocabulary inventory.
+- **Save and restore** (`/export`): copy or download the state as versioned JSON; a pasted state is validated first.
+
+## The final assessment
+
+It unlocks when every skill is at your target level in every modality it needs and the syllabus coverage audit is
+complete and checked against the official text. One new withheld question per skill, mixed across the seven branches,
+then a three-step scenario (read a message with a changed time, ask where to meet, reply with time and place). Nothing
+is marked until the last question; you can stop (Save and stop) and continue later, also after a reload or an
+export and import, without any answer counting twice. Every skill and the scenario must pass. After a failure the
+result lists the skills to practise (the tutor starts them with narrower questions) and the next attempt uses fresh
+questions where the course has them. After a pass it shows the final map, the weakest areas by evidence and the first
+maintenance review.
+
+**In this version it cannot unlock by itself**, for two reasons that are content and audio work, not assessment work:
+the syllabus list has 124 of 300 words and is unverified (the coverage audit lists the gaps), and listening and speaking
+evidence stays pending until audio exists, so skills that need it never reach the target. To try the assessment anyway,
+open **Assessment** and press **Unlock a preview** (the card labelled "Preview for testing"). A preview attempt skips the
+unlock rules, does not ask the questions that need audio, and its result says "not course mastery".
+
+## Checks
+
+Run on the VM from the repository root (the ctest entry `PrimeStruct_hsk1_course_vm` runs all of them):
+
+```bash
+./build-release/primevm examples/apps/hsk1_tutor/course_check.prime
+./build-release/primevm examples/apps/hsk1_tutor/engine_check.prime
+./build-release/primevm examples/apps/hsk1_tutor/web_tutor_check.prime
+./build-release/primevm examples/apps/hsk1_tutor/assessment_check.prime
+```
+
+Each prints one `FAIL <name>` line per failed check and exits with their number.

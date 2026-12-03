@@ -312,18 +312,46 @@ kind_line([StringView] askKind) {
   return(String{})
 }
 
-// The question card and its form. `action` is the route that takes the answer; `placement` drops the tutor-only buttons.
+// Which screen asks a question: the routes that take the answer and the buttons follow from it.
+[enum generate(Equal, NotEqual)]
+QuestionMode() {
+  tutor
+  placement
+  assessment
+}
+
+[string effects(none)]
+answer_route([QuestionMode] mode) {
+  if(mode == QuestionMode.placement) {
+    return("/placement")
+  }
+  if(mode == QuestionMode.assessment) {
+    return("/assessment")
+  }
+  return("/tutor")
+}
+
+// The question card and its form. `turn` is the number the answer must name; `askKind` says how a tutor question is asked.
+// Find my level and the assessment drop the tutor-only buttons (Just tell me, Easier, Harder) and say Next, not Check, because
+// they show no feedback.
 [effects(heap_alloc)]
-write_question([/std/html/Writer mut] page, [Course] course, [Learner] learner, [Item] item, [bool] placement) {
+write_question([/std/html/Writer mut] page, [Item] item, [i32] turn, [StringView] askKind, [QuestionMode] mode) {
   [String] stem{question_text(item)}
   [bool] audio{needs_audio(item)}
-  page.beginForm("post", if(placement, then() { "/placement/answer" }, else() { "/tutor/answer" }))
+  [bool] tutor{mode == QuestionMode.tutor}
+  [String mut] answerAction{stringFrom(answer_route(mode))}
+  answerAction.append("/answer")
+  [String mut] dontKnow{stringFrom(answer_route(mode))}
+  dontKnow.append("/dont-know")
+  [String mut] cantListen{stringFrom(answer_route(mode))}
+  cantListen.append("/cant-listen")
+  page.beginForm("post", answerAction.view())
   page.attribute("class", "ask")
-  page.input("hidden", "turn", number_string(learner.turn).view())
+  page.input("hidden", "turn", number_string(turn).view())
   open_tag(page, "section", "card q")
   page.attribute("aria-label", "Question")
-  [String] line{kind_line(learner.askKind.view())}
-  if(line.count() > 0 && !placement) {
+  [String] line{kind_line(askKind)}
+  if(line.count() > 0 && tutor) {
     text_tag(page, "p", "eyebrow", line.view())
   }
   if(audio) {
@@ -337,16 +365,16 @@ write_question([/std/html/Writer mut] page, [Course] course, [Learner] learner, 
     page.beginElement("button")
     page.attribute("type", "submit")
     page.attribute("class", "btn primary")
-    page.text(if(placement, then() { "Next" }, else() { "Check" }))
+    page.text(if(tutor, then() { "Check" }, else() { "Next" }))
     page.endElement("button")
   }
-  secondary_button(page, if(placement, then() { "/placement/dont-know" }, else() { "/tutor/dont-know" }), "I don't know")
+  secondary_button(page, dontKnow.view(), "I don't know")
   if(audio) {
-    secondary_button(page, if(placement, then() { "/placement/cant-listen" }, else() { "/tutor/cant-listen" }),
+    secondary_button(page, cantListen.view(),
                      if(modality_code(item.modality.view()) == 3, then() { "Can't speak now" }, else() { "Can't listen now" }))
   }
   page.endElement("div")
-  if(!placement) {
+  if(tutor) {
     open_tag(page, "div", "row quiet-row")
     secondary_button(page, "/tutor/just-tell-me", "Just tell me")
     secondary_button(page, "/tutor/easier", "Easier")
@@ -377,7 +405,7 @@ tutor_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] se
   write_turn_notes(page, second)
   [i32] index{pending_index(learner, course)}
   if(index >= 0) {
-    write_question(page, course, learner, course.items[index], false)
+    write_question(page, course.items[index], learner.turn, learner.askKind.view(), QuestionMode.tutor)
   }
   focus_end(page)
   return(page.out)
@@ -449,7 +477,7 @@ placement_page([Course] course, [Learner] learner) {
   text_tag(page, "p", "muted", "No right or wrong until the end.")
   [i32] index{item_index(course.items, learner.itemId.view())}
   if(index >= 0) {
-    write_question(page, course, learner, course.items[index], true)
+    write_question(page, course.items[index], learner.turn, learner.askKind.view(), QuestionMode.placement)
   }
   focus_end(page)
   return(page.out)

@@ -1,6 +1,6 @@
 // StepByStep: an HSK 1 Mandarin tutor in the browser (docs/Hsk1TutorPlan.md): Today, Skill Map, the Tutor and Find my level
-// screens on the engine (engine_*.prime) and the course data (course_*.prime), with the Assessment and the coverage audit
-// still placeholders. Build and run:
+// screens, the final Assessment and the coverage audit, on the engine (engine_*.prime) and the course data (course_*.prime).
+// Build and run:
 //   primec --emit=optexe examples/apps/hsk1_tutor/main.prime -o hsk1_tutor \
 //     --link-arg stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp
 //   PORT=8080 DATA_DIR=state COURSE_DIR=examples/apps/hsk1_tutor/course ./hsk1_tutor     (PORT=0 picks a free port; BIND=loopback listens on 127.0.0.1 only)
@@ -15,7 +15,10 @@
 //   POST /tutor/answer /tutor/dont-know /tutor/cant-listen /tutor/just-tell-me /tutor/easier /tutor/harder   one answer or action
 //   GET  /placement         Find my level: the introduction, or the pending question    GET /placement/result  the end page
 //   POST /placement/start /placement/answer /placement/dont-know /placement/cant-listen   (no feedback until the last one)
-//   GET  /assessment /coverage             placeholders
+//   GET  /assessment        the final assessment: the overview, the pending question, or the last result (?overview=1 forces the overview)
+//   POST /assessment/start /assessment/answer /assessment/dont-know /assessment/cant-listen   (no feedback until the last question)
+//   POST /assessment/preview   on=1 or on=0: the labelled preview switch that skips the unlock rules (testing only)
+//   GET  /coverage          the coverage audit and the searchable vocabulary inventory (?q=)
 //   GET  /export            the state as JSON and a form to paste it back    GET /export.json  the same as a file
 //   POST /import            checks the pasted state, then replaces the learner's
 //   POST /session /target /focus /save     session length (5, 10 or 20), mastery target (4 or 5), focus skill, save now
@@ -29,6 +32,8 @@ import<"./web_style.prime">
 import<"./web_pages.prime">
 import<"./web_script.prime">
 import<"./web_tutor.prime">
+import<"./web_assessment.prime">
+import<"./web_coverage.prime">
 import /std/collections/*
 import /std/file/*
 import /std/http/*
@@ -102,6 +107,13 @@ prepare([HskApp] app, [Reference<Learner> mut] learner, [Request] request, [Refe
 [i64 effects(none)]
 today_number() {
   return(wallSeconds() / 86400)
+}
+
+// The unlock rules of the assessment for this learner, from the course and a fresh coverage audit.
+[AssessmentGate effects(heap_alloc)]
+gate_for([HskApp] app, [Learner] learner) {
+  [CoverageReport] report{course_coverage(app.course)}
+  return(assessment_gate(learner, app.course, report))
 }
 
 [effects(heap_alloc)]
@@ -313,12 +325,66 @@ hsk_app([String copy] dataDir, [Course copy] course) {
   app.get("/assessment", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
     prepare(app, learner, request, response)
-    response.html(placeholder_page("Assessment", "Assessment", "The final assessment unlocks when every skill reaches your target and the syllabus coverage audit is complete. It is not built yet.", app.course, learner, today_number()))
+    [AssessmentGate] gate{gate_for(app, learner)}
+    [String] overview{request.queryParam("overview")}
+    if(assessment_active(learner)) {
+      response.html(assessment_page(app.course, learner))
+      return()
+    }
+    if(assessment_finished(learner) && learner.assessItems.count() > 0 && !overview.view().equalsText("1")) {
+      response.html(assessment_result_page(app.course, learner, gate, today_number()))
+      return()
+    }
+    response.html(assessment_intro_page(app.course, learner, gate))
+  })
+  app.post("/assessment/start", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [AssessmentGate] gate{gate_for(app, learner)}
+    if(!assessment_active(learner) && assessment_available(learner, gate)) {
+      assessment_begin(learner, app.course, !gate_open(gate))
+      save_learner(app, learner)
+    }
+    response.redirect("/assessment")
+  })
+  app.post("/assessment/answer", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    assessment_answer(learner, app.course, turnNumber, request.formParam("answer"), today_number())
+    save_learner(app, learner)
+    response.redirect("/assessment")
+  })
+  app.post("/assessment/dont-know", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    assessment_dont_know(learner, app.course, turnNumber, today_number())
+    save_learner(app, learner)
+    response.redirect("/assessment")
+  })
+  app.post("/assessment/cant-listen", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    assessment_cant_listen(learner, app.course, turnNumber, today_number())
+    save_learner(app, learner)
+    response.redirect("/assessment")
+  })
+  app.post("/assessment/preview", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    learner.assessUnlocked = request.formParam("on").view().equalsText("1")
+    save_learner(app, learner)
+    response.redirect("/assessment?overview=1")
   })
   app.get("/coverage", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
     prepare(app, learner, request, response)
-    response.html(placeholder_page("Coverage audit", "Skill Map", "The audit that maps every official vocabulary entry, grammar point and task to lessons and graded practice is not built yet.", app.course, learner, today_number()))
+    [CoverageReport] report{course_coverage(app.course)}
+    [AssessmentGate] gate{assessment_gate(learner, app.course, report)}
+    [String] query{request.queryParam("q")}
+    response.html(coverage_page(app.course, learner, report, gate, query.view()))
   })
   app.get("/export", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

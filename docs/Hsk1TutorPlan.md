@@ -105,7 +105,7 @@ stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp`, then 
 - Screens: **Today** (the chooser's recommended action, session length 5/10/20 min, due list, course mastery), **Skill Map**
   (seven branches, five-segment levels, Not assessed and pending tags, selected-skill panel with evidence by modality,
   target Independent/Full mastery, focus, syllabus coverage apart from mastery), the copyable **text map**, **Save and
-  restore** (export JSON, validated import). Tutor, Assessment and the coverage audit are placeholders that keep the nav.
+  restore** (export JSON, validated import). The Tutor, the Assessment and the coverage audit followed in TODO-6404 and TODO-6405.
 - State: one `Sessions<Learner>` entry per visitor in memory plus a `learner` cookie (one year) that names
   `DATA_DIR/<id>.json`, written after every change and read when a visitor has no session (a restart). Export and import use
   the engine's version 1 JSON; an invalid or incompatible text changes nothing.
@@ -137,3 +137,30 @@ is the one script, and `main.prime` holds the routes (`/tutor`, `/tutor/answer`,
   now applies, so those levels stay pending.
 
 `web_tutor_check.prime` checks the pages, the actions and a full placement on the VM.
+
+## Assessment and coverage audit (TODO-6405, landed)
+
+`engine_assessment.prime` is the state machine, `web_assessment.prime` and `web_coverage.prime` the pages; the routes
+(`/assessment`, `/assessment/start|answer|dont-know|cant-listen|preview`, `/coverage?q=`) are in `main.prime`.
+
+- **Gate**: every skill at the target in every modality it needs (`skills_at_target`, so pending speech or listening blocks
+  it) and a complete audit (no gaps, every syllabus word listed, `verification` "verified"). The shipped course meets
+  neither, so the assessment is locked by design until TODO-6407 to TODO-6410 (content) and audio exist. A learner can
+  switch on a labelled **preview** (`/assessment/preview`, stored as `assess.unlocked` in the state) that skips both rules,
+  does not ask audio questions and never awards course mastery.
+- **Form**: one withheld item per skill, the least exposed first (so the next attempt is fresh while the course has
+  fresh items), interleaved across the branches, then the three "SC" steps of the scenario (items `SC1-a..c`, `SC2-a..c` in
+  `items_reading.json`: read a changed time, ask where, reply with time and place). A reviewer item is never chosen.
+- **Flow**: one question per page, no feedback until the last, `assessTurn` makes a repeated or old submit stale, the
+  position (`assessItems`, `assessPos`, `assessResults`) is saved and exported, so reload and import resume without
+  duplicate credit. Each answer is also ordinary independent evidence. A skipped (audio) item leaves its skill pending: a
+  real attempt with a pending skill ends "pending", never "passed".
+- **Result**: per skill and scenario verdicts with the right answers shown only now. Failure sets the focus to a failed skill and
+  links the tutor per skill (remediation first); pass schedules the maintenance reviews and shows the final map, the three
+  weakest areas by evidence and the first review day. The outcome is labelled "Course mastery", or "not course mastery"
+  for a preview.
+- **Coverage audit page**: the audit report as figures, gaps by kind, the unlock verdict and the inventory table with a
+  server-side `?q=` search (Hanzi, pinyin, meaning, topic).
+
+`assessment_check.prime` plays whole attempts on the VM (pass, weak skill, scenario failure, preview, pending, resume
+through export and import, tampered state, coverage search).

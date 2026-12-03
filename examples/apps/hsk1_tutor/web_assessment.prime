@@ -1,0 +1,359 @@
+// The Assessment screen (docs/hsk1_mockup Assessment, brief section 7): the overview with the unlock rules and a clearly
+// labelled preview switch, one question per page with no feedback, and the result page that scores every skill and the
+// scenario, then shows the final map, the weakest areas and the maintenance review after a pass, or the skills to practise
+// after a failure. Each function builds one page from the course and the learner; none changes the learner or reads the
+// clock. The routes are in main.prime and the state machine is engine_assessment.prime.
+
+import<"./web_tutor.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// "Met" or "Not yet" next to a rule of the unlock list.
+[effects(heap_alloc)]
+write_rule([/std/html/Writer mut] page, [StringView] title, [bool] met, [StringView] detail, [StringView] linkHref,
+           [StringView] linkText) {
+  open_tag(page, "li", "")
+  text_tag(page, "strong", "", title)
+  text_tag(page, "span", if(met, then() { "tag good" }, else() { "tag bad" }), if(met, then() { "Met" }, else() { "Not yet" }))
+  if(detail.count() > 0) {
+    text_tag(page, "p", "small", detail)
+  }
+  if(linkHref.count() > 0) {
+    open_tag(page, "p", "")
+    link_tag(page, linkHref, "", linkText)
+    page.endElement("p")
+  }
+  page.endElement("li")
+}
+
+// The rules that unlock the assessment, with where the learner stands on each.
+[effects(heap_alloc)]
+write_unlock_rules([/std/html/Writer mut] page, [Learner] learner, [AssessmentGate] gate) {
+  open_tag(page, "ul", "checklist")
+  [String mut] skills{String{}}
+  skills.appendString(number_string(gate.skillTotal - gate.skillsBelow))
+  skills.append(" of ")
+  skills.appendString(number_string(gate.skillTotal))
+  skills.append(" skills are at level ")
+  skills.appendString(number_string(learner.target))
+  skills.append(" in every modality they need. A skill that needs listening or speaking waits for audio, which this version does not have.")
+  write_rule(page, "Every skill reaches your target", gate.skillsBelow == 0, skills.view(), "/map", "Open the Skill Map")
+  [String mut] coverage{String{}}
+  coverage.appendString(number_string(gate.gaps))
+  coverage.append(" gaps, ")
+  coverage.appendString(number_string(gate.unlisted))
+  coverage.append(" syllabus words not listed yet, ")
+  coverage.append(if(gate.verified, then() { "checked against the official text." }, else() { "not yet checked against the official text." }))
+  write_rule(page, "The syllabus coverage audit is complete", coverage_complete(gate), coverage.view(), "/coverage", "Open the coverage audit")
+  page.endElement("ul")
+}
+
+// The preview card: the testing switch, labelled as such.
+[effects(heap_alloc)]
+write_preview_card([/std/html/Writer mut] page, [Learner] learner) {
+  open_tag(page, "section", "card preview")
+  page.attribute("aria-label", "Preview for testing")
+  text_tag(page, "p", "eyebrow", "Preview for testing")
+  text_tag(page, "h2", "", "Try the assessment before it unlocks")
+  text_tag(page, "p", "muted", "A preview skips the unlock rules so the assessment can be tried and tested. A preview attempt never counts as course mastery, and questions that need audio are skipped and do not count.")
+  page.beginForm("post", "/assessment/preview")
+  page.input("hidden", "on", if(learner.assessUnlocked, then() { "0" }, else() { "1" }))
+  page.button(if(learner.assessUnlocked, then() { "Turn the preview off" }, else() { "Unlock a preview" }))
+  page.endForm()
+  page.endElement("section")
+}
+
+// A button that starts an attempt.
+[effects(heap_alloc)]
+write_start_button([/std/html/Writer mut] page, [StringView] label) {
+  page.beginForm("post", "/assessment/start")
+  page.beginElement("button")
+  page.attribute("type", "submit")
+  page.attribute("class", "btn primary")
+  page.text(label)
+  page.endElement("button")
+  page.endForm()
+}
+
+// The overview: what the assessment is, the unlock rules and, when it can start, the start button.
+[String effects(heap_alloc)]
+assessment_intro_page([Course] course, [Learner] learner, [AssessmentGate] gate) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Assessment", "Assessment", false)
+  open_tag(page, "section", "card")
+  text_tag(page, "p", "eyebrow", "Final assessment")
+  text_tag(page, "h1", "", "Show what you can do")
+  text_tag(page, "p", "muted", "One new question for every skill, mixed across the course, then a short scenario: read a message with a changed time, ask where to meet and reply with the time and the place. You see nothing about right or wrong until the end, and you can stop and continue later. To pass, every skill and the scenario must pass.")
+  [bool] available{assessment_available(learner, gate)}
+  [bool] open{gate_open(gate)}
+  if(available) {
+    write_start_button(page, if(open, then() { "Start the assessment" }, else() { "Start a preview attempt" }))
+  } else {
+    text_tag(page, "p", "note", "The assessment is locked until both rules below are met.")
+  }
+  page.endElement("section")
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "What unlocks it")
+  write_unlock_rules(page, learner, gate)
+  page.endElement("section")
+  write_preview_card(page, learner)
+  layout_end(page)
+  return(page.out)
+}
+
+// One question of the attempt: "Final assessment · Question 3 of 27", no feedback.
+[String effects(heap_alloc)]
+assessment_page([Course] course, [Learner] learner) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  [i32] total{assessment_total(learner)}
+  [i32] percent{if(total > 0, then() { (learner.assessPos * 100) / total }, else() { 0 })}
+  focus_begin(page, "Final assessment", "Save and stop", "Assessment progress", percent)
+  [String mut] where{stringFrom("Final assessment · Question ")}
+  where.appendString(number_string(learner.assessPos + 1))
+  where.append(" of ")
+  where.appendString(number_string(total))
+  if(learner.assessPreview) {
+    where.append(" · Preview")
+  }
+  text_tag(page, "p", "placement-step", where.view())
+  text_tag(page, "p", "muted", "Results come at the end. You can stop and continue later.")
+  [i32] index{assessment_pending_index(learner, course)}
+  if(index >= 0) {
+    if(is_scenario_item(course.items[index])) {
+      text_tag(page, "p", "eyebrow", "Integrative scenario")
+    }
+    write_question(page, course.items[index], learner.assessTurn, "", QuestionMode.assessment)
+  }
+  focus_end(page)
+  return(page.out)
+}
+
+[string effects(none)]
+verdict_word([Verdict] verdict) {
+  if(verdict == Verdict.passed) {
+    return("Passed")
+  }
+  if(verdict == Verdict.failed) {
+    return("Not yet")
+  }
+  return("Pending")
+}
+
+[string effects(none)]
+verdict_class([Verdict] verdict) {
+  if(verdict == Verdict.passed) {
+    return("tag good")
+  }
+  if(verdict == Verdict.failed) {
+    return("tag bad")
+  }
+  return("tag pending")
+}
+
+// What the learner should have answered, shown only on the result page.
+[effects(heap_alloc)]
+write_answer_note([/std/html/Writer mut] page, [Item] item) {
+  [String mut] why{stringFrom("The answer was ")}
+  why.appendString(model_answer(item))
+  why.append(". ")
+  why.appendString(item.rationales)
+  text_tag(page, "p", "small", why.view())
+}
+
+[effects(heap_alloc)]
+write_skill_result([/std/html/Writer mut] page, [Course] course, [Learner] learner, [SkillResult] result) {
+  [i32] pos{skill_pos(learner, result.skill.view())}
+  [i32] index{item_index(course.items, result.item.view())}
+  open_tag(page, "li", "result")
+  [String mut] head{String{}}
+  head.appendString(result.skill)
+  head.append(" ")
+  if(pos >= 0) {
+    head.appendString(course.skills[pos].name)
+  }
+  text_tag(page, "strong", "", head.view())
+  text_tag(page, "span", verdict_class(result.verdict), verdict_word(result.verdict))
+  if(result.verdict == Verdict.failed && index >= 0) {
+    write_answer_note(page, course.items[index])
+  }
+  if(result.verdict == Verdict.pending) {
+    text_tag(page, "p", "small", "This question needs listening or speaking, which is pending in this version, so nothing is counted for or against you.")
+  }
+  page.endElement("li")
+}
+
+// The scenario's steps with one verdict for the whole.
+[effects(heap_alloc)]
+write_scenario_result([/std/html/Writer mut] page, [Course] course, [Learner] learner, [AssessmentResult] result) {
+  open_tag(page, "li", "result")
+  text_tag(page, "strong", "", "Integrative scenario")
+  text_tag(page, "span", verdict_class(result.scenario), verdict_word(result.scenario))
+  for([i32 mut] n{0}; n < assessment_total(learner); ++n) {
+    [StringView] id{list_piece(learner.assessItems.view(), " ", n)}
+    [i32] index{item_index(course.items, id)}
+    if(index >= 0 && is_scenario_item(course.items[index]) && assessment_outcome(learner, id) == 1) {
+      write_answer_note(page, course.items[index])
+    }
+  }
+  page.endElement("li")
+}
+
+// The headline card of the result, by outcome.
+[effects(heap_alloc)]
+write_result_headline([/std/html/Writer mut] page, [Learner] learner, [AssessmentResult] result) {
+  [bool] preview{learner.assessPreview}
+  [bool] passed{result.overall == Verdict.passed}
+  open_tag(page, "section", if(passed && !preview, then() { "card passed" }, else() { "card" }))
+  if(passed && !preview) {
+    text_tag(page, "p", "eyebrow", "Course mastery")
+    text_tag(page, "h1", "", "You passed the final assessment")
+    text_tag(page, "p", "muted", "Every skill and the integrative scenario passed on questions you had not seen before. That is course mastery of this HSK 1 course.")
+  }
+  if(passed && preview) {
+    text_tag(page, "p", "eyebrow", "Preview result: not course mastery")
+    text_tag(page, "h1", "", "The preview attempt passed")
+    text_tag(page, "p", "muted", "The unlock rules were skipped for this attempt and questions that need audio were not asked, so this is not course mastery. It shows what the result looks like.")
+  }
+  if(result.overall == Verdict.pending) {
+    text_tag(page, "p", "eyebrow", "Not complete yet")
+    text_tag(page, "h1", "", "Nothing failed, but you are not done")
+    text_tag(page, "p", "muted", "Everything that could be asked passed. Some skills need listening or speaking, which is pending in this version, so course mastery cannot be awarded yet.")
+  }
+  if(result.overall == Verdict.failed) {
+    text_tag(page, "p", "eyebrow", if(preview, then() { "Preview result: not course mastery" }, else() { "Not yet" }))
+    text_tag(page, "h1", "", "Some skills need more practice")
+    text_tag(page, "p", "muted", "Practise the skills marked Not yet below, then try again. The next attempt uses new questions, and what you got right is kept.")
+  }
+  [String mut] counts{String{}}
+  counts.appendString(number_string(result.passedCount))
+  counts.append(" of ")
+  counts.appendString(number_string(result.skills.count()))
+  counts.append(" skills passed")
+  if(result.hasScenario) {
+    counts.append(", scenario ")
+    counts.append(verdict_word(result.scenario))
+  }
+  counts.append(".")
+  text_tag(page, "p", "", counts.view())
+  page.endElement("section")
+}
+
+// After a pass: the final map, the weakest areas by evidence and the maintenance review.
+[effects(heap_alloc)]
+write_pass_sections([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i64] day) {
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "Final map")
+  open_tag(page, "pre", "map")
+  page.attribute("tabindex", "0")
+  page.attribute("aria-label", "Final progress map")
+  page.text(progress_map(learner, course).view())
+  page.endElement("pre")
+  page.endElement("section")
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "Weakest areas")
+  text_tag(page, "p", "muted", "By your evidence, these skills have the lowest level and the most missed answers. They are the first to review.")
+  [vector<i32>] weakest{weakest_skills(learner, 3)}
+  open_tag(page, "ol", "weak")
+  for([i32 mut] n{0}; n < weakest.count(); ++n) {
+    [String mut] line{String{}}
+    line.appendString(course.skills[weakest[n]].name)
+    line.append(": level ")
+    line.appendString(number_string(skill_level(learner, weakest[n])))
+    line.append(", ")
+    line.appendString(number_string(wrong_answers(learner, weakest[n])))
+    line.append(" missed or assisted answers")
+    text_tag(page, "li", "", line.view())
+  }
+  page.endElement("ol")
+  page.endElement("section")
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "Maintenance review")
+  [i64] first{first_review_day(learner)}
+  [String mut] when{String{}}
+  if(first < 0) {
+    when.append("No review is scheduled yet.")
+  } else {
+    when.append("Your first maintenance review is ")
+    if(first <= day) {
+      when.append("due now")
+    } else {
+      when.append("in ")
+      when.appendI64(first - day)
+      when.append(if(first - day == 1, then() { " day" }, else() { " days" }))
+    }
+    when.append(". Reviews then follow the ladder ")
+    when.appendString(learner.ladder)
+    when.append(" days, and a missed review lowers a skill by one level.")
+  }
+  text_tag(page, "p", "muted", when.view())
+  link_tag(page, "/", "btn", "Open Today")
+  page.endElement("section")
+}
+
+// After a failure: the failed skills with a link to practise each.
+[effects(heap_alloc)]
+write_practice_section([/std/html/Writer mut] page, [Course] course, [Learner] learner, [AssessmentResult] result) {
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "Targeted practice")
+  text_tag(page, "p", "muted", "Each link starts the tutor on one skill, beginning with a narrower question. Your practice focus is set to the first of them.")
+  open_tag(page, "div", "row")
+  [bool mut] first{true}
+  for([i32 mut] n{0}; n < result.skills.count(); ++n) {
+    if(result.skills[n].verdict == Verdict.failed) {
+      [i32] pos{skill_pos(learner, result.skills[n].skill.view())}
+      [String mut] href{stringFrom("/tutor?skill=")}
+      href.appendString(result.skills[n].skill)
+      [String mut] label{stringFrom("Practise ")}
+      if(pos >= 0) {
+        label.appendString(course.skills[pos].name)
+      }
+      link_tag(page, href.view(), if(first, then() { "btn primary" }, else() { "btn" }), label.view())
+      first = false
+    }
+  }
+  if(first) {
+    link_tag(page, "/tutor", "btn primary", "Start practice")
+  }
+  page.endElement("div")
+  page.endElement("section")
+}
+
+// The result of the last finished attempt.
+[String effects(heap_alloc)]
+assessment_result_page([Course] course, [Learner] learner, [AssessmentGate] gate, [i64] day) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Assessment result", "Assessment", false)
+  [AssessmentResult] result{assessment_result(learner, course)}
+  write_result_headline(page, learner, result)
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "Results by skill")
+  open_tag(page, "ol", "plain results")
+  for([i32 mut] n{0}; n < result.skills.count(); ++n) {
+    write_skill_result(page, course, learner, result.skills[n])
+  }
+  if(result.hasScenario) {
+    write_scenario_result(page, course, learner, result)
+  }
+  page.endElement("ol")
+  page.endElement("section")
+  if(result.overall == Verdict.passed) {
+    write_pass_sections(page, course, learner, day)
+  }
+  if(result.overall == Verdict.failed) {
+    write_practice_section(page, course, learner, result)
+  }
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "Another attempt")
+  if(assessment_available(learner, gate)) {
+    text_tag(page, "p", "muted", "A new attempt uses a fresh mixed form: new questions wherever the course has them.")
+    write_start_button(page, if(gate_open(gate), then() { "Start a new attempt" }, else() { "Start a new preview attempt" }))
+  } else {
+    text_tag(page, "p", "muted", "A new attempt can start when both unlock rules are met again.")
+  }
+  link_tag(page, "/assessment?overview=1", "btn", "See the unlock rules")
+  page.endElement("section")
+  layout_end(page)
+  return(page.out)
+}

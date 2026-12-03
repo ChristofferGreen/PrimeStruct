@@ -1,0 +1,300 @@
+// Checks of the final assessment and the coverage audit (engine_assessment.prime, web_assessment.prime, web_coverage.prime),
+// run on the VM:
+//   primevm examples/apps/hsk1_tutor/assessment_check.prime
+// The exit code is the number of failed checks and each failure is printed as "FAIL <name>". They cover the unlock rules
+// and the preview switch, the mixed form (one item per skill, branches interleaved, the scenario last), feedback withheld
+// until the end, a passing attempt and an attempt with a weak skill, fresh items in the next attempt, resuming after an
+// export and import without duplicate credit, and the coverage page with its search.
+import<"./engine_course.prime">
+import<"./check_support.prime">
+import<"./web_assessment.prime">
+import<"./web_coverage.prime">
+import /std/collections/*
+import /std/file/*
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+Checks() {
+  [vector<String> mut] failures{vector<String>()}
+
+  [mut effects(heap_alloc)]
+  expect([bool] condition, [string] name) {
+    if(!condition) {
+      this.failures.push(stringFrom(name))
+    }
+  }
+}
+
+[bool effects(heap_alloc)]
+has([String] page, [string] text) {
+  return(page.view().contains(textOf(text)))
+}
+
+// A learner who has taught every lesson (no lesson gate in the way) and whose audio is `audio`.
+[Learner effects(heap_alloc)]
+fresh_learner([Course] course, [bool] audio) {
+  [Learner mut] learner{new_learner(course)}
+  learner.audio = audio
+  return(learner)
+}
+
+// What `play` saw: answers given, pages that showed feedback early.
+[struct]
+Played() {
+  [i32 mut] answered{0}
+  [i32 mut] leaks{0}
+  [i32 mut] skipped{0}
+}
+
+// Answers the pending questions of the attempt: the model answer for every item, "zzz" for the skill `weak` and for the
+// scenario when `weak` is "SC", and "Can't listen now" for an item that needs audio while audio is off. Builds the question
+// page before each answer and counts a page that shows feedback.
+[Played effects(heap_alloc)]
+play([Reference<Learner> mut] learner, [Course] course, [StringView] weak, [i64] day) {
+  [Played mut] played{Played{}}
+  while(assessment_active(learner) && played.answered < 60) {
+    [String] page{assessment_page(course, learner)}
+    if(has(page, "The answer was") || has(page, "Correct") || has(page, "Not yet") || has(page, "Passed")) {
+      played.leaks = played.leaks + 1
+    }
+    [i32] index{assessment_pending_index(learner, course)}
+    [Item] item{course.items[index]}
+    [i32] turn{learner.assessTurn}
+    [bool] scenarioWeak{weak.equalsText("SC") && is_scenario_item(item)}
+    if(needs_audio(item) && !learner.audio) {
+      assessment_cant_listen(learner, course, turn, day)
+      played.skipped = played.skipped + 1
+    } else {
+      if(item.skill.view().equals(weak) || scenarioWeak) {
+        assessment_answer(learner, course, turn, stringFrom("zzz"), day)
+      } else {
+        assessment_answer(learner, course, turn, model_answer(item), day)
+      }
+    }
+    played.answered = played.answered + 1
+  }
+  return(played)
+}
+
+[effects(heap_alloc)]
+check_gate([Reference<Checks> mut] c, [Course] course) {
+  [Learner] learner{fresh_learner(course, false)}
+  [CoverageReport] report{course_coverage(course)}
+  [AssessmentGate] gate{assessment_gate(learner, course, report)}
+  c.expect(!gate_open(gate), "a new learner does not unlock the assessment")
+  c.expect(gate.skillsBelow == course.skills.count(), "every skill is below the target for a new learner")
+  c.expect(!coverage_complete(gate), "the shipped course is not coverage complete")
+  c.expect(!assessment_available(learner, gate), "the assessment is locked without the preview")
+  [Learner mut] previewing{fresh_learner(course, false)}
+  previewing.assessUnlocked = true
+  c.expect(assessment_available(previewing, gate) && !gate_open(gate), "the preview makes it available without opening the gate")
+  [String] locked{assessment_intro_page(course, learner, gate)}
+  c.expect(has(locked, "locked until both rules") && !has(locked, "Start the assessment"), "the locked overview has no start button")
+  c.expect(has(locked, "Preview for testing") && has(locked, "action=\"/assessment/preview\""), "the preview switch is labelled")
+  c.expect(has(locked, "Every skill reaches your target") && has(locked, "coverage audit is complete"), "both rules are listed")
+  [String] open{assessment_intro_page(course, previewing, gate)}
+  c.expect(has(open, "Start a preview attempt") && has(open, "Turn the preview off"), "a preview offers a preview attempt")
+}
+
+[effects(heap_alloc)]
+check_form([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{fresh_learner(course, true)}
+  c.expect(assessment_begin(learner, course, false), "an attempt begins")
+  c.expect(assessment_active(learner) && learner.assessPos == 0 && learner.assessAttempts == 1, "the attempt starts at the first question")
+  [i32] total{assessment_total(learner)}
+  c.expect(total == course.skills.count() + 3, "one question per skill plus three scenario steps")
+  [i32 mut] skillItems{0}
+  [i32 mut] repeats{0}
+  [String mut] seen{String{}}
+  for([i32 mut] n{0}; n < total; ++n) {
+    [i32] index{item_index(course.items, list_piece(learner.assessItems.view(), " ", n))}
+    [Item] item{course.items[index]}
+    if(!is_scenario_item(item)) {
+      skillItems = skillItems + 1
+      if(words_have(seen.view(), item.skill.view())) {
+        repeats = repeats + 1
+      }
+      words_add(seen, item.skill.view())
+    }
+    c.expect(item.role.view().equalsText("withheld"), "only withheld items are asked")
+  }
+  c.expect(skillItems == course.skills.count() && repeats == 0, "every skill is asked exactly once")
+  [i32] first{item_index(course.items, list_piece(learner.assessItems.view(), " ", 0))}
+  [i32] second{item_index(course.items, list_piece(learner.assessItems.view(), " ", 1))}
+  [i32] firstSkill{skill_pos(learner, course.items[first].skill.view())}
+  [i32] secondSkill{skill_pos(learner, course.items[second].skill.view())}
+  c.expect(!course.skills[firstSkill].branch.view().equals(course.skills[secondSkill].branch.view()), "neighbouring questions come from different branches")
+  [i32] lastIndex{item_index(course.items, list_piece(learner.assessItems.view(), " ", total - 1))}
+  c.expect(is_scenario_item(course.items[lastIndex]), "the scenario comes last")
+  [String] page{assessment_page(course, learner)}
+  c.expect(has(page, "Question 1 of 27") && has(page, "action=\"/assessment/answer\""), "the page asks question 1 of the form")
+  c.expect(has(page, "formaction=\"/assessment/dont-know\"") && !has(page, "Just tell me"), "the escapes are there, Just tell me is not")
+  c.expect(has(page, "Save and stop"), "the learner can stop and continue later")
+}
+
+[effects(heap_alloc)]
+check_real_pass([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{fresh_learner(course, true)}
+  assessment_begin(learner, course, false)
+  [Played] played{play(learner, course, "", 5)}
+  c.expect(played.answered == course.skills.count() + 3, "a full attempt answers every question")
+  c.expect(played.leaks == 0, "no feedback is shown before the end")
+  c.expect(learner.assessment.view().equalsText("passed"), "all right answers pass the assessment")
+  [AssessmentResult] result{assessment_result(learner, course)}
+  c.expect(result.passedCount == course.skills.count() && result.failedCount == 0 && result.hasScenario &&
+           result.scenario == Verdict.passed, "every skill and the scenario pass")
+  c.expect(learner.log.count() >= course.skills.count(), "the answers are kept as evidence")
+  [i32 mut] scheduled{0}
+  for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
+    if(learner.skills[n].dueDay >= 5) {
+      scheduled = scheduled + 1
+    }
+  }
+  c.expect(scheduled == learner.skills.count(), "a pass schedules a maintenance review for every skill")
+  [CoverageReport] report{course_coverage(course)}
+  [AssessmentGate] gate{assessment_gate(learner, course, report)}
+  [String] page{assessment_result_page(course, learner, gate, 5)}
+  c.expect(has(page, "You passed the final assessment") && has(page, "Course mastery"), "the pass is labelled course mastery")
+  c.expect(has(page, "Final map") && has(page, "Weakest areas") && has(page, "Maintenance review"), "the pass shows the map, the weakest areas and the review")
+  c.expect(has(page, "Your first maintenance review is in 1 day."), "the first maintenance review follows the ladder")
+  [vector<i32>] weakest{weakest_skills(learner, 3)}
+  c.expect(weakest.count() == 3, "three weakest areas are named")
+  [Learner mut] again{learner}
+  c.expect(assessment_begin(again, course, false) && again.assessAttempts == 2, "a new attempt can start after a pass")
+}
+
+[effects(heap_alloc)]
+check_preview_and_pending([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] silent{fresh_learner(course, false)}
+  assessment_begin(silent, course, false)
+  [Played] heard{play(silent, course, "", 5)}
+  c.expect(heard.skipped > 0, "questions that need audio are skipped while audio is off")
+  c.expect(silent.assessment.view().equalsText("pending"), "skipped skills keep a real attempt pending, not passed")
+  [Learner mut] preview{fresh_learner(course, false)}
+  assessment_begin(preview, course, true)
+  play(preview, course, "", 5)
+  c.expect(preview.assessment.view().equalsText("passed") && preview.assessPreview, "a preview attempt waives the audio skills")
+  [CoverageReport] report{course_coverage(course)}
+  [AssessmentGate] gate{assessment_gate(preview, course, report)}
+  [String] page{assessment_result_page(course, preview, gate, 5)}
+  c.expect(has(page, "not course mastery") && !has(page, "You passed the final assessment"), "a preview pass is not course mastery")
+  [String] pendingPage{assessment_result_page(course, silent, gate, 5)}
+  c.expect(has(pendingPage, "Nothing failed, but you are not done") && has(pendingPage, "listening or speaking"), "a pending attempt says why")
+}
+
+[effects(heap_alloc)]
+check_weak_skill([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{fresh_learner(course, true)}
+  assessment_begin(learner, course, false)
+  [String] firstAttempt{learner.assessItems}
+  [Played] played{play(learner, course, "L2", 7)}
+  c.expect(played.leaks == 0, "no feedback is shown while a weak attempt runs")
+  c.expect(learner.assessment.view().equalsText("failed"), "a wrong answer fails the assessment")
+  [AssessmentResult] result{assessment_result(learner, course)}
+  c.expect(result.failedCount == 1 && result.passedCount == course.skills.count() - 1, "only the weak skill fails")
+  c.expect(learner.focus.view().equalsText("L2"), "the practice focus is the failed skill")
+  c.expect(learner.log.count() == course.skills.count() + 3, "every answer of the weak attempt is kept as evidence")
+  [CoverageReport] report{course_coverage(course)}
+  [AssessmentGate] gate{assessment_gate(learner, course, report)}
+  [String] page{assessment_result_page(course, learner, gate, 7)}
+  c.expect(has(page, "Some skills need more practice") && has(page, "/tutor?skill=L2") && has(page, "The answer was"), "the failure lists the skill to practise and shows the answers")
+  c.expect(!has(page, "Final map"), "a failure shows no final map")
+  c.expect(!has(page, "Maintenance review"), "a failure shows no maintenance review")
+  [Learner mut] retry{learner}
+  assessment_begin(retry, course, false)
+  c.expect(!retry.assessItems.view().equals(firstAttempt.view()), "the next attempt is a different form")
+  [i32 mut] shared{0}
+  for([i32 mut] n{0}; n < assessment_total(retry); ++n) {
+    if(words_have(firstAttempt.view(), list_piece(retry.assessItems.view(), " ", n))) {
+      shared = shared + 1
+    }
+  }
+  c.expect(shared < assessment_total(retry) / 2, "most questions of the next attempt are new")
+  [Played] second{play(retry, course, "", 8)}
+  c.expect(retry.assessment.view().equalsText("passed") && second.leaks == 0, "the fresh form can be passed after the failure")
+  [Learner mut] scenario{fresh_learner(course, true)}
+  assessment_begin(scenario, course, false)
+  play(scenario, course, "SC", 9)
+  c.expect(scenario.assessment.view().equalsText("failed"), "a failed scenario fails the assessment")
+  c.expect(assessment_result(scenario, course).scenario == Verdict.failed && assessment_result(scenario, course).failedCount == 0, "the scenario fails on its own")
+}
+
+[effects(heap_alloc)]
+check_resume([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{fresh_learner(course, true)}
+  assessment_begin(learner, course, false)
+  [i32] first{assessment_pending_index(learner, course)}
+  assessment_answer(learner, course, learner.assessTurn, model_answer(course.items[first]), 3)
+  [i32] before{learner.log.count()}
+  c.expect(learner.assessPos == 1 && before == 1, "one answer is recorded")
+  [i32] oldTurn{learner.assessTurn - 1}
+  [AssessmentStep] repeated{assessment_answer(learner, course, oldTurn, model_answer(course.items[first]), 3)}
+  c.expect(repeated == AssessmentStep.stale && learner.log.count() == before && learner.assessPos == 1, "a repeated submit records nothing")
+  [String] saved{export_state(learner, course)}
+  c.expect(has(saved, "\"assess\"") && has(saved, "\"active\""), "the state holds the attempt")
+  [ImportResult] loaded{import_state(saved.view(), course)}
+  c.expect(loaded.ok, "the state imports")
+  [Learner mut] resumed{loaded.learner}
+  c.expect(assessment_active(resumed) && resumed.assessPos == 1 && resumed.assessItems.view().equals(learner.assessItems.view()), "the import resumes at the same question")
+  c.expect(assessment_pending_index(resumed, course) == assessment_pending_index(learner, course), "the same question is pending after the import")
+  c.expect(has(assessment_page(course, resumed), "Question 2 of 27"), "the page resumes at question 2")
+  [i32] kept{resumed.log.count()}
+  [AssessmentStep] oldImport{assessment_answer(resumed, course, oldTurn, stringFrom("A"), 3)}
+  c.expect(oldImport == AssessmentStep.stale && resumed.log.count() == kept, "an old page's answer after a resume records nothing")
+  [i32] next{assessment_pending_index(resumed, course)}
+  [AssessmentStep] taken{assessment_answer(resumed, course, resumed.assessTurn, model_answer(course.items[next]), 3)}
+  c.expect(taken == AssessmentStep.taken && resumed.log.count() == kept + 1, "the pending question takes one answer after the resume")
+  [AssessmentStep] empty{assessment_answer(resumed, course, resumed.assessTurn, stringFrom(""), 3)}
+  c.expect(empty == AssessmentStep.again && resumed.log.count() == kept + 1, "an empty answer asks again without a record")
+  [String] tampered{saved.view().replaceAll(list_piece(learner.assessItems.view(), " ", 0), textOf("NOPE-1"))}
+  c.expect(!import_state(tampered.view(), course).ok, "a state naming an unknown assessment question is refused")
+}
+
+[effects(heap_alloc)]
+check_coverage_page([Reference<Checks> mut] c, [Course] course) {
+  [Learner] learner{fresh_learner(course, false)}
+  [CoverageReport] report{course_coverage(course)}
+  [AssessmentGate] gate{assessment_gate(learner, course, report)}
+  [String] page{coverage_page(course, learner, report, gate, textOf(""))}
+  c.expect(has(page, "Coverage audit") && has(page, "Vocabulary inventory") && has(page, "name=\"q\""), "the page has the audit and the search")
+  c.expect(has(page, "Syllabus words listed") && has(page, "of 300"), "the listed count is shown against the syllabus total")
+  c.expect(has(page, "Words no lesson teaches") && has(page, "Grammar points no graded item covers"), "the gaps are listed by kind")
+  c.expect(has(page, "not yet compared with the official text"), "an unverified syllabus is said to be unverified")
+  c.expect(has(page, "124 of 124 listed entries."), "the inventory lists every entry without a query")
+  [String] water{coverage_page(course, learner, report, gate, textOf("water"))}
+  c.expect(has(water, "水") && !has(water, "猫") && has(water, "listed entries match."), "searching by meaning narrows the inventory")
+  [String] hanzi{coverage_page(course, learner, report, gate, textOf("猫"))}
+  c.expect(has(hanzi, "猫") && !has(hanzi, "<td class=\"hanzi\" lang=\"zh-Hans\">水"), "searching by Hanzi narrows the inventory")
+  [String] none{coverage_page(course, learner, report, gate, textOf("zzzz"))}
+  c.expect(has(none, "0 of 124 listed entries match."), "a search with no match says so")
+}
+
+[int effects(heap_alloc, file_read, file_write)]
+main() {
+  [CourseLoad] loaded{load_shipped_course()}
+  if(!loaded.ok) {
+    write_stdout(stringFrom("FAIL course\n"))
+    return(1)
+  }
+  [Course] course{loaded.course}
+  [Checks mut] checks{Checks{}}
+  check_gate(checks, course)
+  check_form(checks, course)
+  check_real_pass(checks, course)
+  check_preview_and_pending(checks, course)
+  check_weak_skill(checks, course)
+  check_resume(checks, course)
+  check_coverage_page(checks, course)
+  [String mut] out{String{}}
+  for([i32 mut] n{0}; n < checks.failures.count(); ++n) {
+    out.append("FAIL ")
+    out.appendString(checks.failures[n])
+    out.pushByte(10u8)
+  }
+  [Result<FileError>] written{write_stdout(out)}
+  if(Result.error(written)) {
+    return(101)
+  }
+  return(min_i32(checks.failures.count(), 100))
+}

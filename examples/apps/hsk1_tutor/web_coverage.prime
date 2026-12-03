@@ -1,0 +1,240 @@
+// The coverage audit screen (brief sections 4 and 7): how much of the syllabus the course lists, teaches and practises, the
+// gaps by kind, whether the audit is complete enough to unlock the final assessment, and the searchable vocabulary
+// inventory. The page is built from the course data and the audit report (course_coverage.prime); nothing is hand
+// written, so a content file that grows shows up here without code changes. The search is a plain GET form (`?q=`), so it
+// works without the script.
+
+import<"./web_pages.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+[effects(heap_alloc)]
+write_stat([/std/html/Writer mut] page, [StringView] label, [i32] value, [i32] total) {
+  open_tag(page, "div", "stat")
+  [String mut] figure{String{}}
+  figure.appendString(number_string(value))
+  if(total >= 0) {
+    figure.append(" of ")
+    figure.appendString(number_string(total))
+  }
+  text_tag(page, "strong", "", figure.view())
+  text_tag(page, "span", "", label)
+  page.endElement("div")
+}
+
+// How many gaps of `kind` the report holds.
+[i32 effects(none)]
+gap_count([CoverageReport] report, [StringView] kind) {
+  [i32 mut] total{0}
+  for([i32 mut] n{0}; n < report.gaps.count(); ++n) {
+    if(report.gaps[n].kind.view().equals(kind)) {
+      total = total + 1
+    }
+  }
+  return(total)
+}
+
+// One folded list of the gaps of `kind`: a summary with the count and the entries separated by commas.
+[effects(heap_alloc)]
+write_gap_list([/std/html/Writer mut] page, [CoverageReport] report, [StringView] kind, [StringView] title) {
+  [i32] count{gap_count(report, kind)}
+  open_tag(page, "details", "gaps")
+  [String mut] summary{title.toOwned()}
+  summary.append(": ")
+  summary.appendString(number_string(count))
+  text_tag(page, "summary", "", summary.view())
+  [String mut] ids{String{}}
+  for([i32 mut] n{0}; n < report.gaps.count(); ++n) {
+    if(report.gaps[n].kind.view().equals(kind)) {
+      if(ids.count() > 0) {
+        ids.append(", ")
+      }
+      ids.appendString(report.gaps[n].id)
+    }
+  }
+  if(count == 0) {
+    ids.append("None.")
+  }
+  open_tag(page, "p", "")
+  page.attribute("lang", "zh-Hans")
+  page.text(ids.view())
+  page.endElement("p")
+  page.endElement("details")
+}
+
+// The text the search looks in for one vocabulary entry.
+[String effects(heap_alloc)]
+inventory_haystack([VocabEntry] entry) {
+  [String mut] text{entry.hanzi.view().toOwned()}
+  text.append(" ")
+  text.appendString(entry.pinyin)
+  text.append(" ")
+  text.appendString(entry.gloss)
+  text.append(" ")
+  text.appendString(entry.topic)
+  return(normalize_text(text.view()))
+}
+
+[string effects(none)]
+inventory_header([i32] column) {
+  if(column == 0) {
+    return("Word")
+  }
+  if(column == 1) {
+    return("Pinyin")
+  }
+  if(column == 2) {
+    return("Meaning")
+  }
+  if(column == 3) {
+    return("Topic")
+  }
+  if(column == 4) {
+    return("Lesson")
+  }
+  if(column == 5) {
+    return("Practised")
+  }
+  return("Status")
+}
+
+[effects(heap_alloc)]
+write_inventory_row([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry) {
+  open_tag(page, "tr", "")
+  open_tag(page, "td", "hanzi")
+  page.attribute("lang", "zh-Hans")
+  page.text(entry.hanzi.view())
+  page.endElement("td")
+  text_tag(page, "td", "", entry.pinyin.view())
+  text_tag(page, "td", "", entry.gloss.view())
+  text_tag(page, "td", "", entry.topic.view())
+  [i32] lesson{introduced_in(course.lessons, entry.hanzi.view())}
+  [String mut] taught{stringFrom("not taught")}
+  if(lesson > 0) {
+    taught = number_string(lesson)
+  }
+  text_tag(page, "td", "", taught.view())
+  text_tag(page, "td", "", if(practised(course.items, entry.hanzi.view()), then() { "yes" }, else() { "no" }))
+  [String mut] status{entry.status.view().toOwned()}
+  if(entry.status.view().equalsText("outside")) {
+    status = stringFrom("outside the syllabus")
+  }
+  text_tag(page, "td", "", status.view())
+  page.endElement("tr")
+}
+
+// The search form and the table of the entries that match `query` (all of them when it is empty).
+[effects(heap_alloc)]
+write_inventory([/std/html/Writer mut] page, [Course] course, [StringView] query) {
+  open_tag(page, "section", "card")
+  page.attribute("aria-label", "Vocabulary inventory")
+  text_tag(page, "h2", "", "Vocabulary inventory")
+  page.beginForm("get", "/coverage")
+  page.attribute("class", "search")
+  page.attribute("role", "search")
+  open_tag(page, "label", "")
+  page.attribute("for", "q")
+  page.text("Search by Hanzi, pinyin, meaning or topic")
+  page.endElement("label")
+  page.voidElement("input")
+  page.attribute("type", "search")
+  page.attribute("id", "q")
+  page.attribute("name", "q")
+  page.attribute("value", query)
+  page.attribute("lang", "zh-Hans")
+  page.attribute("autocomplete", "off")
+  page.button("Search")
+  page.endForm()
+  [String] wanted{normalize_text(query)}
+  [i32 mut] shown{0}
+  open_tag(page, "div", "tablewrap")
+  open_tag(page, "table", "inventory")
+  page.beginElement("thead")
+  page.beginElement("tr")
+  for([i32 mut] h{0}; h < 7; ++h) {
+    open_tag(page, "th", "")
+    page.attribute("scope", "col")
+    page.text(inventory_header(h))
+    page.endElement("th")
+  }
+  page.endElement("tr")
+  page.endElement("thead")
+  page.beginElement("tbody")
+  for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+    if(wanted.count() == 0 || inventory_haystack(course.vocabulary[n]).view().contains(wanted.view())) {
+      write_inventory_row(page, course, course.vocabulary[n])
+      shown = shown + 1
+    }
+  }
+  page.endElement("tbody")
+  page.endElement("table")
+  page.endElement("div")
+  [String mut] count{String{}}
+  count.appendString(number_string(shown))
+  count.append(" of ")
+  count.appendString(number_string(course.vocabulary.count()))
+  count.append(" listed entries")
+  if(wanted.count() > 0) {
+    count.append(" match")
+  }
+  count.append(".")
+  open_tag(page, "p", "small")
+  page.attribute("role", "status")
+  page.text(count.view())
+  page.endElement("p")
+  page.endElement("section")
+}
+
+// The coverage audit page. `query` filters the inventory.
+[String effects(heap_alloc)]
+coverage_page([Course] course, [Learner] learner, [CoverageReport] report, [AssessmentGate] gate, [StringView] query) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Coverage audit", "Skill Map", true)
+  open_tag(page, "div", "head")
+  text_tag(page, "h1", "big", "Coverage audit")
+  link_tag(page, "/map", "btn", "Back to the Skill Map")
+  page.endElement("div")
+  [String mut] source{course.syllabus.name.view().toOwned()}
+  source.append(", ")
+  source.appendString(course.syllabus.edition)
+  source.append(". Source: ")
+  source.appendString(course.syllabus.source)
+  text_tag(page, "p", "muted", source.view())
+  if(!gate.verified) {
+    open_tag(page, "p", "note")
+    page.attribute("role", "note")
+    page.text("The entries below were written from the syllabus but not yet compared with the official text, so this audit is not final.")
+    page.endElement("p")
+  }
+  open_tag(page, "section", "stats")
+  page.attribute("aria-label", "Coverage figures")
+  write_stat(page, "Syllabus words listed", report.vocabularyListed, report.vocabularyTotal)
+  write_stat(page, "Syllabus words not listed yet", report.unlisted(), -1)
+  write_stat(page, "Listed words taught in a lesson", report.vocabularyIntroduced, report.vocabularyListed)
+  write_stat(page, "Listed words practised in graded items", report.vocabularyPractised, report.vocabularyListed)
+  write_stat(page, "Grammar points and tasks covered", report.pointsCovered, report.pointsTotal)
+  write_stat(page, "Open gaps", report.gaps.count(), -1)
+  page.endElement("section")
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "Does it unlock the assessment?")
+  if(coverage_complete(gate)) {
+    text_tag(page, "p", "ok", "Yes: no gaps, every syllabus word is listed and the list is checked against the official text.")
+  } else {
+    text_tag(page, "p", "muted", "Not yet. The final assessment needs no gaps, every syllabus word listed, and the list checked against the official text.")
+  }
+  link_tag(page, "/assessment", "btn", "Open the Assessment")
+  page.endElement("section")
+  open_tag(page, "section", "card")
+  page.attribute("aria-label", "Gaps")
+  text_tag(page, "h2", "", "Gaps by kind")
+  write_gap_list(page, report, "vocabulary-not-taught", "Words no lesson teaches")
+  write_gap_list(page, report, "vocabulary-not-practised", "Words no graded item uses")
+  write_gap_list(page, report, "grammar", "Grammar points no graded item covers")
+  write_gap_list(page, report, "task", "Communicative tasks no graded item covers")
+  page.endElement("section")
+  write_inventory(page, course, query)
+  layout_end(page)
+  return(page.out)
+}

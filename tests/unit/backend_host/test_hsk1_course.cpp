@@ -110,4 +110,11 @@ TEST_CASE("the StepByStep Tutor and Find my level pages ask one question and wit
   CHECK_MESSAGE(run.exitCode == 0, "tutor checks failed:\n" << run.output);
 }
 
+TEST_CASE("the StepByStep final assessment is gated, withholds feedback, resumes without duplicate "
+          "credit and scores a pass and a weak skill, and the coverage audit page searches") {
+  // assessment_check.prime plays whole attempts and prints one "FAIL <name>" line per failed check.
+  const CourseRun run = runProgram("examples/apps/hsk1_tutor/assessment_check.prime", "assessment");
+  CHECK_MESSAGE(run.exitCode == 0, "assessment checks failed:\n" << run.output);
+}
+
 TEST_SUITE_END();

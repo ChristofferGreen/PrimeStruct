@@ -43,7 +43,7 @@ check_shipped([Reference<Checks> mut] c) {
   c.expect(course.vocabulary.count() == 124, "124 vocabulary entries")
   c.expect(course.lessons.count() == 18, "18 lessons")
   c.expect(course.points.count() == 27, "27 syllabus points")
-  c.expect(course.items.count() == 137, "137 items including the placement items")
+  c.expect(course.items.count() == 143, "143 items including the scenario steps and the placement items")
   c.expect(count_items(course.items, textOf("L2"), "check") == 4, "four L2 checks")
   [i32] skill{skill_index(course.skills, textOf("P3"))}
   c.expect(skill >= 0 && course.skills[skill].prerequisites.view().equalsText("P1 P2"), "P3 needs P1 and P2")

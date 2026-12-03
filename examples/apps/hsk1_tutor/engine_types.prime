@@ -85,6 +85,18 @@ Learner() {
   [String mut] startedItem{String{}}
   [i32 mut] sessionDone{0}
   [i32 mut] sessionAssisted{0}
+  // The final assessment (engine_assessment.prime). `assessment` is its status: "locked" (no attempt yet), "active" (an
+  // attempt is under way), "failed", "pending" (nothing failed, but a skill could not be asked) or "passed". The attempt
+  // is the item ids in `assessItems` (space separated), the number answered `assessPos`, and `assessResults` holds one
+  // "id=outcome" word per answered item (0 right, 1 wrong, 2 skipped). `assessTurn` numbers the questions so a repeated
+  // submit is stale. `assessUnlocked` is the preview switch (testing only), `assessPreview` says the attempt began under it.
+  [i32 mut] assessTurn{0}
+  [i32 mut] assessPos{0}
+  [i32 mut] assessAttempts{0}
+  [String mut] assessItems{String{}}
+  [String mut] assessResults{String{}}
+  [bool mut] assessUnlocked{false}
+  [bool mut] assessPreview{false}
 }
 
 // A graded answer: outcome 0 correct, 1 wrong, 2 partial (no credit, nothing lost), 3 inconclusive.
