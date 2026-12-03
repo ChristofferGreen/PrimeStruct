@@ -134,7 +134,6 @@ of sync with them.
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6441 | Placement answers set the wrong modality and no overall level | ready | hsk1-tutor |
-| TODO-6442 | A preview assessment attempt changes the learner's skill levels | ready | hsk1-tutor |
 | TODO-6443 | After a miss the tutor explains at once and counts the immediate retest as independent evidence | ready | hsk1-tutor |
 | TODO-6444 | The tutor's focus and session length ignore what the learner chose | ready | hsk1-tutor |
 | TODO-6445 | Tutor and map wording and form issues found in the acceptance run | ready | hsk1-tutor |
@@ -571,17 +570,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: placement evidence only.
   - repro: answer the five placement questions (skip both listening ones, answer the other three right), then open /map?skill=L2 and /map/text.
 
-- [ ] TODO-6442: A preview assessment attempt changes the learner's skill levels
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found by TODO-6437 on the live site)
-  - parallel_track: hsk1-tutor
-  - scope: the preview page says "A preview attempt never counts as course mastery", but course mastery on the map went from 1% to 14% after one passing preview attempt and to 16% after a second, and skills such as V2, V3, Q4 and A1 to A4 gained a level. A preview attempt must leave the learner's evidence, levels and review schedule unchanged (only a non-preview attempt may write them).
-  - acceptance:
-    - assessment_check runs a preview attempt and compares the learner state before and after, outside the attempt record
-  - stop_rule: preview isolation only.
-  - repro: note course mastery in /map/text, unlock the preview at /assessment, answer every question right, read /map/text again.
 
 - [ ] TODO-6443: After a miss the tutor explains at once and counts the immediate retest as independent evidence
   - owner: ai

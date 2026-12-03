@@ -183,6 +183,30 @@ check_preview_and_pending([Reference<Checks> mut] c, [Course] course) {
   c.expect(has(pendingPage, "Nothing failed, but you are not done") && has(pendingPage, "listening or speaking"), "a pending attempt says why")
 }
 
+// A preview attempt, passing or failing, leaves the evidence, levels, review schedule and focus as they were: the saved
+// state differs only in the attempt record.
+[effects(heap_alloc)]
+check_preview_isolated([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{fresh_learner(course, true)}
+  learner.focus = stringFrom("L1")
+  [String] before{export_state(learner, course)}
+  for([i32 mut] round{0}; round < 2; ++round) {
+    assessment_begin(learner, course, true)
+    play(learner, course, if(round == 0, then() { "" }, else() { "L2" }), 5)
+    c.expect(learner.assessPreview && learner.assessResults.count() > 0, "the preview attempt is recorded")
+    [Learner mut] after{learner}
+    after.assessItems = String{}
+    after.assessResults = String{}
+    after.assessPos = 0
+    after.assessTurn = 0
+    after.assessAttempts = 0
+    after.assessPreview = false
+    after.assessment = stringFrom("locked")
+    c.expect(export_state(after, course).view().equals(before.view()), "a preview attempt changes no evidence, level, review or focus")
+  }
+  c.expect(learner.log.count() == 0, "a preview attempt writes no evidence")
+}
+
 [effects(heap_alloc)]
 check_weak_skill([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{fresh_learner(course, true)}
@@ -283,6 +307,7 @@ main() {
   check_form(checks, course)
   check_real_pass(checks, course)
   check_preview_and_pending(checks, course)
+  check_preview_isolated(checks, course)
   check_weak_skill(checks, course)
   check_resume(checks, course)
   check_coverage_page(checks, course)

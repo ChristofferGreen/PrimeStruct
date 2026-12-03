@@ -299,6 +299,9 @@ assessment_finish([Reference<Learner> mut] learner, [Course] course, [i64] day) 
   [AssessmentResult] result{assessment_result(learner, course)}
   if(result.overall == Verdict.passed) {
     learner.assessment = stringFrom("passed")
+    if(learner.assessPreview) {
+      return()
+    }
     for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
       if(learner.skills[n].dueDay < 0) {
         learner.skills[n].dueDay = day + ladder_days(learner, 4)
@@ -311,6 +314,9 @@ assessment_finish([Reference<Learner> mut] learner, [Course] course, [i64] day) 
     return()
   }
   learner.assessment = stringFrom("failed")
+  if(learner.assessPreview) {
+    return()
+  }
   for([i32 mut] n{0}; n < result.skills.count(); ++n) {
     if(result.skills[n].verdict == Verdict.failed) {
       learner.focus = result.skills[n].skill
@@ -324,7 +330,10 @@ assessment_finish([Reference<Learner> mut] learner, [Course] course, [i64] day) 
 [effects(heap_alloc)]
 assessment_take([Reference<Learner> mut] learner, [Course] course, [i32] index, [i32] result, [i32] evidence, [i64] day) {
   [Item] item{course.items[index]}
-  record_evidence(learner, item, item.skill.view(), max_i32(0, modality_code(item.modality.view())), evidence, 0, true, day)
+  // A preview attempt is isolated: its answers live in the attempt record only, never in the evidence log, levels or reviews.
+  if(!learner.assessPreview) {
+    record_evidence(learner, item, item.skill.view(), max_i32(0, modality_code(item.modality.view())), evidence, 0, true, day)
+  }
   [String] entry{result_entry(item.id.view(), result)}
   words_add(learner.assessResults, entry.view())
   learner.assessPos = learner.assessPos + 1
