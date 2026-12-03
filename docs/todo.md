@@ -131,7 +131,9 @@ of sync with them.
 | TODO-6391 | A type name that two imported modules both define resolves to one of them without a diagnostic | ready | name-resolution |
 | TODO-6393 | The first ctest abort of TODO-6380 (49 results, then `Errors while running CTest`) is still unexplained | deferred | test-stability |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
-| TODO-6405 | HSK 1 tutor final assessment, coverage audit page and acceptance run | ready | hsk1-tutor |
+| TODO-6437 | Run the brief's section 9 acceptance checks against the running StepByStep binary | ready | hsk1-tutor |
+| TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
+| TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | blocked | hsk1-tutor |
 | TODO-6407 | The HSK 1 course data is compared with the official syllabus text and the inventory completed to 300 entries | ready | hsk1-tutor |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
@@ -196,7 +198,7 @@ of sync with them.
 
 ### Ready Now
 
-- TODO-6405 (hsk1-tutor): HSK 1 tutor final assessment, coverage audit page and acceptance run; plan in docs/Hsk1TutorPlan.md
+- TODO-6437 (hsk1-tutor): run the brief's section 9 checks against the running StepByStep binary
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
@@ -518,28 +520,54 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: transform positions for this one diagnostic; no change to other messages.
   - notes: 2026-11-23, looked at and left: the span of the type needs the position of the template argument (a `Transform` carries the position of its name only; `Transform::templateArgs` has none) and the return-kind diagnostic is built in two local lambdas of src/semantics/SemanticsValidatorBuildReturnKinds.cpp (`failReturnKindDiagnostic` through `failDefinitionDiagnostic`, and `addReturnKindDiagnostic` for `--collect-diagnostics`) that choose the span by hand, `failDefinitionDiagnostic` clearing the context a caller sets first. Giving them another span means editing the semantics diagnostic builder (src/semantics/SemanticsValidatorDiagnostics.cpp and those lambdas), which TODO-5977 (one diagnostics builder) owns. Do it after that leaf: record the position of the first template argument in the parser (`ParserListsTransforms.cpp`, `Transform` in include/primec/ast/Ast.h, a full rebuild), add the offset of the unknown name inside the argument text, and pass the span to the builder.
 
-- [ ] TODO-6405: HSK 1 tutor final assessment, coverage audit page and acceptance run
+- [ ] TODO-6437: Run the brief's section 9 acceptance checks against the running StepByStep binary
   - owner: ai
   - status: ready
   - created_at: 2026-12-03
   - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
   - parallel_track: hsk1-tutor
-  - depends_on: TODO-6404
-  - scope: Assessment (docs/hsk1_mockup Assessment) gated on target reached and coverage complete, mixed fresh items per skill plus the integrative scenario, feedback withheld until the end, per-skill pass, resume mid-assessment, failure returns to targeted practice with fresh forms, pass shows final map, weakest areas and maintenance review; coverage audit page and searchable vocabulary inventory. Then run all of the brief's section 9 checks and file a TODO leaf for each bug found.
+  - depends_on: TODO-6405
+  - scope: TODO-6405 landed the assessment and the audit page and ran every VM check, but its optimized build (`primec --emit=optexe examples/apps/hsk1_tutor/main.prime`) did not finish in over six hours on the slow machine it was written on, so checks 1 to 7 of docs/hsk1_tutor_brief.md section 9 were not run over HTTP: curl the routes (one question per page, no early feedback, stale submit, reload and export/import in the middle of practice and of an assessment, the preview pass and the weak-skill path), screenshots at 1280 and 390 px, keyboard-only use and a Chinese IME. File a leaf for each failure.
   - acceptance:
-    - passing and weak-subskill assessment paths both verified; reload and export/import mid-practice and mid-assessment verified; keyboard-only and 390 px verified
-    - a short launch note in examples/apps/hsk1_tutor/README.md
+    - each of the seven checks has a recorded result against the running binary
+    - every failure is a filed leaf
+  - stop_rule: the seven checks run and recorded.
+  - repro: `./build-release/primec --emit=optexe examples/apps/hsk1_tutor/main.prime -o hsk1_tutor --link-arg stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp` (does not finish in 6 hours when nice'd on the slow machine; the VM checks `primevm examples/apps/hsk1_tutor/*_check.prime` pass).
+
+- [ ] TODO-6438: Audio playback and a microphone so listening and speech evidence can leave pending
+  - owner: ai
+  - status: deferred
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
+  - parallel_track: hsk1-tutor
+  - scope: audio was deferred (2026-12-03), so listening and speech modalities stay pending and a skill that needs them never reaches its target, which keeps the final assessment locked for real learners (only the labelled preview opens it). Add Mandarin audio (a configured source or recordings) and local microphone capture, so those modalities can earn levels and the assessment's audio questions can be answered.
+  - acceptance:
+    - a listening item plays audio and its answer counts as listening evidence
+    - the assessment can unlock once the other rules hold
+  - stop_rule: listening first; speech and a reviewer path are a separate leaf.
+
+- [ ] TODO-6439: A plain negative literal does not initialize an `[i64 mut]` binding
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: Language core (literal inference; found with TODO-6405)
+  - parallel_track: literal-inference
+  - scope: AGENTS.md and the README say to write plain literals and let the compiler add suffixes, but `[i64 mut] first{-1}` fails with `binding initializer type mismatch [PSC1005]`, so app code still writes `-1i64`. Make a plain integer literal (including a negative one) take the declared integer type of the binding when it fits, or say in the diagnostic to write `-1i64`.
+  - acceptance:
+    - the repro compiles and returns 0
+    - a test pins it and an out-of-range literal still errors
     - full release gate green
-  - stop_rule: the checks pass or each failure is a filed leaf.
+  - stop_rule: integer literal typing against a declared binding type only.
+  - repro: `[i64] pick() { [i64 mut] first{-1}  return(first) }` `[int] main() { return(0) }` with `primevm`.
 
 - [ ] TODO-6406: Deploy the HSK 1 tutor to the owner's server under Cosmos
   - owner: human
   - status: blocked
-  - blocked_on: TODO-6405
+  - blocked_on: TODO-6437
   - created_at: 2026-12-03
   - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
   - parallel_track: hsk1-tutor
-  - depends_on: TODO-6405
+  - depends_on: TODO-6437
   - scope: the owner runs Cosmos (a Docker manager) on a server reached by `ssh ssn100`; the ssh session expires after 5 hours and only the owner can re-enable it, so ask them when it is down. Decided 2026-12-03: install the app there through Cosmos. The server is Linux, so the optexe binary needs a Linux build (the server's architecture is unchecked: `uname -m` over ssh once the app exists) and Cosmos wants a container for it. The owner's earlier ruling that Docker is out of scope for the PrimeStruct repo stands: keep any image recipe or Cosmos service definition under examples/apps/hsk1_tutor/deploy/ as a deployment note for this app, not as stdlib or language work. Confirm each step that changes the server (copy, container create, port, domain) with the owner first.
   - acceptance:
     - the app answers over the owner's Cosmos route and keeps its state across a container restart
