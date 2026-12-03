@@ -18,6 +18,7 @@
 //   GET  /assessment        the final assessment: the overview, the pending question, or the last result (?overview=1 forces the overview)
 //   POST /assessment/start /assessment/answer /assessment/dont-know /assessment/cant-listen   (no feedback until the last question)
 //   POST /assessment/preview   on=1 or on=0: the labelled preview switch that skips the unlock rules (testing only)
+//   GET  /words             every vocabulary entry with its recognition and recall status (?q=); /tutor?word=N practises one
 //   GET  /coverage          the coverage audit and the searchable vocabulary inventory (?q=)
 //   GET  /export            the state as JSON and a form to paste it back    GET /export.json  the same as a file
 //   POST /import            checks the pasted state, then replaces the learner's
@@ -34,6 +35,7 @@ import<"./web_script.prime">
 import<"./web_tutor.prime">
 import<"./web_assessment.prime">
 import<"./web_coverage.prime">
+import<"./web_words.prime">
 import<"./web_ask.prime">
 import /std/collections/*
 import /std/file/*
@@ -172,6 +174,12 @@ hsk_app([String copy] dataDir, [Course copy] course) {
     }
     [i64] day{today_number()}
     [TutorTurn mut] turn{TutorTurn{}}
+    [i32] wordIndex{request.queryParam("word").view().parseI32Or(-1)}
+    if(wordIndex >= 0 && wordIndex < app.course.vocabulary.count()) {
+      // Practise this word: any open question is set aside and the word is asked in the direction that needs it most.
+      tutor_park(learner)
+      turn = word_ask(learner, app.course, wordIndex, practice_direction(learner, app.course, wordIndex, day))
+    }
     [String] skill{request.queryParam("skill")}
     [bool] chosen{skill_pos(learner, skill.view()) >= 0}
     // A chosen skill takes effect at once: an open question of another skill is set aside, a finished one is not continued.
@@ -385,6 +393,12 @@ hsk_app([String copy] dataDir, [Course copy] course) {
     learner.assessUnlocked = request.formParam("on").view().equalsText("1")
     save_learner(app, learner)
     response.redirect("/assessment?overview=1")
+  })
+  app.get("/words", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] query{request.queryParam("q")}
+    response.html(words_page(app.course, learner, today_number(), query.view()))
   })
   app.get("/coverage", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

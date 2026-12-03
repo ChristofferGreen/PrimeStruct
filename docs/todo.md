@@ -135,7 +135,6 @@ of sync with them.
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
 | TODO-6462 | Quick question accepts pinyin with tone numbers | ready | hsk1-tutor |
-| TODO-6447 | Every vocabulary entry gets its own recognition and recall reviews | ready | hsk1-tutor |
 | TODO-6448 | A first miss offers a choice scaffold before the learner recalls again | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
 | TODO-6450 | A learner can flag an answer they think is right | ready | hsk1-tutor |
@@ -584,20 +583,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - web_check: `ni3` finds 你, `zai4` finds 在, `ni2` does not find 你
   - stop_rule: the lookup only.
   - repro: https://stepbystep.heuristics.art/ask?q=ni3 says nothing in the course matches.
-
-- [ ] TODO-6447: Every vocabulary entry gets its own recognition and recall reviews
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - scope: the alternate app turns each of the 300 syllabus words into two review tracks (recognition: Hanzi to meaning; recall: meaning to Hanzi), each with its own spaced schedule (1, 3, 7, 14, 30 days; ours uses FSRS-6 from TODO-6461), and counts a word mastered at two delayed passes in both directions. It mixes one word review into every third turn and has a Vocabulary page with search, the pinyin and gloss, and each word's status. The brief (V2, V3) asks to track recognition separately from recall and to recycle words; our words are practised only inside authored items, so 185 of the 309 entries in course/vocabulary.json have no practice at all (TODO-6409). Generate the two tracks from vocabulary.json, schedule each track with the FSRS-6 scheduler of TODO-6461, interleave them in the tutor session, and add a /words page (search, status per direction, "practise this word").
-  - acceptance:
-    - engine_check: a word's recognition and recall tracks advance and fall separately, and a pass on the same day as the first sight earns no delayed credit
-    - /words lists every vocabulary entry with its two statuses; the coverage audit counts a word practised once either track has a graded answer
-  - stop_rule: word tracks, their scheduling and the page; authored sentence items stay TODO-6409.
-  - depends_on: TODO-6461
-  - repro: open /coverage: 185 syllabus words are listed as not taught and not practised.
 
 - [ ] TODO-6448: A first miss offers a choice scaffold before the learner recalls again
   - owner: ai

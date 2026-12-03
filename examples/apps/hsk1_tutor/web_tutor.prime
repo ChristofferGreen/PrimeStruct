@@ -393,6 +393,72 @@ session_percent([Learner] learner) {
   return(min_i32(100, (learner.sessionDone * 100) / limit))
 }
 
+// The question card of a word review: recognition is a choice of four meanings, recall is the Hanzi typed. The answer goes to
+// the same routes as a skill question (engine_words.prime).
+[effects(heap_alloc)]
+write_word_question([/std/html/Writer mut] page, [Course] course, [Learner] learner) {
+  [i32] index{word_pending_index(learner, course)}
+  [i32] direction{word_pending_direction(learner)}
+  [VocabEntry] entry{course.vocabulary[index]}
+  page.beginForm("post", "/tutor/answer")
+  page.attribute("class", "ask")
+  page.input("hidden", "turn", number_string(learner.turn).view())
+  open_tag(page, "section", "card q")
+  page.attribute("aria-label", "Question")
+  text_tag(page, "p", "eyebrow", if(direction == 0, then() { "Word review: what does it mean?" }, else() { "Word review: write the Hanzi" }))
+  if(direction == 0) {
+    open_tag(page, "p", "word")
+    page.attribute("lang", "zh-Hans")
+    page.text(entry.hanzi.view())
+    page.endElement("p")
+    [vector<i32>] options{word_options(course, index, learner.turn)}
+    open_tag(page, "fieldset", "options")
+    text_tag(page, "legend", "stem", "What does this word mean?")
+    for([i32 mut] n{0}; n < options.count(); ++n) {
+      open_tag(page, "label", "option")
+      page.voidElement("input")
+      page.attribute("type", "radio")
+      page.attribute("name", "answer")
+      page.attribute("value", number_string(options[n]).view())
+      page.booleanAttribute("required")
+      text_tag(page, "span", "", course.vocabulary[options[n]].gloss.view())
+      page.endElement("label")
+    }
+    page.endElement("fieldset")
+  } else {
+    [String mut] stem{stringFrom("Type the Hanzi for: ")}
+    stem.appendString(entry.gloss)
+    open_tag(page, "label", "stem")
+    page.attribute("for", "answer")
+    page.text(stem.view())
+    page.endElement("label")
+    page.voidElement("input")
+    page.attribute("type", "text")
+    page.attribute("id", "answer")
+    page.attribute("name", "answer")
+    page.attribute("lang", "zh-Hans")
+    page.attribute("autocomplete", "off")
+    page.attribute("autocapitalize", "off")
+    page.attribute("spellcheck", "false")
+    page.attribute("data-ime", "1")
+    page.attribute("aria-label", "Your answer")
+    page.booleanAttribute("autofocus")
+  }
+  page.endElement("section")
+  open_tag(page, "div", "row")
+  page.beginElement("button")
+  page.attribute("type", "submit")
+  page.attribute("class", "btn primary")
+  page.text("Check")
+  page.endElement("button")
+  secondary_button(page, "/tutor/dont-know", "I don't know")
+  page.endElement("div")
+  open_tag(page, "div", "row quiet-row")
+  secondary_button(page, "/tutor/just-tell-me", "Just tell me")
+  page.endElement("div")
+  page.endForm()
+}
+
 // The Tutor screen: the notes of the last turn(s) and the pending question. `first` and `second` are the turns to show notes
 // for (an answer's turn and the next question's turn); a turn that asked nothing has empty notes.
 [String effects(heap_alloc)]
@@ -405,6 +471,9 @@ tutor_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] se
   [i32] index{pending_index(learner, course)}
   if(index >= 0) {
     write_question(page, course.items[index], learner.turn, learner.askKind.view(), QuestionMode.tutor)
+  }
+  if(word_pending_index(learner, course) >= 0) {
+    write_word_question(page, course, learner)
   }
   focus_end(page)
   return(page.out)
@@ -507,7 +576,7 @@ tutor_nothing_page([Course] course, [Learner] learner, [StringView] skillId) {
 // question is the end of the session.
 [String effects(heap_alloc)]
 tutor_view([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] second) {
-  if(pending_index(learner, course) < 0) {
+  if(pending_index(learner, course) < 0 && word_pending_index(learner, course) < 0) {
     return(tutor_end_page(course, learner, first, second))
   }
   return(tutor_page(course, learner, first, second))

@@ -65,6 +65,7 @@ stylesheet_text() {
   css(out, "textarea.state{min-height:220px}pre.map{margin:0;padding:16px;overflow:auto;background:#fff;border:1px solid #D3D0C8;border-radius:10px;font:13px/1.5 ui-monospace,Menlo,monospace}")
   css(out, ".error{padding:12px 14px;border-radius:10px;background:#FDECEA;color:#8F1C13;font-weight:600}.ok{padding:12px 14px;border-radius:10px;background:#E3F1EF;color:#0A514D;font-weight:600}")
   css(out, "footer.foot{max-width:1200px;margin:0 auto;padding:0 32px 32px;display:flex;flex-wrap:wrap;gap:16px}footer.foot a{display:inline-flex;align-items:center;min-height:44px}")
+  css(out, "p.word{margin:0;font-size:48px;font-weight:600;line-height:1.2}table.inventory td a{white-space:nowrap}")
   css(out, "@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)}aside.detail{position:static}}")
   css(out, "@media (max-width:720px){header.top{padding:10px 16px}main,main.wide{padding:24px 16px;gap:24px}.card{padding:20px}h1.big{font-size:26px}footer.foot{padding:0 16px 24px}.bar{width:120px}}")
   css(out, "@media (max-width:420px){nav.main a{padding:0 12px}.group button{min-width:56px}.btn.primary{width:100%}}")

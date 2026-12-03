@@ -1,0 +1,404 @@
+// Word reviews (TODO-6447): every vocabulary entry has two review tracks, recognition (Hanzi to meaning, a choice of four
+// meanings) and recall (meaning to Hanzi, typed), each with its own FSRS-6 card (engine_fsrs.prime). A track begins when its
+// word is first asked in that direction, so the learner's record only holds tracks that were asked.
+//
+//  * A pass on a later day than the previous review of the track is a delayed pass; a pass on the same day (an early repeat)
+//    earns none, and a miss resets the passes. A track with two delayed passes is mastered; a word is mastered when both
+//    of its tracks are.
+//  * The tutor mixes one word review into every third question (`word_slot`): a due track first, else the next word of a
+//    lesson the learner was taught, recognition before recall.
+//  * The pending question is a word question when `askKind` is "word" and `itemId` is "word:<direction>:<hanzi>"; the
+//    answer, "I don't know" and "Just tell me" go through the functions here, and nothing changes a skill's level.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// a mod b for a >= 0 and b > 0 (the surface has no remainder operator).
+[i32 effects(none)]
+remainder_i32([i32] a, [i32] b) {
+  return(a - (a / b) * b)
+}
+
+[string effects(none)]
+word_direction_name([i32] direction) {
+  if(direction == 0) {
+    return("recognition")
+  }
+  return("recall")
+}
+
+// The position of the track of `hanzi` in `direction`, or -1 when it was never asked.
+[i32 effects(none)]
+word_track_pos([Learner] learner, [StringView] hanzi, [i32] direction) {
+  for([i32 mut] n{0}; n < learner.words.count(); ++n) {
+    if(learner.words[n].direction == direction && learner.words[n].hanzi.view().equals(hanzi)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// Whether either track of `hanzi` has a graded answer.
+[bool effects(none)]
+word_seen([Learner] learner, [StringView] hanzi) {
+  return(word_track_pos(learner, hanzi, 0) >= 0 || word_track_pos(learner, hanzi, 1) >= 0)
+}
+
+// How many distinct words have a graded answer in at least one track.
+[i32 effects(none)]
+words_seen_count([Learner] learner) {
+  [i32 mut] total{0}
+  for([i32 mut] n{0}; n < learner.words.count(); ++n) {
+    // Count a word at its recognition track, or at its recall track when it has no recognition track.
+    if(learner.words[n].direction == 0 || word_track_pos(learner, learner.words[n].hanzi.view(), 0) < 0) {
+      total = total + 1
+    }
+  }
+  return(total)
+}
+
+// Whether the track has the two delayed passes that make it mastered.
+[bool effects(none)]
+track_mastered([Learner] learner, [StringView] hanzi, [i32] direction) {
+  [i32] pos{word_track_pos(learner, hanzi, direction)}
+  return(pos >= 0 && learner.words[pos].passes >= 2)
+}
+
+[bool effects(none)]
+word_mastered([Learner] learner, [StringView] hanzi) {
+  return(track_mastered(learner, hanzi, 0) && track_mastered(learner, hanzi, 1))
+}
+
+// What the track's status says in words: "New", "Due now", "Next review in 3 days" or, with two delayed passes, "Mastered".
+[String effects(heap_alloc)]
+word_status_text([Learner] learner, [StringView] hanzi, [i32] direction, [i64] day) {
+  [i32] pos{word_track_pos(learner, hanzi, direction)}
+  if(pos < 0) {
+    return(stringFrom("New"))
+  }
+  [WordTrack] track{learner.words[pos]}
+  [bool] due{track.dueDay <= day}
+  if(track.passes >= 2) {
+    return(if(due, then() { stringFrom("Mastered, review due") }, else() { stringFrom("Mastered") }))
+  }
+  if(due) {
+    return(stringFrom("Due now"))
+  }
+  [String mut] text{stringFrom("Next review in ")}
+  text.appendI64(track.dueDay - day)
+  text.append(if(track.dueDay - day == 1i64, then() { " day" }, else() { " days" }))
+  return(text)
+}
+
+// Records a graded answer (`outcome` 0 right, 1 wrong) of the track on `day` and schedules its next review. Returns the days
+// until that review.
+[i64 effects(heap_alloc)]
+word_record([Reference<Learner> mut] learner, [StringView] hanzi, [i32] direction, [i32] outcome, [i64] day) {
+  [i32 mut] pos{word_track_pos(learner, hanzi, direction)}
+  if(pos < 0) {
+    learner.words.push(WordTrack{[hanzi] hanzi.toOwned(), [direction] direction})
+    pos = learner.words.count() - 1
+  }
+  [bool] reviewedBefore{!fsrs_is_new(learner.words[pos].card)}
+  [bool] delayed{reviewedBefore && day > learner.words[pos].card.lastDay}
+  [i64] days{fsrs_review(learner.words[pos].card, day, fsrs_grade_for(outcome, 0))}
+  learner.words[pos].dueDay = day + days
+  learner.words[pos].seen = learner.words[pos].seen + 1
+  if(outcome == 0) {
+    if(delayed) {
+      learner.words[pos].passes = learner.words[pos].passes + 1
+    }
+  } else {
+    learner.words[pos].passes = 0
+    if(reviewedBefore) {
+      learner.words[pos].lapses = learner.words[pos].lapses + 1
+    }
+  }
+  return(days)
+}
+
+// The lowest-numbered lesson that introduces `hanzi` is one the learner was taught.
+[bool effects(heap_alloc)]
+word_taught([Learner] learner, [Course] course, [StringView] hanzi) {
+  [i32] lesson{introduced_in(course.lessons, hanzi)}
+  return(lesson > 0 && is_taught(learner, lesson))
+}
+
+// The next word track to review: -1 when there is none, else `vocabulary index * 2 + direction`. A due track comes first
+// (the most overdue); otherwise the next word of a taught lesson that has no recognition track, then one whose recognition
+// track has an answer but no recall track.
+[i32 effects(heap_alloc)]
+pick_word_track([Learner] learner, [Course] course, [i64] day) {
+  [i32 mut] best{-1}
+  for([i32 mut] n{0}; n < learner.words.count(); ++n) {
+    [i32] index{vocab_index(course.vocabulary, learner.words[n].hanzi.view())}
+    if(index >= 0 && learner.words[n].dueDay <= day &&
+       (best < 0 || learner.words[n].dueDay < learner.words[best].dueDay)) {
+      best = n
+    }
+  }
+  if(best >= 0) {
+    return(vocab_index(course.vocabulary, learner.words[best].hanzi.view()) * 2 + learner.words[best].direction)
+  }
+  for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+    [StringView] hanzi{course.vocabulary[n].hanzi.view()}
+    if(word_taught(learner, course, hanzi)) {
+      if(word_track_pos(learner, hanzi, 0) < 0) {
+        return(n * 2)
+      }
+      if(word_track_pos(learner, hanzi, 1) < 0) {
+        return(n * 2 + 1)
+      }
+    }
+  }
+  return(-1)
+}
+
+// The track to practise for `index` when the learner asks for the word: a due track, else the one with fewer delayed
+// passes (recognition first).
+[i32 effects(none)]
+practice_direction([Learner] learner, [Course] course, [i32] index, [i64] day) {
+  [StringView] hanzi{course.vocabulary[index].hanzi.view()}
+  [i32] recognition{word_track_pos(learner, hanzi, 0)}
+  [i32] recall{word_track_pos(learner, hanzi, 1)}
+  if(recognition < 0) {
+    return(0)
+  }
+  if(recall < 0) {
+    return(1)
+  }
+  if(learner.words[recall].dueDay <= day && learner.words[recognition].dueDay > day) {
+    return(1)
+  }
+  if(learner.words[recognition].dueDay <= day && learner.words[recall].dueDay > day) {
+    return(0)
+  }
+  if(learner.words[recall].passes < learner.words[recognition].passes) {
+    return(1)
+  }
+  return(0)
+}
+
+// Whether the next question of the session is a word review: the third, sixth, ninth and so on.
+[bool effects(none)]
+word_slot([Learner] learner) {
+  return(remainder_i32(learner.sessionDone, 3) == 2)
+}
+
+// The pending question's id for a word track.
+[String effects(heap_alloc)]
+word_item_id([StringView] hanzi, [i32] direction) {
+  [String mut] id{stringFrom("word:")}
+  id.appendI64(convert<i64>(direction))
+  id.append(":")
+  id.appendBytes(hanzi.data, hanzi.count())
+  return(id)
+}
+
+// Whether the tutor's pending question is a word review.
+[bool effects(none)]
+word_pending([Learner] learner) {
+  return(learner.phase.view().equalsText("asking") && learner.askKind.view().equalsText("word"))
+}
+
+// The direction of the pending word question (the id is "word:<direction>:<hanzi>").
+[i32 effects(none)]
+word_pending_direction([Learner] learner) {
+  return(if(learner.itemId.count() > 5 && learner.itemId.byteAt(5) == 49u8, then() { 1 }, else() { 0 }))
+}
+
+// The vocabulary index of the pending word question, or -1.
+[i32 effects(none)]
+word_pending_index([Learner] learner, [Course] course) {
+  if(!word_pending(learner) || learner.itemId.count() < 8) {
+    return(-1)
+  }
+  return(vocab_index(course.vocabulary, learner.itemId.view().slice(7, learner.itemId.count())))
+}
+
+// The answer the pending word question accepts: the index of the right meaning (recognition) or the Hanzi (recall). Used by the
+// checks; the pages never show it before the answer.
+[String effects(heap_alloc)]
+word_model_answer([Learner] learner, [Course] course) {
+  [i32] index{word_pending_index(learner, course)}
+  if(index < 0) {
+    return(String{})
+  }
+  if(word_pending_direction(learner) == 1) {
+    return(course.vocabulary[index].hanzi.view().toOwned())
+  }
+  [String mut] text{String{}}
+  text.appendI64(convert<i64>(index))
+  return(text)
+}
+
+// Whether `id` names a word question of the course ("word:<direction>:<hanzi>").
+[bool effects(none)]
+word_item_valid([Course] course, [StringView] id) {
+  if(!id.startsWith("word:") || id.count() < 8 || (id.byteAt(5) != 48u8 && id.byteAt(5) != 49u8) || id.byteAt(6) != 58u8) {
+    return(false)
+  }
+  return(vocab_index(course.vocabulary, id.slice(7, id.count())) >= 0)
+}
+
+// Asks the word track `index * 2 + direction` as the pending question of a new turn.
+[TutorTurn effects(heap_alloc)]
+word_ask([Reference<Learner> mut] learner, [Course] course, [i32] index, [i32] direction) {
+  [TutorTurn mut] turn{turn_of("question", String{})}
+  learner.turn = learner.turn + 1
+  learner.phase = stringFrom("asking")
+  learner.askKind = stringFrom("word")
+  learner.itemId = word_item_id(course.vocabulary[index].hanzi.view(), direction)
+  learner.conceptMisses = 0
+  turn.questionId = learner.itemId
+  return(turn)
+}
+
+// The four meanings or the Hanzi of a recognition question, as vocabulary indexes: the word itself at a place that depends on
+// the turn, and three other words with different meanings (so no two options are the same answer). The same turn gives the
+// same options, so a reload shows the same question.
+[vector<i32> effects(heap_alloc)]
+word_options([Course] course, [i32] index, [i32] turn) {
+  [i32] total{course.vocabulary.count()}
+  [vector<i32> mut] others{vector<i32>()}
+  [i32 mut] at{remainder_i32(index * 7 + turn * 13 + 11, total)}
+  [i32 mut] tries{0}
+  while(others.count() < 3 && tries < total) {
+    [StringView] gloss{course.vocabulary[at].gloss.view()}
+    [bool mut] fresh{at != index && !gloss.equals(course.vocabulary[index].gloss.view())}
+    for([i32 mut] k{0}; k < others.count(); ++k) {
+      if(course.vocabulary[others[k]].gloss.view().equals(gloss)) {
+        fresh = false
+      }
+    }
+    if(fresh) {
+      others.push(at)
+    }
+    at = remainder_i32(at + 1, total)
+    tries = tries + 1
+  }
+  [vector<i32> mut] options{vector<i32>()}
+  [i32] place{remainder_i32(index + turn, others.count() + 1)}
+  [i32 mut] next{0}
+  for([i32 mut] n{0}; n < others.count() + 1; ++n) {
+    if(n == place) {
+      options.push(index)
+    } else {
+      options.push(others[next])
+      next = next + 1
+    }
+  }
+  return(options)
+}
+
+// "书 (shū): book".
+[String effects(heap_alloc)]
+word_summary([VocabEntry] entry) {
+  [String mut] text{entry.hanzi.view().toOwned()}
+  text.append(" (")
+  text.appendString(entry.pinyin)
+  text.append("): ")
+  text.appendString(entry.gloss)
+  return(text)
+}
+
+// The note that says what the answer did to the track.
+[String effects(heap_alloc)]
+word_effect([Learner] learner, [StringView] hanzi, [i32] direction, [i64] days, [bool] sameDay) {
+  [String mut] text{stringFrom("Word review, ")}
+  text.append(word_direction_name(direction))
+  text.append(". ")
+  [i32] pos{word_track_pos(learner, hanzi, direction)}
+  if(sameDay) {
+    text.append("A pass on the day of the last review does not count toward mastery. ")
+  }
+  if(pos >= 0 && learner.words[pos].passes >= 2) {
+    text.append("Mastered in this direction. ")
+  } else {
+    if(pos >= 0) {
+      text.appendI64(convert<i64>(learner.words[pos].passes))
+      text.append("/2 delayed passes. ")
+    }
+  }
+  text.append("Next review in ")
+  text.appendI64(days)
+  text.append(if(days == 1i64, then() { " day." }, else() { " days." }))
+  return(text)
+}
+
+// Closes the pending word question with the graded `outcome` and builds the turn.
+[TutorTurn effects(heap_alloc)]
+word_finish([Reference<Learner> mut] learner, [Course] course, [i32] outcome, [StringView] lead, [i64] day) {
+  [i32] index{word_pending_index(learner, course)}
+  [i32] direction{word_pending_direction(learner)}
+  [VocabEntry] entry{course.vocabulary[index]}
+  [i32] pos{word_track_pos(learner, entry.hanzi.view(), direction)}
+  [bool] sameDay{pos >= 0 && !fsrs_is_new(learner.words[pos].card) && learner.words[pos].card.lastDay == day}
+  [i64] days{word_record(learner, entry.hanzi.view(), direction, outcome, day)}
+  close_question(learner)
+  [String mut] feedback{lead.toOwned()}
+  feedback.append(" ")
+  feedback.appendString(word_summary(entry))
+  [TutorTurn mut] turn{turn_of(if(outcome == 0, then() { "correct" }, else() { "wrong" }), feedback)}
+  turn.outcome = outcome
+  turn.evidence = word_effect(learner, entry.hanzi.view(), direction, days, sameDay && outcome == 0)
+  return(turn)
+}
+
+[TutorTurn effects(heap_alloc)]
+word_stale() {
+  [TutorTurn mut] stale{turn_of("stale", stringFrom("That question was already answered."))}
+  stale.stale = true
+  return(stale)
+}
+
+// Grades `answer` for the pending word question: recognition takes the vocabulary index of the chosen meaning, recall the
+// typed Hanzi. An empty answer asks again.
+[TutorTurn effects(heap_alloc)]
+word_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [String] answer, [i64] day) {
+  [i32] index{word_pending_index(learner, course)}
+  if(index < 0 || turnNumber != learner.turn) {
+    return(word_stale())
+  }
+  if(answer.count() == 0) {
+    [TutorTurn mut] again{turn_of("again", stringFrom("Choose or type an answer, or press I don't know."))}
+    again.questionId = learner.itemId
+    again.outcome = 2
+    return(again)
+  }
+  [VocabEntry] entry{course.vocabulary[index]}
+  [bool mut] right{false}
+  if(word_pending_direction(learner) == 0) {
+    [String mut] wanted{String{}}
+    wanted.appendI64(convert<i64>(index))
+    right = answer.view().equals(wanted.view())
+  } else {
+    right = normalize_text(answer.view()).view().equals(normalize_text(entry.hanzi.view()).view())
+  }
+  if(right) {
+    return(word_finish(learner, course, 0, textOf("Correct."), day))
+  }
+  return(word_finish(learner, course, 1, textOf("Not quite."), day))
+}
+
+// "I don't know" and "Just tell me" on a word question: the answer is shown and the track counts a miss, so it comes back soon.
+[TutorTurn effects(heap_alloc)]
+word_give_up([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i64] day) {
+  if(word_pending_index(learner, course) < 0 || turnNumber != learner.turn) {
+    return(word_stale())
+  }
+  return(word_finish(learner, course, 1, textOf("That is fine."), day))
+}
+
+// "Can't listen now" on a word question: nothing here needs audio, so the question closes and nothing is recorded.
+[TutorTurn effects(heap_alloc)]
+word_skip([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber) {
+  if(word_pending_index(learner, course) < 0 || turnNumber != learner.turn) {
+    return(word_stale())
+  }
+  close_question(learner)
+  [TutorTurn mut] turn{turn_of("skipped", stringFrom("Skipped. Nothing was recorded for this word."))}
+  turn.outcome = 2
+  return(turn)
+}

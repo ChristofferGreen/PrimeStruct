@@ -203,6 +203,7 @@ export_state([Learner] learner, [Course] course) {
     write_skill(json, learner, n)
   }
   json.endArray()
+  write_words(json, learner)
   json.key("evidence")
   json.beginArray()
   for([i32 mut] n{0}; n < learner.log.count(); ++n) {
@@ -432,7 +433,8 @@ check_header([Document] doc, [i32] root, [Course] course) {
   if(!doc.isObject(tutor) || !(phase.equalsText("idle") || phase.equalsText("asking") || phase.equalsText("done"))) {
     return(stringFrom("The tutor position is not valid."))
   }
-  if(phase.equalsText("asking") && item_index(course.items, doc.text(doc.get(tutor, "item"))) < 0) {
+  if(phase.equalsText("asking") && item_index(course.items, doc.text(doc.get(tutor, "item"))) < 0 &&
+     !(doc.text(doc.get(tutor, "kind")).equalsText("word") && word_item_valid(course, doc.text(doc.get(tutor, "item"))))) {
     return(stringFrom("The pending question is not in this course."))
   }
   [String] assessment{check_assessment(doc, root, course)}
@@ -526,6 +528,10 @@ import_state([StringView] text, [Course] course) {
   if(evidence.count() > 0) {
     return(import_failed(evidence))
   }
+  [String] words{check_words(doc, doc.get(root, "words"), course)}
+  if(words.count() > 0) {
+    return(import_failed(words))
+  }
   [String] history{check_history(doc, doc.get(root, "history"))}
   if(history.count() > 0) {
     return(import_failed(history))
@@ -561,6 +567,7 @@ import_state([StringView] text, [Course] course) {
   learner.sessionDone = int_of(doc, doc.get(tutor, "done"))
   learner.sessionAssisted = int_of(doc, doc.get(tutor, "assisted"))
   load_skills(doc, doc.get(root, "skills"), learner)
+  load_words(doc, doc.get(root, "words"), learner)
   load_log(doc, root, learner)
   load_history(doc, doc.get(root, "history"), learner)
   return(ImportResult{[ok] true, [learner] learner})

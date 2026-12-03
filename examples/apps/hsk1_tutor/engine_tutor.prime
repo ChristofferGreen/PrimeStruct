@@ -1,4 +1,5 @@
-// The tutor state machine (brief sections 4 and 8). The learner record holds the position (`phase`, `itemId`, `askKind`,
+// The tutor state machine (brief sections 4 and 8). A pending word review (engine_words.prime) is answered by its own
+// functions: each tutor_* entry point hands it over first. The learner record holds the position (`phase`, `itemId`, `askKind`,
 // `conceptMisses`, `turn`), so a saved record resumes at the pending question without giving credit twice: an answer
 // that names another turn number is stale and records nothing.
 //
@@ -199,6 +200,13 @@ tutor_next([Reference<Learner> mut] learner, [Course] course, [i64] day) {
     learner.phase = stringFrom("idle")
     return(turn_of("end", stringFrom("That is the end of this session.")))
   }
+  // Every third question is a word review (engine_words.prime) when one is due or a taught word is new.
+  if(word_slot(learner)) {
+    [i32] pick{pick_word_track(learner, course, day)}
+    if(pick >= 0) {
+      return(word_ask(learner, course, pick / 2, pick - (pick / 2) * 2))
+    }
+  }
   // The session runs its configured length: when the chooser has nothing (or its pick has no item left), more practice of
   // the lowest open skill follows; only when every open skill is out of items does the session end early.
   [NextTask mut] task{choose_task(learner, course, day)}
@@ -294,6 +302,9 @@ tutor_wrong([Reference<Learner> mut] learner, [Course] course, [Item] item, [Str
 // is stale (a reload, a double submit or an old import) and changes nothing.
 [TutorTurn effects(heap_alloc)]
 tutor_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [String] answer, [i64] day) {
+  if(word_pending(learner)) {
+    return(word_answer(learner, course, turnNumber, answer, day))
+  }
   [i32] index{pending_index(learner, course)}
   if(index < 0 || turnNumber != learner.turn) {
     [TutorTurn mut] stale{turn_of("stale", stringFrom("That question was already answered."))}
@@ -348,6 +359,9 @@ tutor_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber
 // "I don't know": a wrong answer without text.
 [TutorTurn effects(heap_alloc)]
 tutor_dont_know([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i64] day) {
+  if(word_pending(learner)) {
+    return(word_give_up(learner, course, turnNumber, day))
+  }
   [i32] index{pending_index(learner, course)}
   if(index < 0 || turnNumber != learner.turn) {
     [TutorTurn mut] stale{turn_of("stale", stringFrom("That question was already answered."))}
@@ -366,6 +380,9 @@ tutor_dont_know([Reference<Learner> mut] learner, [Course] course, [i32] turnNum
 // "Can't listen now": the question is skipped, the skill is left as it was, and listening items stop coming.
 [TutorTurn effects(heap_alloc)]
 tutor_cant_listen([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i64] day) {
+  if(word_pending(learner)) {
+    return(word_skip(learner, course, turnNumber))
+  }
   [i32] index{pending_index(learner, course)}
   if(index < 0 || turnNumber != learner.turn) {
     [TutorTurn mut] stale{turn_of("stale", stringFrom("That question was already answered."))}
@@ -387,6 +404,9 @@ tutor_cant_listen([Reference<Learner> mut] learner, [Course] course, [i32] turnN
 // question; Socratic tutoring resumes with the next one.
 [TutorTurn effects(heap_alloc)]
 tutor_just_tell_me([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i64] day) {
+  if(word_pending(learner)) {
+    return(word_give_up(learner, course, turnNumber, day))
+  }
   [i32] index{pending_index(learner, course)}
   if(index < 0 || turnNumber != learner.turn) {
     [TutorTurn mut] stale{turn_of("stale", stringFrom("That question was already answered."))}
@@ -412,6 +432,9 @@ tutor_just_tell_me([Reference<Learner> mut] learner, [Course] course, [i32] turn
 // of the same skill at the new difficulty if there is one. No level changes.
 [TutorTurn effects(heap_alloc)]
 tutor_adjust([Reference<Learner> mut] learner, [Course] course, [i32] direction) {
+  if(word_pending(learner)) {
+    return(turn_of("adjusted", String{}))
+  }
   learner.offset = max_i32(-2, min_i32(2, learner.offset + direction))
   [i32] index{pending_index(learner, course)}
   [TutorTurn mut] turn{turn_of("adjusted", stringFrom("Harder next."))}

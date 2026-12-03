@@ -98,6 +98,7 @@ layout_begin([/std/html/Writer mut] page, [StringView] title, [StringView] curre
   nav_item(page, "/", "Today", current)
   nav_item(page, "/map", "Skill Map", current)
   nav_item(page, "/tutor", "Tutor", current)
+  nav_item(page, "/words", "Words", current)
   nav_item(page, "/assessment", "Assessment", current)
   page.endElement("nav")
   page.endElement("header")

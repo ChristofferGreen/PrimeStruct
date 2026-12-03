@@ -1,0 +1,172 @@
+// The Words page (TODO-6447): every vocabulary entry with its pinyin and meaning, the status of its two review tracks
+// (recognition: Hanzi to meaning; recall: meaning to Hanzi) and a link that practises it now. The search is a plain GET form
+// (`?q=`), so it works without the script. Built from the course and the learner; it changes neither.
+
+import<"./web_pages.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// The text the search looks in for one vocabulary entry.
+[String effects(heap_alloc)]
+word_haystack([VocabEntry] entry) {
+  [String mut] text{entry.hanzi.view().toOwned()}
+  text.append(" ")
+  text.appendString(entry.pinyin)
+  text.append(" ")
+  text.appendString(entry.gloss)
+  text.append(" ")
+  text.appendString(entry.topic)
+  return(normalize_text(text.view()))
+}
+
+[effects(heap_alloc)]
+write_track_cell([/std/html/Writer mut] page, [Learner] learner, [StringView] hanzi, [i32] direction, [i64] day) {
+  [String] status{word_status_text(learner, hanzi, direction, day)}
+  open_tag(page, "td", "")
+  [bool] due{status.view().startsWith("Due") || status.view().contains("review due")}
+  [String mut] tone{stringFrom("tag")}
+  if(track_mastered(learner, hanzi, direction)) {
+    tone = stringFrom("tag good")
+  }
+  if(due) {
+    tone = stringFrom("tag due")
+  }
+  text_tag(page, "span", tone.view(), status.view())
+  page.endElement("td")
+}
+
+[effects(heap_alloc)]
+write_word_row([/std/html/Writer mut] page, [Learner] learner, [VocabEntry] entry, [i32] index, [i64] day) {
+  open_tag(page, "tr", "")
+  open_tag(page, "td", "hanzi")
+  page.attribute("lang", "zh-Hans")
+  page.text(entry.hanzi.view())
+  page.endElement("td")
+  text_tag(page, "td", "", entry.pinyin.view())
+  text_tag(page, "td", "", entry.gloss.view())
+  write_track_cell(page, learner, entry.hanzi.view(), 0, day)
+  write_track_cell(page, learner, entry.hanzi.view(), 1, day)
+  open_tag(page, "td", "")
+  [String mut] href{stringFrom("/tutor?word=")}
+  href.appendString(number_string(index))
+  [String mut] label{stringFrom("Practise ")}
+  label.appendString(entry.hanzi)
+  open_tag(page, "a", "")
+  page.attribute("href", href.view())
+  page.attribute("aria-label", label.view())
+  page.text("Practise this word")
+  page.endElement("a")
+  page.endElement("td")
+  page.endElement("tr")
+}
+
+[string effects(none)]
+word_header([i32] column) {
+  if(column == 0) {
+    return("Word")
+  }
+  if(column == 1) {
+    return("Pinyin")
+  }
+  if(column == 2) {
+    return("Meaning")
+  }
+  if(column == 3) {
+    return("Recognition")
+  }
+  if(column == 4) {
+    return("Recall")
+  }
+  return("Practise")
+}
+
+// The Words page: figures, the search form and the table of the entries that match `query` (all of them when it is empty).
+[String effects(heap_alloc)]
+words_page([Course] course, [Learner] learner, [i64] day, [StringView] query) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Words", "Words", true)
+  open_tag(page, "div", "head")
+  text_tag(page, "h1", "big", "Words")
+  link_tag(page, "/tutor", "btn", "Open the Tutor")
+  page.endElement("div")
+  text_tag(page, "p", "muted", "Every word has two review tracks, recognition (Hanzi to meaning) and recall (meaning to Hanzi), each scheduled on its own. A track is mastered after two passes on later days; a pass on the same day does not count. The Tutor mixes one word review into every third question.")
+  [i32 mut] asked{0}
+  [i32 mut] mastered{0}
+  for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+    [StringView] hanzi{course.vocabulary[n].hanzi.view()}
+    if(word_seen(learner, hanzi)) {
+      asked = asked + 1
+    }
+    if(word_mastered(learner, hanzi)) {
+      mastered = mastered + 1
+    }
+  }
+  [String mut] figures{String{}}
+  figures.appendString(number_string(asked))
+  figures.append(" of ")
+  figures.appendString(number_string(course.vocabulary.count()))
+  figures.append(" words have a graded answer; ")
+  figures.appendString(number_string(mastered))
+  figures.append(" are mastered in both directions.")
+  text_tag(page, "p", "", figures.view())
+  open_tag(page, "section", "card")
+  page.attribute("aria-label", "Vocabulary")
+  page.beginForm("get", "/words")
+  page.attribute("class", "search")
+  page.attribute("role", "search")
+  open_tag(page, "label", "")
+  page.attribute("for", "q")
+  page.text("Search by Hanzi, pinyin, meaning or topic")
+  page.endElement("label")
+  page.voidElement("input")
+  page.attribute("type", "search")
+  page.attribute("id", "q")
+  page.attribute("name", "q")
+  page.attribute("value", query)
+  page.attribute("lang", "zh-Hans")
+  page.attribute("autocomplete", "off")
+  page.button("Search")
+  page.endForm()
+  [String] wanted{normalize_text(query)}
+  [i32 mut] shown{0}
+  open_tag(page, "div", "tablewrap")
+  open_tag(page, "table", "inventory")
+  page.beginElement("thead")
+  page.beginElement("tr")
+  for([i32 mut] h{0}; h < 6; ++h) {
+    open_tag(page, "th", "")
+    page.attribute("scope", "col")
+    page.text(word_header(h))
+    page.endElement("th")
+  }
+  page.endElement("tr")
+  page.endElement("thead")
+  page.beginElement("tbody")
+  for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+    if(wanted.count() == 0 || word_haystack(course.vocabulary[n]).view().contains(wanted.view())) {
+      write_word_row(page, learner, course.vocabulary[n], n, day)
+      shown = shown + 1
+    }
+  }
+  page.endElement("tbody")
+  page.endElement("table")
+  page.endElement("div")
+  [String mut] count{String{}}
+  count.appendString(number_string(shown))
+  count.append(" of ")
+  count.appendString(number_string(course.vocabulary.count()))
+  count.append(" words")
+  if(wanted.count() > 0) {
+    count.append(" match")
+  }
+  count.append(".")
+  open_tag(page, "p", "small")
+  page.attribute("role", "status")
+  page.text(count.view())
+  page.endElement("p")
+  page.endElement("section")
+  layout_end(page)
+  return(page.out)
+}

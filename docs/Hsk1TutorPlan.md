@@ -141,6 +141,11 @@ is the one script, and `main.prime` holds the routes (`/tutor`, `/tutor/answer`,
 
 ## Assessment and coverage audit (TODO-6405, landed)
 
+**Word reviews**: `engine_words.prime` gives each vocabulary entry a recognition and a recall track with its own FSRS-6 card
+(`engine_words_state.prime` saves them), the Tutor asks one every third question (a due track first, else the next word of a
+taught lesson), and `web_words.prime` is the `/words` page (`/tutor?word=N` practises one). A track is mastered after two delayed
+passes; a pass on the day of the previous review earns none.
+
 `engine_assessment.prime` is the state machine, `web_assessment.prime` and `web_coverage.prime` the pages; the routes
 (`/assessment`, `/assessment/start|answer|dont-know|cant-listen|preview`, `/coverage?q=`) are in `main.prime`.
 

@@ -6,6 +6,8 @@ import<"./engine_course.prime">
 import<"./check_support.prime">
 import<"./web_script.prime">
 import<"./web_tutor.prime">
+import<"./web_words.prime">
+import<"./web_coverage.prime">
 import /std/collections/*
 import /std/file/*
 import /std/text/*
@@ -275,6 +277,56 @@ check_script([Reference<Checks> mut] c) {
   c.expect(script.count() < 4000, "the script stays small")
 }
 
+[effects(heap_alloc)]
+check_word_pages([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  [String] all{words_page(course, learner, 5i64, textOf(""))}
+  c.expect(has(all, "Practise this word") && has(all, ">Recognition<") && has(all, ">Recall<"), "the Words page has both tracks and a practise link")
+  c.expect(all.view().splitCount(textOf("/tutor?word=")) == course.vocabulary.count() + 1, "the Words page lists every vocabulary entry")
+  c.expect(has(all, ">New<"), "an unasked track is New")
+  [StringView] hanzi{course.vocabulary[0].hanzi.view()}
+  [String] found{words_page(course, learner, 5i64, hanzi)}
+  c.expect(has(found, "match.") && found.view().contains(hanzi), "the search finds a word by its Hanzi")
+  word_record(learner, hanzi, 0, 0, 5i64)
+  word_record(learner, hanzi, 1, 1, 5i64)
+  [String] status{words_page(course, learner, 5i64, textOf(""))}
+  c.expect(has(status, "Next review in 2 days") && has(status, "Next review in 1 day"), "each direction shows its own next review")
+  // A pending word question is one card with the choices (recognition) or the typed field (recall), and no Easier or Harder.
+  [Learner mut] taught{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(taught, course.lessons[n].number)
+  }
+  taught.phase = stringFrom("done")
+  taught.sessionDone = 2
+  [TutorTurn] asked{tutor_next(taught, course, 5i64)}
+  [String] question{tutor_view(course, taught, TutorTurn{}, asked)}
+  c.expect(has(question, "Word review") && has(question, "type=\"radio\"") && has(question, "action=\"/tutor/answer\"") &&
+           !has(question, "Easier") && !has(question, "Session finished"), "a recognition word question offers the meanings")
+  c.expect(question.view().splitCount(textOf("type=\"radio\"")) == 5, "a recognition question has four options")
+  tutor_answer(taught, course, taught.turn, word_model_answer(taught, course), 5i64)
+  taught.phase = stringFrom("done")
+  taught.sessionDone = 5
+  [TutorTurn] recallAsked{tutor_next(taught, course, 5i64)}
+  [String] recall{tutor_view(course, taught, TutorTurn{}, recallAsked)}
+  c.expect(has(recall, "Type the Hanzi for") && has(recall, "name=\"answer\""), "a recall word question asks for the Hanzi")
+  // The coverage audit counts a word practised once either track has a graded answer.
+  [CoverageReport] report{course_coverage(course)}
+  [String mut] unpractised{String{}}
+  for([i32 mut] n{0}; n < report.gaps.count(); ++n) {
+    if(unpractised.count() == 0 && report.gaps[n].kind.view().equalsText("vocabulary-not-practised") &&
+       !course.vocabulary[vocab_index(course.vocabulary, report.gaps[n].id.view())].status.view().equalsText("outside")) {
+      unpractised = report.gaps[n].id
+    }
+  }
+  c.expect(unpractised.count() > 0, "set-up: a listed word no item practises")
+  [AssessmentGate] gate{assessment_gate(learner, course, report)}
+  [i32] before{words_practised_with_reviews(course, learner)}
+  word_record(learner, unpractised.view(), 1, 0, 5i64)
+  c.expect(words_practised_with_reviews(course, learner) == before + 1, "one graded answer in either track counts the word as practised")
+  [String] coverage{coverage_page(course, learner, report, gate, textOf(""))}
+  c.expect(has(coverage, "counting your word reviews") && has(coverage, "yes, in word reviews"), "the coverage page shows word reviews")
+}
+
 [int effects(heap_alloc, file_read, file_write)]
 main() {
   [CourseLoad] loaded{load_shipped_course()}
@@ -291,6 +343,7 @@ main() {
   check_practise_every_skill(checks, course)
   check_practise_nothing(checks, course)
   check_tutor_page(checks, course)
+  check_word_pages(checks, course)
   check_placement(checks, course)
   check_placement_advice(checks, course)
   check_script(checks)

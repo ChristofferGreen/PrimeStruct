@@ -51,6 +51,22 @@ SkillState() {
   [String mut] reason{String{}}
 }
 
+// One review track of a vocabulary entry (engine_words.prime): `direction` 0 is recognition (Hanzi to meaning), 1 is recall
+// (meaning to Hanzi). A track exists once the word was asked in that direction. `card` is its FSRS-6 memory state and
+// `dueDay` the day of the next review; `passes` counts the passes on a later day than the previous review (a pass on the
+// same day earns none, a miss resets it), `seen` all graded answers and `lapses` the misses of a track that was reviewed
+// before.
+[struct]
+WordTrack() {
+  [String mut] hanzi{String{}}
+  [i32 mut] direction{0}
+  [FsrsCard mut] card{FsrsCard{}}
+  [i64 mut] dueDay{-1i64}
+  [i32 mut] passes{0}
+  [i32 mut] seen{0}
+  [i32 mut] lapses{0}
+}
+
 // One line of the practice history: what happened on `day`. `kind` is "answer" (a tutor answer), "placement" (a Find my
 // level answer), "assessment" (an assessment answer) or "level" (a skill reached a new level). `subject` is the item id,
 // or the skill id for a level change; `text` is the learner's typed answer when it was kept (placement) and `outcome`
@@ -83,6 +99,8 @@ Learner() {
   [vector<i32> mut] flags{vector<i32>()}
   [vector<Evidence> mut] log{vector<Evidence>()}
   [vector<Exposure> mut] exposure{vector<Exposure>()}
+  // The word review tracks asked so far, in the order they began (engine_words.prime).
+  [vector<WordTrack> mut] words{vector<WordTrack>()}
   // The latest practice events, oldest first, at most `history_limit()` (engine_history.prime).
   [vector<HistoryEvent> mut] history{vector<HistoryEvent>()}
   [i32 mut] seq{1}

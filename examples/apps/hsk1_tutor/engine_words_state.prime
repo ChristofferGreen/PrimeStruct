@@ -1,0 +1,96 @@
+// The word review tracks in the saved state (engine_words.prime): an array `words` of one object per track. A state saved
+// before word reviews has no `words` entry and imports with no tracks; a track without memory fields is a new card.
+
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+[effects(heap_alloc)]
+write_word_track([Reference</std/json/Writer> mut] json, [WordTrack] track) {
+  json.beginObject()
+  json.key("word")
+  json.stringValue(track.hanzi.view())
+  json.key("direction")
+  write_number(json, convert<i64>(track.direction))
+  json.key("stability")
+  write_float(json, track.card.stability)
+  json.key("difficulty")
+  write_float(json, track.card.difficulty)
+  json.key("reviewed")
+  write_number(json, track.card.lastDay)
+  json.key("due")
+  write_number(json, track.dueDay)
+  json.key("passes")
+  write_number(json, convert<i64>(track.passes))
+  json.key("seen")
+  write_number(json, convert<i64>(track.seen))
+  json.key("lapses")
+  write_number(json, convert<i64>(track.lapses))
+  json.endObject()
+}
+
+[effects(heap_alloc)]
+write_words([Reference</std/json/Writer> mut] json, [Learner] learner) {
+  json.key("words")
+  json.beginArray()
+  for([i32 mut] n{0}; n < learner.words.count(); ++n) {
+    write_word_track(json, learner.words[n])
+  }
+  json.endArray()
+}
+
+// The problem with the optional `words` array, or an empty text.
+[String effects(heap_alloc)]
+check_words([Document] doc, [i32] list, [Course] course) {
+  if(!doc.isValue(list)) {
+    return(String{})
+  }
+  if(!doc.isArray(list)) {
+    return(stringFrom("The words entry is not a list."))
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    [StringView] word{doc.text(doc.get(entry, "word"))}
+    if(!doc.isObject(entry) || vocab_index(course.vocabulary, word) < 0) {
+      return(stringFrom("A word in the state is not in this course."))
+    }
+    if(!int_in_range(doc, doc.get(entry, "direction"), 0, 1)) {
+      return(stringFrom("A word track has a direction out of range."))
+    }
+    [i32] direction{int_of(doc, doc.get(entry, "direction"))}
+    for([i32 mut] before{0}; before < n; ++before) {
+      [i32] other{doc.at(list, before)}
+      if(doc.text(doc.get(other, "word")).equals(word) && int_of(doc, doc.get(other, "direction")) == direction) {
+        return(stringFrom("A word track appears twice in the state."))
+      }
+    }
+    if(!int_in_range(doc, doc.get(entry, "due"), -1, 99999999) || !int_in_range(doc, doc.get(entry, "passes"), 0, 99999999) ||
+       !int_in_range(doc, doc.get(entry, "seen"), 0, 99999999) || !int_in_range(doc, doc.get(entry, "lapses"), 0, 99999999) ||
+       !card_in_range(doc, entry)) {
+      return(stringFrom("A word track has a schedule value out of range."))
+    }
+  }
+  return(String{})
+}
+
+// Copies the validated tracks into `learner`.
+[effects(heap_alloc)]
+load_words([Document] doc, [i32] list, [Reference<Learner> mut] learner) {
+  if(!doc.isArray(list)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    [WordTrack mut] track{WordTrack{[hanzi] string_of(doc, doc.get(entry, "word")),
+                                    [direction] int_of(doc, doc.get(entry, "direction"))}}
+    track.card.stability = doc.asF64Or(doc.get(entry, "stability"), 0.0f64)
+    track.card.difficulty = doc.asF64Or(doc.get(entry, "difficulty"), 0.0f64)
+    track.card.lastDay = doc.asI64Or(doc.get(entry, "reviewed"), -1i64)
+    track.dueDay = doc.asI64Or(doc.get(entry, "due"), -1i64)
+    track.passes = int_of(doc, doc.get(entry, "passes"))
+    track.seen = int_of(doc, doc.get(entry, "seen"))
+    track.lapses = int_of(doc, doc.get(entry, "lapses"))
+    learner.words.push(track)
+  }
+}

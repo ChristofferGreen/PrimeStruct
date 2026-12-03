@@ -36,6 +36,20 @@ gap_count([CoverageReport] report, [StringView] kind) {
   return(total)
 }
 
+// How many listed words a graded item uses or have a graded answer in either word review track of this learner.
+[i32 effects(none)]
+words_practised_with_reviews([Course] course, [Learner] learner) {
+  [i32 mut] total{0}
+  for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+    [VocabEntry] entry{course.vocabulary[n]}
+    if(!entry.status.view().equalsText("outside") &&
+       (practised(course.items, entry.hanzi.view()) || word_seen(learner, entry.hanzi.view()))) {
+      total = total + 1
+    }
+  }
+  return(total)
+}
+
 // One folded list of the gaps of `kind`: a summary with the count and the entries separated by commas.
 [effects(heap_alloc)]
 write_gap_list([/std/html/Writer mut] page, [CoverageReport] report, [StringView] kind, [StringView] title) {
@@ -101,7 +115,7 @@ inventory_header([i32] column) {
 }
 
 [effects(heap_alloc)]
-write_inventory_row([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry) {
+write_inventory_row([/std/html/Writer mut] page, [Course] course, [Learner] learner, [VocabEntry] entry) {
   open_tag(page, "tr", "")
   open_tag(page, "td", "hanzi")
   page.attribute("lang", "zh-Hans")
@@ -116,7 +130,14 @@ write_inventory_row([/std/html/Writer mut] page, [Course] course, [VocabEntry] e
     taught = number_string(lesson)
   }
   text_tag(page, "td", "", taught.view())
-  text_tag(page, "td", "", if(practised(course.items, entry.hanzi.view()), then() { "yes" }, else() { "no" }))
+  [String mut] practice{stringFrom("no")}
+  if(word_seen(learner, entry.hanzi.view())) {
+    practice = stringFrom("yes, in word reviews")
+  }
+  if(practised(course.items, entry.hanzi.view())) {
+    practice = stringFrom("yes")
+  }
+  text_tag(page, "td", "", practice.view())
   [String mut] status{entry.status.view().toOwned()}
   if(entry.status.view().equalsText("outside")) {
     status = stringFrom("outside the syllabus")
@@ -127,7 +148,7 @@ write_inventory_row([/std/html/Writer mut] page, [Course] course, [VocabEntry] e
 
 // The search form and the table of the entries that match `query` (all of them when it is empty).
 [effects(heap_alloc)]
-write_inventory([/std/html/Writer mut] page, [Course] course, [StringView] query) {
+write_inventory([/std/html/Writer mut] page, [Course] course, [Learner] learner, [StringView] query) {
   open_tag(page, "section", "card")
   page.attribute("aria-label", "Vocabulary inventory")
   text_tag(page, "h2", "", "Vocabulary inventory")
@@ -164,7 +185,7 @@ write_inventory([/std/html/Writer mut] page, [Course] course, [StringView] query
   page.beginElement("tbody")
   for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
     if(wanted.count() == 0 || inventory_haystack(course.vocabulary[n]).view().contains(wanted.view())) {
-      write_inventory_row(page, course, course.vocabulary[n])
+      write_inventory_row(page, course, learner, course.vocabulary[n])
       shown = shown + 1
     }
   }
@@ -217,6 +238,7 @@ coverage_page([Course] course, [Learner] learner, [CoverageReport] report, [Asse
   write_stat(page, "Syllabus words not listed yet", report.unlisted(), -1)
   write_stat(page, "Listed words taught in a lesson", report.vocabularyIntroduced, report.vocabularyListed)
   write_stat(page, "Listed words practised in graded items", report.vocabularyPractised, report.vocabularyListed)
+  write_stat(page, "Listed words practised, counting your word reviews", words_practised_with_reviews(course, learner), report.vocabularyListed)
   write_stat(page, "Grammar points and tasks covered", report.pointsCovered, report.pointsTotal)
   write_stat(page, "Recognition characters practised", report.charactersPractised, report.charactersTotal)
   write_stat(page, "Open gaps", report.gaps.count(), -1)
@@ -239,7 +261,7 @@ coverage_page([Course] course, [Learner] learner, [CoverageReport] report, [Asse
   write_gap_list(page, report, "task", "Communicative tasks no graded item covers")
   write_gap_list(page, report, "character", "Recognition characters no graded item uses")
   page.endElement("section")
-  write_inventory(page, course, query)
+  write_inventory(page, course, learner, query)
   layout_end(page)
   return(page.out)
 }

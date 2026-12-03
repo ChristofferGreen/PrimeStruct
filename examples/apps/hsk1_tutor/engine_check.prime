@@ -499,6 +499,111 @@ check_correction_loop([Reference<Checks> mut] c, [Course] course) {
 
 // A session lasts its configured length (TODO-6444), a chosen skill or focus sets an open session aside, and the pending skill
 // is known.
+// The right answer to the pending word question (engine_words.prime).
+[String effects(heap_alloc)]
+right_word_answer([Learner] learner, [Course] course) {
+  return(word_model_answer(learner, course))
+}
+
+[effects(heap_alloc)]
+check_word_tracks([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  [StringView] hanzi{course.vocabulary[0].hanzi.view()}
+  c.expect(word_track_pos(learner, hanzi, 0) < 0 && word_track_pos(learner, hanzi, 1) < 0, "a word has no track until it is asked")
+  c.expect(word_status_text(learner, hanzi, 0, 10i64).view().equalsText("New"), "an unasked track is New")
+  word_record(learner, hanzi, 0, 0, 10i64)
+  [i32] recognition{word_track_pos(learner, hanzi, 0)}
+  c.expect(recognition >= 0 && learner.words[recognition].seen == 1 && learner.words[recognition].passes == 0,
+           "a first right answer starts the track without a delayed pass")
+  c.expect(learner.words[recognition].dueDay == 12i64, "a first Good review is due in two days")
+  word_record(learner, hanzi, 0, 0, 10i64)
+  c.expect(learner.words[recognition].passes == 0 && learner.words[recognition].seen == 2,
+           "a pass on the same day as the first sight earns no delayed credit")
+  c.expect(word_track_pos(learner, hanzi, 1) < 0, "asking one direction does not start the other")
+  // Recall starts with a miss; recognition goes on separately.
+  word_record(learner, hanzi, 1, 1, 10i64)
+  [i32] recall{word_track_pos(learner, hanzi, 1)}
+  c.expect(learner.words[recall].passes == 0 && learner.words[recall].lapses == 0 && learner.words[recall].dueDay == 11i64,
+           "a first miss starts the recall track and is due the next day")
+  word_record(learner, hanzi, 0, 0, learner.words[recognition].dueDay)
+  c.expect(learner.words[recognition].passes == 1, "a pass on a later day is a delayed pass")
+  word_record(learner, hanzi, 0, 0, learner.words[recognition].dueDay)
+  c.expect(track_mastered(learner, hanzi, 0) && !track_mastered(learner, hanzi, 1) && !word_mastered(learner, hanzi),
+           "two delayed passes master one direction only")
+  c.expect(learner.words[recall].passes == 0 && learner.words[recall].seen == 1, "the other direction did not move")
+  // Recall passes twice: the word is mastered; a miss in one direction drops only that one.
+  word_record(learner, hanzi, 1, 0, learner.words[recall].dueDay)
+  word_record(learner, hanzi, 1, 0, learner.words[recall].dueDay)
+  c.expect(word_mastered(learner, hanzi), "two delayed passes in both directions master the word")
+  [i64] before{learner.words[recognition].dueDay}
+  [i64] lastGap{before - learner.words[recognition].card.lastDay}
+  word_record(learner, hanzi, 0, 1, before)
+  c.expect(learner.words[recognition].passes == 0 && learner.words[recognition].lapses == 1 && !track_mastered(learner, hanzi, 0) &&
+           track_mastered(learner, hanzi, 1), "a miss drops its own direction only")
+  c.expect(learner.words[recognition].dueDay - before < lastGap, "a miss shortens the interval")
+  c.expect(words_seen_count(learner) == 1, "one word has answers")
+  // The tutor asks a word review as its third question, from a taught lesson, and it changes no skill level.
+  [Learner mut] session{new_learner(course)}
+  session.phase = stringFrom("done")
+  session.sessionDone = 2
+  tutor_next(session, course, 5i64)
+  c.expect(!word_pending(session), "a learner who was taught nothing gets no word review")
+  [Learner mut] taught{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(taught, course.lessons[n].number)
+  }
+  taught.phase = stringFrom("done")
+  taught.sessionDone = 1
+  tutor_next(taught, course, 5i64)
+  c.expect(!word_pending(taught), "the second question of a session is not a word review")
+  taught.phase = stringFrom("done")
+  taught.sessionDone = 2
+  [TutorTurn] third{tutor_next(taught, course, 5i64)}
+  c.expect(word_pending(taught) && third.questionId.view().startsWith("word:0:"), "the third question is a recognition word review")
+  c.expect(word_options(course, word_pending_index(taught, course), taught.turn).count() == 4, "a recognition question has four options")
+  [TutorTurn] graded{tutor_answer(taught, course, taught.turn, right_word_answer(taught, course), 5i64)}
+  c.expect(graded.outcome == 0 && taught.sessionDone == 3 && taught.words.count() == 1 && taught.log.count() == 0,
+           "a right word answer records a track and no skill evidence")
+  // The next new track is the same word's recall once the recognition track has an answer (nothing is due yet).
+  taught.phase = stringFrom("done")
+  taught.sessionDone = 5
+  tutor_next(taught, course, 5i64)
+  c.expect(word_pending(taught) && word_pending_direction(taught) == 1, "recall follows recognition of the same word")
+  [TutorTurn] typed{tutor_answer(taught, course, taught.turn, stringFrom("not the word"), 5i64)}
+  c.expect(typed.outcome == 1 && typed.feedback.view().contains(textOf("Not quite")), "a wrong typed answer is a miss")
+  // A due track comes before a new word.
+  taught.phase = stringFrom("done")
+  taught.sessionDone = 5
+  tutor_next(taught, course, 7i64)
+  c.expect(word_pending(taught) && taught.words[0].dueDay <= 7i64, "a due track comes first")
+  // A repeated answer gets no second credit.
+  [i32] turnNumber{taught.turn}
+  [String] rightAnswer{right_word_answer(taught, course)}
+  tutor_answer(taught, course, turnNumber, rightAnswer, 7i64)
+  [i32] seenBefore{taught.words[0].seen + taught.words[1].seen}
+  [TutorTurn] again{tutor_answer(taught, course, turnNumber, rightAnswer, 7i64)}
+  c.expect(again.stale && taught.words[0].seen + taught.words[1].seen == seenBefore, "a repeated word answer gets no second credit")
+  // The tracks and a pending word question survive an export and import.
+  [Learner mut] pendingWord{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(pendingWord, course.lessons[n].number)
+  }
+  word_record(pendingWord, hanzi, 0, 0, 3i64)
+  pendingWord.phase = stringFrom("done")
+  pendingWord.sessionDone = 2
+  tutor_next(pendingWord, course, 3i64)
+  [String] saved{export_state(pendingWord, course)}
+  [ImportResult] restored{import_state(saved.view(), course)}
+  c.expect(restored.ok && restored.learner.words.count() == pendingWord.words.count() && word_pending(restored.learner) &&
+           restored.learner.itemId.view().equals(pendingWord.itemId.view()), "word tracks and a pending word question round-trip")
+  c.expect(export_state(restored.learner, course).view().equals(saved.view()), "export, import, export round-trips with words")
+  [String] old{saved.view().replaceAll(textOf("\"words\":"), textOf("\"zwords\":"))}
+  c.expect(import_state(old.view(), course).ok && import_state(old.view(), course).learner.words.count() == 0,
+           "a state without word tracks imports with none")
+  [String] unknown{saved.view().replaceAll(textOf("\"word\":\""), textOf("\"word\":\"zz"))}
+  c.expect(!import_state(unknown.view(), course).ok, "a track of an unknown word is refused")
+}
+
 [effects(heap_alloc)]
 check_session_length([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{new_learner(course)}
@@ -510,15 +615,19 @@ check_session_length([Reference<Checks> mut] c, [Course] course) {
   [TutorTurn mut] turn{tutor_begin(learner, course, first)}
   [i32 mut] guard{0}
   [i32 mut] third{0}
-  while(pending_index(learner, course) >= 0 && guard < 40) {
-    [Item] item{course.items[pending_index(learner, course)]}
-    // Every third answer is a miss, so the session also runs through corrections.
-    third = third + 1
-    if(third == 3) {
-      third = 0
-      tutor_dont_know(learner, course, learner.turn, 0i64)
+  while((pending_index(learner, course) >= 0 || word_pending(learner)) && guard < 40) {
+    if(word_pending(learner)) {
+      tutor_answer(learner, course, learner.turn, right_word_answer(learner, course), 0i64)
     } else {
-      tutor_answer(learner, course, learner.turn, model_answer(item), 0i64)
+      [Item] item{course.items[pending_index(learner, course)]}
+      // Every third answer is a miss, so the session also runs through corrections.
+      third = third + 1
+      if(third == 3) {
+        third = 0
+        tutor_dont_know(learner, course, learner.turn, 0i64)
+      } else {
+        tutor_answer(learner, course, learner.turn, model_answer(item), 0i64)
+      }
     }
     if(learner.phase.view().equalsText("done")) {
       turn = tutor_next(learner, course, 0i64)
@@ -663,6 +772,7 @@ main() {
   check_placement_levels(checks, course)
   check_correction_loop(checks, course)
   check_session_length(checks, course)
+  check_word_tracks(checks, course)
   check_chooser(checks, course)
   check_progress(checks, course)
   check_state(checks, course)
