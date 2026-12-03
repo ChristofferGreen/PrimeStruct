@@ -122,16 +122,6 @@ serve_style([Reference<Response>] response) {
   response.text(stylesheet_text().view(), "text/css; charset=utf-8")
 }
 
-// The page for a tutor turn: `first` and `second` are shown as notes before the pending question. A page with no pending
-// question is the end of the session.
-[String effects(heap_alloc)]
-tutor_view([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] second) {
-  if(pending_index(learner, course) < 0) {
-    return(tutor_end_page(course, learner, first, second))
-  }
-  return(tutor_page(course, learner, first, second))
-}
-
 // The page after an answer: when the answer closed its question, the next question follows the feedback in the same page.
 [String effects(heap_alloc)]
 tutor_view_after([Course] course, [Reference<Learner> mut] learner, [TutorTurn] turn, [i64] day) {
@@ -195,7 +185,11 @@ hsk_app([String copy] dataDir, [Course copy] course) {
       }
       turn = tutor_begin(learner, app.course, task)
     }
-    [String] html{tutor_view(app.course, learner, TutorTurn{}, turn)}
+    [String mut] picked{String{}}
+    if(chosen) {
+      picked = skill
+    }
+    [String] html{tutor_start_view(app.course, learner, turn, picked.view())}
     save_learner(app, learner)
     response.html(html)
   })

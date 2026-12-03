@@ -142,7 +142,6 @@ of sync with them.
 | TODO-6452 | The final assessment samples vocabulary and a failed real attempt lowers the failed skills | ready | hsk1-tutor |
 | TODO-6453 | A new learner's Today page offers the brief's three starts and shows progress at a glance | ready | hsk1-tutor |
 | TODO-6458 | A view of a String field of a temporary struct reads freed text | ready | lifecycle-slots |
-| TODO-6460 | Practising a skill whose checks all need audio ends at once with "Nice work" | ready | hsk1-tutor |
 | TODO-6459 | Quick lessons of most skills show the exact answer of the check that follows | ready | hsk1-tutor |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
@@ -1493,19 +1492,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - focused tests only (the owner's machine is slow)
   - stop_rule: bare names that match a root definition; no change to call resolution.
   - repro: `[return<int> effects(none)] helper() { [i32] main{3} return(main) }` and `[return<int> effects(none)] main() { return(helper()) }`; `primevm` reports the ambiguity.
-
-- [ ] TODO-6460: Practising a skill whose checks all need audio ends at once with "Nice work"
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found checking TODO-6444 on the live site)
-  - parallel_track: hsk1-tutor
-  - scope: with audio off, `/tutor?skill=Q1` (Practise now on Numbers) ends the session at once: "Session finished. Nice work. 0 questions this session." Q1's practice checks (Q1-c1, Q1-c2) are listening items, its one reading item is a remediation item, and its typed item is withheld for the assessment, so nothing is left to ask. Two fixes: when a chosen skill has no askable item, say so on the page (what it needs, that it stays pending, and a link back to the map or to a related skill) instead of the finished page; and give every skill at least two non-audio check items in course/*.json (Q1 first: digits from Hanzi, Hanzi from digits), with a course_check rule that fails a skill without them.
-  - acceptance:
-    - web_tutor_check: Practise now on a skill without an askable item shows the explanation, not "Session finished"
-    - course_check fails a skill with fewer than two non-listening, non-speech check items, and the course passes it
-  - stop_rule: the empty-skill page and the non-audio checks; audio stays deferred.
-  - repro: on https://stepbystep.heuristics.art open /map?skill=Q1 and press Practise now.
 
 - [ ] TODO-6459: Quick lessons of most skills show the exact answer of the check that follows
   - owner: ai

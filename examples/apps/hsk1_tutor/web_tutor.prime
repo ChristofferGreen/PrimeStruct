@@ -441,6 +441,88 @@ tutor_end_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn
   return(page.out)
 }
 
+// A skill (other than `skill`) of the same branch with a check that can be asked now, or -1: a related place to practise.
+[i32 effects(heap_alloc)]
+related_askable_skill([Learner] learner, [Course] course, [i32] skill) {
+  for([i32 mut] n{0}; n < course.skills.count(); ++n) {
+    if(n != skill && course.skills[n].branch.view().equals(course.skills[skill].branch.view())) {
+      for([i32 mut] i{0}; i < course.items.count(); ++i) {
+        [Item] item{course.items[i]}
+        if(item.skill.view().equals(course.skills[n].id.view()) && item.role.view().equalsText("check") &&
+           item_playable(learner, item)) {
+          return(n)
+        }
+      }
+    }
+  }
+  return(-1)
+}
+
+// The page for Practise now on a skill that has nothing to ask (every check needs audio or a microphone): what it needs, that
+// it stays pending, and where to go next, instead of a finished session with no questions (TODO-6460).
+[String effects(heap_alloc)]
+tutor_nothing_page([Course] course, [Learner] learner, [StringView] skillId) {
+  [i32] skill{skill_index(course.skills, skillId)}
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  focus_begin(page, "Nothing to practise yet", "Back to Today", "Session progress", 0)
+  open_tag(page, "section", "card")
+  text_tag(page, "p", "eyebrow", "Practise now")
+  [String mut] heading{String{}}
+  if(skill >= 0) {
+    heading.appendString(course.skills[skill].name)
+    heading.append(" has no question to ask yet")
+  } else {
+    heading.append("There is no question to ask yet")
+  }
+  text_tag(page, "h1", "", heading.view())
+  text_tag(page, "p", "", "Every check of this skill needs listening or speaking, and audio is not available in this version of StepByStep.")
+  text_tag(page, "p", "muted", "The skill stays pending: nothing is counted for or against you, and its questions will appear when audio arrives.")
+  open_tag(page, "div", "row")
+  [i32 mut] related{-1}
+  if(skill >= 0) {
+    related = related_askable_skill(learner, course, skill)
+  }
+  if(related >= 0) {
+    [String mut] href{stringFrom("/tutor?skill=")}
+    href.appendString(course.skills[related].id)
+    [String mut] label{stringFrom("Practise ")}
+    label.appendString(course.skills[related].name)
+    label.append(" instead")
+    link_tag(page, href.view(), "btn primary", label.view())
+  }
+  link_tag(page, "/tutor", "btn", "Practise something else")
+  [String mut] back{stringFrom("/map")}
+  if(skill >= 0) {
+    back.append("?skill=")
+    back.appendString(course.skills[skill].id)
+  }
+  link_tag(page, back.view(), "btn", "Back to the Skill Map")
+  page.endElement("div")
+  page.endElement("section")
+  focus_end(page)
+  return(page.out)
+}
+
+// The page for a tutor turn: `first` and `second` are shown as notes before the pending question. A page with no pending
+// question is the end of the session.
+[String effects(heap_alloc)]
+tutor_view([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] second) {
+  if(pending_index(learner, course) < 0) {
+    return(tutor_end_page(course, learner, first, second))
+  }
+  return(tutor_page(course, learner, first, second))
+}
+
+// The page after Practise now: `skillId` is the skill the learner chose (empty for the recommendation). A chosen skill with
+// nothing askable gets the explanation, not a finished session.
+[String effects(heap_alloc)]
+tutor_start_view([Course] course, [Learner] learner, [TutorTurn] turn, [StringView] skillId) {
+  if(skillId.count() > 0 && pending_index(learner, course) < 0 && turn.kind.view().equalsText("end")) {
+    return(tutor_nothing_page(course, learner, skillId))
+  }
+  return(tutor_view(course, learner, TutorTurn{}, turn))
+}
+
 // The Find my level introduction: what will happen, before any question.
 [String effects(heap_alloc)]
 placement_intro_page() {

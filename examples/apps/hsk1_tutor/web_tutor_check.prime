@@ -104,6 +104,54 @@ check_lesson_example([Reference<Checks> mut] c, [Course] course) {
   c.expect(copied == 0, "a quick lesson does not show the exact answer of a check of its skill")
 }
 
+// Practise now on a chosen skill never ends at once with "Nice work, 0 questions" (TODO-6460): every skill of the course has
+// a question without audio, and a skill that has none gets an explanation page.
+[effects(heap_alloc)]
+check_practise_every_skill([Reference<Checks> mut] c, [Course] course) {
+  [i32 mut] silent{0}
+  for([i32 mut] n{0}; n < course.skills.count(); ++n) {
+    [Learner mut] learner{new_learner(course)}
+    [String] id{course.skills[n].id.view().toOwned()}
+    [NextTask] task{task_for_skill(learner, course, id.view(), false, "you chose it", textOf(""))}
+    [TutorTurn] turn{tutor_begin(learner, course, task)}
+    [String] page{tutor_start_view(course, learner, turn, id.view())}
+    if(pending_index(learner, course) < 0 || has(page, "Session finished") || has(page, "no question to ask")) {
+      silent = silent + 1
+    }
+  }
+  c.expect(silent == 0, "Practise now on every skill asks a question while audio is off")
+}
+
+// The same course with the silent questions of Numbers (Q1) taken out: Q1 has nothing to ask.
+[effects(heap_alloc)]
+check_practise_nothing([Reference<Checks> mut] c, [Course] course) {
+  [Course mut] cut{Course{}}
+  for([i32 mut] n{0}; n < course.branches.count(); ++n) {
+    cut.branches.push(course.branches[n])
+  }
+  for([i32 mut] n{0}; n < course.skills.count(); ++n) {
+    cut.skills.push(course.skills[n])
+  }
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    cut.lessons.push(course.lessons[n])
+  }
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    [Item] item{course.items[n]}
+    if(!(item.skill.view().equalsText("Q1") && !needs_audio(item))) {
+      cut.items.push(item)
+    }
+  }
+  [Learner mut] learner{new_learner(cut)}
+  [NextTask] task{task_for_skill(learner, cut, textOf("Q1"), false, "you chose it", textOf(""))}
+  [TutorTurn] turn{tutor_begin(learner, cut, task)}
+  [String] page{tutor_start_view(cut, learner, turn, textOf("Q1"))}
+  c.expect(pending_index(learner, cut) < 0, "a skill with no askable item asks nothing")
+  c.expect(!has(page, "Session finished") && !has(page, "Nice work"), "Practise now on a skill with no askable item is not a finished session")
+  c.expect(has(page, "has no question to ask yet") && has(page, "needs listening or speaking"), "the page says what the skill needs")
+  c.expect(has(page, "stays pending") && has(page, "href=\"/map?skill=Q1\""), "the page says it stays pending and links back to the map")
+  c.expect(has(page, "href=\"/tutor?skill="), "the page offers a related skill")
+}
+
 // Every choice item is shown as radio options, never as a text box.
 [effects(heap_alloc)]
 check_choice_items([Reference<Checks> mut] c, [Course] course) {
@@ -242,6 +290,8 @@ main() {
   check_choice_items(checks, course)
   check_result_evidence(checks, course)
   check_lesson_example(checks, course)
+  check_practise_every_skill(checks, course)
+  check_practise_nothing(checks, course)
   check_tutor_page(checks, course)
   check_placement(checks, course)
   check_placement_advice(checks, course)
