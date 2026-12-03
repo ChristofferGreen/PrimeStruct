@@ -39,8 +39,9 @@ A question never tests:
   instead about the tone of a real word: "Which is the pinyin of 十? shí / shì / sì".
 - **Terminology.** "Which is a measure word?", "What is the neutral tone called?"
 - **Spelling or romanization rules.** "Which syllable starts with the sound written x?"
-- **Hearing without audio.** "How do you hear the first syllable of 你好?" Such a question stays a listening item and
-  waits for audio (TODO-6446); it is never rewritten as a reading item about sound.
+- **Hearing without audio.** "How do you hear the first syllable of 你好?" stays a listening item and waits for
+  audio (TODO-6446); it is never rewritten as a reading item about sound. A listening item's prompt never prints
+  what is played (no "Play mǎ"): the script is stored apart from the prompt.
 - **English, memory of the lesson's wording, or general knowledge.**
 
 ## 3. The prompt
@@ -53,16 +54,22 @@ A question never tests:
 - **No hints that give the answer.** No gloss of the answer word, no "(two characters)" unless the task is otherwise
   ambiguous, and no "use 东西" when 东西 is the word being tested.
 - **No leaks.** The answer is not shown in the prompt, the quick lesson right before it, the previous question's
-  feedback, or the scene text. A lesson teaches the pattern with a *different* example (TODO-6459).
+  feedback, or the scene text. A lesson teaches the pattern with a *different* example (TODO-6459). A vocabulary item that asks for a word the
+  quick lesson just glossed comes no earlier than the next session's review, or mixes that word with words not
+  shown, so it tests memory rather than copying.
 - **Only words introduced before the question** (the course check enforces lesson order), so a miss means the
-  skill is missing, not an unseen word.
+  skill is missing, not an unseen word. This holds for pronunciation items too: "Which is the pinyin of X?" asks
+  only about words the learner has met. The pinyin guide (/start/pinyin) introduces its example words (妈 三 十 人
+  我 好 是 四 吗 的). It covers the prompt, the options and the first accepted answer; later accepted variants may
+  use words not yet taught (TODO-6509).
 
 ## 4. Options (choice questions)
 
 - **Three or four options, exactly one right.** No duplicates, and no "all of the above" or "none of the above".
-- **Every option is real.** Options are real HSK 1 words or real sentences, never invented forms (māmá is not a
-  word). In a pronunciation question the wrong options are the pinyin of other HSK 1 words (shí 十 against shì 是),
-  or the same syllables with another tone. Invented spellings are never options.
+- **Every option is real.** A word option is a real HSK 1 word and a pinyin option is a real Mandarin syllable with a
+  tone it really takes, preferably the reading of a taught word (shí 十 against shì 是 and sì 四). Invented words and
+  invented readings (māmá, māmā, bǔ, xiǔ) are never options. A sentence option may be ungrammatical only when it
+  is the answer's pattern broken in one place (在桌子上书, 书桌子上), because that is the mistake being tested.
 - **Wrong options are real confusions.** A wrong option is something a learner who lacks the skill would plausibly
   pick:
   - characters that look alike: 他/她, 人/入, 大/太, 午/牛
@@ -76,6 +83,12 @@ A question never tests:
   - same marking: all with tone marks or all without;
   - same punctuation;
   - same grammatical form.
+- **No centroid answer.** If every wrong option changes one different detail of the answer, the answer is the one
+  that shares a detail with all the others and can be found without reading Chinese. Use a 2x2 design (the answer,
+  detail A changed, detail B changed, both changed) or wrong options that differ from each other as much as from
+  the answer.
+- **No odd one out.** The wrong options must not form a group that the answer visibly falls outside: both 谁
+  questions, all 电 words but one, all one-character words but one.
 - **Shown in a shuffled order.** The order is seeded per item and turn (TODO-6504), so the data's order means
   nothing.
   The exception is options that form a natural scale, such as the tones (First, Second, Third, Fourth) or
@@ -88,6 +101,11 @@ A question never tests:
 - **Accept every natural correct answer.** Include variants such as 哪儿/哪里, 这儿/这里, with or without 一个, with
   or without the subject when context makes it natural, and full-width or half-width punctuation. Grading is a
   whole-answer match after normalization (spaces, final punctuation, full-width forms), never "contains" (TODO-6440).
+- **Standard equivalents are always accepted.** 哪里/哪儿, 这里/这儿, 那里/那儿, 上/上面, 下/下面, 里/里面 and
+  外边/外面 in place phrases; the bare place phrase as a short answer to a where-question (桌子上); an optional
+  sentence-final 呢 in a question; an optional 的 where it is optional (桌子的前面). Commas inside an answer (、 ， ,)
+  are ignored by normalization, so a comma-less answer matches a model with commas. Words of different meaning are
+  not equivalents (想 and 要 are not).
 - **Do not accept wrong answers that happen to contain a right one.** 书不在桌子上 is not 书在桌子上.
 - **Pinyin answers** accept tone marks or tone numbers (shi4), and are explicit about whether tones are required.
 - **A rubric item lists its model answers** and the specific mistakes it explains (order, missing 在, wrong place
@@ -158,7 +176,7 @@ Everything else in this guide is checked by review.
 
 | Before | Problem | After |
 |---|---|---|
-| Which word is written with a neutral second syllable? māma / māmá / māmà | notation only; the answer is the only unmarked option; two options are not words | Which is the pinyin of 妈妈? māma / māmā / mǎma |
+| Which word is written with a neutral second syllable? māma / māmá / māmà | notation only; the answer is the only unmarked option; two options are not words | Which is the pinyin of 好? hǎo / hào / hē |
 | Which written syllable has the second (rising) tone? mā / má / mà | reads an accent mark | Which is the pinyin of 十? shí / shì / sì |
 | Which syllable starts with the sound written x? xiě / shǐ / sǐ | spelling rule | Which is the pinyin of 写? xiě / xiè / xué |
 | In speech 你好 sounds like ní hǎo. How do you hear the first syllable? | hearing without audio | stays a listening item, pending audio |
