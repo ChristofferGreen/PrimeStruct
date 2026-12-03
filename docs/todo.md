@@ -142,6 +142,7 @@ of sync with them.
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | blocked | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
+| TODO-6412 | HSK 1 tutor course content lives in JSON files loaded at startup | blocked | hsk1-tutor |
 | TODO-6400 | A client that sends no cookie makes a session per request, with no cap on the store | ready | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
@@ -654,6 +655,22 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - repro: `tests/fixtures/hsk1/broken_course.prime` with its `import<"...">` lines moved below `import /std/collections/*`, or any file `import /std/text/*` then `import<"./helper.prime">` then `[return<int>] main() { return(0i32) }`: `primevm file.prime` prints `expected import path [PSC1003]` at the `<`.
   - stop_rule: the scan of import directives; no change to import semantics.
+
+- [ ] TODO-6412: HSK 1 tutor course content lives in JSON files loaded at startup
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6403
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
+  - parallel_track: hsk1-tutor
+  - depends_on: TODO-6403
+  - scope: move the course content (syllabus record, skills, vocabulary, lessons, grammar points, items, placement items) out of the struct literals in `examples/apps/hsk1_tutor/course_*.prime` into JSON files under `examples/apps/hsk1_tutor/course/` that the app reads at startup with `/std/json` and `/std/file` (the deploy image copies them in). The structs, the validator and the coverage audit stay in PrimeStruct and run on the loaded data; a file that does not parse or does not validate stops startup with a readable message naming the file and entry. Decided 2026-12-03 by the owner: content authoring (TODO-6407..6410) becomes data editing, and the app exercises the JSON parser on a real workload.
+  - acceptance:
+    - the JSON course loads to the same data the struct literals give today (a test compares counts and a sample of entries), and the struct literals are deleted
+    - the validator and audit tests run on the JSON files, and a broken JSON fixture fails with the file and entry named
+    - the web app and the Docker build (deploy/) use the JSON files
+    - file a TODO leaf for each `/std/json` or `/std/file` bug or missing feature found
+  - stop_rule: the move and its tests; no new content.
 
 - [ ] TODO-6400: A client that sends no cookie makes a session per request, with no cap on the store
   - owner: ai
