@@ -8,9 +8,12 @@ import /std/text/*
 import /std/text/view/*
 import /std/web/*
 
+// The session data has a `String` field on purpose: a `Data` that is not a plain number must be copied, not moved, when
+// the store makes its first session and keeps a spare for the case that the random source fails.
 [struct]
 Visits() {
   [i32 mut] count{0i32}
+  [String mut] label{String{}}
 }
 
 [struct]

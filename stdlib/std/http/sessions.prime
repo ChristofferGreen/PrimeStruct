@@ -207,10 +207,11 @@ namespace sessions {
         return(this.data(slot))
       }
       [Data] fresh{this.initial}
+      [Data] spare{this.initial}
       [String] id{this.createAt(nowMs, fresh)}
       if(id.count() == 0i32) {
         this.orphan.clear()
-        this.orphan.push(fresh)
+        this.orphan.push(spare)
         return(this.orphanData())
       }
       [bool] wasSecure{response.secure}
