@@ -40,6 +40,13 @@ using EmitInlineParameterResultOkArgumentFn = std::function<std::optional<bool>(
 // Whether `callee` is declared `return<Reference<T>>`; `referentTypeOut` is the text of T.
 bool definitionReturnsReference(const Definition &callee, std::string &referentTypeOut);
 
+// Whether `call` (a plain call or a method call) calls a definition declared `return<Reference<T>>`, so that it
+// yields the address of its referent. A failed resolution leaves `error` as it was.
+bool callReturnsReference(const Expr &call,
+                          const ResolveInlineParameterDefinitionCallFn &resolveDefinitionCall,
+                          const ResolveInlineParameterDefinitionCallFn &resolveMethodCall,
+                          std::string &error);
+
 // The inputs of emitInlineDefinitionCallParameters. The members are in call order, so a designated
 // initializer lists them the way the callee consumes them; the ones with a default may be left out.
 struct InlineDefinitionCallParameters {

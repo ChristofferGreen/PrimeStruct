@@ -987,6 +987,35 @@ main() {
                     0);
 }
 
+// A `Reference<T> mut` binding of a method call that returns `Reference<T>` holds the place, so writing through it
+// stores into the referent; the binding used to read the referent as an address and fault on a scalar.
+TEST_CASE("a Reference binding of a method call that returns a scalar Reference holds the place") {
+  runClosureProgram("closure_reference_method_call_scalar_bind",
+                    R"(
+[struct]
+Holder() {
+  [i32] unused{0i32}
+
+  [return<Reference<i32>> effects(none)]
+  place([Pointer<uninitialized<i32>> mut] slot) {
+    return(borrow(dereference(slot)))
+  }
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [Holder] holder{Holder{}}
+  [Pointer<uninitialized<i32>> mut] slot{/std/intrinsics/memory/alloc<uninitialized<i32>>(1i32)}
+  init(dereference(slot), 41i32)
+  [Reference<i32> mut] place{holder.place(slot)}
+  place = place + 1i32
+  [Reference<i32>] read{holder.place(slot)}
+  return(convert<i32>(read) - 42i32)
+}
+)",
+                    0);
+}
+
 // A lambda, and a method of a struct, written in a namespace name its structs without the namespace
 // (`[Reference<Job>] j` in `namespace zed`); the `call` method of a closure is a member of the closure struct, which
 // is not a scope of names of its own (TODO-5935).

@@ -481,14 +481,13 @@
       {
         // A `Reference` binding of a call that returns a `Reference<T>` is the address the call yields.
         std::optional<ir_lowerer::ReferenceCallAddressScope> addressScope;
-        if (info.kind == LocalInfo::Kind::Reference && init.kind == Expr::Kind::Call &&
-            !init.isMethodCall && !init.isBinding) {
-          const Definition *initCallee = resolveDefinitionCall(init);
-          std::string referentType;
-          if (initCallee != nullptr &&
-              ir_lowerer::definitionReturnsReference(*initCallee, referentType)) {
-            addressScope.emplace();
-          }
+        if (info.kind == LocalInfo::Kind::Reference &&
+            ir_lowerer::callReturnsReference(
+                init,
+                resolveDefinitionCall,
+                [&](const Expr &call) { return resolveMethodCallDefinition(call, localsIn); },
+                error)) {
+          addressScope.emplace();
         }
         if (!emitExpr(init, localsIn)) {
           return false;

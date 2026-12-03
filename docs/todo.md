@@ -139,7 +139,6 @@ of sync with them.
 | TODO-6405 | HSK 1 tutor final assessment, coverage audit page and acceptance run | blocked | hsk1-tutor |
 | TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | blocked | hsk1-tutor |
 | TODO-6400 | A client that sends no cookie makes a session per request, with no cap on the store | ready | web-sessions |
-| TODO-6398 | A `Reference<i32> mut` local bound to a call that returns a `Reference<i32>` reads the referent as an address | ready | reference-scalar-bind |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
@@ -496,20 +495,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: transform positions for this one diagnostic; no change to other messages.
   - notes: 2026-11-23, looked at and left: the span of the type needs the position of the template argument (a `Transform` carries the position of its name only; `Transform::templateArgs` has none) and the return-kind diagnostic is built in two local lambdas of src/semantics/SemanticsValidatorBuildReturnKinds.cpp (`failReturnKindDiagnostic` through `failDefinitionDiagnostic`, and `addReturnKindDiagnostic` for `--collect-diagnostics`) that choose the span by hand, `failDefinitionDiagnostic` clearing the context a caller sets first. Giving them another span means editing the semantics diagnostic builder (src/semantics/SemanticsValidatorDiagnostics.cpp and those lambdas), which TODO-5977 (one diagnostics builder) owns. Do it after that leaf: record the position of the first template argument in the parser (`ParserListsTransforms.cpp`, `Transform` in include/primec/ast/Ast.h, a full rebuild), add the offset of the unknown name inside the argument text, and pass the span to the builder.
-
-- [ ] TODO-6398: A `Reference<i32> mut` local bound to a call that returns a `Reference<i32>` reads the referent as an address
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: Result and control flow (found with TODO-6374, `Sessions<Data>`)
-  - parallel_track: reference-scalar-bind
-  - scope: `[Reference<i32> mut] place{store.data(slot)}` where `data` returns `Reference<Data>` of a `Sessions<i32>` (stdlib/std/http/sessions.prime) compiles, then `place = 42i32` faults at run time with `VM error: unaligned indirect address in IR: 41` (41 is the stored value, read as an address). The same binding of a struct (`Reference<Visits>`, with or without `mut`, and `store.data(slot).count = 5i32`) works. Make the binding hold the place, or reject the program with a diagnostic naming the way to write a scalar through a reference.
-  - acceptance:
-    - the repro below runs and leaves 42 in the session, or fails to compile with a message that says what to write instead
-    - on the VM and optexe
-    - full release gate green
-  - stop_rule: binding and writing a scalar `Reference` returned by a call; no change to struct references.
-  - repro: with `import /std/http/sessions/*`, `import /std/text/*`, `import /std/text/view/*` in an `[effects(heap_alloc), return<int>]` main: `[Sessions<i32> mut] store{Sessions<i32>{0i32}}`, `[String] first{store.createAt(1000i64, 41i32)}`, `[i32] slot{store.findIdAt(2000i64, first.view())}`, `[Reference<i32> mut] place{store.data(slot)}`, `place = 42i32`, then `primec --emit=optexe prog.prime -o prog --link-arg stdlib/std/os/os_posix.cpp && ./prog` exits 3 with the VM error above.
 
 - [ ] TODO-6399: A generic cannot make a default value of its type parameter
   - owner: ai

@@ -48,6 +48,22 @@ bool definitionReturnsReference(const Definition &callee, std::string &referentT
   return false;
 }
 
+bool callReturnsReference(const Expr &call,
+                          const ResolveInlineParameterDefinitionCallFn &resolveDefinitionCall,
+                          const ResolveInlineParameterDefinitionCallFn &resolveMethodCall,
+                          std::string &error) {
+  if (call.kind != Expr::Kind::Call || call.isBinding) {
+    return false;
+  }
+  // A builtin method has no definition: probe without leaking a resolution error.
+  const std::string priorError = error;
+  const Definition *callee =
+      call.isMethodCall ? resolveMethodCall(call) : resolveDefinitionCall(call);
+  error = priorError;
+  std::string referentType;
+  return callee != nullptr && definitionReturnsReference(*callee, referentType);
+}
+
 namespace {
 
 // Whether no parameter of the callee besides `borrowedIndex` can be used to write the borrowed argument: each is a
