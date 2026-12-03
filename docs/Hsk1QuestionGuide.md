@@ -78,6 +78,8 @@ A question never tests:
   - same grammatical form.
 - **Shown in a shuffled order.** The order is seeded per item and turn (TODO-6504), so the data's order means
   nothing.
+  The exception is options that form a natural scale, such as the tones (First, Second, Third, Fourth) or
+  numbers: they keep that order, which gives nothing away.
 - **Values do not leak.** An option's value is its text or a stable id, never something that reveals which option
   is right.
 
