@@ -146,7 +146,6 @@ of sync with them.
 | TODO-6458 | A view of a String field of a temporary struct reads freed text | ready | lifecycle-slots |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
-| TODO-6471 | The HSK 1 course teaches and practises the daily action verbs and everyday things | ready | hsk1-tutor |
 | TODO-6472 | The HSK 1 course teaches and practises the places, here and there, and travel words | ready | hsk1-tutor |
 | TODO-6473 | The HSK 1 course teaches and practises the food, measure words and shopping words | ready | hsk1-tutor |
 | TODO-6474 | The HSK 1 course teaches and practises the time, numbers and weather words | ready | hsk1-tutor |
@@ -213,13 +212,13 @@ of sync with them.
 
 ### Ready Now
 
-- TODO-6471 (hsk1-tutor): teach and practise the daily action verbs and everyday things
 - TODO-6472 (hsk1-tutor): teach and practise the places, here and there, and travel words
 - TODO-6473 (hsk1-tutor): teach and practise the food, measure words and shopping words
 - TODO-6474 (hsk1-tutor): teach and practise the time, numbers and weather words
 - TODO-6475 (hsk1-tutor): teach and practise the school and work words
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6476 (hsk1-tutor): teach and practise the health, leisure and wants words
+- TODO-6477 (hsk1-tutor): teach and practise the descriptions, questions, reference and social words
 
 ### Immediate Next 10
 
@@ -736,27 +735,12 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-03
   - phase: HSK 1 tutor (found by TODO-6401)
   - parallel_track: hsk1-tutor
-  - depends_on: TODO-6407, TODO-6471, TODO-6472, TODO-6473, TODO-6474, TODO-6475, TODO-6476, TODO-6477
+  - depends_on: TODO-6407, TODO-6472, TODO-6473, TODO-6474, TODO-6475, TODO-6476, TODO-6477
   - scope: TODO-6407 completed the inventory (309 entries: 300 syllabus words and 9 outside; 51 grammar points, 15 tasks, 246 recognition characters, all verified). Add lessons (introducing the new words by topic: family, daily actions, places, food, weather, time, shopping) and graded items to examples/apps/hsk1_tutor/course/lessons.json and the items_*.json files until the coverage report has no gap. Count of the words no lesson teaches yet is in `primevm examples/apps/hsk1_tutor/course_check.prime` (`gap vocabulary-not-taught`); the tags of the new words are time, daily actions, people, descriptions, food, school, location, numbers, social, family, questions, things, places, reference, travel, shopping, wants, measure words, weather, leisure, work, health. The audit also lists the grammar points, tasks and recognition characters (`gap character`) no graded item uses. Umbrella: split by topic into TODO-6470 (family and people), TODO-6471 (daily actions and things), TODO-6472 (places, location, travel), TODO-6473 (food, measure words, shopping), TODO-6474 (time, numbers, weather), TODO-6475 (school and work), TODO-6476 (health, leisure, wants) and TODO-6477 (descriptions, questions, reference, social); the grammar points, tasks and recognition characters that remain are a follow-up after these close.
   - acceptance:
     - the coverage report lists no `vocabulary-not-taught` or `vocabulary-not-practised` gap; the course check exits 0
     - full release gate green
   - stop_rule: closes when the eight slice leaves are done; the vocabulary gap lines are the check. The 27 already-taught words no item practises are TODO-6408.
-
-- [ ] TODO-6471: The HSK 1 course teaches and practises the daily action verbs and everyday things
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (slice of TODO-6409)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6407
-  - scope: the words (from the `gap vocabulary-not-taught` and `gap vocabulary-not-practised` lines of `primevm examples/apps/hsk1_tutor/course_check.prime`) are daily actions: 穿 打电话 给 开 看见 起床 睡 睡觉 说话 听见 问 休息 一下 找 正在 知道 做; things: 电话 电脑 电视 东西 狗 事 手机 衣服. Add a lesson on the action verbs under G1 and a lesson on the things under V2 (recognize words) to course/lessons.json, and graded checks (reading, typed and order items, no audio-only ones) and a remediation item per lesson to the items_*.json file of the skill, each only with words introduced by its lesson or earlier, natural sentences, accurate pinyin and a gloss, and every reasonable accepted variant of a typed answer. Keep every skill's invariants (checks, remediation, withheld) and the TODO-6459 rule (no lesson example is the exact answer of a check that follows). Update the pinned counts in load_check.prime and the coverage expectations in tests/unit/backend_host/test_hsk1_course.cpp.
-  - acceptance:
-    - the coverage report lists none of these words under `vocabulary-not-taught` or `vocabulary-not-practised`; the six hsk1_tutor checks (course, load, engine, web, web_tutor, assessment) exit 0
-    - the test case pinning the coverage numbers in tests/unit/backend_host/test_hsk1_course.cpp matches the new report
-    - full release gate green
-  - repro: `primevm examples/apps/hsk1_tutor/course_check.prime` run from the repository root prints a `gap vocabulary-not-taught` line for each of these words (and the matching `gap vocabulary-not-practised` line).
-  - stop_rule: these words only; the other slices are the sibling leaves under TODO-6409; no engine or UI changes.
 
 - [ ] TODO-6472: The HSK 1 course teaches and practises the places, here and there, and travel words
   - owner: ai
