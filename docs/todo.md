@@ -169,7 +169,6 @@ of sync with them.
 
 ### Ready Now
 
-- TODO-6394 (test-stability): `PrimeStruct_native_ui_appkit_smoke_open` failed once beside other native UI tests
 - TODO-6395 (docs-tooling): the finished-TODO index shows "-" as the finish date
 - TODO-6381 (dev-vm-local-names): the frame of a program that calls stdlib helpers lists their inlined locals as locals of the caller
 - TODO-5603 (startup): the real-launch baseline, measured by a person
@@ -177,12 +176,11 @@ of sync with them.
 
 ### Immediate Next 10
 
-1. TODO-6394
-2. TODO-5603
-3. TODO-6383
-4. TODO-6387
-5. TODO-6388
-6. TODO-6395
+1. TODO-5603
+2. TODO-6383
+3. TODO-6387
+4. TODO-6388
+5. TODO-6395
 
 ### Priority Lanes
 
@@ -350,20 +348,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the open panel returns "" (cancelled) in a snapshot run without an answer, with a driver step that checks it without a window
     - full release gate green
   - stop_rule: the one guard and its test.
-
-- [ ] TODO-6394: `PrimeStruct_native_ui_appkit_smoke_open` failed once in a partial run and passed alone
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: Test stability (found by the agent of TODO-6369)
-  - parallel_track: test-stability
-  - scope: While working on the reload scroll change (commit 6bf1d0510), `ctest -R PrimeStruct_native_ui --parallel 2` in a release build had one failure of `PrimeStruct_native_ui_appkit_smoke_open`; it passed alone and in the full gate that followed. Its output was lost to an output filter. Under the no-flaky rule this is a bug until explained: read the test (cmake/NativeUiAppKitSmokeTest.cmake or its registration) for a step that waits on timing rather than an event, or that shares state (a bundle path, a preferences domain, a scratch folder, a Launch Services registration) with another `PrimeStruct_native_ui*` test run beside it; make the race deterministic and fix it.
-  - repro: release build; `ctest --test-dir build-release -R PrimeStruct_native_ui --parallel 2` (one failure seen 2026-12-03 at load average about 43); alone it passes.
-  - acceptance:
-    - the cause is named in the commit message with evidence, and a deterministic test covers it (or the test is shown independent of its neighbours and the shared state removed)
-    - `ctest --repeat until-fail:20 -R PrimeStruct_native_ui_appkit_smoke_open` passes run on its own
-    - full release gate green
-  - stop_rule: this test's race; no other test changes.
 
 - [ ] TODO-6395: The finished-TODO index shows "-" as the finish date of blocks that carry `finished_at`
   - owner: ai

@@ -871,7 +871,7 @@ support.**
   command line, so a program should not open it twice); `CFBundleDocumentTypes` of the Info.plist for the declared types;
   `NSWorkspace` with `UTType` for reading and setting the default.
   The snapshot harness has `PRIMESTRUCT_UI_CLICK=button:H` (and `tab:H:I`, which shows page I of the tabs control H, and `rows:H:1,3`, which selects those rows of the list H),
-  `PRIMESTRUCT_UI_OPEN_FILE_EVENT=path` and `PRIMESTRUCT_UI_DROP=path` (a file dropped on the text view). Setting a default is not exercised by a test (it changes the user's settings); reading
+  `PRIMESTRUCT_UI_OPEN_FILE_EVENT=path` (with `PRIMESTRUCT_UI_OPEN_FILE_EVENT_SLICES=n` idle slices before it, and `PRIMESTRUCT_UI_AWAIT_OPEN_FILE=path` for a run that waits for the system's request instead of an idle time) and `PRIMESTRUCT_UI_DROP=path` (a file dropped on the text view). Setting a default is not exercised by a test (it changes the user's settings); reading
   it is.
 - **Slices.** The ABI, the headless backend, the bindings and the stdlib (TODO-5599), the AppKit backend and the bundle's
   Info.plist (TODO-5600), then the editor's tab and open-file handling (TODO-5601). A bytecode-only bundle passes its

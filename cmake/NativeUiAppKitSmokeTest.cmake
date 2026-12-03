@@ -515,6 +515,7 @@ if(PART STREQUAL "all" OR PART STREQUAL "open")
       execute_process(
         COMMAND open -n -W -a "${EDITOR_DIR}/EditorSmoke.app"
                 --env "PRIMESTRUCT_UI_SNAPSHOT=${snapshot}" --env "PRIMESTRUCT_UI_PREFS=restoreSession=0"
+                --env "PRIMESTRUCT_UI_AWAIT_OPEN_FILE=${unknownFile}"
                 --env "PRIMESTRUCT_UI_WATCH_PID=${PRIMESTRUCT_UI_DRIVER_PID}" "${unknownFile}"
         RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
       # The launch registered the shared bundle, which declares document types: unregister it at once (the cleanup
@@ -661,6 +662,42 @@ if(PART STREQUAL "all" OR PART STREQUAL "file_types")
     endif()
   endforeach()
   message(STATUS "file types, the app path, the default application and an open-file request reach a program")
+
+  # A request that comes late: the harness delivers it after 30 idle slices, past the 12 at which a run takes its picture
+  # (slices are counted, not timed, so the order is the same on any machine). A run told to await the request
+  # (PRIMESTRUCT_UI_AWAIT_OPEN_FILE=path, as the `open -a` step of the open part sets it) hears it; one that is not told
+  # ends first and writes no report (the program saves its report when a request arrives). That is how a Launch Services request that arrives late on a loaded machine used to be missed.
+  foreach(awaitMode awaited unawaited)
+    set(lateReport "${WORK_DIR}/types_report_late_${awaitMode}.txt")
+    file(REMOVE "${lateReport}")
+    set(ENV{PRIMESTRUCT_UI_SNAPSHOT} "${WORK_DIR}/types_late_${awaitMode}.png")
+    set(ENV{PRIMESTRUCT_UI_OPEN_FILE_EVENT} "${SOURCE_DIR}/tests/fixtures/ui/screenshot/preview.md")
+    set(ENV{PRIMESTRUCT_UI_OPEN_FILE_EVENT_SLICES} "30")
+    if(awaitMode STREQUAL "awaited")
+      set(ENV{PRIMESTRUCT_UI_AWAIT_OPEN_FILE} "${SOURCE_DIR}/tests/fixtures/ui/screenshot/preview.md")
+    endif()
+    execute_process(
+      COMMAND "${WORK_DIR}/FileTypesDemo.app/Contents/MacOS/FileTypesDemo" "${lateReport}"
+      RESULT_VARIABLE rc OUTPUT_VARIABLE out ERROR_VARIABLE err)
+    unset(ENV{PRIMESTRUCT_UI_AWAIT_OPEN_FILE})
+    unset(ENV{PRIMESTRUCT_UI_OPEN_FILE_EVENT_SLICES})
+    unset(ENV{PRIMESTRUCT_UI_OPEN_FILE_EVENT})
+    if(NOT rc EQUAL 0)
+      message(FATAL_ERROR "the late request run (${awaitMode}) exited with '${rc}': ${out}${err}")
+    endif()
+    set(lateText "")
+    if(EXISTS "${lateReport}")
+      file(READ "${lateReport}" lateText)
+    endif()
+    string(FIND "${lateText}" "opened:${SOURCE_DIR}/tests/fixtures/ui/screenshot/preview.md" lateFound)
+    if(awaitMode STREQUAL "awaited" AND lateFound EQUAL -1)
+      message(FATAL_ERROR "a run told to await the open-file request ended before it: ${lateText}")
+    endif()
+    if(awaitMode STREQUAL "unawaited" AND NOT lateFound EQUAL -1)
+      message(FATAL_ERROR "the late request came before the picture without the wait, so the test proves nothing")
+    endif()
+  endforeach()
+  message(STATUS "a run that awaits the open-file request hears one that comes after the usual idle time")
 
   # Outside a bundle the runner still takes its first argument for the program: the same bytecode run by path, with the
   # report file as the program's only argument.

@@ -246,6 +246,11 @@ struct State {
   bool snapshotClicked = false;
   std::string snapshotOpenFileEvent; // PRIMESTRUCT_UI_OPEN_FILE_EVENT=path: the system "asks" the app to open it
   bool snapshotOpenFileSent = false;
+  int snapshotOpenFileSlices = 6; // PRIMESTRUCT_UI_OPEN_FILE_EVENT_SLICES=n: idle slices before the harness's request
+  // PRIMESTRUCT_UI_AWAIT_OPEN_FILE=path: the picture waits for the system's open-file request for that path (a run
+  // `open -a` started with a document), which Launch Services delivers when it chooses, not after a fixed idle time.
+  std::string snapshotAwaitOpenFile;
+  bool openFileRequestSeen = false;
   std::string snapshotDrop; // PRIMESTRUCT_UI_DROP=path: the file is dropped on the text view
   bool snapshotDropped = false;
   std::string snapshotDropPreview; // PRIMESTRUCT_UI_DROP_PREVIEW=path: the file is dropped on the markdown preview
@@ -331,6 +336,16 @@ void enqueue(int32_t kind, uint64_t window = 0, uint64_t widget = 0, int32_t com
   event.widget = widget;
   event.command = command;
   state().pending.push_back(event);
+}
+
+// A snapshot run that awaits an open-file request is done waiting once the request for its path has come; the program
+// then gets the usual idle time to load the file.
+void noteOpenFileRequest(const std::string &path) {
+  State &s = state();
+  if (!s.snapshotAwaitOpenFile.empty() && path == s.snapshotAwaitOpenFile) {
+    s.openFileRequestSeen = true;
+    s.snapshotIdleSlices = 0;
+  }
 }
 
 // Files dropped on a text view (or handed over by the snapshot harness): each path is an open-file request.
@@ -1826,6 +1841,9 @@ bool applySnapshotInput(const std::string &kind, uint64_t handle, const std::str
 // The system asks the app to open files (a double click in the Finder, Open With, a drop on the icon).
 - (void)application:(NSApplication *)sender openFiles:(NSArray<NSString *> *)filenames {
   for (NSString *path in filenames) {
+    noteOpenFileRequest(path.UTF8String != nullptr ? path.UTF8String : "");
+  }
+  for (NSString *path in filenames) {
     enqueue(PS_UI_EVENT_OPEN_FILE, 0, 0, 0, path.UTF8String != nullptr ? path.UTF8String : "");
   }
   [sender replyToOpenOrPrint:NSApplicationDelegateReplySuccess];
@@ -2797,6 +2815,12 @@ bool ps_ui_init(const char *appName) {
         s.snapshotOpenFileEvent = request;
       }
     }
+    if (const char *await = std::getenv("PRIMESTRUCT_UI_AWAIT_OPEN_FILE"); await != nullptr) {
+      s.snapshotAwaitOpenFile = await;
+    }
+    if (const char *slices = std::getenv("PRIMESTRUCT_UI_OPEN_FILE_EVENT_SLICES"); slices != nullptr && *slices != '\0') {
+      s.snapshotOpenFileSlices = std::atoi(slices);
+    }
     if (const char *tabs = std::getenv("PRIMESTRUCT_UI_TABS_REPORT"); tabs != nullptr && *tabs != '\0') {
       s.snapshotTabsReportPath = tabs;
     }
@@ -3111,9 +3135,11 @@ int32_t ps_ui_wait_event(void) {
           s.snapshotDropped = true;
           s.snapshotIdleSlices = 0;
           handleDroppedFiles(@[ [NSURL fileURLWithPath:toNSString(s.snapshotDrop.c_str())] ]);
-        } else if (!s.snapshotOpenFileEvent.empty() && !s.snapshotOpenFileSent && s.snapshotIdleSlices >= 6) {
+        } else if (!s.snapshotOpenFileEvent.empty() && !s.snapshotOpenFileSent &&
+                   s.snapshotIdleSlices >= s.snapshotOpenFileSlices) {
           // The system asking the app to open a file (a double click in the Finder).
           s.snapshotOpenFileSent = true;
+          noteOpenFileRequest(s.snapshotOpenFileEvent);
           s.snapshotIdleSlices = 0;
           enqueue(PS_UI_EVENT_OPEN_FILE, 0, 0, 0, s.snapshotOpenFileEvent);
         } else if (!s.snapshotClicks.empty() && !s.snapshotClicked && s.snapshotIdleSlices >= 6) {
@@ -3141,6 +3167,7 @@ int32_t ps_ui_wait_event(void) {
           s.snapshotReportStarted = true;
           startSnapshotReport(s.snapshotWindow);
         } else if (s.snapshotIdleSlices >= 12 && !anyPreviewLoading() && !s.snapshotHold &&
+                   (s.snapshotAwaitOpenFile.empty() || s.openFileRequestSeen) &&
                    (s.snapshotReportPath.empty() || s.snapshotReportDone)) {
           // (A preview still loading its page is waited for, however long a loaded machine takes: its navigation
           // ends in didFinish, didFail or the end of its web content process, all of which clear the flag.)
