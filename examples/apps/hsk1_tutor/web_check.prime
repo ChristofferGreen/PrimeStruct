@@ -7,6 +7,7 @@ import<"./engine_course.prime">
 import<"./check_support.prime">
 import<"./web_style.prime">
 import<"./web_pages.prime">
+import<"./web_ask.prime">
 import /std/collections/*
 import /std/file/*
 import /std/text/*
@@ -37,6 +38,7 @@ has_text([String] page, [StringView] text) {
 [effects(heap_alloc)]
 check_today([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{new_learner(course)}
+  mark_taught(learner, 1)
   [String] page{today_page(course, learner, 20000i64)}
   c.expect(has(page, "<title>Today - StepByStep</title>"), "the page title names the app and the screen")
   c.expect(has(page, "步步") && has(page, "StepByStep"), "the nav brand has the mark and the name")
@@ -54,6 +56,57 @@ check_today([Reference<Checks> mut] c, [Course] course) {
   c.expect(has(due, "Recognize Hanzi") && has(due, "1 day overdue"), "a late review is listed as overdue")
   c.expect(has(due, "Identity, possession, actions") && has(due, ">Today<"), "a review due today is listed as Today")
   c.expect(has(due, "covers your 2 due reviews"), "the recommendation counts the due reviews")
+}
+
+// A learner with no evidence is offered the brief's three starts (TODO-6453); one with evidence sees the recommendation and
+// the three figures, and the due-reviews sentence is dropped when nothing is due.
+[effects(heap_alloc)]
+check_today_starts([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  [String] page{today_page(course, learner, 20000i64)}
+  c.expect(has(page, "Find my level") && has(page, "href=\"/placement\""), "a new learner can find their level")
+  c.expect(has(page, "Start from the beginning") && has(page, "href=\"/tutor?skill=P1\""), "a new learner can start from the beginning")
+  c.expect(has(page, "Ask a quick question") && has(page, "action=\"/ask\"") && has(page, "method=\"get\""), "a new learner can ask a quick question")
+  c.expect(!has(page, "due review") && !has(page, "New: "), "the starts replace the recommendation and the due sentence")
+  c.expect(has(page, "Progress at a glance") && has(page, "0 of 24") && has(page, "skills at your target level") &&
+           has(page, "0 of 300") && has(page, "words met in right answers") && has(page, "skill reviews due"),
+           "the three figures are shown")
+  c.expect(has(page, "How it works") && has(page, "Just tell me"), "the new learner page says how the tutor works")
+  // With evidence: the recommendation, the figures, and no due sentence while nothing is due.
+  [i32] item{item_index(course.items, textOf("V1-c1"))}
+  record_evidence(learner, course.items[item], textOf("V1"), 1, 0, 0, true, 20000i64)
+  mark_taught(learner, 3)
+  [String] known{today_page(course, learner, 20000i64)}
+  c.expect(has(known, "Next") && has(known, "Start") && !has(known, "Start from the beginning"), "a learner with evidence sees the recommendation")
+  c.expect(has(known, "Progress at a glance") && has(known, "3 of 300"), "the words met in right answers are counted")
+  c.expect(!has(known, "due review"), "nothing due: no due-reviews sentence")
+  learner.skills[skill_pos(learner, textOf("V1"))].dueDay = 20000i64
+  c.expect(has(today_page(course, learner, 20000i64), "covers your 1 due review"), "one due review is still counted")
+}
+
+// A quick question reads the course only (TODO-6453): the word and the grammar point with its example, and the learner's
+// saved state is the same before and after.
+[effects(heap_alloc)]
+check_ask([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  mark_taught(learner, 11)
+  learner.phase = stringFrom("asking")
+  learner.itemId = stringFrom("L2-c1")
+  [String] before{export_state(learner, course)}
+  [String] zai{ask_page(course, textOf("在"))}
+  c.expect(has(zai, "zài") && has(zai, "to be at") && has(zai, "Taught in lesson 11"), "a quick question on 在 gives the word and its lesson")
+  c.expect(has(zai, "在 and location words") && has(zai, "Example:") && has(zai, "老师在家"), "the grammar point comes with its example")
+  c.expect(has(zai, "href=\"/map?skill=L2\"") && has(zai, "href=\"/\""), "the answer links to the skill and back to Today")
+  [String] where{ask_page(course, textOf("where"))}
+  c.expect(has(where, "哪儿") && has(where, "在 and location words") && has(where, "老师在家"), "a question on where gives 哪儿 and the grammar point")
+  c.expect(has(ask_page(course, textOf("zai")), "在") && has(ask_page(course, textOf("Zài")), "在"), "pinyin finds the word with or without tone marks")
+  [String] keyword{ask_page(course, textOf("question words"))}
+  c.expect(has(keyword, "question words in place"), "a keyword finds the grammar point")
+  c.expect(has(ask_page(course, textOf("qqzzxx")), "Nothing in the course matches"), "an unknown question says nothing matched")
+  c.expect(!has(ask_page(course, textOf("")), "Nothing in the course matches"), "an empty question shows only the box")
+  c.expect(has(ask_page(course, textOf("x<y")), "x&lt;y"), "the question is escaped")
+  [String] after{export_state(learner, course)}
+  c.expect(before.view().equals(after.view()) && learner.phase.view().equalsText("asking"), "asking leaves the learner's state unchanged")
 }
 
 [effects(heap_alloc)]
@@ -185,6 +238,8 @@ main() {
   [Course] course{loaded.course}
   [Checks mut] checks{Checks{}}
   check_today(checks, course)
+  check_today_starts(checks, course)
+  check_ask(checks, course)
   check_map(checks, course)
   check_progress_pages(checks, course)
   check_history_page(checks, course)

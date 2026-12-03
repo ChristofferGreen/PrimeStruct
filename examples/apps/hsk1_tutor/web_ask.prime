@@ -1,0 +1,142 @@
+// The quick-question page (/ask?q=): the words and grammar points that answer a one-off question, with the lesson example
+// that teaches each. It is built from the course alone (no learner goes in), so asking never changes a session; the page
+// links back to Today, where the learner's own place is.
+
+import<"./web_pages.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// The position of lesson `number` in the course, or -1.
+[i32 effects(none)]
+lesson_position([Course] course, [i32] number) {
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    if(course.lessons[n].number == number) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// The position of the first lesson that carries the grammar point `id`, or -1.
+[i32 effects(heap_alloc)]
+lesson_for_point([Course] course, [StringView] id) {
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    if(list_has(course.lessons[n].grammar.view(), " ", id)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// A link to the skill on the Skill Map, worded "Skill name on the Skill Map".
+[effects(heap_alloc)]
+write_skill_link([/std/html/Writer mut] page, [Course] course, [StringView] skill) {
+  [i32] at{skill_index(course.skills, skill)}
+  if(at >= 0) {
+    [String mut] href{stringFrom("/map?skill=")}
+    href.appendString(course.skills[at].id)
+    [String mut] label{String{}}
+    label.appendString(course.skills[at].name)
+    label.append(" on the Skill Map")
+    link_tag(page, href.view(), "", label.view())
+  }
+}
+
+[effects(heap_alloc)]
+write_ask_word([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry) {
+  open_tag(page, "li", "")
+  [String mut] line{String{}}
+  line.appendString(entry.pinyin)
+  line.append(" - ")
+  line.appendString(entry.gloss)
+  open_tag(page, "strong", "")
+  page.attribute("lang", "zh-Hans")
+  page.text(entry.hanzi.view())
+  page.endElement("strong")
+  text_tag(page, "span", "", line.view())
+  [i32] number{introduced_in(course.lessons, entry.hanzi.view())}
+  [i32] at{lesson_position(course, number)}
+  if(at >= 0) {
+    [String mut] taught{stringFrom("Taught in lesson ")}
+    taught.appendString(number_string(number))
+    taught.append(": ")
+    taught.appendString(course.lessons[at].objective)
+    text_tag(page, "p", "small", taught.view())
+    write_skill_link(page, course, course.lessons[at].skill.view())
+  } else {
+    text_tag(page, "p", "small", "Not taught in a lesson yet.")
+  }
+  page.endElement("li")
+}
+
+[effects(heap_alloc)]
+write_ask_point([/std/html/Writer mut] page, [Course] course, [SyllabusPoint] point) {
+  open_tag(page, "li", "")
+  text_tag(page, "strong", "", point.text.view())
+  [i32] at{lesson_for_point(course, point.id.view())}
+  if(at >= 0) {
+    [String mut] objective{stringFrom("Lesson ")}
+    objective.appendString(number_string(course.lessons[at].number))
+    objective.append(": ")
+    objective.appendString(course.lessons[at].objective)
+    text_tag(page, "p", "small", objective.view())
+    [String mut] example{stringFrom("Example: ")}
+    example.appendString(course.lessons[at].model)
+    open_tag(page, "p", "")
+    page.attribute("lang", "zh-Hans")
+    page.text(example.view())
+    page.endElement("p")
+    write_skill_link(page, course, course.lessons[at].skill.view())
+  } else {
+    text_tag(page, "p", "small", "No lesson teaches this yet.")
+  }
+  page.endElement("li")
+}
+
+// The quick-question page for `query` (the box alone when it is empty).
+[String effects(heap_alloc)]
+ask_page([Course] course, [StringView] query) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Quick question", "Today", false)
+  open_tag(page, "section", "card")
+  text_tag(page, "p", "eyebrow", "Ask a quick question")
+  text_tag(page, "h1", "", "Ask about a word or a grammar point")
+  write_ask_form(page, query, "Hanzi, pinyin or English")
+  [StringView] asked{trim_spaces(query)}
+  if(asked.count() > 0) {
+    [QuickAnswer] answer{quick_answer(course, asked)}
+    if(answer.words.count() == 0 && answer.points.count() == 0) {
+      [String mut] none{stringFrom("Nothing in the course matches ")}
+      none.append("\"")
+      none.appendBytes(asked.data, asked.count())
+      none.append("\". Try a Hanzi such as 在, pinyin such as zai, or an English word such as where.")
+      text_tag(page, "p", "muted", none.view())
+    }
+    if(answer.words.count() > 0) {
+      text_tag(page, "h2", "", "Words")
+      open_tag(page, "ul", "plain checklist")
+      for([i32 mut] n{0}; n < answer.words.count(); ++n) {
+        write_ask_word(page, course, course.vocabulary[answer.words[n]])
+      }
+      page.endElement("ul")
+    }
+    if(answer.points.count() > 0) {
+      text_tag(page, "h2", "", "Grammar points")
+      open_tag(page, "ul", "plain checklist")
+      for([i32 mut] n{0}; n < answer.points.count(); ++n) {
+        write_ask_point(page, course, course.points[answer.points[n]])
+      }
+      page.endElement("ul")
+    }
+  }
+  text_tag(page, "p", "small", "This answers from the course data only and records nothing: your session and your levels stay as they were.")
+  open_tag(page, "div", "row")
+  link_tag(page, "/", "btn primary", "Back to Today")
+  link_tag(page, "/map", "btn", "Skill Map")
+  page.endElement("div")
+  page.endElement("section")
+  layout_end(page)
+  return(page.out)
+}

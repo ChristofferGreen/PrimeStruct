@@ -2804,6 +2804,7 @@ are left unarchived.
 | TODO-6443 | After a miss the tutor explains at once and counts the immediate retest as independent evidence | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6444 | The tutor's focus and session length ignore what the learner chose | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6445 | Tutor and map wording and form issues found in the acceptance run | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6453 | A new learner's Today page offers the brief's three starts and shows progress at a glance | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6454 | Every tutor result says whether it counted and what the next level needs | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6455 | The Find my level result lists each answer and explains the recommendation | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6456 | The Skill Map detail shows what a skill unlocks, the evidence it needs and its lesson | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |

@@ -19,6 +19,7 @@ import<"./engine_tutor.prime">
 import<"./engine_placement.prime">
 import<"./engine_assessment.prime">
 import<"./engine_state.prime">
+import<"./engine_lookup.prime">
 import /std/collections/*
 import /std/text/*
 import /std/text/view/*

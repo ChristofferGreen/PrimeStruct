@@ -1,0 +1,163 @@
+// The quick-question lookup (brief section 4, "Ask a quick question"): a one-off question about a word or a grammar point
+// answered from the course data alone. It reads the course and nothing else: no learner goes in and nothing is recorded, so
+// asking never changes anyone's session. The query is a Hanzi, pinyin (with tone marks, tone-less, or with ü as v) or an
+// English word; a word is found by any of them, a grammar point by a keyword of its description or id, and a word also
+// brings the grammar points of the lesson that teaches it.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The most words and grammar points one answer lists.
+[i32 effects(none)]
+quick_word_limit() {
+  return(6)
+}
+
+[i32 effects(none)]
+quick_point_limit() {
+  return(5)
+}
+
+// What matched: positions in `course.vocabulary` (exact matches first) and in `course.points` (grammar only).
+[struct]
+QuickAnswer() {
+  [vector<i32> mut] words{vector<i32>()}
+  [vector<i32> mut] points{vector<i32>()}
+}
+
+// `text` in the form searches compare in: ASCII letters lower-cased, pinyin tone marks removed (ü becomes v), full-width
+// ASCII folded, and the spaces dropped when `dropSpaces` (pinyin) is set.
+[String effects(heap_alloc)]
+fold_for_search([StringView] text, [bool] dropSpaces) {
+  [vector<i32>] points{code_points(text)}
+  [String mut] out{String{}}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    [i32] folded{lower_cp(fold_width(points[n]))}
+    [i32] base{pinyin_base(folded)}
+    if(base > 0) {
+      out.pushCodePoint(base)
+    } else {
+      if(!(dropSpaces && is_space_cp(folded))) {
+        out.pushCodePoint(folded)
+      }
+    }
+  }
+  return(out)
+}
+
+// `text` without the spaces at its ends.
+[StringView effects(none)]
+trim_spaces([StringView] text) {
+  [i32 mut] start{0}
+  [i32 mut] stop{text.count()}
+  while(start < stop && text.byteAt(start) == 32u8) {
+    start = start + 1
+  }
+  while(stop > start && text.byteAt(stop - 1) == 32u8) {
+    stop = stop - 1
+  }
+  return(text.slice(start, stop))
+}
+
+// How well the word matches the query: 0 exact (the Hanzi, the pinyin or one meaning), 1 contained in them, -1 not at all.
+// `hanzi` says the query has Chinese characters; `fold` and `compact` are the query folded with and without its spaces.
+[i32 effects(heap_alloc)]
+word_match([VocabEntry] entry, [StringView] query, [bool] hanzi, [StringView] fold, [StringView] compact) {
+  if(hanzi) {
+    if(entry.hanzi.view().equals(query)) {
+      return(0)
+    }
+    if(entry.hanzi.view().contains(query)) {
+      return(1)
+    }
+    return(-1)
+  }
+  [String] pinyin{fold_for_search(entry.pinyin.view(), true)}
+  if(compact.count() > 0 && pinyin.view().equals(compact)) {
+    return(0)
+  }
+  [String] gloss{fold_for_search(entry.gloss.view(), false)}
+  for([i32 mut] n{0}; n < list_count(gloss.view(), ", "); ++n) {
+    if(list_piece(gloss.view(), ", ", n).equals(fold)) {
+      return(0)
+    }
+  }
+  if(compact.count() >= 2 && pinyin.view().contains(compact)) {
+    return(1)
+  }
+  if(fold.count() >= 3 && gloss.view().contains(fold)) {
+    return(1)
+  }
+  return(-1)
+}
+
+// Whether `position` is already listed.
+[bool effects(none)]
+listed([vector<i32>] positions, [i32] position) {
+  for([i32 mut] n{0}; n < positions.count(); ++n) {
+    if(positions[n] == position) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// Whether the grammar point matches the query: a keyword of its description or its id (a Hanzi query is looked up in the
+// description as written).
+[bool effects(heap_alloc)]
+point_match([SyllabusPoint] point, [StringView] fold) {
+  if(fold.count() < 2 || !point.kind.view().equalsText("grammar")) {
+    return(false)
+  }
+  [String] text{fold_for_search(point.text.view(), false)}
+  [String] id{fold_for_search(point.id.view(), false)}
+  return(text.view().contains(fold) || id.view().contains(fold))
+}
+
+// Adds the grammar points the lesson that teaches `hanzi` carries.
+[effects(heap_alloc)]
+add_lesson_points([Course] course, [StringView] hanzi, [Reference<QuickAnswer> mut] answer) {
+  [i32] number{introduced_in(course.lessons, hanzi)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    if(course.lessons[n].number == number) {
+      [StringView] ids{course.lessons[n].grammar.view()}
+      for([i32 mut] g{0}; g < list_count(ids, " "); ++g) {
+        [i32] at{point_index(course.points, list_piece(ids, " ", g))}
+        if(at >= 0 && answer.points.count() < quick_point_limit() && !listed(answer.points, at)) {
+          answer.points.push(at)
+        }
+      }
+    }
+  }
+}
+
+// The words and grammar points that answer `rawQuery`.
+[QuickAnswer effects(heap_alloc)]
+quick_answer([Course] course, [StringView] rawQuery) {
+  [QuickAnswer mut] answer{QuickAnswer{}}
+  [StringView] query{trim_spaces(rawQuery)}
+  if(query.count() == 0) {
+    return(answer)
+  }
+  [bool] hanzi{has_hanzi(query)}
+  [String] fold{fold_for_search(query, false)}
+  [String] compact{fold_for_search(query, true)}
+  for([i32 mut] pass{0}; pass < 2; ++pass) {
+    for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+      if(answer.words.count() < quick_word_limit() &&
+         word_match(course.vocabulary[n], query, hanzi, fold.view(), compact.view()) == pass) {
+        answer.words.push(n)
+      }
+    }
+  }
+  for([i32 mut] n{0}; n < course.points.count(); ++n) {
+    if(answer.points.count() < quick_point_limit() && point_match(course.points[n], fold.view())) {
+      answer.points.push(n)
+    }
+  }
+  for([i32 mut] n{0}; n < answer.words.count(); ++n) {
+    add_lesson_points(course, course.vocabulary[answer.words[n]].hanzi.view(), answer)
+  }
+  return(answer)
+}

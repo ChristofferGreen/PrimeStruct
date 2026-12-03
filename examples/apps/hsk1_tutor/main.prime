@@ -34,6 +34,7 @@ import<"./web_script.prime">
 import<"./web_tutor.prime">
 import<"./web_assessment.prime">
 import<"./web_coverage.prime">
+import<"./web_ask.prime">
 import /std/collections/*
 import /std/file/*
 import /std/http/*
@@ -145,6 +146,11 @@ hsk_app([String copy] dataDir, [Course copy] course) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
     prepare(app, learner, request, response)
     response.html(today_page(app.course, learner, today_number()))
+  })
+  // A quick question reads the course only: no session is opened, so nothing about the learner can change.
+  app.get("/ask", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [String] query{request.queryParam("q")}
+    response.html(ask_page(app.course, query.view()))
   })
   app.get("/map", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
