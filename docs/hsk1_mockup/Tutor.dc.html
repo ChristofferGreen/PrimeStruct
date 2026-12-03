@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tutor</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B42318}a:hover{color:#7A1A12}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F6F5F2; color: #16181D; font-family: Inter, 'Noto Sans SC', system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+<header style="display: flex; align-items: center; gap: 16px; padding: 12px 32px; background: #FFFFFF; border-bottom: 1px solid #E4E2DC">
+<a href="Main.dc.html" aria-label="End session and go back to Today" style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 10px; color: #16181D">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+</a>
+<div role="progressbar" aria-label="Session progress, item 6 of about 12" aria-valuenow="50" aria-valuemin="0" aria-valuemax="100" style="flex: 1 1 auto; height: 6px; border-radius: 999px; background: #E4E2DC; overflow: hidden"><div style="width: 50%; height: 6px; background: #16181D"></div></div>
+<button type="button" aria-label="More: show progress, save state, resume from, pinyin and audio" style="width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: #16181D">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="5" cy="12" r="1"></circle><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle></svg>
+</button>
+</header>
+
+<main style="max-width: 720px; margin: 0 auto; padding: 48px 32px; display: flex; flex-direction: column; gap: 16px">
+<article aria-label="Tutor turn" style="background: #FFFFFF; border: 1px solid #E4E2DC; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: center">
+<svg role="img" aria-label="A book lying on top of a table" width="200" height="116" viewBox="0 0 260 150" style="flex: 0 0 auto; background: #F6F5F2; border-radius: 12px">
+<rect x="40" y="70" width="180" height="12" rx="3" fill="#8C6A4A"></rect>
+<rect x="56" y="82" width="10" height="56" fill="#8C6A4A"></rect>
+<rect x="194" y="82" width="10" height="56" fill="#8C6A4A"></rect>
+<rect x="104" y="52" width="58" height="18" rx="2" fill="#B42318"></rect>
+<rect x="108" y="56" width="50" height="3" fill="#FBEAE8"></rect>
+</svg>
+<div style="flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; gap: 6px">
+<span style="font-size: 14px; color: #5B6170">Where is the book? You wrote:</span>
+<span lang="zh-Hans" style="font-size: 22px; font-weight: 500">桌子上有一本书。</span>
+<span style="color: #3D424D">Correct Mandarin, but it answers a different question.</span>
+</div>
+</div>
+
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 12px">
+<legend style="padding: 0; margin-bottom: 12px; font-size: 22px; font-weight: 700; line-height: 1.35">Which one answers “Where is the book?”</legend>
+<sc-for list="{{ options }}" as="opt" hint-placeholder-count="2">
+<button type="button" onClick="{{ opt.pick }}" aria-pressed="{{ opt.pressed }}" style="{{ opt.style }}">
+<span lang="zh-Hans" style="font-family: 'Noto Serif SC', serif; font-size: 30px; font-weight: 600">{{ opt.hanzi }}</span>
+</button>
+</sc-for>
+</fieldset>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<button type="button" style="min-height: 48px; padding: 0 28px; border: 0; border-radius: 10px; background: #B42318; color: #FFFFFF; font: inherit; font-weight: 600; font-size: 16px">Check</button>
+<button type="button" style="min-height: 48px; padding: 0 18px; border: 1px solid #D3D0C8; border-radius: 10px; background: #FFFFFF; color: #2A2E37; font: inherit; font-weight: 500">I don’t know</button>
+</div>
+</article>
+
+<div style="display: flex; flex-wrap: wrap; gap: 4px; justify-content: center">
+<button type="button" style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: #3D424D; font: inherit; font-size: 14px; font-weight: 500">Just tell me</button>
+<button type="button" style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: #3D424D; font: inherit; font-size: 14px; font-weight: 500">Easier</button>
+<button type="button" style="min-height: 44px; padding: 0 14px; border: 0; border-radius: 10px; background: transparent; color: #3D424D; font: inherit; font-size: 14px; font-weight: 500">Harder</button>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { picked: null };
+}
+renderVals() {
+const base = 'display: flex; align-items: center; width: 100%; min-height: 72px; padding: 12px 20px; border-radius: 12px; font: inherit; color: #16181D; text-align: left; cursor: pointer; ';
+const opts = [
+{ id: 'a', hanzi: '书在桌子上。' },
+{ id: 'b', hanzi: '桌子上有一本书。' }
+];
+return {
+options: opts.map((o) => {
+const on = this.state.picked === o.id;
+return {
+...o,
+pressed: on ? 'true' : 'false',
+style: base + (on ? 'border: 2px solid #16181D; background: #F1EFEA;' : 'border: 1px solid #D3D0C8; background: #FFFFFF;'),
+pick: () => this.setState({ picked: o.id })
+};
+})
+};
+}
+}
+</script>
+</body>
+</html>

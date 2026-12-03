@@ -132,6 +132,11 @@ of sync with them.
 | TODO-6391 | A type name that two imported modules both define resolves to one of them without a diagnostic | ready | name-resolution |
 | TODO-6393 | The first ctest abort of TODO-6380 (49 results, then `Errors while running CTest`) is still unexplained | deferred | test-stability |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
+| TODO-6401 | HSK 1 tutor course data: skills, vocabulary and items in PrimeStruct | ready | hsk1-tutor |
+| TODO-6402 | HSK 1 tutor engine: evidence, levels, review schedule, tutor state machine, state JSON | blocked | hsk1-tutor |
+| TODO-6403 | HSK 1 tutor web shell: Today, Skill Map, persistence | blocked | hsk1-tutor |
+| TODO-6404 | HSK 1 tutor Tutor page, placement and audio | blocked | hsk1-tutor |
+| TODO-6405 | HSK 1 tutor final assessment, coverage audit page and acceptance run | blocked | hsk1-tutor |
 | TODO-6400 | A client that sends no cookie makes a session per request, with no cap on the store | ready | web-sessions |
 | TODO-6398 | A `Reference<i32> mut` local bound to a call that returns a `Reference<i32>` reads the referent as an address | ready | reference-scalar-bind |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -170,6 +175,7 @@ of sync with them.
 
 ### Ready Now
 
+- TODO-6401 (hsk1-tutor): HSK 1 tutor course data; plan in docs/Hsk1TutorPlan.md
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
@@ -517,6 +523,78 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: default construction of a type parameter in a generic body; no new construction syntax.
   - repro: a file with `[struct] Visits() { [i32 mut] count{0i32} }`, `[return<T>] make_default<T>() { [T] value{T{}} return(value) }` and `main` returning `make_default<Visits>().count`; `primec --emit=vm file.prime -o out` fails with `unknown call target: T`. With `[T] value{}` it fails with `block expression requires a value`.
+
+- [ ] TODO-6401: HSK 1 tutor course data: skills, vocabulary and items in PrimeStruct
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
+  - parallel_track: hsk1-tutor
+  - scope: `examples/apps/hsk1_tutor/course_*.prime` hold the course as plain structs and vectors: syllabus edition and source (HSK 3.0, Nov 2025), the 28 skill nodes P1..A4 in 7 branches with prerequisites (a DAG, checked at startup), vocabulary inventory entries (hanzi, pinyin, gloss, topic, in-syllabus flag), and tagged items (vocabulary, grammar, skill, modality, difficulty, format, scoring rule, answer variants, distractor rationales). Every node has at least check variants, a remediation item and withheld assessment items; the 在/有 location branch (L1..L3) is fully authored from brief section 4. Author what can be authored accurately from the official syllabus; mark entries whose source text is not verified as `unverified` rather than guessing. Read docs/hsk1_tutor_brief.md and docs/Hsk1TutorPlan.md first.
+  - acceptance:
+    - a doctest or primec test validates: DAG acyclic, every prerequisite exists, every item names existing vocabulary and a node, no scored item uses unintroduced vocabulary, every node has withheld items
+    - a coverage function reports syllabus entries mapped to lessons/items and lists gaps
+    - full release gate green
+  - stop_rule: structure plus a complete vertical slice and the audit; remaining vocabulary authoring is filed as follow-up leaves, not done here.
+
+- [ ] TODO-6402: HSK 1 tutor engine: evidence, levels, review schedule, tutor state machine, state JSON
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6401
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
+  - parallel_track: hsk1-tutor
+  - depends_on: TODO-6401
+  - scope: `examples/apps/hsk1_tutor/engine_*.prime`, no I/O: evidence records per skill and modality, level 0..5 with Not assessed, promotion needing two independent checks including one delayed after intervening work, ladder 1/3/7/14/30 days on an injectable clock, failed-review demotion with retry, capped indirect credit, assisted attempts, next-task chooser (due, prerequisite gaps, recent misses, focus), the tutor state machine (one question per turn, narrow, explain after 2-3 misses, retest, Just tell me, Easier/Harder), grading (typed Hanzi variants, pinyin tone marks and numbers, word order, choice), overall progress and the Unicode text map, versioned state export/import with validation.
+  - acceptance:
+    - tests for brief section 9 checks 2 and 3 (immediate correction is no delayed evidence; repeated success on one item cannot promote; failed review lowers one level and creates a retry) and for modality attribution
+    - import rejects invalid and incompatible state with a readable error
+    - full release gate green
+  - stop_rule: the engine and its tests; no HTTP or HTML.
+
+- [ ] TODO-6403: HSK 1 tutor web shell: Today, Skill Map, persistence
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6402
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
+  - parallel_track: hsk1-tutor
+  - depends_on: TODO-6402
+  - scope: `examples/apps/hsk1_tutor/main.prime` as a `WebApp` with sessions: nav (Today, Skill Map, Tutor, Assessment), Today and Skill Map screens following docs/hsk1_mockup (Main, SkillMap), course mastery percentage, due list, 5/10/20 minute sessions, target Independent/Full mastery, show-progress text map, export/import JSON page, save/resume, a stylesheet served as a static file, responsive to 390 px, visible focus, accessible progress text.
+  - acceptance:
+    - app builds with `primec --emit=optexe` and serves Today and Skill Map; reload keeps state; export then import round-trips
+    - browser check at 1280 and 390 px by screenshot
+    - full release gate green
+  - stop_rule: the shell; Tutor and Assessment pages may be placeholders.
+
+- [ ] TODO-6404: HSK 1 tutor Tutor page, placement and audio
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6403
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
+  - parallel_track: hsk1-tutor
+  - depends_on: TODO-6403
+  - scope: Tutor (docs/hsk1_mockup Tutor, TutorMobile) and Find my level (Placement) screens on the engine: one question per turn, typed Hanzi input safe under IME composition, choice, word order, "I don't know", "Can't listen now", Just tell me, Easier, Harder, resume from, no feedback during placement. One small static script for `speechSynthesis` playback with replay and slower, unsupported-audio detection (listening evidence left pending), local microphone record/playback and a reviewer rubric for speech.
+  - acceptance:
+    - the brief's checks 1, 2 and 5 pass in the browser (five-question diagnostic with feedback withheld; wrong location answer narrows then explains then retests; audio and microphone off leaves listening and speech pending while other practice works)
+    - full release gate green
+  - stop_rule: those flows; more content is separate leaves.
+
+- [ ] TODO-6405: HSK 1 tutor final assessment, coverage audit page and acceptance run
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6404
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
+  - parallel_track: hsk1-tutor
+  - depends_on: TODO-6404
+  - scope: Assessment (docs/hsk1_mockup Assessment) gated on target reached and coverage complete, mixed fresh items per skill plus the integrative scenario, feedback withheld until the end, per-skill pass, resume mid-assessment, failure returns to targeted practice with fresh forms, pass shows final map, weakest areas and maintenance review; coverage audit page and searchable vocabulary inventory. Then run all of the brief's section 9 checks and file a TODO leaf for each bug found.
+  - acceptance:
+    - passing and weak-subskill assessment paths both verified; reload and export/import mid-practice and mid-assessment verified; keyboard-only and 390 px verified
+    - a short launch note in examples/apps/hsk1_tutor/README.md
+    - full release gate green
+  - stop_rule: the checks pass or each failure is a filed leaf.
 
 - [ ] TODO-6400: A client that sends no cookie makes a session per request, with no cap on the store
   - owner: ai

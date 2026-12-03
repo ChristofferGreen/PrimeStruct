@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skill Map</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B42318}a:hover{color:#7A1A12}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F6F5F2; color: #16181D; font-family: Inter, 'Noto Sans SC', system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 32px; background: #FFFFFF; border-bottom: 1px solid #E4E2DC">
+<span lang="zh-Hans" style="font-family: 'Noto Serif SC', serif; font-size: 26px; font-weight: 700; color: #B42318">步步</span>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px">
+<a href="Main.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; color: #2A2E37; text-decoration: none; font-weight: 500">Today</a>
+<a href="SkillMap.dc.html" aria-current="page" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; background: #16181D; color: #FFFFFF; text-decoration: none; font-weight: 500">Skill Map</a>
+<a href="Tutor.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; color: #2A2E37; text-decoration: none; font-weight: 500">Tutor</a>
+<a href="Assessment.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; color: #2A2E37; text-decoration: none; font-weight: 500">Assessment</a>
+</nav>
+</header>
+
+<div style="max-width: 1200px; margin: 0 auto; padding: 32px; display: flex; flex-direction: column; gap: 24px">
+
+<div style="display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px">
+<h1 style="margin: 0; font-size: 32px; font-weight: 700; letter-spacing: -0.01em">Skill Map</h1>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+<div role="group" aria-label="Mastery target" style="display: inline-flex; border: 1px solid #D3D0C8; border-radius: 10px; overflow: hidden; background: #FFFFFF">
+<sc-for list="{{ targets }}" as="t" hint-placeholder-count="2">
+<button type="button" onClick="{{ t.pick }}" aria-pressed="{{ t.pressed }}" style="{{ t.style }}">{{ t.label }}</button>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; align-items: flex-end">
+<span style="font-size: 13px; color: #5B6170">Course mastery</span>
+<span style="font-size: 28px; font-weight: 700; line-height: 1.1">{{ overall }}%</span>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start">
+
+<div style="flex: 999 1 600px; min-width: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px">
+<sc-for list="{{ branches }}" as="b" hint-placeholder-count="7">
+<section style="background: #FFFFFF; border: 1px solid #E4E2DC; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; padding: 0 4px; font-size: 16px; font-weight: 700">{{ b.name }}</h2>
+<sc-for list="{{ b.nodes }}" as="n" hint-placeholder-count="3">
+<button type="button" onClick="{{ n.pick }}" aria-pressed="{{ n.pressed }}" style="{{ n.style }}">
+<span style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<span style="font-size: 13px; font-weight: 700; color: #5B6170">{{ n.id }}</span>
+<sc-if value="{{ n.hasTag }}" hint-placeholder-val="{{ true }}">
+<span style="{{ n.tagStyle }}">{{ n.tag }}</span>
+</sc-if>
+</span>
+<span style="font-weight: 600; font-size: 14px; line-height: 1.35">{{ n.name }}</span>
+<span style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) auto; gap: 3px; align-items: center">
+<sc-for list="{{ n.segs }}" as="s" hint-placeholder-count="5">
+<span style="{{ s.style }}"></span>
+</sc-for>
+<span style="font-size: 12px; font-weight: 600; margin-left: 6px; color: #2A2E37">{{ n.levelText }}</span>
+</span>
+<sc-if value="{{ n.hasNeeds }}" hint-placeholder-val="{{ true }}">
+<span style="font-size: 12px; color: #5B6170">needs {{ n.needs }}</span>
+</sc-if>
+</button>
+</sc-for>
+</section>
+</sc-for>
+</div>
+
+<aside aria-label="Selected skill" style="flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 16px">
+<div style="background: #FFFFFF; border: 1px solid #E4E2DC; border-radius: 16px; padding: 24px; display: flex; flex-direction: column; gap: 16px">
+<div style="display: flex; flex-direction: column; gap: 4px">
+<span style="font-size: 13px; font-weight: 700; color: #5B6170">{{ sel.id }} · {{ sel.branch }}</span>
+<h2 style="margin: 0; font-size: 20px; font-weight: 700; line-height: 1.3">{{ sel.name }}</h2>
+<span style="font-weight: 600">{{ sel.levelLong }}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 8px">
+<h3 style="margin: 0; font-size: 14px; font-weight: 700">Evidence by modality</h3>
+<sc-for list="{{ sel.mods }}" as="m" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 8px 0; border-top: 1px solid #ECEAE4; font-size: 14px">
+<span>{{ m.name }}</span><span style="font-weight: 600">{{ m.value }}</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 14px">
+<span style="font-weight: 700">Latest change</span>
+<span style="color: #3D424D">{{ sel.reason }}</span>
+</div>
+<div style="display: flex; flex-direction: column; gap: 4px; font-size: 14px">
+<span style="font-weight: 700">Next review</span>
+<span style="color: #3D424D">{{ sel.next }}</span>
+</div>
+<sc-if value="{{ sel.hasGap }}" hint-placeholder-val="{{ false }}">
+<p style="margin: 0; padding: 12px 14px; border-radius: 10px; background: #FFF4DC; color: #5A3B00; font-size: 14px">{{ sel.gap }}</p>
+</sc-if>
+<div style="display: flex; flex-wrap: wrap; gap: 8px">
+<a href="Tutor.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 10px; background: #B42318; color: #FFFFFF; text-decoration: none; font-weight: 600">Practise now</a><button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #D3D0C8; border-radius: 10px; background: #FFFFFF; color: #16181D; font: inherit; font-weight: 500">Make this my focus</button>
+</div>
+</div>
+</aside>
+</div>
+
+<section aria-label="Syllabus coverage" style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-top: 8px; border-top: 1px solid #E4E2DC">
+<span style="font-weight: 600">Syllabus coverage 41%</span>
+<span style="color: #5B6170">123 of 300 HSK 3.0 Level 1 words practised</span>
+<span style="flex: 1 1 auto"></span>
+<button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #D3D0C8; border-radius: 10px; background: #FFFFFF; color: #16181D; font: inherit; font-weight: 500">Coverage audit</button>
+<button type="button" style="min-height: 44px; padding: 0 16px; border: 1px solid #D3D0C8; border-radius: 10px; background: #FFFFFF; color: #16181D; font: inherit; font-weight: 500">Copy as text</button>
+</section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":1240}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { target: 5, selected: 'L3' };
+}
+renderVals() {
+const target = this.state.target;
+const data = [
+{ name: 'Sound and pronunciation', nodes: [
+{ id: 'P1', name: 'Distinguish the four tones and neutral tone', level: 4, tag: 'Due today', kind: 'due' },
+{ id: 'P2', name: 'Read common initials and finals in pinyin', level: 3 },
+{ id: 'P3', name: 'Hear and produce tones in short phrases', level: 2, needs: ['P1', 'P2'], tag: 'Speech pending', kind: 'pending' }
+] },
+{ name: 'Hanzi and vocabulary', nodes: [
+{ id: 'V1', name: 'Recognise Hanzi and tell lookalikes apart', level: 4, tag: 'Due today', kind: 'due' },
+{ id: 'V2', name: 'Recognise familiar words from audio and Hanzi', level: 4, needs: ['P1', 'V1'] },
+{ id: 'V3', name: 'Retrieve words from meaning or context', level: 3, needs: ['V2'] }
+] },
+{ name: 'Sentence patterns', nodes: [
+{ id: 'G1', name: 'Identity, possession, actions, descriptions', level: 4, needs: ['V2'] },
+{ id: 'G2', name: 'Ask and answer yes/no and wh- questions', level: 3, needs: ['G1'] },
+{ id: 'G3', name: 'Negate, express absence and completed actions', level: 2, needs: ['G1', 'G2'] },
+{ id: 'G4', name: 'Wants, ability and permission', level: 1, needs: ['G1'], tag: 'Provisional', kind: 'prov' }
+] },
+{ name: 'Reference and location', nodes: [
+{ id: 'L1', name: 'Pronouns, 这/那 and possession with 的', level: 3, needs: ['V1', 'G1'], tag: 'Due today', kind: 'due' },
+{ id: 'L2', name: 'Say where something is with 在', level: 3, needs: ['G1', 'L1'] },
+{ id: 'L3', name: 'Ask where something is; location vs existence', level: 2, needs: ['G2', 'L2'], tag: 'Current focus', kind: 'focus' }
+] },
+{ name: 'Numbers, quantities, time', nodes: [
+{ id: 'Q1', name: 'Interpret and retrieve numbers in context', level: 4, needs: ['V2'] },
+{ id: 'Q2', name: 'Count objects with measure words', level: 2, needs: ['Q1', 'G1'], tag: '1 day overdue', kind: 'due' },
+{ id: 'Q3', name: 'Dates, clock time and schedules', level: 1, needs: ['Q1', 'G2'], tag: 'Provisional', kind: 'prov' },
+{ id: 'Q4', name: 'Ask prices and order a quantity', level: null, needs: ['Q2', 'G2', 'G4'] }
+] },
+{ name: 'Listening and reading', nodes: [
+{ id: 'C1', name: 'Details from short audio exchanges', level: 2, needs: ['P3', 'V2', 'G2'] },
+{ id: 'C2', name: 'Read messages, notices, menus, signs', level: 3, needs: ['V2', 'G2'], tag: 'Due today', kind: 'due' },
+{ id: 'C3', name: 'Connect two details across a passage', level: null, needs: ['C1', 'C2'] }
+] },
+{ name: 'Communication', nodes: [
+{ id: 'A1', name: 'Personal and family info, social phrases', level: 2, needs: ['V3', 'G2', 'L1'] },
+{ id: 'A2', name: 'Describe a routine, preference or weather', level: null, needs: ['V3', 'G3', 'Q3'] },
+{ id: 'A3', name: 'Complete a transaction or find a place', level: null, needs: ['L3', 'Q4'] },
+{ id: 'A4', name: 'Keep a short exchange going and repair it', level: null, needs: ['A1', 'A2', 'A3', 'C3'] }
+] }
+];
+const levelOf = {};
+data.forEach((b) => b.nodes.forEach((n) => { levelOf[n.id] = n.level; }));
+const tagStyles = {
+due: 'padding: 1px 8px; border-radius: 999px; background: #FFF4DC; color: #6E4700; font-size: 11.5px; font-weight: 600; white-space: nowrap',
+focus: 'padding: 1px 8px; border-radius: 999px; background: #B42318; color: #FFFFFF; font-size: 11.5px; font-weight: 600; white-space: nowrap',
+prov: 'padding: 0 8px; border-radius: 999px; border: 1px dashed #5B6170; color: #3D424D; font-size: 11.5px; font-weight: 600; white-space: nowrap',
+pending: 'padding: 1px 8px; border-radius: 999px; background: #E3F1EF; color: #0A514D; font-size: 11.5px; font-weight: 600; white-space: nowrap',
+na: 'padding: 1px 8px; border-radius: 999px; background: #ECEAE4; color: #3D424D; font-size: 11.5px; font-weight: 600; white-space: nowrap'
+};
+let earned = 0;
+let total = 0;
+let selNode = null;
+let selBranch = '';
+const branches = data.map((b) => {
+let sum = 0;
+const nodes = b.nodes.map((n) => {
+const lvl = n.level;
+sum += lvl || 0;
+earned += Math.min(lvl || 0, target);
+total += target;
+const na = lvl === null;
+const tag = na ? 'Not assessed' : (n.tag || '');
+const kind = na ? 'na' : n.kind;
+const on = this.state.selected === n.id;
+if (on) { selNode = n; selBranch = b.name; }
+const border = on ? 'border: 2px solid #16181D;' : (n.kind === 'focus' ? 'border: 2px solid #B42318;' : 'border: 1px solid #E4E2DC;');
+const segs = [1, 2, 3, 4, 5].map((i) => ({
+style: 'height: 6px; border-radius: 2px; background: ' + (i <= (lvl || 0) ? '#0E6B66' : (i > target ? '#F1EFEA' : '#DCDAD4')) + ';'
+}));
+const blocked = (n.needs || []).filter((p) => (levelOf[p] || 0) < 3);
+return {
+id: n.id,
+name: n.name,
+segs,
+levelText: na ? '–' : lvl + '/5',
+hasTag: !!tag,
+tag,
+tagStyle: tagStyles[kind] || '',
+hasNeeds: !!(n.needs && n.needs.length),
+needs: (n.needs || []).join(', '),
+pressed: on ? 'true' : 'false',
+style: 'display: flex; flex-direction: column; gap: 6px; width: 100%; padding: 10px 12px; border-radius: 12px; background: ' + (na ? '#FAFAF8' : '#FFFFFF') + '; ' + border + ' font: inherit; color: #16181D; text-align: left; cursor: pointer;',
+pick: () => this.setState({ selected: n.id }),
+blocked
+};
+});
+return { name: b.name, avg: (sum / b.nodes.length).toFixed(1).replace('.0', ''), nodes };
+});
+const details = {
+L3: {
+mods: [
+{ name: 'Reading (Hanzi)', value: 'Level 3' },
+{ name: 'Listening', value: 'Level 2' },
+{ name: 'Typed production', value: 'Level 2' },
+{ name: 'Speech', value: 'Not assessed' }
+],
+reason: 'Dropped from 3 to 2 on 1 Dec: in a scheduled review you used 有 to say where a known cup was.',
+next: 'Fresh check later in today’s session, then a review on Sunday.'
+},
+Q2: {
+mods: [
+{ name: 'Reading (Hanzi)', value: 'Level 3' },
+{ name: 'Listening', value: 'Level 2' },
+{ name: 'Typed production', value: 'Level 2' },
+{ name: 'Speech', value: 'Not assessed' }
+],
+reason: 'Typed 两杯水 independently on 25 Nov. A second check in a different context is still needed for level 3.',
+next: 'Overdue since yesterday.'
+}
+};
+const lvl = selNode.level;
+const d = details[selNode.id] || {
+mods: [
+{ name: 'Reading (Hanzi)', value: lvl === null ? 'Not assessed' : 'Level ' + lvl },
+{ name: 'Listening', value: lvl === null ? 'Not assessed' : 'Level ' + Math.max(lvl - 1, 0) },
+{ name: 'Typed production', value: lvl === null ? 'Not assessed' : 'Level ' + Math.max(lvl - 1, 0) },
+{ name: 'Speech', value: 'Not assessed' }
+],
+reason: lvl === null ? 'No evidence yet. Placement did not test this skill.' : 'Earned through two independent checks, one of them in a later session.',
+next: lvl === null ? 'A short check will run when you start this skill.' : 'On its regular review ladder.'
+};
+const selFlat = branches.reduce((acc, b) => acc.concat(b.nodes), []).find((n) => n.id === selNode.id);
+const gap = selFlat.blocked.length ? 'Recommended after ' + selFlat.blocked.join(' and ') + ' reach level 3. You can still practise it now; gaps there may make some items harder.' : '';
+const targetDefs = [
+{ v: 4, label: 'Independent (4)' },
+{ v: 5, label: 'Full mastery (5)' }
+];
+return {
+overall: Math.round((earned / total) * 100),
+targets: targetDefs.map((t) => {
+const on = t.v === target;
+return {
+label: t.label,
+pressed: on ? 'true' : 'false',
+style: 'min-height: 44px; padding: 0 16px; border: 0; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; ' + (on ? 'background: #16181D; color: #FFFFFF;' : 'background: #FFFFFF; color: #2A2E37;'),
+pick: () => this.setState({ target: t.v })
+};
+}),
+branches,
+sel: {
+id: selNode.id,
+branch: selBranch,
+name: selNode.name,
+levelLong: lvl === null ? 'Not assessed' : 'Level ' + lvl + ' of 5',
+mods: d.mods,
+reason: d.reason,
+next: d.next,
+hasGap: !!gap,
+gap
+}
+};
+}
+}
+</script>
+</body>
+</html>

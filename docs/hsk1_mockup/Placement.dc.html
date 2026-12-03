@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Find my level</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B42318}a:hover{color:#7A1A12}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F6F5F2; color: #16181D; font-family: Inter, 'Noto Sans SC', system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+<header style="display: flex; align-items: center; gap: 16px; padding: 12px 32px; background: #FFFFFF; border-bottom: 1px solid #E4E2DC">
+<a href="Main.dc.html" aria-label="Stop and save for later" style="display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 10px; color: #16181D">
+<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"></path></svg>
+</a>
+<span style="font-weight: 600; white-space: nowrap">Find my level · 3 of 5</span>
+<div role="progressbar" aria-label="Placement progress" aria-valuenow="3" aria-valuemin="0" aria-valuemax="5" style="flex: 1 1 auto; height: 6px; border-radius: 999px; background: #E4E2DC; overflow: hidden"><div style="width: 60%; height: 6px; background: #16181D"></div></div>
+</header>
+
+<main style="max-width: 720px; margin: 0 auto; padding: 48px 32px; display: flex; flex-direction: column; gap: 24px">
+<p style="margin: 0; color: #5B6170">No right or wrong until the end.</p>
+
+<section aria-labelledby="pq" style="background: #FFFFFF; border: 1px solid #E4E2DC; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 24px">
+<div style="display: flex; align-items: center; gap: 12px">
+<button type="button" aria-label="Play the sentence" style="width: 72px; height: 72px; border: 0; border-radius: 999px; background: #16181D; color: #FFFFFF; display: inline-flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"></path></svg>
+</button>
+<button type="button" style="min-height: 44px; padding: 0 14px; border: 1px solid #D3D0C8; border-radius: 10px; background: #FFFFFF; color: #16181D; font: inherit; font-size: 14px; font-weight: 500">Slower</button>
+</div>
+
+<fieldset style="margin: 0; padding: 0; border: 0; display: flex; flex-direction: column; gap: 10px">
+<legend id="pq" style="padding: 0; margin-bottom: 14px; font-size: 22px; font-weight: 700">When will the speaker be at school?</legend>
+<label style="display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 18px; border: 1px solid #D3D0C8; border-radius: 12px; background: #FFFFFF; font-size: 16px"><input type="radio" name="when" style="width: 20px; height: 20px; accent-color: #B42318">Today, 9 in the morning</label>
+<label style="display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 18px; border: 2px solid #16181D; border-radius: 12px; background: #F1EFEA; font-size: 16px"><input type="radio" name="when" checked style="width: 20px; height: 20px; accent-color: #B42318">Tomorrow, 9 in the morning</label>
+<label style="display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 18px; border: 1px solid #D3D0C8; border-radius: 12px; background: #FFFFFF; font-size: 16px"><input type="radio" name="when" style="width: 20px; height: 20px; accent-color: #B42318">Tomorrow, 10 in the morning</label>
+<label style="display: flex; align-items: center; gap: 14px; min-height: 56px; padding: 0 18px; border: 1px solid #D3D0C8; border-radius: 12px; background: #FFFFFF; font-size: 16px"><input type="radio" name="when" style="width: 20px; height: 20px; accent-color: #B42318">Tomorrow, 9 in the evening</label>
+</fieldset>
+</section>
+
+<div style="display: flex; flex-wrap: wrap; gap: 12px; align-items: center">
+<button type="button" style="min-height: 48px; padding: 0 28px; border: 0; border-radius: 10px; background: #B42318; color: #FFFFFF; font: inherit; font-weight: 600; font-size: 16px">Next</button>
+<button type="button" style="min-height: 48px; padding: 0 18px; border: 1px solid #D3D0C8; border-radius: 10px; background: #FFFFFF; color: #2A2E37; font: inherit; font-weight: 500">I don’t know</button>
+<button type="button" style="min-height: 48px; padding: 0 18px; border: 1px solid #D3D0C8; border-radius: 10px; background: #FFFFFF; color: #2A2E37; font: inherit; font-weight: 500">Can’t listen now</button>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":760}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>

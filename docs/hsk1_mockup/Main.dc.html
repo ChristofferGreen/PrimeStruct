@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+SC:wght@400;500;700&amp;family=Noto+Serif+SC:wght@600;700&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#B42318}a:hover{color:#7A1A12}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F6F5F2; color: #16181D; font-family: Inter, 'Noto Sans SC', system-ui, sans-serif; font-size: 15px; line-height: 1.5">
+<header style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 32px; background: #FFFFFF; border-bottom: 1px solid #E4E2DC">
+<span lang="zh-Hans" style="font-family: 'Noto Serif SC', serif; font-size: 26px; font-weight: 700; color: #B42318">步步</span>
+<nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px">
+<a href="Main.dc.html" aria-current="page" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; background: #16181D; color: #FFFFFF; text-decoration: none; font-weight: 500">Today</a>
+<a href="SkillMap.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; color: #2A2E37; text-decoration: none; font-weight: 500">Skill Map</a>
+<a href="Tutor.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; color: #2A2E37; text-decoration: none; font-weight: 500">Tutor</a>
+<a href="Assessment.dc.html" style="display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; color: #2A2E37; text-decoration: none; font-weight: 500">Assessment</a>
+</nav>
+</header>
+
+<main style="max-width: 720px; margin: 0 auto; padding: 48px 32px; display: flex; flex-direction: column; gap: 32px">
+
+<section aria-labelledby="next-h" style="background: #FFFFFF; border: 1px solid #E4E2DC; border-radius: 16px; padding: 32px; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0; font-size: 13px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: #B42318">Next</p>
+<h1 id="next-h" style="margin: 0; font-size: 26px; font-weight: 700">Where things are: <span lang="zh-Hans">在</span> or <span lang="zh-Hans">有</span></h1>
+<p style="margin: 0; color: #3D424D">You’ve mixed these up twice this week. Today’s session also covers your 5 due reviews.</p>
+</div>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 12px">
+<a href="Tutor.dc.html" style="display: inline-flex; align-items: center; min-height: 48px; padding: 0 24px; border-radius: 10px; background: #B42318; color: #FFFFFF; text-decoration: none; font-weight: 600; font-size: 16px">Start</a>
+<div role="group" aria-label="Session length" style="display: inline-flex; border: 1px solid #D3D0C8; border-radius: 10px; overflow: hidden">
+<button type="button" style="min-height: 48px; min-width: 64px; border: 0; background: #FFFFFF; color: #2A2E37; font: inherit; font-weight: 500">5 min</button>
+<button type="button" aria-pressed="true" style="min-height: 48px; min-width: 64px; border: 0; border-left: 1px solid #D3D0C8; border-right: 1px solid #D3D0C8; background: #16181D; color: #FFFFFF; font: inherit; font-weight: 600">10 min</button>
+<button type="button" style="min-height: 48px; min-width: 64px; border: 0; background: #FFFFFF; color: #2A2E37; font: inherit; font-weight: 500">20 min</button>
+</div>
+<a href="SkillMap.dc.html" style="font-weight: 500">Pick something else</a>
+</div>
+</section>
+
+<section aria-labelledby="due-h" style="display: flex; flex-direction: column; gap: 8px">
+<h2 id="due-h" style="margin: 0; font-size: 16px; font-weight: 700">Due</h2>
+<ul style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column">
+<li style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid #E4E2DC">
+<span>Measure words</span>
+<span style="font-size: 14px; font-weight: 600; color: #8F1C13">1 day overdue</span>
+</li>
+<li style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid #E4E2DC">
+<span>Tones</span>
+<span style="font-size: 14px; color: #5B6170">Today</span>
+</li>
+<li style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid #E4E2DC">
+<span><span lang="zh-Hans">你 · 他 · 她</span> in print</span>
+<span style="font-size: 14px; color: #5B6170">Today</span>
+</li>
+<li style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid #E4E2DC">
+<span><span lang="zh-Hans">这</span> and <span lang="zh-Hans">那</span></span>
+<span style="font-size: 14px; color: #5B6170">Today</span>
+</li>
+<li style="display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 12px 0; border-top: 1px solid #E4E2DC; border-bottom: 1px solid #E4E2DC">
+<span>Short messages and signs</span>
+<span style="font-size: 14px; color: #5B6170">Today</span>
+</li>
+</ul>
+</section>
+
+<a href="SkillMap.dc.html" style="align-self: flex-start; display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: #16181D; text-decoration: none">
+<span style="font-weight: 600">Course mastery 43%</span>
+<span aria-hidden="true" style="width: 160px; height: 8px; border-radius: 999px; background: #E4E2DC; overflow: hidden; display: inline-block"><span style="display: block; width: 43%; height: 8px; background: #0E6B66"></span></span>
+<span style="color: #B42318; font-weight: 500">Skill Map</span>
+</a>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+renderVals() {
+return {};
+}
+}
+</script>
+</body>
+</html>
