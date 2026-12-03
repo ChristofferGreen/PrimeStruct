@@ -18,6 +18,8 @@
 //   GET  /assessment        the final assessment: the overview, the pending question, or the last result (?overview=1 forces the overview)
 //   POST /assessment/start /assessment/answer /assessment/dont-know /assessment/cant-listen   (no feedback until the last question)
 //   POST /assessment/preview   on=1 or on=0: the labelled preview switch that skips the unlock rules (testing only)
+//   GET  /start/pinyin      the first-step guide to pinyin, tones and typing (?next=placement or beginning picks where Done goes)
+//   POST /start/pinyin/check  grades one of its three warm-up questions (not recorded)   POST /start/pinyin/seen  marks the guide seen or skipped
 //   GET  /words             every vocabulary entry with its recognition and recall status (?q=); /tutor?word=N practises one
 //   GET  /coverage          the coverage audit and the searchable vocabulary inventory (?q=)
 //   GET  /export            the state as JSON and a form to paste it back    GET /export.json  the same as a file
@@ -37,6 +39,7 @@ import<"./web_assessment.prime">
 import<"./web_coverage.prime">
 import<"./web_words.prime">
 import<"./web_ask.prime">
+import<"./web_pinyin.prime">
 import /std/collections/*
 import /std/file/*
 import /std/http/*
@@ -153,6 +156,34 @@ hsk_app([String copy] dataDir, [Course copy] course) {
   app.get("/ask", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [String] query{request.queryParam("q")}
     response.html(ask_page(app.course, query.view()))
+  })
+  app.get("/start/pinyin", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] next{request.queryParam("next")}
+    response.html(pinyin_guide_page(learner, 0, "", Grade{}, next.view()))
+  })
+  // A warm-up question is graded and shown; nothing is recorded, so the learner is not saved.
+  app.post("/start/pinyin/check", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] number{request.formParam("q").view().parseI32Or(0)}
+    [String] answer{request.formParam("answer")}
+    [String] next{request.formParam("next")}
+    if(number < 1 || number > 3) {
+      response.redirect("/start/pinyin")
+      return()
+    }
+    [Grade] grade{warmup_grade(number, answer.view())}
+    response.html(pinyin_guide_page(learner, number, answer.view(), grade, next.view()))
+  })
+  app.post("/start/pinyin/seen", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] next{request.formParam("next")}
+    learner.guideSeen = true
+    save_learner(app, learner)
+    response.redirect(guide_target(app.course, next.view()).view())
   })
   app.get("/map", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

@@ -149,6 +149,8 @@ export_state([Learner] learner, [Course] course) {
   json.boolValue(learner.audio)
   json.key("minutes")
   write_number(json, convert<i64>(learner.minutes))
+  json.key("guideSeen")
+  json.boolValue(learner.guideSeen)
   json.key("seq")
   write_number(json, convert<i64>(learner.seq))
   json.key("turn")
@@ -430,6 +432,10 @@ check_header([Document] doc, [i32] root, [Course] course) {
      !doc.isBool(doc.get(root, "audio"))) {
     return(stringFrom("The target, session length or audio setting is not valid."))
   }
+  [i32] guide{doc.get(root, "guideSeen")}
+  if(doc.isValue(guide) && !doc.isBool(guide)) {
+    return(stringFrom("The guide setting is not valid."))
+  }
   [i32] tutor{doc.get(root, "tutor")}
   [StringView] phase{doc.text(doc.get(tutor, "phase"))}
   if(!doc.isObject(tutor) || !(phase.equalsText("idle") || phase.equalsText("asking") || phase.equalsText("done"))) {
@@ -549,6 +555,8 @@ import_state([StringView] text, [Course] course) {
   learner.focus = string_of(doc, doc.get(root, "focus"))
   learner.audio = doc.boolValue(doc.get(root, "audio"))
   learner.minutes = int_of(doc, doc.get(root, "minutes"))
+  // A state saved before the guide has no "guideSeen": the guide counts as not seen.
+  learner.guideSeen = doc.boolValue(doc.get(root, "guideSeen"))
   learner.seq = int_of(doc, doc.get(root, "seq"))
   learner.turn = int_of(doc, doc.get(root, "turn"))
   learner.taught = string_of(doc, doc.get(root, "taught"))

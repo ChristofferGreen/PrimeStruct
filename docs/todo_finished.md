@@ -2818,6 +2818,7 @@ are left unarchived.
 | TODO-6471 | The HSK 1 course teaches and practises the daily action verbs and everyday things | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6472 | The HSK 1 course teaches and practises the places, here and there, and travel words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6504 | Choice options are shown in authored order, so the answer is usually first | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6521 | The first step is a guide to pinyin, the tones and typing | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 
 <!-- INDEX-END -->
 

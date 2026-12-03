@@ -93,6 +93,8 @@ Learner() {
   [String mut] focus{String{}}
   [bool mut] audio{false}
   [i32 mut] minutes{10}
+  // The first-step guide to pinyin, tones and typing was read or skipped (web_pinyin.prime); not read keeps it first on Today.
+  [bool mut] guideSeen{false}
   [vector<SkillState> mut] skills{vector<SkillState>()}
   [vector<i32> mut] levels{vector<i32>()}
   [vector<i32> mut] epochs{vector<i32>()}

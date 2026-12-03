@@ -8,6 +8,7 @@ import<"./check_support.prime">
 import<"./web_style.prime">
 import<"./web_pages.prime">
 import<"./web_ask.prime">
+import<"./web_pinyin.prime">
 import /std/collections/*
 import /std/file/*
 import /std/text/*
@@ -63,6 +64,7 @@ check_today([Reference<Checks> mut] c, [Course] course) {
 [effects(heap_alloc)]
 check_today_starts([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{new_learner(course)}
+  learner.guideSeen = true
   [String] page{today_page(course, learner, 20000i64)}
   c.expect(has(page, "Find my level") && has(page, "href=\"/placement\""), "a new learner can find their level")
   c.expect(has(page, "Start from the beginning") && has(page, "href=\"/tutor?skill=P1\""), "a new learner can start from the beginning")
@@ -225,6 +227,108 @@ check_history_page([Reference<Checks> mut] c, [Course] course) {
   c.expect(epoch.view().equalsText("1970-01-01") && later.view().equalsText("2024-10-04"), "day numbers read as dates")
 }
 
+// Today for a new learner (TODO-6521): the guide is step one, with a skip, and the starts go through it until it is seen.
+[effects(heap_alloc)]
+check_guide_today([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  [String] first{today_page(course, learner, 20000i64)}
+  c.expect(has(first, "Step 1") && has(first, "Read the guide") && has(first, "href=\"/start/pinyin\""), "a new learner's Today shows the guide first")
+  c.expect(has(first, "I already know this") && has(first, "action=\"/start/pinyin/seen\""), "the guide can be skipped from Today")
+  c.expect(first.view().indexOf(textOf("Step 1")) < first.view().indexOf(textOf("Where would you like to begin?")), "the guide comes before the three starts")
+  c.expect(has(first, "href=\"/start/pinyin?next=placement\"") && has(first, "href=\"/start/pinyin?next=beginning\"") && !has(first, "href=\"/placement\""), "Find my level and Start from the beginning go through the guide until it is seen")
+  c.expect(has(first, "Ask a quick question") && has(first, "Guide to pinyin"), "the quick question stays and the footer links the guide")
+  learner.guideSeen = true
+  [String] seen{today_page(course, learner, 20000i64)}
+  c.expect(!has(seen, "Step 1") && !has(seen, "Read the guide"), "once seen the guide step is gone from Today")
+  c.expect(has(seen, "href=\"/placement\"") && has(seen, "href=\"/tutor?skill=P1\"") && has(seen, "Where would you like to begin?"), "once seen Today shows the three starts")
+  c.expect(has(seen, "href=\"/start/pinyin\""), "the footer still links the guide")
+  [Learner mut] known{new_learner(course)}
+  mark_taught(known, 1)
+  c.expect(!has(today_page(course, known, 20000i64), "Step 1"), "a learner with evidence is not sent to the guide")
+  [String] map{map_page(course, learner, 20000i64, textOf("P1"), 0, 300)}
+  c.expect(has(map, "Guide to pinyin, tones and typing"), "the P1 lesson links the guide")
+  c.expect(!has(map_page(course, learner, 20000i64, textOf("P2"), 0, 300), "Guide to pinyin, tones and typing"), "other lessons do not")
+  c.expect(guide_target(course, textOf("placement")).view().equalsText("/placement") && guide_target(course, textOf("beginning")).view().equalsText("/tutor?skill=P1") &&
+           guide_target(course, textOf("x")).view().equalsText("/"), "Done goes where the learner was headed")
+}
+
+// The guide page: five tone sections with marks, contours and examples, the mark rules, sandhi, typing and keyboards.
+[effects(heap_alloc)]
+check_guide_page([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  [String] page{pinyin_guide_page(learner, 0, textOf(""), Grade{}, textOf(""))}
+  c.expect(has(page, "<title>Guide to pinyin - StepByStep</title>") && has(page, "What pinyin is") && has(page, "initial") && has(page, "mā") && has(page, "mà"), "the page says what pinyin is")
+  c.expect(has(page, "First tone: <span class=\"mark\">ā") && has(page, "Second tone: <span class=\"mark\">á") && has(page, "Third tone: <span class=\"mark\">ǎ") &&
+           has(page, "Fourth tone: <span class=\"mark\">à") && has(page, "Neutral tone: <span class=\"mark\">a"), "five tone sections with their marks")
+  c.expect(has(page, "points=\"30,20 110,20\"") && has(page, "points=\"30,48 110,20\"") && has(page, "points=\"30,62 70,76 110,34\"") && has(page, "points=\"30,20 110,76\""), "the contours are 5-5, 3-5, 2-1-4 and 5-1 on the 1 to 5 scale")
+  c.expect(has(page, "<svg class=\"contour\"") && has(page, "role=\"img\"") && !has(page, "<img") && !has(page, "<script"), "inline SVG contours, no image files and no script")
+  c.expect(has(page, "妈") && has(page, "mā") && has(page, "三") && has(page, "sān") && has(page, "十") && has(page, "shí") && has(page, "人") && has(page, "rén") &&
+           has(page, "我") && has(page, "wǒ") && has(page, "好") && has(page, "hǎo") && has(page, "是") && has(page, "shì") && has(page, "四") && has(page, "sì") &&
+           has(page, "吗") && has(page, "ma") && has(page, "的") && has(page, "de"), "every tone has its two HSK 1 examples")
+  c.expect(has(page, "surprised &quot;what?&quot;"), "the second tone is described as a surprised question")
+  c.expect(has(page, "no audio yet") && has(page, "Listening comes later"), "the page says there is no audio yet")
+  c.expect(has(page, "liù, guì") && has(page, "nǚ") && has(page, "qù") && has(page, "gǒu"), "the mark placement rules")
+  c.expect(has(page, "ní hǎo and written nǐ hǎo") && has(page, "bú shì") && has(page, "yí gè") && has(page, "dictionary"), "tone changes in speech but not in writing")
+  c.expect(has(page, "ni3 hao3") && has(page, "ma5") && has(page, "nv3") && has(page, "Each question says whether the tones are needed"), "the typing rules for pinyin answers")
+  c.expect(has(page, "Text Input") && has(page, "Pinyin - Simplified") && has(page, "Control-Space") && has(page, "Microsoft Pinyin") && has(page, "Windows key and Space") &&
+           has(page, "Add New Keyboard") && has(page, "Gboard") && has(page, "nihao"), "the keyboard steps for Mac, Windows, iPhone and iPad and Android")
+  c.expect(has(page, "Three warm-up questions") && has(page, "Which tone does 是 shì have?") && has(page, "Type the pinyin of 好") && has(page, "your pinyin keyboard"), "three warm-up questions")
+  c.expect(has(page, "I already know this") && has(page, "Done: back to Today"), "an unseen guide offers Done and a skip")
+  learner.guideSeen = true
+  [String] seen{pinyin_guide_page(learner, 0, textOf(""), Grade{}, textOf(""))}
+  c.expect(!has(seen, "I already know this") && has(seen, "Back to Today"), "a seen guide only links back")
+  c.expect(has(pinyin_guide_page(learner, 0, textOf(""), Grade{}, textOf("placement")), "name=\"next\" value=\"placement\""), "the target is carried in the forms")
+  [String] css{stylesheet_text()}
+  c.expect(has(css, "svg.contour") && has(css, "section.tone"), "the stylesheet styles the contours")
+}
+
+// The warm-ups accept tone marks and tone numbers and record nothing.
+[effects(heap_alloc)]
+check_guide_warmups([Reference<Checks> mut] c, [Course] course) {
+  c.expect(warmup_grade(1, textOf("4")).outcome == 0 && warmup_grade(1, textOf("2")).outcome == 1, "warm-up 1 is the fourth tone")
+  c.expect(warmup_grade(2, textOf("hao3")).outcome == 0 && warmup_grade(2, textOf("hǎo")).outcome == 0 && warmup_grade(2, textOf(" Hao3 ")).outcome == 0, "warm-up 2 takes a tone number or a mark")
+  c.expect(warmup_grade(2, textOf("hao")).outcome == 1 && warmup_grade(2, textOf("hào")).outcome == 1 && warmup_grade(2, textOf("")).outcome == 3, "warm-up 2 needs the right tone")
+  c.expect(warmup_grade(3, textOf("你")).outcome == 0 && warmup_grade(3, textOf("ni3")).outcome == 2 && warmup_grade(3, textOf("我")).outcome == 1, "warm-up 3 wants the character")
+  c.expect(pinyin_canonical(textOf("nv3")).view().equals(pinyin_canonical(textOf("nǚ")).view()) && pinyin_canonical(textOf("ma5")).view().equals(pinyin_canonical(textOf("ma")).view()) &&
+           pinyin_canonical(textOf("ni3 hao3")).view().equals(pinyin_canonical(textOf("nǐ hǎo")).view()), "the typing rules the guide states are the grading rules")
+  [Learner mut] learner{new_learner(course)}
+  [String] before{export_state(learner, course)}
+  [Grade] grade{warmup_grade(2, textOf("hao3"))}
+  [String] page{pinyin_guide_page(learner, 2, textOf("hao3"), grade, textOf(""))}
+  c.expect(has(page, "Correct. hǎo and hao3 are the same answer") && has(page, "role=\"status\"") && has(page, "value=\"hao3\""), "feedback follows the answered warm-up and keeps the answer")
+  [Grade] wrong{warmup_grade(1, textOf("2"))}
+  [String] missed{pinyin_guide_page(learner, 1, textOf("2"), wrong, textOf(""))}
+  c.expect(has(missed, "which is the fourth tone") && has(missed, "checked"), "a miss explains the tone and keeps the choice")
+  [String] pinyinOnly{pinyin_guide_page(learner, 3, textOf("ni3"), warmup_grade(3, textOf("ni3")), textOf(""))}
+  c.expect(has(pinyinOnly, "pick 你 from the list"), "pinyin in place of the character is told how to type it")
+  [String] after{export_state(learner, course)}
+  c.expect(before.view().equals(after.view()) && learner.log.count() == 0 && learner.history.count() == 0, "warm-ups record no evidence")
+}
+
+// The "seen" field of the learner state round-trips, and an older export imports as not seen.
+[effects(heap_alloc)]
+check_guide_state([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  [String] unseen{export_state(learner, course)}
+  c.expect(has(unseen, "\"guideSeen\":false"), "the export holds the guide state")
+  learner.guideSeen = true
+  [String] saved{export_state(learner, course)}
+  [ImportResult] loaded{import_state(saved.view(), course)}
+  c.expect(has(saved, "\"guideSeen\":true") && loaded.ok && loaded.learner.guideSeen, "the export round-trips seen")
+  [String] again{export_state(loaded.learner, course)}
+  c.expect(again.view().equals(saved.view()), "seen survives export, import, export")
+  [i32] cut{saved.view().indexOf(textOf(",\"guideSeen\":true"))}
+  c.expect(cut > 0, "the export names the field")
+  [String mut] older{saved.substr(0, cut)}
+  older.appendString(saved.substr(cut + 17, saved.count()))
+  [ImportResult] old{import_state(older.view(), course)}
+  c.expect(old.ok && !old.learner.guideSeen, "an older export without the field imports as not seen")
+  [String mut] bad{saved.substr(0, cut)}
+  bad.append(",\"guideSeen\":3")
+  bad.appendString(saved.substr(cut + 17, saved.count()))
+  c.expect(!import_state(bad.view(), course).ok, "a guide state that is not a flag is refused")
+}
+
 [int effects(heap_alloc, file_read, file_write)]
 main() {
   [CourseLoad] loaded{load_shipped_course()}
@@ -240,6 +344,10 @@ main() {
   check_today(checks, course)
   check_today_starts(checks, course)
   check_ask(checks, course)
+  check_guide_today(checks, course)
+  check_guide_page(checks, course)
+  check_guide_warmups(checks, course)
+  check_guide_state(checks, course)
   check_map(checks, course)
   check_progress_pages(checks, course)
   check_history_page(checks, course)

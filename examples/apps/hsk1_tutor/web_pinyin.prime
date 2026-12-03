@@ -1,0 +1,429 @@
+// The first-step guide to pinyin, the tones and typing (/start/pinyin, TODO-6521): what pinyin is, the four tones and the
+// neutral tone with a drawn pitch contour each, where the mark goes, tone changes, how to type pinyin in answers, how to
+// type Chinese characters with the system's pinyin keyboard, and three warm-up questions. The warm-ups are hard-coded here,
+// graded with the ordinary grading in engine_grade.prime and never recorded: no evidence, no history, no level. The page is
+// plain HTML (no script), so it reads and works without one. The routes are in main.prime.
+
+import<"./web_pages.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// One tone of the guide: the heading, the mark, the pitch levels (1 lowest, 5 highest, joined by "-"), a spoken description
+// of the contour for the drawing's label, the plain description and the examples ("hanzi|pinyin|meaning" entries
+// separated by ";").
+[struct]
+ToneCard() {
+  [String mut] name{String{}}
+  [String mut] mark{String{}}
+  [String mut] levels{String{}}
+  [String mut] curve{String{}}
+  [String mut] description{String{}}
+  [String mut] examples{String{}}
+}
+
+[vector<ToneCard> effects(heap_alloc)]
+tone_cards() {
+  [vector<ToneCard> mut] cards{vector<ToneCard>()}
+  cards.push(ToneCard{[name] stringFrom("First tone"), [mark] stringFrom("ā"), [levels] stringFrom("5-5"),
+                      [curve] stringFrom("high and level, 5 to 5"),
+                      [description] stringFrom("High and level: start high and stay there, like a held note. The mark is a flat bar."),
+                      [examples] stringFrom("妈|mā|mum (as in 妈妈);三|sān|three")})
+  cards.push(ToneCard{[name] stringFrom("Second tone"), [mark] stringFrom("á"), [levels] stringFrom("3-5"),
+                      [curve] stringFrom("rising, 3 to 5"),
+                      [description] stringFrom("Rising, like a surprised \"what?\": start in the middle and go up. The mark rises."),
+                      [examples] stringFrom("十|shí|ten;人|rén|person")})
+  cards.push(ToneCard{[name] stringFrom("Third tone"), [mark] stringFrom("ǎ"), [levels] stringFrom("2-1-4"),
+                      [curve] stringFrom("low and dipping, 2 to 1 to 4"),
+                      [description] stringFrom("Low and dipping: go down to the bottom and come up a little. In normal speech it is mostly just low; the full dip is for a word said alone. The mark is a small cup."),
+                      [examples] stringFrom("我|wǒ|I, me;好|hǎo|good, well")})
+  cards.push(ToneCard{[name] stringFrom("Fourth tone"), [mark] stringFrom("à"), [levels] stringFrom("5-1"),
+                      [curve] stringFrom("sharply falling, 5 to 1"),
+                      [description] stringFrom("Sharply falling, like a firm \"no!\": start high and drop to the bottom. The mark falls."),
+                      [examples] stringFrom("是|shì|to be;四|sì|four")})
+  cards.push(ToneCard{[name] stringFrom("Neutral tone"), [mark] stringFrom("a"), [levels] stringFrom("3-3"),
+                      [curve] stringFrom("short and light, no fixed pitch"),
+                      [description] stringFrom("Short and light, with no mark. It has no pitch of its own: it follows the syllable before it."),
+                      [examples] stringFrom("吗|ma|question particle;的|de|of (possession particle)")})
+  return(cards)
+}
+
+// The y position of pitch level `level` (1 to 5) in the 120 by 100 drawing: level 5 is the top line.
+[i32 effects(none)]
+level_y([i32] level) {
+  return(90 - level * 14)
+}
+
+// The pitch contour of `levels` as a small inline SVG, in the app's colours (the classes are in web_style.prime). A neutral
+// tone is drawn as a short dashed stroke because its pitch is not fixed.
+[effects(heap_alloc)]
+write_contour([/std/html/Writer mut] page, [StringView] levels, [StringView] curve, [bool] neutral) {
+  [String mut] svg{String{}}
+  svg.append("<svg class=\"contour\" viewBox=\"0 0 120 100\" width=\"120\" height=\"100\" role=\"img\" aria-label=\"Pitch contour: ")
+  svg.appendBytes(curve.data, curve.count())
+  svg.append(", on a scale of 1 (lowest) to 5 (highest)\">")
+  for([i32 mut] level{1}; level <= 5; ++level) {
+    svg.append("<line class=\"grid\" x1=\"24\" x2=\"116\" y1=\"")
+    svg.appendString(number_string(level_y(level)))
+    svg.append("\" y2=\"")
+    svg.appendString(number_string(level_y(level)))
+    svg.append("\"/>")
+  }
+  svg.append("<text class=\"axis\" x=\"4\" y=\"24\">5</text><text class=\"axis\" x=\"4\" y=\"80\">1</text>")
+  [i32] count{list_count(levels, "-")}
+  [String mut] points{String{}}
+  [String mut] last{String{}}
+  for([i32 mut] n{0}; n < count; ++n) {
+    [i32] x{30 + (n * 80) / max_i32(1, count - 1)}
+    [i32] y{level_y(list_piece(levels, "-", n).parseI32Or(3))}
+    if(n > 0) {
+      points.append(" ")
+    }
+    points.appendString(number_string(x))
+    points.append(",")
+    points.appendString(number_string(y))
+    last.clear()
+    last.appendString(number_string(x))
+    last.append("\" cy=\"")
+    last.appendString(number_string(y))
+  }
+  if(neutral) {
+    svg.append("<polyline class=\"line light\" points=\"50,48 80,48\"/>")
+  } else {
+    svg.append("<polyline class=\"line\" points=\"")
+    svg.appendString(points)
+    svg.append("\"/><circle class=\"dot\" r=\"5\" cx=\"")
+    svg.appendString(last)
+    svg.append("\"/>")
+  }
+  svg.append("</svg>")
+  page.raw(svg.view())
+}
+
+[effects(heap_alloc)]
+write_tone_card([/std/html/Writer mut] page, [ToneCard] card, [i32] number) {
+  open_tag(page, "section", "tone")
+  [String mut] id{stringFrom("tone-")}
+  id.appendString(number_string(number))
+  page.attribute("id", id.view())
+  write_contour(page, card.levels.view(), card.curve.view(), number == 5)
+  open_tag(page, "div", "")
+  open_tag(page, "h3", "")
+  page.text(card.name.view())
+  page.text(": ")
+  open_tag(page, "span", "mark")
+  page.text(card.mark.view())
+  page.endElement("span")
+  page.endElement("h3")
+  text_tag(page, "p", "", card.description.view())
+  open_tag(page, "ul", "plain examples")
+  for([i32 mut] n{0}; n < list_count(card.examples.view(), ";"); ++n) {
+    [StringView] entry{list_piece(card.examples.view(), ";", n)}
+    open_tag(page, "li", "")
+    open_tag(page, "strong", "")
+    page.attribute("lang", "zh-Hans")
+    page.text(list_piece(entry, "|", 0))
+    page.endElement("strong")
+    page.text(" ")
+    page.text(list_piece(entry, "|", 1))
+    page.text(" - ")
+    page.text(list_piece(entry, "|", 2))
+    page.endElement("li")
+  }
+  page.endElement("ul")
+  page.endElement("div")
+  page.endElement("section")
+}
+
+// One keyboard setup path: the system's name and the steps.
+[effects(heap_alloc)]
+write_keyboard_path([/std/html/Writer mut] page, [StringView] system, [StringView] steps) {
+  open_tag(page, "li", "")
+  text_tag(page, "strong", "", system)
+  text_tag(page, "p", "", steps)
+  page.endElement("li")
+}
+
+// The warm-up item with number 1 to 3, built here: the course does not hold it and nothing about it is recorded.
+[Item effects(heap_alloc)]
+warmup_item([i32] number) {
+  [Item mut] item{Item{}}
+  item.id = stringFrom("guide-warmup")
+  item.skill = stringFrom("P1")
+  item.role = stringFrom("check")
+  if(number == 1) {
+    item.scoring = stringFrom("choice")
+    item.answers = stringFrom("4")
+    item.format = stringFrom("choice")
+  }
+  if(number == 2) {
+    item.scoring = stringFrom("pinyin")
+    item.answers = stringFrom("hao3")
+    item.format = stringFrom("typed")
+  }
+  if(number == 3) {
+    item.scoring = stringFrom("typed")
+    item.answers = stringFrom("你")
+    item.format = stringFrom("typed")
+  }
+  return(item)
+}
+
+// What the guide says about a graded warm-up answer: what was right, or why it was not and what to do.
+[String effects(heap_alloc)]
+warmup_feedback([i32] number, [Grade] grade) {
+  if(grade.outcome == 3) {
+    return(stringFrom("Nothing was answered."))
+  }
+  if(number == 1) {
+    if(grade.outcome == 0) {
+      return(stringFrom("Correct. In shì the mark falls from top to bottom, so 是 is fourth tone: a sharp fall, like a firm \"no!\"."))
+    }
+    return(stringFrom("Not quite. The mark in shì falls from top to bottom, which is the fourth tone. Compare 十 shí, whose rising mark makes it second tone."))
+  }
+  if(number == 2) {
+    if(grade.outcome == 0) {
+      return(stringFrom("Correct. hǎo and hao3 are the same answer: third tone, written as the mark ǎ or as a 3 after the syllable."))
+    }
+    return(stringFrom("Not quite. 好 is hǎo, third tone, so hǎo or hao3. Put the tone mark on the vowel or the number 3 after the syllable; hao alone leaves the tone out."))
+  }
+  if(grade.outcome == 0) {
+    return(stringFrom("Correct. You typed ni on the pinyin keyboard and picked 你 from the list; any character works this way."))
+  }
+  if(grade.outcome == 2) {
+    return(stringFrom("That is the pinyin, not the character. Switch to your pinyin keyboard (the steps are above), type ni and pick 你 from the list."))
+  }
+  return(stringFrom("Not quite. The word for \"you\" is 你; on the pinyin keyboard you type ni and pick it from the list."))
+}
+
+// Grades the warm-up `number` (1 to 3) for `answer`.
+[Grade effects(heap_alloc)]
+warmup_grade([i32] number, [StringView] answer) {
+  return(grade_answer(warmup_item(number), answer.toOwned()))
+}
+
+[effects(heap_alloc)]
+write_warmup_feedback([/std/html/Writer mut] page, [i32] number, [Grade] grade) {
+  open_tag(page, "div", "notes")
+  page.attribute("role", "status")
+  text_tag(page, "p", "feedback", warmup_feedback(number, grade).view())
+  page.endElement("div")
+}
+
+// The start of one warm-up form; the feedback follows its button when this question was the one just answered.
+[effects(heap_alloc)]
+begin_warmup([/std/html/Writer mut] page, [i32] number, [StringView] next) {
+  open_tag(page, "section", "warmup")
+  [String mut] id{stringFrom("warm-")}
+  id.appendString(number_string(number))
+  page.attribute("id", id.view())
+  [String mut] action{stringFrom("/start/pinyin/check#")}
+  action.appendString(id)
+  page.beginForm("post", action.view())
+  page.attribute("class", "ask")
+  page.input("hidden", "q", number_string(number).view())
+  page.input("hidden", "next", next)
+}
+
+[effects(heap_alloc)]
+end_warmup([/std/html/Writer mut] page, [i32] number, [i32] checked, [Grade] grade) {
+  page.button("Check")
+  page.endForm()
+  if(checked == number) {
+    write_warmup_feedback(page, number, grade)
+  }
+  page.endElement("section")
+}
+
+[effects(heap_alloc)]
+write_text_field([/std/html/Writer mut] page, [i32] number, [StringView] stem, [StringView] value, [bool] hanzi) {
+  [String mut] id{stringFrom("answer-")}
+  id.appendString(number_string(number))
+  open_tag(page, "label", "stem")
+  page.attribute("for", id.view())
+  page.text(stem)
+  page.endElement("label")
+  page.voidElement("input")
+  page.attribute("type", "text")
+  page.attribute("id", id.view())
+  page.attribute("name", "answer")
+  page.attribute("class", "answer")
+  page.attribute("value", value)
+  page.attribute("autocomplete", "off")
+  page.attribute("autocapitalize", "off")
+  page.attribute("spellcheck", "false")
+  if(hanzi) {
+    page.attribute("lang", "zh-Hans")
+  }
+}
+
+[String effects(heap_alloc)]
+tone_label([i32] tone) {
+  if(tone == 1) {
+    return(stringFrom("First tone"))
+  }
+  if(tone == 2) {
+    return(stringFrom("Second tone"))
+  }
+  if(tone == 3) {
+    return(stringFrom("Third tone"))
+  }
+  return(stringFrom("Fourth tone"))
+}
+
+[effects(heap_alloc)]
+write_tone_question([/std/html/Writer mut] page, [i32] checked, [StringView] answer, [Grade] grade, [StringView] next) {
+  begin_warmup(page, 1, next)
+  open_tag(page, "fieldset", "options")
+  text_tag(page, "legend", "stem", "Which tone does 是 shì have?")
+  for([i32 mut] tone{1}; tone <= 4; ++tone) {
+    [String] value{number_string(tone)}
+    open_tag(page, "label", "option")
+    page.voidElement("input")
+    page.attribute("type", "radio")
+    page.attribute("name", "answer")
+    page.attribute("value", value.view())
+    page.booleanAttribute("required")
+    if(checked == 1 && answer.equals(value.view())) {
+      page.booleanAttribute("checked")
+    }
+    text_tag(page, "span", "", tone_label(tone).view())
+    page.endElement("label")
+  }
+  page.endElement("fieldset")
+  end_warmup(page, 1, checked, grade)
+}
+
+[effects(heap_alloc)]
+write_warmups([/std/html/Writer mut] page, [i32] checked, [StringView] answer, [Grade] grade, [StringView] next) {
+  open_tag(page, "section", "")
+  page.attribute("aria-labelledby", "warm-h")
+  open_tag(page, "h2", "")
+  page.attribute("id", "warm-h")
+  page.text("Three warm-up questions")
+  page.endElement("h2")
+  text_tag(page, "p", "muted", "These are not counted: they change no level, review or history. Answer them to try what you just read.")
+  [StringView] none{answer.slice(0, 0)}
+  write_tone_question(page, checked, answer, grade, next)
+  begin_warmup(page, 2, next)
+  write_text_field(page, 2, "Type the pinyin of 好, with a tone mark or a tone number.", if(checked == 2, then() { answer }, else() { none }), false)
+  end_warmup(page, 2, checked, grade)
+  begin_warmup(page, 3, next)
+  write_text_field(page, 3, "Using your pinyin keyboard, type the word for \"you\" (nǐ).", if(checked == 3, then() { answer }, else() { none }), true)
+  text_tag(page, "p", "small", "Cannot type Chinese characters yet? Follow the keyboard steps above, or skip this one.")
+  end_warmup(page, 3, checked, grade)
+  page.endElement("section")
+}
+
+// Where "Continue" goes after the guide: "placement" to Find my level, "beginning" to the first skill, anything else Today.
+[String effects(heap_alloc)]
+guide_target([Course] course, [StringView] next) {
+  if(next.equalsText("placement")) {
+    return(stringFrom("/placement"))
+  }
+  if(next.equalsText("beginning") && course.skills.count() > 0) {
+    [String mut] target{stringFrom("/tutor?skill=")}
+    target.appendString(course.skills[0].id)
+    return(target)
+  }
+  return(stringFrom("/"))
+}
+
+[String effects(heap_alloc)]
+continue_label([StringView] next) {
+  if(next.equalsText("placement")) {
+    return(stringFrom("Done: on to Find my level"))
+  }
+  if(next.equalsText("beginning")) {
+    return(stringFrom("Done: on to the first lesson"))
+  }
+  return(stringFrom("Done: back to Today"))
+}
+
+[effects(heap_alloc)]
+write_guide_actions([/std/html/Writer mut] page, [Learner] learner, [StringView] next) {
+  open_tag(page, "div", "row")
+  if(learner.guideSeen) {
+    link_tag(page, "/", "btn primary", "Back to Today")
+  } else {
+    page.beginForm("post", "/start/pinyin/seen")
+    page.input("hidden", "next", next)
+    page.beginElement("button")
+    page.attribute("type", "submit")
+    page.attribute("class", "btn primary")
+    page.text(continue_label(next).view())
+    page.endElement("button")
+    page.endForm()
+    page.beginForm("post", "/start/pinyin/seen")
+    page.input("hidden", "next", next)
+    page.button("I already know this")
+    page.endForm()
+  }
+  page.endElement("div")
+}
+
+// The guide page. `checked` is the warm-up just answered (1 to 3, or 0 for none) with its `answer` and `grade`; `next` is
+// where the Continue button goes (see guide_target).
+[String effects(heap_alloc)]
+pinyin_guide_page([Learner] learner, [i32] checked, [StringView] answer, [Grade] grade, [StringView] next) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Guide to pinyin", "Today", false)
+  open_tag(page, "section", "card guide")
+  text_tag(page, "p", "eyebrow", "Step 1")
+  text_tag(page, "h1", "", "A short guide to pinyin, tones and typing")
+  text_tag(page, "p", "muted", "Five minutes, nothing graded. It explains the marks you will see over the letters and how to type your answers.")
+  write_guide_actions(page, learner, next)
+
+  text_tag(page, "h2", "", "What pinyin is")
+  text_tag(page, "p", "", "Pinyin spells Mandarin with Latin letters. A syllable has three parts: an initial (the opening consonant), a final (the vowel part) and a tone. In shì, sh is the initial, i is the final and the falling mark is the tone. Some syllables have no initial, like ài.")
+  text_tag(page, "p", "", "The tone is part of the word. mā (妈, mother) and mà (骂, to scold) are different words.")
+
+  text_tag(page, "h2", "", "The four tones and the neutral tone")
+  text_tag(page, "p", "", "A tone is the pitch of your voice across a syllable. In the drawings, 1 is your lowest comfortable pitch and 5 your highest; the line shows where the voice goes.")
+  text_tag(page, "p", "note", "This app has no audio yet, so for now you read the tones from the marks. Listening comes later.")
+  [vector<ToneCard>] cards{tone_cards()}
+  for([i32 mut] n{0}; n < cards.count(); ++n) {
+    write_tone_card(page, cards[n], n + 1)
+  }
+
+  text_tag(page, "h2", "", "Where the mark goes")
+  open_tag(page, "ul", "how")
+  text_tag(page, "li", "", "If there is an a or an e, the mark goes on it: hǎo, xiě, méi.")
+  text_tag(page, "li", "", "In ou the mark goes on the o: gǒu.")
+  text_tag(page, "li", "", "Otherwise it goes on the last vowel: liù, guì.")
+  text_tag(page, "li", "", "ü keeps its two dots after n and l: nǚ, lǜ. After j, q, x and y it is written u without dots: qù.")
+  page.endElement("ul")
+
+  text_tag(page, "h2", "", "Tones change in speech, not in writing")
+  text_tag(page, "p", "", "Some tones change when words are said together, but pinyin keeps the dictionary tone. This app writes the dictionary form.")
+  open_tag(page, "ul", "how")
+  text_tag(page, "li", "", "Two third tones in a row: the first is said rising. 你好 is said ní hǎo and written nǐ hǎo.")
+  text_tag(page, "li", "", "不 bù is said bú before a fourth tone: 不是 is said bú shì and written bù shì.")
+  text_tag(page, "li", "", "一 yī changes too: yí before a fourth tone (一个 is said yí gè) and yì before the other tones (一天 is said yì tiān).")
+  page.endElement("ul")
+
+  text_tag(page, "h2", "", "Typing pinyin in answers")
+  open_tag(page, "ul", "how")
+  text_tag(page, "li", "", "A tone mark or a tone number after each syllable is the same answer: nǐ hǎo and ni3 hao3.")
+  text_tag(page, "li", "", "For the neutral tone write 5 or nothing: ma5 and ma.")
+  text_tag(page, "li", "", "Type v for ü: nv3 is nǚ.")
+  text_tag(page, "li", "", "Each question says whether the tones are needed.")
+  page.endElement("ul")
+
+  text_tag(page, "h2", "", "Typing Chinese characters")
+  text_tag(page, "p", "", "To type characters, add your system's pinyin keyboard once and switch to it when a question asks for Chinese. Then type the pinyin without tones (nihao) and pick the characters from the list that appears.")
+  open_tag(page, "ul", "plain keyboards")
+  write_keyboard_path(page, "Mac", "System Settings, Keyboard, Text Input, Edit, then Add: choose Pinyin - Simplified. Switch input sources with Control-Space, or with the Globe key if Keyboard settings set it to Change Input Source.")
+  write_keyboard_path(page, "Windows", "Settings, Time & language, Language & region: add the language Chinese (Simplified, China). Its language options list the keyboard Microsoft Pinyin; add it there if it is missing. Switch keyboards with the Windows key and Space.")
+  write_keyboard_path(page, "iPhone and iPad", "Settings, General, Keyboard, Keyboards, Add New Keyboard: choose the Simplified Chinese keyboard and its Pinyin layout, then switch to it from the keyboard while you type.")
+  write_keyboard_path(page, "Android", "In Gboard's language settings (Settings, System, Keyboard, On-screen keyboard, Gboard, Languages), add Chinese (Simplified) and choose its Pinyin layout, then switch to it from the keyboard while you type.")
+  page.endElement("ul")
+  text_tag(page, "p", "small", "Menu names change between versions of each system. If yours differ, search its settings for \"keyboard\".")
+
+  write_warmups(page, checked, answer, grade, next)
+  write_guide_actions(page, learner, next)
+  page.endElement("section")
+  layout_end(page)
+  return(page.out)
+}
