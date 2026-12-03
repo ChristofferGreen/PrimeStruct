@@ -143,6 +143,7 @@ of sync with them.
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6412 | HSK 1 tutor course content lives in JSON files loaded at startup | blocked | hsk1-tutor |
+| TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6400 | A client that sends no cookie makes a session per request, with no cap on the store | ready | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
@@ -671,6 +672,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the web app and the Docker build (deploy/) use the JSON files
     - file a TODO leaf for each `/std/json` or `/std/file` bug or missing feature found
   - stop_rule: the move and its tests; no new content.
+
+- [ ] TODO-6413: Example apps and the style guide's app sample use the surface style
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: Docs and examples (docs/CodeExamples.md)
+  - parallel_track: example-style
+  - scope: rewrite `examples/apps/*/main.prime` (text_editor, todo_web, web_app, hello_button, http_hello) and the app sample in docs/CodeExamples.md (around the `TodoList` with `nextId{1i32}`) in the surface style that docs/CodeExamples.md "Surface Style vs Canonical Form" documents: plain integer and string literals where the compiler adds the suffix, `[T]` instead of `[return<T>]` on definitions, and no effects the compiler adds automatically. The `examples/apps/hsk1_tutor/*.prime` code is included only for the files TODO-6412 keeps (validator, audit, engine, web app); its course struct literals move to JSON there. Decided 2026-12-03 by the owner after agent-written app code copied the canonical, suffix-heavy style. Behaviour must not change.
+  - acceptance:
+    - `rg -c "[0-9]i(32|64)" examples/apps` drops to the places where a plain literal does not work, each one with a short comment or a filed TODO leaf (repro included) explaining why the suffix stays
+    - every rewritten app still builds (`--emit=optexe`) and its existing tests pass (focused ctest cases, not the full suite: the owner's machine is slow)
+    - the docs/CodeExamples.md app sample is re-checked with the current compiler
+  - stop_rule: style only; no API or behaviour change. A plain literal that fails to compile gets a bug leaf, not a workaround in the compiler here.
 
 - [ ] TODO-6400: A client that sends no cookie makes a session per request, with no cap on the store
   - owner: ai
