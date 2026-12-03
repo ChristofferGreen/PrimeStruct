@@ -41,10 +41,10 @@ check_shipped([Reference<Checks> mut] c) {
   c.expect(course.branches.count() == 7, "seven branches")
   c.expect(course.skills.count() == 24, "24 skills")
   c.expect(course.vocabulary.count() == 309, "309 vocabulary entries: the 300 syllabus words and 9 outside")
-  c.expect(course.lessons.count() == 22, "22 lessons")
+  c.expect(course.lessons.count() == 25, "25 lessons")
   c.expect(course.points.count() == 312, "312 syllabus points: 51 grammar, 15 tasks, 246 recognition characters")
-  c.expect(course.items.count() == 217, "217 items including the scenario steps and the placement items")
-  c.expect(count_items(course.items, textOf("L2"), "check") == 4, "four L2 checks")
+  c.expect(course.items.count() == 252, "252 items including the scenario steps and the placement items")
+  c.expect(count_items(course.items, textOf("L2"), "check") == 14, "fourteen L2 checks")
   [i32] skill{skill_index(course.skills, textOf("P3"))}
   c.expect(skill >= 0 && course.skills[skill].prerequisites.view().equalsText("P1 P2"), "P3 needs P1 and P2")
   c.expect(course.vocabulary[0].hanzi.view().equalsText("我") && course.vocabulary[0].pinyin.view().equalsText("wǒ"), "first word")
