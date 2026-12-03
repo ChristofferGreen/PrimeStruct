@@ -142,7 +142,6 @@ of sync with them.
 | TODO-6452 | The final assessment samples vocabulary and a failed real attempt lowers the failed skills | ready | hsk1-tutor |
 | TODO-6453 | A new learner's Today page offers the brief's three starts and shows progress at a glance | ready | hsk1-tutor |
 | TODO-6458 | A view of a String field of a temporary struct reads freed text | ready | lifecycle-slots |
-| TODO-6459 | Quick lessons of most skills show the exact answer of the check that follows | ready | hsk1-tutor |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
@@ -1493,15 +1492,3 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: bare names that match a root definition; no change to call resolution.
   - repro: `[return<int> effects(none)] helper() { [i32] main{3} return(main) }` and `[return<int> effects(none)] main() { return(helper()) }`; `primevm` reports the ambiguity.
 
-- [ ] TODO-6459: Quick lessons of most skills show the exact answer of the check that follows
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found while fixing TODO-6445, which changed only L2 and L3)
-  - parallel_track: hsk1-tutor
-  - scope: the `model` text of lessons 5, 6, 7, 13, 14, 16, 17 and 18 contains an accepted answer of a typed check of the same skill (G1-c1 我是学生, L1-c2 我的书, G2-c1 你是学生吗, G3-c1 我没有猫, G4-c1 我能喝水吗, Q4-c1 多少钱, Q4-c2 我要买三个苹果, A2-c1 今天很热, A2-c2 我喜欢喝茶, A4-c1 请再说一遍), so the check after the lesson is copying. Give each lesson a different example scene from its checks, and widen `check_lesson_example` in web_tutor_check.prime from L2 and L3 to every skill.
-  - acceptance:
-    - `check_lesson_example` covers every skill and passes
-    - course_check still passes
-  - stop_rule: lesson example text in course/lessons.json and the check; no item changes.
-  - repro: `python3` over course/lessons.json and the items files: lesson 5's model contains 我是学生, an answer of G1-c1.
