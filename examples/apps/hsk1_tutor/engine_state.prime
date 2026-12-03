@@ -285,7 +285,7 @@ check_evidence([Document] doc, [i32] list, [Course] course) {
       return(stringFrom("A piece of evidence does not match this course."))
     }
     if(!int_in_range(doc, doc.get(entry, "modality"), 0, 3) || !int_in_range(doc, doc.get(entry, "outcome"), 0, 5) ||
-       !int_in_range(doc, doc.get(entry, "help"), 0, 4) || !int_in_range(doc, doc.get(entry, "seq"), 1, 99999999) ||
+       !int_in_range(doc, doc.get(entry, "help"), 0, 5) || !int_in_range(doc, doc.get(entry, "seq"), 1, 99999999) ||
        !int_in_range(doc, doc.get(entry, "day"), 0, 99999999) || !int_in_range(doc, doc.get(entry, "supported"), 0, 5)) {
       return(stringFrom("A piece of evidence has a value out of range."))
     }

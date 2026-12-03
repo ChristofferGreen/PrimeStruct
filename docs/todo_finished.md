@@ -2800,6 +2800,7 @@ are left unarchived.
 | TODO-6440 | A rubric answer that only contains a model answer is graded correct | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6441 | Placement answers set the wrong modality and no overall level | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6442 | A preview assessment attempt changes the learner's skill levels | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6443 | After a miss the tutor explains at once and counts the immediate retest as independent evidence | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 
 <!-- INDEX-END -->
 

@@ -133,7 +133,6 @@ of sync with them.
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
-| TODO-6443 | After a miss the tutor explains at once and counts the immediate retest as independent evidence | ready | hsk1-tutor |
 | TODO-6444 | The tutor's focus and session length ignore what the learner chose | ready | hsk1-tutor |
 | TODO-6445 | Tutor and map wording and form issues found in the acceptance run | ready | hsk1-tutor |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
@@ -562,18 +561,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 
 
-- [ ] TODO-6443: After a miss the tutor explains at once and counts the immediate retest as independent evidence
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found by TODO-6437 on the live site)
-  - parallel_track: hsk1-tutor
-  - scope: brief section 9 check 2 asks that the tutor narrow, explain only after the allowed attempts, retest with a new example, and that an immediate correction cannot count as delayed mastery evidence. On the live site: the first wrong answer already shows the explanation; the explanation is the item's fixed rationale, so `猫在椅子上` for "a cat under a chair" (the place word is wrong) is told "The thing comes first, then 在, then the place", which is about order; a G1 miss (`我不学生` for "I am a student") narrowed but the session then ended without retesting G1; and L2 was then "Earned from two independent checks (level 1)" where one check was the retest straight after the correction (and the other was the wrongly graded answer of TODO-6440). Hold the explanation until the attempts run out, choose the reason from what differs (place word, order, missing 在), retest every missed skill before a session ends, and do not let a check answered within the same correction loop count as independent.
-  - acceptance:
-    - engine_check: a miss followed by a right narrower answer and a right retest leaves the level unchanged until a check on a later turn or day
-    - the reason for a wrong place word names the place word
-  - stop_rule: the correction loop and its evidence rule only.
-  - repro: /tutor?skill=L2 with a new learner: answer `猫在椅子上` to the cat-under-a-chair item, then answer the narrower question and the retest right, then open /map?skill=L2.
 
 - [ ] TODO-6444: The tutor's focus and session length ignore what the learner chose
   - owner: ai

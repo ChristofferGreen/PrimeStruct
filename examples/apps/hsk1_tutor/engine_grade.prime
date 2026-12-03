@@ -95,6 +95,66 @@ rationale_of([Item] item) {
   return(item.rationales.view().toOwned())
 }
 
+// The position after the first 在 in `points`, or -1.
+[i32 effects(none)]
+after_zai([vector<i32>] points) {
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    if(points[n] == 22312) {
+      return(n + 1)
+    }
+  }
+  return(-1)
+}
+
+// The first place word (上 下 里 前 后 左 右 旁 外 中) at or after `from` in `points`, or 0.
+[i32 effects(none)]
+place_word([vector<i32>] points, [i32] from) {
+  for([i32 mut] n{from}; n < points.count(); ++n) {
+    [i32] cp{points[n]}
+    if(cp == 19978 || cp == 19979 || cp == 37324 || cp == 21069 || cp == 21518 || cp == 24038 || cp == 21491 ||
+       cp == 26053 || cp == 22806 || cp == 20013) {
+      return(cp)
+    }
+  }
+  return(0)
+}
+
+[bool effects(none)]
+has_code_point([vector<i32>] points, [i32] wanted) {
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    if(points[n] == wanted) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// Why a typed or rubric answer missed, chosen from what differs from the first model answer: a 有 answer to a where
+// question and a wrong word order keep the item's rationale; a missing 在 and a wrong place word get their own message
+// (the place word is named). Any other miss gets the item's rationale.
+[String effects(heap_alloc)]
+miss_reason([Item] item, [String] answer) {
+  [vector<i32>] model{code_points(normalize_text(list_piece(item.answers.view(), "|", 0)).view())}
+  [vector<i32>] given{code_points(normalize_text(answer.view()).view())}
+  if(after_zai(model) < 0 || has_code_point(given, 26377)) {
+    return(rationale_of(item))
+  }
+  if(after_zai(given) < 0) {
+    return(stringFrom("Say where it is with 在: the thing, then 在, then the place."))
+  }
+  [i32] wanted{place_word(model, after_zai(model))}
+  [i32] written{place_word(given, after_zai(given))}
+  if(wanted != 0 && written != 0 && wanted != written) {
+    [String mut] text{stringFrom("Check the place word: you wrote ")}
+    text.pushCodePoint(written)
+    text.append(", and here the place word is ")
+    text.pushCodePoint(wanted)
+    text.append(".")
+    return(text)
+  }
+  return(rationale_of(item))
+}
+
 // Grades `answer` for `item`. Outcomes: 0 correct, 1 wrong (with the item's rationale as the reason), 2 partial (a
 // pinyin answer where Hanzi are asked for: no credit, nothing lost), 3 inconclusive (empty, or a reviewer item).
 [Grade effects(heap_alloc)]
@@ -141,5 +201,5 @@ grade_answer([Item] item, [String] answer) {
   if(item.format.view().equalsText("explain")) {
     return(grade_of(3, "An explanation is checked by a reviewer."))
   }
-  return(Grade{[outcome] 1, [reason] rationale_of(item)})
+  return(Grade{[outcome] 1, [reason] miss_reason(item, answer)})
 }

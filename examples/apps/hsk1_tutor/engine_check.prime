@@ -366,6 +366,63 @@ check_placement_levels([Reference<Checks> mut] c, [Course] course) {
   c.expect(skill_level(missed, missedWhere) == 0 && skill_assessed(missed, missedWhere), "a wrong placement answer leaves the skill assessed at level 0")
 }
 
+// Asks `id` as the pending check of a new turn.
+[effects(heap_alloc)]
+ask_id([Reference<Learner> mut] learner, [Course] course, [string] id) {
+  [TutorTurn mut] turn{TutorTurn{}}
+  ask_item(learner, course, item_index(course.items, textOf(id)), "check", turn)
+}
+
+// The correction loop (brief section 9 check 2): a miss narrows without explaining, the reason follows what differs, a
+// check answered inside the loop is no independent evidence, and a missed skill is retested before a session ends.
+[effects(heap_alloc)]
+check_correction_loop([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(learner, course.lessons[n].number)
+  }
+  [i32] where{skill_pos(learner, textOf("L2"))}
+  // A wrong place word is named in the reason.
+  [Item] cat{course.items[item_index(course.items, textOf("L2-c2"))]}
+  [Grade] placeWord{grade_answer(cat, stringFrom("猫在椅子上"))}
+  c.expect(placeWord.outcome == 1 && placeWord.reason.view().contains(textOf("上")) && placeWord.reason.view().contains(textOf("下")),
+           "the reason for a wrong place word names the place word")
+  c.expect(!placeWord.reason.view().contains(textOf("comes first")), "the reason is not the fixed order rationale")
+  [Grade] noZai{grade_answer(cat, stringFrom("猫椅子下面"))}
+  c.expect(noZai.reason.view().contains(textOf("在")), "a missing 在 is named")
+  // The first miss narrows and holds the explanation back.
+  ask_id(learner, course, "L2-c2")
+  [TutorTurn] narrow{tutor_answer(learner, course, learner.turn, stringFrom("猫在椅子上"), 0i64)}
+  c.expect(narrow.kind.view().equalsText("narrow") && narrow.explanation.count() == 0, "the first miss shows no explanation")
+  c.expect(!narrow.feedback.view().contains(textOf("comes first")), "the first miss shows no rationale")
+  // The narrower answer and the new example, both right, change no level.
+  [Item] smaller{course.items[pending_index(learner, course)]}
+  [TutorTurn] transfer{tutor_answer(learner, course, learner.turn, model_answer(smaller), 1i64)}
+  c.expect(transfer.kind.view().equalsText("transfer"), "a right narrower answer asks a new example")
+  [Item] fresh{course.items[pending_index(learner, course)]}
+  [TutorTurn] done{tutor_answer(learner, course, learner.turn, model_answer(fresh), 1i64)}
+  c.expect(lv(learner, where, 2) == 0 && skill_level(learner, where) == 0, "a miss, a right narrower answer and a right new example leave the level unchanged")
+  // A check on a later turn that no hint preceded counts.
+  ask_id(learner, course, "L2-c4")
+  [TutorTurn] later{tutor_answer(learner, course, learner.turn, stringFrom("水在杯子里"), 2i64)}
+  c.expect(lv(learner, where, 2) == 1, "an independent check on a later day raises the level")
+  // A missed skill is retested before the session ends.
+  [Learner mut] ending{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(ending, course.lessons[n].number)
+  }
+  ask_id(ending, course, "L2-c1")
+  [TutorTurn] told{tutor_just_tell_me(ending, course, ending.turn, 0i64)}
+  ending.sessionDone = session_limit(ending.minutes)
+  [TutorTurn] retest{tutor_next(ending, course, 0i64)}
+  c.expect(retest.questionId.count() > 0 && ending.askKind.view().equalsText("retest"), "a missed skill is retested before the session ends")
+  [Item] again{course.items[pending_index(ending, course)]}
+  c.expect(again.skill.view().equalsText("L2") && !again.id.view().equalsText("L2-c1"), "the retest is a new item of the missed skill")
+  [TutorTurn] answered{tutor_answer(ending, course, ending.turn, model_answer(again), 0i64)}
+  [TutorTurn] over{tutor_next(ending, course, 0i64)}
+  c.expect(over.kind.view().equalsText("end"), "the session ends after the retest")
+}
+
 [effects(heap_alloc)]
 check_chooser([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{new_learner(course)}
@@ -469,6 +526,7 @@ main() {
   check_pinyin(checks, course)
   check_tutor_flow(checks, course)
   check_placement_levels(checks, course)
+  check_correction_loop(checks, course)
   check_chooser(checks, course)
   check_progress(checks, course)
   check_state(checks, course)

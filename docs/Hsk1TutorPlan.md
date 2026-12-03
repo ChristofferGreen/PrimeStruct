@@ -75,7 +75,7 @@ Its rules are written at the top of `engine_evidence.prime` and `engine_tutor.pr
 
 - **Evidence** is per skill and per modality (listening, reading, production, speech): each answer is logged with its
   outcome (correct, wrong, skipped, inconclusive, assisted, partial), its help (independent, scaffolded, assisted, retest
-  after an explanation, placement) and what level the item and the help can support. A skill's level is the lowest level
+  after an explanation, placement, correction loop) and what level the item and the help can support. A skill's level is the lowest level
   over the modalities it needs that can be done now; speech, and listening while audio is off, stay *pending* and never count.
 - **Promotion**: level 1 needs one check, a higher level two checks on different items after the last level change, one of
   them delayed (a later day, or after three answers on other skills) and not a retest right after an explanation. Scaffolded

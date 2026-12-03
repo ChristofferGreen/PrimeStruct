@@ -94,14 +94,13 @@ note_misconception([Reference<Learner> mut] learner, [Item] item) {
   }
 }
 
-// How an answer to the pending question is given: 0 independent, 1 after a narrower question, 3 right after an explanation.
+// How an answer to the pending question is given: 0 independent, 5 inside a correction loop (a narrower question, the new
+// example after it, a retest after an explanation). A correction-loop answer is logged but supports no level: it follows a
+// miss and a hint or an explanation in the same loop, so it is not independent evidence.
 [i32 effects(none)]
 help_for_kind([StringView] askKind) {
-  if(askKind.equalsText("narrow") || askKind.equalsText("transfer")) {
-    return(1)
-  }
-  if(askKind.equalsText("retest")) {
-    return(3)
+  if(askKind.equalsText("narrow") || askKind.equalsText("transfer") || askKind.equalsText("retest")) {
+    return(5)
   }
   return(0)
 }
@@ -151,11 +150,52 @@ tutor_start_task([Reference<Learner> mut] learner, [Course] course, [NextTask] t
   return(turn)
 }
 
+// The position of a skill missed in this session (an item shown, then answered wrong or with "Just tell me") that has had no
+// later check on another item, or -1. Such a skill is retested before the session ends.
+[i32 effects(heap_alloc)]
+unresolved_skill([Learner] learner, [Course] course) {
+  [vector<i32> mut] missed{vector<i32>()}
+  for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
+    missed.push(-1)
+  }
+  for([i32 mut] n{0}; n < learner.log.count(); ++n) {
+    [Evidence] ev{learner.log[n]}
+    [i32] pos{skill_pos(learner, ev.skill.view())}
+    [i32] index{item_index(course.items, ev.item.view())}
+    if(pos >= 0 && index >= 0 && words_have(learner.shown.view(), ev.item.view())) {
+      if((ev.outcome == 0 || ev.outcome == 1) && missed[pos] >= 0 && ev.seq > missed[pos] &&
+         course.items[index].role.view().equalsText("check")) {
+        missed[pos] = -1
+      } else {
+        if(ev.outcome == 1 || ev.outcome == 4) {
+          missed[pos] = ev.seq
+        }
+      }
+    }
+  }
+  for([i32 mut] n{0}; n < missed.count(); ++n) {
+    if(missed[n] >= 0) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
 // The next question of the session: the chooser's pick, or an "end" turn after the session's questions are done or when
 // nothing can be asked.
 [TutorTurn effects(heap_alloc)]
 tutor_next([Reference<Learner> mut] learner, [Course] course, [i64] day) {
   if(learner.sessionDone >= session_limit(learner.minutes)) {
+    // A missed skill is retested with a new example before the session ends (one attempt, right or wrong).
+    [i32] open{unresolved_skill(learner, course)}
+    if(open >= 0) {
+      [i32] fresh{pick_item(learner, course, learner.skills[open].id.view(), textOf("check"), textOf(""))}
+      if(fresh >= 0) {
+        [TutorTurn mut] retest{turn_of("question", stringFrom("Before we stop, try this again with a new example."))}
+        ask_item(learner, course, fresh, "retest", retest)
+        return(retest)
+      }
+    }
     learner.phase = stringFrom("idle")
     return(turn_of("end", stringFrom("That is the end of this session.")))
   }
@@ -195,7 +235,7 @@ tutor_wrong([Reference<Learner> mut] learner, [Course] course, [Item] item, [Str
   [i32] help{help_for_kind(learner.askKind.view())}
   record_evidence(learner, item, item.skill.view(), max_i32(0, modality_code(item.modality.view())), 1, help, true, day)
   note_misconception(learner, item)
-  if(help == 3) {
+  if(learner.askKind.view().equalsText("retest")) {
     close_question(learner)
     return(turn_of("unresolved", stringFrom("Not yet. We will come back to this later.")))
   }
@@ -203,7 +243,7 @@ tutor_wrong([Reference<Learner> mut] learner, [Course] course, [Item] item, [Str
   if(learner.conceptMisses < explain_after() && !learner.askKind.view().equalsText("narrow")) {
     [i32] narrow{pick_item(learner, course, item.skill.view(), textOf("remediation"), item.id.view())}
     if(narrow >= 0) {
-      [TutorTurn mut] turn{turn_of("narrow", reason)}
+      [TutorTurn mut] turn{turn_of("narrow", stringFrom("Not quite. Let us make it smaller first."))}
       ask_item(learner, course, narrow, "narrow", turn)
       return(turn)
     }

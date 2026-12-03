@@ -11,6 +11,8 @@
 //  * A direct success on a skill whose review is due moves it one step up the ladder; a valid failed review (a wrong
 //    independent answer on a due skill) lowers that modality by one level, resets the ladder and creates a retry that a
 //    later success clears. Further misses during the retry do not lower the level again.
+//  * An answer inside a correction loop (the narrower question, the new example and the retest that follow a miss, help 5) is
+//    logged but supports no level: it is not independent evidence. A later check on its own turn is.
 //  * Indirect credit (a component skill an item tests on the side) adds three tenths up to nine tenths, so it can never
 //    reach the whole check a review step needs, and never raises a level.
 
@@ -390,6 +392,9 @@ record_evidence([Reference<Learner> mut] learner, [Item] item, [StringView] skil
     if(review) {
       fail_review(learner, skill, modality, seq, day)
     }
+    return()
+  }
+  if(help == 5) {
     return()
   }
   if(help == 4) {
