@@ -106,6 +106,45 @@ task_for_skill([Learner] learner, [Course] course, [StringView] skill, [bool] re
   return(task)
 }
 
+// The task of one skill that is not a plain check: a remediation item not shown this session as extra practice, else an
+// untaught lesson. Kind "none" when the skill has neither.
+[NextTask effects(heap_alloc)]
+extra_task([Learner] learner, [Course] course, [StringView] skill) {
+  [NextTask mut] task{task_for_skill(learner, course, skill, false, "More practice", textOf(""))}
+  if(!task.kind.view().equalsText("none")) {
+    return(task)
+  }
+  [i32] index{pick_item(learner, course, skill, textOf("remediation"), textOf(""))}
+  if(index >= 0) {
+    task.skill = skill.toOwned()
+    task.reason = stringFrom("More practice")
+    task.kind = stringFrom("practice")
+    task.itemId = course.items[index].id.view().toOwned()
+  }
+  return(task)
+}
+
+// A task for a session that has questions left but whose chooser found nothing to do, so a session lasts its configured
+// length (TODO-6444). The lowest-level skill that is assessed or whose prerequisites are ready comes first; when those are
+// out of items, any other skill with one left (its lessons come first). Kind "none" when every skill is out of items.
+[NextTask effects(heap_alloc)]
+fallback_task([Learner] learner, [Course] course) {
+  for([i32 mut] open{1}; open >= 0; --open) {
+    for([i32 mut] level{0}; level <= 5; ++level) {
+      for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
+        [bool] ready{skill_assessed(learner, n) || prerequisites_ready(learner, course, n)}
+        if(skill_level(learner, n) == level && (ready || open == 0)) {
+          [NextTask] task{extra_task(learner, course, learner.skills[n].id.view())}
+          if(!task.kind.view().equalsText("none")) {
+            return(task)
+          }
+        }
+      }
+    }
+  }
+  return(NextTask{})
+}
+
 // The recommended next task on `day`, or kind "none" when nothing can be done (everything at target, or only pending
 // modalities left).
 [NextTask effects(heap_alloc)]

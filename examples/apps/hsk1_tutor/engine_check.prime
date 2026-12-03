@@ -328,23 +328,26 @@ check_tutor_flow([Reference<Checks> mut] c, [Course] course) {
   c.expect(modality_pending(quiet, skill_pos(quiet, textOf("P3")), 3), "speech stays pending")
 }
 
-// A placement with audio off: every answerable question right gives its skill a provisional level under the item's own
-// modality, and the skipped listening questions leave their skills Not assessed.
+// A placement with audio off (the default): the two listening questions are replaced by answerable ones of their skills, so
+// all five questions can be answered and every skill they test gets a provisional level under the item's own modality.
 [effects(heap_alloc)]
 check_placement_levels([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{new_learner(course)}
+  c.expect(!learner.audio, "a new learner has audio off")
   placement_begin(learner, course)
   [i32 mut] asked{0}
+  [i32 mut] audible{0}
   while(placement_active(learner) && asked < 10) {
     [i32] index{item_index(course.items, learner.itemId.view())}
     [Item] item{course.items[index]}
-    if(item.modality.view().equalsText("listening")) {
-      placement_cant_listen(learner, course, learner.turn, 0i64)
-    } else {
-      placement_answer(learner, course, learner.turn, model_answer(item), 0i64)
+    if(needs_audio(item)) {
+      audible = audible + 1
     }
+    placement_answer(learner, course, learner.turn, model_answer(item), 0i64)
     asked = asked + 1
   }
+  c.expect(asked == 5 && audible == 0, "a placement with audio off asks five questions and none needs audio")
+  c.expect(placement_answered(learner, course).count() == 5, "the result lists the five questions that were asked")
   [i32] where{skill_pos(learner, textOf("L2"))}
   [i32] questions{skill_pos(learner, textOf("G2"))}
   [i32] words{skill_pos(learner, textOf("V1"))}
@@ -353,7 +356,14 @@ check_placement_levels([Reference<Checks> mut] c, [Course] course) {
   c.expect(skill_level(learner, where) == 1, "L2 shows a provisional level 1 after a right placement answer")
   c.expect(skill_level(learner, questions) == 1, "G2 shows a provisional level")
   c.expect(skill_level(learner, words) == 1, "V1 shows a provisional level")
-  c.expect(skill_level(learner, sound) == 0 && !skill_assessed(learner, sound), "a skipped listening question leaves its skill Not assessed")
+  c.expect(skill_assessed(learner, sound), "the substitute for the listening question assesses its skill")
+  // Skipping a listening question still leaves its skill Not assessed (audio on: the question is asked as written).
+  [Learner mut] heard{new_learner(course)}
+  heard.audio = true
+  placement_begin(heard, course)
+  c.expect(needs_audio(course.items[item_index(course.items, heard.itemId.view())]), "with audio on the listening question is asked")
+  placement_cant_listen(heard, course, heard.turn, 0i64)
+  c.expect(!heard.audio && !skill_assessed(heard, sound), "a skipped listening question leaves its skill Not assessed")
   // A wrong placement answer counts: assessed at level 0.
   [Learner mut] missed{new_learner(course)}
   placement_begin(missed, course)
@@ -421,6 +431,50 @@ check_correction_loop([Reference<Checks> mut] c, [Course] course) {
   [TutorTurn] answered{tutor_answer(ending, course, ending.turn, model_answer(again), 0i64)}
   [TutorTurn] over{tutor_next(ending, course, 0i64)}
   c.expect(over.kind.view().equalsText("end"), "the session ends after the retest")
+}
+
+// A session lasts its configured length (TODO-6444), a chosen skill or focus sets an open session aside, and the pending skill
+// is known.
+[effects(heap_alloc)]
+check_session_length([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(learner, course.lessons[n].number)
+  }
+  learner.minutes = 5
+  [NextTask] first{choose_task(learner, course, 0i64)}
+  [TutorTurn mut] turn{tutor_begin(learner, course, first)}
+  [i32 mut] guard{0}
+  [i32 mut] third{0}
+  while(pending_index(learner, course) >= 0 && guard < 40) {
+    [Item] item{course.items[pending_index(learner, course)]}
+    // Every third answer is a miss, so the session also runs through corrections.
+    third = third + 1
+    if(third == 3) {
+      third = 0
+      tutor_dont_know(learner, course, learner.turn, 0i64)
+    } else {
+      tutor_answer(learner, course, learner.turn, model_answer(item), 0i64)
+    }
+    if(learner.phase.view().equalsText("done")) {
+      turn = tutor_next(learner, course, 0i64)
+    }
+    guard = guard + 1
+  }
+  c.expect(learner.sessionDone >= session_limit(5), "a session runs at least its configured length")
+  // A chosen skill sets the open question aside.
+  [Learner mut] open{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(open, course.lessons[n].number)
+  }
+  ask_id(open, course, "L2-c1")
+  c.expect(pending_skill(open, course).equalsText("L2") && tutor_open(open), "the open question belongs to L2")
+  tutor_park(open)
+  c.expect(!tutor_open(open) && pending_index(open, course) < 0, "parking a session leaves no pending question")
+  [Learner mut] placing{new_learner(course)}
+  placement_begin(placing, course)
+  tutor_park(placing)
+  c.expect(placement_active(placing), "parking leaves a placement alone")
 }
 
 [effects(heap_alloc)]
@@ -527,6 +581,7 @@ main() {
   check_tutor_flow(checks, course)
   check_placement_levels(checks, course)
   check_correction_loop(checks, course)
+  check_session_length(checks, course)
   check_chooser(checks, course)
   check_progress(checks, course)
   check_state(checks, course)

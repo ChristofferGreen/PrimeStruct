@@ -176,13 +176,21 @@ hsk_app([String copy] dataDir, [Course copy] course) {
     }
     [i64] day{today_number()}
     [TutorTurn mut] turn{TutorTurn{}}
+    [String] skill{request.queryParam("skill")}
+    [bool] chosen{skill_pos(learner, skill.view()) >= 0}
+    // A chosen skill takes effect at once: an open question of another skill is set aside, a finished one is not continued.
+    if(chosen && tutor_open(learner) && !pending_skill(learner, app.course).equals(skill.view())) {
+      tutor_park(learner)
+    }
+    if(chosen && learner.phase.view().equalsText("done")) {
+      learner.phase = stringFrom("idle")
+    }
     if(learner.phase.view().equalsText("done")) {
       turn = tutor_next(learner, app.course, day)
     }
     if(!learner.phase.view().equalsText("asking") && turn.kind.count() == 0) {
-      [String] skill{request.queryParam("skill")}
       [NextTask mut] task{choose_task(learner, app.course, day)}
-      if(skill_pos(learner, skill.view()) >= 0) {
+      if(chosen) {
         task = task_for_skill(learner, app.course, skill.view(), false, "you chose it", "")
       }
       turn = tutor_begin(learner, app.course, task)
@@ -439,11 +447,16 @@ hsk_app([String copy] dataDir, [Course copy] course) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
     prepare(app, learner, request, response)
     [String] skill{request.formParam("skill")}
+    [String mut] back{stringFrom("/map")}
     if(skill_pos(learner, skill.view()) >= 0) {
       learner.focus = skill
+      // The new focus applies to the next question, even while a session is open.
+      tutor_park(learner)
       save_learner(app, learner)
+      back.append("?skill=")
+      back.appendString(skill)
     }
-    response.redirect("/map")
+    response.redirect(back.view())
   })
   app.post("/save", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

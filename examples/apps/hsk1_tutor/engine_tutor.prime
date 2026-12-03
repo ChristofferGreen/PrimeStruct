@@ -199,12 +199,51 @@ tutor_next([Reference<Learner> mut] learner, [Course] course, [i64] day) {
     learner.phase = stringFrom("idle")
     return(turn_of("end", stringFrom("That is the end of this session.")))
   }
-  [NextTask] task{choose_task(learner, course, day)}
+  // The session runs its configured length: when the chooser has nothing (or its pick has no item left), more practice of
+  // the lowest open skill follows; only when every open skill is out of items does the session end early.
+  [NextTask mut] task{choose_task(learner, course, day)}
+  if(task.kind.view().equalsText("none")) {
+    task = fallback_task(learner, course)
+  }
   if(task.kind.view().equalsText("none")) {
     learner.phase = stringFrom("idle")
     return(turn_of("end", stringFrom("There is nothing to practise right now.")))
   }
-  return(tutor_start_task(learner, course, task))
+  [TutorTurn mut] started{tutor_start_task(learner, course, task)}
+  if(started.kind.view().equalsText("end")) {
+    [NextTask] more{fallback_task(learner, course)}
+    if(!more.kind.view().equalsText("none")) {
+      return(tutor_start_task(learner, course, more))
+    }
+  }
+  return(started)
+}
+
+// The skill of the pending question, or an empty text when none is pending.
+[StringView effects(none)]
+pending_skill([Learner] learner, [Course] course) {
+  [i32] index{pending_index(learner, course)}
+  if(index < 0) {
+    return(textOf(""))
+  }
+  return(course.items[index].skill.view())
+}
+
+// Whether a tutor question (not Find my level) is pending.
+[bool effects(none)]
+tutor_open([Learner] learner) {
+  return(learner.phase.view().equalsText("asking") && !learner.askKind.view().equalsText("placement"))
+}
+
+// Sets the open tutor question aside, so the next visit to the Tutor starts a new session (its answers stay recorded). A
+// chosen skill or a new focus takes effect this way even while a session is open.
+[effects(heap_alloc)]
+tutor_park([Reference<Learner> mut] learner) {
+  if(tutor_open(learner)) {
+    learner.phase = stringFrom("idle")
+    learner.askKind = String{}
+    learner.itemId = String{}
+  }
 }
 
 // The explanation turn after too many misses: the rationale and the lesson model first, then a fresh check of the same skill

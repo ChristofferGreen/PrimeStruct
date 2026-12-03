@@ -133,7 +133,6 @@ of sync with them.
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
-| TODO-6444 | The tutor's focus and session length ignore what the learner chose | ready | hsk1-tutor |
 | TODO-6445 | Tutor and map wording and form issues found in the acceptance run | ready | hsk1-tutor |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
 | TODO-6447 | Every vocabulary entry gets its own recognition and recall reviews | ready | hsk1-tutor |
@@ -562,20 +561,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 
 
-
-- [ ] TODO-6444: The tutor's focus and session length ignore what the learner chose
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found by TODO-6437 on the live site)
-  - parallel_track: hsk1-tutor
-  - scope: three findings: (1) "Practise now" (`/tutor?skill=L2`) and "Make this my focus" keep showing the open session's question from another skill; the focus applies only after that session ends. (2) A session ended after three answers ("2 questions this session") right after a miss, below the session length of the `minutes` setting. (3) With audio off, two of the five Find my level questions are listening questions that can only be skipped; placement should pick a non-audio item for a skill when audio is off. Also, after "Make this my focus" the map jumps back to the first skill instead of keeping the chosen one selected.
-  - acceptance:
-    - `/tutor?skill=X` starts on skill X even while a session is open (ending or parking the old one)
-    - a session lasts its configured length unless the learner ends it
-    - placement with audio off asks five answerable questions
-  - stop_rule: session selection and placement item choice; no new UI.
-  - repro: on the live site, start a session, open /map?skill=L2, press Practise now: the page still shows the pinyin question.
 
 - [ ] TODO-6445: Tutor and map wording and form issues found in the acceptance run
   - owner: ai

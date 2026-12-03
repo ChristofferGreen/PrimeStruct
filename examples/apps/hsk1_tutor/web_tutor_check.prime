@@ -72,6 +72,7 @@ check_placement([Reference<Checks> mut] c, [Course] course) {
       leaked = true
     }
     c.expect(has(page, "/placement/dont-know"), "a placement question has its actions")
+    c.expect(!has(page, "needs listening"), "a placement with audio off asks no listening question")
     c.expect(!has(page, "Just tell me"), "a placement question has no Just tell me")
     [i32] number{learner.turn}
     if(asked == 1) {
@@ -81,7 +82,7 @@ check_placement([Reference<Checks> mut] c, [Course] course) {
     }
     asked = asked + 1
   }
-  c.expect(asked >= 3 && asked <= 5, "the placement asks three to five questions")
+  c.expect(asked == 5, "the placement asks five questions")
   c.expect(!leaked, "no feedback is shown before the end")
   c.expect(!placement_active(learner) && placement_taken(learner), "the placement ends and is taken")
   c.expect(has(placement_result_page(course, learner, 0i64), "/tutor"), "the result links to the Tutor")

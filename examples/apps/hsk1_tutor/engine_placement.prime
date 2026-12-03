@@ -38,14 +38,58 @@ placement_taken([Learner] learner) {
   return(false)
 }
 
-// Puts the placement item at `position` of the placement list as the pending question of a new turn.
+// Whether the item needs sound or speech, which cannot be answered while audio is off.
+[bool effects(none)]
+needs_audio([Item] item) {
+  [i32] code{modality_code(item.modality.view())}
+  return(code == 0 || code == 3)
+}
+
+// An item of the same skill that can be answered without sound, to stand in for a listening placement item while audio is
+// off: a check (else a remediation) item that is read or written, closest to the original's difficulty. -1 when there is
+// none. This avoids audio; it adds no playback.
+[i32 effects(none)]
+answerable_substitute([Course] course, [Item] original) {
+  [i32 mut] best{-1}
+  [i32 mut] bestCost{0}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    [Item] item{course.items[n]}
+    [bool] role{item.role.view().equalsText("check") || item.role.view().equalsText("remediation")}
+    if(role && item.skill.view().equals(original.skill.view()) && !needs_audio(item) &&
+       !item.scoring.view().equalsText("reviewer")) {
+      [i32] base{if(item.role.view().equalsText("check"), then() { 0 }, else() { 100 })}
+      [i32] cost{base + abs_i32(item.difficulty - original.difficulty)}
+      if(best < 0 || cost < bestCost) {
+        best = n
+        bestCost = cost
+      }
+    }
+  }
+  return(best)
+}
+
+// The course position of the question asked at `position` of the placement: the placement item, or while audio is off an
+// answerable item of its skill when it needs sound.
+[i32 effects(heap_alloc)]
+placement_item_index([Learner] learner, [Course] course, [i32] position) {
+  [vector<i32>] positions{placement_positions(course)}
+  [i32] original{positions[position]}
+  if(!learner.audio && needs_audio(course.items[original])) {
+    [i32] other{answerable_substitute(course, course.items[original])}
+    if(other >= 0) {
+      return(other)
+    }
+  }
+  return(original)
+}
+
+// Puts the placement question at `position` of the placement list as the pending question of a new turn.
 [effects(heap_alloc)]
 placement_ask([Reference<Learner> mut] learner, [Course] course, [i32] position) {
-  [vector<i32>] positions{placement_positions(course)}
   learner.turn = learner.turn + 1
   learner.phase = stringFrom("asking")
   learner.askKind = stringFrom("placement")
-  learner.itemId = course.items[positions[position]].id.view().toOwned()
+  learner.itemId = course.items[placement_item_index(learner, course, position)].id.view().toOwned()
 }
 
 // Starts a placement at the first item. Any session in progress is dropped (its answers stay recorded).
@@ -133,4 +177,24 @@ placement_outcome([Learner] learner, [StringView] item) {
     }
   }
   return(found)
+}
+
+// The course positions of the questions of the latest placement, in the order they were answered (from the log, since an
+// item may have stood in for a listening one).
+[vector<i32> effects(heap_alloc)]
+placement_answered([Learner] learner, [Course] course) {
+  [vector<i32> mut] all{vector<i32>()}
+  for([i32 mut] n{0}; n < learner.log.count(); ++n) {
+    if(learner.log[n].help == 4) {
+      all.push(item_index(course.items, learner.log[n].item.view()))
+    }
+  }
+  [i32] total{placement_positions(course).count()}
+  [vector<i32> mut] last{vector<i32>()}
+  for([i32 mut] n{max_i32(0, all.count() - total)}; n < all.count(); ++n) {
+    if(all[n] >= 0) {
+      last.push(all[n])
+    }
+  }
+  return(last)
 }

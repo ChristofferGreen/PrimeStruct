@@ -124,12 +124,6 @@ question_text([Item] item) {
   return(prompt.toOwned())
 }
 
-// Whether the item needs sound or speech, which this version cannot give.
-[bool effects(none)]
-needs_audio([Item] item) {
-  return(modality_code(item.modality.view()) == 0 || modality_code(item.modality.view()) == 3)
-}
-
 [effects(heap_alloc)]
 focus_menu_link([/std/html/Writer mut] page, [StringView] href, [StringView] label) {
   link_tag(page, href, "", label)
@@ -535,7 +529,7 @@ placement_result_page([Course] course, [Learner] learner, [i64] day) {
   text_tag(page, "h1", "", "Here is where you stand")
   text_tag(page, "p", "muted", "These answers set a first, provisional level for the skills they tested. Short checks will confirm them as each branch opens. Every other skill stays Not assessed.")
   open_tag(page, "ol", "plain results")
-  [vector<i32>] positions{placement_positions(course)}
+  [vector<i32>] positions{placement_answered(learner, course)}
   for([i32 mut] n{0}; n < positions.count(); ++n) {
     write_placement_row(page, course, learner, course.items[positions[n]], n + 1)
   }
