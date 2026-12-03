@@ -108,6 +108,23 @@ check_lesson_example([Reference<Checks> mut] c, [Course] course) {
   c.expect(copied == 0, "a quick lesson does not show the exact answer of a check of its skill")
 }
 
+// The Tutor page of a P1 question (and of the quick lesson before it) links the pinyin guide; a page of another skill does not
+// (TODO-6522).
+[effects(heap_alloc)]
+check_pinyin_guide_link([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  ask_check(learner, course, "P1-c3")
+  [String] sound{tutor_page(course, learner, TutorTurn{}, TutorTurn{})}
+  c.expect(has(sound, "href=\"/start/pinyin\"") && has(sound, "Guide to pinyin, tones and typing"), "a P1 question links the pinyin guide")
+  [Learner mut] fresh{new_learner(course)}
+  [NextTask] task{task_for_skill(fresh, course, textOf("P1"), false, "you chose it", textOf(""))}
+  [TutorTurn] lesson{tutor_begin(fresh, course, task)}
+  c.expect(has(tutor_page(course, fresh, lesson, TutorTurn{}), "href=\"/start/pinyin\""), "the quick lesson of P1 and its question link the pinyin guide")
+  [Learner mut] place{new_learner(course)}
+  ask_check(place, course, "L2-c4")
+  c.expect(!has(tutor_page(course, place, TutorTurn{}, TutorTurn{}), "/start/pinyin"), "a question of another skill does not link the guide")
+}
+
 // Practise now on a chosen skill never ends at once with "Nice work, 0 questions" (TODO-6460): every skill of the course has
 // a question without audio, and a skill that has none gets an explanation page.
 [effects(heap_alloc)]
@@ -463,6 +480,7 @@ main() {
   check_option_order(checks, course)
   check_result_evidence(checks, course)
   check_lesson_example(checks, course)
+  check_pinyin_guide_link(checks, course)
   check_practise_every_skill(checks, course)
   check_practise_nothing(checks, course)
   check_tutor_page(checks, course)

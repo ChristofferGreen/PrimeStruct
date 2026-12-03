@@ -448,6 +448,15 @@ shown_kind([Learner] learner) {
   return(learner.askKind)
 }
 
+// The link to the guide to pinyin, tones and typing (TODO-6522): shown with a question of skill P1 and with the quick lesson
+// before it, since a quick lesson is followed by a check of its own skill.
+[effects(heap_alloc)]
+write_pinyin_guide_link([/std/html/Writer mut] page) {
+  open_tag(page, "p", "small")
+  link_tag(page, "/start/pinyin", "", "Guide to pinyin, tones and typing")
+  page.endElement("p")
+}
+
 // The Tutor screen: the notes of the last turn(s) and the pending question. `first` and `second` are the turns to show notes
 // for (an answer's turn and the next question's turn); a turn that asked nothing has empty notes.
 [String effects(heap_alloc)]
@@ -459,6 +468,9 @@ tutor_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] se
   write_turn_notes(page, second)
   [i32] index{pending_index(learner, course)}
   [i32] wordIndex{word_pending_index(learner, course)}
+  if(index >= 0 && course.items[index].skill.view().equalsText("P1")) {
+    write_pinyin_guide_link(page)
+  }
   if(learner.scaffold == 1 && index >= 0) {
     write_probe_question(page, learner, question_text(course.items[index]).view(), skill_probe(course, course.items[index], learner.turn),
                          false)

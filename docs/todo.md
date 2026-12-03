@@ -143,7 +143,6 @@ of sync with them.
 | TODO-6501 | Story reader with tap-to-translate and lookup scoring | blocked | hsk1-tutor |
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
-| TODO-6522 | The tutor page for the P1 lesson links the pinyin guide | ready | hsk1-tutor |
 | TODO-6506 | 8 choice items still have two options; the question guide asks for three or four | ready | hsk1-tutor |
 | TODO-6507 | Typed items without a location or existence pattern have no scaffold probe | ready | hsk1-tutor |
 | TODO-6508 | The pronunciation option rule checks letters against vocabulary pinyin, not a real syllable table | ready | hsk1-tutor |
@@ -223,7 +222,6 @@ of sync with them.
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6522 (hsk1-tutor): the tutor page for the P1 lesson links the pinyin guide
 - TODO-6466 (hsk1-tutor): word groups load from course data and the course check enforces their building order
 - TODO-6468 (hsk1-tutor): character data, how each HSK 1 character is built and its stroke order
 - TODO-6479 (hsk1-tutor): an item is offered before the lesson that introduces its words
@@ -591,18 +589,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - web_check: `ni3` finds 你, `zai4` finds 在, `ni2` does not find 你
   - stop_rule: the lookup only.
   - repro: https://stepbystep.heuristics.art/ask?q=ni3 says nothing in the course matches.
-
-- [ ] TODO-6522: The tutor page for the P1 lesson links the pinyin guide
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (TODO-6521 follow-up)
-  - parallel_track: hsk1-tutor
-  - scope: the guide (/start/pinyin) is linked from the footer, Today for a new learner and the P1 lesson preview on the Skill Map, but the quick lesson shown in the Tutor before a P1 question (web_tutor.prime, owned by another worker when TODO-6521 landed) has no link. Add "Guide to pinyin, tones and typing" to the Tutor page whenever the lesson or question is of skill P1, in page code only (no course JSON).
-  - acceptance:
-    - web_tutor_check: a Tutor page of a P1 lesson or P1 question links /start/pinyin and a page of another skill does not
-  - stop_rule: the one link.
-  - repro: open /tutor?skill=P1 and look for a way to the guide: only the footer link exists.
 
 - [ ] TODO-6506: 8 choice items still have two options; the question guide asks for three or four
   - owner: ai
