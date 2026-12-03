@@ -139,6 +139,13 @@ of sync with them.
 | TODO-6443 | After a miss the tutor explains at once and counts the immediate retest as independent evidence | ready | hsk1-tutor |
 | TODO-6444 | The tutor's focus and session length ignore what the learner chose | ready | hsk1-tutor |
 | TODO-6445 | Tutor and map wording and form issues found in the acceptance run | ready | hsk1-tutor |
+| TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
+| TODO-6447 | Every vocabulary entry gets its own recognition and recall reviews | ready | hsk1-tutor |
+| TODO-6448 | A first miss offers a choice scaffold before the learner recalls again | ready | hsk1-tutor |
+| TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
+| TODO-6450 | A learner can flag an answer they think is right | ready | hsk1-tutor |
+| TODO-6451 | StepByStep follows the system's dark mode | ready | hsk1-tutor |
+| TODO-6452 | The final assessment samples vocabulary and a failed real attempt lowers the failed skills | ready | hsk1-tutor |
 | TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | ready | hsk1-tutor |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
@@ -536,6 +543,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a listening item plays audio and its answer counts as listening evidence
     - the assessment can unlock once the other rules hold
   - stop_rule: listening first; speech and a reviewer path are a separate leaf.
+  - notes: 2026-12-03, listening playback through the browser's speech synthesis is split out as TODO-6446; this leaf keeps bundled audio and the microphone.
 
 - [ ] TODO-6439: A plain negative literal does not initialize an `[i64 mut]` binding
   - owner: ai
@@ -627,6 +635,99 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - each of the five is fixed or its item changed, checked with web_tutor_check or a curl of the page
   - stop_rule: these five; new findings get their own leaf.
   - repro: /tutor?skill=L2 (items 1, 2 and 5), /map (items 3 and 4).
+
+- [ ] TODO-6446: Listening items play Mandarin through the browser's speech synthesis
+  - owner: ai
+  - status: deferred
+  - decision: 2026-12-03, the owner skips audio for now; keep this as the cheapest first audio slice for when it is picked up.
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: the brief (section 7) accepts browser Mandarin TTS "when it speaks the intended prompt accurately". The alternate app plays each listening prompt with `speechSynthesis` and a `zh-CN` voice at rate 0.86, requires one play before the answer is accepted, counts replays, and says "No Mandarin voice available: skip without penalty" when the browser has none. Do the same in web_script.prime for items with `modality: listening`: a Play and a Slower button, the transcript hidden until submission, and the item left pending (as today) when no Mandarin voice exists. Give each listening item an `audio` text (the sentence to speak) in course/*.json instead of the "Play ..." prompt text, and keep a list of high-risk readings (homographs, tone contrasts, 一/不 sandhi) checked by ear. This is the first slice of TODO-6438; the microphone stays there.
+  - acceptance:
+    - with a Mandarin voice, a listening item plays, accepts an answer after one play and counts as listening evidence
+    - without one, the item says so and stays pending (the TODO-6437 audio-off check still passes)
+    - course_check fails a listening item that has no `audio` text
+  - stop_rule: playback of listening items; speech capture is TODO-6438.
+  - repro: on the live site every listening item shows "This question needs listening" with no way to play it.
+
+- [ ] TODO-6447: Every vocabulary entry gets its own recognition and recall reviews
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: the alternate app turns each of the 300 syllabus words into two review tracks (recognition: Hanzi to meaning; recall: meaning to Hanzi), each with its own spaced schedule (1, 3, 7, 14, 30 days), and counts a word mastered at two delayed passes in both directions. It mixes one word review into every third turn and has a Vocabulary page with search, the pinyin and gloss, and each word's status. The brief (V2, V3) asks to track recognition separately from recall and to recycle words; our words are practised only inside authored items, so 185 of the 309 entries in course/vocabulary.json have no practice at all (TODO-6409). Generate the two tracks from vocabulary.json, schedule them with the engine's review ladder, interleave them in the tutor session, and add a /words page (search, status per direction, "practise this word").
+  - acceptance:
+    - engine_check: a word's recognition and recall tracks advance and fall separately, and a pass on the same day as the first sight earns no delayed credit
+    - /words lists every vocabulary entry with its two statuses; the coverage audit counts a word practised once either track has a graded answer
+  - stop_rule: word tracks, their scheduling and the page; authored sentence items stay TODO-6409.
+  - repro: open /coverage: 185 syllabus words are listed as not taught and not practised.
+
+- [ ] TODO-6448: A first miss offers a choice scaffold before the learner recalls again
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: in the alternate app a first wrong answer turns into a short multiple-choice probe (the right answer and three distractors; for words the distractors are other words' glosses or Hanzi), and a right choice is followed by "Now recall the answer without the options"; only a second miss reveals the answer. Neither attempt counts as independent evidence. Our narrower question is often the same task with a new scene (TODO-6437). Add this scaffold as one of the narrowing moves: generated options for word and choice-friendly items, the item's own `probed` misconception for grammar items, then free recall of the original item.
+  - acceptance:
+    - engine_check: miss, right choice, right free recall gives a coached result with no evidence; miss, wrong choice explains
+    - the probe renders as radio options in the tutor
+  - stop_rule: the scaffold move; scheduling rules stay TODO-6443.
+  - repro: /tutor?skill=L2, answer the location item wrongly: the next question is another typed scene.
+
+- [ ] TODO-6449: Level 5 needs a transfer item and a checked explanation
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: the alternate app gives every skill an `edge` question (a transfer or harder case) and lets level 4 rise to 5 only after an edge item is answered independently and the learner writes an explanation of the skill's rubric ("Explain why 书在桌子上 and 桌子上有书 answer different questions"), which is checked before it counts. Ours grades `explain` items as inconclusive ("checked by a reviewer") and has no reviewer, so expert evidence has no path. Check how engine_evidence.prime reaches level 5 today; then require one independent transfer item at level 4, and add an explanation step whose rubric is shown with the learner's text and that a reviewer (or the learner against a model answer, recorded as self-checked) marks met or not met. Keep the evidence basis visible on the Skill Map.
+  - acceptance:
+    - engine_check: a skill at level 4 does not reach 5 without a transfer item and a met explanation
+    - the explanation and its basis appear in the skill's detail and in the export
+  - stop_rule: the level-5 rule and the explanation step; no external services.
+  - repro: read engine_grade.prime: `format: explain` returns outcome 3, so an explanation never counts.
+
+- [ ] TODO-6450: A learner can flag an answer they think is right
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: typed Mandarin has many correct forms (他在哪儿学习 / 他在哪里学习 / 他现在在哪学习). The alternate app has an "appeal" button on a wrong result that prepares a strict check of the learner's answer against the expected one, without automatic credit. Add "I think my answer is right" on a wrong result: store the item id, the answer and the time in the learner state, list flagged answers on a review page (and in the export), and let the course owner add an accepted variant to the item from that list in the course files. No credit is given until a variant is added and the item is answered again.
+  - acceptance:
+    - a flagged answer appears on the review list and in the export
+    - web_tutor_check covers flagging and that it gives no credit
+  - stop_rule: flagging and the list; editing course files stays manual.
+  - repro: on the live site, answer `我在学校学习上午` to a time-order item: a wrong result has no way to report the answer.
+
+- [ ] TODO-6451: StepByStep follows the system's dark mode
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: the alternate app defines its colours as CSS variables and switches them under `@media (prefers-color-scheme: dark)` (background, paper, ink, muted, accent, feedback colours, inputs). Our web_style.prime has a light theme only. Add a dark palette the same way, with contrast at least 4.5:1 for text and 3:1 for controls, and check the tutor, map, assessment and coverage pages in both schemes.
+  - acceptance:
+    - every page reads well in dark mode (screenshots of tutor and map in both schemes in the commit or the plan)
+    - no colour remains hard-coded outside the variables
+  - stop_rule: colour scheme only.
+  - repro: open https://stepbystep.heuristics.art with the system in dark mode: the page stays light.
+
+- [ ] TODO-6452: The final assessment samples vocabulary and a failed real attempt lowers the failed skills
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: the alternate app's final assessment adds twelve sampled syllabus words (half Hanzi to meaning, half meaning to Hanzi) to the one question per skill and the integrative tasks, and a failed qualifying attempt lowers each failed skill by one level and schedules a retry. Ours has one question per skill plus a scenario, so the 300 words are not sampled; check what a failed non-preview attempt does to levels (the brief, section 6: a failed review lowers the skill and creates a retry) and make it lower and reschedule the failed skills. Add a vocabulary section of twelve words drawn from words the course teaches, weighted to those least recently seen.
+  - acceptance:
+    - assessment_check: a non-preview attempt with one failed skill lowers that skill by one level and schedules it; a preview attempt changes nothing (TODO-6442)
+    - an attempt includes twelve vocabulary questions, both directions
+  - stop_rule: the vocabulary section and the failure rule.
+  - repro: run a preview attempt at /assessment: no vocabulary question appears.
 
 - [ ] TODO-6406: Deploy the HSK 1 tutor to the owner's server under Cosmos
   - owner: human
