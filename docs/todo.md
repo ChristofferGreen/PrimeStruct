@@ -154,6 +154,7 @@ of sync with them.
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6426 | There are no bitwise operators | ready | integer-ops |
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
+| TODO-6429 | Enums compare with `==` and `!=` without `generate(Equal, NotEqual)` | ready | enum-equality |
 | TODO-6400 | A client that sends no cookie makes a session per request, with no cap on the store | ready | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
@@ -696,6 +697,21 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - focused tests only unless the rewrite touches shared semantics broadly
   - stop_rule: concatenation of text operands; numbers are still converted explicitly (`stringFromI32`), and `formatText` stays as is.
   - repro: with `import /std/text/*` and `import /std/text/view/*`: `[String] a{stringFrom("x")}`, `[String] r{a + "lit"}` reports PSC1005 "arithmetic operators require numeric operands"; so do `"lit" + a` and `a + b + "lit"`.
+
+- [ ] TODO-6429: Enums compare with `==` and `!=` without `generate(Equal, NotEqual)`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: Language surface (docs/spec/type-system.md, enums)
+  - parallel_track: enum-equality
+  - scope: the owner's direction (2026-12-03): equality should be the default for enums. Today docs/spec/type-system.md says entries compare with `==` and `!=` only when the enum also carries `generate(Equal, NotEqual)`, so every enum that is compared (all four in the stdlib, for example `/std/ui/events` `PointerButton`) must say so. Make the `enum` transform generate `Equal` and `NotEqual` itself (an explicit `generate(Equal, NotEqual)` stays accepted, and a duplicate request is not an error). Ordering (`<`) stays opt-in, since an enum's order is not always meaningful. Update the spec and docs/CodeExamples.md, and drop the now-redundant `generate(Equal, NotEqual)` from the stdlib enums.
+  - acceptance:
+    - `[enum] Role() { check  practice }` with no `generate` compiles `Role.check == Role.practice` and `!=` on the VM and `optexe`
+    - an enum that keeps `generate(Equal, NotEqual)` still compiles; `<` on an enum without an ordering generate is still a clear error
+    - docs/spec/type-system.md and docs/CodeExamples.md describe the default; check_spec_docs.py passes
+    - focused tests (enum and transform tests); the full gate only if the transform change reaches beyond enums
+  - stop_rule: default equality for enums; structs keep opt-in `generate`.
+  - repro: `[enum] Role() { check  practice }` then `if(Role.check == Role.practice) { ... }` fails without `generate(Equal, NotEqual)` on the enum (docs/spec/type-system.md, Enum example).
 
 - [ ] TODO-6400: A client that sends no cookie makes a session per request, with no cap on the store
   - owner: ai
