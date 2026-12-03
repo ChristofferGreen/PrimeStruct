@@ -131,6 +131,7 @@ of sync with them.
 | TODO-6391 | A type name that two imported modules both define resolves to one of them without a diagnostic | ready | name-resolution |
 | TODO-6393 | The first ctest abort of TODO-6380 (49 results, then `Errors while running CTest`) is still unexplained | deferred | test-stability |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
+| TODO-6398 | A `Reference<i32> mut` local bound to a call that returns a `Reference<i32>` reads the referent as an address | ready | reference-scalar-bind |
 | TODO-5806 | Sessions: a session store and the handler API | blocked | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
@@ -168,11 +169,13 @@ of sync with them.
 
 ### Ready Now
 
+- TODO-6375 (web-sessions): handlers open and find their session through `state.sessions`
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
 1. TODO-5603
+2. TODO-6375
 
 ### Priority Lanes
 
@@ -190,7 +193,7 @@ of sync with them.
 - Fused `fma` (IR opcodes `FmaF32` and `FmaF64`, done on the VM, the C++ emitters, arm64 native and GLSL): deferred TODO-6067 (x86_64 native FMA3, needs an x86_64 machine) (Wasm exact emulation)
 - macOS support: TODO-5545 (needs macOS)
 - Optimizing backends (docs/OptimizingBackendsPlan.md): flags ; IR dump ; benchmarks ; test matrix; VM speed ; passes ; real calls TODO-5752
-- Multithreading (docs/MultithreadingPrototype.md, Threads For Real; docs/WebAppsPlan.md, Concurrency; after the startup lane): TODO-5872; sessions:  (`Request.cookie`) (`setCookie`) (`randomHex`); TODO-5806 (sessions, option A) split into TODO-6374 (store with expiry, ready), TODO-6375 (handler API) and TODO-6376 (example and docs)
+- Multithreading (docs/MultithreadingPrototype.md, Threads For Real; docs/WebAppsPlan.md, Concurrency; after the startup lane): TODO-5872; sessions:  (`Request.cookie`) (`setCookie`) (`randomHex`); TODO-5806 (sessions, option A) split into TODO-6374 (store with expiry, landed), TODO-6375 (handler API, ready) and TODO-6376 (example and docs)
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
@@ -488,23 +491,23 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: transform positions for this one diagnostic; no change to other messages.
   - notes: 2026-11-23, looked at and left: the span of the type needs the position of the template argument (a `Transform` carries the position of its name only; `Transform::templateArgs` has none) and the return-kind diagnostic is built in two local lambdas of src/semantics/SemanticsValidatorBuildReturnKinds.cpp (`failReturnKindDiagnostic` through `failDefinitionDiagnostic`, and `addReturnKindDiagnostic` for `--collect-diagnostics`) that choose the span by hand, `failDefinitionDiagnostic` clearing the context a caller sets first. Giving them another span means editing the semantics diagnostic builder (src/semantics/SemanticsValidatorDiagnostics.cpp and those lambdas), which TODO-5977 (one diagnostics builder) owns. Do it after that leaf: record the position of the first template argument in the parser (`ParserListsTransforms.cpp`, `Transform` in include/primec/ast/Ast.h, a full rebuild), add the offset of the unknown name inside the argument text, and pass the span to the builder.
 
-- [ ] TODO-6374: `Sessions<Data>` stores session data by id with idle expiry
+- [ ] TODO-6398: A `Reference<i32> mut` local bound to a call that returns a `Reference<i32>` reads the referent as an address
   - owner: ai
   - status: ready
-  - created_at: 2026-12-02
-  - phase: Web apps (docs/WebAppsPlan.md, Concurrency)
-  - parallel_track: web-sessions
-  - scope: First slice of TODO-5806 (option A, decided 2026-12-01). A stdlib struct `Sessions<Data>` (in `/std/http`, next to the server) with a `SessionConfig` (`idleMs`, default 30 minutes; `cookieName`; `secure`, off by default) that maps session ids to `Data` values: create a session (16 random bytes from the random source, 32 lowercase hex digits), look one up by id with a constant-time id comparison, refresh its expiry on use, and drop sessions idle longer than `idleMs` (`/std/os` `monotonicMs`, swept on access, no timer thread). No HTTP yet.
+  - created_at: 2026-12-03
+  - phase: Result and control flow (found with TODO-6374, `Sessions<Data>`)
+  - parallel_track: reference-scalar-bind
+  - scope: `[Reference<i32> mut] place{store.data(slot)}` where `data` returns `Reference<Data>` of a `Sessions<i32>` (stdlib/std/http/sessions.prime) compiles, then `place = 42i32` faults at run time with `VM error: unaligned indirect address in IR: 41` (41 is the stored value, read as an address). The same binding of a struct (`Reference<Visits>`, with or without `mut`, and `store.data(slot).count = 5i32`) works. Make the binding hold the place, or reject the program with a diagnostic naming the way to write a scalar through a reference.
   - acceptance:
-    - tests on a scripted clock: a created session is found by its id, an unknown or malformed id is not, a session idle past `idleMs` is gone and one refreshed before it is kept; ids are 32 hex digits and two sessions get different ids
-    - runs on the VM and optexe
+    - the repro below runs and leaves 42 in the session, or fails to compile with a message that says what to write instead
+    - on the VM and optexe
     - full release gate green
-  - stop_rule: the store and its config; no cookies or handler API.
+  - stop_rule: binding and writing a scalar `Reference` returned by a call; no change to struct references.
+  - repro: with `import /std/http/sessions/*`, `import /std/text/*`, `import /std/text/view/*` in an `[effects(heap_alloc), return<int>]` main: `[Sessions<i32> mut] store{Sessions<i32>{}}`, `[String] first{store.createAt(1000i64, 41i32)}`, `[i32] slot{store.findAt(2000i64, first.view())}`, `[Reference<i32> mut] place{store.data(slot)}`, `place = 42i32`, then `primec --emit=optexe prog.prime -o prog --link-arg stdlib/std/os/os_posix.cpp && ./prog` exits 3 with the VM error above.
 
 - [ ] TODO-6375: Handlers open and find their session through `state.sessions`
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6374
+  - status: ready
   - created_at: 2026-12-02
   - phase: Web apps (docs/WebAppsPlan.md, Concurrency)
   - parallel_track: web-sessions

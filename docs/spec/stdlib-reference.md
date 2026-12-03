@@ -1543,6 +1543,52 @@ router.get("/static/*", []([Request] request, [Reference<Response>] response) {
 
 `examples/apps/web_app/main.prime` serves `$STATIC_DIR` this way.
 
+### Sessions (`/std/http/sessions`)
+
+`import /std/http/sessions/*` is a store of per-visitor data by session id with idle expiry. It holds no cookies and
+speaks no HTTP: reading and setting the cookie is the handler API that builds on it. It needs the `/std/os` shim for the
+random source and the clock (on the VM, `ps_os_random_bytes` and `ps_os_monotonic_ms` must be bound by the embedder).
+
+- `SessionConfig`: `idleMs` (`i64`, 1800000, 30 minutes), `cookieName` (`String`, `"sid"`) and `secure` (`bool`, false).
+  The store reads `idleMs`; the other two are for the handler API.
+- `Sessions<Data>{config}` (`Sessions<Data>{}` for the defaults): the store. A session is kept at exactly `idleMs` of idle
+  time and dropped after more. There is no timer thread: every `create`, `find` and `sweep` first drops what has been idle
+  too long.
+  - `create(data) -> String` (`heap_alloc`): makes a session holding `data` and returns its id, 32 lower-case hex characters
+    from 16 bytes of `randomHex`. The id is empty and nothing is stored when the random source fails.
+  - `find(id) -> i32` (`heap_alloc`): the slot of the session with that id, or -1 for an unknown, malformed or expired
+    id; a session found is used now and lives another `idleMs`. The id is compared with every session's in constant time
+    (the differences are summed with no early exit), after a check that it is 32 lower-case hex characters.
+  - `data(slot) -> Reference<Data>`: the stored value, a place: `data(slot).count = ...` changes it. A slot is a
+    position in the store, valid until the next call that creates, finds, removes or sweeps.
+  - `remove(id) -> bool`, `sweep()`, `count()`: end a session, drop the idle ones, and how many are held (idle ones that no
+    call has dropped yet included).
+  - `createAt(nowMs, data)`, `findAt(nowMs, id)` and `sweepAt(nowMs)` are the same with the time given instead of read from
+    `monotonicMs()`: a test scripts the clock by passing it (tests/fixtures/http/sessions.prime).
+- `session_id_valid(id) -> bool` and `session_ids_equal(left, right) -> bool` are the id check and the constant-time
+  comparison the store uses.
+
+```prime
+import /std/http/sessions/*
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+Visits() {
+  [i32 mut] count{0i32}
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [Sessions<Visits> mut] sessions{Sessions<Visits>{SessionConfig{60000i64}}}
+  [String] id{sessions.createAt(0i64, Visits{})}
+  [i32] slot{sessions.findAt(30000i64, id.view())}
+  sessions.data(slot).count = sessions.data(slot).count + 1i32
+  [i32] gone{sessions.findAt(100000i64, id.view())}
+  return(if(slot >= 0i32 && gone < 0i32 && id.count() == 32i32, then() { 0i32 }, else() { 1i32 }))
+}
+```
+
 ### Shared state (`/std/sync`)
 
 `import /std/sync/*` provides `Atomic<i32>` and `Atomic<i64>`, `Mutex<T>`, `RwLock<T>` and `Channel<T>` (below); `/std/http/server`

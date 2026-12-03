@@ -1799,6 +1799,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/backend_host/test_cpp_native_ui.cpp
     tests/unit/backend_host/test_net.cpp
     tests/unit/backend_host/test_http.cpp
+    tests/unit/backend_host/test_sessions.cpp
     tests/unit/backend_host/test_json.cpp
     tests/unit/backend_host/test_outline_display.cpp
     tests/unit/backend_host/test_path.cpp
@@ -1909,6 +1910,27 @@ if(PRIMESTRUCT_BUILD_TESTS)
     COMMAND ${testCommand})
   set_tests_properties(PrimeStruct_http_loopback
                        PROPERTIES TIMEOUT 1200 LABELS "parallel-safe")
+
+  # /std/http/sessions: the session store (tests/unit/backend_host/test_sessions.cpp). One case runs the fixture on the VM
+  # with scripted random bytes and clock, the other builds it with optexe, so each is a CTest entry of its own.
+  primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
+            "--test-suite=primestruct.backend.sessions"
+            "--test-case-exclude=*through optexe*"
+            "--order-by=file")
+  add_test(
+    NAME PrimeStruct_sessions_vm
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_sessions_vm
+                       PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
+  primestructWatchedCommand(testCommand 900 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
+            "--test-suite=primestruct.backend.sessions"
+            "--test-case=*through optexe*"
+            "--order-by=file")
+  add_test(
+    NAME PrimeStruct_sessions_optexe
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_sessions_optexe
+                       PROPERTIES TIMEOUT 900 LABELS "parallel-safe")
 
   # /std/web: controls with click closures (tests/unit/backend_host/test_web.cpp); two of its cases build optexe programs.
   # (12 cases, 268 s in a loaded gate: shards of two.)
