@@ -132,8 +132,7 @@ of sync with them.
 | TODO-6391 | A type name that two imported modules both define resolves to one of them without a diagnostic | ready | name-resolution |
 | TODO-6393 | The first ctest abort of TODO-6380 (49 results, then `Errors while running CTest`) is still unexplained | deferred | test-stability |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
-| TODO-6403 | HSK 1 tutor web shell: Today, Skill Map, persistence | ready | hsk1-tutor |
-| TODO-6404 | HSK 1 tutor Tutor page and placement (audio deferred) | blocked | hsk1-tutor |
+| TODO-6404 | HSK 1 tutor Tutor page and placement (audio deferred) | ready | hsk1-tutor |
 | TODO-6405 | HSK 1 tutor final assessment, coverage audit page and acceptance run | blocked | hsk1-tutor |
 | TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | blocked | hsk1-tutor |
 | TODO-6407 | The HSK 1 course data is compared with the official syllabus text and the inventory completed to 300 entries | ready | hsk1-tutor |
@@ -154,6 +153,7 @@ of sync with them.
 | TODO-6424 | /std/json `Writer` has no number writers and `Document` no `asI32` | ready | json-writer |
 | TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
 | TODO-6426 | There are no bitwise operators | ready | integer-ops |
+| TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-6400 | A client that sends no cookie makes a session per request, with no cap on the store | ready | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
@@ -191,12 +191,12 @@ of sync with them.
 
 ### Ready Now
 
-- TODO-6403 (hsk1-tutor): HSK 1 tutor web shell; plan in docs/Hsk1TutorPlan.md
+- TODO-6404 (hsk1-tutor): HSK 1 tutor Tutor page and placement; plan in docs/Hsk1TutorPlan.md
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
-1. TODO-6403
+1. TODO-6404
 2. TODO-5603
 
 ### Priority Lanes
@@ -527,24 +527,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: default construction of a type parameter in a generic body; no new construction syntax.
   - repro: a file with `[struct] Visits() { [i32 mut] count{0i32} }`, `[return<T>] make_default<T>() { [T] value{T{}} return(value) }` and `main` returning `make_default<Visits>().count`; `primec --emit=vm file.prime -o out` fails with `unknown call target: T`. With `[T] value{}` it fails with `block expression requires a value`.
 
-- [ ] TODO-6403: HSK 1 tutor web shell: Today, Skill Map, persistence
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6402
-  - scope: `examples/apps/hsk1_tutor/main.prime` as a `WebApp` with sessions: nav (Today, Skill Map, Tutor, Assessment), Today and Skill Map screens following docs/hsk1_mockup (Main, SkillMap), course mastery percentage, due list, 5/10/20 minute sessions, target Independent/Full mastery, show-progress text map, export/import JSON page, save/resume, a stylesheet served as a static file, responsive to 390 px, visible focus, accessible progress text.
-  - acceptance:
-    - app builds with `primec --emit=optexe` and serves Today and Skill Map; reload keeps state; export then import round-trips
-    - browser check at 1280 and 390 px by screenshot
-    - full release gate green
-  - stop_rule: the shell; Tutor and Assessment pages may be placeholders.
-
 - [ ] TODO-6404: HSK 1 tutor Tutor page and placement (audio deferred)
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6403
+  - status: ready
   - created_at: 2026-12-03
   - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
   - parallel_track: hsk1-tutor
@@ -1303,3 +1288,17 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - focused tests only (the owner's machine is slow)
   - stop_rule: the integer operators; not boolean `&&`/`||` and not new types.
   - repro: `[i32] flags{5}` then `[bool] has{(flags & 4) != 0}` (what the app wanted to write for `mask_has`).
+
+- [ ] TODO-6427: A program with a large constant table emits megabytes of C++ and compiles for minutes
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - parallel_track: emit-size
+  - scope: the HSK 1 tutor's course (about 140 items, 120 words, 18 lessons built by `push(Item{...})` calls) makes `primec --emit=optcpp` write a 13 MB `app.cpp`, and `primec --emit=optexe` (emit plus the C++ compile) takes about six minutes on the development machine, which also makes the deploy build (g++ 14 -O2 -static) slow. Find why a struct literal in a vector push costs so many lines (inlining of the constructor helpers, one temporary per field) and emit data-shaped initialisation compactly, or give programs a constant-table form; TODO-6412 moves the content to JSON, which sidesteps but does not fix this.
+  - acceptance:
+    - the emitted C++ for the tutor course shrinks by at least a factor of five, or a documented table form emits one initializer per row
+    - `primec --emit=optexe examples/apps/hsk1_tutor/main.prime` is measured before and after and the numbers are in the result
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: emission size for struct literals in pushes; no new optimisation passes elsewhere.
+  - repro: `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime -o app.cpp; wc -c app.cpp` prints about 13,400,000 and `c++ -std=c++23 -O2 -pthread app.cpp stdlib/std/net/native/net_shim.cpp stdlib/std/os/os_posix.cpp` runs for minutes.

@@ -1,0 +1,138 @@
+// Checks of the StepByStep pages and stylesheet (web_pages.prime, web_style.prime), run on the VM:
+//   primevm examples/apps/hsk1_tutor/web_check.prime
+// The exit code is the number of failed checks and each failure is printed as "FAIL <name>". The pages are built from a
+// course and a learner without a server, so the checks need no socket; the routes and cookies of main.prime are checked
+// against the built program (docs/Hsk1TutorPlan.md, "Web shell").
+import<"./engine_course.prime">
+import<"./web_style.prime">
+import<"./web_pages.prime">
+import /std/collections/*
+import /std/file/*
+import /std/text/*
+import /std/text/view/*
+
+[effects(io_err)]
+log_file_error([FileError] err) {
+  print_line_error(FileError.why(err))
+}
+
+[Result<FileError> effects(file_write) on_error<FileError, log_file_error>]
+write_stdout([String] text) {
+  [File<Write>] out{File<Write>("/dev/stdout"utf8)?}
+  for([i32 mut] i{0}, i < text.count(), i++) {
+    [Result<FileError>] wrote{out.write_byte(convert<i32>(text.byteAt(i)))}
+    if(Result.error(wrote)) {
+      return(wrote)
+    }
+  }
+  out.close()?
+  return(Result.ok())
+}
+
+[struct]
+Checks() {
+  [vector<String> mut] failures{vector<String>()}
+
+  [mut effects(heap_alloc)]
+  expect([bool] condition, [string] name) {
+    if(!condition) {
+      this.failures.push(stringFrom(name))
+    }
+  }
+}
+
+[bool effects(heap_alloc)]
+has([String] page, [string] text) {
+  return(page.view().contains(textOf(text)))
+}
+
+[effects(heap_alloc)]
+check_today([Reference<Checks> mut] c) {
+  [Course] course{course_bundle()}
+  [Learner mut] learner{new_learner(course)}
+  [String] page{today_page(course, learner, 20000i64)}
+  c.expect(has(page, "<title>Today - StepByStep</title>"), "the page title names the app and the screen")
+  c.expect(has(page, "步步") && has(page, "StepByStep"), "the nav brand has the mark and the name")
+  c.expect(has(page, "aria-current=\"page\">Today") && has(page, ">Skill Map<") && has(page, ">Tutor<") && has(page, ">Assessment<"), "the nav has the four screens")
+  c.expect(has(page, "Next") && has(page, "Start") && has(page, "Pick something else"), "one recommended action")
+  c.expect(has(page, "aria-pressed=\"true\">10 min") && has(page, "aria-pressed=\"false\">5 min"), "the 10 minute session is selected")
+  c.expect(has(page, "Course mastery 0%") && has(page, "role=\"progressbar\""), "accessible course mastery")
+  c.expect(has(page, "name=\"viewport\"") && has(page, "href=\"/static/style.css\""), "viewport and the stylesheet link")
+  learner.minutes = 20
+  c.expect(has(today_page(course, learner, 20000i64), "aria-pressed=\"true\">20 min"), "the chosen session length is shown")
+  // A due review is listed with how late it is.
+  learner.skills[skill_pos(learner, textOf("V1"))].dueDay = 19999i64
+  learner.skills[skill_pos(learner, textOf("G1"))].dueDay = 20000i64
+  [String] due{today_page(course, learner, 20000i64)}
+  c.expect(has(due, "Recognize Hanzi") && has(due, "1 day overdue"), "a late review is listed as overdue")
+  c.expect(has(due, "Identity, possession, actions") && has(due, ">Today<"), "a review due today is listed as Today")
+  c.expect(has(due, "covers your 2 due reviews"), "the recommendation counts the due reviews")
+}
+
+[effects(heap_alloc)]
+check_map([Reference<Checks> mut] c) {
+  [Course] course{course_bundle()}
+  [Learner mut] learner{new_learner(course)}
+  learner.focus = stringFrom("L3")
+  [String] page{map_page(course, learner, 20000i64, textOf("L2"), 60, 300)}
+  for([i32 mut] b{0}; b < course.branches.count(); ++b) {
+    c.expect(has(page, course.branches[b].name), "every branch is on the map")
+  }
+  c.expect(has(page, "href=\"/map?skill=P1\"") && has(page, "href=\"/map?skill=A4\""), "every skill is a link")
+  c.expect(has(page, "Not assessed") && has(page, "Current focus"), "Not assessed and Current focus are text")
+  c.expect(has(page, "aria-current=\"true\"") && has(page, "Evidence by modality"), "the selected skill has a detail panel")
+  c.expect(has(page, "Syllabus coverage 20%") && has(page, "60 of 300"), "syllabus coverage is shown apart from mastery")
+  c.expect(has(page, "aria-pressed=\"true\">Full mastery") && has(page, "aria-pressed=\"false\">Independent"), "the target defaults to full mastery")
+  learner.target = 4
+  c.expect(has(map_page(course, learner, 20000i64, textOf("P1"), 0, 300), "aria-pressed=\"true\">Independent"), "the target can be Independent")
+  c.expect(has(page, "Speech pending") || has(page, "Listening pending"), "pending modalities are shown")
+  c.expect(has(page, "needs "), "weak prerequisites are shown")
+  // An unknown skill id selects the first skill rather than failing.
+  c.expect(has(map_page(course, learner, 20000i64, textOf("ZZ"), 0, 300), "Four tones and the neutral tone"), "an unknown skill selects the first")
+}
+
+[effects(heap_alloc)]
+check_progress_pages([Reference<Checks> mut] c) {
+  [Course] course{course_bundle()}
+  [Learner mut] learner{new_learner(course)}
+  learner.levels[skill_pos(learner, textOf("V1")) * 4 + 1] = 5
+  learner.flags[skill_pos(learner, textOf("V1")) * 4 + 1] = 1
+  [String] text{text_map_page(course, learner)}
+  c.expect(has(text, "██████████") && has(text, "░░░░░░░░░░"), "the text map has ten-block bars")
+  c.expect(has(text, "Recognize Hanzi") && has(text, "5/5"), "the text map names the skills and their levels")
+  [String] export{export_page(course, learner, textOf(""), false)}
+  c.expect(has(export, "primestruct-hsk1-tutor") && has(export, "<textarea") && has(export, "action=\"/import\""), "the export page has the JSON and an import form")
+  [String] failed{export_page(course, learner, textOf("Bad <state>"), true)}
+  c.expect(has(failed, "role=\"alert\"") && has(failed, "Bad &lt;state&gt;"), "an import error is shown and escaped")
+  [String] later{placeholder_page(textOf("Tutor"), textOf("Tutor"), textOf("Not built."), course, learner, 20000i64)}
+  c.expect(has(later, "Coming soon") && has(later, "aria-current=\"page\">Tutor"), "placeholders keep the nav")
+}
+
+[effects(heap_alloc)]
+check_style([Reference<Checks> mut] c) {
+  [String] css{stylesheet_text()}
+  c.expect(has(css, "#16181D") && has(css, "#F1EFEA") && has(css, "#D3D0C8") && has(css, "#B42318"), "the palette")
+  c.expect(has(css, ":focus-visible"), "focus is visible")
+  c.expect(has(css, "@media (max-width:720px)") && has(css, "@media (max-width:420px)"), "narrow layouts down to 390 px")
+  c.expect(has(css, "min-height:44px"), "targets are at least 44 px")
+}
+
+[int effects(heap_alloc, file_write)]
+main() {
+  [Checks mut] checks{Checks{}}
+  check_today(checks)
+  check_map(checks)
+  check_progress_pages(checks)
+  check_style(checks)
+  [String mut] out{String{}}
+  for([i32 mut] n{0}; n < checks.failures.count(); ++n) {
+    out.append("FAIL ")
+    out.appendString(checks.failures[n])
+    out.pushByte(10u8)
+  }
+  [Result<FileError>] written{write_stdout(out)}
+  if(Result.error(written)) {
+    return(101)
+  }
+  return(min_i32(checks.failures.count(), 100))
+}

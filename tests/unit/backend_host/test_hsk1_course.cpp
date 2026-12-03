@@ -86,4 +86,11 @@ TEST_CASE("the HSK 1 tutor engine passes its rule, grading, tutor, state and cho
   CHECK_MESSAGE(run.exitCode == 0, "engine checks failed:\n" << run.output);
 }
 
+TEST_CASE("the StepByStep pages show Today, the Skill Map, the text map, the state page and the "
+          "stylesheet") {
+  // web_check.prime builds each page from a course and a learner and prints one "FAIL <name>" line per failed check.
+  const CourseRun run = runProgram("examples/apps/hsk1_tutor/web_check.prime", "web");
+  CHECK_MESSAGE(run.exitCode == 0, "web checks failed:\n" << run.output);
+}
+
 TEST_SUITE_END();

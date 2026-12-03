@@ -77,3 +77,24 @@ Its rules are written at the top of `engine_evidence.prime` and `engine_tutor.pr
 
 `engine_check.prime` holds the checks (ctest `PrimeStruct_hsk1_course_vm`, run on the VM:
 `primevm examples/apps/hsk1_tutor/engine_check.prime`).
+
+## Web shell (TODO-6403, landed)
+
+`examples/apps/hsk1_tutor/main.prime` (with `web_pages.prime` and `web_style.prime`) is the `WebApp` named **StepByStep**
+(brand mark 步步). Build and run: `primec --emit=optexe examples/apps/hsk1_tutor/main.prime -o hsk1_tutor --link-arg
+stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp`, then `PORT=8080 DATA_DIR=state ./hsk1_tutor`
+(`PORT=0 BIND=loopback` for a free loopback port). `deploy/` holds the Dockerfile and `prepare.sh` for the container.
+
+- Screens: **Today** (the chooser's recommended action, session length 5/10/20 min, due list, course mastery), **Skill Map**
+  (seven branches, five-segment levels, Not assessed and pending tags, selected-skill panel with evidence by modality,
+  target Independent/Full mastery, focus, syllabus coverage apart from mastery), the copyable **text map**, **Save and
+  restore** (export JSON, validated import). Tutor, Assessment and the coverage audit are placeholders that keep the nav.
+- State: one `Sessions<Learner>` entry per visitor in memory plus a `learner` cookie (one year) that names
+  `DATA_DIR/<id>.json`, written after every change and read when a visitor has no session (a restart). Export and import use
+  the engine's version 1 JSON; an invalid or incompatible text changes nothing.
+- The stylesheet is the static file `/static/style.css` served from the compiled-in `stylesheet_text()`; pages reflow from
+  720 px down to 390 px, focus is always visible, targets are 44 px, mastery has a text and a `progressbar`.
+- Not in the shell: a client script (no localStorage sync, no IME handling; both come with the Tutor, TODO-6404), TLS (put a
+  proxy in front), listening and speech (pending).
+
+`web_check.prime` checks the pages and the stylesheet on the VM (ctest `PrimeStruct_hsk1_course_vm`).

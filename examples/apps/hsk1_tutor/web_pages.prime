@@ -1,0 +1,622 @@
+// The StepByStep pages (docs/hsk1_mockup): Today, Skill Map, the text map, the save and restore page and the placeholders
+// for the Tutor, the Assessment and the coverage audit. Each function builds one page into a String from the course and
+// the learner; none reads the clock (the day number is passed in) or changes the learner.
+//
+// The html writer is named in full: /std/json brings its own `Writer`.
+
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+[String effects(heap_alloc)]
+number_string([i32] value) {
+  [String mut] text{String{}}
+  text.appendI64(convert<i64>(value))
+  return(text)
+}
+
+// `<tag class="cls">` left open for more attributes; an empty class sets none.
+[effects(heap_alloc)]
+open_tag([/std/html/Writer mut] page, [StringView] tag, [StringView] cls) {
+  page.beginElement(tag)
+  if(cls.count() > 0) {
+    page.attribute("class", cls)
+  }
+}
+
+[effects(heap_alloc)]
+text_tag([/std/html/Writer mut] page, [StringView] tag, [StringView] cls, [StringView] text) {
+  open_tag(page, tag, cls)
+  page.text(text)
+  page.endElement(tag)
+}
+
+[effects(heap_alloc)]
+link_tag([/std/html/Writer mut] page, [StringView] href, [StringView] cls, [StringView] text) {
+  open_tag(page, "a", cls)
+  page.attribute("href", href)
+  page.text(text)
+  page.endElement("a")
+}
+
+// A form with one hidden field and one button, used for the choices that are a row of buttons (session length, target).
+[effects(heap_alloc)]
+choice_form([/std/html/Writer mut] page, [StringView] action, [StringView] field, [StringView] value, [StringView] label,
+            [bool] pressed) {
+  page.beginForm("post", action)
+  page.input("hidden", field, value)
+  page.beginElement("button")
+  page.attribute("type", "submit")
+  if(pressed) {
+    page.attribute("aria-pressed", "true")
+  } else {
+    page.attribute("aria-pressed", "false")
+  }
+  page.text(label)
+  page.endElement("button")
+  page.endForm()
+}
+
+[effects(heap_alloc)]
+nav_item([/std/html/Writer mut] page, [StringView] href, [StringView] label, [StringView] current) {
+  page.beginElement("a")
+  page.attribute("href", href)
+  if(current.equals(label)) {
+    page.attribute("aria-current", "page")
+  }
+  page.text(label)
+  page.endElement("a")
+}
+
+// The start of every page: head, header with the brand and the four screens, and `<main>` left open.
+[effects(heap_alloc)]
+layout_begin([/std/html/Writer mut] page, [StringView] title, [StringView] current, [bool] wide) {
+  [String mut] full{String{}}
+  full.appendBytes(title.data, title.count())
+  full.append(" - StepByStep")
+  page.beginPage(full.view())
+  page.raw("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
+  page.stylesheet("/static/style.css")
+  page.beginBody()
+  link_tag(page, "#content", "skip", "Skip to content")
+  page.beginElement("header")
+  page.attribute("class", "top")
+  page.beginElement("a")
+  page.attribute("class", "brand")
+  page.attribute("href", "/")
+  page.beginElement("span")
+  page.attribute("class", "mark")
+  page.attribute("lang", "zh-Hans")
+  page.text("步步")
+  page.endElement("span")
+  text_tag(page, "span", "name", "StepByStep")
+  page.endElement("a")
+  page.beginElement("nav")
+  page.attribute("class", "main")
+  page.attribute("aria-label", "Main")
+  nav_item(page, "/", "Today", current)
+  nav_item(page, "/map", "Skill Map", current)
+  nav_item(page, "/tutor", "Tutor", current)
+  nav_item(page, "/assessment", "Assessment", current)
+  page.endElement("nav")
+  page.endElement("header")
+  page.beginElement("main")
+  page.attribute("id", "content")
+  if(wide) {
+    page.attribute("class", "wide")
+  }
+}
+
+[effects(heap_alloc)]
+layout_end([/std/html/Writer mut] page) {
+  page.endElement("main")
+  page.beginElement("footer")
+  page.attribute("class", "foot")
+  link_tag(page, "/export", "", "Save and restore")
+  link_tag(page, "/map/text", "", "Progress as text")
+  page.endElement("footer")
+  page.endPage()
+}
+
+[String effects(heap_alloc)]
+skill_name([Course] course, [i32] pos) {
+  return(stringFrom(course.skills[pos].name))
+}
+
+// The "Next" headline for a task: the skill's name (a lesson says it is new).
+[String effects(heap_alloc)]
+task_title([Course] course, [Learner] learner, [NextTask] task) {
+  if(task.kind.view().equalsText("none")) {
+    return(stringFrom("Nothing to practise right now"))
+  }
+  [i32] pos{skill_pos(learner, task.skill.view())}
+  if(task.kind.view().equalsText("lesson")) {
+    [String mut] text{stringFrom("New: ")}
+    text.appendString(skill_name(course, pos))
+    return(text)
+  }
+  return(skill_name(course, pos))
+}
+
+[effects(heap_alloc)]
+write_next_card([/std/html/Writer mut] page, [Course] course, [Learner] learner, [NextTask] task, [i32] dueCount) {
+  page.beginElement("section")
+  page.attribute("class", "card")
+  page.attribute("aria-labelledby", "next-h")
+  open_tag(page, "div", "")
+  text_tag(page, "p", "eyebrow", "Next")
+  page.beginElement("h1")
+  page.attribute("id", "next-h")
+  page.text(task_title(course, learner, task).view())
+  page.endElement("h1")
+  [String mut] why{String{}}
+  if(!task.kind.view().equalsText("none")) {
+    why.appendString(task.reason)
+    why.append(". ")
+  }
+  if(dueCount == 1) {
+    why.append("Today's session also covers your 1 due review.")
+  } else {
+    why.append("Today's session also covers your ")
+    why.appendString(number_string(dueCount))
+    why.append(" due reviews.")
+  }
+  text_tag(page, "p", "muted", why.view())
+  page.endElement("div")
+  open_tag(page, "div", "row")
+  link_tag(page, "/tutor", "btn primary", if(learner.phase.view().equalsText("asking"), then() { "Resume" }, else() { "Start" }))
+  open_tag(page, "div", "group")
+  page.attribute("role", "group")
+  page.attribute("aria-label", "Session length")
+  choice_form(page, "/session", "minutes", "5", "5 min", learner.minutes == 5)
+  choice_form(page, "/session", "minutes", "10", "10 min", learner.minutes == 10)
+  choice_form(page, "/session", "minutes", "20", "20 min", learner.minutes == 20)
+  page.endElement("div")
+  link_tag(page, "/map", "", "Pick something else")
+  page.endElement("div")
+  page.endElement("section")
+}
+
+[effects(heap_alloc)]
+write_due_list([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i64] day, [vector<i32>] due) {
+  page.beginElement("section")
+  page.attribute("aria-labelledby", "due-h")
+  page.beginElement("h2")
+  page.attribute("id", "due-h")
+  page.text("Due")
+  page.endElement("h2")
+  open_tag(page, "ul", "plain due")
+  if(due.count() == 0) {
+    text_tag(page, "li", "", "Nothing is due. New work comes from the recommendation above.")
+  }
+  for([i32 mut] n{0}; n < due.count(); ++n) {
+    open_tag(page, "li", "")
+    text_tag(page, "span", "", skill_name(course, due[n]).view())
+    [i64] late{day - learner.skills[due[n]].dueDay}
+    if(late > 0) {
+      text_tag(page, "span", "late", due_text(learner, due[n], day).view())
+    } else {
+      text_tag(page, "span", "when", "Today")
+    }
+    page.endElement("li")
+  }
+  page.endElement("ul")
+  page.endElement("section")
+}
+
+[effects(heap_alloc)]
+write_mastery([/std/html/Writer mut] page, [Learner] learner) {
+  [i32] percent{overall_percent(learner)}
+  open_tag(page, "a", "mastery")
+  page.attribute("href", "/map")
+  [String mut] label{stringFrom("Course mastery ")}
+  label.appendString(number_string(percent))
+  label.append("%")
+  text_tag(page, "strong", "", label.view())
+  open_tag(page, "span", "bar")
+  page.attribute("role", "progressbar")
+  page.attribute("aria-label", "Course mastery")
+  page.attribute("aria-valuemin", "0")
+  page.attribute("aria-valuemax", "100")
+  page.attribute("aria-valuenow", number_string(percent).view())
+  [String mut] width{stringFrom("width:")}
+  width.appendString(number_string(percent))
+  width.append("%")
+  open_tag(page, "span", "")
+  page.attribute("style", width.view())
+  page.endElement("span")
+  page.endElement("span")
+  text_tag(page, "span", "", "Skill Map")
+  page.endElement("a")
+}
+
+// The Today screen: one recommended action, the session length, what is due and the course mastery.
+[String effects(heap_alloc)]
+today_page([Course] course, [Learner] learner, [i64] day) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Today", "Today", false)
+  [NextTask] task{choose_task(learner, course, day)}
+  [vector<i32>] due{due_skills(learner, day)}
+  write_next_card(page, course, learner, task, due.count())
+  write_due_list(page, course, learner, day, due)
+  write_mastery(page, learner)
+  layout_end(page)
+  return(page.out)
+}
+
+[String effects(heap_alloc)]
+level_label([i32] level) {
+  if(level <= 0) {
+    return(stringFrom("Not yet"))
+  }
+  if(level == 1) {
+    return(stringFrom("Familiar"))
+  }
+  if(level == 2) {
+    return(stringFrom("Follows an example"))
+  }
+  if(level == 3) {
+    return(stringFrom("Does it with a scaffold"))
+  }
+  if(level == 4) {
+    return(stringFrom("Independent"))
+  }
+  return(stringFrom("Can explain and teach it"))
+}
+
+[String effects(heap_alloc)]
+modality_label([i32] modality) {
+  if(modality == 0) {
+    return(stringFrom("Listening"))
+  }
+  if(modality == 1) {
+    return(stringFrom("Reading"))
+  }
+  if(modality == 2) {
+    return(stringFrom("Typed production"))
+  }
+  return(stringFrom("Speech"))
+}
+
+// The skills that stand before `pos` and are below level 3, as "P1, P2" (empty when there are none).
+[String effects(heap_alloc)]
+weak_prerequisites([Course] course, [Learner] learner, [i32] pos) {
+  [String mut] text{String{}}
+  [string] list{course.skills[pos].prerequisites}
+  for([i32 mut] p{0}; p < list_count(list, " "); ++p) {
+    [StringView] name{list_piece(list, " ", p)}
+    [i32] other{skill_pos(learner, name)}
+    if(other >= 0 && skill_level(learner, other) < 3) {
+      if(text.count() > 0) {
+        text.append(", ")
+      }
+      text.appendBytes(name.data, name.count())
+    }
+  }
+  return(text)
+}
+
+[effects(heap_alloc)]
+write_node([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i32] pos, [i64] day, [StringView] selected) {
+  [i32] level{skill_level(learner, pos)}
+  [bool] isSelected{learner.skills[pos].id.view().equals(selected)}
+  [bool] isFocus{learner.focus.view().equals(learner.skills[pos].id.view())}
+  [String mut] cls{stringFrom("node")}
+  if(isSelected) {
+    cls.append(" selected")
+  }
+  if(isFocus) {
+    cls.append(" focus")
+  }
+  [String mut] href{stringFrom("/map?skill=")}
+  href.appendString(learner.skills[pos].id)
+  open_tag(page, "a", cls.view())
+  page.attribute("href", href.view())
+  if(isSelected) {
+    page.attribute("aria-current", "true")
+  }
+  open_tag(page, "span", "top")
+  text_tag(page, "span", "id", learner.skills[pos].id.view())
+  if(skill_due(learner, pos, day)) {
+    text_tag(page, "span", "tag due", due_text(learner, pos, day).view())
+  }
+  if(isFocus) {
+    text_tag(page, "span", "tag focus", "Current focus")
+  }
+  if(!skill_assessed(learner, pos)) {
+    text_tag(page, "span", "tag", "Not assessed")
+  }
+  [String] pending{pending_text(learner, pos)}
+  if(pending.count() > 0) {
+    text_tag(page, "span", "tag pending", pending.view())
+  }
+  page.endElement("span")
+  text_tag(page, "span", "title", textOf(course.skills[pos].name))
+  open_tag(page, "span", "segs")
+  for([i32 mut] i{1}; i <= 5; ++i) {
+    if(i <= level) {
+      text_tag(page, "i", "on", "")
+    } else {
+      if(i > learner.target) {
+        text_tag(page, "i", "off", "")
+      } else {
+        text_tag(page, "i", "", "")
+      }
+    }
+  }
+  [String mut] levelText{String{}}
+  if(skill_assessed(learner, pos)) {
+    levelText.appendString(number_string(level))
+    levelText.append("/5")
+  } else {
+    levelText.append("-")
+  }
+  text_tag(page, "b", "", levelText.view())
+  page.endElement("span")
+  [String] weak{weak_prerequisites(course, learner, pos)}
+  if(weak.count() > 0) {
+    [String mut] needs{stringFrom("needs ")}
+    needs.appendString(weak)
+    text_tag(page, "span", "small", needs.view())
+  }
+  page.endElement("a")
+}
+
+[effects(heap_alloc)]
+write_branches([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i64] day, [StringView] selected) {
+  open_tag(page, "div", "branches")
+  for([i32 mut] b{0}; b < course.branches.count(); ++b) {
+    open_tag(page, "section", "branch")
+    text_tag(page, "h2", "", textOf(course.branches[b].name))
+    for([i32 mut] n{0}; n < course.skills.count(); ++n) {
+      if(textOf(course.skills[n].branch).equals(textOf(course.branches[b].id))) {
+        write_node(page, course, learner, skill_pos(learner, textOf(course.skills[n].id)), day, selected)
+      }
+    }
+    page.endElement("section")
+  }
+  page.endElement("div")
+}
+
+[effects(heap_alloc)]
+write_kv([/std/html/Writer mut] page, [StringView] name, [StringView] value) {
+  open_tag(page, "div", "kv")
+  text_tag(page, "span", "", name)
+  text_tag(page, "span", "", value)
+  page.endElement("div")
+}
+
+// The side panel of the selected skill: level, evidence by modality, the latest change, the next review and the gap.
+[effects(heap_alloc)]
+write_detail([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i32] pos, [i64] day) {
+  [i32] level{skill_level(learner, pos)}
+  page.beginElement("aside")
+  page.attribute("class", "detail")
+  page.attribute("aria-label", "Selected skill")
+  open_tag(page, "div", "card")
+  open_tag(page, "div", "")
+  [String mut] head{stringFrom(course.skills[pos].id)}
+  head.append(" - ")
+  for([i32 mut] b{0}; b < course.branches.count(); ++b) {
+    if(textOf(course.branches[b].id).equals(textOf(course.skills[pos].branch))) {
+      head.append(course.branches[b].name)
+    }
+  }
+  text_tag(page, "span", "small", head.view())
+  text_tag(page, "h2", "", textOf(course.skills[pos].name))
+  [String mut] levelLong{String{}}
+  if(skill_assessed(learner, pos)) {
+    levelLong.append("Level ")
+    levelLong.appendString(number_string(level))
+    levelLong.append(" of 5: ")
+    levelLong.appendString(level_label(level))
+  } else {
+    levelLong.append("Not assessed")
+  }
+  text_tag(page, "strong", "", levelLong.view())
+  page.endElement("div")
+  open_tag(page, "div", "")
+  text_tag(page, "h3", "", "Evidence by modality")
+  for([i32 mut] m{0}; m < 4; ++m) {
+    [String mut] value{String{}}
+    if(modality_pending(learner, pos, m)) {
+      value.append("Pending")
+    } else {
+      if(!mask_has(learner.skills[pos].required, m)) {
+        value.append("Not used")
+      } else {
+        if(flag_has(learner, pos * 4 + m, 1)) {
+          value.append("Level ")
+          value.appendString(number_string(level_at(learner, pos, m)))
+        } else {
+          value.append("Not assessed")
+        }
+      }
+    }
+    write_kv(page, modality_label(m).view(), value.view())
+  }
+  page.endElement("div")
+  [String mut] reason{String{}}
+  if(learner.skills[pos].reason.count() > 0) {
+    reason.appendString(learner.skills[pos].reason)
+  } else {
+    reason.append("No change yet")
+  }
+  write_kv(page, "Latest change", reason.view())
+  [String mut] next{String{}}
+  if(learner.skills[pos].dueDay < 0) {
+    next.append("Not scheduled")
+  } else {
+    if(skill_due(learner, pos, day)) {
+      next.appendString(due_text(learner, pos, day))
+    } else {
+      next.append("In ")
+      next.appendI64(learner.skills[pos].dueDay - day)
+      next.append(" days")
+    }
+  }
+  write_kv(page, "Next review", next.view())
+  [String] weak{weak_prerequisites(course, learner, pos)}
+  if(weak.count() > 0) {
+    [String mut] gap{stringFrom("Prerequisites below level 3: ")}
+    gap.appendString(weak)
+    gap.append(". You can still practise this skill; reviewing those first usually helps.")
+    text_tag(page, "p", "note", gap.view())
+  }
+  open_tag(page, "div", "row")
+  [String mut] practise{stringFrom("/tutor?skill=")}
+  practise.appendString(learner.skills[pos].id)
+  link_tag(page, practise.view(), "btn", "Practise now")
+  page.beginForm("post", "/focus")
+  page.input("hidden", "skill", learner.skills[pos].id.view())
+  page.button("Make this my focus")
+  page.endForm()
+  page.endElement("div")
+  page.endElement("div")
+  page.endElement("aside")
+}
+
+// The Skill Map screen: the target, course mastery, the seven branches, the selected skill and syllabus coverage.
+[String effects(heap_alloc)]
+map_page([Course] course, [Learner] learner, [i64] day, [StringView] selected, [i32] practised, [i32] total) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Skill Map", "Skill Map", true)
+  [i32 mut] pos{skill_pos(learner, selected)}
+  if(pos < 0) {
+    pos = 0
+  }
+  open_tag(page, "div", "head")
+  text_tag(page, "h1", "big", "Skill Map")
+  open_tag(page, "div", "row")
+  open_tag(page, "div", "group")
+  page.attribute("role", "group")
+  page.attribute("aria-label", "Mastery target")
+  choice_form(page, "/target", "target", "4", "Independent", learner.target == 4)
+  choice_form(page, "/target", "target", "5", "Full mastery", learner.target == 5)
+  page.endElement("div")
+  open_tag(page, "div", "")
+  text_tag(page, "span", "small", "Course mastery ")
+  [String mut] percent{String{}}
+  percent.appendString(number_string(overall_percent(learner)))
+  percent.append("%")
+  text_tag(page, "strong", "", percent.view())
+  page.endElement("div")
+  page.endElement("div")
+  page.endElement("div")
+  open_tag(page, "div", "layout")
+  write_branches(page, course, learner, day, learner.skills[pos].id.view())
+  write_detail(page, course, learner, pos, day)
+  page.endElement("div")
+  open_tag(page, "section", "coverage")
+  page.attribute("aria-label", "Syllabus coverage")
+  [i32] coverage{if(total > 0, then() { (practised * 100) / total }, else() { 0 })}
+  [String mut] cov{stringFrom("Syllabus coverage ")}
+  cov.appendString(number_string(coverage))
+  cov.append("%")
+  text_tag(page, "strong", "", cov.view())
+  [String mut] words{String{}}
+  words.appendString(number_string(practised))
+  words.append(" of ")
+  words.appendString(number_string(total))
+  words.append(" ")
+  words.append(course.syllabus.name)
+  words.append(" words practised")
+  text_tag(page, "span", "muted", words.view())
+  text_tag(page, "span", "grow", "")
+  link_tag(page, "/coverage", "btn", "Coverage audit")
+  link_tag(page, "/map/text", "btn", "Copy as text")
+  page.endElement("section")
+  layout_end(page)
+  return(page.out)
+}
+
+// The copyable Unicode text map.
+[String effects(heap_alloc)]
+text_map_page([Course] course, [Learner] learner) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Progress as text", "Skill Map", false)
+  text_tag(page, "h1", "", "Progress as text")
+  text_tag(page, "p", "muted", "Select the text and copy it.")
+  open_tag(page, "pre", "map")
+  page.attribute("tabindex", "0")
+  page.attribute("aria-label", "Progress map")
+  page.text(progress_map(learner, course).view())
+  page.endElement("pre")
+  link_tag(page, "/map", "btn", "Back to the Skill Map")
+  layout_end(page)
+  return(page.out)
+}
+
+// The save and restore page: the state as JSON to copy, a form to paste it back, and the result of the last import.
+[String effects(heap_alloc)]
+export_page([Course] course, [Learner] learner, [StringView] message, [bool] failed) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Save and restore", "Today", false)
+  text_tag(page, "h1", "", "Save and restore")
+  text_tag(page, "p", "muted", "Your progress is kept on this server and in a cookie that names it. Copy the text below to keep a backup or move to another browser, and paste it into the second box to restore it.")
+  if(message.count() > 0) {
+    if(failed) {
+      open_tag(page, "p", "error")
+      page.attribute("role", "alert")
+    } else {
+      open_tag(page, "p", "ok")
+      page.attribute("role", "status")
+    }
+    page.text(message)
+    page.endElement("p")
+  }
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "Your state")
+  page.label("state-out", "Copy this JSON")
+  page.beginElement("textarea")
+  page.attribute("id", "state-out")
+  page.attribute("class", "state")
+  page.attribute("readonly", "readonly")
+  page.attribute("rows", "10")
+  page.text(export_state(learner, course).view())
+  page.endElement("textarea")
+  link_tag(page, "/export.json", "btn", "Download as a file")
+  page.endElement("section")
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "Restore state")
+  page.beginForm("post", "/import")
+  page.label("state-in", "Paste saved JSON here")
+  page.beginElement("textarea")
+  page.attribute("id", "state-in")
+  page.attribute("class", "state")
+  page.attribute("name", "state")
+  page.attribute("rows", "10")
+  page.attribute("required", "required")
+  page.endElement("textarea")
+  page.button("Import state")
+  page.endForm()
+  text_tag(page, "p", "small", "The text is checked first. If it is not valid, or comes from another version or course, nothing changes.")
+  page.endElement("section")
+  layout_end(page)
+  return(page.out)
+}
+
+// A page for a screen that is not built yet.
+[String effects(heap_alloc)]
+placeholder_page([StringView] title, [StringView] current, [StringView] text, [Course] course, [Learner] learner, [i64] day) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, title, current, false)
+  open_tag(page, "section", "card")
+  text_tag(page, "p", "eyebrow", "Coming soon")
+  text_tag(page, "h1", "", title)
+  text_tag(page, "p", "muted", text)
+  [NextTask] task{choose_task(learner, course, day)}
+  if(!task.kind.view().equalsText("none")) {
+    [String mut] next{stringFrom("Recommended next: ")}
+    next.appendString(task_title(course, learner, task))
+    text_tag(page, "p", "", next.view())
+  }
+  open_tag(page, "div", "row")
+  link_tag(page, "/", "btn primary", "Back to Today")
+  link_tag(page, "/map", "btn", "Skill Map")
+  page.endElement("div")
+  page.endElement("section")
+  layout_end(page)
+  return(page.out)
+}
