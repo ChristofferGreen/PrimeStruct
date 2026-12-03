@@ -5,7 +5,7 @@ Workflow: when a task is finished, append its block to docs/todo_finished.md
 below the `<!-- UNARCHIVED -->` marker (or anywhere in a not-yet-split legacy
 file), then run this script. It moves the new text *verbatim* into
 docs/todo_archive/<YYYY-MM>.md (by the block's `finished_at`, or by the section
-header date for legacy sections) and regenerates the index table
+header date for legacy sections; a new block without `finished_at` is an error) and regenerates the index table
 (ID -> title -> archive file -> finished_at) in docs/todo_finished.md.
 
 `grep TODO-NNNN docs/todo_finished.md` finds the index row; the block is in the
@@ -110,8 +110,9 @@ def index_rows(archive_dir: Path) -> list[tuple[str, str, str, str]]:
             if len(title) > 110:
                 title = title[:107].rstrip() + "..."
             finished = "-"
-            for follow in lines[i + 1 : i + 12]:
-                if follow.startswith("- "):
+            # The block runs to the next top-level `- ` line; `finished_at` can sit anywhere in it.
+            for follow in lines[i + 1 :]:
+                if follow.startswith("- ") or follow.startswith("**"):
                     break
                 found = re.match(r"\s*-?\s*finished_at:\s*(\S+)", follow)
                 if found:
@@ -127,6 +128,30 @@ def render_index(rows: list[tuple[str, str, str, str]]) -> str:
     out += [f"| {i} | {t} | [{a}](todo_archive/{a}) | {f} |" for i, t, a, f in rows]
     out += ["", INDEX_END, "", MARKER, ""]
     return "\n".join(out)
+
+
+def undated_new_blocks(lines: list[str]) -> list[str]:
+    """IDs of `- [x] TODO-N` blocks in `lines` that carry no `finished_at` (TODO-6395)."""
+    missing: list[str] = []
+    current: str | None = None
+    body: list[str] = []
+
+    def close() -> None:
+        if current is not None and not FINISHED_AT.search("\n".join(body)):
+            missing.append(current)
+
+    for line in lines:
+        head = BLOCK_HEAD.match(line)
+        if head:
+            close()
+            current, body = head.group(1), []
+        elif line.startswith("**"):
+            close()
+            current, body = None, []
+        else:
+            body.append(line)
+    close()
+    return missing
 
 
 def read_state(finished: Path) -> tuple[list[str], bool]:
@@ -147,6 +172,12 @@ def archive(root: Path) -> int:
     archive_dir = root / "docs" / "todo_archive"
     archive_dir.mkdir(parents=True, exist_ok=True)
     unarchived, legacy = read_state(finished)
+    if not legacy:
+        missing = undated_new_blocks(unarchived)
+        if missing:
+            print("blocks below the marker have no `finished_at: YYYY-MM-DD` line: " + ", ".join(missing),
+                  file=sys.stderr)
+            return 1
     if not any(l.strip() for l in unarchived):
         chunks: list[tuple[str | None, list[str]]] = []
     elif any(l.startswith("**") for l in unarchived):

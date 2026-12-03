@@ -42,6 +42,17 @@ NEW_BLOCK = """
   - result: done
 """
 
+UNDATED_BLOCK = """
+- [x] TODO-0005: New block without a date
+  - owner: ai
+  - result: done
+"""
+
+LATE_DATE_BLOCK = """
+- [x] TODO-0006: Block whose date is far down
+""" + "".join(f"  - note{i}: filler\n" for i in range(20)) + """  - finished_at: 2026-11-05
+"""
+
 
 def main() -> int:
     parser = argparse.ArgumentParser()
@@ -88,7 +99,24 @@ def main() -> int:
         expect(run(root).returncode == 0, "new block archives")
         expect("TODO-0004: Brand new block" in (archive / "2026-10.md").read_text(encoding="utf-8"), "new block dated by finished_at")
         expect("| TODO-0004 |" in finished.read_text(encoding="utf-8"), "new block indexed")
+        expect("| TODO-0004 | Brand new block | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |" in finished.read_text(encoding="utf-8"),
+               "a dated block's row carries its finished_at")
+        expect("| TODO-0002 | Legacy tick line | [2026-08.md](todo_archive/2026-08.md) | - |" in finished.read_text(encoding="utf-8"),
+               "a legacy block without a date keeps `-`")
         expect(run(root, "--check").returncode == 0, "index current after archiving")
+
+        snapshot = {p.name: p.read_text(encoding="utf-8") for p in archive.glob("*.md")}
+        marked = finished.read_text(encoding="utf-8")
+        finished.write_text(marked + UNDATED_BLOCK, encoding="utf-8")
+        result = run(root)
+        expect(result.returncode != 0 and "TODO-0005" in result.stderr, "a new block without finished_at is an error")
+        expect(not (archive / "undated.md").exists(), "a new block without finished_at is not filed as undated")
+        expect(snapshot == {p.name: p.read_text(encoding="utf-8") for p in archive.glob("*.md")}, "the refused run changes no archive")
+        finished.write_text(marked + LATE_DATE_BLOCK, encoding="utf-8")
+        expect(run(root).returncode == 0, "a block with a date far down archives")
+        expect("| TODO-0006 | Block whose date is far down | [2026-11.md](todo_archive/2026-11.md) | 2026-11-05 |"
+               in finished.read_text(encoding="utf-8"), "a late finished_at reaches the index row")
+        expect(run(root, "--check").returncode == 0, "index current after the late-date block")
 
         finished.write_text(finished.read_text(encoding="utf-8").replace("| TODO-0004 |", "| TODO-9999 |"), encoding="utf-8")
         expect(run(root, "--check").returncode != 0, "a hand-edited index fails --check")

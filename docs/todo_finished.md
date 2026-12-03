@@ -18,12 +18,12 @@ are left unarchived.
 | TODO-0401 | Group 14 completion tracker (SoA end-state cleanup). Completed: all remaining Group 14 child leaves are now... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-0402 | Group 15 completion tracker (semantic memory + multithread substrate). Completed: the final live Group 15 w... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-0403 | Keep queue, lanes, and snapshots synchronized. Completed: `docs/todo.md` now reflects the fully archived st... | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-0404 | Add semantic-product contract manifest and versioned verifier | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-0404 | Add semantic-product contract manifest and versioned verifier | [2026-04.md](todo_archive/2026-04.md) | 2026-04-13 |
 | TODO-0405 | Introduce unified semantic-product index builder. Completed: the shared `SemanticProductIndex` builder plus... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-0406 | Split production semantics APIs from testing snapshots. Completed: both bounded child leaves are now archiv... | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-0407 | Move test implementations from include chunks into `.cpp` | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-0407 | Move test implementations from include chunks into `.cpp` | [2026-04.md](todo_archive/2026-04.md) | 2026-04-17 |
 | TODO-0408 | Track vector stdlib-authoritative cutover. Completed: all vector child leaves needed to make `/std/collecti... | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-0408 | Align test file and suite names with test intent | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-0408 | Align test file and suite names with test intent | [2026-04.md](todo_archive/2026-04.md) | 2026-04-13 |
 | TODO-0409 | Track remaining `map` + `soa_vector` name-routing cleanup. Completed: both collection branches are now full... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-0410 | Track remaining `map` name-routing cleanup. Completed: all remaining `map` child leaves are now archived (`... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-0411 | Track remaining `soa_vector` name-routing cleanup. Completed: the last `soa_vector` child leaf `TODO-1007`... | [2026-04.md](todo_archive/2026-04.md) | - |
@@ -775,26 +775,26 @@ are left unarchived.
 | TODO-1166 | Audit VM user vector reserve call-expression shadow skip debt. Completed: the stale skipped VM user-vector... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-1167 | Audit VM user vector clear call-expression shadow skip debt. Completed: the stale skipped VM user-vector `c... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4001 | ADR ownership contract and delete production shadow state | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
-| TODO-4002 | Introduce unified semantic publication surface | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4003 | Introduce production validate config and benchmark observer | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4004 | Fail closed on missing semantic-product facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4005 | Split semantic publication into scoped builders | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4006 | Extract first lowerer lanes from mega translation unit | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4007 | Shard backend tests into focused binaries | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4008 | Retire first covered production semantic adapter slice | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4009 | Unify VM/debug numeric opcode behavior | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4010 | Replace replay trace JSON string matching | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4011 | Unify emitter map-helper parity surface | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4012 | Make VmDebugSession own argv storage | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4013 | Stabilize semantic memory benchmark release gate | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4002 | Introduce unified semantic publication surface | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4003 | Introduce production validate config and benchmark observer | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4004 | Fail closed on missing semantic-product facts | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4005 | Split semantic publication into scoped builders | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4006 | Extract first lowerer lanes from mega translation unit | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4007 | Shard backend tests into focused binaries | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4008 | Retire first covered production semantic adapter slice | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4009 | Unify VM/debug numeric opcode behavior | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4010 | Replace replay trace JSON string matching | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4011 | Unify emitter map-helper parity surface | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4012 | Make VmDebugSession own argv storage | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4013 | Stabilize semantic memory benchmark release gate | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
 | TODO-4014 | Stabilize spinning cube demo script core tests | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
-| TODO-4015 | Codify doctest size guardrails | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4016 | Extract lowerer return/emit lane from mega translation unit | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4018 | Retire production semantic routing adapter slice | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4020 | Retire semantic binding/local-auto adapter entry slice | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4022 | Retire semantic return/on_error adapter slice | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4024 | Retire semantic query/try adapter slice | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4025 | Retire remaining statement-binding semantic fact threading | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4015 | Codify doctest size guardrails | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4016 | Extract lowerer return/emit lane from mega translation unit | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4018 | Retire production semantic routing adapter slice | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4020 | Retire semantic binding/local-auto adapter entry slice | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4022 | Retire semantic return/on_error adapter slice | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4024 | Retire semantic query/try adapter slice | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4025 | Retire remaining statement-binding semantic fact threading | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
 | TODO-4026 | Define and document which stdlib directories are style-aligned surface code versus intentionally canonical... | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
 | TODO-4030 | Prefer member-style collection APIs over /std/collections helper calls in public stdlib modules. Completed:... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4031 | Normalize public stdlib helper naming to docs/CodeExamples conventions for free functions and member method... | [2026-04.md](todo_archive/2026-04.md) | - |
@@ -828,19 +828,19 @@ are left unarchived.
 | TODO-4066 | Route late collection receiver helper recognition through bridge-backed published helper queries. Completed... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4068 | Route late explicit map-helper rewrite classification through bridge-backed published helper queries. Compl... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4069 | Replace remaining late collection-expression dispatch seams with semantic surface IDs. Completed: `IrLowere... | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4070 | Align `/std/maybe` control flow to surface `if (...) { ... }` syntax | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4071 | Align `/std/maybe` and `/std/gfx` helper arithmetic/assignment to surface operators | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4072 | Align `/std/ui` arithmetic and assignment to surface operators | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4074 | Align `/std/image/ppm` arithmetic and assignment to surface operators | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4076 | Align `/std/image/png` chunk and write arithmetic and assignment to surface operators | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4078 | Align `/std/image/png` decode and scanline arithmetic and assignment to surface operators | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4079 | Align `/std/image/png` bitstream and Huffman arithmetic and assignment to surface operators | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4080 | Align `/std/image/png` inflate execution arithmetic and assignment to surface operators | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4081 | Align `/std/image/png` top-level read path arithmetic and assignment to surface operators | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4082 | Adopt concise inferred local bindings in small stdlib wrappers where initializers already show the type | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4070 | Align `/std/maybe` control flow to surface `if (...) { ... }` syntax | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4071 | Align `/std/maybe` and `/std/gfx` helper arithmetic/assignment to surface operators | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4072 | Align `/std/ui` arithmetic and assignment to surface operators | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4074 | Align `/std/image/ppm` arithmetic and assignment to surface operators | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4076 | Align `/std/image/png` chunk and write arithmetic and assignment to surface operators | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4078 | Align `/std/image/png` decode and scanline arithmetic and assignment to surface operators | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4079 | Align `/std/image/png` bitstream and Huffman arithmetic and assignment to surface operators | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4080 | Align `/std/image/png` inflate execution arithmetic and assignment to surface operators | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4081 | Align `/std/image/png` top-level read path arithmetic and assignment to surface operators | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
+| TODO-4082 | Adopt concise inferred local bindings in small stdlib wrappers where initializers already show the type | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
 | TODO-4083 | Adopt concise inferred local bindings in `/std/gfx` wrappers where initializers already show the type | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
 | TODO-4084 | Adopt concise inferred local bindings in `/std/ui` workflows where initializers already show the type | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
-| TODO-4086 | Adopt concise inferred local bindings in `/std/image/ppm` helpers and read/write path where initializers al... | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4086 | Adopt concise inferred local bindings in `/std/image/ppm` helpers and read/write path where initializers al... | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
 | TODO-4087 | Adopt concise inferred local bindings in `/std/image/png` prelude and write-preparation helpers where initi... | [2026-04.md](todo_archive/2026-04.md) | 2026-04-19 |
 | TODO-4088 | Adopt concise inferred local bindings in `/std/image/png` scanline, bitstream, and inflate helpers where in... | [2026-04.md](todo_archive/2026-04.md) | 2026-04-20 |
 | TODO-4089 | Adopt concise inferred local bindings in `/std/image/png` top-level read/write orchestration where initiali... | [2026-04.md](todo_archive/2026-04.md) | 2026-04-20 |
@@ -874,7 +874,7 @@ are left unarchived.
 | TODO-4124 | Replace bulk lowerer helper exports with scenario contracts. Completed: `include/primec/testing/IrLowererHe... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4125 | Replace semantics step helpers with contract probes. Completed: `include/primec/testing/SemanticsValidation... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4126 | Release AST bodies after a lowered semantic handoff. Completed: new shared AST-memory helpers in `include/p... | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4127 | Track deterministic worker publication rollout | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4127 | Track deterministic worker publication rollout | [2026-04.md](todo_archive/2026-04.md) | 2026-04-24 |
 | TODO-4128 | Split lowering contracts by backend surface. Completed: the | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4129 | Align `ResolvedModule` publication with import-order contract. Completed: the split rollout is now fully la... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4130 | Unify VM and debug-session interpreter cores. Completed: the | [2026-04.md](todo_archive/2026-04.md) | - |
@@ -886,7 +886,7 @@ are left unarchived.
 | TODO-4134 | Extract representative GPU lowering contract family. | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4134 | Accept type-qualified dot-call syntax for static helpers. Completed: `src/semantics/SemanticsValidatorExprP... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4135 | Publish routing metadata and callable summaries from deterministic worker merges. Completed: definition-wor... | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4136 | Publish fact-family indices from deterministic worker merges | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4136 | Publish fact-family indices from deterministic worker merges | [2026-04.md](todo_archive/2026-04.md) | 2026-04-24 |
 | TODO-4137 | Publish `ResolvedModule` identity by source unit. Completed: `SemanticPublicationBuilders.cpp` now resolves... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4138 | Publish `ResolvedModule` ordering by import order. Completed: `finalizeSemanticModuleArtifacts(...)` now so... | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4139 | Split `CompilePipeline` into explicit stage handoffs. Completed: | [2026-04.md](todo_archive/2026-04.md) | - |
@@ -895,21 +895,21 @@ are left unarchived.
 | TODO-4142 | Retire brittle architecture source locks after contract | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4143 | Replace remaining private semantics build source locks with | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4144 | Replace remaining private parameter and struct-field source | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4145 | Reconcile stale wrapper-helper audit expectations | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4146 | Split or optimize slow serialization shards | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4147 | Cut lowerer return-info setup off semantics graph internals | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4148 | Cut method-target resolution over to published semantic-product facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4149 | Track collection specialization fact publication for the lowerer | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4150 | Remove remaining lowerer binding-type reach-through into semantics helpers | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4151 | Add an include-layer guardrail for lowerer to private semantics includes | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4152 | Replace the lowerer testing umbrella with narrow contract helpers | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4153 | Migrate emitter-expr lowerer source-lock tests to contract-level assertions | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4154 | Track semantics source-lock migration to public inspection surfaces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4155 | Add semantic-product-authority conformance coverage across entrypoints | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4156 | Track semantics validation orchestration split | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4145 | Reconcile stale wrapper-helper audit expectations | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4146 | Split or optimize slow serialization shards | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4147 | Cut lowerer return-info setup off semantics graph internals | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4148 | Cut method-target resolution over to published semantic-product facts | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4149 | Track collection specialization fact publication for the lowerer | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4150 | Remove remaining lowerer binding-type reach-through into semantics helpers | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4151 | Add an include-layer guardrail for lowerer to private semantics includes | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4152 | Replace the lowerer testing umbrella with narrow contract helpers | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4153 | Migrate emitter-expr lowerer source-lock tests to contract-level assertions | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4154 | Track semantics source-lock migration to public inspection surfaces | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4155 | Add semantic-product-authority conformance coverage across entrypoints | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4156 | Track semantics validation orchestration split | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
 | TODO-4157 | Retire temporary semantic-product adapter code. Completed: | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4157 | Retire temporary semantic-product adapter code | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4158 | Introduce a narrow lowerer syntax and provenance view | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4157 | Retire temporary semantic-product adapter code | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4158 | Introduce a narrow lowerer syntax and provenance view | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
 | TODO-4159 | Move lowerer import-alias handling to a frontend-owned | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4160 | Split `SemanticProduct.h` into family-specific public | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4161 | Add semantic-product contract-version compatibility | [2026-04.md](todo_archive/2026-04.md) | - |
@@ -918,12 +918,12 @@ are left unarchived.
 | TODO-4164 | Remove AST-side semantic re-derivation caches after boundary | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4165 | Add debugger and source-map provenance parity coverage. | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4166 | Refactor compile-pipeline results into explicit success and | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4167 | Extract benchmark-only validation orchestration from `Semantics::validate(...)` | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4168 | Extract semantic-product publication orchestration from `Semantics::validate(...)` | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4169 | Publish vector and map specialization facts needed by the lowerer | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4170 | Publish `soa_vector` specialization facts needed by the lowerer | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4171 | Migrate infer-source-delegation semantics source-lock suite to public inspection surfaces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4172 | Migrate graph-pilot and architecture source-lock suites to public inspection surfaces | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4167 | Extract benchmark-only validation orchestration from `Semantics::validate(...)` | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4168 | Extract semantic-product publication orchestration from `Semantics::validate(...)` | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4169 | Publish vector and map specialization facts needed by the lowerer | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4170 | Publish `soa_vector` specialization facts needed by the lowerer | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4171 | Migrate infer-source-delegation semantics source-lock suite to public inspection surfaces | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
+| TODO-4172 | Migrate graph-pilot and architecture source-lock suites to public inspection surfaces | [2026-04.md](todo_archive/2026-04.md) | 2026-04-26 |
 | TODO-4173 | Execute user-authored AST transform hooks in the semantic | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4174 | Resolve user-authored AST transform symbols from normal | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4175 | Track user-authored AST transform hooks. Completed: the first | [2026-04.md](todo_archive/2026-04.md) | - |
@@ -992,30 +992,30 @@ are left unarchived.
 | TODO-4239 | Migrate helper-routing template inference onto graph facts. | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4240 | Add backend semantic-product conformance coverage. | [2026-04.md](todo_archive/2026-04.md) | - |
 | TODO-4241 | Retire semantic-product output compatibility callers. | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4242 | Inventory repo-wide source-lock replacement candidates | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4243 | Improve focused backend rerun ergonomics | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4244 | Decide the `soa_vector` maturity exit | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4245 | Plan dynamic vector growth and runtime storage support | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4246 | Define final `soa_vector` promotion contract | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4247 | Move canonical SoA wrapper off experimental implementation imports | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4248 | Move canonical SoA conversions off experimental conversion imports | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4249 | Retire direct experimental SoA public imports | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4250 | Normalize raw builtin `soa_vector` bridges onto canonical wrappers | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4251 | Add full cross-backend SoA parity coverage | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4252 | Promote `soa_vector` docs after compatibility cleanup | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4253 | Add brace constructor argument-list path | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4254 | Migrate generated construction surfaces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4255 | Migrate collection construction surfaces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4256 | Classify constructor-shaped helper compatibility | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4257 | Add sum declaration metadata and layout | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4242 | Inventory repo-wide source-lock replacement candidates | [2026-04.md](todo_archive/2026-04.md) | 2026-04-27 |
+| TODO-4243 | Improve focused backend rerun ergonomics | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4244 | Decide the `soa_vector` maturity exit | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4245 | Plan dynamic vector growth and runtime storage support | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4246 | Define final `soa_vector` promotion contract | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4247 | Move canonical SoA wrapper off experimental implementation imports | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4248 | Move canonical SoA conversions off experimental conversion imports | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4249 | Retire direct experimental SoA public imports | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4250 | Normalize raw builtin `soa_vector` bridges onto canonical wrappers | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4251 | Add full cross-backend SoA parity coverage | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4252 | Promote `soa_vector` docs after compatibility cleanup | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4253 | Add brace constructor argument-list path | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4254 | Migrate generated construction surfaces | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4255 | Migrate collection construction surfaces | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4256 | Classify constructor-shaped helper compatibility | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4257 | Add sum declaration metadata and layout | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
 | TODO-4258 | Add explicit sum construction | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
 | TODO-4259 | Add inferred sum variant construction | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
 | TODO-4260 | Add `pick` semantic validation | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
 | TODO-4261 | Lower scalar sum construction and `pick` matches | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
-| TODO-4262 | Add public sum-type examples | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4264 | Add stdlib-owned `Maybe<T>` sum | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4266 | Rewire `?` to the `Result` sum contract | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4267 | Retire legacy Maybe/Result representations | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4262 | Add public sum-type examples | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4264 | Add stdlib-owned `Maybe<T>` sum | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4266 | Rewire `?` to the `Result` sum contract | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4267 | Retire legacy Maybe/Result representations | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
 | TODO-4268 | Add heterogeneous type-pack syntax and metadata | [2026-05.md](todo_archive/2026-05.md) | 2026-05-15 |
 | TODO-4269 | Bind and monomorphize type-pack arguments | [2026-05.md](todo_archive/2026-05.md) | 2026-05-15 |
 | TODO-4270 | Add compile-time integer template arguments | [2026-05.md](todo_archive/2026-05.md) | 2026-05-15 |
@@ -1027,94 +1027,94 @@ are left unarchived.
 | TODO-4276 | Expand type packs in helpers and lifecycle hooks | [2026-05.md](todo_archive/2026-05.md) | 2026-05-16 |
 | TODO-4277 | Add tuple destructuring sugar | [2026-05.md](todo_archive/2026-05.md) | 2026-05-20 |
 | TODO-4278 | Integrate multi-wait with stdlib tuple | [2026-05.md](todo_archive/2026-05.md) | 2026-05-24 |
-| TODO-4279 | Retire compile-pipeline helper compatibility callers | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4280 | Normalize direct lowerer SoA wrapper dispatch | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4281 | Lift vector dynamic capacity limit | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4282 | Reject call-shaped struct field construction | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4279 | Retire compile-pipeline helper compatibility callers | [2026-04.md](todo_archive/2026-04.md) | 2026-04-27 |
+| TODO-4280 | Normalize direct lowerer SoA wrapper dispatch | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4281 | Lift vector dynamic capacity limit | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4282 | Reject call-shaped struct field construction | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
 | TODO-4283 | Lower aggregate sum payload ownership | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
-| TODO-4284 | Stabilize aggregate sum pick result copies | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4285 | Route sum moves through active payload helpers | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4286 | Route sum drop through active payload destroy helpers | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4287 | Add unit sum declaration metadata | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4288 | Add executable unit sum variants | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4284 | Stabilize aggregate sum pick result copies | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4285 | Route sum moves through active payload helpers | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4286 | Route sum drop through active payload destroy helpers | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4287 | Add unit sum declaration metadata | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4288 | Add executable unit sum variants | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
 | TODO-4289 | Add generic sum declarations and monomorphization | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
-| TODO-4291 | Decide sum-backed mutable `Maybe<T>` helpers | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4292 | Add importable stdlib `Result<T, E>` sum | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4292 | Split canonical vector promotion umbrella | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4293 | Bridge legacy `Result` helpers to the result sum | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4293 | Stabilize generic contiguous-storage substrate | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4294 | Bridge `Result.error` to the result sum tag | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4294 | Split vector ordinary `.prime` lowering | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4295 | Bridge `Result.why` to the result sum payload | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4295 | Move collection surface metadata out of C++ | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4296 | Bridge `Result.ok` to the result sum variant | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4296 | Stop publishing vector compatibility metadata | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4297 | Bridge `Result.map` to the result sum | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4297 | Add vector trace regression audit | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use packed Result facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use field receiver facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use pick result facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use initializer facts for sums | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use query facts for Result sources | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use binding facts for for conditions | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use shared variant facts for pick arms | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use variant facts for try Result paths | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use variant facts for sum selection | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use variant facts for sum slot layout | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use variant facts for active sum payload storage | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use variant facts for Result payload storage | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use variant facts for Result combinator tags | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use variant facts for sum construction tags | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use variant facts for active sum payload tags | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use variant facts for pick payload locals | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use variant facts for pick arms | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use query facts for pick methods | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use query facts for pick calls | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use graph facts for pick targets | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale bridge-path metadata | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale method-call metadata | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale direct-call metadata | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale local-auto metadata | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale collection metadata | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale binding metadata | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale return metadata | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale try operand metadata | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale query type metadata | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale local-auto return kinds | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale on_error result metadata | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale try result metadata | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale query result metadata | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale return facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale try return contexts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale try on-error facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale local-auto initializer paths | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale query targets | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale on_error facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Reject stale local-auto binding types | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Preserve initializer LocalInfo facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Prefer initializer binding facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Require Result ok name binding facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Require args-pack binding facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Require Result combinator query facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Require try dispatch semantic facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Quarantine lowerer query-kind fallback | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use receiver facts for map inserts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use inline map insert facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use inline dispatch map facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use tail map insert facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use tail map access facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use tail vector access facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use bare vector helper facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Bridge `Result.and_then` to the result sum | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use SoA statement dispatch facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use vector setter receiver facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use vector method gate facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use inline vector deferral facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use inline SoA fallback facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use inline collection fallback facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use vector-return facts in inline dispatch | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Use tail SoA metadata facts | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4298 | Promote graph-backed non-template inference authority | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4291 | Decide sum-backed mutable `Maybe<T>` helpers | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4292 | Add importable stdlib `Result<T, E>` sum | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4292 | Split canonical vector promotion umbrella | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4293 | Bridge legacy `Result` helpers to the result sum | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4293 | Stabilize generic contiguous-storage substrate | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4294 | Bridge `Result.error` to the result sum tag | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4294 | Split vector ordinary `.prime` lowering | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4295 | Bridge `Result.why` to the result sum payload | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4295 | Move collection surface metadata out of C++ | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4296 | Bridge `Result.ok` to the result sum variant | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4296 | Stop publishing vector compatibility metadata | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4297 | Bridge `Result.map` to the result sum | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4297 | Add vector trace regression audit | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4298 | Use packed Result facts | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use field receiver facts | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use pick result facts | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use initializer facts for sums | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use query facts for Result sources | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use binding facts for for conditions | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use shared variant facts for pick arms | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use variant facts for try Result paths | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use variant facts for sum selection | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use variant facts for sum slot layout | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use variant facts for active sum payload storage | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use variant facts for Result payload storage | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use variant facts for Result combinator tags | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use variant facts for sum construction tags | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use variant facts for active sum payload tags | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use variant facts for pick payload locals | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use variant facts for pick arms | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use query facts for pick methods | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use query facts for pick calls | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Use graph facts for pick targets | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale bridge-path metadata | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale method-call metadata | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale direct-call metadata | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale local-auto metadata | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale collection metadata | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale binding metadata | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale return metadata | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale try operand metadata | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale query type metadata | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale local-auto return kinds | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale on_error result metadata | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale try result metadata | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale query result metadata | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale return facts | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale try return contexts | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale try on-error facts | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale local-auto initializer paths | [2026-04.md](todo_archive/2026-04.md) | 2026-04-29 |
+| TODO-4298 | Reject stale query targets | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4298 | Reject stale on_error facts | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4298 | Reject stale local-auto binding types | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4298 | Preserve initializer LocalInfo facts | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4298 | Prefer initializer binding facts | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4298 | Require Result ok name binding facts | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4298 | Require args-pack binding facts | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4298 | Require Result combinator query facts | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4298 | Require try dispatch semantic facts | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4298 | Quarantine lowerer query-kind fallback | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4298 | Use receiver facts for map inserts | [2026-04.md](todo_archive/2026-04.md) | 2026-05-05 |
+| TODO-4298 | Use inline map insert facts | [2026-04.md](todo_archive/2026-04.md) | 2026-05-05 |
+| TODO-4298 | Use inline dispatch map facts | [2026-04.md](todo_archive/2026-04.md) | 2026-05-05 |
+| TODO-4298 | Use tail map insert facts | [2026-04.md](todo_archive/2026-04.md) | 2026-05-05 |
+| TODO-4298 | Use tail map access facts | [2026-04.md](todo_archive/2026-04.md) | 2026-05-05 |
+| TODO-4298 | Use tail vector access facts | [2026-04.md](todo_archive/2026-04.md) | 2026-05-05 |
+| TODO-4298 | Use bare vector helper facts | [2026-04.md](todo_archive/2026-04.md) | 2026-05-05 |
+| TODO-4298 | Bridge `Result.and_then` to the result sum | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4298 | Use SoA statement dispatch facts | [2026-04.md](todo_archive/2026-04.md) | 2026-05-06 |
+| TODO-4298 | Use vector setter receiver facts | [2026-04.md](todo_archive/2026-04.md) | 2026-05-06 |
+| TODO-4298 | Use vector method gate facts | [2026-04.md](todo_archive/2026-04.md) | 2026-05-06 |
+| TODO-4298 | Use inline vector deferral facts | [2026-04.md](todo_archive/2026-04.md) | 2026-05-06 |
+| TODO-4298 | Use inline SoA fallback facts | [2026-04.md](todo_archive/2026-04.md) | 2026-05-06 |
+| TODO-4298 | Use inline collection fallback facts | [2026-04.md](todo_archive/2026-04.md) | 2026-05-06 |
+| TODO-4298 | Use vector-return facts in inline dispatch | [2026-04.md](todo_archive/2026-04.md) | 2026-05-06 |
+| TODO-4298 | Use tail SoA metadata facts | [2026-04.md](todo_archive/2026-04.md) | 2026-05-06 |
+| TODO-4298 | Promote graph-backed non-template inference authority | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
 | TODO-4298 | Prefer runtime count string facts | [2026-05.md](todo_archive/2026-05.md) | 2026-05-07 |
 | TODO-4298 | Prefer indexed count target facts | [2026-05.md](todo_archive/2026-05.md) | 2026-05-07 |
 | TODO-4298 | Prefer deref count target facts | [2026-05.md](todo_archive/2026-05.md) | 2026-05-07 |
@@ -1236,47 +1236,47 @@ are left unarchived.
 | TODO-4298 | Quarantine return path cache | [2026-05.md](todo_archive/2026-05.md) | 2026-05-01 |
 | TODO-4298 | Quarantine on_error path index | [2026-05.md](todo_archive/2026-05.md) | 2026-05-01 |
 | TODO-4298 | Quarantine graph fact recovery indexes | [2026-05.md](todo_archive/2026-05.md) | 2026-05-01 |
-| TODO-4298 | Use try result ID facts | [2026-05.md](todo_archive/2026-05.md) | - |
-| TODO-4298 | Use on_error ID facts | [2026-05.md](todo_archive/2026-05.md) | - |
-| TODO-4299 | Bridge `Result.map2` to the result sum | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4298 | Use try result ID facts | [2026-05.md](todo_archive/2026-05.md) | 2026-05-01 |
+| TODO-4298 | Use on_error ID facts | [2026-05.md](todo_archive/2026-05.md) | 2026-05-01 |
+| TODO-4299 | Bridge `Result.map2` to the result sum | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
 | TODO-4299 | Promote and style canonical `.prime` map implementation | [2026-04.md](todo_archive/2026-04.md) | 2026-05-13 |
-| TODO-4300 | Recognize qualified Result sums in try metadata | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4300 | Recognize qualified Result sums in try metadata | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
 | TODO-4300 | Stabilize map lookup and insertion substrate | [2026-04.md](todo_archive/2026-04.md) | 2026-05-13 |
-| TODO-4301 | Branch try over stdlib Result sums for int returns | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4302 | Propagate stdlib Result sums from Result-returning try | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4301 | Branch try over stdlib Result sums for int returns | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4302 | Propagate stdlib Result sums from Result-returning try | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
 | TODO-4302 | Move map surface metadata out of C++ | [2026-04.md](todo_archive/2026-04.md) | 2026-05-13 |
-| TODO-4303 | Support postfix question on direct stdlib Result sum calls | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4304 | Allow direct Result sum combinator sources | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4303 | Support postfix question on direct stdlib Result sum calls | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4304 | Allow direct Result sum combinator sources | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
 | TODO-4304 | Add map adapter zero-trace audit | [2026-04.md](todo_archive/2026-04.md) | 2026-05-14 |
-| TODO-4305 | Support borrowed stdlib Result sum helpers | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4305 | Support borrowed stdlib Result sum helpers | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
 | TODO-4305 | Rename and style canonical `.prime` SoA surface | [2026-05.md](todo_archive/2026-05.md) | 2026-05-24 |
-| TODO-4306 | Diagnose status-only Result sum arity blocker | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4306 | Diagnose status-only Result sum arity blocker | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
 | TODO-4306 | Stabilize generic SoA substrate boundaries | [2026-05.md](todo_archive/2026-05.md) | 2026-05-24 |
-| TODO-4307 | Support generic sum overloads by template arity | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4308 | Add status-only stdlib Result sum surface | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4307 | Support generic sum overloads by template arity | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4308 | Add status-only stdlib Result sum surface | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
 | TODO-4308 | Move SoA surface metadata out of C++ | [2026-04.md](todo_archive/2026-04.md) | 2026-05-15 |
-| TODO-4309 | Lower local status-only stdlib Result try | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4310 | Lower direct status-only stdlib Result try | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4311 | Lower borrowed status-only stdlib Result try | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4312 | Lower status-only stdlib Result helpers | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4313 | Align status-only Result bridge docs | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4314 | Preserve borrowed Result C++ bridge helpers | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4315 | Quarantine source C++ Result pack types | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4316 | Quarantine Result pack expressions | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4317 | Rename source C++ Result prelude bridge helpers | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4318 | Name source C++ Result value storage | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4319 | Field source C++ Result value storage | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4320 | Drop source C++ Result packed conversion | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4321 | Drop Result packed construction | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4322 | Tag source C++ Result values | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4323 | Tag source C++ Result status | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4324 | Split source Result value construction | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4325 | Qualify source Result value accessors | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4326 | Name source Result variant storage | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4327 | Lower source Result sum constructors | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4328 | Guard source Result why bridge | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4329 | Pack source Result error struct constructors | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4330 | Pack source Result ok struct payloads | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4309 | Lower local status-only stdlib Result try | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4310 | Lower direct status-only stdlib Result try | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4311 | Lower borrowed status-only stdlib Result try | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4312 | Lower status-only stdlib Result helpers | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4313 | Align status-only Result bridge docs | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4314 | Preserve borrowed Result C++ bridge helpers | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4315 | Quarantine source C++ Result pack types | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4316 | Quarantine Result pack expressions | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4317 | Rename source C++ Result prelude bridge helpers | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4318 | Name source C++ Result value storage | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4319 | Field source C++ Result value storage | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4320 | Drop source C++ Result packed conversion | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4321 | Drop Result packed construction | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4322 | Tag source C++ Result values | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4323 | Tag source C++ Result status | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4324 | Split source Result value construction | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4325 | Qualify source Result value accessors | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4326 | Name source Result variant storage | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4327 | Lower source Result sum constructors | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4328 | Guard source Result why bridge | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4329 | Pack source Result error struct constructors | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
+| TODO-4330 | Pack source Result ok struct payloads | [2026-04.md](todo_archive/2026-04.md) | 2026-04-28 |
 | TODO-4331 | Implement compile-time argument channel model | [2026-05.md](todo_archive/2026-05.md) | 2026-05-20 |
 | TODO-4332 | Add bare zero-arg execution syntax | [2026-05.md](todo_archive/2026-05.md) | 2026-05-22 |
 | TODO-4333 | Reject ambiguous value/execution names | [2026-05.md](todo_archive/2026-05.md) | 2026-05-22 |
@@ -1328,78 +1328,78 @@ are left unarchived.
 | TODO-4360 | Stabilize variadic SoA pack counts | [2026-05.md](todo_archive/2026-05.md) | 2026-05-04 |
 | TODO-4360 | Accept brace nested struct fields | [2026-05.md](todo_archive/2026-05.md) | 2026-05-04 |
 | TODO-4360 | Emit safe vector-at tail bounds | [2026-05.md](todo_archive/2026-05.md) | 2026-05-04 |
-| TODO-4361 | Pack source Result ok constructor payloads | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4362 | Pack source Result.map struct payloads | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4363 | Retire Result helper legacy wording | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4364 | Fence Result compatibility helper adapters | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4365 | Style canonical vector constructor wrappers | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4366 | Route vector wrappers through canonical helpers | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4367 | Reclassify the vector backing implementation namespace | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4368 | Route canonical vector mutator statements through `.prime` | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4369 | Route canonical vector read helpers through `.prime` | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4370 | Route vector compatibility mutators through `.prime` | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4371 | Split hard-coded vector layout lowering | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4371 | Remove rooted vector template fallback traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4372 | Route vector setter statements through `.prime` | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4372 | Remove lowerer and emitter vector-surface traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4373 | Route vector metadata inline helpers through `.prime` | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4373 | Tighten vector trace audit to zero | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4374 | Route vector metadata expression fallbacks through `.prime` | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4375 | Replace vector constructor header materialization | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4376 | Delete vector wrapper helper aliases | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4377 | Reject rooted vector helper aliases | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4378 | Reject direct experimental vector imports | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4380 | Remove rooted vector expression direct-call shim | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4382 | Remove rooted vector map-count method shim | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4383 | Collapse rooted vector method classifier list | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4384 | Collapse rooted vector mutator path builders | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4385 | Collapse rooted count/capacity target checks | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4386 | Collapse rooted vector expression method paths | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4387 | Collapse rooted vector method-target probes | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4388 | Collapse rooted expression mutator paths | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4389 | Collapse rooted statement mutator paths | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4390 | Collapse rooted count/capacity target paths | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4391 | Collapse rooted method-target prefixes | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4392 | Centralize rooted vector semantic paths | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4393 | Reuse rooted vector semantic prefix helpers | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4394 | Retire final rooted vector semantic checks | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4395 | Route statement vector targets through preferred helper | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4397 | Route statement vector helper canonical gates | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4398 | Retire collection rewrite canonical vector shim | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4399 | Route expression vector access visibility probes | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4400 | Retire remaining expression vector canonical shims | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4401 | Route emitter call-path vector gates | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4402 | Route remaining emitter vector-surface traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4403 | Route lowerer vector call and statement traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4404 | Route lowerer vector type and layout traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4405 | Route emitter metadata vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4406 | Route emitter method-resolution vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4407 | Route emitter return/setup vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4408 | Route emitter collection-expression vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4409 | Route emitter helper/type vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4410 | Route lowerer call helper vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4411 | Route lowerer count/access vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4412 | Route lowerer builtin/native tail vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4413 | Route lowerer inline/emit vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4414 | Route lowerer statement-call vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4415 | Route semantic vector compatibility traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4416 | Route remaining semantic vector surface traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4417 | Route template monomorph vector surface traces | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4361 | Pack source Result ok constructor payloads | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4362 | Pack source Result.map struct payloads | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4363 | Retire Result helper legacy wording | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4364 | Fence Result compatibility helper adapters | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4365 | Style canonical vector constructor wrappers | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4366 | Route vector wrappers through canonical helpers | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4367 | Reclassify the vector backing implementation namespace | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4368 | Route canonical vector mutator statements through `.prime` | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4369 | Route canonical vector read helpers through `.prime` | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4370 | Route vector compatibility mutators through `.prime` | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4371 | Split hard-coded vector layout lowering | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4371 | Remove rooted vector template fallback traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4372 | Route vector setter statements through `.prime` | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4372 | Remove lowerer and emitter vector-surface traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4373 | Route vector metadata inline helpers through `.prime` | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4373 | Tighten vector trace audit to zero | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4374 | Route vector metadata expression fallbacks through `.prime` | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4375 | Replace vector constructor header materialization | [2026-04.md](todo_archive/2026-04.md) | 2026-05-07 |
+| TODO-4376 | Delete vector wrapper helper aliases | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4377 | Reject rooted vector helper aliases | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4378 | Reject direct experimental vector imports | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4380 | Remove rooted vector expression direct-call shim | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4382 | Remove rooted vector map-count method shim | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4383 | Collapse rooted vector method classifier list | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4384 | Collapse rooted vector mutator path builders | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4385 | Collapse rooted count/capacity target checks | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4386 | Collapse rooted vector expression method paths | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4387 | Collapse rooted vector method-target probes | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4388 | Collapse rooted expression mutator paths | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4389 | Collapse rooted statement mutator paths | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4390 | Collapse rooted count/capacity target paths | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4391 | Collapse rooted method-target prefixes | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4392 | Centralize rooted vector semantic paths | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4393 | Reuse rooted vector semantic prefix helpers | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4394 | Retire final rooted vector semantic checks | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4395 | Route statement vector targets through preferred helper | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4397 | Route statement vector helper canonical gates | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4398 | Retire collection rewrite canonical vector shim | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4399 | Route expression vector access visibility probes | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4400 | Retire remaining expression vector canonical shims | [2026-04.md](todo_archive/2026-04.md) | 2026-05-08 |
+| TODO-4401 | Route emitter call-path vector gates | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4402 | Route remaining emitter vector-surface traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4403 | Route lowerer vector call and statement traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4404 | Route lowerer vector type and layout traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4405 | Route emitter metadata vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4406 | Route emitter method-resolution vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4407 | Route emitter return/setup vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4408 | Route emitter collection-expression vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4409 | Route emitter helper/type vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4410 | Route lowerer call helper vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4411 | Route lowerer count/access vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4412 | Route lowerer builtin/native tail vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4413 | Route lowerer inline/emit vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4414 | Route lowerer statement-call vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4415 | Route semantic vector compatibility traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4416 | Route remaining semantic vector surface traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4417 | Route template monomorph vector surface traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-13 |
 | TODO-4418 | Route emitter, registry, and parser vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-13 |
 | TODO-4419 | Enable zero vector trace gate | [2026-04.md](todo_archive/2026-04.md) | 2026-05-13 |
-| TODO-4420 | Route semantic dispatch vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4421 | Route semantic method/access vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4422 | Route semantic initializer vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4424 | Route semantic named-argument vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4425 | Route semantic count and access vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4426 | Route semantic method-target vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4427 | Route semantic count/capacity vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4428 | Route semantic collection-access vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4429 | Route semantic diagnostics vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4430 | Route semantic expression vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4431 | Route semantic inference vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4432 | Route semantic statement vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
-| TODO-4433 | Route semantic layout and snapshot vector traces | [2026-04.md](todo_archive/2026-04.md) | - |
+| TODO-4420 | Route semantic dispatch vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4421 | Route semantic method/access vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4422 | Route semantic initializer vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-13 |
+| TODO-4424 | Route semantic named-argument vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4425 | Route semantic count and access vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4426 | Route semantic method-target vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4427 | Route semantic count/capacity vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4428 | Route semantic collection-access vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-11 |
+| TODO-4429 | Route semantic diagnostics vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-13 |
+| TODO-4430 | Route semantic expression vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-13 |
+| TODO-4431 | Route semantic inference vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-13 |
+| TODO-4432 | Route semantic statement vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-13 |
+| TODO-4433 | Route semantic layout and snapshot vector traces | [2026-04.md](todo_archive/2026-04.md) | 2026-05-13 |
 | TODO-4434 | Lower map insert helpers through ordinary `.prime` | [2026-04.md](todo_archive/2026-04.md) | 2026-05-13 |
 | TODO-4435 | Lower map read helpers through ordinary `.prime` | [2026-04.md](todo_archive/2026-04.md) | 2026-05-13 |
 | TODO-4436 | Lower map access helpers through ordinary `.prime` | [2026-04.md](todo_archive/2026-04.md) | 2026-05-13 |
@@ -1615,7 +1615,7 @@ are left unarchived.
 | TODO-4646 | Tighten 12 vague/short test names | [2026-08.md](todo_archive/2026-08.md) | 2026-08-16 |
 | TODO-4647 | Rename 63 opaque shard files with topic suffixes | [2026-08.md](todo_archive/2026-08.md) | 2026-08-16 |
 | TODO-4648 | Split `SemanticsValidate.cpp` into focused compilation units | [2026-08.md](todo_archive/2026-08.md) | 2026-08-17 |
-| TODO-4649 | Convert IR lowerer include-only `.h` fragments to `.h/.cpp` pairs | [2026-07.md](todo_archive/2026-07.md) | - |
+| TODO-4649 | Convert IR lowerer include-only `.h` fragments to `.h/.cpp` pairs | [2026-07.md](todo_archive/2026-07.md) | 2026-08-17 |
 | TODO-4650 | Convert `TemplateMonomorph*.h` semantics fragments to `.h/.cpp` pairs | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-4651 | Split oversized test files (10K+ lines, 100+ tests) | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-4652 | Split oversized single test case bodies (>1000 lines) | [2026-08.md](todo_archive/2026-08.md) | - |
@@ -1702,29 +1702,29 @@ are left unarchived.
 | TODO-4733 | Migrate non-native-asserting exe-mode compile-run tests to --emit=vm | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-4734 | Provide and adopt a RelWithDebInfo test-runner build | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-4736 | Prebuild the generated-C++ runtime preamble for exe-mode tests | [2026-08.md](todo_archive/2026-08.md) | - |
-| TODO-4737 | Add a lowered-module invariant - no published method-call target without a materialized definition or built... | [2026-10.md](todo_archive/2026-10.md) | - |
+| TODO-4737 | Add a lowered-module invariant - no published method-call target without a materialized definition or built... | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
 | TODO-4738 | Capture per-case durations in CI and reshard hot shards | [2026-08.md](todo_archive/2026-08.md) | - |
-| TODO-4739 | Fix vector/at direct-call override precedence - multiple redundant, inconsistent native-fastpath classifica... | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-4740 | Investigate wrong runtime result for owned-element vector indexed removal on the exe backend | [2026-07.md](todo_archive/2026-07.md) | - |
+| TODO-4739 | Fix vector/at direct-call override precedence - multiple redundant, inconsistent native-fastpath classifica... | [2026-07.md](todo_archive/2026-07.md) | 2026-08-23 |
+| TODO-4740 | Investigate wrong runtime result for owned-element vector indexed removal on the exe backend | [2026-07.md](todo_archive/2026-07.md) | 2026-08-22: |
 | TODO-4741 | Fix experimental Map<K,V> templated-call resolution failing on the exe backend (large cluster, ~30+ cases) | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-4742 | (RESOLVED): Fix O(N) linear scan in hasDefinitionFamilyPath causing near-quadratic semantic validation cost... | [2026-08.md](todo_archive/2026-08.md) | - |
-| TODO-4743 | Reduce diffuse per-call resolution cost left over after TODO-4742's hasDefinitionFamilyPath fix | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-4744 | Fix dangling string_view returned by resolveRemovedCollectionHelperReference | [2026-07.md](todo_archive/2026-07.md) | - |
+| TODO-4743 | Reduce diffuse per-call resolution cost left over after TODO-4742's hasDefinitionFamilyPath fix | [2026-07.md](todo_archive/2026-07.md) | 2026-08-30 |
+| TODO-4744 | Fix dangling string_view returned by resolveRemovedCollectionHelperReference | [2026-07.md](todo_archive/2026-07.md) | 2026-07-27 |
 | TODO-4745 | Fix redundant per-call semantic-product index rebuild in ir_lowerer count-call classifiers | [2026-07.md](todo_archive/2026-07.md) | - |
 | TODO-4746 | Fix O(N) linear scan in TemplateMonomorph's hasDefinitionFamilyPath duplicates | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-4747 | Replace universal call-inlining with real Call/CallVoid IR emission (multi-phase epic; recursion support in... | [2026-09.md](todo_archive/2026-09.md) | - |
+| TODO-4747 | Replace universal call-inlining with real Call/CallVoid IR emission (multi-phase epic; recursion support in... | [2026-09.md](todo_archive/2026-09.md) | 2026-09-16 |
 | TODO-4748 | Fix wasm backend's if/else control-flow codegen (wrong branch taken or validation failure) | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-4749 | (RESOLVED) Fix `.at()`/`.at_unsafe()` method-call sugar on canonical `map<K,V>` resolving to the wrong name... | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-4750 | (RESOLVED): Investigate `SoaSchemaChunkFieldCount`/`SoaSchemaChunkCount` reflection-generated helpers hitti... | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-4751 | Implement a real, working experimental `Map<K,V>` collection type | [2026-09.md](todo_archive/2026-09.md) | 2026-09-29 |
 | TODO-4752 | Fix struct field access on freshly-returned temporaries reading default/zeroed values instead of the real f... | [2026-09.md](todo_archive/2026-09.md) | 2026-09-24 |
-| TODO-4753 | Fix vector .remove_at()/.remove_swap() method-call sugar - broken on both vm and exe | [2026-09.md](todo_archive/2026-09.md) | - |
+| TODO-4753 | Fix vector .remove_at()/.remove_swap() method-call sugar - broken on both vm and exe | [2026-09.md](todo_archive/2026-09.md) | 2026-09-16 |
 | TODO-4754 | (RESOLVED): Fix "VM error: IR stack underflow on pop" when a value-returning function's result is discarded... | [2026-08.md](todo_archive/2026-08.md) | - |
-| TODO-4755 | Fix vector reserve() - no longer actually grows capacity, and its compile-time local-dynamic-limit validati... | [2026-09.md](todo_archive/2026-09.md) | - |
+| TODO-4755 | Fix vector reserve() - no longer actually grows capacity, and its compile-time local-dynamic-limit validati... | [2026-09.md](todo_archive/2026-09.md) | 2026-09-16 |
 | TODO-4756 | Investigate soa /ref_ref, /to_aos, /get slash-method-form call resolution gaps found across imports/vm.coll... | [2026-09.md](todo_archive/2026-09.md) | - |
 | TODO-4757 | (RESOLVED): Result.why() on a ContainerError formats to an empty string, and is severely slow, when the err... | [2026-08.md](todo_archive/2026-08.md) | - |
-| TODO-4758 | count() on a fresh (unbound) vector literal returns 0 instead of the literal's element count | [2026-09.md](todo_archive/2026-09.md) | - |
-| TODO-4759 | Canonical namespaced vector count/capacity slash-method calls on a map receiver resolve inconsistently | [2026-09.md](todo_archive/2026-09.md) | - |
+| TODO-4758 | count() on a fresh (unbound) vector literal returns 0 instead of the literal's element count | [2026-09.md](todo_archive/2026-09.md) | 2026-09-16 |
+| TODO-4759 | Canonical namespaced vector count/capacity slash-method calls on a map receiver resolve inconsistently | [2026-09.md](todo_archive/2026-09.md) | 2026-09-16 |
 | TODO-4760 | Two variadic-args-pack indexing gaps found sweeping vm.core | [2026-09.md](todo_archive/2026-09.md) | 2026-09-06 |
 | TODO-4761 | (RESOLVED) Locally-declared struct binding typed with a stdlib module's short name no longer type-unifies a... | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-4762 | Native binary exit code is non-deterministic for the experimental gfx window constructor smoke test | [2026-09.md](todo_archive/2026-09.md) | - |
@@ -1737,7 +1737,7 @@ are left unarchived.
 | TODO-4801 | Direct (non-method) call to a canonical map ref-form helper (e.g. `/std/collections/map/count_ref<K,V>(...)... | [2026-09.md](todo_archive/2026-09.md) | 2026-09-28 |
 | TODO-4802 | (RESOLVED): `args<Pointer<uninitialized<Struct>>>`/`args<Reference<uninitialized<Struct>>>` variadic packs... | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-4803 | (RESOLVED): Named-argument direct calls to a user-defined `/std/collections/vector/at(...)` helper misroute... | [2026-08.md](todo_archive/2026-08.md) | - |
-| TODO-4804 | (RESOLVED): Struct value returned directly from `/std/collections/vector/at(...)`/`at_unsafe(...)` and imme... | [2026-07.md](todo_archive/2026-07.md) | - |
+| TODO-4804 | (RESOLVED): Struct value returned directly from `/std/collections/vector/at(...)`/`at_unsafe(...)` and imme... | [2026-07.md](todo_archive/2026-07.md) | 2026-08-13 |
 | TODO-4805 | (RESOLVED): Direct-call `/std/collections/vector/count(...)` same-path user shadow not dispatched when the... | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-4806 | Slash-method-call chained off a helper-return vector temporary into `count(...)` fails to lower with "struc... | [2026-09.md](todo_archive/2026-09.md) | 2026-09-28 |
 | TODO-4807 | `resolveMethodCallPath`'s alias<->canonical cross-path fallback broke for several bare-alias vector/map rec... | [2026-09.md](todo_archive/2026-09.md) | 2026-09-28 |
@@ -1746,12 +1746,12 @@ are left unarchived.
 | TODO-4810 | (RESOLVED): --emit-diagnostics structured payload hardcodes "native backend" in the unsupported-string-comp... | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-4811 | (RESOLVED): count() can no longer be used inside an expression, only as a bare statement | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-4812 | Modern soa<T>/SoaVector<T> public-surface method-sugar and canonicalization gaps found sweeping text_filter... | [2026-09.md](todo_archive/2026-09.md) | 2026-09-25 |
-| TODO-4813 | --emit=exe regressed - no longer compiles utf8 string equality comparisons | [2026-09.md](todo_archive/2026-09.md) | - |
+| TODO-4813 | --emit=exe regressed - no longer compiles utf8 string equality comparisons | [2026-09.md](todo_archive/2026-09.md) | 2026-09-16 |
 | TODO-4814 | (RESOLVED - working as intended): semantic-product binding_facts ordering and ast-semantic bare-return rend... | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-4815 | (RESOLVED): Templated call argument inference fails when the argument is itself a collection-helper method-... | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-4816 | `IrLowererHelpers.cpp` duplicates canonical vector-helper spellings as literal strings instead of routing t... | [2026-09.md](todo_archive/2026-09.md) | 2026-09-24 |
 | TODO-4900 | Re-pin the remaining ir_pipeline/type_resolution_graph hidden failures; two confirmed architecture-drift cl... | [2026-09.md](todo_archive/2026-09.md) | 2026-09-23 |
-| TODO-4901 | primec --emit=wasm hangs indefinitely (infinite loop) compiling quaternion arithmetic helpers | [2026-09.md](todo_archive/2026-09.md) | - |
+| TODO-4901 | primec --emit=wasm hangs indefinitely (infinite loop) compiling quaternion arithmetic helpers | [2026-09.md](todo_archive/2026-09.md) | 2026-09-16 |
 | TODO-4950 | Finish TODO-4900's insert_builtin cluster and the two other genuine gaps its triage surfaced | [2026-09.md](todo_archive/2026-09.md) | 2026-09-23 |
 | TODO-5000 | (RESOLVED): fix the SoA/vector-mutator alias resolution-call-count | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-5050 | (PARTIALLY RESOLVED - shape (a) fixed, shape (b) partially fixed as a side effect, shape (c) still open, to... | [2026-08.md](todo_archive/2026-08.md) | - |
@@ -1763,27 +1763,27 @@ are left unarchived.
 | TODO-5223 | (RESOLVED): Phase 0 - characterize library symbol manifest / lazy | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-5224 | (RESOLVED): Phase 1 - build the per-module symbol manifest generator | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-5225 | (SPLIT, 2026-08-10): Phase 2 - implement opt-in lazy import | [2026-08.md](todo_archive/2026-08.md) | - |
-| TODO-5226 | Phase 3 - flip lazy import expansion to the default | [2026-07.md](todo_archive/2026-07.md) | - |
+| TODO-5226 | Phase 3 - flip lazy import expansion to the default | [2026-07.md](todo_archive/2026-07.md) | 2026-08-12 |
 | TODO-5227 | (RESOLVED): Phase 2a - load stdlib symbol manifests and extract | [2026-08.md](todo_archive/2026-08.md) | - |
 | TODO-5228 | (RESOLVED): Phase 2b - implement the opt-in iterative | [2026-08.md](todo_archive/2026-08.md) | - |
-| TODO-5229 | Phase 2c - build the lazy-expansion differential harness | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-5230 | (RESOLVED to documented limit): Memoize pure binding-type-name string-parsing helpers to cut single-compile... | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-5231 | Characterize parseBindingInfo call-volume redundancy across the fixed-point inference loop | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-5232 | (RESOLVED to documented limit): Fix parseBindingInfo call-volume redundancy to bring collection-type compil... | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-5233 | Survey allocation-heavy hot paths and design a scoped-per-compile arena allocator | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-5234 | (RESOLVED to narrower fallback): Implement the scoped-per-compile arena allocator | [2026-07.md](todo_archive/2026-07.md) | - |
+| TODO-5229 | Phase 2c - build the lazy-expansion differential harness | [2026-07.md](todo_archive/2026-07.md) | 2026-08-12 |
+| TODO-5230 | (RESOLVED to documented limit): Memoize pure binding-type-name string-parsing helpers to cut single-compile... | [2026-07.md](todo_archive/2026-07.md) | 2026-08-13 |
+| TODO-5231 | Characterize parseBindingInfo call-volume redundancy across the fixed-point inference loop | [2026-07.md](todo_archive/2026-07.md) | 2026-08-13 |
+| TODO-5232 | (RESOLVED to documented limit): Fix parseBindingInfo call-volume redundancy to bring collection-type compil... | [2026-07.md](todo_archive/2026-07.md) | 2026-08-13 |
+| TODO-5233 | Survey allocation-heavy hot paths and design a scoped-per-compile arena allocator | [2026-07.md](todo_archive/2026-07.md) | 2026-08-13 |
+| TODO-5234 | (RESOLVED to narrower fallback): Implement the scoped-per-compile arena allocator | [2026-07.md](todo_archive/2026-07.md) | 2026-08-13 |
 | TODO-5235 | Fix magic-static/arena-reset hazard to unlock scoped-per-compile arena resets | [2026-09.md](todo_archive/2026-09.md) | 2026-09-22 |
-| TODO-5236 | Reduce redundant per-compile allocation volume (RequirementPredicateDefinitionContext and similar copy-heav... | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-5237 | Evaluate a drop-in fast general-purpose allocator (mimalloc/jemalloc) as an alternative to the reset arena | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-5238 | Continue mining redundant-allocation/redundant-work patterns (post-5236) via dhat profiling | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-5239 | Characterize envelope-parsing/text-transform cost now dominating the mini_vec.prime repro | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-5240 | Fix envelope-parsing/text-transform redundancy found by TODO-5239 | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-5241 | Characterize the whole-file text-splicing import architecture's contribution to compile cost | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-5242 | Fix whole-file splicing inefficiency found by TODO-5241 | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-5243 | Investigate soa_paths overhead in a compile that never uses SoA | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-5244 | Replace runtime string-concatenation path matching with precomputed comparisons | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-5245 | Convert stdlib surface registry's matchesAny() O(N) linear scan to O(1)/O(log N) lookup | [2026-07.md](todo_archive/2026-07.md) | - |
-| TODO-5246 | Continue profiling remaining allocation/hash/memcmp churn after TODO-5245 | [2026-07.md](todo_archive/2026-07.md) | - |
+| TODO-5236 | Reduce redundant per-compile allocation volume (RequirementPredicateDefinitionContext and similar copy-heav... | [2026-07.md](todo_archive/2026-07.md) | 2026-08-13 |
+| TODO-5237 | Evaluate a drop-in fast general-purpose allocator (mimalloc/jemalloc) as an alternative to the reset arena | [2026-07.md](todo_archive/2026-07.md) | 2026-08-13 |
+| TODO-5238 | Continue mining redundant-allocation/redundant-work patterns (post-5236) via dhat profiling | [2026-07.md](todo_archive/2026-07.md) | 2026-08-14 |
+| TODO-5239 | Characterize envelope-parsing/text-transform cost now dominating the mini_vec.prime repro | [2026-07.md](todo_archive/2026-07.md) | 2026-08-14 |
+| TODO-5240 | Fix envelope-parsing/text-transform redundancy found by TODO-5239 | [2026-07.md](todo_archive/2026-07.md) | 2026-08-14 |
+| TODO-5241 | Characterize the whole-file text-splicing import architecture's contribution to compile cost | [2026-07.md](todo_archive/2026-07.md) | 2026-08-14 |
+| TODO-5242 | Fix whole-file splicing inefficiency found by TODO-5241 | [2026-07.md](todo_archive/2026-07.md) | 2026-08-14 |
+| TODO-5243 | Investigate soa_paths overhead in a compile that never uses SoA | [2026-07.md](todo_archive/2026-07.md) | 2026-08-14 |
+| TODO-5244 | Replace runtime string-concatenation path matching with precomputed comparisons | [2026-07.md](todo_archive/2026-07.md) | 2026-08-14 |
+| TODO-5245 | Convert stdlib surface registry's matchesAny() O(N) linear scan to O(1)/O(log N) lookup | [2026-07.md](todo_archive/2026-07.md) | 2026-08-14 |
+| TODO-5246 | Continue profiling remaining allocation/hash/memcmp churn after TODO-5245 | [2026-07.md](todo_archive/2026-07.md) | 2026-08-14 |
 | TODO-5247 | Fix namespace-context count()/capacity() misclassification and add array<T> cursor support | [2026-08.md](todo_archive/2026-08.md) | 2026-08-14 |
 | TODO-5248 | Implement Maybe<Pointer<T>> fallible heap allocation | [2026-08.md](todo_archive/2026-08.md) | 2026-08-15 |
 | TODO-5249 | Implement Reference<T, Capability>/Slice<T, Capability> capability-parameterized views | [2026-08.md](todo_archive/2026-08.md) | 2026-08-15 |
@@ -1792,7 +1792,7 @@ are left unarchived.
 | TODO-5252 | Fix flaky "type resolution graph snapshot honors budget env vars" test | [2026-08.md](todo_archive/2026-08.md) | 2026-08-15 |
 | TODO-5253 | Fix `pick(...)`/`block(){...}` silently vanishing when used as a bare statement | [2026-08.md](todo_archive/2026-08.md) | 2026-08-15 |
 | TODO-5254 | Fix pick-arm payload bindings always rejecting assignment | [2026-08.md](todo_archive/2026-08.md) | 2026-08-15 |
-| TODO-5255 | Resync docs-lock test with docs/todo.md's Ready Now/Immediate Next 10/Execution Queue content | [2026-07.md](todo_archive/2026-07.md) | - |
+| TODO-5255 | Resync docs-lock test with docs/todo.md's Ready Now/Immediate Next 10/Execution Queue content | [2026-07.md](todo_archive/2026-07.md) | 2026-08-23: |
 | TODO-5256 | Fix count()'s hardcoded string-handle assumption for an "at"-shaped argument whose override changes the ret... | [2026-07.md](todo_archive/2026-07.md) | 2026-08-28 |
 | TODO-5257 | Delete the 440 near-useless TEST_CASEs identified by the full-suite test-quality audit | [2026-07.md](todo_archive/2026-07.md) | 2026-08-25 |
 | TODO-5258 | Delete the 470 near-duplicate TEST_CASEs identified by the Stage 2 test-suite dedup review | [2026-07.md](todo_archive/2026-07.md) | 2026-08-25 |
@@ -1837,7 +1837,7 @@ are left unarchived.
 | TODO-5306 | collect-diagnostics reports the last duplicate-definition group instead of the first | [2026-09.md](todo_archive/2026-09.md) | 2026-09-23 |
 | TODO-5307 | Same-path `/soa/<access>` shadow result wrongly dereferenced as a `Reference` on vm | [2026-09.md](todo_archive/2026-09.md) | 2026-09-24 |
 | TODO-5308 | Borrowed `SoaVector` `return(ref_ref(...))` over a same-path shadow rejected as a reference escape | [2026-09.md](todo_archive/2026-09.md) | 2026-09-24 |
-| TODO-5309 | Rename the soa `ref_ref` builtin to `ref_borrowed` | [2026-10.md](todo_archive/2026-10.md) | - |
+| TODO-5309 | Rename the soa `ref_ref` builtin to `ref_borrowed` | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
 | TODO-5310 | Retire the legacy bare-`Map` builtin key/value identity | [2026-09.md](todo_archive/2026-09.md) | 2026-09-24 |
 | TODO-5311 | Lower string-keyed `.prime` maps on VM/native | [2026-09.md](todo_archive/2026-09.md) | 2026-09-25 |
 | TODO-5312 | Infer canonical `map` for map-constructor initializers | [2026-09.md](todo_archive/2026-09.md) | 2026-09-25 |
@@ -1865,55 +1865,55 @@ are left unarchived.
 | TODO-5334 | Fix the vector `at` argument mismatch inside canonical map temporary lookup | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
 | TODO-5335 | Reject a value-type mismatch in `at<K, V>` on a builtin `map<K, V>` temporary | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
 | TODO-5336 | Infer the concrete type of `Map<K, V>{}` for an `[auto]` parameter | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
-| TODO-5337 | Embedding facade - compile and run a PrimeStruct script from a C++ host | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5338 | Installable `primec_embed` library, CMake package, and example host | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5339 | Host function binding, runtime half - `CallHost` opcode, VM dispatch, C++ bind API | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5340 | Named function calls - `Script::call` with typed primitive arguments and results | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5341 | Embedding lifetime - arena scope, reentrancy, compile-once run-many | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5342 | Precompiled bytecode - save/load scripts and a runtime-only embed library | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5343 | iOS-safe embed build - no process spawning, bundled stdlib, cross-compile check | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5345 | Host function declaration surface - `[host]` definitions lower to `CallHost` | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5346 | Strings across the host boundary - script-to-host `[string]` parameters | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5347 | C++ to script string arguments for exported functions | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5348 | Verify the iOS embed build and XCFramework packaging on macOS | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5349 | Collection helper target table: inventory and parity guard | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5350 | Route semantics and dump rewrites through one collection target table | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5351 | Route lowerer builtin-classification exemptions through the collection target table | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5352 | Measure and cut semantics header fan-out (SemanticsValidator.h) | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5353 | Split TemplateMonomorphExpressionRewrite.cpp into focused units | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5354 | Guard test registration: generated shards and an unregistered-test check | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5355 | Ban wall-clock comparisons in tests | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5357 | Cut the release gate time: re-shard from measured costs | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5358 | Inventory compiler global state and design a per-compilation context | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5359 | Move compiler caches into a per-compilation context | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5360 | Remove ScopedCompileArena reset callbacks and the arena magic-static workarounds | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5361 | Single opcode descriptor table for IR (stack effect, targets, serialization) | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5362 | Unify the VM execution kernel and the debug session interpreter | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5363 | Spec: VM-owned dynamic strings (design decision) | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5364 | VM string heap: dynamic string indices in the interpreter | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5365 | Embed API: string results and indexable string arguments | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5366 | Archive docs/todo_finished.md and keep a greppable index | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5367 | Trim docs/failing_tests.md to current failures only | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5368 | Split docs/PrimeStruct.md into stable spec sections | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5369 | map `.at()` and `.at_unsafe()` method calls fail with `unknown call target /map/at` | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5370 | map bare `contains(m, k)` passes semantics but fails VM lowering while `m.contains(k)` works | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5371 | array `.at(i)` method resolves to the vector helper and fails argument type checking | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5372 | `soa<T>` method spellings publish internal `soaVector*` helper targets instead of the public helper | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5373 | Extend the collection parity matrix to Reference receivers and the borrowed `_ref` helpers | [2026-10.md](todo_archive/2026-10.md) | - |
+| TODO-5337 | Embedding facade - compile and run a PrimeStruct script from a C++ host | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
+| TODO-5338 | Installable `primec_embed` library, CMake package, and example host | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
+| TODO-5339 | Host function binding, runtime half - `CallHost` opcode, VM dispatch, C++ bind API | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
+| TODO-5340 | Named function calls - `Script::call` with typed primitive arguments and results | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
+| TODO-5341 | Embedding lifetime - arena scope, reentrancy, compile-once run-many | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
+| TODO-5342 | Precompiled bytecode - save/load scripts and a runtime-only embed library | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
+| TODO-5343 | iOS-safe embed build - no process spawning, bundled stdlib, cross-compile check | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
+| TODO-5345 | Host function declaration surface - `[host]` definitions lower to `CallHost` | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
+| TODO-5346 | Strings across the host boundary - script-to-host `[string]` parameters | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
+| TODO-5347 | C++ to script string arguments for exported functions | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
+| TODO-5348 | Verify the iOS embed build and XCFramework packaging on macOS | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
+| TODO-5349 | Collection helper target table: inventory and parity guard | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
+| TODO-5350 | Route semantics and dump rewrites through one collection target table | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
+| TODO-5351 | Route lowerer builtin-classification exemptions through the collection target table | [2026-10.md](todo_archive/2026-10.md) | 2026-10-01 |
+| TODO-5352 | Measure and cut semantics header fan-out (SemanticsValidator.h) | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5353 | Split TemplateMonomorphExpressionRewrite.cpp into focused units | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5354 | Guard test registration: generated shards and an unregistered-test check | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5355 | Ban wall-clock comparisons in tests | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5357 | Cut the release gate time: re-shard from measured costs | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5358 | Inventory compiler global state and design a per-compilation context | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5359 | Move compiler caches into a per-compilation context | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5360 | Remove ScopedCompileArena reset callbacks and the arena magic-static workarounds | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5361 | Single opcode descriptor table for IR (stack effect, targets, serialization) | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5362 | Unify the VM execution kernel and the debug session interpreter | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5363 | Spec: VM-owned dynamic strings (design decision) | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5364 | VM string heap: dynamic string indices in the interpreter | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5365 | Embed API: string results and indexable string arguments | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5366 | Archive docs/todo_finished.md and keep a greppable index | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5367 | Trim docs/failing_tests.md to current failures only | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5368 | Split docs/PrimeStruct.md into stable spec sections | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5369 | map `.at()` and `.at_unsafe()` method calls fail with `unknown call target /map/at` | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5370 | map bare `contains(m, k)` passes semantics but fails VM lowering while `m.contains(k)` works | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5371 | array `.at(i)` method resolves to the vector helper and fails argument type checking | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5372 | `soa<T>` method spellings publish internal `soaVector*` helper targets instead of the public helper | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5373 | Extend the collection parity matrix to Reference receivers and the borrowed `_ref` helpers | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
 | TODO-5375 | Borrowed `Reference<vector<T>>` receivers reject every collection helper spelling | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
 | TODO-5376 | Borrowed `Reference<map<K,V>>` count/contains fail while at/insert work | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
 | TODO-5377 | `r.push(x)` on `Reference<SoaVector<T>>` fails with `argument count mismatch for builtin to_aos_ref` | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
-| TODO-5378 | Cut per-case primec process cost in compile-run shards and overlap the serial benchmarks | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5379 | Close the remaining gate-time gap after wildcard pruning (478.7 s vs 434 s target) | [2026-10.md](todo_archive/2026-10.md) | - |
+| TODO-5378 | Cut per-case primec process cost in compile-run shards and overlap the serial benchmarks | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5379 | Close the remaining gate-time gap after wildcard pruning (478.7 s vs 434 s target) | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
 | TODO-5380 | Borrowed `Reference<vector<T>>` function parameters fail VM/native lowering | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
 | TODO-5381 | `count(dereference(r))` on a borrowed vector silently returns 0 | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
-| TODO-5382 | Cut semantic-product publication cost (inferCallSnapshotData recursion) | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5383 | Migrate the remaining compiler state into CompileContext | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5384 | Split the multi-function src/semantics files over 1,200 lines (pure moves) | [2026-10.md](todo_archive/2026-10.md) | - |
+| TODO-5382 | Cut semantic-product publication cost (inferCallSnapshotData recursion) | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5383 | Migrate the remaining compiler state into CompileContext | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
+| TODO-5384 | Split the multi-function src/semantics files over 1,200 lines (pure moves) | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
 | TODO-5385 | Decompose the ~3,500-line rewriteExpr in TemplateMonomorphExpressionRewrite.cpp | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
 | TODO-5386 | Migrate the remaining string-tagged collection family comparisons to CollectionFamily | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
 | TODO-5387 | Express the three lowerer receiver-family predicates as table rows | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
-| TODO-5388 | Shared lowerer-callback test factories for ir_pipeline validation tests | [2026-10.md](todo_archive/2026-10.md) | - |
+| TODO-5388 | Shared lowerer-callback test factories for ir_pipeline validation tests | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
 | TODO-5389 | Convert ir_pipeline validation inference_expr_kind / call_return_setup / get_return_info tests | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
 | TODO-5390 | Convert ir_pipeline validation statement_call_helper_buffer_store tests | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
 | TODO-5391 | Convert ir_pipeline validation statement_binding / conversions / on_error tests | [2026-10.md](todo_archive/2026-10.md) | 2026-10-02 |
@@ -1928,7 +1928,7 @@ are left unarchived.
 | TODO-5400 | Table-drive the builtin math-name classifiers | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5401 | Collapse duplicate std::function callback aliases | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5402 | Replace the 17-callback native tail dispatch signatures with a hooks struct | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
-| TODO-5403 | Extend the source-file-size guard beyond src/semantics | [2026-10.md](todo_archive/2026-10.md) | - |
+| TODO-5403 | Extend the source-file-size guard beyond src/semantics | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5404 | Remove the hand-maintained src/ir_lowerer header mirrors | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5405 | Inventory and schedule deletion of compatibility spellings | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5406 | Delete or justify the legacy collection branch counters | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
@@ -1951,39 +1951,39 @@ are left unarchived.
 | TODO-5424 | Collapse the removed vector/array/map call-form spelling diagnostics | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5425 | Probe and prune the legacy SoA helper path canonicalizers | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5426 | Bring IrLowererCallHelpers.h under 100 std::function mentions | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
-| TODO-5460 | Add -O0..-O3 and --opt-* flags to primec and primevm (parse only) | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5461 | IR optimization pass manager and manifest with no passes | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5462 | Dump the lowered IrModule as text (--dump-stage=ir-lowered) | [2026-10.md](todo_archive/2026-10.md) | - |
+| TODO-5460 | Add -O0..-O3 and --opt-* flags to primec and primevm (parse only) | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
+| TODO-5461 | IR optimization pass manager and manifest with no passes | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
+| TODO-5462 | Dump the lowered IrModule as text (--dump-stage=ir-lowered) | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5463 | Benchmark vm and Linux native in scripts/benchmark.sh | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
-| TODO-5464 | Add an output sink to Vm::execute for capturing program output | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5465 | ProgramMatrix runner and port the native_backend.control suite | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5466 | Migrate duplicated vm/native compile-run cases to the program matrix | [2026-10.md](todo_archive/2026-10.md) | - |
+| TODO-5464 | Add an output sink to Vm::execute for capturing program output | [2026-10.md](todo_archive/2026-10.md) | 2026-10-04 |
+| TODO-5465 | ProgramMatrix runner and port the native_backend.control suite | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
+| TODO-5466 | Migrate duplicated vm/native compile-run cases to the program matrix | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5467 | Extract shared IR CFG utilities (leaders, successors, reachability, stack depth) | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5468 | Validate stack balance and consistent block depths in validateIrModule | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
-| TODO-5469 | Share pure-opcode semantics between the VM, constant folding, and C++ emitters | [2026-10.md](todo_archive/2026-10.md) | - |
+| TODO-5469 | Share pure-opcode semantics between the VM, constant folding, and C++ emitters | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5470 | Add per-function local escape analysis (pinned locals) | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
-| TODO-5471 | Register form with promoted locals | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5472 | optexe/optcpp emit kinds: register-form C++ emitter for scalar programs | [2026-10.md](todo_archive/2026-10.md) | - |
+| TODO-5471 | Register form with promoted locals | [2026-10.md](todo_archive/2026-10.md) | 2026-10-04 |
+| TODO-5472 | optexe/optcpp emit kinds: register-form C++ emitter for scalar programs | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5473 | optexe: calls, recursion, floats and conversions | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5474 | optexe: memory model (pinned frames, indirect access, heap with O(1) owner lookup) | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5475 | optexe: strings, print, file I/O and entry arguments | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
-| TODO-5476 | Run the corpus and benchmarks through optexe; gate compile time | [2026-10.md](todo_archive/2026-10.md) | - |
+| TODO-5476 | Run the corpus and benchmarks through optexe; gate compile time | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5477 | Define i32 overflow semantics across vm, native and exe | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5478 | Remove the super-linear front-end cost on very large functions | [2026-10.md](todo_archive/2026-10.md) | 2026-10-04 |
-| TODO-5479 | Fast VM execution loop for plain runs | [2026-10.md](todo_archive/2026-10.md) | - |
+| TODO-5479 | Fast VM execution loop for plain runs | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5480 | IR passes for the patterns lowering leaves behind | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5481 | Gate vm, native and optexe rows in the benchmark baseline | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5482 | Triage the corpus programs where native differs from the VM | [2026-10.md](todo_archive/2026-10.md) | 2026-10-03 |
 | TODO-5483 | Verify arm64 SextI32 on a macOS machine | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
-| TODO-5484 | Parameter modes: mode flags and call-site borrow checks | [2026-10.md](todo_archive/2026-10.md) | - |
+| TODO-5484 | Parameter modes: mode flags and call-site borrow checks | [2026-10.md](todo_archive/2026-10.md) | 2026-10-05 |
 | TODO-5485 | `[T copy]` parameters receive their own copy | [2026-10.md](todo_archive/2026-10.md) | 2026-10-05 |
-| TODO-5486 | `[T move]` parameters take ownership | [2026-10.md](todo_archive/2026-10.md) | - |
-| TODO-5487 | Copying a Vector copies its elements | [2026-10.md](todo_archive/2026-10.md) | - |
+| TODO-5486 | `[T move]` parameters take ownership | [2026-10.md](todo_archive/2026-10.md) | 2026-10-05 |
+| TODO-5487 | Copying a Vector copies its elements | [2026-10.md](todo_archive/2026-10.md) | 2026-10-05 |
 | TODO-5488 | Raw heap operations require `[unsafe]` | [2026-10.md](todo_archive/2026-10.md) | 2026-10-05 |
 | TODO-5489 | Container element borrows keep the container borrowed | [2026-10.md](todo_archive/2026-10.md) | 2026-10-05 |
 | TODO-5490 | Pointers to locals cannot escape their scope | [2026-10.md](todo_archive/2026-10.md) | 2026-10-05 |
 | TODO-5491 | Flow-sensitive use-after-move | [2026-10.md](todo_archive/2026-10.md) | 2026-10-05 |
-| TODO-5492 | `Destroy` runs at scope end | [2026-10.md](todo_archive/2026-10.md) | - |
+| TODO-5492 | `Destroy` runs at scope end | [2026-10.md](todo_archive/2026-10.md) | 2026-10-05 |
 | TODO-5493 | Inferred bindings in generic struct helpers leak a diagnostic span | [2026-10.md](todo_archive/2026-10.md) | 2026-10-05 |
 | TODO-5494 | Local pointers cannot escape into containers or outer locals | [2026-10.md](todo_archive/2026-10.md) | 2026-10-05 |
 | TODO-5495 | Every owning value has exactly one owner | [2026-10.md](todo_archive/2026-10.md) | 2026-10-05 |
@@ -2002,13 +2002,13 @@ are left unarchived.
 | TODO-5508 | User Copy helpers work for structs with owning fields | [2026-10.md](todo_archive/2026-10.md) | 2026-10-06 |
 | TODO-5509 | Self-assignment, user-Destroy fields, Maybe payloads and move parameters destroy correctly | [2026-10.md](todo_archive/2026-10.md) | 2026-10-06 |
 | TODO-5510 | `return` returns from unit-variant pick arms correctly | [undated.md](todo_archive/undated.md) | - |
-| TODO-5511 | Safe code cannot reach container storage or unsafe stdlib helpers | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5512 | Pointers and aliases count as borrows of their root | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5511 | Safe code cannot reach container storage or unsafe stdlib helpers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-5512 | Pointers and aliases count as borrows of their root | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
 | TODO-5513 | Methods through a dereferenced vector pointer read the right fields | [undated.md](todo_archive/undated.md) | - |
-| TODO-5514 | Native file I/O writes newlines and reports errno | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5514 | Native file I/O writes newlines and reports errno | [2026-11.md](todo_archive/2026-11.md) | 2026-11-07 |
 | TODO-5515 | Native Result.ok(Buffer) reads as ok | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
-| TODO-5516 | Integer narrowing and float-to-int conversion agree across backends | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5519 | Operator rewriting handles calls, nested `!` and `?` precedence | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5516 | Integer narrowing and float-to-int conversion agree across backends | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-5519 | Operator rewriting handles calls, nested `!` and `?` precedence | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
 | TODO-5522 | Builtin vector<T> locals destroy their elements | [2026-10.md](todo_archive/2026-10.md) | 2026-10-06 |
 | TODO-5523 | A Result-returning main exits with its error code | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
 | TODO-5524 | Int-backed error structs round-trip through stdlib Result sums | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
@@ -2022,14 +2022,14 @@ are left unarchived.
 | TODO-5532 | Native text editor example | [2026-10.md](todo_archive/2026-10.md) | 2026-10-08 |
 | TODO-5534 | The C++ emitters lower `[host]` calls with scalar and static-text arguments | [2026-10.md](todo_archive/2026-10.md) | 2026-10-22 |
 | TODO-5535 | Launch-time harness and reference Objective-C++ editor | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
-| TODO-5536 | Small, lazily loaded bytecode for apps | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5536 | Small, lazily loaded bytecode for apps | [2026-11.md](todo_archive/2026-11.md) | 2026-11-30 |
 | TODO-5537 | IR byte opcodes and VM byte regions | [2026-10.md](todo_archive/2026-10.md) | 2026-10-22 |
 | TODO-5538 | The `Slice<T, Capability>` value and its operations | [2026-10.md](todo_archive/2026-10.md) | 2026-10-22 |
 | TODO-5539 | Owned `String` with the string heap | [2026-10.md](todo_archive/2026-10.md) | 2026-10-22 |
 | TODO-5540 | `StringView`: a borrowed view of literals and Strings | [2026-11.md](todo_archive/2026-11.md) | 2026-11-02 |
 | TODO-5541 | Host functions take and return `String` | [undated.md](todo_archive/undated.md) | - |
 | TODO-5542 | Native and C++ parity for bytes, slices and strings | [undated.md](todo_archive/undated.md) | - |
-| TODO-5543 | Repair or retire the disabled Apple/arm64 native backend test shards | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5543 | Repair or retire the disabled Apple/arm64 native backend test shards | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
 | TODO-5544 | `Type.staticHelper()` resolves through `import` | [undated.md](todo_archive/undated.md) | - |
 | TODO-5546 | Text view file load and save in the native UI ABI | [2026-10.md](todo_archive/2026-10.md) | 2026-10-08 |
 | TODO-5547 | Dialog results need an emptiness test | [2026-10.md](todo_archive/2026-10.md) | 2026-10-08 |
@@ -2128,7 +2128,7 @@ are left unarchived.
 | TODO-5642 | A method of an imported struct in a sum-returning function failed to lower; `Maybe` results for `StringView` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-03 |
 | TODO-5643 | Operators and index sugar for stdlib types (`String + String`, `s[i]`) | [2026-11.md](todo_archive/2026-11.md) | 2026-11-03 |
 | TODO-5644 | Split `/std/text` so a plain `String` program compiles fast | [2026-11.md](todo_archive/2026-11.md) | 2026-11-02 |
-| TODO-5645 | Real calls for struct-receiver methods (library code is inlined at every call site) | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5645 | Real calls for struct-receiver methods (library code is inlined at every call site) | [2026-11.md](todo_archive/2026-11.md) | 2026-11-03 |
 | TODO-5646 | `x.f().g(y) == 0` is parsed with the comparison applied to the wrong receiver | [2026-11.md](todo_archive/2026-11.md) | 2026-11-03 |
 | TODO-5647 | A StringView member named `opNotEqual` makes `StringMap<i32>.insert` fail to lower | [2026-11.md](todo_archive/2026-11.md) | 2026-11-03 |
 | TODO-5648 | `Money{self.cents + other.cents}` fails under `ScriptEngine` but compiles under `primevm` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-03 |
@@ -2138,7 +2138,7 @@ are left unarchived.
 | TODO-5652 | Views of `array<T>` and retiring the copying `slice(array, start, end)` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-03 |
 | TODO-5653 | Cut the lowering time of inline-heavy library code | [2026-11.md](todo_archive/2026-11.md) | 2026-11-03 |
 | TODO-5654 | Retire the copying `slice(array, start, end)` builtin | [2026-11.md](todo_archive/2026-11.md) | 2026-11-03 |
-| TODO-5655 | Callee-reachable receiver addresses so `mut` methods can be real calls | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5655 | Callee-reachable receiver addresses so `mut` methods can be real calls | [2026-11.md](todo_archive/2026-11.md) | 2026-11-03 |
 | TODO-5656 | Thread-safe `SharedString`: an atomic owner count | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
 | TODO-5660 | Specify closures and callable values | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
 | TODO-5661 | Lambdas lower as closure structs | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
@@ -2150,192 +2150,192 @@ are left unarchived.
 | TODO-5667 | Closure examples | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
 | TODO-5668 | Struct fields of collection type keep their elements across method calls | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
 | TODO-5669 | `Function` from named definitions and at call sites | [2026-11.md](todo_archive/2026-11.md) | 2026-11-07 |
-| TODO-5670 | A `[ref]`-captured vector of `Function`-holding structs passes to a parameter correctly | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5671 | A method call on a field of an indexed element binds to that field | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5672 | A scalar call result is not a borrow of the call's view arguments | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5670 | A `[ref]`-captured vector of `Function`-holding structs passes to a parameter correctly | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
+| TODO-5671 | A method call on a field of an indexed element binds to that field | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
+| TODO-5672 | A scalar call result is not a borrow of the call's view arguments | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
 | TODO-5673 | A callable field reached through `this` is called, not looked up as a method | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
 | TODO-5674 | `==` on a view taken from a `String` parameter compiles | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
-| TODO-5675 | Struct fields that are vectors of structs lower on VM and native | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5675 | Struct fields that are vectors of structs lower on VM and native | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
 | TODO-5676 | Lambdas can state their return type | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
-| TODO-5677 | A `Function` whose closure holds a same-typed `Function` copies and destroys | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5677 | A `Function` whose closure holds a same-typed `Function` copies and destroys | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
 | TODO-5678 | `Pointer<u8>` host parameters reach C++ host functions as real byte pointers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
-| TODO-5679 | Stdlib structs can be move-only | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5680 | `/std/os`: environment, monotonic clock and a SIGTERM stop flag | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5681 | A struct field built from a named vector local owns its storage once | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5679 | Stdlib structs can be move-only | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
+| TODO-5680 | `/std/os`: environment, monotonic clock and a SIGTERM stop flag | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
+| TODO-5681 | A struct field built from a named vector local owns its storage once | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
 | TODO-5682 | Native: a mutating vector-field method inside an arithmetic expression returns the right value | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
-| TODO-5683 | `net_io` effect reaches VM/native IR; wasm and GLSL reject it | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5684 | `/std/net` socket host functions and POSIX shim for optexe | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5685 | Loopback echo test over `/std/net` on optexe | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5686 | HTTP hello-world example over `/std/net` | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5683 | `net_io` effect reaches VM/native IR; wasm and GLSL reject it | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
+| TODO-5684 | `/std/net` socket host functions and POSIX shim for optexe | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
+| TODO-5685 | Loopback echo test over `/std/net` on optexe | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
+| TODO-5686 | HTTP hello-world example over `/std/net` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
 | TODO-5687 | Calls require the effects their callee declares | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
-| TODO-5688 | Calls require the callee's whole active effect set | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5689 | `/std/http` request parser with a carrier `Request` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5690 | `/std/http` `Response` and its wire form | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5691 | `/std/http` `Router` dispatch | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5692 | `/std/http/server` `serve` and `serveUntil` over loopback | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5693 | Request-log middleware and the http_hello example on `serve` | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5688 | Calls require the callee's whole active effect set | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-5689 | `/std/http` request parser with a carrier `Request` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
+| TODO-5690 | `/std/http` `Response` and its wire form | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
+| TODO-5691 | `/std/http` `Router` dispatch | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
+| TODO-5692 | `/std/http/server` `serve` and `serveUntil` over loopback | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
+| TODO-5693 | Request-log middleware and the http_hello example on `serve` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
 | TODO-5694 | A `String` field passed to a `[String mut]` parameter keeps its type | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
 | TODO-5695 | Definitions with struct parameters become real calls on the optimizing backends | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
 | TODO-5696 | A `string` field read through an indexed vector element binds as `string` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
 | TODO-5697 | `?` lowers when a struct with a vector field is a local of the callee chain | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
-| TODO-5698 | Serve static files with traversal-safe paths | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5698 | Serve static files with traversal-safe paths | [2026-11.md](todo_archive/2026-11.md) | 2026-11-06 |
 | TODO-5699 | A Result local with a vector payload built from a call lowers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-07 |
-| TODO-5700 | A string literal passes where a `StringView` is expected | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5701 | `/std/html` writer, `Response.html` and `redirect` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5702 | Request query and form parameters with percent-decoding | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5700 | A string literal passes where a `StringView` is expected | [2026-11.md](todo_archive/2026-11.md) | 2026-11-07 |
+| TODO-5701 | `/std/html` writer, `Response.html` and `redirect` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-07 |
+| TODO-5702 | Request query and form parameters with percent-decoding | [2026-11.md](todo_archive/2026-11.md) | 2026-11-07 |
 | TODO-5703 | `Router` path parameters | [2026-11.md](todo_archive/2026-11.md) | 2026-11-07 |
-| TODO-5704 | A todo-list web app with pages and forms | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5705 | An idle connection does not stall the server | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5706 | Fragment-swapping buttons without user JavaScript | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5704 | A todo-list web app with pages and forms | [2026-11.md](todo_archive/2026-11.md) | 2026-11-07 |
+| TODO-5705 | An idle connection does not stall the server | [2026-11.md](todo_archive/2026-11.md) | 2026-11-07 |
+| TODO-5706 | Fragment-swapping buttons without user JavaScript | [2026-11.md](todo_archive/2026-11.md) | 2026-11-07 |
 | TODO-5707 | `Function` types accept `mut` parameters | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5708 | Type aliases | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5709 | Native controls take handler closures and `App.run` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-08 |
-| TODO-5710 | PrimeScroll dispatches through handlers | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5710 | PrimeScroll dispatches through handlers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-08 |
 | TODO-5711 | Retire the `/std/ui` layout and command-list prototype | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
 | TODO-5712 | A callable field of a local struct is called | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5713 | A lambda whose capture list starts with `mut` parses as a call argument | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5714 | Native: a `Function` call nested in another call's arguments lowers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5715 | `Function<R, A...>{move(closure)}` infers the boxed type | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
-| TODO-5717 | One file imports two modules that export the same name | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5718 | All values of a repeated parameter and decoded path parameters | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5717 | One file imports two modules that export the same name | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
+| TODO-5718 | All values of a repeated parameter and decoded path parameters | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-5719 | `location(this.field)` passes directly as a `Function` call argument | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5720 | A binding from a vector element copies the element's owned fields | [2026-11.md](todo_archive/2026-11.md) | 2026-11-07 |
 | TODO-5721 | A string converts to a `StringView` at a field of a generic struct | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
-| TODO-5722 | Web controls take click closures | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5722 | Web controls take click closures | [2026-11.md](todo_archive/2026-11.md) | 2026-11-07 |
 | TODO-5723 | Shared UI event structs for web and native handlers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-07 |
-| TODO-5724 | Web hover and key handlers through the fragment script | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5725 | Native pointer and key events for control handlers | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5724 | Web hover and key handlers through the fragment script | [2026-11.md](todo_archive/2026-11.md) | 2026-11-07 |
+| TODO-5725 | Native pointer and key events for control handlers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-08 |
 | TODO-5726 | An indexed element of a stdlib `Vector<T>` of structs binds without a fault | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5727 | Every struct copy site tells a place from a temporary by resolution | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
-| TODO-5728 | `slice` and `sliceMut` on a vector field of a struct resolve | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5728 | `slice` and `sliceMut` on a vector field of a struct resolve | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
 | TODO-5729 | The web example loopback tests run in their own CTest entries | [2026-11.md](todo_archive/2026-11.md) | 2026-11-07 |
 | TODO-5730 | Elements of a `vector<String>` struct field read without a fault | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5731 | A `string` field of an element whose closure captures reads without a fault | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
-| TODO-5732 | A method call on a reference parameter resolves in a generic struct's method | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5732 | A method call on a reference parameter resolves in a generic struct's method | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5733 | An `i32` field of a later element of a vector of handler structs reads without a fault | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
-| TODO-5734 | Web apps build in seconds, not minutes, on optexe | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5735 | Same-arity overloads of struct methods resolve by argument type | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5734 | Web apps build in seconds, not minutes, on optexe | [2026-11.md](todo_archive/2026-11.md) | 2026-11-08 |
+| TODO-5735 | Same-arity overloads of struct methods resolve by argument type | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5736 | `pick` and sum parameters in a generic struct's method lower | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5737 | Implicit template arguments infer through a generic struct parameter | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
-| TODO-5738 | Sum results return through the caller's block in real calls | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5738 | Sum results return through the caller's block in real calls | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
 | TODO-5739 | Large struct copies lower to a slot loop | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
-| TODO-5740 | Native and the Linux JIT number local addresses across frames | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5740 | Native and the Linux JIT number local addresses across frames | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
 | TODO-5741 | `string` parameters become real calls on the VM and optexe | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5742 | `==` on generated-`Equal` structs and enums resolves in lambda bodies | [2026-11.md](todo_archive/2026-11.md) | 2026-11-08 |
 | TODO-5743 | A runtime error in a native real call ends the program | [2026-11.md](todo_archive/2026-11.md) | 2026-11-08 |
 | TODO-5744 | A runtime error in a real call ends the program on Wasm and GLSL | [undated.md](todo_archive/undated.md) | - |
-| TODO-5745 | A labeled value that is a call parses in every position | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5745 | A labeled value that is a call parses in every position | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5746 | A parameterless `mut` method whose body is only bindings is a method | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5747 | The native backend leaves out functions that nothing calls | [2026-11.md](todo_archive/2026-11.md) | 2026-11-08 |
 | TODO-5748 | Methods with a `Function` parameter become real calls on the VM and optexe | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
 | TODO-5749 | PrimeScroll on handlers uses no more memory than its loop did | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
 | TODO-5750 | Native heap blocks share pages | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
 | TODO-5751 | The VM heap of optexe keeps the handler table without a doubled high-water | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
-| TODO-5753 | PrimeScroll draws its first window before it restores the session | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5754 | Restored tabs, toolbars and previews cost less in the AppKit backend | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5755 | The first launch after an install does not wait on Gatekeeper | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5753 | PrimeScroll draws its first window before it restores the session | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
+| TODO-5754 | Restored tabs, toolbars and previews cost less in the AppKit backend | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
+| TODO-5755 | The first launch after an install does not wait on Gatekeeper | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
 | TODO-5756 | AppKit's launch work in a real launch fits the budget | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
 | TODO-5757 | Build and test gates leave interactive launches their speed | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
-| TODO-5770 | arm64 native constants take one instruction where they fit | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5771 | arm64 template operands stay in the register that computed them | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5772 | arm64 native allocates registers for integer code | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5770 | arm64 native constants take one instruction where they fit | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
+| TODO-5771 | arm64 template operands stay in the register that computed them | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
+| TODO-5772 | arm64 native allocates registers for integer code | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
 | TODO-5773 | arm64 register allocation keeps floats in d-registers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
-| TODO-5774 | arm64 register allocation spans calls and passes arguments in registers | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5775 | arm64 register allocation takes address-taking functions | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5776 | A local address that never leaves its function becomes local accesses | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5774 | arm64 register allocation spans calls and passes arguments in registers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
+| TODO-5775 | arm64 register allocation takes address-taking functions | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
+| TODO-5776 | A local address that never leaves its function becomes local accesses | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
 | TODO-5777 | IR dumps show the IR the `--emit` target gets | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
-| TODO-5790 | Spawn arguments are checked by type: only sendable values cross to a task | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5791 | Every `Function` is sendable by construction: the conversion rejects non-sendable captures | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5792 | The VM runs `TaskSpawn`/`TaskWait` IR under a deterministic scheduler | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5793 | Byte-region accesses check liveness without a map search or a write | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5794 | `optexe` heaps are per-thread arenas with remote frees | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5795 | `optexe` runs spawned tasks on threads | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5796 | `Atomic<i32>` and `Atomic<i64>` with the `atomic` effect | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5797 | `Mutex<T>` with scoped `locked(body)` and the `lock` effect | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5798 | Bounded `Channel<T>` with the `channel` effect | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5799 | arm64 native runs spawned tasks on pthreads, its heap behind a lock | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5800 | arm64 native heaps are per thread, with remote frees | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5790 | Spawn arguments are checked by type: only sendable values cross to a task | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
+| TODO-5791 | Every `Function` is sendable by construction: the conversion rejects non-sendable captures | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
+| TODO-5792 | The VM runs `TaskSpawn`/`TaskWait` IR under a deterministic scheduler | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
+| TODO-5793 | Byte-region accesses check liveness without a map search or a write | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
+| TODO-5794 | `optexe` heaps are per-thread arenas with remote frees | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
+| TODO-5795 | `optexe` runs spawned tasks on threads | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
+| TODO-5796 | `Atomic<i32>` and `Atomic<i64>` with the `atomic` effect | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
+| TODO-5797 | `Mutex<T>` with scoped `locked(body)` and the `lock` effect | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
+| TODO-5798 | Bounded `Channel<T>` with the `channel` effect | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
+| TODO-5799 | arm64 native runs spawned tasks on pthreads, its heap behind a lock | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5800 | arm64 native heaps are per thread, with remote frees | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5801 | arm64 native runs `Atomic`, `Mutex` and `Channel` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
-| TODO-5802 | `serveWorkers`: one thread polls and accepts, N workers answer | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5803 | The web apps run on workers and their gain is measured | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5802 | `serveWorkers`: one thread polls and accepts, N workers answer | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5803 | The web apps run on workers and their gain is measured | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5804 | GET handlers that only read the state run at the same time under `RwLock` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
-| TODO-5805 | The server keeps connections alive between requests | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5807 | `[left right] wait(a, b)` destructures the results of several tasks | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5808 | `ps_ui_*` entry points fault when called off the main thread | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5820 | Snapshot runs and the UI tests show nothing on screen | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5805 | The server keeps connections alive between requests | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-5807 | `[left right] wait(a, b)` destructures the results of several tasks | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
+| TODO-5808 | `ps_ui_*` entry points fault when called off the main thread | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
+| TODO-5820 | Snapshot runs and the UI tests show nothing on screen | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
 | TODO-5822 | The std/os SIGTERM test does not race the program's start | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
 | TODO-5823 | AppKit snapshot runs finish under an overloaded machine and never outlive their test | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
 | TODO-5824 | A null or stray local address faults on the VM | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
 | TODO-5825 | Definitions that stay inline get no standalone body | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
-| TODO-5826 | `return(wait(task))` waits once in a definition with a struct local | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5827 | A builtin `vector<T>` struct field frees its buffer when the struct is destroyed | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5826 | `return(wait(task))` waits once in a definition with a struct local | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
+| TODO-5827 | A builtin `vector<T>` struct field frees its buffer when the struct is destroyed | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
 | TODO-5828 | A builtin `vector<vector<T>>` lowers, copies and frees its inner vectors | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
 | TODO-5829 | A builtin `[vector<T> copy]` parameter owns a buffer of its own | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
 | TODO-5830 | A discarded struct constructor statement destroys its temporary | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
 | TODO-5831 | An inner vector of a builtin `vector<vector<T>>` mutates in place | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
-| TODO-5832 | A binding pushed into a builtin vector is moved-from afterwards | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5833 | A builtin vector pushes its own elements, and its views keep it from changing | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5832 | A binding pushed into a builtin vector is moved-from afterwards | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
+| TODO-5833 | A builtin vector pushes its own elements, and its views keep it from changing | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
 | TODO-5834 | `pop`, `clear` and direct `push(v, x)` work on builtin vectors of structs and vectors | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
-| TODO-5835 | `[spawn]` lowers to `TaskSpawn`/`TaskWait` for the VM | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5835 | `[spawn]` lowers to `TaskSpawn`/`TaskWait` for the VM | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
 | TODO-5836 | A spawned definition without a `return` transform is a `Task<void>` | [undated.md](todo_archive/undated.md) | - |
 | TODO-5837 | VM debug sessions step programs that spawn tasks | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
-| TODO-5838 | Three gate entries time out on a loaded machine | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5839 | A 17-field `SoaSchemaStorage` program builds as `exe` in under 5 s | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5840 | A byte loop over one large region on `optexe` runs as fast as before the granule table | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5838 | Three gate entries time out on a loaded machine | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
+| TODO-5839 | A 17-field `SoaSchemaStorage` program builds as `exe` in under 5 s | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
+| TODO-5840 | A byte loop over one large region on `optexe` runs as fast as before the granule table | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5841 | `[namespace] name { ... }` is a definition | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
 | TODO-5842 | `summary("...")` is a checked transform on definitions | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-5843 | `namespace name { ... }` is sugar for the `[namespace]` definition | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
 | TODO-5844 | Short-string `optexe` benchmarks take the cycles they took before the heap arenas | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
-| TODO-5845 | A spawned call with a `String` or struct parameter or result runs as a task | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5845 | A spawned call with a `String` or struct parameter or result runs as a task | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
 | TODO-5846 | `optexe` faults when every task waits on another | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
 | TODO-5847 | A spawned call with a builtin `map<K, V>` or an owned sum parameter or result runs as a task | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
-| TODO-5848 | `return(wait(task))` returns a `String` task result | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5849 | A destructured multi-wait keeps each result's own type | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5848 | `return(wait(task))` returns a `String` task result | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5849 | A destructured multi-wait keeps each result's own type | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5850 | A call that returns a `Reference` is a closure argument | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5851 | A `[ref]` closure written in a generic call infers the closure type | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
-| TODO-5852 | `wait(a, b)` takes `Task<void>` handles | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5853 | A `Reference` field is bound once at construction; assigning to it is a diagnostic | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5854 | A `Mutex` or `Atomic` handle does not keep the value it was made from | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5855 | A method call on a `pick` payload of struct type lowers | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5856 | `pick` on a call result frees an owning payload | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5857 | A `vector<T>` payload of a sum reads its count and elements in a `pick` arm | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5858 | `some<Vector<i32>>(vector<i32>(1i32, 2i32))` frees the vector it copies from | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5859 | A `pick` expression yields a vector | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5860 | Moving a `pick` payload binding does not poison a later binding of the same name | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5861 | `SharedString` keeps its owner count inside the text block | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5862 | `serveWorkers` serves on the VM with 2 workers | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5852 | `wait(a, b)` takes `Task<void>` handles | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5853 | A `Reference` field is bound once at construction; assigning to it is a diagnostic | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
+| TODO-5854 | A `Mutex` or `Atomic` handle does not keep the value it was made from | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
+| TODO-5855 | A method call on a `pick` payload of struct type lowers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5856 | `pick` on a call result frees an owning payload | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
+| TODO-5857 | A `vector<T>` payload of a sum reads its count and elements in a `pick` arm | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5858 | `some<Vector<i32>>(vector<i32>(1i32, 2i32))` frees the vector it copies from | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5859 | A `pick` expression yields a vector | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5860 | Moving a `pick` payload binding does not poison a later binding of the same name | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5861 | `SharedString` keeps its owner count inside the text block | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5862 | `serveWorkers` serves on the VM with 2 workers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
 | TODO-5863 | A struct named without its namespace is a `Channel` element | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5864 | A lambda in a generic definition names the definition's type parameters | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5865 | A `Function` local given positionally to a brace constructor is copied | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
-| TODO-5866 | A closure captures a `pick` payload binding | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5867 | A string heap that alternates between block sizes keeps its chunks | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5868 | `serve(app)?` in an `if` block of `main` compiles | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5866 | A closure captures a `pick` payload binding | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5867 | A string heap that alternates between block sizes keeps its chunks | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5868 | `serve(app)?` in an `if` block of `main` compiles | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
 | TODO-5869 | `serveWorkers` with 1 worker is within 10% of `serve` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
-| TODO-5870 | A VM program that uses tasks runs its string code on the fast kernel | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5871 | `serveWorkers` answers more new connections a second than one thread can accept | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5872 | A thread reads the bytes of a block another thread allocated as fast as its own | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5873 | A sum temporary passed as an argument is destroyed after the call | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5874 | Assigning to a `mut` sum local destroys the payload it held | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5875 | `count()` on a local declared `Vector<T>` lowers | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5876 | `return(pick(...))` of a vector and assignment from a `pick` expression | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5877 | A field an arm of a `pick` expression yields is copied | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5878 | A `[move name]` lambda capture compiles | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5879 | A `pick` expression's result owns a value of its own | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5880 | A payload moved out of a sum local leaves the local moved-from | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5870 | A VM program that uses tasks runs its string code on the fast kernel | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5871 | `serveWorkers` answers more new connections a second than one thread can accept | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5872 | A thread reads the bytes of a block another thread allocated as fast as its own | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5873 | A sum temporary passed as an argument is destroyed after the call | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5874 | Assigning to a `mut` sum local destroys the payload it held | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5875 | `count()` on a local declared `Vector<T>` lowers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5876 | `return(pick(...))` of a vector and assignment from a `pick` expression | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5877 | A field an arm of a `pick` expression yields is copied | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5878 | A `[move name]` lambda capture compiles | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5879 | A `pick` expression's result owns a value of its own | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5880 | A payload moved out of a sum local leaves the local moved-from | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5881 | A call takes a call to the same template instantiation as its argument on the VM | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5882 | A vector of sums destroys the payloads of its elements | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5883 | Assigning to a `mut` builtin vector local destroys what it held and copies a place | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5884 | Assigning to a `mut` vector parameter or an inferred vector-of-struct local keeps one owner | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5885 | A vector temporary that is only read is destroyed after the read | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
-| TODO-5886 | `push` and the other mutating methods resolve on a local declared `Vector<T>` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5887 | `remove_at` and `remove_swap` compile on a vector of sums | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5888 | An element of a vector temporary read as a struct or a String | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5889 | `a = move(b)` of a vector local takes the vector over | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5886 | `push` and the other mutating methods resolve on a local declared `Vector<T>` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
+| TODO-5887 | `remove_at` and `remove_swap` compile on a vector of sums | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5888 | An element of a vector temporary read as a struct or a String | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5889 | `a = move(b)` of a vector local takes the vector over | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5890 | The arms of an assigned `pick` may open on the next line | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
-| TODO-5891 | A returned vector field or vector element of a local is a copy | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5892 | A block expression whose value is an owning local hands it over once | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5893 | An unused `import /std/tuple/*` is not an unknown import path | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5894 | Tuple destructuring works inside a nested block | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5891 | A returned vector field or vector element of a local is a copy | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
+| TODO-5892 | A block expression whose value is an owning local hands it over once | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
+| TODO-5893 | An unused `import /std/tuple/*` is not an unknown import path | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
+| TODO-5894 | Tuple destructuring works inside a nested block | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5895 | A spawned call with a `copy` or `move` scalar or struct parameter runs as a task | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5896 | `--vm-threads` runs each spawned task on its own OS thread | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-5897 | Atomic, Mutex and Channel run on real primitives under `--vm-threads` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
@@ -2349,13 +2349,13 @@ are left unarchived.
 | TODO-5905 | `/std/path` joins, splits and normalizes paths | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-5906 | `/std/file` lists a directory and reports kind, size and modification time | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-5907 | `/std/glob` expands glob patterns (split: the cache inputs are TODO-6009) | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
-| TODO-5908 | `--allow-effects` rejects declared effects outside a list in user code | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5909 | `--allow-import` rejects imports outside a list of prefixes | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5910 | `--profile build` sets the defaults of a build script | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5911 | `/std/build` builds a graph value and exports it as JSON | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5908 | `--allow-effects` rejects declared effects outside a list in user code | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
+| TODO-5909 | `--allow-import` rejects imports outside a list of prefixes | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
+| TODO-5910 | `--profile build` sets the defaults of a build script | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
+| TODO-5911 | `/std/build` builds a graph value and exports it as JSON | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-5912 | `primec build --dry-run` prints the graph of `make.prime` | [undated.md](todo_archive/undated.md) | - |
 | TODO-5913 | `primec build` runs the graph | [undated.md](todo_archive/undated.md) | - |
-| TODO-5914 | `--emit-deps` writes the files a compile read | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5914 | `--emit-deps` writes the files a compile read | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-5915 | `primec build` skips steps whose inputs did not change | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-5916 | `b.subproject` merges the graph of a subfolder's `make.prime` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-5917 | Build options: `b.option` and `primec build --option` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
@@ -2365,80 +2365,80 @@ are left unarchived.
 | TODO-5922 | `primevm --link` merges two serialized IR modules | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-5923 | `primec --emit=interface` prints a module's interface and symbol table | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
 | TODO-5924 | `--emit=lib` writes a library archive from every public definition of a module | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
-| TODO-5925 | `--library` compiles a program against a library and links it | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5926 | Generic definitions and synthesized helpers cross the library boundary | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5927 | A library owns its namespace roots | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5928 | `--emit-uses` writes the library symbols a compile resolved | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5929 | The runner rebuilds a dependent only when a symbol it used changed | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5925 | `--library` compiles a program against a library and links it | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
+| TODO-5926 | Generic definitions and synthesized helpers cross the library boundary | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
+| TODO-5927 | A library owns its namespace roots | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
+| TODO-5928 | `--emit-uses` writes the library symbols a compile resolved | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
+| TODO-5929 | The runner rebuilds a dependent only when a symbol it used changed | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
 | TODO-5930 | `primec build` builds libraries and links them | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
-| TODO-5931 | The stdlib builds as a library | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5931 | The stdlib builds as a library | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-5933 | The embed API loads a library at run time (`ScriptEngine::addLibrary`) | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
-| TODO-5934 | A call that returns a `Reference` and is used as a value yields its referent | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5935 | A lambda parameter naming a struct of the enclosing namespace is resolved there | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5936 | A diagnostic in `main` of a program that imports `/std/http/server` reports a stdlib position | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5934 | A call that returns a `Reference` and is used as a value yields its referent | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5935 | A lambda parameter naming a struct of the enclosing namespace is resolved there | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5936 | A diagnostic in `main` of a program that imports `/std/http/server` reports a stdlib position | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5937 | A restored session keeps each tab's view mode and its active tab | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5938 | The preview's pending-script count stays exact, and turning an open preview on keeps the output pane | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
-| TODO-5938 | A byte loop over one large region on `optexe` takes the cycles it took before the granule table | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5938 | A byte loop over one large region on `optexe` takes the cycles it took before the granule table | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
 | TODO-5939 | Stopping a script never signals a reaped pid and reports a stop as stopped | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5940 | The HTTP load generator costs less CPU per connection than the servers it measures | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
 | TODO-5941 | Assigning to a struct local of one scalar kind copies it instead of aliasing the source | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
-| TODO-5942 | arm64 native starts a task on a pthread and joins it, its heap behind a lock | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5943 | arm64 native tasks: the measured speedup and the heap stress | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5942 | arm64 native starts a task on a pthread and joins it, its heap behind a lock | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5943 | arm64 native tasks: the measured speedup and the heap stress | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5944 | Parallel definition validation does not crash | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5950 | arm64 native runs the atomic opcodes and `SharedString` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
-| TODO-5951 | arm64 native runs `Mutex` and `Channel` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5952 | arm64 native text blocks and 16 KiB blocks come from the pool | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5951 | arm64 native runs `Mutex` and `Channel` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
+| TODO-5952 | arm64 native text blocks and 16 KiB blocks come from the pool | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5953 | `String.append` of a literal does not cost more as a real call on optexe | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5954 | The handler `Function` type is spelled with an alias in /std/http and /std/web | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5955 | A struct named like a callable field breaks the call of the field | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
-| TODO-5956 | Native string arenas and the remaining string heap statistics | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5956 | Native string arenas and the remaining string heap statistics | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-5957 | A `.view()` call on a vector element is accepted as a `StringView` argument | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
 | TODO-5958 | A field `[S mut] state{}` of a generic struct in a namespace lowers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
-| TODO-5959 | The AST C++ and GLSL emitters are deleted | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5960 | Executions and definitions get the same intra-body call diagnostics from one implementation | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5961 | One template-type-text parser serves every compiler layer | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5962 | Builtin math and control-flow call names are classified once, with one rule | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5963 | The lowerer reads collection spellings only through CollectionSpellingClassifier | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5964 | Semantics has one copy of each key-value and collection path predicate | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5965 | Reflection-generated helpers build AST nodes through one builder set | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5966 | Binding validation is ordered rules with explicit inputs, not numbered phases | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5967 | Template monomorph expression rewriting is ordered rules, not numbered phases | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5968 | Expression call validation is ordered rules, not numbered phases | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5969 | Float math builtins lower through one table-driven emitter | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5970 | Publication fact snapshots run one templated merge per fact kind | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5971 | Semantic product lookups are one template over index and fact members | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5972 | Lowerer helpers copied per translation unit exist once | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5974 | Shared string, hash, JSON and C-literal helpers replace their copies | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5975 | IR opcode categories come from the opcode table | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5959 | The AST C++ and GLSL emitters are deleted | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
+| TODO-5960 | Executions and definitions get the same intra-body call diagnostics from one implementation | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
+| TODO-5961 | One template-type-text parser serves every compiler layer | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5962 | Builtin math and control-flow call names are classified once, with one rule | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5963 | The lowerer reads collection spellings only through CollectionSpellingClassifier | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
+| TODO-5964 | Semantics has one copy of each key-value and collection path predicate | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
+| TODO-5965 | Reflection-generated helpers build AST nodes through one builder set | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5966 | Binding validation is ordered rules with explicit inputs, not numbered phases | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
+| TODO-5967 | Template monomorph expression rewriting is ordered rules, not numbered phases | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5968 | Expression call validation is ordered rules, not numbered phases | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5969 | Float math builtins lower through one table-driven emitter | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
+| TODO-5970 | Publication fact snapshots run one templated merge per fact kind | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5971 | Semantic product lookups are one template over index and fact members | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5972 | Lowerer helpers copied per translation unit exist once | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5974 | Shared string, hash, JSON and C-literal helpers replace their copies | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5975 | IR opcode categories come from the opcode table | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
 | TODO-5978 | An element of a `Vector<String>` is read by `at` and `[]` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
-| TODO-5979 | `--collect-diagnostics` reports no false intra-body call diagnostics | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5979 | `--collect-diagnostics` reports no false intra-body call diagnostics | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
 | TODO-5980 | The component-split rule is written down for files over the size cap | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
-| TODO-5981 | `validateBindingReference` is ordered rules over a resolver, not six phases | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5982 | `validateBinding` is ordered rules, not seven phases | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5983 | `scripts/benchmark.sh` works with the relative `--build-dir` its docs give | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5984 | The http web apps lower in seconds, not minutes | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5985 | `rewriteExprReference` is ordered rules, not eight phases | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5986 | `rewriteExpr` is ordered rules over a context, not eight phases | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5988 | Builtin math names are classified by one rule in support | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5989 | Control-flow call names, simple-call-name tests and return kinds are classified once | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5990 | `isSimpleCallName` and the control-flow call predicates have one rule with explicit layer policies | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5981 | `validateBindingReference` is ordered rules over a resolver, not six phases | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
+| TODO-5982 | `validateBinding` is ordered rules, not seven phases | [2026-11.md](todo_archive/2026-11.md) | 2026-11-12 |
+| TODO-5983 | `scripts/benchmark.sh` works with the relative `--build-dir` its docs give | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5984 | The http web apps lower in seconds, not minutes | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
+| TODO-5985 | `rewriteExprReference` is ordered rules, not eight phases | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5986 | `rewriteExpr` is ordered rules over a context, not eight phases | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5988 | Builtin math names are classified by one rule in support | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5989 | Control-flow call names, simple-call-name tests and return kinds are classified once | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
+| TODO-5990 | `isSimpleCallName` and the control-flow call predicates have one rule with explicit layer policies | [2026-11.md](todo_archive/2026-11.md) | 2026-11-13 |
 | TODO-5991 | A field read of a struct a call returns destroys the temporary copy | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
 | TODO-5992 | A spawned call with a builtin `vector<T>` parameter or result runs as a task | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
 | TODO-5993 | A spawned call with a stdlib `Vector` or `Map` parameter or result runs as a task | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
-| TODO-5994 | `wait(t).count()` of a stdlib `Vector` task result waits twice | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5994 | `wait(t).count()` of a stdlib `Vector` task result waits twice | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
 | TODO-5995 | A `String` element read of a stdlib `Vector<String>` leaks the copy | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
 | TODO-5996 | Importing `/std/collections/map/*` breaks element reads of a `copy mut` `Vector<Item>` parameter | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
-| TODO-5997 | A `[Vector<T> mut]` parameter reads the caller's count and `String` elements | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5998 | `at` on a builtin `vector<T>` is not lowered through another instance of the stdlib `at` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-5999 | `print_line` of `at` on a builtin `vector<T>` is typed when a stdlib `Vector` of another element type exists | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-5997 | A `[Vector<T> mut]` parameter reads the caller's count and `String` elements | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
+| TODO-5998 | `at` on a builtin `vector<T>` is not lowered through another instance of the stdlib `at` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
+| TODO-5999 | `print_line` of `at` on a builtin `vector<T>` is typed when a stdlib `Vector` of another element type exists | [2026-11.md](todo_archive/2026-11.md) | 2026-11-16 |
 | TODO-6000 | A `vector<T>` a stdlib-imported function returns is freed by its caller | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
-| TODO-6001 | A vector a method call returns is freed by its caller | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6002 | A method call on an element of a builtin vector of Strings frees the element twice | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6003 | A read-only method that indexes `this.<vector field>[i]` and calls a method on the element damages it | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6004 | A struct holding a `vector<String>` pushed into a `vector<Node>` keeps its strings | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6005 | A view of an indexed element dangles after the expression that made it | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6006 | The diagnostic for storing a read-only struct parameter says how to fix it | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6007 | `this.nodes.count()` inside a struct that has its own `count` method calls the struct's method | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6001 | A vector a method call returns is freed by its caller | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
+| TODO-6002 | A method call on an element of a builtin vector of Strings frees the element twice | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
+| TODO-6003 | A read-only method that indexes `this.<vector field>[i]` and calls a method on the element damages it | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
+| TODO-6004 | A struct holding a `vector<String>` pushed into a `vector<Node>` keeps its strings | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
+| TODO-6005 | A view of an indexed element dangles after the expression that made it | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
+| TODO-6006 | The diagnostic for storing a read-only struct parameter says how to fix it | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
+| TODO-6007 | `this.nodes.count()` inside a struct that has its own `count` method calls the struct's method | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-6008 | A call of a user method named `at` that returns a `String` leaks the result when it is a receiver | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-6009 | A build step whose glob listing changes runs again | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-6010 | Shifting `vector<String>` elements with `items[at] = items[at - 1]` frees a string twice on the VM | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
@@ -2446,89 +2446,89 @@ are left unarchived.
 | TODO-6012 | A recursive definition with a vector or `Reference<vector<T>>` parameter does not lower on the VM | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-6013 | The glob VM CTest entry runs about 25 s under gate load, above the 5 s guardrail | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-6014 | A `primec build` spends 2.7 s compiling make.prime before it runs anything | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
-| TODO-6015 | A recursive definition with a `[vector<T> mut]` or `[Reference<vector<T>>]` parameter lowers as a real call | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6016 | A first `primec build` of a script still spends 1.9 s compiling make.prime | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6015 | A recursive definition with a `[vector<T> mut]` or `[Reference<vector<T>>]` parameter lowers as a real call | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
+| TODO-6016 | A first `primec build` of a script still spends 1.9 s compiling make.prime | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-6017 | A build graph copies a file into the output directory | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-6018 | A compile step leaves no generated C++ next to its executable | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-6020 | The optexe CTest entries of the build graph and of glob take 6 to 7 s alone, above the 5 s guardrail | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
-| TODO-6021 | An early `return` repeats the destruction of every live local in optimized C++ | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6021 | An early `return` repeats the destruction of every live local in optimized C++ | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-6022 | A builtin `vector<T>` parameter taken by `copy` or `move` lowers as a real call at a direct call | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-6023 | The arms of a value `pick` leave their owning locals in the enclosing scope | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-6024 | A unit arm with a local and a `vector<T>` result fails to lower in a value `pick` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-6025 | A method call result passed by value to a read-only `String` or struct parameter leaks | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
-| TODO-6026 | Release-gate tests finish well inside their CTest timeouts under load | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6027 | No release-gate entry takes more than 10 s alone | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6026 | Release-gate tests finish well inside their CTest timeouts under load | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
+| TODO-6027 | No release-gate entry takes more than 10 s alone | [2026-11.md](todo_archive/2026-11.md) | 2026-11-17 |
 | TODO-6029 | Function steps can wait for other steps in one stage | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
-| TODO-6030 | The concurrent corpus runs in fewer, cheaper CTest entries | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6030 | The concurrent corpus runs in fewer, cheaper CTest entries | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
 | TODO-6031 | Lowering marks string literal pushes so the IR link can always move a library's strings | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
 | TODO-6032 | A public function with a `string` or `Pointer<T>` result is a function of a library | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
-| TODO-6033 | `[imported(<library>)]` declarations, `--library` and the import resolver | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6034 | A call of an imported function lowers to an import and the pipeline links before optimization | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6035 | A corpus of programs behaves the same built whole and as library plus consumer | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6036 | The front end of the http web apps does less work per call | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6037 | A Result-returning main exits with its decoded code on wasm | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6038 | An `if` yields struct values | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6039 | A sum-typed struct field lowers | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6040 | `try(...)` as an argument of a user function | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6041 | `return` builds a generic sum from its brace constructor | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6042 | Regression tests pin forms the audit listed that already compile | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6033 | `[imported(<library>)]` declarations, `--library` and the import resolver | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
+| TODO-6034 | A call of an imported function lowers to an import and the pipeline links before optimization | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
+| TODO-6035 | A corpus of programs behaves the same built whole and as library plus consumer | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
+| TODO-6036 | The front end of the http web apps does less work per call | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
+| TODO-6037 | A Result-returning main exits with its decoded code on wasm | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6038 | An `if` yields struct values | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6039 | A sum-typed struct field lowers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6040 | `try(...)` as an argument of a user function | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6041 | `return` builds a generic sum from its brace constructor | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6042 | Regression tests pin forms the audit listed that already compile | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
 | TODO-6043 | `return([ok] value)` constructs a sum (needs a language-design decision) | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
 | TODO-6044 | Field access on a `try(...)` of a struct payload | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
-| TODO-6045 | `copysign` copies the sign of negative zero | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6046 | `round` rounds half away from zero without double rounding | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6047 | `atan2` returns the libm angle in every quadrant | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6048 | `fma` is fused: IR opcodes `FmaF32`/`FmaF64`, the VM and constant folding | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6049 | The C++ emitter (`cpp`/`exe`) reports runtime faults as the VM does | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6050 | Native arm64 division by zero is the VM's runtime fault | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6045 | `copysign` copies the sign of negative zero | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6046 | `round` rounds half away from zero without double rounding | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6047 | `atan2` returns the libm angle in every quadrant | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6048 | `fma` is fused: IR opcodes `FmaF32`/`FmaF64`, the VM and constant folding | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6049 | The C++ emitter (`cpp`/`exe`) reports runtime faults as the VM does | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6050 | Native arm64 division by zero is the VM's runtime fault | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
 | TODO-6052 | Recursion limits of each backend are documented | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
-| TODO-6053 | Tests report progress and a watchdog replaces wall-clock timeouts | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6053 | Tests report progress and a watchdog replaces wall-clock timeouts | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-6054 | A discarded sum result with an owning payload is destroyed | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
-| TODO-6055 | Integer narrowing wraps modulo 2^N on every backend | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6056 | Float to integer conversion saturates on the VM and the C++ emitters | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6057 | Native arm64 float to i32 conversion saturates at 32 bits | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6058 | Wasm float to integer conversion saturates; GLSL gap documented | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6055 | Integer narrowing wraps modulo 2^N on every backend | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6056 | Float to integer conversion saturates on the VM and the C++ emitters | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6057 | Native arm64 float to i32 conversion saturates at 32 bits | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6058 | Wasm float to integer conversion saturates; GLSL gap documented | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
 | TODO-6060 | The unused float-to-int fault emitter is removed from the lowerer | [undated.md](todo_archive/undated.md) | - |
-| TODO-6061 | Integer narrowing and widening on Wasm | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6062 | The C++ emitters implement `FmaF32` and `FmaF64` with `std::fma` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6063 | arm64 native emits `fmadd` for `FmaF32` and `FmaF64` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6064 | GLSL emits `fma()` for `FmaF32` and `FmaF64` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6065 | Wasm lowers `FmaF32` and `FmaF64` as a multiply and an add | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6066 | x86_64 native computes `FmaF32` and `FmaF64` as a multiply and an add | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6068 | Wasm computes `FmaF32` and `FmaF64` with one rounding | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6069 | The test watchdog wrapper and its design | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6070 | Every doctest binary beats at the start of each test case | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6071 | Tests that shell out count `primec` progress | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6072 | The managed doctest shards run under the watchdog | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6073 | The remaining CTest families run under the watchdog | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6074 | An args pack destroys the `String`s of its elements | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6075 | A host call may yield on the deterministic VM scheduler | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6076 | `RwLock<T>`: many readers or one writer | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6077 | Lowering errors carry the user location of the expression being lowered | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6078 | A lowering error names the backend that lowers | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6079 | One demangle helper; lowering messages show the user's spelling of generic names | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6080 | A diagnostic column and snippet are those of the source the user wrote, not the text-filtered form | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6081 | An unknown `break` is reported at the user's `break`, not inside stdlib/std/file/file.prime | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6061 | Integer narrowing and widening on Wasm | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6062 | The C++ emitters implement `FmaF32` and `FmaF64` with `std::fma` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6063 | arm64 native emits `fmadd` for `FmaF32` and `FmaF64` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6064 | GLSL emits `fma()` for `FmaF32` and `FmaF64` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6065 | Wasm lowers `FmaF32` and `FmaF64` as a multiply and an add | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6066 | x86_64 native computes `FmaF32` and `FmaF64` as a multiply and an add | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6068 | Wasm computes `FmaF32` and `FmaF64` with one rounding | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6069 | The test watchdog wrapper and its design | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6070 | Every doctest binary beats at the start of each test case | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6071 | Tests that shell out count `primec` progress | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6072 | The managed doctest shards run under the watchdog | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6073 | The remaining CTest families run under the watchdog | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6074 | An args pack destroys the `String`s of its elements | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
+| TODO-6075 | A host call may yield on the deterministic VM scheduler | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
+| TODO-6076 | `RwLock<T>`: many readers or one writer | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6077 | Lowering errors carry the user location of the expression being lowered | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6078 | A lowering error names the backend that lowers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6079 | One demangle helper; lowering messages show the user's spelling of generic names | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6080 | A diagnostic column and snippet are those of the source the user wrote, not the text-filtered form | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
+| TODO-6081 | An unknown `break` is reported at the user's `break`, not inside stdlib/std/file/file.prime | [2026-11.md](todo_archive/2026-11.md) | 2026-11-30 |
 | TODO-6083 | The arity and shape of an `on_error` handler are checked in semantics | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-6084 | Internal lowering errors (`missing semantic-product ...`) say so | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
-| TODO-6086 | Native coverage kept after the Apple shard cleanup | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6086 | Native coverage kept after the Apple shard cleanup | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
 | TODO-6087 | A block-form call of a user function does not break a later call of the same function | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
-| TODO-6088 | A bare statement call of a user function named `vector` or `map` runs the user function | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6089 | A value-yielding `if` validates and runs on Wasm | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6088 | A bare statement call of a user function named `vector` or `map` runs the user function | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-6089 | A value-yielding `if` validates and runs on Wasm | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-6090 | The program matrix runs the programs Wasm supports on a Wasm config | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
-| TODO-6091 | A method with an explicit `self` keeps its parameter count through a library interface | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6092 | Where the fixed cost of a linked library goes | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6091 | A method with an explicit `self` keeps its parameter count through a library interface | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
+| TODO-6092 | Where the fixed cost of a linked library goes | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-6093 | The compiler build id of a library costs less than hashing the 22 MB `primec` | [undated.md](todo_archive/undated.md) | - |
-| TODO-6094 | `import /std/*` is a diagnostic, not an uncaught `std::out_of_range` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6095 | Unresolvable stdlib imports are positioned diagnostics, and a robustness test feeds odd programs to `primec` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6096 | An `[auto]` local of `Result.ok`, `Result.map` or `Result.and_then` is the stdlib `Result` sum and destroys... | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6094 | `import /std/*` is a diagnostic, not an uncaught `std::out_of_range` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
+| TODO-6095 | Unresolvable stdlib imports are positioned diagnostics, and a robustness test feeds odd programs to `primec` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
+| TODO-6096 | An `[auto]` local of `Result.ok`, `Result.map` or `Result.and_then` is the stdlib `Result` sum and destroys... | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-6097 | Several stdlib libraries link, and a module a linked library owns is not spliced from the stdlib source | [undated.md](todo_archive/undated.md) | - |
-| TODO-6098 | `init(*slot, v)` of a non-empty builtin `vector<T>` stores one slot | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6099 | Pointer arithmetic on a slot of a builtin `vector<T>` steps one slot, so a `Vector<vector<i64>>` push throu... | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6100 | A `block() { seed }` argument of a `[T move]` parameter is copied, not destroyed twice | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6101 | A struct field `[uninitialized<vector<T>>]` stores the whole vector record | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6102 | A slot of a vector of structs copies its elements on `init` and destroys them on `drop` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6103 | Slots of `map<K, V>` and `soa<T>` storage | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6104 | An element of a vector of vectors read through a `Reference<vector<vector<i64>>>` frees the element's buffer | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6098 | `init(*slot, v)` of a non-empty builtin `vector<T>` stores one slot | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
+| TODO-6099 | Pointer arithmetic on a slot of a builtin `vector<T>` steps one slot, so a `Vector<vector<i64>>` push throu... | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
+| TODO-6100 | A `block() { seed }` argument of a `[T move]` parameter is copied, not destroyed twice | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
+| TODO-6101 | A struct field `[uninitialized<vector<T>>]` stores the whole vector record | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
+| TODO-6102 | A slot of a vector of structs copies its elements on `init` and destroys them on `drop` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
+| TODO-6103 | Slots of `map<K, V>` and `soa<T>` storage | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6104 | An element of a vector of vectors read through a `Reference<vector<vector<i64>>>` frees the element's buffer | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-6105 | `*field = value` writes through a `mut` `Reference` field | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-6107 | `panic` and every array runtime error compile for Wasm | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
 | TODO-6108 | `repeat` with a negative `i32` count says so at run time | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
@@ -2538,20 +2538,20 @@ are left unarchived.
 | TODO-6112 | An overload on `App<S>` loses to a generic `H` overload | [undated.md](todo_archive/undated.md) | - |
 | TODO-6113 | Calling a `Function` field of a read-only value says `unknown method` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6114 | A same-arity overload whose parameter spells template arguments was never viable for a matching argument | [undated.md](todo_archive/undated.md) | - |
-| TODO-6115 | A `Function` field of a lambda parameter cannot be called: `b.f(x)` is `unknown method` | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6115 | A `Function` field of a lambda parameter cannot be called: `b.f(x)` is `unknown method` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-6116 | Calling a `Function` through a read-only place is accepted although `call` is `mut` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6117 | Native text used after its arena ended is read and written silently | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
-| TODO-6118 | Native arena regions larger than the standard one are never unmapped | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6119 | A native module with tasks keeps arena text in the pool | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6118 | Native arena regions larger than the standard one are never unmapped | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6119 | A native module with tasks keeps arena text in the pool | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
 | TODO-6120 | The snippet of a diagnostic in an imported file is cut from the primary file's text | [undated.md](todo_archive/undated.md) | - |
 | TODO-6121 | The VM debugger reports the column of the text-filtered source for a rewritten expression | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6122 | The library cutoff of the build runner passed the cache hash as the compiler build id | [undated.md](todo_archive/undated.md) | - |
 | TODO-6123 | The build command hashes the 22 MB `primec` twice per run | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
-| TODO-6124 | Wasm lowers pointers, `Reference`, struct values, arrays and closures | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6124 | Wasm lowers pointers, `Reference`, struct values, arrays and closures | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
 | TODO-6125 | Integer division by zero under the WASI profile ends with `proc_exit(3)` and the VM's message | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-6126 | `convert<i32>(round(x))` is "wasm emitter unsupported control-flow pattern" | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
-| TODO-6127 | Wasm refuses u8 and byte memory opcodes and host calls | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6128 | Wasm refuses tasks, atomics, channels and the lock effect | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6127 | Wasm refuses u8 and byte memory opcodes and host calls | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6128 | Wasm refuses tasks, atomics, channels and the lock effect | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
 | TODO-6129 | Assigning a value of another scalar type to a scalar local or through a `Reference` is accepted | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
 | TODO-6130 | An unknown type inside a templated return type is not named | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
 | TODO-6132 | Gate entries that pass alone but fail in the gate (watchdog silence or hard cap) | [2026-11.md](todo_archive/2026-11.md) | 2026-11-20 |
@@ -2576,18 +2576,18 @@ are left unarchived.
 | TODO-6152 | `progress_beat` counted the beats of a loaded run and failed | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
 | TODO-6154 | Wasm refuses an early return of an array element in a recursive function as mixed return kinds | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
 | TODO-6155 | The new kill-message case of the watchdog self-test raced the exit of its child | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
-| TODO-6156 | Safe code calls the `Vector` and ring buffer slot helpers and frees container storage | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6157 | A pointer to a local stays usable after the local is moved | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6156 | Safe code calls the `Vector` and ring buffer slot helpers and frees container storage | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
+| TODO-6157 | A pointer to a local stays usable after the local is moved | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
 | TODO-6158 | Passing a borrowed binding to a `move` parameter ignores a live `Reference` alias or view | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
 | TODO-6159 | A `Reference` argument changes the container a live read-only view reads | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
-| TODO-6160 | The SoA slot helpers are `[unsafe]`, so safe code can call them | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6161 | A `[private]` field is readable and writable from anywhere | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6162 | `Vector`, `Map` and `SoaColumn` expose their storage fields and a brace constructor that takes any storage | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6160 | The SoA slot helpers are `[unsafe]`, so safe code can call them | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
+| TODO-6161 | A `[private]` field is readable and writable from anywhere | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
+| TODO-6162 | `Vector`, `Map` and `SoaColumn` expose their storage fields and a brace constructor that takes any storage | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
 | TODO-6163 | Non-public stdlib helpers are callable by absolute path | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
-| TODO-6164 | A view of `dereference(r)` stays live in a callee while `dereference(r).clear()` runs | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6164 | A view of `dereference(r)` stays live in a callee while `dereference(r).clear()` runs | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
 | TODO-6165 | A container is changed through a `Reference` parameter that is not `mut` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
 | TODO-6166 | A plain `Reference<vector<T>>` argument can change the container a live view reads | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
-| TODO-6167 | A view of `dereference(r)` stays live after `r`'s last use while the local `r` aliases is changed directly | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6167 | A view of `dereference(r)` stays live after `r`'s last use while the local `r` aliases is changed directly | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
 | TODO-6168 | Assigning to a local that a view borrows names the local as the sink | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
 | TODO-6169 | A `[private]` field of a struct at the root is readable and writable from anywhere | [2026-11.md](todo_archive/2026-11.md) | 2026-11-22 |
 | TODO-6170 | A plain `Reference<Struct>` parameter that replaces a container field does not end a live view of it | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
@@ -2595,19 +2595,19 @@ are left unarchived.
 | TODO-6172 | A refused library root names the rule it breaks | [2026-11.md](todo_archive/2026-11.md) | 2026-11-21 |
 | TODO-6173 | A public function with a borrowed sum parameter passes the real-call shape check and is still refused as a... | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6174 | The `optexe` and `exe` C++ compile parses the runtime's standard headers on every program | [2026-11.md](todo_archive/2026-11.md) | 2026-11-22 |
-| TODO-6175 | The Wasm slot heap has a fixed capacity of 2,097,152 slots | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6175 | The Wasm slot heap has a fixed capacity of 2,097,152 slots | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6176 | The matrix Wasm runner has no WASI preopen, so a program that opens files differs from the VM | [2026-11.md](todo_archive/2026-11.md) | 2026-11-22 |
 | TODO-6177 | Wasm byte regions and the byte opcodes (`HeapAllocBytes`, `LoadU8`, `StoreU8`) | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
-| TODO-6178 | The Wasm string heap, part 1: size classes, chunks and free lists with `__pstext_alloc`, `__pstext_try_allo... | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6179 | The Wasm `__pstext_*` byte operations and entry arguments | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6180 | Wasm formats and parses floats for `String` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6181 | A Wasm `__pstext_stat` of an unknown number traps instead of the VM's fault text | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6178 | The Wasm string heap, part 1: size classes, chunks and free lists with `__pstext_alloc`, `__pstext_try_allo... | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6179 | The Wasm `__pstext_*` byte operations and entry arguments | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6180 | Wasm formats and parses floats for `String` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-30 |
+| TODO-6181 | A Wasm `__pstext_stat` of an unknown number traps instead of the VM's fault text | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
 | TODO-6182 | A failed file open reads as an open file on Wasm, and closing it crashes node | [2026-11.md](todo_archive/2026-11.md) | 2026-11-22 |
 | TODO-6183 | A `mut` field is written and a `[mut]` method is called through a read-only struct parameter or local | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6184 | A `Reference` value passed to an overloaded generic helper does not match a value or `Reference<T>` parameter | [2026-11.md](todo_archive/2026-11.md) | 2026-11-22 |
 | TODO-6185 | An unqualified call to an overloaded generic helper from a method of a generic struct is `unknown call target` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-22 |
 | TODO-6186 | Implicit template inference does not see through a `Reference<Box<T>>` argument | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
-| TODO-6187 | Node 24 crashes on a failed WASI `path_open` of an absolute path | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6187 | Node 24 crashes on a failed WASI `path_open` of an absolute path | [2026-11.md](todo_archive/2026-11.md) | 2026-11-30 |
 | TODO-6189 | An element of a collection field of a read-only root is written and has a `[mut]` method called | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6190 | Reading a struct element of a `Vector` struct field is `unaligned indirect address` on the VM | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6191 | A write to an element of a stdlib `Vector` changes a temporary copy silently | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
@@ -2617,132 +2617,132 @@ are left unarchived.
 | TODO-6195 | `print_line(bag.items.count())` of a `Vector` field is `print_line requires an integer/bool or string` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6196 | A struct field's default initializer is not validated as a local's is | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6197 | Whether a method of a `/std` struct needs `[public]`, and `[private]` outside `/std` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
-| TODO-6198 | Safe code builds a `Slice` of any count over any pointer | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6199 | The tracked stdlib symbol manifests are not what the generator writes | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6198 | Safe code builds a `Slice` of any count over any pointer | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6199 | The tracked stdlib symbol manifests are not what the generator writes | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6200 | A field or an element of a read-only root is changed through a `mut` parameter | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6201 | A field of an element read through a `Reference<Vector<T>>` is `field access requires struct receiver` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6202 | Assigning a whole element of a stdlib `Vector` is an internal lowering error | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
-| TODO-6203 | `--benchmark-semantic-definition-validation-workers` ends in `stale semantic-product array extent fact` | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6203 | `--benchmark-semantic-definition-validation-workers` ends in `stale semantic-product array extent fact` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
 | TODO-6204 | A call in a struct field's default initializer is not validated | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
-| TODO-6205 | The semantics test binary crashes in the case after an effect diagnostic of a struct field initializer | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6205 | The semantics test binary crashes in the case after an effect diagnostic of a struct field initializer | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
 | TODO-6206 | The argument of `push` is not checked against the element type of the vector | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
-| TODO-6207 | The bare `push(values, x)` on a stdlib `Vector` is `unknown call target` without a position | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6207 | The bare `push(values, x)` on a stdlib `Vector` is `unknown call target` without a position | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6208 | The direct `count(bag.items)` of a `Vector` field has no integer type for `auto` and `print_line` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6209 | `mapInsert` of `MapValue` wrote its fields in a method that was not `[mut]` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6210 | `dereference(r)` of a `Reference<Vector<T>>` as the receiver argument of the inlined stdlib `at` is an `una... | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6211 | Reading an element of a call result that is a stdlib `Vector` of structs is `unaligned indirect address` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6212 | `count(make())` of a call result that is a stdlib `Vector` of structs answers a wrong number and leaks the... | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6213 | A public function with a sum, `Result` or packed error result is a named refusal as a library root (step 1... | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
-| TODO-6214 | A public function with a `vector<T>` result is a function of a library | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6215 | The collections-root rule is narrowed for library roots | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6214 | A public function with a `vector<T>` result is a function of a library | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6215 | The collections-root rule is narrowed for library roots | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
 | TODO-6216 | The compiler build id is a hash of the compiler sources | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6217 | `Script::bytecode` records the libraries a script was linked with | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-6218 | A program linked against a library carries every function of the archive, used or not | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
-| TODO-6219 | `loadBytecode` of a script linked with a library says whether that library changed | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6220 | Wasm `ZextU8` and the u8 loads and stores of local and slot addresses | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6221 | A stdlib manifest entry for a namespace makes a lazy import pull the whole namespace | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6222 | A public `[sum]` is printed in the interface and a library function may return one | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6223 | A public function with a packed `Result<T, E>` or stdlib error struct result is a function of a library | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6224 | The Wasm string heap, part 2: large blocks and `__pstext_set_limit` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6225 | The Wasm string heap, part 3: string arenas and statistics 0 to 7 | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6226 | Wasm refuses `LoadStringLength` of a runtime string | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6227 | Wasm `__pstext_literal` and `__pstext_argument` limits: an invalid string index, many arguments, the browse... | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6228 | A real call that returns a sum built from a unit variant copies slots past the callee's frame | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6229 | Wasm `PrintArgv` prints the NUL terminator of the argument | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6230 | Wasm `PrintArgv` and `PrintArgvUnsafe` read the arguments into fixed buffers | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6231 | Semantics records the effects each definition demands, and infers them over the call graph | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6232 | The instruction source map names each source unit once | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6233 | A startup benchmark: bytecode size and load time of a small, a medium and the PNG program | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6234 | A report of every definition that stays inline, with its blocker and the instructions it adds | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6235 | `Request.cookie(name)` reads the `Cookie` header | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6236 | `Response.setCookie` and `clearCookie` write `Set-Cookie` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6237 | `/std/os` `randomHex(byteCount)` from the operating system's entropy | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6238 | A backend-neutral contract test of the native UI ABI | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6239 | Shortcut text is parsed once, for every backend | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6240 | `primec --emit=ir` lowers for the VM target | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6241 | A method call on a `Vector` parameter inside a `/std/collections/vector` definition is `unknown call target... | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6242 | `effects(none)` declares a definition without effects | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6243 | Annotate the effects of the collections stdlib | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6244 | Annotate the effects of the text, math and tuple stdlib | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6245 | Annotate the effects of the gfx, image, scene and UI stdlib | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6246 | Annotate the effects of the http, web, net, sync, build and remaining stdlib | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6247 | A call requires the callee's whole active effect set | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6219 | `loadBytecode` of a script linked with a library says whether that library changed | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6220 | Wasm `ZextU8` and the u8 loads and stores of local and slot addresses | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
+| TODO-6221 | A stdlib manifest entry for a namespace makes a lazy import pull the whole namespace | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6222 | A public `[sum]` is printed in the interface and a library function may return one | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6223 | A public function with a packed `Result<T, E>` or stdlib error struct result is a function of a library | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6224 | The Wasm string heap, part 2: large blocks and `__pstext_set_limit` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6225 | The Wasm string heap, part 3: string arenas and statistics 0 to 7 | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6226 | Wasm refuses `LoadStringLength` of a runtime string | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6227 | Wasm `__pstext_literal` and `__pstext_argument` limits: an invalid string index, many arguments, the browse... | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6228 | A real call that returns a sum built from a unit variant copies slots past the callee's frame | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6229 | Wasm `PrintArgv` prints the NUL terminator of the argument | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6230 | Wasm `PrintArgv` and `PrintArgvUnsafe` read the arguments into fixed buffers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6231 | Semantics records the effects each definition demands, and infers them over the call graph | [2026-11.md](todo_archive/2026-11.md) | 2026-11-30 |
+| TODO-6232 | The instruction source map names each source unit once | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6233 | A startup benchmark: bytecode size and load time of a small, a medium and the PNG program | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6234 | A report of every definition that stays inline, with its blocker and the instructions it adds | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6235 | `Request.cookie(name)` reads the `Cookie` header | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6236 | `Response.setCookie` and `clearCookie` write `Set-Cookie` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6237 | `/std/os` `randomHex(byteCount)` from the operating system's entropy | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6238 | A backend-neutral contract test of the native UI ABI | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6239 | Shortcut text is parsed once, for every backend | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6240 | `primec --emit=ir` lowers for the VM target | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6241 | A method call on a `Vector` parameter inside a `/std/collections/vector` definition is `unknown call target... | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6242 | `effects(none)` declares a definition without effects | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6243 | Annotate the effects of the collections stdlib | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6244 | Annotate the effects of the text, math and tuple stdlib | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6245 | Annotate the effects of the gfx, image, scene and UI stdlib | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6246 | Annotate the effects of the http, web, net, sync, build and remaining stdlib | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6247 | A call requires the callee's whole active effect set | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
 | TODO-6248 | Examples, semantics cases and docs align with the callee effect rule | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
-| TODO-6249 | The generated-C++ precompiled header is not rebuilt when the C++ compiler changes, so every `--emit=exe` co... | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6250 | `benchmark.sh --baseline-json` fails on macOS arm64: the native rows have the Linux x86_64 size limits | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6251 | A borrowed stdlib `Vector` record parameter is copied slot by slot at every inlined call | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6252 | A `File` parameter keeps the PNG reader helpers inline | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6253 | A `string` parameter used beyond `count()` keeps the PNG file readers inline | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6254 | `field_count` and `field_capacity` of the collections records are expanded at every call site | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6255 | A stdlib error struct result keeps its constructors inline | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6257 | The refusal of a host call on wasm and the other targets without host calls does not name the host function | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6258 | Two definition-validation workers publish extra `block` call facts for the `/std/maybe` constructors | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6259 | Two definition-validation workers publish a different `receiver_binding_type_text` for the field queries of... | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6260 | A definition with an `on_error` handler keeps its call sites inline | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6261 | A `string` result of a program's own function keeps its call sites inline | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6262 | A packed `Result` returned by a real call of a program's own function is wrong in the caller | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6263 | A packed `Result` with a struct or `Buffer` payload stays inline | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6264 | A body that returns a `Result` and tries stays inline | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6265 | The inline report of the scalar target names an `on_error` definition `not-reserved` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6266 | Missing semantic-product messages outside `IrLowerer::lower` are not marked internal | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6267 | `stale semantic-product` lowering messages are not marked internal | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6268 | A packed `Result` with a `Buffer` payload stays inline | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6269 | Wasm `PrintArgv` past the arguments traps without the VM's fault text | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6270 | Wasm real calls take struct, `Reference` and `vector` parameters (the address ABI) | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6271 | Wasm refuses two file programs with `unsupported control-flow pattern` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6272 | The threaded native arena guard finds a `SharedString` only by function names | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6273 | `--ir-inline` makes invalid IR of a program with a `String` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6274 | A slot of a `map<K, V>` or a `soa<T>` lowers | [2026-12.md](todo_archive/2026-12.md) | - |
-| TODO-6275 | Measure the back-end compile of a program that links a library | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6278 | A program that links the `/std/http/server` library fails to parse its interface | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6279 | A stdlib file whose struct holds a collection of structs is refused as a library root | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6280 | A `Function` alias that names a struct of its namespace is not resolved in other namespaces | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6249 | The generated-C++ precompiled header is not rebuilt when the C++ compiler changes, so every `--emit=exe` co... | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6250 | `benchmark.sh --baseline-json` fails on macOS arm64: the native rows have the Linux x86_64 size limits | [2026-11.md](todo_archive/2026-11.md) | 2026-11-24 |
+| TODO-6251 | A borrowed stdlib `Vector` record parameter is copied slot by slot at every inlined call | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6252 | A `File` parameter keeps the PNG reader helpers inline | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6253 | A `string` parameter used beyond `count()` keeps the PNG file readers inline | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6254 | `field_count` and `field_capacity` of the collections records are expanded at every call site | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6255 | A stdlib error struct result keeps its constructors inline | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6257 | The refusal of a host call on wasm and the other targets without host calls does not name the host function | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6258 | Two definition-validation workers publish extra `block` call facts for the `/std/maybe` constructors | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6259 | Two definition-validation workers publish a different `receiver_binding_type_text` for the field queries of... | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6260 | A definition with an `on_error` handler keeps its call sites inline | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6261 | A `string` result of a program's own function keeps its call sites inline | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6262 | A packed `Result` returned by a real call of a program's own function is wrong in the caller | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6263 | A packed `Result` with a struct or `Buffer` payload stays inline | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6264 | A body that returns a `Result` and tries stays inline | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6265 | The inline report of the scalar target names an `on_error` definition `not-reserved` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6266 | Missing semantic-product messages outside `IrLowerer::lower` are not marked internal | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6267 | `stale semantic-product` lowering messages are not marked internal | [2026-11.md](todo_archive/2026-11.md) | 2026-11-25 |
+| TODO-6268 | A packed `Result` with a `Buffer` payload stays inline | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6269 | Wasm `PrintArgv` past the arguments traps without the VM's fault text | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6270 | Wasm real calls take struct, `Reference` and `vector` parameters (the address ABI) | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6271 | Wasm refuses two file programs with `unsupported control-flow pattern` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6272 | The threaded native arena guard finds a `SharedString` only by function names | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6273 | `--ir-inline` makes invalid IR of a program with a `String` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6274 | A slot of a `map<K, V>` or a `soa<T>` lowers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-01 |
+| TODO-6275 | Measure the back-end compile of a program that links a library | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6278 | A program that links the `/std/http/server` library fails to parse its interface | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6279 | A stdlib file whose struct holds a collection of structs is refused as a library root | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6280 | A `Function` alias that names a struct of its namespace is not resolved in other namespaces | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
 | TODO-6281 | A public function with a `ReadSlice<u8>` parameter is refused as a library function | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
 | TODO-6282 | A library of a struct with a `Function` field has an interface that does not define the box | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
-| TODO-6283 | A `Function` holds a function address and an environment, and a call is an indirect call | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6284 | A stdlib file named as a library root does not see the other files of its module | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6285 | `/std/collections/map.prime` as a library root fails on `import /std/collections/equality/*` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6286 | A `string` literal does not convert to `StringView` inside `/std/build/build.prime` and `/std/text/view.pri... | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6287 | A program that links the `/std/math/matrix` or quaternion library cannot use the operators on Mat and Quat | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6288 | Library code outside the slice and container primitives is not `[unsafe]` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6289 | The operators of a matrix or quaternion with a scalar (`multiply(m, 2.0f32)`, `divide(m, 2.0f32)`) are not... | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6283 | A `Function` holds a function address and an environment, and a call is an indirect call | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6284 | A stdlib file named as a library root does not see the other files of its module | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6285 | `/std/collections/map.prime` as a library root fails on `import /std/collections/equality/*` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6286 | A `string` literal does not convert to `StringView` inside `/std/build/build.prime` and `/std/text/view.pri... | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6287 | A program that links the `/std/math/matrix` or quaternion library cannot use the operators on Mat and Quat | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6288 | Library code outside the slice and container primitives is not `[unsafe]` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6289 | The operators of a matrix or quaternion with a scalar (`multiply(m, 2.0f32)`, `divide(m, 2.0f32)`) are not... | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
 | TODO-6290 | An imported function the call graph does not reach is inlined with an empty body and returns zero | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
-| TODO-6291 | Operator helpers of matrix and quaternion are private again and still reach a library | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6292 | No test passes by accepting the unsupported-call error it should catch | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6293 | Each non-template stdlib math definition costs about a megabyte of semantic-product memory | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6294 | An array literal of structs is refused by every backend, so six gfx conformance programs never ran | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6291 | Operator helpers of matrix and quaternion are private again and still reach a library | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6292 | No test passes by accepting the unsupported-call error it should catch | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6293 | Each non-template stdlib math definition costs about a megabyte of semantic-product memory | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6294 | An array literal of structs is refused by every backend, so six gfx conformance programs never ran | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
 | TODO-6295 | `plus`, `minus`, `multiply` and `divide` of vectors are rejected, though the docs and a GLSL test describe... | [undated.md](todo_archive/undated.md) | - |
-| TODO-6296 | Indexing an array literal of structs is refused by the VM, exe and native | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6297 | A program that imports one `/std/math` type validates and publishes the whole math module | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6299 | The lazy stdlib closure scan matches a method by its bare name, so one `length` call pulls 42 math definitions | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6300 | The semantic-memory trend check fails once in a build directory whose history predates a budget change | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6296 | Indexing an array literal of structs is refused by the VM, exe and native | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6297 | A program that imports one `/std/math` type validates and publishes the whole math module | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6299 | The lazy stdlib closure scan matches a method by its bare name, so one `length` call pulls 42 math definitions | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6300 | The semantic-memory trend check fails once in a build directory whose history predates a budget change | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
 | TODO-6301 | Lazy import takes a type's operator helpers even when no operator of that type is used | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
 | TODO-6302 | Lazy import guesses which operator helpers a program needs from its text | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
 | TODO-6303 | A program that uses a math operator is compiled twice | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
 | TODO-6304 | Benchmark-mode validation workers drop the operator helper demand | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
-| TODO-6307 | IR opcodes `FunctionAddress` and `CallIndirect`, and their expansion for targets without them | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6308 | The VM executes `FunctionAddress` and `CallIndirect` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6309 | `optexe` and `optcpp` emit `FunctionAddress` and `CallIndirect` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6310 | Lowering turns `[indirect_call]` and `[function_address(<path>)]` definitions into the two opcodes | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6311 | The VM fast kernel runs `CallIndirect` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6312 | arm64 native emits `CallIndirect` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6313 | Wasm emits `call_indirect` for `CallIndirect` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6314 | The simple C++ emitters emit `CallIndirect` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6316 | The result block of a discarded struct call can lie outside the frame | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6317 | A `Function` with a struct or `Reference` parameter does not lower on the targets without struct-passing re... | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6319 | arm64 native does not check the callee's parameter count on `CallIndirect` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6320 | Wasm runs a spawned task inline and accepts the task effect | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6321 | Wasm runs the `Atomic` opcodes as plain memory operations | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6322 | Wasm runs locks, conditions and channels single-threaded and refuses a blocking site | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6323 | A spawned call with a builtin `map<K, V>` argument run inline empties the spawner's map and leaks two blocks | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6324 | A discarded call result that is a builtin `map<K, V>` leaks its two buffers | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6325 | The task program matrix runs the `exe` config with `PRIMESTRUCT_MATRIX_CONFIGS=all` | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6326 | The gate never runs the `optexe` and `exe` program-matrix configs | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6327 | `primec` finds `stdlib` only from the working directory or the source's own directories | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6328 | A discarded method call result that is a builtin `map<K, V>` leaks its two buffers | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6329 | The effects inferred under definition workers are tested against one worker | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6330 | A clean checkout of master does not build: include/primec/testing/EffectInference.h was never committed | [2026-11.md](todo_archive/2026-11.md) | - |
-| TODO-6331 | Wasm parses decimal text for `String` (`__pstext_f64_ok`, `__pstext_parse_f64`) | [2026-11.md](todo_archive/2026-11.md) | - |
+| TODO-6307 | IR opcodes `FunctionAddress` and `CallIndirect`, and their expansion for targets without them | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6308 | The VM executes `FunctionAddress` and `CallIndirect` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-26 |
+| TODO-6309 | `optexe` and `optcpp` emit `FunctionAddress` and `CallIndirect` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6310 | Lowering turns `[indirect_call]` and `[function_address(<path>)]` definitions into the two opcodes | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6311 | The VM fast kernel runs `CallIndirect` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6312 | arm64 native emits `CallIndirect` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6313 | Wasm emits `call_indirect` for `CallIndirect` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6314 | The simple C++ emitters emit `CallIndirect` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6316 | The result block of a discarded struct call can lie outside the frame | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6317 | A `Function` with a struct or `Reference` parameter does not lower on the targets without struct-passing re... | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6319 | arm64 native does not check the callee's parameter count on `CallIndirect` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6320 | Wasm runs a spawned task inline and accepts the task effect | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6321 | Wasm runs the `Atomic` opcodes as plain memory operations | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6322 | Wasm runs locks, conditions and channels single-threaded and refuses a blocking site | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6323 | A spawned call with a builtin `map<K, V>` argument run inline empties the spawner's map and leaks two blocks | [2026-11.md](todo_archive/2026-11.md) | 2026-11-27 |
+| TODO-6324 | A discarded call result that is a builtin `map<K, V>` leaks its two buffers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-28 |
+| TODO-6325 | The task program matrix runs the `exe` config with `PRIMESTRUCT_MATRIX_CONFIGS=all` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-28 |
+| TODO-6326 | The gate never runs the `optexe` and `exe` program-matrix configs | [2026-11.md](todo_archive/2026-11.md) | 2026-11-28 |
+| TODO-6327 | `primec` finds `stdlib` only from the working directory or the source's own directories | [2026-11.md](todo_archive/2026-11.md) | 2026-11-28 |
+| TODO-6328 | A discarded method call result that is a builtin `map<K, V>` leaks its two buffers | [2026-11.md](todo_archive/2026-11.md) | 2026-11-28 |
+| TODO-6329 | The effects inferred under definition workers are tested against one worker | [2026-11.md](todo_archive/2026-11.md) | 2026-11-30 |
+| TODO-6330 | A clean checkout of master does not build: include/primec/testing/EffectInference.h was never committed | [2026-11.md](todo_archive/2026-11.md) | 2026-11-30 |
+| TODO-6331 | Wasm parses decimal text for `String` (`__pstext_f64_ok`, `__pstext_parse_f64`) | [2026-11.md](todo_archive/2026-11.md) | 2026-11-30 |
 | TODO-6332 | A comma always separates arguments, and `_` is the digit separator | [2026-12.md](todo_archive/2026-12.md) | 2026-12-01 |
 | TODO-6333 | `primec --emit=outline` writes the outline v1 of a program as JSON | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6334 | The UI ABI can choose a folder and watch it for changes | [undated.md](todo_archive/undated.md) | - |
@@ -2752,31 +2752,32 @@ are left unarchived.
 | TODO-6338 | `primevm` gives a typed state snapshot at a stop | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6339 | The snapshot gives each heap block its owner and type | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6341 | File > Open Folder… shows the folder as a file tree beside the tabs | [undated.md](todo_archive/undated.md) | - |
-| TODO-6342 | The first launch of PrimeScroll after a long idle took about a minute | [2026-12.md](todo_archive/2026-12.md) | - |
+| TODO-6342 | The first launch of PrimeScroll after a long idle took about a minute | [2026-12.md](todo_archive/2026-12.md) | 2026-12-01 |
 | TODO-6343 | `/std/net` accepts TLS connections through OpenSSL 3 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-01 |
 | TODO-6344 | `serve` and `serveWorkers` serve HTTPS | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6345 | `/std/net` opens TLS client connections that verify the server | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6346 | `/std/json` parses JSON | [2026-12.md](todo_archive/2026-12.md) | 2026-12-01 |
 | TODO-6347 | The server gets and renews its certificates from an ACME authority | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6348 | A web example runs on HTTPS with ACME | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
-| TODO-6355 | The operator prediction types calls, methods and fields of math types | [2026-12.md](todo_archive/2026-12.md) | - |
+| TODO-6355 | The operator prediction types calls, methods and fields of math types | [2026-12.md](todo_archive/2026-12.md) | 2026-12-01 |
 | TODO-6366 | File > Reload loads the current tab's file again from disk | [undated.md](todo_archive/undated.md) | - |
-| TODO-6369 | File > Reload keeps the scroll position where the text allows | [2026-12.md](todo_archive/2026-12.md) | - |
+| TODO-6369 | File > Reload keeps the scroll position where the text allows | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6370 | Opening a file that is already in a tab checks it against the disk | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6371 | The lowerer names the locals of a function in `IrLocalDebugSlot` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6372 | The snapshot goldens use compiled programs with a real vector, map and structs | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6378 | The full release gate runs green on the memory-owner walk | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6379 | The heap-owner walk names vector types through the collection registry | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
-| TODO-6380 | A release ctest run stopped after 49 of 3,366 tests with one soa parity failure | [2026-12.md](todo_archive/2026-12.md) | - |
+| TODO-6380 | A release ctest run stopped after 49 of 3,366 tests with one soa parity failure | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6382 | The editor rebuilds the outline of an opened project in a background process | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
-| TODO-6383 | A library project with no `main.prime` starts an outline run for its entry file | [2026-12.md](todo_archive/2026-12.md) | - |
-| TODO-6385 | The editor reports its memory, the preview's web process included | [2026-12.md](todo_archive/2026-12.md) | - |
-| TODO-6386 | The markdown preview updates its page in place instead of reloading it on every edit | [2026-12.md](todo_archive/2026-12.md) | - |
-| TODO-6387 | Opening a markdown file costs 19 MB more than a plain text file before any preview | [2026-12.md](todo_archive/2026-12.md) | - |
+| TODO-6383 | A library project with no `main.prime` starts an outline run for its entry file | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6385 | The editor reports its memory, the preview's web process included | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
+| TODO-6386 | The markdown preview updates its page in place instead of reloading it on every edit | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
+| TODO-6387 | Opening a markdown file costs 19 MB more than a plain text file before any preview | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6388 | The box view lays out for the width of the development area and again when it is resized | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
-| TODO-6392 | `PrimeStruct_native_ui_appkit_scroll_independent` failed once in a full gate: the typed edit made a second... | [undated.md](todo_archive/undated.md) | - |
-| TODO-6394 | `PrimeStruct_native_ui_appkit_smoke_open` failed once in a partial run and passed alone | [2026-12.md](todo_archive/2026-12.md) | - |
+| TODO-6392 | `PrimeStruct_native_ui_appkit_scroll_independent` failed once in a full gate: the typed edit made a second... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6394 | `PrimeStruct_native_ui_appkit_smoke_open` failed once in a partial run and passed alone | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6395 | The finished-TODO index shows "-" as the finish date of blocks that carry `finished_at` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 
 <!-- INDEX-END -->
 
