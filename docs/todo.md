@@ -144,6 +144,10 @@ of sync with them.
 | TODO-6451 | StepByStep follows the system's dark mode | ready | hsk1-tutor |
 | TODO-6452 | The final assessment samples vocabulary and a failed real attempt lowers the failed skills | ready | hsk1-tutor |
 | TODO-6453 | A new learner's Today page offers the brief's three starts and shows progress at a glance | ready | hsk1-tutor |
+| TODO-6454 | Every tutor result says whether it counted and what the next level needs | ready | hsk1-tutor |
+| TODO-6455 | The Find my level result lists each answer and explains the recommendation | ready | hsk1-tutor |
+| TODO-6456 | The Skill Map detail shows what a skill unlocks, the evidence it needs and its lesson | ready | hsk1-tutor |
+| TODO-6457 | Save and restore shows the practice history and what the app cannot check | ready | hsk1-tutor |
 | TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | ready | hsk1-tutor |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
@@ -702,6 +706,54 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a quick question for 在 or "where" returns the grammar point and its example, and the learner's session is unchanged
   - stop_rule: Today and the quick-question lookup; no free-text tutoring.
   - repro: open https://stepbystep.heuristics.art/ in a fresh browser: the page recommends the tones lesson, and nothing offers a quick question.
+
+- [ ] TODO-6454: Every tutor result says whether it counted and what the next level needs
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; seen running the alternate implementation the owner shared, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: the alternate app titles each result "Correct — independent recall", "Correct — coached" or "Not quite" and adds what it did to the evidence: "Independent evidence 1/2 for the next level", "Correct with assistance. It does not count as independent evidence", "This item was recently taught. Correct, but not independent mastery evidence yet", "Delayed retrieval becomes eligible after 24 hours". Ours says only "Correct." or the item's reason, so a learner cannot tell why a level did not move. Return the evidence effect from the engine with each graded turn and show it under the result.
+  - acceptance:
+    - web_tutor_check: an independent right answer shows the count toward the next level; a coached or recent one says it did not count, and why
+  - stop_rule: the result text; the evidence rules stay TODO-6443.
+  - repro: on the live site answer any tutor question right: the page says only "Correct."
+
+- [ ] TODO-6455: The Find my level result lists each answer and explains the recommendation
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; seen running the alternate implementation the owner shared, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: the alternate app's placement report lists each question with the learner's answer and the expected one ("Write 'two cats' in Chinese. Your answer: 二猫. Expected: 两只猫. Needs checking"), and recommends the earliest prerequisite that is below level 4 on the path to the first missed skill, with that reason. Our result shows Right or Skipped per skill and gave "New: Identity, possession, actions. A weak prerequisite of work you have started." to a learner who had started nothing. Show each answer and the expected answer (the placement is over, so feedback is allowed), and choose and word the recommendation from the missed skill's prerequisites.
+  - acceptance:
+    - web_tutor_check: a placement with one miss lists all five answers with the expected ones and recommends the first weak prerequisite of the missed skill, naming it
+  - stop_rule: the result page and the recommendation rule; placement evidence is TODO-6441.
+  - repro: finish Find my level on the live site with one wrong answer and read the result page.
+
+- [ ] TODO-6456: The Skill Map detail shows what a skill unlocks, the evidence it needs and its lesson
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; seen running the alternate implementation the owner shared, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: the alternate app's skill detail draws the direct prerequisites with their levels, the skill, and the skills it unlocks, each one clickable; shows "Evidence 1/2" toward the next level, the next review and the misses; and has a "Micro-lesson and expert challenge" section with the lesson text and the level-5 explanation task, noting that reading the lesson is allowed but recent exposure is not independent practice. Ours shows "needs G1, L1", evidence per modality and "Practise now"; the skills a skill unlocks and the lesson are not shown, though the brief (section 3) says to let the learner preview any lesson. Add the successors, the evidence count toward the next level and a lesson preview (the course's lesson text for the skill) to the detail panel.
+  - acceptance:
+    - web_check: /map?skill=L2 shows L3 as unlocked by it, the evidence count and the L2 lesson text
+  - stop_rule: the detail panel.
+  - repro: open https://stepbystep.heuristics.art/map?skill=L2.
+
+- [ ] TODO-6457: Save and restore shows the practice history and what the app cannot check
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; seen running the alternate implementation the owner shared, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: the alternate app's settings page lists the practice history (time, skill or word, outcome: independent correct, coached correct, needs review, level changes, placement and assessment results) and an "About the curriculum" note saying plainly what it cannot certify (pronunciation, free conversation, handwriting, free-text explanations; alternative answers may need a check). Ours has neither. Record a capped history (latest 120 events) in the learner state and show it on /export with the limits note; include the history in the export.
+  - acceptance:
+    - web_check: after two answers the history lists both with their outcome; the export round-trips the history
+  - stop_rule: history and the note.
+  - repro: open https://stepbystep.heuristics.art/export after practising: no history is shown.
 
 - [ ] TODO-6406: Deploy the HSK 1 tutor to the owner's server under Cosmos
   - owner: human
