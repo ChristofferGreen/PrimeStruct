@@ -141,7 +141,6 @@ of sync with them.
 | TODO-6451 | StepByStep follows the system's dark mode | ready | hsk1-tutor |
 | TODO-6452 | The final assessment samples vocabulary and a failed real attempt lowers the failed skills | ready | hsk1-tutor |
 | TODO-6453 | A new learner's Today page offers the brief's three starts and shows progress at a glance | ready | hsk1-tutor |
-| TODO-6456 | The Skill Map detail shows what a skill unlocks, the evidence it needs and its lesson | ready | hsk1-tutor |
 | TODO-6457 | Save and restore shows the practice history and what the app cannot check | ready | hsk1-tutor |
 | TODO-6458 | A view of a String field of a temporary struct reads freed text | ready | lifecycle-slots |
 | TODO-6459 | Quick lessons of most skills show the exact answer of the check that follows | ready | hsk1-tutor |
@@ -665,18 +664,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a quick question for 在 or "where" returns the grammar point and its example, and the learner's session is unchanged
   - stop_rule: Today and the quick-question lookup; no free-text tutoring.
   - repro: open https://stepbystep.heuristics.art/ in a fresh browser: the page recommends the tones lesson, and nothing offers a quick question.
-
-- [ ] TODO-6456: The Skill Map detail shows what a skill unlocks, the evidence it needs and its lesson
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; seen running the alternate implementation the owner shared, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - scope: the alternate app's skill detail draws the direct prerequisites with their levels, the skill, and the skills it unlocks, each one clickable; shows "Evidence 1/2" toward the next level, the next review and the misses; and has a "Micro-lesson and expert challenge" section with the lesson text and the level-5 explanation task, noting that reading the lesson is allowed but recent exposure is not independent practice. Ours shows "needs G1, L1", evidence per modality and "Practise now"; the skills a skill unlocks and the lesson are not shown, though the brief (section 3) says to let the learner preview any lesson. Add the successors, the evidence count toward the next level and a lesson preview (the course's lesson text for the skill) to the detail panel.
-  - acceptance:
-    - web_check: /map?skill=L2 shows L3 as unlocked by it, the evidence count and the L2 lesson text
-  - stop_rule: the detail panel.
-  - repro: open https://stepbystep.heuristics.art/map?skill=L2.
 
 - [ ] TODO-6457: Save and restore shows the practice history and what the app cannot check
   - owner: ai

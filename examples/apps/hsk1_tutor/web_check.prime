@@ -69,7 +69,20 @@ check_map([Reference<Checks> mut] c, [Course] course) {
   c.expect(has(page, "aria-current=\"true\"") && has(page, "Evidence by modality"), "the selected skill has a detail panel")
   c.expect(has(page, "Course coverage 20%") && has(page, "60 of 300") && has(page, "not your own progress") && !has(page, "words practised"), "course coverage is shown apart from mastery and is not called the learner's")
   c.expect(has(page, "aria-pressed=\"true\">Full mastery") && has(page, "aria-pressed=\"false\">Independent"), "the target defaults to full mastery")
+  c.expect(has(page, "Unlocks") && has(page, "href=\"/map?skill=L3\""), "the L2 detail shows L3 as unlocked by it")
+  c.expect(has(page, "Evidence 0/2 toward level 1"), "the detail shows the evidence count toward the next level")
+  c.expect(has(page, "Lesson preview") && has(page, "Say where a known thing or person is with") && has(page, "老师在家"), "the detail previews the L2 lesson")
+  c.expect(has(page, "not independent practice"), "the preview says reading is not practice")
   [i32] twoPos{skill_pos(learner, textOf("L2"))}
+  for([i32 mut] m{0}; m < 4; ++m) {
+    learner.levels[twoPos * 4 + m] = 1
+    learner.flags[twoPos * 4 + m] = 1
+  }
+  c.expect(has(map_page(course, learner, 20000i64, textOf("L2"), 60, 300), "toward level 2"), "the evidence count follows the level")
+  for([i32 mut] m{0}; m < 4; ++m) {
+    learner.levels[twoPos * 4 + m] = 0
+    learner.flags[twoPos * 4 + m] = 0
+  }
   learner.skills[twoPos].dueDay = 20001i64
   [String] oneDay{map_page(course, learner, 20000i64, textOf("L2"), 60, 300)}
   c.expect(has(oneDay, "In 1 day") && !has(oneDay, "In 1 days"), "one day is not 'days'")

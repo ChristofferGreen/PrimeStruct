@@ -390,6 +390,102 @@ write_kv([/std/html/Writer mut] page, [StringView] name, [StringView] value) {
   page.endElement("div")
 }
 
+// The modality that sets the skill's level: the lowest level among the modalities it needs that can be done now, -1 when
+// there is none.
+[i32 effects(none)]
+limiting_modality([Course] course, [Learner] learner, [i32] pos) {
+  [i32 mut] best{-1}
+  for([i32 mut] m{0}; m < 4; ++m) {
+    if(mask_has(learner.skills[pos].required, m) && !modality_pending(learner, pos, m)) {
+      if(best < 0 || level_at(learner, pos, m) < level_at(learner, pos, best)) {
+        best = m
+      }
+    }
+  }
+  return(best)
+}
+
+// "Evidence 1/2 toward level 3 (reading)": the independent checks counted for the next level of the limiting modality.
+[effects(heap_alloc)]
+write_evidence_progress([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i32] pos) {
+  [i32] m{limiting_modality(course, learner, pos)}
+  [String mut] text{String{}}
+  if(m < 0) {
+    text.append("Nothing to count yet: this skill needs listening or speech, which stay pending.")
+  } else {
+    [i32] level{level_at(learner, pos, m)}
+    if(level >= 5) {
+      text.append("At the top level in every modality that can be checked.")
+    } else {
+      [vector<i32>] found{qualifying_checks(learner, learner.skills[pos].id.view(), m, level + 1,
+                                            learner.epochs[pos * 4 + m])}
+      text.append("Evidence ")
+      text.appendString(number_string(min_i32(2, found.count())))
+      text.append("/2 toward level ")
+      text.appendString(number_string(level + 1))
+      text.append(" (")
+      text.append(modality_name(m))
+      text.append("). Two independent checks on different items are needed, one of them delayed.")
+    }
+  }
+  write_kv(page, "Next level", text.view())
+  [String mut] misses{String{}}
+  misses.appendString(number_string(learner.skills[pos].misses))
+  write_kv(page, "Recent misses", misses.view())
+}
+
+// The skills that need this one, each a link: "Unlocks" with their levels.
+[effects(heap_alloc)]
+write_unlocks([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i32] pos) {
+  open_tag(page, "div", "")
+  text_tag(page, "h3", "", "Unlocks")
+  [i32 mut] found{0}
+  for([i32 mut] n{0}; n < course.skills.count(); ++n) {
+    if(list_has(course.skills[n].prerequisites.view(), " ", course.skills[pos].id.view())) {
+      found = found + 1
+      [String mut] target{stringFrom("/map?skill=")}
+      target.appendString(course.skills[n].id)
+      [String mut] label{course.skills[n].id.view().toOwned()}
+      label.append(" ")
+      label.appendString(course.skills[n].name)
+      label.append(if(skill_assessed(learner, n), then() { " (level " }, else() { " (not assessed" }))
+      if(skill_assessed(learner, n)) {
+        label.appendString(number_string(skill_level(learner, n)))
+      }
+      label.append(")")
+      open_tag(page, "p", "small")
+      link_tag(page, target.view(), "", label.view())
+      page.endElement("p")
+    }
+  }
+  if(found == 0) {
+    text_tag(page, "p", "small", "No other skill builds on this one.")
+  }
+  page.endElement("div")
+}
+
+// A preview of the skill's lessons: the objective and the model of each, and what reading them is worth.
+[effects(heap_alloc)]
+write_lesson_preview([/std/html/Writer mut] page, [Course] course, [i32] pos) {
+  open_tag(page, "div", "")
+  text_tag(page, "h3", "", "Lesson preview")
+  [i32 mut] found{0}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    if(course.lessons[n].skill.view().equals(course.skills[pos].id.view())) {
+      found = found + 1
+      [String mut] text{course.lessons[n].objective.view().toOwned()}
+      text.append(" ")
+      text.appendString(course.lessons[n].model)
+      text_tag(page, "p", "small", text.view())
+    }
+  }
+  if(found == 0) {
+    text_tag(page, "p", "small", "This skill has no lesson yet.")
+  }
+  text_tag(page, "p", "note", "Reading a lesson is always allowed. It is not independent practice: a check soon after it counts for less.")
+  page.endElement("div")
+}
+
 // The side panel of the selected skill: level, evidence by modality, the latest change, the next review and the gap.
 [effects(heap_alloc)]
 write_detail([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i32] pos, [i64] day) {
@@ -468,6 +564,9 @@ write_detail([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i
     gap.append(". You can still practise this skill; reviewing those first usually helps.")
     text_tag(page, "p", "note", gap.view())
   }
+  write_evidence_progress(page, course, learner, pos)
+  write_unlocks(page, course, learner, pos)
+  write_lesson_preview(page, course, pos)
   open_tag(page, "div", "row")
   [String mut] practise{stringFrom("/tutor?skill=")}
   practise.appendString(learner.skills[pos].id)
