@@ -135,6 +135,7 @@ of sync with them.
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
 | TODO-6462 | Quick question accepts pinyin with tone numbers | ready | hsk1-tutor |
+| TODO-6465 | Words search matches inside topic names | ready | hsk1-tutor |
 | TODO-6448 | A first miss offers a choice scaffold before the learner recalls again | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
 | TODO-6450 | A learner can flag an answer they think is right | ready | hsk1-tutor |
@@ -583,6 +584,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - web_check: `ni3` finds 你, `zai4` finds 在, `ni2` does not find 你
   - stop_rule: the lookup only.
   - repro: https://stepbystep.heuristics.art/ask?q=ni3 says nothing in the course matches.
+
+- [ ] TODO-6465: Words search matches inside topic names
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found on the live site after TODO-6447)
+  - parallel_track: hsk1-tutor
+  - scope: /words?q=cat lists 21 words: 猫 and twenty location words (上, 下, 里, 那边, ...), because "cat" is a substring of their topic "location". Match English meanings and topics on whole words (or word starts), keep substring matching for Hanzi and pinyin, and rank an exact meaning match first.
+  - acceptance:
+    - web_check: `cat` lists 猫 only; `loc` or `location` lists the location words; `你` still lists 你 and 你们
+  - stop_rule: the /words search only.
+  - repro: https://stepbystep.heuristics.art/words?q=cat says "21 of 309 words match".
 
 - [ ] TODO-6448: A first miss offers a choice scaffold before the learner recalls again
   - owner: ai
