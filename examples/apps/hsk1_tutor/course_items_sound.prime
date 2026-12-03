@@ -1,0 +1,114 @@
+// Items of the sound branch (P1 to P3) and of the Hanzi and vocabulary branch (V1 to V3). Every skill has two checks,
+// one remediation and two withheld items. The audio of a listening item is its `prompt` spoken, with the learner
+// seeing only the question; pinyin in a prompt is what the audio says, not what the learner sees.
+
+[return<Item> effects(none)]
+item_of([string] id, [string] skill, [string] role, [i32] lesson, [string] modality, [string] format,
+        [i32] difficulty, [string] scoring, [string] prompt, [string] answers, [string] words, [string] grammar,
+        [string] tasks, [string] rationales) {
+  return(Item{[id] id, [skill] skill, [role] role, [lesson] lesson, [modality] modality, [format] format,
+              [difficulty] difficulty, [scoring] scoring, [prompt] prompt, [answers] answers, [words] words,
+              [grammar] grammar, [tasks] tasks, [rationales] rationales})
+}
+
+[effects(heap_alloc)]
+add_tone_items([vector<Item> mut] items) {
+  items.push(item_of("P1-c1", "P1", "check", 1i32, "listening", "audio-choice", 1i32, "choice",
+                     "Clips A and B play: A is mǎ, B is mā. Which clip has the first tone?", "B", "", "", "",
+                     "mǎ is third tone (dip), mā is first tone (high level)."))
+  items.push(item_of("P1-c2", "P1", "check", 1i32, "listening", "audio-choice", 2i32, "choice",
+                     "Play māma. Is the second syllable neutral (short and light) or a full tone?", "neutral", "", "", "",
+                     "A neutral second syllable is short and takes its pitch from the first."))
+  items.push(item_of("P1-r1", "P1", "remediation", 1i32, "reading", "contour-card", 1i32, "choice",
+                     "Trace mā (high level), má (rising), mǎ (dipping), mà (falling). Which contour does mà trace?",
+                     "falling", "", "", "", "A falling contour starts high and drops sharply."))
+  items.push(item_of("P1-w1", "P1", "withheld", 1i32, "listening", "audio-typed", 2i32, "typed",
+                     "Play qí once. Type its tone number.", "2", "", "", "", "Rising tone is the second tone."))
+  items.push(item_of("P1-w2", "P1", "withheld", 1i32, "listening", "audio-typed", 3i32, "typed",
+                     "Play wǔ once. Type its tone number.", "3", "", "", "", "Dipping tone is the third tone."))
+  items.push(item_of("P2-c1", "P2", "check", 2i32, "reading", "choice", 1i32, "choice",
+                     "Which syllable starts with the sound written x? A xiě B shǐ C sǐ", "A", "", "", "",
+                     "shǐ starts with sh (curled tongue), sǐ with s."))
+  items.push(item_of("P2-c2", "P2", "check", 2i32, "listening", "audio-choice", 2i32, "choice",
+                     "Play shí. Which spelling did you hear? shí / sí / xí", "shí", "", "", "",
+                     "sí has no curled tongue; xí is a smile-shaped sound."))
+  items.push(item_of("P2-r1", "P2", "remediation", 2i32, "reading", "choice", 1i32, "choice",
+                     "Compare sān, shān and xiān. Which one begins with the curled-tongue sound sh?", "shān", "", "", "",
+                     "sān has plain s, xiān has x with a flat tongue."))
+  items.push(item_of("P2-w1", "P2", "withheld", 2i32, "listening", "audio-typed", 2i32, "pinyin",
+                     "Play qī. Type the pinyin (a tone mark or number is welcome).", "qī|qi1|qi", "", "", "",
+                     "The initial is q, the final i; the tone is first."))
+  items.push(item_of("P2-w2", "P2", "withheld", 2i32, "listening", "audio-choice", 3i32, "choice",
+                     "Play jiǔ. Which spelling did you hear? jiǔ / xiǔ / qiǔ", "jiǔ", "", "", "",
+                     "j, x and q are close; j is unaspirated and q is aspirated."))
+}
+
+[effects(heap_alloc)]
+add_phrase_tone_items([vector<Item> mut] items) {
+  items.push(item_of("P3-c1", "P3", "check", 4i32, "listening", "audio-typed", 2i32, "pinyin",
+                     "You hear ní hǎo. How is it written in pinyin?", "nǐ hǎo|ni3 hao3|ni hao", "你好", "", "T-greet",
+                     "Two third tones in a row: the first is spoken rising but still written as third tone."))
+  items.push(item_of("P3-c2", "P3", "check", 5i32, "reading", "choice", 2i32, "choice",
+                     "不是 is spoken bú shì. Which tone does 不 take here? 1 / 2 / 4", "2", "不 是", "", "",
+                     "不 is fourth tone alone and second tone before another fourth tone."))
+  items.push(item_of("P3-r1", "P3", "remediation", 4i32, "reading", "choice", 1i32, "choice",
+                     "Say 你好 slowly: the first of two third tones rises. Which syllable changes in speech? 你 / 好",
+                     "你", "你 好", "", "", "Only the first of two third tones changes."))
+  items.push(item_of("P3-w1", "P3", "withheld", 5i32, "listening", "audio-typed", 3i32, "pinyin",
+                     "Play bú shì. How is the first syllable written in print?", "bù|bu4", "不 是", "", "",
+                     "The change from fourth to second tone is not written."))
+  items.push(item_of("P3-w2", "P3", "withheld", 7i32, "listening", "audio-typed", 3i32, "pinyin",
+                     "You hear ní hǎo ma. How is it written in pinyin?", "nǐ hǎo ma|ni3 hao3 ma|ni hao ma", "你好 吗", "", "",
+                     "吗 is neutral; hǎo stays third tone and 你 is spoken rising."))
+}
+
+[effects(heap_alloc)]
+add_hanzi_items([vector<Item> mut] items) {
+  items.push(item_of("V1-c1", "V1", "check", 3i32, "reading", "choice", 1i32, "choice",
+                     "Which character is 'she'? 他 / 她 / 你", "她", "他 她 你", "", "",
+                     "他 is he, 你 is you; 她 has the female radical 女."))
+  items.push(item_of("V1-c2", "V1", "check", 3i32, "reading", "choice", 1i32, "choice",
+                     "Which character is 'you'? 我 / 你 / 他", "你", "我 你 他", "", "",
+                     "你 is you; 我 is I and 他 is he."))
+  items.push(item_of("V1-r1", "V1", "remediation", 3i32, "reading", "choice", 1i32, "choice",
+                     "Memory cue: 她 has the woman radical on the left, 他 has the person radical and a tail on the right. Which is 'she'?",
+                     "她", "她 他", "", "", "The cue is for the shape of the character; it does not say the sound."))
+  items.push(item_of("V1-w1", "V1", "withheld", 3i32, "reading", "choice", 2i32, "choice",
+                     "Which character is 'he'? 你 / 他 / 她", "他", "你 他 她", "", "", "他 is he."))
+  items.push(item_of("V1-w2", "V1", "withheld", 3i32, "reading", "choice", 2i32, "choice",
+                     "Which character is 'I'? 我 / 你 / 他", "我", "我 你 他", "", "", "我 is I."))
+  items.push(item_of("V2-c1", "V2", "check", 3i32, "listening", "audio-choice", 1i32, "choice",
+                     "Play wǒmen. Which written word did you hear? 我们 / 你们 / 他们", "我们", "我们 你们 他们", "", "",
+                     "wǒmen is we; nǐmen is you (plural); tāmen is they."))
+  items.push(item_of("V2-c2", "V2", "check", 6i32, "listening", "audio-choice", 2i32, "choice",
+                     "Play tā shì wǒ māma. Which character is tā here? 他 / 她", "她", "他 她 是 我 妈妈", "", "T-family",
+                     "tā sounds the same for he and she; 妈妈 (mother) shows it is she."))
+  items.push(item_of("V2-r1", "V2", "remediation", 3i32, "reading", "choice", 1i32, "choice",
+                     "Plural pronouns add 们: 我们, 你们, 他们. Which one is 'we'? 我 / 我们", "我们", "我 我们 你们 他们", "", "",
+                     "我们 is the plural of 我."))
+  items.push(item_of("V2-w1", "V2", "withheld", 3i32, "listening", "audio-choice", 2i32, "choice",
+                     "Play nǐmen. Which written word did you hear? 你们 / 我们 / 他们", "你们", "你们 我们 他们", "", "",
+                     "nǐmen is you (plural)."))
+  items.push(item_of("V2-w2", "V2", "withheld", 3i32, "reading", "choice", 2i32, "choice",
+                     "Which word means 'they'? 他们 / 你们 / 我们", "他们", "他们 你们 我们", "", "", "他们 is they."))
+  items.push(item_of("V3-c1", "V3", "check", 6i32, "production", "typed", 1i32, "typed",
+                     "Type the Chinese word for 'book'.", "书", "书", "", "", "书 is book."))
+  items.push(item_of("V3-c2", "V3", "check", 6i32, "production", "typed", 2i32, "typed",
+                     "Type the Chinese word for 'cup' (two characters).", "杯子", "杯子", "", "", "杯子 is cup."))
+  items.push(item_of("V3-r1", "V3", "remediation", 6i32, "production", "typed", 1i32, "typed",
+                     "Card: 书 means book. Look, then type the word for 'book' from memory.", "书", "书", "", "",
+                     "Retrieval after a model; it is not later credit."))
+  items.push(item_of("V3-w1", "V3", "withheld", 6i32, "production", "typed", 2i32, "typed",
+                     "Type the Chinese word for 'cat'.", "猫", "猫", "", "", "猫 is cat."))
+  items.push(item_of("V3-w2", "V3", "withheld", 6i32, "production", "typed", 3i32, "typed",
+                     "Type the Chinese word for 'chair' (two characters).", "椅子", "椅子", "", "", "椅子 is chair."))
+}
+
+[return<vector<Item>> effects(heap_alloc)]
+items_sound_and_hanzi() {
+  [vector<Item> mut] items{vector<Item>()}
+  add_tone_items(items)
+  add_phrase_tone_items(items)
+  add_hanzi_items(items)
+  return(items)
+}

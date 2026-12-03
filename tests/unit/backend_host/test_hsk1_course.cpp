@@ -1,0 +1,82 @@
+// The HSK 1 tutor's course data (examples/apps/hsk1_tutor/course_*.prime, docs/Hsk1TutorPlan.md) on the VM: the validator
+// accepts the shipped course (acyclic graph, existing prerequisites, items on existing skills and vocabulary, no scored
+// item before its words are introduced, every skill with checks, remediation and withheld items), rejects broken data
+// (tests/fixtures/hsk1/broken_course.prime), and the coverage audit reports what is taught, practised and still a gap.
+#include "primec/testing/TestScratch.h"
+
+#include "third_party/doctest.h"
+
+#include <sys/wait.h>
+
+#include <cstdlib>
+#include <filesystem>
+#include <fstream>
+#include <iterator>
+#include <string>
+
+TEST_SUITE_BEGIN("primestruct.backend.hsk1_course");
+
+namespace {
+const std::string SourceDir = PRIMESTRUCT_SOURCE_DIR;
+// primevm is built next to primec.
+const std::string Primevm =
+    (std::filesystem::path(PRIMESTRUCT_PRIMEC_PATH).parent_path() / "primevm").string();
+
+struct CourseRun {
+  int exitCode = -1;
+  std::string output;
+};
+
+std::string readFile(const std::string &path) {
+  std::ifstream file(path, std::ios::binary);
+  return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+}
+
+// Runs the program at `relative` on the VM and collects what it writes to standard output (the programs write it
+// through /dev/stdout, so it is read from a redirected file).
+CourseRun runProgram(const std::string &relative, const std::string &name) {
+  const std::filesystem::path dir = primec::testing::testScratchDir("hsk1_course");
+  std::filesystem::create_directories(dir);
+  const std::string out = (dir / (name + ".out")).string();
+  const int status = std::system(
+      ("'" + Primevm + "' '" + SourceDir + "/" + relative + "' > '" + out + "' 2>&1").c_str());
+  CourseRun run;
+  run.exitCode = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+  run.output = readFile(out);
+  return run;
+}
+
+bool hasLine(const std::string &output, const std::string &line) {
+  return output.find("\n" + line + "\n") != std::string::npos || output.rfind(line + "\n", 0) == 0;
+}
+} // namespace
+
+TEST_CASE("the HSK 1 course data validates") {
+  const CourseRun run = runProgram("examples/apps/hsk1_tutor/course_check.prime", "check");
+  CHECK_MESSAGE(run.exitCode == 0,
+                "the validator found " << run.exitCode << " problems:\n"
+                                       << run.output);
+}
+
+TEST_CASE("the HSK 1 course validator rejects broken data") {
+  const CourseRun run = runProgram("tests/fixtures/hsk1/broken_course.prime", "broken");
+  CHECK_MESSAGE(run.exitCode == 0,
+                "broken case " << run.exitCode << " was accepted:\n"
+                               << run.output);
+}
+
+TEST_CASE("the HSK 1 coverage audit counts taught and practised words and lists the gaps") {
+  const CourseRun run = runProgram("examples/apps/hsk1_tutor/course_check.prime", "coverage");
+  // The syllabus has 300 entries; the inventory lists fewer until the follow-up leaves finish it.
+  CHECK(run.output.find("vocabulary entries in the syllabus: 300\n") != std::string::npos);
+  CHECK(run.output.find("vocabulary entries not listed yet: ") != std::string::npos);
+  // The location branch is authored in full: its words are taught and practised.
+  for (const char *word : {"在", "上", "下", "里", "哪儿", "有", "这", "那", "的"}) {
+    CHECK_MESSAGE(!hasLine(run.output, std::string("gap vocabulary-not-taught ") + word), word);
+    CHECK_MESSAGE(!hasLine(run.output, std::string("gap vocabulary-not-practised ") + word), word);
+  }
+  // A grammar point nothing practises yet is reported as a gap rather than hidden.
+  CHECK(hasLine(run.output, "gap grammar G-ye-dou"));
+}
+
+TEST_SUITE_END();

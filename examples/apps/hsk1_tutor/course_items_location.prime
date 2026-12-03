@@ -1,0 +1,116 @@
+// Items of the reference and location branch (L1 to L3), written out in full from brief section 4: pronouns and
+// demonstratives from the speaker's viewpoint, 在 for the place of a known thing, and 有 for what exists in a place,
+// each with checks, a misconception-specific remediation, withheld items and a level 5 explanation task. Each skill has
+// more than the minimum so the tutor can narrow a wrong answer and retest with a fresh example (brief section 9, check 2).
+
+[effects(heap_alloc)]
+add_reference_items([vector<Item> mut] items) {
+  items.push(item_of("L1-c1", "L1", "check", 6i32, "reading", "choice", 1i32, "choice",
+                     "Scene: a book near the speaker and a cup across the room. Which word points at the far cup? 这 / 那",
+                     "那", "这 那 杯子", "G-demonstrative", "",
+                     "这 is near the speaker; 那 is far from the speaker."))
+  items.push(item_of("L1-c2", "L1", "check", 6i32, "production", "typed", 2i32, "typed",
+                     "Say 'my book' in Chinese.", "我的书", "我 的 书", "G-de", "T-family",
+                     "的 joins the owner and the thing owned."))
+  items.push(item_of("L1-c3", "L1", "check", 6i32, "reading", "choice", 2i32, "choice",
+                     "Which sentence says 'She is my friend'? A 他是我朋友 B 她是我朋友", "B", "他 她 是 我 朋友", "G-shi", "T-family",
+                     "他 is he and 她 is she, though both are spoken tā."))
+  items.push(item_of("L1-c4", "L1", "check", 6i32, "reading", "choice", 3i32, "choice",
+                     "The speaker now stands next to the cup. What does she say? A 这是杯子 B 那是杯子", "A", "这 那 是 杯子", "G-demonstrative", "",
+                     "The viewpoint moved: 这 follows the speaker, not the object."))
+  items.push(item_of("L1-r1", "L1", "remediation", 6i32, "reading", "choice", 1i32, "choice",
+                     "这 is near the speaker, 那 is far. The speaker stands next to the chair. Which word for the chair? 这 / 那",
+                     "这", "这 那 椅子", "G-demonstrative", "", "Near the speaker is 这."))
+  items.push(item_of("L1-r2", "L1", "remediation", 6i32, "reading", "choice", 1i32, "choice",
+                     "的 joins owner and thing: 我的书. Which is 'your cat'? A 你猫 B 你的猫", "B", "你 的 猫 我 书", "G-de", "",
+                     "Without 的 the owner and thing do not link."))
+  items.push(item_of("L1-w1", "L1", "withheld", 6i32, "reading", "choice", 2i32, "choice",
+                     "Two cups; the speaker holds the left one. Which cup does 那 point at? left / right", "right", "那 杯子", "G-demonstrative", "",
+                     "那 is the cup away from the speaker."))
+  items.push(item_of("L1-w2", "L1", "withheld", 6i32, "production", "typed", 3i32, "typed",
+                     "Say 'his mother' in Chinese.", "他的妈妈", "他 的 妈妈", "G-de", "T-family", "他 is he, 的 links owner and thing."))
+  items.push(item_of("L1-w3", "L1", "withheld", 6i32, "reading", "choice", 3i32, "choice",
+                     "In 她是我的朋友, is the friend a man or a woman? man / woman", "woman", "她 是 我 的 朋友", "G-de", "",
+                     "她 is the written form for a woman or girl."))
+}
+
+[effects(heap_alloc)]
+add_where_items([vector<Item> mut] items) {
+  items.push(item_of("L2-c1", "L2", "check", 11i32, "production", "typed", 2i32, "rubric",
+                     "Scene: a book on a table. Where is the book? Answer in Mandarin.",
+                     "书在桌子上|书在桌子上面|在桌子上", "书 在 桌子 上 上面", "G-zai", "T-location",
+                     "Using 有 here answers 'what is there', not 'where is the book'."))
+  items.push(item_of("L2-c2", "L2", "check", 11i32, "production", "typed", 2i32, "rubric",
+                     "Scene: a cat under a chair. Where is the cat? Answer in Mandarin.",
+                     "猫在椅子下|猫在椅子下面|在椅子下面", "猫 在 椅子 下 下面", "G-zai", "T-location",
+                     "The thing comes first, then 在, then the place."))
+  items.push(item_of("L2-c3", "L2", "check", 12i32, "reading", "choice", 2i32, "choice",
+                     "Which sentence answers 'Where is the book?' A 书在桌子上 B 桌子上有一本书", "A", "书 在 桌子 上 有 一 本", "G-zai", "T-location",
+                     "B tells what is on the table, not where the known book is."))
+  items.push(item_of("L2-c4", "L2", "check", 11i32, "production", "typed", 3i32, "rubric",
+                     "Scene: water in a cup. Where is the water? Answer in Mandarin.",
+                     "水在杯子里|水在杯子里面|在杯子里", "水 在 杯子 里 里面", "G-zai", "T-location",
+                     "里 follows the container."))
+  items.push(item_of("L2-r1", "L2", "remediation", 11i32, "production", "order", 1i32, "order",
+                     "Put the words in order: 桌子上 / 书 / 在", "书在桌子上", "桌子 上 书 在", "G-zai", "T-location",
+                     "Thing, then 在, then the place."))
+  items.push(item_of("L2-r2", "L2", "remediation", 11i32, "production", "typed", 2i32, "rubric",
+                     "New scene: an apple on a chair. Where is the apple? Answer in Mandarin.",
+                     "苹果在椅子上|苹果在椅子上面|在椅子上", "苹果 在 椅子 上 上面", "G-zai", "T-location",
+                     "A fresh object and place, to retest the same concept."))
+  items.push(item_of("L2-w1", "L2", "withheld", 11i32, "production", "typed", 3i32, "rubric",
+                     "Scene: a chair in front of a table. Where is the chair? Answer in Mandarin.",
+                     "椅子在桌子前面|椅子在桌子的前面|在桌子前面", "椅子 在 桌子 前面 的", "G-zai", "T-location",
+                     "前面 is in front."))
+  items.push(item_of("L2-w2", "L2", "withheld", 11i32, "production", "typed", 3i32, "rubric",
+                     "Scene: a cat inside the school. Where is the cat? Answer in Mandarin.",
+                     "猫在学校里|猫在学校里面|在学校里", "猫 在 学校 里 里面", "G-zai", "T-location",
+                     "里 is inside."))
+  items.push(item_of("L2-w3", "L2", "withheld", 11i32, "listening", "audio-choice", 3i32, "choice",
+                     "Play 书在椅子上. Where is the book? on the chair / on the table", "on the chair", "书 在 椅子 上 桌子", "G-zai", "T-location",
+                     "Listening evidence for location phrases."))
+}
+
+[effects(heap_alloc)]
+add_existence_items([vector<Item> mut] items) {
+  items.push(item_of("L3-c1", "L3", "check", 12i32, "production", "typed", 2i32, "typed",
+                     "Ask 'Where is the cat?' in Chinese.", "猫在哪儿", "猫 在 哪儿", "G-zai", "T-location",
+                     "哪儿 stands where the place would be."))
+  items.push(item_of("L3-c2", "L3", "check", 12i32, "production", "typed", 3i32, "rubric",
+                     "Scene: two cups on a table and a book on a chair. What is on the table? Answer in Mandarin.",
+                     "桌子上有两个杯子|桌子上有两杯|桌子上有杯子", "桌子 上 有 两 个 杯 杯子", "G-you", "T-location",
+                     "有 introduces what exists in a place: place, 有, thing."))
+  items.push(item_of("L3-c3", "L3", "check", 12i32, "reading", "choice", 3i32, "choice",
+                     "Which sentence answers 'What is on the table?' A 桌子上有一本书 B 书在桌子上", "A", "桌子 上 有 一 本 书 在", "G-you", "T-location",
+                     "B answers 'Where is the book?'."))
+  items.push(item_of("L3-c4", "L3", "check", 12i32, "production", "typed", 3i32, "rubric",
+                     "One specific cup is under the table. Where is that cup? Answer in Mandarin.",
+                     "杯子在桌子下面|杯子在桌子下|在桌子下面", "杯子 在 桌子 下 下面", "G-zai", "T-location",
+                     "A known cup is located with 在."))
+  items.push(item_of("L3-r1", "L3", "remediation", 12i32, "reading", "choice", 1i32, "choice",
+                     "有 says what exists in a place; 在 says where a known thing is. Fill 椅子上___猫: 有 / 在", "有", "椅子 上 有 在 猫", "G-you", "",
+                     "A cat on the chair is new information, so 有."))
+  items.push(item_of("L3-r2", "L3", "remediation", 12i32, "production", "typed", 3i32, "rubric",
+                     "New scene: an apple is on a chair. What is on the chair? Answer in Mandarin.",
+                     "椅子上有苹果|椅子上有一个苹果|椅子上有个苹果", "椅子 上 有 一 个 苹果", "G-you", "T-location",
+                     "A fresh scene to retest existence."))
+  items.push(item_of("L3-w1", "L3", "withheld", 12i32, "listening", "audio-choice", 3i32, "choice",
+                     "Play 桌子上有一本书. What is on the table? a book / a cup", "a book", "桌子 上 有 一 本 书 杯子", "G-you", "T-location",
+                     "Listening evidence for existence."))
+  items.push(item_of("L3-w2", "L3", "withheld", 12i32, "production", "typed", 4i32, "rubric",
+                     "Ask 'What is in the school?' in Chinese.", "学校里有什么|学校里面有什么", "学校 里 里面 有 什么", "G-you", "T-location",
+                     "什么 replaces the thing asked about."))
+  items.push(item_of("L3-w3", "L3", "withheld", 12i32, "production", "explain", 5i32, "reviewer",
+                     "In English, explain why 书在桌子上 and 桌子上有书 answer different questions, then say where the cat is if it is in the school.",
+                     "known thing located with 在, place then 有 then thing for what exists|猫在学校里", "书 在 桌子 上 有 猫 学校 里", "G-zai", "T-location",
+                     "Level 5: a reviewer checks the distinction and the new example."))
+}
+
+[return<vector<Item>> effects(heap_alloc)]
+items_location() {
+  [vector<Item> mut] items{vector<Item>()}
+  add_reference_items(items)
+  add_where_items(items)
+  add_existence_items(items)
+  return(items)
+}

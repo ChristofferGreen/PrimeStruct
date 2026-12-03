@@ -2784,6 +2784,7 @@ are left unarchived.
 | TODO-6394 | `PrimeStruct_native_ui_appkit_smoke_open` failed once in a partial run and passed alone | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6395 | The finished-TODO index shows "-" as the finish date of blocks that carry `finished_at` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6398 | A `Reference<i32> mut` local bound to a call that returns a `Reference<i32>` reads the referent as an address | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6401 | HSK 1 tutor course data: skills, vocabulary and items in PrimeStruct | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 
 <!-- INDEX-END -->
 

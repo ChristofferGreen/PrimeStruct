@@ -1,0 +1,102 @@
+// The shapes of the HSK 1 tutor's course data (docs/Hsk1TutorPlan.md). The course is plain structs in vectors, built by
+// functions in the other course_*.prime files; nothing here does I/O. Lists inside a record (prerequisites, words) are
+// one `string` of items separated by single spaces, and the answer variants of an item are separated by `|`, so a
+// record reads on one line; course_check.prime splits them when it validates the course.
+
+// Where the course's entries come from: the syllabus edition and its source, stored with the data.
+[struct]
+Syllabus() {
+  [string] name{""}
+  [string] edition{""}
+  [string] source{""}
+  [string] sampleSource{""}
+  [i32] vocabularyTotal{0i32}
+  // "unverified": the entries were not compared with the source text (the PDF could not be fetched while authoring).
+  [string] verification{""}
+}
+
+// One vocabulary entry. `status` is "unverified" (listed as a Level 1 entry, not yet checked against the syllabus
+// text) or "outside" (useful language the syllabus does not list; the app labels it). `topic` is the small usable set
+// the word is taught in.
+[struct]
+VocabEntry() {
+  [string] hanzi{""}
+  [string] pinyin{""}
+  [string] gloss{""}
+  [string] topic{""}
+  [string] status{""}
+}
+
+// One observable skill. `branch` is the id of its parent branch; `prerequisites` are skill ids separated by spaces.
+[struct]
+SkillNode() {
+  [string] id{""}
+  [string] branch{""}
+  [string] name{""}
+  [string] prerequisites{""}
+  [string] summary{""}
+}
+
+// A parent branch, for navigation and reporting.
+[struct]
+Branch() {
+  [string] id{""}
+  [string] name{""}
+}
+
+// A micro-lesson: an objective, a short model, and the words it introduces (hanzi separated by spaces). Lessons are
+// numbered in teaching order; an item may use a word once the lesson that introduces it has come.
+[struct]
+Lesson() {
+  [i32] number{0i32}
+  [string] id{""}
+  [string] skill{""}
+  [string] objective{""}
+  [string] model{""}
+  [string] introduces{""}
+  [string] grammar{""}
+}
+
+// One exercise item. `role` is "check" (ordinary practice), "remediation" (taught after a miss), "withheld" (assessment
+// only, never in the practice rotation) or "placement". `lesson` is the lesson after which the item may be used.
+// `words` are the annotated tokens of the prompt and the answer, multi-character words kept whole, so the vocabulary
+// limit is verifiable; `glossed` lists the words the item itself supplies (not required to be introduced). A
+// "placement" item may also `probe` words that no lesson has introduced yet: they are what it finds out, and its result
+// is placement evidence only.
+// `scoring` is the rule: "choice", "typed", "pinyin", "order", "rubric" or "reviewer". `answers` are the accepted
+// variants separated by `|`; `rationales` explain the distractors or the misconception a wrong answer shows.
+[struct]
+Item() {
+  [string] id{""}
+  [string] skill{""}
+  [string] role{""}
+  [i32] lesson{0i32}
+  [string] modality{""}
+  [string] format{""}
+  [i32] difficulty{1i32}
+  [string] scoring{""}
+  [string] prompt{""}
+  [string] answers{""}
+  [string] words{""}
+  [string] glossed{""}
+  [string] probed{""}
+  [string] grammar{""}
+  [string] tasks{""}
+  [string] rationales{""}
+}
+
+// A syllabus grammar point or communicative task the coverage audit expects some item or lesson to cover.
+[struct]
+SyllabusPoint() {
+  [string] id{""}
+  [string] kind{""}
+  [string] text{""}
+  [string] status{""}
+}
+
+// One line of the coverage report: a syllabus entry nothing covers yet.
+[struct]
+CoverageGap() {
+  [string] kind{""}
+  [string] id{""}
+}

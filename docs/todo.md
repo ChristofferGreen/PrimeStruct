@@ -132,12 +132,16 @@ of sync with them.
 | TODO-6391 | A type name that two imported modules both define resolves to one of them without a diagnostic | ready | name-resolution |
 | TODO-6393 | The first ctest abort of TODO-6380 (49 results, then `Errors while running CTest`) is still unexplained | deferred | test-stability |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
-| TODO-6401 | HSK 1 tutor course data: skills, vocabulary and items in PrimeStruct | ready | hsk1-tutor |
-| TODO-6402 | HSK 1 tutor engine: evidence, levels, review schedule, tutor state machine, state JSON | blocked | hsk1-tutor |
+| TODO-6402 | HSK 1 tutor engine: evidence, levels, review schedule, tutor state machine, state JSON | ready | hsk1-tutor |
 | TODO-6403 | HSK 1 tutor web shell: Today, Skill Map, persistence | blocked | hsk1-tutor |
 | TODO-6404 | HSK 1 tutor Tutor page and placement (audio deferred) | blocked | hsk1-tutor |
 | TODO-6405 | HSK 1 tutor final assessment, coverage audit page and acceptance run | blocked | hsk1-tutor |
 | TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | blocked | hsk1-tutor |
+| TODO-6407 | The HSK 1 course data is compared with the official syllabus text and the inventory completed to 300 entries | ready | hsk1-tutor |
+| TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
+| TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | blocked | hsk1-tutor |
+| TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
+| TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6400 | A client that sends no cookie makes a session per request, with no cap on the store | ready | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
@@ -175,12 +179,13 @@ of sync with them.
 
 ### Ready Now
 
-- TODO-6401 (hsk1-tutor): HSK 1 tutor course data; plan in docs/Hsk1TutorPlan.md
+- TODO-6402 (hsk1-tutor): HSK 1 tutor engine; plan in docs/Hsk1TutorPlan.md
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
-1. TODO-5603
+1. TODO-6402
+2. TODO-5603
 
 ### Priority Lanes
 
@@ -510,23 +515,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: default construction of a type parameter in a generic body; no new construction syntax.
   - repro: a file with `[struct] Visits() { [i32 mut] count{0i32} }`, `[return<T>] make_default<T>() { [T] value{T{}} return(value) }` and `main` returning `make_default<Visits>().count`; `primec --emit=vm file.prime -o out` fails with `unknown call target: T`. With `[T] value{}` it fails with `block expression requires a value`.
 
-- [ ] TODO-6401: HSK 1 tutor course data: skills, vocabulary and items in PrimeStruct
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
-  - parallel_track: hsk1-tutor
-  - scope: `examples/apps/hsk1_tutor/course_*.prime` hold the course as plain structs and vectors: syllabus edition and source (HSK 3.0, Nov 2025), the 28 skill nodes P1..A4 in 7 branches with prerequisites (a DAG, checked at startup), vocabulary inventory entries (hanzi, pinyin, gloss, topic, in-syllabus flag), and tagged items (vocabulary, grammar, skill, modality, difficulty, format, scoring rule, answer variants, distractor rationales). Every node has at least check variants, a remediation item and withheld assessment items; the 在/有 location branch (L1..L3) is fully authored from brief section 4. Author what can be authored accurately from the official syllabus; mark entries whose source text is not verified as `unverified` rather than guessing. Read docs/hsk1_tutor_brief.md and docs/Hsk1TutorPlan.md first.
-  - acceptance:
-    - a doctest or primec test validates: DAG acyclic, every prerequisite exists, every item names existing vocabulary and a node, no scored item uses unintroduced vocabulary, every node has withheld items
-    - a coverage function reports syllabus entries mapped to lessons/items and lists gaps
-    - full release gate green
-  - stop_rule: structure plus a complete vertical slice and the audit; remaining vocabulary authoring is filed as follow-up leaves, not done here.
-
 - [ ] TODO-6402: HSK 1 tutor engine: evidence, levels, review schedule, tutor state machine, state JSON
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6401
+  - status: ready
   - created_at: 2026-12-03
   - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
   - parallel_track: hsk1-tutor
@@ -595,6 +586,74 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the app answers over the owner's Cosmos route and keeps its state across a container restart
     - the steps are written in examples/apps/hsk1_tutor/README.md
   - stop_rule: installed and verified, or the exact blocker (architecture, build host) reported to the owner.
+
+- [ ] TODO-6407: The HSK 1 course data is compared with the official syllabus text and the inventory completed to 300 entries
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (found by TODO-6401)
+  - parallel_track: hsk1-tutor
+  - depends_on: TODO-6401
+  - scope: TODO-6401 could not read the official syllabus (WebFetch of https://download.chinesetest.cn/newhsk-site/Syllabus/H_DG_1110.pdf fails with "unable to verify the first certificate"), so every `VocabEntry` and `SyllabusPoint` in examples/apps/hsk1_tutor/course_vocabulary.prime and course_syllabus_points.prime is `unverified` and the inventory lists 121 of the 300 entries. Obtain the PDF (a download by a person, or a machine whose TLS store trusts the host), then compare every entry with the Level 1 list: fix hanzi, pinyin and gloss, mark matches `verified` (add the status to `valid_status` in course_validate_structure.prime), add the missing entries (`unverified` is only for what still cannot be checked), add the recognition characters and replace the grammar and task ids in course_syllabus_points.prime with the syllabus's own lists. Entries that are useful but not in the syllabus stay `outside`.
+  - acceptance:
+    - `vocabulary entries not listed yet` in the coverage report is 0 and no entry is `unverified` unless a line in the leaf's note says why
+    - the syllabus record names the edition and the checked date; the course check (PrimeStruct_hsk1_course_vm) stays green
+    - full release gate green
+  - stop_rule: the comparison and the inventory; teaching the new entries is TODO-6409.
+
+- [ ] TODO-6408: Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (found by TODO-6401)
+  - parallel_track: hsk1-tutor
+  - depends_on: TODO-6401
+  - scope: the coverage report of examples/apps/hsk1_tutor/course_check.prime lists 29 `gap vocabulary-not-practised` words (爸爸, 哪, 看, 听, 会, 住, 工作, the social formulas 谢谢 不客气 对不起 没关系 再见 高兴, 中国, 大, 小 and others) and the grammar gap `G-ye-dou` (也 and 都). Write checks, a remediation and withheld items for them in the item files of their skill (greetings: A1; 看 听 住 工作: G1; 会: G4; 大 小 多 少: A2; 也 都: G1 or G2), each only with words their lesson introduced, and keep every skill's invariants. Read the gap list from `primevm examples/apps/hsk1_tutor/course_check.prime`.
+  - acceptance:
+    - the report has no `vocabulary-not-practised` gap and no `grammar` gap for the words of the lessons that exist; the course check exits 0
+    - the test case that expects `gap grammar G-ye-dou` in tests/unit/backend_host/test_hsk1_course.cpp is changed to the new gap list (or to none)
+    - full release gate green
+  - stop_rule: the words that are already taught; new vocabulary is TODO-6409.
+
+- [ ] TODO-6409: The HSK 1 course teaches and practises the syllabus entries the inventory adds
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6407
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (found by TODO-6401)
+  - parallel_track: hsk1-tutor
+  - depends_on: TODO-6407
+  - scope: after TODO-6407 completes the inventory, add lessons (introducing the new words by topic: family, daily actions, places, food, weather, time, shopping) and graded items to examples/apps/hsk1_tutor/course_lessons.prime and the course_items_*.prime files until the coverage report has no gap. Split this leaf by topic into smaller `TODO-XXXX` blocks when TODO-6407 lands and the count is known.
+  - acceptance:
+    - the coverage report lists no `vocabulary-not-taught` or `vocabulary-not-practised` gap; the course check exits 0
+    - full release gate green
+  - stop_rule: authoring against the verified inventory; no engine or UI changes.
+
+- [ ] TODO-6410: The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (found by TODO-6401)
+  - parallel_track: hsk1-tutor
+  - depends_on: TODO-6401
+  - scope: each skill has two withheld items, enough for one assessment form. Brief section 7 needs a fresh mixed form for every later attempt and an integrative scenario (listen to a meeting plan, read a message with a changed time, ask where to meet, answer with the time and place). Add a `form` field to `Item` (or a `course_forms.prime` table) naming the form an item belongs to, author a second and a third withheld item per skill, and author two integrative scenarios as item sequences with a rubric over time and place. The validator checks that every skill appears in every form and that no form item is in the practice rotation.
+  - acceptance:
+    - the course check fails when a form lacks a skill or an item is both withheld and a check; it passes with three forms and two scenarios
+    - full release gate green
+  - stop_rule: the data and its validator; running an assessment is TODO-6405.
+
+- [ ] TODO-6411: An `import<"...">` line after an `import /std/x/*` line is not expanded
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (found by TODO-6401)
+  - parallel_track: import-resolver
+  - scope: the import resolver (src/frontend/ImportResolver.cpp, `expandImportsInternal`) skips comments while it scans for `import<...>`. In `import /std/text/*` the characters `/*` start a block comment as far as the scan goes, so every `import<"./file.prime">` that comes after such a line is skipped and the parser stops with `Parse error: expected import path [PSC1003]` at the `<`. A program has to put every `import<"...">` line before the first `import /std/.../*` line. Make the scan treat `/*` right after a path segment (a `/` that follows an identifier character) as part of an import path, or tell the author in the diagnostic.
+  - acceptance:
+    - the repro compiles and exits 0 on the VM, and a test in tests/unit/import_resolver covers an `import<"...">` after a wildcard import
+    - full release gate green
+  - repro: `tests/fixtures/hsk1/broken_course.prime` with its `import<"...">` lines moved below `import /std/collections/*`, or any file `import /std/text/*` then `import<"./helper.prime">` then `[return<int>] main() { return(0i32) }`: `primevm file.prime` prints `expected import path [PSC1003]` at the `<`.
+  - stop_rule: the scan of import directives; no change to import semantics.
 
 - [ ] TODO-6400: A client that sends no cookie makes a session per request, with no cap on the store
   - owner: ai

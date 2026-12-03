@@ -1801,6 +1801,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/backend_host/test_http.cpp
     tests/unit/backend_host/test_sessions.cpp
     tests/unit/backend_host/test_json.cpp
+    tests/unit/backend_host/test_hsk1_course.cpp
     tests/unit/backend_host/test_outline_display.cpp
     tests/unit/backend_host/test_path.cpp
     tests/unit/backend_host/test_file_listing.cpp
@@ -1820,7 +1821,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/backend_host/test_ui_events.cpp
     tests/unit/backend_host/test_web.cpp
   )
-  add_dependencies(PrimeStruct_cpp_host_call_tests primec)
+  add_dependencies(PrimeStruct_cpp_host_call_tests primec primevm)
   target_include_directories(PrimeStruct_cpp_host_call_tests PRIVATE third_party ${CMAKE_SOURCE_DIR})
   target_compile_definitions(PrimeStruct_cpp_host_call_tests PRIVATE
     PRIMESTRUCT_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
@@ -2112,6 +2113,17 @@ if(PRIMESTRUCT_BUILD_TESTS)
     COMMAND ${testCommand})
   set_tests_properties(PrimeStruct_json_wasm
                        PROPERTIES TIMEOUT 900 LABELS "parallel-safe")
+
+  # The HSK 1 tutor's course data (tests/unit/backend_host/test_hsk1_course.cpp): the validator, its rejection of broken
+  # data and the coverage audit, all three on the VM.
+  primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
+            "--test-suite=primestruct.backend.hsk1_course"
+            "--order-by=file")
+  add_test(
+    NAME PrimeStruct_hsk1_course_vm
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_hsk1_course_vm
+                       PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
 
   # /std/outline: the display description of an outline (tests/unit/backend_host/test_outline_display.cpp). The cases run
   # the description on the VM and compare it with the snapshots in tests/fixtures/display/; no window is opened.

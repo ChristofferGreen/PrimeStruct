@@ -1,0 +1,127 @@
+// Items of the listening and reading branch (C1 to C3) and of the communication and production branch (A1 to A4).
+// Production items are scored by `rubric` (structure and meaning, not one model string) with a few model answers;
+// roleplay items keep one scenario and name what the follow-up turn varies in `rationales`.
+
+[effects(heap_alloc)]
+add_listening_items([vector<Item> mut] items) {
+  items.push(item_of("C1-c1", "C1", "check", 16i32, "listening", "audio-choice", 2i32, "choice",
+                     "Play 我要两杯茶. What does the speaker order? two cups of tea / two cups of water", "two cups of tea",
+                     "我 要 两 杯 茶", "G-measure", "T-order", "茶 is tea; 水 is water."))
+  items.push(item_of("C1-c2", "C1", "check", 16i32, "listening", "audio-choice", 2i32, "choice",
+                     "Play 她在学校吗？不在。 Is she at school? yes / no", "no", "她 在 学校 吗 不", "G-ma", "T-location",
+                     "不在 answers the question with no."))
+  items.push(item_of("C1-r1", "C1", "remediation", 16i32, "reading", "choice", 1i32, "choice",
+                     "Replay slowly with the text 她在学校吗？不在。 Which word gives the answer? 不 / 在", "不", "她 在 学校 吗 不", "G-ma", "",
+                     "不 negates 在: she is not there."))
+  items.push(item_of("C1-w1", "C1", "withheld", 16i32, "listening", "audio-choice", 3i32, "choice",
+                     "Play 明天下午三点. When is it? A 明天下午三点 B 明天上午三点", "A", "明天 下午 上午 三 点", "G-time", "T-time",
+                     "下午 is afternoon; 上午 is morning."))
+  items.push(item_of("C1-w2", "C1", "withheld", 16i32, "listening", "audio-choice", 3i32, "choice",
+                     "Play 这是我的书，那是你的. Whose is the far book? mine / yours", "yours", "这 是 我 的 书 那 你", "G-de", "",
+                     "那 is the far one and 你的 is yours."))
+  items.push(item_of("C2-c1", "C2", "check", 15i32, "reading", "typed", 2i32, "rubric",
+                     "Read: 明天上午九点，我在学校。 When will the writer be at school? Give the day, the part of the day and the time.",
+                     "tomorrow morning nine", "明天 上午 九 点 我 在 学校", "G-time", "T-time",
+                     "Full credit needs the day, the part of the day and the hour; each detail found is partial evidence."))
+  items.push(item_of("C2-c2", "C2", "check", 15i32, "reading", "typed", 2i32, "rubric",
+                     "Read: 今天下午两点，我去商店。 Where does the writer go, and when?", "shop today afternoon two",
+                     "今天 下午 两 点 我 去 商店", "G-time", "T-time",
+                     "两点 is two o'clock; 去 is the verb for going."))
+  items.push(item_of("C2-r1", "C2", "remediation", 15i32, "reading", "choice", 1i32, "choice",
+                     "Read in chunks: 明天 / 上午 / 九点 / 我在学校. Which chunk tells the hour? 明天 / 上午 / 九点", "九点",
+                     "明天 上午 九 点 我 在 学校", "G-time", "", "点 follows the hour."))
+  items.push(item_of("C2-w1", "C2", "withheld", 15i32, "reading", "typed", 3i32, "rubric",
+                     "Read: 明天下午，我在医院。 Where will the writer be?", "hospital", "明天 下午 我 在 医院", "G-zai", "T-location",
+                     "医院 is hospital."))
+  items.push(item_of("C2-w2", "C2", "withheld", 15i32, "reading", "typed", 3i32, "rubric",
+                     "Read: 我昨天去了商店。 When did the writer go?", "yesterday", "我 昨天 去 了 商店", "G-le", "T-time",
+                     "昨天 is yesterday; 了 marks the completed action."))
+  items.push(item_of("C3-c1", "C3", "check", 17i32, "reading", "typed", 3i32, "rubric",
+                     "Read: 你好！明天上午十点，我在学校。你来吗？ Say when and where the writer will be, and what the writer asks.",
+                     "tomorrow morning ten school asks whether you come", "你好 明天 上午 十 点 我 在 学校 你 来 吗", "G-time", "T-time",
+                     "Two details across the message: the time and the place, plus the question."))
+  items.push(item_of("C3-c2", "C3", "check", 17i32, "listening", "audio-typed", 3i32, "rubric",
+                     "Play 你去商店吗？我现在去。你要买什么？我要买苹果。 Where is the speaker going, and what will the speaker buy?",
+                     "shop apples", "你 去 商店 吗 我 现在 要 买 什么 苹果", "G-question-word", "T-order",
+                     "Two details across an exchange."))
+  items.push(item_of("C3-r1", "C3", "remediation", 17i32, "reading", "typed", 2i32, "rubric",
+                     "Find the first detail, then the second. Read: 我今天在家，明天去学校。 Where is the writer today?",
+                     "home", "我 今天 在 家 明天 去 学校", "G-time", "T-time", "Take one detail at a time."))
+  items.push(item_of("C3-w1", "C3", "withheld", 17i32, "reading", "typed", 4i32, "rubric",
+                     "Read: 我星期五去医院，下午三点。 Which day, and what time?", "friday afternoon three",
+                     "我 星期 五 去 医院 下午 三 点", "G-time", "T-time", "Two details: the day and the hour."))
+  items.push(item_of("C3-w2", "C3", "withheld", 17i32, "listening", "audio-typed", 4i32, "rubric",
+                     "Play 我们明天上午在学校。你上午来吗？ What is the listener asked?", "whether you come in the morning",
+                     "我们 明天 上午 在 学校 你 来 吗", "G-ma", "T-time", "The question is about the morning, not the afternoon."))
+}
+
+[effects(heap_alloc)]
+add_conversation_items([vector<Item> mut] items) {
+  items.push(item_of("A1-c1", "A1", "check", 7i32, "production", "typed", 1i32, "rubric",
+                     "Introduce yourself: say 'My name is ...' with any name.", "我叫|我是", "我 叫 是", "", "T-introduce",
+                     "The name is the learner's own; the name itself is not syllabus vocabulary."))
+  items.push(item_of("A1-c2", "A1", "check", 7i32, "production", "typed", 2i32, "typed",
+                     "Ask a friend 'What is your name?' in Chinese.", "你叫什么名字", "你 叫 什么 名字", "G-question-word", "T-introduce",
+                     "什么 stays in place."))
+  items.push(item_of("A1-r1", "A1", "remediation", 7i32, "production", "order", 1i32, "order",
+                     "Put in order: 叫 / 你 / 什么 / 名字", "你叫什么名字", "你 叫 什么 名字", "G-question-word", "T-introduce",
+                     "Subject, 叫, question word, noun."))
+  items.push(item_of("A1-w1", "A1", "withheld", 7i32, "production", "typed", 2i32, "typed",
+                     "Say 'This is my mother' in Chinese.", "这是我妈妈|这是我的妈妈", "这 是 我 的 妈妈", "G-shi", "T-family",
+                     "的 may be dropped before close family."))
+  items.push(item_of("A1-w2", "A1", "withheld", 7i32, "production", "typed", 2i32, "typed",
+                     "Ask 'Do you know him?' in Chinese.", "你认识他吗", "你 认识 他 吗", "G-ma", "T-introduce", "吗 ends the question."))
+  items.push(item_of("A2-c1", "A2", "check", 17i32, "production", "typed", 2i32, "typed",
+                     "Say 'Today is very hot' in Chinese.", "今天很热", "今天 很 热", "G-hen", "T-weather",
+                     "很 sits before the adjective; 是 is not used."))
+  items.push(item_of("A2-c2", "A2", "check", 17i32, "production", "typed", 2i32, "typed",
+                     "Say 'I like drinking tea' in Chinese.", "我喜欢喝茶", "我 喜欢 喝 茶", "", "T-hobby",
+                     "喜欢 takes a verb phrase."))
+  items.push(item_of("A2-r1", "A2", "remediation", 17i32, "production", "order", 2i32, "order",
+                     "Order the words to say 'The weather is very good today': 好 / 很 / 天气 / 今天", "今天天气很好", "今天 天气 很 好", "G-hen", "T-weather",
+                     "Topic, then the comment."))
+  items.push(item_of("A2-w1", "A2", "withheld", 17i32, "production", "typed", 3i32, "typed",
+                     "Say 'It is too cold today' in Chinese.", "今天太冷了|今天太冷", "今天 太 冷 了", "G-hen", "T-weather",
+                     "太 says 'too'."))
+  items.push(item_of("A2-w2", "A2", "withheld", 17i32, "production", "typed", 3i32, "typed",
+                     "Say 'I study at school in the morning' in Chinese.", "我上午在学校学习", "我 上午 在 学校 学习", "G-zai", "T-time",
+                     "The time and the place come before the verb."))
+  items.push(item_of("A3-c1", "A3", "check", 16i32, "production", "typed", 2i32, "typed",
+                     "In a shop, ask where the water is, in Chinese.", "水在哪儿", "水 在 哪儿", "G-zai", "T-location",
+                     "哪儿 stands in place."))
+  items.push(item_of("A3-c2", "A3", "check", 16i32, "production", "typed", 2i32, "typed",
+                     "Order 'I want a cup of tea' in Chinese.", "我要一杯茶", "我 要 一 杯 茶", "G-measure", "T-order",
+                     "Quantity and measure word are required."))
+  items.push(item_of("A3-r1", "A3", "remediation", 16i32, "production", "order", 1i32, "order",
+                     "Put in order: 哪儿 / 书 / 在", "书在哪儿", "哪儿 书 在", "G-zai", "T-location", "The thing, 在, then the question word."))
+  items.push(item_of("A3-w1", "A3", "withheld", 16i32, "production", "typed", 3i32, "typed",
+                     "Ask where the school is, in Chinese.", "学校在哪儿", "学校 在 哪儿", "G-zai", "T-location", "学校 is school."))
+  items.push(item_of("A3-w2", "A3", "withheld", 16i32, "production", "typed", 4i32, "rubric",
+                     "Say 'I want to buy two books. How much is it?' in Chinese.", "我要买两本书，多少钱|我要买两本书多少钱",
+                     "我 要 买 两 本 书 多少 钱", "G-measure", "T-price",
+                     "Needs the quantity with its measure word and the price question."))
+  items.push(item_of("A4-c1", "A4", "check", 18i32, "production", "typed", 2i32, "typed",
+                     "Someone speaks too fast. Ask them to say it again, in Chinese.", "请再说一遍|请你再说一遍|再说一遍",
+                     "请 你 再 说 一 遍", "", "T-repair", "再 and 遍 are useful language outside the syllabus."))
+  items.push(item_of("A4-c2", "A4", "check", 18i32, "production", "roleplay", 3i32, "rubric",
+                     "At a shop the seller says 你要什么？ Answer with what you want, then ask the price.", "我要…，多少钱",
+                     "你 要 什么 我 多少 钱", "G-question-word", "T-order",
+                     "Follow-up turn varies the item and the quantity."))
+  items.push(item_of("A4-r1", "A4", "remediation", 18i32, "production", "typed", 1i32, "typed",
+                     "Card: 请再说一遍 means 'Please say it again'. Look, then type it from memory.", "请再说一遍", "请 再 说 一 遍", "", "T-repair",
+                     "Retrieval after a model; it is not later credit."))
+  items.push(item_of("A4-w1", "A4", "withheld", 18i32, "production", "roleplay", 4i32, "rubric",
+                     "A friend says 你喝什么？ Answer with a drink and ask 'and you?'", "我喝茶，你呢|我喝水，你呢",
+                     "你 喝 什么 我 茶 水 呢", "G-question-word", "T-order", "The follow-up swaps the drink."))
+  items.push(item_of("A4-w2", "A4", "withheld", 18i32, "production", "roleplay", 4i32, "rubric",
+                     "A friend says 你好吗？ Say you are well and ask back.", "我很好，你呢", "你 好 吗 我 很 呢", "G-hen", "T-greet",
+                     "The follow-up changes the speaker."))
+}
+
+[return<vector<Item>> effects(heap_alloc)]
+items_reading_and_speaking() {
+  [vector<Item> mut] items{vector<Item>()}
+  add_listening_items(items)
+  add_conversation_items(items)
+  return(items)
+}

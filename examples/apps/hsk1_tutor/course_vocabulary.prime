@@ -1,0 +1,194 @@
+// The vocabulary inventory the course authors against. Every entry is "unverified": it is a word the course teaches
+// as HSK 3.0 Level 1 vocabulary, not yet compared with the official syllabus text (the PDF could not be fetched while
+// authoring; TODO-6407 compares the course with the syllabus and completes the 300 entries). "outside" marks useful language the syllabus
+// does not list, which the app labels. Pinyin carries tone marks; neutral tones are written without a mark.
+
+[return<VocabEntry> effects(none)]
+word_of([string] hanzi, [string] pinyin, [string] gloss, [string] topic) {
+  return(VocabEntry{[hanzi] hanzi, [pinyin] pinyin, [gloss] gloss, [topic] topic, [status] "unverified"})
+}
+
+[return<VocabEntry> effects(none)]
+extra_word_of([string] hanzi, [string] pinyin, [string] gloss, [string] topic) {
+  return(VocabEntry{[hanzi] hanzi, [pinyin] pinyin, [gloss] gloss, [topic] topic, [status] "outside"})
+}
+
+[effects(heap_alloc)]
+add_people_words([vector<VocabEntry> mut] words) {
+  words.push(word_of("我", "wǒ", "I, me", "people"))
+  words.push(word_of("你", "nǐ", "you", "people"))
+  words.push(word_of("他", "tā", "he, him", "people"))
+  words.push(word_of("她", "tā", "she, her", "people"))
+  words.push(word_of("我们", "wǒmen", "we, us", "people"))
+  words.push(word_of("你们", "nǐmen", "you (plural)", "people"))
+  words.push(word_of("他们", "tāmen", "they, them", "people"))
+  words.push(word_of("人", "rén", "person", "people"))
+  words.push(word_of("朋友", "péngyou", "friend", "people"))
+  words.push(word_of("老师", "lǎoshī", "teacher", "people"))
+  words.push(word_of("学生", "xuésheng", "student", "people"))
+  words.push(word_of("爸爸", "bàba", "father", "family"))
+  words.push(word_of("妈妈", "māma", "mother", "family"))
+  words.push(word_of("名字", "míngzi", "name", "people"))
+  words.push(word_of("家", "jiā", "home, family", "family"))
+}
+
+[effects(heap_alloc)]
+add_question_words([vector<VocabEntry> mut] words) {
+  words.push(word_of("这", "zhè", "this", "reference"))
+  words.push(word_of("那", "nà", "that", "reference"))
+  words.push(word_of("谁", "shéi", "who", "questions"))
+  words.push(word_of("什么", "shénme", "what", "questions"))
+  words.push(word_of("哪", "nǎ", "which", "questions"))
+  words.push(word_of("哪儿", "nǎr", "where", "questions"))
+  words.push(word_of("几", "jǐ", "how many (small number)", "questions"))
+  words.push(word_of("多少", "duōshao", "how many, how much", "questions"))
+  words.push(word_of("吗", "ma", "question particle", "questions"))
+  words.push(word_of("呢", "ne", "and you? (follow-up question)", "questions"))
+}
+
+[effects(heap_alloc)]
+add_verb_words([vector<VocabEntry> mut] words) {
+  words.push(word_of("是", "shì", "to be", "daily actions"))
+  words.push(word_of("有", "yǒu", "to have, there is", "daily actions"))
+  words.push(word_of("在", "zài", "to be at, at", "location"))
+  words.push(word_of("去", "qù", "to go", "daily actions"))
+  words.push(word_of("来", "lái", "to come", "daily actions"))
+  words.push(word_of("吃", "chī", "to eat", "food"))
+  words.push(word_of("喝", "hē", "to drink", "food"))
+  words.push(word_of("看", "kàn", "to look, to read", "daily actions"))
+  words.push(word_of("听", "tīng", "to listen", "daily actions"))
+  words.push(word_of("说", "shuō", "to speak", "daily actions"))
+  words.push(word_of("买", "mǎi", "to buy", "shopping"))
+  words.push(word_of("想", "xiǎng", "to want to, to think", "wants"))
+  words.push(word_of("要", "yào", "to want, to need", "wants"))
+  words.push(word_of("会", "huì", "can (learned skill), will", "wants"))
+  words.push(word_of("能", "néng", "can (ability, permission)", "wants"))
+  words.push(word_of("住", "zhù", "to live (at)", "daily actions"))
+  words.push(word_of("工作", "gōngzuò", "to work, work", "daily actions"))
+  words.push(word_of("学习", "xuéxí", "to study", "daily actions"))
+  words.push(word_of("喜欢", "xǐhuan", "to like", "daily actions"))
+  words.push(word_of("叫", "jiào", "to be called", "people"))
+  words.push(word_of("认识", "rènshi", "to know (a person)", "people"))
+  words.push(word_of("请", "qǐng", "please", "social"))
+}
+
+[effects(heap_alloc)]
+add_social_words([vector<VocabEntry> mut] words) {
+  words.push(word_of("你好", "nǐ hǎo", "hello", "social"))
+  words.push(word_of("好", "hǎo", "good, well", "social"))
+  words.push(word_of("谢谢", "xièxie", "thank you", "social"))
+  words.push(word_of("不客气", "bú kèqi", "you are welcome", "social"))
+  words.push(word_of("对不起", "duìbuqǐ", "sorry", "social"))
+  words.push(word_of("没关系", "méi guānxi", "it does not matter", "social"))
+  words.push(word_of("再见", "zàijiàn", "goodbye", "social"))
+  words.push(word_of("高兴", "gāoxìng", "glad", "social"))
+}
+
+[effects(heap_alloc)]
+add_thing_words([vector<VocabEntry> mut] words) {
+  words.push(word_of("书", "shū", "book", "things"))
+  words.push(word_of("杯子", "bēizi", "cup, glass", "things"))
+  words.push(word_of("桌子", "zhuōzi", "table", "things"))
+  words.push(word_of("椅子", "yǐzi", "chair", "things"))
+  words.push(word_of("猫", "māo", "cat", "things"))
+  words.push(word_of("水", "shuǐ", "water", "food"))
+  words.push(word_of("茶", "chá", "tea", "food"))
+  words.push(word_of("米饭", "mǐfàn", "cooked rice", "food"))
+  words.push(word_of("苹果", "píngguǒ", "apple", "food"))
+  words.push(word_of("钱", "qián", "money", "shopping"))
+  words.push(word_of("学校", "xuéxiào", "school", "places"))
+  words.push(word_of("商店", "shāngdiàn", "shop", "places"))
+  words.push(word_of("医院", "yīyuàn", "hospital", "places"))
+  words.push(word_of("中国", "Zhōngguó", "China", "places"))
+  words.push(word_of("天气", "tiānqì", "weather", "weather"))
+}
+
+[effects(heap_alloc)]
+add_description_words([vector<VocabEntry> mut] words) {
+  words.push(word_of("大", "dà", "big", "descriptions"))
+  words.push(word_of("小", "xiǎo", "small", "descriptions"))
+  words.push(word_of("多", "duō", "many, much", "descriptions"))
+  words.push(word_of("少", "shǎo", "few, little", "descriptions"))
+  words.push(word_of("冷", "lěng", "cold", "weather"))
+  words.push(word_of("热", "rè", "hot", "weather"))
+  words.push(word_of("很", "hěn", "very", "descriptions"))
+  words.push(word_of("太", "tài", "too, very", "descriptions"))
+  words.push(word_of("都", "dōu", "all, both", "descriptions"))
+  words.push(word_of("也", "yě", "also", "descriptions"))
+  words.push(word_of("和", "hé", "and", "descriptions"))
+  words.push(word_of("的", "de", "of (possession particle)", "reference"))
+  words.push(word_of("了", "le", "completed action particle", "daily actions"))
+  words.push(word_of("不", "bù", "not", "negation"))
+  words.push(word_of("没有", "méiyǒu", "not have, there is not", "negation"))
+  words.push(word_of("没", "méi", "not (with 有 and past actions)", "negation"))
+}
+
+[effects(heap_alloc)]
+add_location_words([vector<VocabEntry> mut] words) {
+  words.push(word_of("上", "shàng", "on, above", "location"))
+  words.push(word_of("下", "xià", "under, below", "location"))
+  words.push(word_of("里", "lǐ", "in, inside", "location"))
+  words.push(word_of("上面", "shàngmian", "the top, on top", "location"))
+  words.push(word_of("下面", "xiàmian", "the underside, underneath", "location"))
+  words.push(word_of("里面", "lǐmian", "the inside", "location"))
+  words.push(word_of("前面", "qiánmiàn", "in front", "location"))
+  words.push(word_of("后面", "hòumiàn", "behind", "location"))
+}
+
+[effects(heap_alloc)]
+add_time_words([vector<VocabEntry> mut] words) {
+  words.push(word_of("今天", "jīntiān", "today", "time"))
+  words.push(word_of("明天", "míngtiān", "tomorrow", "time"))
+  words.push(word_of("昨天", "zuótiān", "yesterday", "time"))
+  words.push(word_of("上午", "shàngwǔ", "morning", "time"))
+  words.push(word_of("下午", "xiàwǔ", "afternoon", "time"))
+  words.push(word_of("现在", "xiànzài", "now", "time"))
+  words.push(word_of("点", "diǎn", "o'clock", "time"))
+  words.push(word_of("星期", "xīngqī", "week", "time"))
+  words.push(word_of("月", "yuè", "month", "time"))
+  words.push(word_of("号", "hào", "day of the month", "time"))
+}
+
+[effects(heap_alloc)]
+add_number_words([vector<VocabEntry> mut] words) {
+  words.push(word_of("零", "líng", "zero", "numbers"))
+  words.push(word_of("一", "yī", "one", "numbers"))
+  words.push(word_of("二", "èr", "two", "numbers"))
+  words.push(word_of("三", "sān", "three", "numbers"))
+  words.push(word_of("四", "sì", "four", "numbers"))
+  words.push(word_of("五", "wǔ", "five", "numbers"))
+  words.push(word_of("六", "liù", "six", "numbers"))
+  words.push(word_of("七", "qī", "seven", "numbers"))
+  words.push(word_of("八", "bā", "eight", "numbers"))
+  words.push(word_of("九", "jiǔ", "nine", "numbers"))
+  words.push(word_of("十", "shí", "ten", "numbers"))
+  words.push(word_of("两", "liǎng", "two (before a measure word)", "numbers"))
+  words.push(word_of("个", "gè", "general measure word", "measure words"))
+  words.push(word_of("本", "běn", "measure word for books", "measure words"))
+  words.push(word_of("杯", "bēi", "measure word for cups of a drink", "measure words"))
+  words.push(word_of("块", "kuài", "yuan (spoken)", "shopping"))
+  words.push(word_of("岁", "suì", "years of age", "family"))
+}
+
+[effects(heap_alloc)]
+add_repair_words([vector<VocabEntry> mut] words) {
+  words.push(extra_word_of("再", "zài", "again", "repair phrases"))
+  words.push(extra_word_of("遍", "biàn", "one time through", "repair phrases"))
+  words.push(extra_word_of("慢", "màn", "slow", "repair phrases"))
+}
+
+[return<vector<VocabEntry>> effects(heap_alloc)]
+course_vocabulary() {
+  [vector<VocabEntry> mut] words{vector<VocabEntry>()}
+  add_people_words(words)
+  add_question_words(words)
+  add_verb_words(words)
+  add_social_words(words)
+  add_thing_words(words)
+  add_description_words(words)
+  add_location_words(words)
+  add_time_words(words)
+  add_number_words(words)
+  add_repair_words(words)
+  return(words)
+}

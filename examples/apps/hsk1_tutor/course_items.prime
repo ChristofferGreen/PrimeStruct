@@ -1,0 +1,19 @@
+// The whole item bank: the item files of every branch, joined in one vector.
+
+[effects(heap_alloc)]
+append_items([vector<Item> mut] into, [vector<Item>] more) {
+  for([i32 mut] index{0i32}; index < more.count(); ++index) {
+    into.push(more[index])
+  }
+}
+
+[return<vector<Item>> effects(heap_alloc)]
+course_items() {
+  [vector<Item> mut] items{vector<Item>()}
+  append_items(items, items_sound_and_hanzi())
+  append_items(items, items_sentence_and_number())
+  append_items(items, items_location())
+  append_items(items, items_reading_and_speaking())
+  append_items(items, course_placement_items())
+  return(items)
+}

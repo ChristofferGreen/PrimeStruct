@@ -36,3 +36,17 @@ TODO-6401 data, TODO-6402 engine, TODO-6403 shell and Today/Skill Map, TODO-6404
 TODO-6405 assessment, coverage audit and the brief's acceptance checks. Content authoring is incremental: the data
 leaf lands the structure plus a complete vertical slice (every skill node has at least a few items, the location
 branch is full); remaining syllabus entries are filled by follow-up leaves the audit page lists as gaps.
+
+## Course data (TODO-6401, landed)
+
+`examples/apps/hsk1_tutor/course_*.prime` hold the course as structs in vectors (`course_types.prime`): the syllabus
+record, 7 branches and the 24 skill nodes of brief section 2 (the brief's table has 24 nodes, not 28), the vocabulary
+inventory, 18 lessons, the grammar points and tasks the audit expects, and the item bank (checks, remediation, withheld
+and the five placement items). Lists in a record are space-separated strings; answer variants are separated by `|`.
+Item words are annotated tokens, and the validator (`course_validate_*.prime`) checks them: every token is in the
+inventory, no scored item uses a word before its lesson introduces it (a placement item may `probe` words, an item may
+`gloss` words), every Hanzi of a prompt or answer belongs to a token, the skill graph is acyclic, and every skill has
+two checks, a remediation item and two withheld items. `course_coverage.prime` reports which entries are taught and
+practised and lists the gaps. Run it with `primevm examples/apps/hsk1_tutor/course_check.prime` (ctest
+`PrimeStruct_hsk1_course_vm`). Every vocabulary and grammar entry is `unverified` until TODO-6407 compares it with the
+official syllabus text.

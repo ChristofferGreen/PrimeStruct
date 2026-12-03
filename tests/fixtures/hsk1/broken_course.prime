@@ -1,0 +1,85 @@
+// The HSK 1 course validator (tests/unit/backend_host/test_hsk1_course.cpp) must report each kind of broken data. The exit
+// code is the number of the first case it accepted, or 0 when it rejected all of them.
+import<"../../../examples/apps/hsk1_tutor/course_types.prime">
+import<"../../../examples/apps/hsk1_tutor/course_skills.prime">
+import<"../../../examples/apps/hsk1_tutor/course_vocabulary.prime">
+import<"../../../examples/apps/hsk1_tutor/course_lessons.prime">
+import<"../../../examples/apps/hsk1_tutor/course_syllabus_points.prime">
+import<"../../../examples/apps/hsk1_tutor/course_items_sound.prime">
+import<"../../../examples/apps/hsk1_tutor/course_items_sentence.prime">
+import<"../../../examples/apps/hsk1_tutor/course_items_location.prime">
+import<"../../../examples/apps/hsk1_tutor/course_items_reading.prime">
+import<"../../../examples/apps/hsk1_tutor/course_placement.prime">
+import<"../../../examples/apps/hsk1_tutor/course_items.prime">
+import<"../../../examples/apps/hsk1_tutor/course_lookup.prime">
+import<"../../../examples/apps/hsk1_tutor/course_validate_structure.prime">
+import<"../../../examples/apps/hsk1_tutor/course_validate_items.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+[return<int> effects(heap_alloc)]
+main() {
+  // 1: a prerequisite cycle.
+  [vector<SkillNode> mut] cycle{vector<SkillNode>()}
+  cycle.push(node_of("X1", "sound", "first", "X2", "a"))
+  cycle.push(node_of("X2", "sound", "second", "X1", "b"))
+  [Problems mut] cyclic{Problems{}}
+  check_skill_graph_acyclic(cycle, cyclic)
+  if(cyclic.count() == 0i32) {
+    return(1i32)
+  }
+  // 2: a prerequisite that does not exist.
+  [vector<SkillNode> mut] dangling{vector<SkillNode>()}
+  dangling.push(node_of("X1", "sound", "first", "ZZ", "a"))
+  [Problems mut] missing{Problems{}}
+  check_skill_references(course_branches(), dangling, missing)
+  if(missing.count() == 0i32) {
+    return(2i32)
+  }
+  // 3: an item that uses 在 before lesson 11 introduces it.
+  [Item] early{item_of("T-1", "L2", "check", 3i32, "reading", "choice", 1i32, "choice", "在 where", "A", "在", "", "",
+                       "reason")}
+  [Problems mut] unintroduced{Problems{}}
+  check_item_vocabulary(course_vocabulary(), course_lessons(), early, unintroduced)
+  if(unintroduced.count() == 0i32) {
+    return(3i32)
+  }
+  // 4: an item whose word tokens leave a Hanzi of the prompt out.
+  [Item] unannotated{item_of("T-2", "V1", "check", 3i32, "reading", "choice", 1i32, "choice", "Which is 你 or 我?", "A", "你", "",
+                             "", "reason")}
+  [Problems mut] unlisted{Problems{}}
+  check_item_annotation(unannotated, unlisted)
+  if(unlisted.count() == 0i32) {
+    return(4i32)
+  }
+  // 5: a skill with no items at all.
+  [Problems mut] bare{Problems{}}
+  check_skill_items(course_skills(), vector<Item>(), bare)
+  if(bare.count() == 0i32) {
+    return(5i32)
+  }
+  // 6: pinyin written with a tone digit.
+  [vector<VocabEntry> mut] digits{vector<VocabEntry>()}
+  digits.push(word_of("你", "ni3", "you", "people"))
+  [Problems mut] numbered{Problems{}}
+  check_vocabulary(digits, numbered)
+  if(numbered.count() == 0i32) {
+    return(6i32)
+  }
+  // 7: an item that probes words outside a placement.
+  [Item mut] probing{early}
+  probing.probed = "在"
+  [Problems mut] probes{Problems{}}
+  check_item_vocabulary(course_vocabulary(), course_lessons(), probing, probes)
+  [bool mut] flagged{false}
+  for([i32 mut] n{0i32}; n < probes.count(); ++n) {
+    if(probes.messages[n].view().contains(textOf("probes words"))) {
+      flagged = true
+    }
+  }
+  if(!flagged) {
+    return(7i32)
+  }
+  return(0i32)
+}

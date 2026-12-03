@@ -1,0 +1,189 @@
+// Rules for the item bank: every item is tagged from the known sets, names an existing skill, and uses only vocabulary
+// its lesson (or a gloss, or a placement probe) has made available; every skill has enough items of each role.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+[return<bool> effects(none)]
+one_of([string] value, [string] choices) {
+  return(list_has(choices, " ", textOf(value)))
+}
+
+// The id is set and unique, and the skill, role, modality, format, scoring and difficulty are known values.
+[effects(heap_alloc)]
+check_item_tags([vector<Item>] items, [vector<SkillNode>] skills, [Item] item, [i32] index, [Reference<Problems>] problems) {
+  if(item.id.count() == 0i32) {
+    problems.report("item", item.skill, "has no id")
+  }
+  for([i32 mut] n{0i32}; n < index; ++n) {
+    if(textOf(items[n].id).equals(textOf(item.id))) {
+      problems.report("item", item.id, "id is not unique")
+    }
+  }
+  if(skill_index(skills, textOf(item.skill)) < 0i32) {
+    problems.report("item", item.id, "skill does not exist")
+  }
+  if(!one_of(item.role, "check remediation withheld placement")) {
+    problems.report("item", item.id, "role is not check, remediation, withheld or placement")
+  }
+  if(!one_of(item.modality, "listening reading production speech")) {
+    problems.report("item", item.id, "modality is not listening, reading, production or speech")
+  }
+  if(!one_of(item.format, "audio-choice audio-typed choice typed order roleplay explain contour-card")) {
+    problems.report("item", item.id, "format is not a known format")
+  }
+  if(!one_of(item.scoring, "choice typed pinyin order rubric reviewer")) {
+    problems.report("item", item.id, "scoring is not a known rule")
+  }
+  if(item.difficulty < 1i32 || item.difficulty > 5i32) {
+    problems.report("item", item.id, "difficulty is outside 1 to 5")
+  }
+  if(item.prompt.count() == 0i32 || item.answers.count() == 0i32 || item.rationales.count() == 0i32) {
+    problems.report("item", item.id, "prompt, answers and rationales are required")
+  }
+}
+
+// Every word token exists in the inventory, and a scored item uses only words introduced by its lesson or earlier,
+// words it supplies as a gloss, or (placement only) words it probes.
+[effects(heap_alloc)]
+check_item_vocabulary([vector<VocabEntry>] vocab, [vector<Lesson>] lessons, [Item] item, [Reference<Problems>] problems) {
+  [bool] placement{textOf(item.role).equalsText("placement")}
+  if(placement && item.lesson != 0i32) {
+    problems.report("item", item.id, "a placement item runs before every lesson")
+  }
+  if(!placement && (item.lesson < 1i32 || item.lesson > lessons.count())) {
+    problems.report("item", item.id, "lesson does not exist")
+  }
+  if(!placement && item.probed.count() > 0i32) {
+    problems.report("item", item.id, "only a placement item probes words")
+  }
+  [i32] tokens{list_count(item.words, " ")}
+  for([i32 mut] t{0i32}; t < tokens; ++t) {
+    [StringView] word{list_piece(item.words, " ", t)}
+    if(vocab_index(vocab, word) < 0i32) {
+      problems.reportWord("item", item.id, "uses a word the inventory lacks:", word)
+    } else {
+      [i32] introduced{introduced_in(lessons, word)}
+      [bool] available{introduced > 0i32 && introduced <= item.lesson}
+      [bool] supplied{list_has(item.glossed, " ", word) || (placement && list_has(item.probed, " ", word))}
+      if(!available && !supplied) {
+        problems.reportWord("item", item.id, "uses a word not introduced yet:", word)
+      }
+    }
+  }
+}
+
+// Every Hanzi in the prompt or the answers belongs to one of the item's word tokens, so the tokens really annotate the
+// text and the vocabulary check above cannot be dodged by leaving a word out.
+[effects(heap_alloc)]
+check_item_annotation([Item] item, [Reference<Problems>] problems) {
+  check_text_annotation(item, textOf(item.prompt), problems)
+  check_text_annotation(item, textOf(item.answers), problems)
+}
+
+// Every Hanzi of `text` belongs to one of the item's word tokens.
+[effects(heap_alloc)]
+check_text_annotation([Item] item, [StringView] text, [Reference<Problems>] problems) {
+  [StringView] tokens{textOf(item.words)}
+  [i32 mut] b{0i32}
+  while(b + 2i32 < text.count()) {
+    [i32] lead{convert<i32>(text.byteAt(b))}
+    if(lead >= 228i32 && lead <= 233i32) {
+      [StringView] character{text.slice(b, b + 3i32)}
+      if(!tokens.contains(character)) {
+        problems.reportWord("item", item.id, "has a Hanzi no word token covers:", character)
+      }
+      b = b + 3i32
+    } else {
+      b = b + 1i32
+    }
+  }
+}
+
+// Every grammar point and task an item names exists with the right kind.
+[effects(heap_alloc)]
+check_item_points([vector<SyllabusPoint>] points, [Item] item, [Reference<Problems>] problems) {
+  [i32] grammar{list_count(item.grammar, " ")}
+  for([i32 mut] g{0i32}; g < grammar; ++g) {
+    [StringView] id{list_piece(item.grammar, " ", g)}
+    [i32] at{point_index(points, id)}
+    if(at < 0i32 || !textOf(points[at].kind).equalsText("grammar")) {
+      problems.reportWord("item", item.id, "names an unknown grammar point:", id)
+    }
+  }
+  [i32] tasks{list_count(item.tasks, " ")}
+  for([i32 mut] g{0i32}; g < tasks; ++g) {
+    [StringView] id{list_piece(item.tasks, " ", g)}
+    [i32] at{point_index(points, id)}
+    if(at < 0i32 || !textOf(points[at].kind).equalsText("task")) {
+      problems.reportWord("item", item.id, "names an unknown task:", id)
+    }
+  }
+}
+
+// How many items of `skill` have `role`.
+[return<i32> effects(none)]
+count_items([vector<Item>] items, [StringView] skill, [string] role) {
+  [i32 mut] total{0i32}
+  for([i32 mut] n{0i32}; n < items.count(); ++n) {
+    if(textOf(items[n].skill).equals(skill) && textOf(items[n].role).equalsText(role)) {
+      total = total + 1i32
+    }
+  }
+  return(total)
+}
+
+// Every skill has at least two checks, a remediation item and two withheld assessment items; five placement items exist.
+[effects(heap_alloc)]
+check_skill_items([vector<SkillNode>] skills, [vector<Item>] items, [Reference<Problems>] problems) {
+  for([i32 mut] n{0i32}; n < skills.count(); ++n) {
+    [StringView] id{textOf(skills[n].id)}
+    if(count_items(items, id, "check") < 2i32) {
+      problems.report("skill", skills[n].id, "has fewer than two check items")
+    }
+    if(count_items(items, id, "remediation") < 1i32) {
+      problems.report("skill", skills[n].id, "has no remediation item")
+    }
+    if(count_items(items, id, "withheld") < 2i32) {
+      problems.report("skill", skills[n].id, "has fewer than two withheld items")
+    }
+  }
+  [i32 mut] placement{0i32}
+  for([i32 mut] n{0i32}; n < items.count(); ++n) {
+    if(textOf(items[n].role).equalsText("placement")) {
+      placement = placement + 1i32
+    }
+  }
+  if(placement != 5i32) {
+    problems.report("placement", "items", "there must be exactly five placement items")
+  }
+}
+
+[effects(heap_alloc)]
+check_items([vector<Item>] items, [vector<SkillNode>] skills, [vector<VocabEntry>] vocab, [vector<Lesson>] lessons,
+            [vector<SyllabusPoint>] points, [Reference<Problems>] problems) {
+  for([i32 mut] n{0i32}; n < items.count(); ++n) {
+    [Item] item{items[n]}
+    check_item_tags(items, skills, item, n, problems)
+    check_item_vocabulary(vocab, lessons, item, problems)
+    check_item_annotation(item, problems)
+    check_item_points(points, item, problems)
+  }
+  check_skill_items(skills, items, problems)
+}
+
+// Runs every rule over the course and returns what it found.
+[return<Problems> effects(heap_alloc)]
+validate_course() {
+  [Problems mut] problems{Problems{}}
+  [vector<VocabEntry>] vocab{course_vocabulary()}
+  [vector<SkillNode>] skills{course_skills()}
+  [vector<Lesson>] lessons{course_lessons()}
+  check_vocabulary(vocab, problems)
+  check_skill_references(course_branches(), skills, problems)
+  check_skill_graph_acyclic(skills, problems)
+  check_lessons(lessons, skills, vocab, problems)
+  check_items(course_items(), skills, vocab, lessons, course_syllabus_points(), problems)
+  return(problems)
+}
