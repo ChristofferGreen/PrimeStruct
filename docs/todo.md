@@ -147,6 +147,7 @@ of sync with them.
 | TODO-6455 | The Find my level result lists each answer and explains the recommendation | ready | hsk1-tutor |
 | TODO-6456 | The Skill Map detail shows what a skill unlocks, the evidence it needs and its lesson | ready | hsk1-tutor |
 | TODO-6457 | Save and restore shows the practice history and what the app cannot check | ready | hsk1-tutor |
+| TODO-6458 | A view of a String field of a temporary struct reads freed text | ready | lifecycle-slots |
 | TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | ready | hsk1-tutor |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
@@ -741,6 +742,20 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - web_check: after two answers the history lists both with their outcome; the export round-trips the history
   - stop_rule: history and the note.
   - repro: open https://stepbystep.heuristics.art/export after practising: no history is shown.
+
+- [ ] TODO-6458: A view of a String field of a temporary struct reads freed text
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: Lifecycle slots (found with TODO-6440 in the HSK 1 tutor's check programs)
+  - parallel_track: lifecycle-slots
+  - scope: `grade(course, 1).reason.view().contains(textOf("order"))` is false on the VM while the same call on a local (`[Grade] g{grade(course, 1)}` then `g.reason.view().contains(...)`) is true: the temporary `Grade` (and its `String` field) appears to be destroyed before the view is read, so the program silently computes a wrong answer. In the app's engine_check the same shape failed instead with `vm backend cannot resolve struct layout: Course`. Keep a temporary alive to the end of the full expression that uses a view of it (as C++ does), or reject the view of a temporary with a diagnostic; never read freed text.
+  - acceptance:
+    - the repro returns 1 on the VM and optcpp, or fails to compile with a diagnostic naming the temporary
+    - a test pins it
+    - full release gate green
+  - stop_rule: views of fields of temporaries; other temporary lifetimes get their own leaf.
+  - repro: `[struct] Course() { [i32] size{3} }` `[struct] Grade() { [i32] outcome{0}  [String] reason{String{}} }` `[Grade effects(heap_alloc)] grade([Course] course, [i32] n) { return(Grade{[outcome] n, [reason] stringFrom("the order is wrong")}) }` `[int effects(heap_alloc)] main() { [Course] course{Course{}}  if(grade(course, 1).reason.view().contains(textOf("order"))) { return(1) }  return(0) }` with `import /std/text/*` and `import /std/text/view/*`: `primevm` exits 0, the local form exits 1.
 
 - [ ] TODO-6406: Deploy the HSK 1 tutor to the owner's server under Cosmos
   - owner: human
