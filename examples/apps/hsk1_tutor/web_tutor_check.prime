@@ -35,6 +35,54 @@ check_options([Reference<Checks> mut] c) {
   [vector<ChoiceOption>] slashed{choice_options("Is it 的 or 地? 的 / 地")}
   c.expect(slashed.count() == 2, "slash separated options are read from the prompt")
   c.expect(choice_options("Say hello").count() == 0, "a prompt without options has none")
+  [vector<ChoiceOption>] quoted{choice_options("Which sentence answers the question: where is the book? A 书在桌子上 B 桌子上有一本书")}
+  c.expect(quoted.count() == 2, "a question followed by lettered options reads both")
+}
+
+// The quick lessons of the location skills (L2, L3) never show the exact answer of a typed check of their skill (the check
+// would be copying). The other skills' lessons still do (TODO-6459).
+[effects(heap_alloc)]
+check_lesson_example([Reference<Checks> mut] c, [Course] course) {
+  [i32 mut] copied{0}
+  for([i32 mut] l{0}; l < course.lessons.count(); ++l) {
+    [Lesson] lesson{course.lessons[l]}
+    [bool] located{lesson.skill.view().equalsText("L2") || lesson.skill.view().equalsText("L3")}
+    for([i32 mut] n{0}; n < course.items.count(); ++n) {
+      [Item] item{course.items[n]}
+      if(located && item.skill.view().equals(lesson.skill.view()) && item.role.view().equalsText("check") &&
+         !item.scoring.view().equalsText("choice")) {
+        for([i32 mut] a{0}; a < list_count(item.answers.view(), "|"); ++a) {
+          [StringView] answer{list_piece(item.answers.view(), "|", a)}
+          if(answer.count() >= 9 && lesson.model.view().contains(answer)) {
+            copied = copied + 1
+          }
+        }
+      }
+    }
+  }
+  c.expect(copied == 0, "a quick lesson does not show the exact answer of a check of its skill")
+}
+
+// Every choice item is shown as radio options, never as a text box.
+[effects(heap_alloc)]
+check_choice_items([Reference<Checks> mut] c, [Course] course) {
+  [i32 mut] bare{0}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    [Item] item{course.items[n]}
+    if(item.scoring.view().equalsText("choice") && choice_options(item.prompt.view()).count() < 2) {
+      bare = bare + 1
+    }
+  }
+  c.expect(bare == 0, "every choice item has options in its prompt")
+  [i32] index{item_index(course.items, textOf("L2-c3"))}
+  c.expect(index >= 0, "L2-c3 exists")
+  [Learner mut] asking{new_learner(course)}
+  [TutorTurn mut] turn{TutorTurn{}}
+  asking.phase = stringFrom("asking")
+  asking.itemId = course.items[index].id.view().toOwned()
+  asking.askKind = stringFrom("check")
+  [String] radios{tutor_page(course, asking, turn, TutorTurn{})}
+  c.expect(has(radios, "type=\"radio\"") && !has(radios, "type=\"text\""), "L2-c3 is asked with radio options")
 }
 
 [effects(heap_alloc)]
@@ -93,6 +141,7 @@ check_script([Reference<Checks> mut] c) {
   [String] script{script_text()}
   c.expect(has(script, "compositionstart") && has(script, "compositionend") && has(script, "isComposing"), "Enter waits for the input method")
   c.expect(has(script, "localStorage"), "a copy of the state is kept in localStorage")
+  c.expect(has(script, "form.ask #answer") && has(script, "first.focus()"), "the answer box takes focus when a question opens")
   c.expect(script.count() < 4000, "the script stays small")
 }
 
@@ -106,6 +155,8 @@ main() {
   [Course] course{loaded.course}
   [Checks mut] checks{Checks{}}
   check_options(checks)
+  check_choice_items(checks, course)
+  check_lesson_example(checks, course)
   check_tutor_page(checks, course)
   check_placement(checks, course)
   check_script(checks)

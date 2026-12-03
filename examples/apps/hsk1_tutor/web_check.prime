@@ -67,8 +67,14 @@ check_map([Reference<Checks> mut] c, [Course] course) {
   c.expect(has(page, "href=\"/map?skill=P1\"") && has(page, "href=\"/map?skill=A4\""), "every skill is a link")
   c.expect(has(page, "Not assessed") && has(page, "Current focus"), "Not assessed and Current focus are text")
   c.expect(has(page, "aria-current=\"true\"") && has(page, "Evidence by modality"), "the selected skill has a detail panel")
-  c.expect(has(page, "Syllabus coverage 20%") && has(page, "60 of 300"), "syllabus coverage is shown apart from mastery")
+  c.expect(has(page, "Course coverage 20%") && has(page, "60 of 300") && has(page, "not your own progress") && !has(page, "words practised"), "course coverage is shown apart from mastery and is not called the learner's")
   c.expect(has(page, "aria-pressed=\"true\">Full mastery") && has(page, "aria-pressed=\"false\">Independent"), "the target defaults to full mastery")
+  [i32] twoPos{skill_pos(learner, textOf("L2"))}
+  learner.skills[twoPos].dueDay = 20001i64
+  [String] oneDay{map_page(course, learner, 20000i64, textOf("L2"), 60, 300)}
+  c.expect(has(oneDay, "In 1 day") && !has(oneDay, "In 1 days"), "one day is not 'days'")
+  learner.skills[twoPos].dueDay = 20003i64
+  c.expect(has(map_page(course, learner, 20000i64, textOf("L2"), 60, 300), "In 3 days"), "three days stay plural")
   learner.target = 4
   c.expect(has(map_page(course, learner, 20000i64, textOf("P1"), 0, 300), "aria-pressed=\"true\">Independent"), "the target can be Independent")
   c.expect(has(page, "Speech pending") || has(page, "Listening pending"), "pending modalities are shown")

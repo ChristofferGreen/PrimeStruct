@@ -133,7 +133,6 @@ of sync with them.
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
-| TODO-6445 | Tutor and map wording and form issues found in the acceptance run | ready | hsk1-tutor |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
 | TODO-6447 | Every vocabulary entry gets its own recognition and recall reviews | ready | hsk1-tutor |
 | TODO-6448 | A first miss offers a choice scaffold before the learner recalls again | ready | hsk1-tutor |
@@ -147,6 +146,7 @@ of sync with them.
 | TODO-6456 | The Skill Map detail shows what a skill unlocks, the evidence it needs and its lesson | ready | hsk1-tutor |
 | TODO-6457 | Save and restore shows the practice history and what the app cannot check | ready | hsk1-tutor |
 | TODO-6458 | A view of a String field of a temporary struct reads freed text | ready | lifecycle-slots |
+| TODO-6459 | Quick lessons of most skills show the exact answer of the check that follows | ready | hsk1-tutor |
 | TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | ready | hsk1-tutor |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
@@ -561,18 +561,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 
 
-
-- [ ] TODO-6445: Tutor and map wording and form issues found in the acceptance run
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found by TODO-6437 on the live site)
-  - parallel_track: hsk1-tutor
-  - scope: smaller findings from TODO-6437: (1) choice items whose options are written inside the prompt ("A 书在桌子上 B 桌子上有一本书", L2-c3, L3-c3 and others) render as a text box in the tutor instead of radio options as in placement and the assessment; (2) the quick lesson for L2 shows the exact scene and answer of the check that follows it (书在桌子上 for "a book on a table"), so the check is copying; (3) the Skill Map footer says "95 of 300 HSK 3.0 Level 1 words practised" for a learner who practised a few: that is the course's coverage, not the learner's; (4) "Next review In 1 days"; (5) the answer box does not take focus when a question opens, so keyboard users tab past the header links first.
-  - acceptance:
-    - each of the five is fixed or its item changed, checked with web_tutor_check or a curl of the page
-  - stop_rule: these five; new findings get their own leaf.
-  - repro: /tutor?skill=L2 (items 1, 2 and 5), /map (items 3 and 4).
 
 - [ ] TODO-6446: Listening items play Mandarin through the browser's speech synthesis
   - owner: ai
@@ -1571,3 +1559,16 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - focused tests only (the owner's machine is slow)
   - stop_rule: bare names that match a root definition; no change to call resolution.
   - repro: `[return<int> effects(none)] helper() { [i32] main{3} return(main) }` and `[return<int> effects(none)] main() { return(helper()) }`; `primevm` reports the ambiguity.
+
+- [ ] TODO-6459: Quick lessons of most skills show the exact answer of the check that follows
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found while fixing TODO-6445, which changed only L2 and L3)
+  - parallel_track: hsk1-tutor
+  - scope: the `model` text of lessons 5, 6, 7, 13, 14, 16, 17 and 18 contains an accepted answer of a typed check of the same skill (G1-c1 我是学生, L1-c2 我的书, G2-c1 你是学生吗, G3-c1 我没有猫, G4-c1 我能喝水吗, Q4-c1 多少钱, Q4-c2 我要买三个苹果, A2-c1 今天很热, A2-c2 我喜欢喝茶, A4-c1 请再说一遍), so the check after the lesson is copying. Give each lesson a different example scene from its checks, and widen `check_lesson_example` in web_tutor_check.prime from L2 and L3 to every skill.
+  - acceptance:
+    - `check_lesson_example` covers every skill and passes
+    - course_check still passes
+  - stop_rule: lesson example text in course/lessons.json and the check; no item changes.
+  - repro: `python3` over course/lessons.json and the items files: lesson 5's model contains 我是学生, an answer of G1-c1.

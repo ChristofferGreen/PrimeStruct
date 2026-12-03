@@ -1,5 +1,5 @@
 // The one static script of StepByStep, served as /static/app.js (compiled into the program like the stylesheet). The pages
-// work without it; it adds three things: Enter does not submit an answer while an input method is composing (a Chinese
+// work without it; it adds four things: the answer box (or the first option) takes focus when a question opens, Enter does not submit an answer while an input method is composing (a Chinese
 // IME uses Enter to pick a candidate), the word buttons of a word-order question append their word to the answer, and a copy
 // of the learner's state is kept in localStorage ("stepbystep-state") after each page, as a backup that Save and restore
 // can paste back.
@@ -42,6 +42,8 @@ script_text() {
   js(out, "      if (field) { field.value = ''; field.focus(); }")
   js(out, "    });")
   js(out, "  }")
+  js(out, "  var first = document.querySelector('form.ask #answer, form.ask input[type=radio]');")
+  js(out, "  if (first) { first.focus(); }")
   js(out, "  try {")
   js(out, "    fetch('/export.json', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : null; })")
   js(out, "      .then(function (t) { if (t) { localStorage.setItem('stepbystep-state', t); } });")

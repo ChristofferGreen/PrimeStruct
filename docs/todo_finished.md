@@ -2802,6 +2802,7 @@ are left unarchived.
 | TODO-6442 | A preview assessment attempt changes the learner's skill levels | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6443 | After a miss the tutor explains at once and counts the immediate retest as independent evidence | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6444 | The tutor's focus and session length ignore what the learner chose | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6445 | Tutor and map wording and form issues found in the acceptance run | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 
 <!-- INDEX-END -->
 
