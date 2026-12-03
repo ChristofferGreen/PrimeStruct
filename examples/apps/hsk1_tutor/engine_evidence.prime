@@ -355,8 +355,8 @@ try_promotion([Reference<Learner> mut] learner, [i32] skill, [i32] modality, [i3
 // 3 inconclusive, 4 assisted, 5 partial), `help` what the answer was given with, `direct` false for indirect credit.
 // Returns nothing; read the learner afterwards.
 [effects(heap_alloc)]
-record_evidence([Reference<Learner> mut] learner, [Item] item, [StringView] skillId, [i32] modality, [i32] outcome,
-                [i32] help, [bool] direct, [i64] day) {
+record_evidence_core([Reference<Learner> mut] learner, [Item] item, [StringView] skillId, [i32] modality, [i32] outcome,
+                     [i32] help, [bool] direct, [i64] day) {
   [i32] skill{skill_pos(learner, skillId)}
   if(skill < 0 || modality < 0 || modality > 3) {
     return()
@@ -417,6 +417,24 @@ record_evidence([Reference<Learner> mut] learner, [Item] item, [StringView] skil
     learner.skills[skill].indirect = 0
   }
   try_promotion(learner, skill, modality, seq, day)
+}
+
+// Records one answer (record_evidence_core) and adds it to the practice history, with a line for a new skill level.
+[effects(heap_alloc)]
+record_evidence([Reference<Learner> mut] learner, [Item] item, [StringView] skillId, [i32] modality, [i32] outcome,
+                [i32] help, [bool] direct, [i64] day) {
+  [i32] skill{skill_pos(learner, skillId)}
+  if(skill < 0 || modality < 0 || modality > 3) {
+    return()
+  }
+  [i32] before{skill_level(learner, skill)}
+  record_evidence_core(learner, item, skillId, modality, outcome, help, direct, day)
+  [String] kind{if(help == 4, then() { stringFrom("placement") }, else() { stringFrom("answer") })}
+  history_add(learner, kind.view(), item.id.view(), outcome, help, day)
+  [i32] after{skill_level(learner, skill)}
+  if(after != before) {
+    history_add(learner, textOf("level"), skillId, after, before, day)
+  }
 }
 
 [effects(heap_alloc)]

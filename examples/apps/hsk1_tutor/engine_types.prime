@@ -49,6 +49,20 @@ SkillState() {
   [String mut] reason{String{}}
 }
 
+// One line of the practice history: what happened on `day`. `kind` is "answer" (a tutor answer), "placement" (a Find my
+// level answer), "assessment" (an assessment answer) or "level" (a skill reached a new level). `subject` is the item id,
+// or the skill id for a level change; `text` is the learner's typed answer when it was kept (placement) and `outcome`
+// the evidence outcome (a level change: the new level). `help` is the evidence help code (a level change: the old level).
+[struct]
+HistoryEvent() {
+  [i64 mut] day{0i64}
+  [String mut] kind{String{}}
+  [String mut] subject{String{}}
+  [String mut] text{String{}}
+  [i32 mut] outcome{0}
+  [i32 mut] help{0}
+}
+
 // Everything the app saves for one learner. Levels, epochs and flags have four entries per skill (skill * 4 + modality):
 // the level 0..5, the sequence number of the last level change (older evidence no longer counts toward the next
 // level), and flag bits (1 assessed, 2 provisional).
@@ -68,6 +82,8 @@ Learner() {
   [vector<i32> mut] flags{vector<i32>()}
   [vector<Evidence> mut] log{vector<Evidence>()}
   [vector<Exposure> mut] exposure{vector<Exposure>()}
+  // The latest practice events, oldest first, at most `history_limit()` (engine_history.prime).
+  [vector<HistoryEvent> mut] history{vector<HistoryEvent>()}
   [i32 mut] seq{1}
   // The number of the question being asked: an answer for another number is stale and gets no credit.
   [i32 mut] turn{0}

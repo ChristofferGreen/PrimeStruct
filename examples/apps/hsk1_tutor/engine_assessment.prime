@@ -333,6 +333,7 @@ assessment_take([Reference<Learner> mut] learner, [Course] course, [i32] index, 
   // A preview attempt is isolated: its answers live in the attempt record only, never in the evidence log, levels or reviews.
   if(!learner.assessPreview) {
     record_evidence(learner, item, item.skill.view(), max_i32(0, modality_code(item.modality.view())), evidence, 0, true, day)
+    history_describe(learner, item.id.view(), textOf("assessment"), textOf(""))
   }
   [String] entry{result_entry(item.id.view(), result)}
   words_add(learner.assessResults, entry.view())

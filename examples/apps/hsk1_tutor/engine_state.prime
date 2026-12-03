@@ -98,6 +98,24 @@ write_evidence([Reference</std/json/Writer> mut] json, [Evidence] ev) {
   json.endObject()
 }
 
+[effects(heap_alloc)]
+write_history_event([Reference</std/json/Writer> mut] json, [HistoryEvent] event) {
+  json.beginObject()
+  json.key("day")
+  write_number(json, event.day)
+  json.key("kind")
+  json.stringValue(event.kind.view())
+  json.key("subject")
+  json.stringValue(event.subject.view())
+  json.key("text")
+  json.stringValue(event.text.view())
+  json.key("outcome")
+  write_number(json, convert<i64>(event.outcome))
+  json.key("help")
+  write_number(json, convert<i64>(event.help))
+  json.endObject()
+}
+
 // The learner's state as JSON text.
 [String effects(heap_alloc)]
 export_state([Learner] learner, [Course] course) {
@@ -190,6 +208,12 @@ export_state([Learner] learner, [Course] course) {
     json.key("last")
     write_number(json, convert<i64>(learner.exposure[n].last))
     json.endObject()
+  }
+  json.endArray()
+  json.key("history")
+  json.beginArray()
+  for([i32 mut] n{0}; n < learner.history.count(); ++n) {
+    write_history_event(json, learner.history[n])
   }
   json.endArray()
   json.endObject()
@@ -288,6 +312,29 @@ check_evidence([Document] doc, [i32] list, [Course] course) {
        !int_in_range(doc, doc.get(entry, "help"), 0, 5) || !int_in_range(doc, doc.get(entry, "seq"), 1, 99999999) ||
        !int_in_range(doc, doc.get(entry, "day"), 0, 99999999) || !int_in_range(doc, doc.get(entry, "supported"), 0, 5)) {
       return(stringFrom("A piece of evidence has a value out of range."))
+    }
+  }
+  return(String{})
+}
+
+// The problem with the optional `history` array (state saved before the history existed has none), or an empty text.
+[String effects(heap_alloc)]
+check_history([Document] doc, [i32] list) {
+  if(!doc.isValue(list)) {
+    return(String{})
+  }
+  if(!doc.isArray(list)) {
+    return(stringFrom("The history entry is not a list."))
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    if(!doc.isObject(entry) || !doc.isString(doc.get(entry, "kind")) || !doc.isString(doc.get(entry, "subject")) ||
+       !doc.isString(doc.get(entry, "text"))) {
+      return(stringFrom("A history entry is not valid."))
+    }
+    if(!int_in_range(doc, doc.get(entry, "day"), 0, 99999999) || !int_in_range(doc, doc.get(entry, "outcome"), 0, 5) ||
+       !int_in_range(doc, doc.get(entry, "help"), 0, 5)) {
+      return(stringFrom("A history entry has a value out of range."))
     }
   }
   return(String{})
@@ -410,6 +457,23 @@ load_log([Document] doc, [i32] root, [Reference<Learner> mut] learner) {
   }
 }
 
+// Copies the validated history into `learner`, keeping the latest `history_limit()` lines.
+[effects(heap_alloc)]
+load_history([Document] doc, [i32] list, [Reference<Learner> mut] learner) {
+  if(!doc.isArray(list)) {
+    return()
+  }
+  for([i32 mut] n{max_i32(0, doc.count(list) - history_limit())}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    learner.history.push(HistoryEvent{[day] doc.asI64Or(doc.get(entry, "day"), 0i64),
+                                      [kind] string_of(doc, doc.get(entry, "kind")),
+                                      [subject] string_of(doc, doc.get(entry, "subject")),
+                                      [text] string_of(doc, doc.get(entry, "text")),
+                                      [outcome] int_of(doc, doc.get(entry, "outcome")),
+                                      [help] int_of(doc, doc.get(entry, "help"))})
+  }
+}
+
 // Reads saved state. Nothing is changed unless `ok`: the returned learner is built from scratch.
 [ImportResult effects(heap_alloc)]
 import_state([StringView] text, [Course] course) {
@@ -429,6 +493,10 @@ import_state([StringView] text, [Course] course) {
   [String] evidence{check_evidence(doc, doc.get(root, "evidence"), course)}
   if(evidence.count() > 0) {
     return(import_failed(evidence))
+  }
+  [String] history{check_history(doc, doc.get(root, "history"))}
+  if(history.count() > 0) {
+    return(import_failed(history))
   }
   [Learner mut] learner{new_learner(course)}
   learner.target = int_of(doc, doc.get(root, "target"))
@@ -463,5 +531,6 @@ import_state([StringView] text, [Course] course) {
   learner.sessionAssisted = int_of(doc, doc.get(tutor, "assisted"))
   load_skills(doc, doc.get(root, "skills"), learner)
   load_log(doc, root, learner)
+  load_history(doc, doc.get(root, "history"), learner)
   return(ImportResult{[ok] true, [learner] learner})
 }

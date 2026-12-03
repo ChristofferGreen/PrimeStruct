@@ -1,0 +1,48 @@
+// The practice history (TODO-6457): one line per recorded answer and per skill level change, the latest `history_limit()`
+// kept, oldest first. record_evidence (engine_evidence.prime) adds the lines; Find my level also keeps the typed answer so
+// its result page can show it next to the expected one. The history is saved and exported with the learner.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// How many events the history keeps.
+[i32 effects(none)]
+history_limit() {
+  return(120)
+}
+
+// Appends an event and drops the oldest ones beyond the limit.
+[effects(heap_alloc)]
+history_add([Reference<Learner> mut] learner, [StringView] kind, [StringView] subject, [i32] outcome, [i32] help,
+            [i64] day) {
+  learner.history.push(HistoryEvent{[day] day, [kind] kind.toOwned(), [subject] subject.toOwned(), [outcome] outcome,
+                                    [help] help})
+  while(learner.history.count() > history_limit()) {
+    learner.history.remove_at(0)
+  }
+}
+
+// The typed answer kept with the latest line of `kind` for `subject`; empty when there is none.
+[String effects(heap_alloc)]
+history_text([Learner] learner, [StringView] subject, [StringView] kind) {
+  for([i32 mut] n{learner.history.count() - 1}; n >= 0; --n) {
+    if(learner.history[n].subject.view().equals(subject) && learner.history[n].kind.view().equals(kind)) {
+      return(learner.history[n].text.view().toOwned())
+    }
+  }
+  return(String{})
+}
+
+// Changes the kind of the latest answer line of `subject` (an item id) and attaches the learner's typed answer to it
+// (empty keeps none). A level line recorded after the answer is skipped.
+[effects(heap_alloc)]
+history_describe([Reference<Learner> mut] learner, [StringView] subject, [StringView] kind, [StringView] text) {
+  for([i32 mut] n{learner.history.count() - 1}; n >= 0; --n) {
+    if(learner.history[n].subject.view().equals(subject) && !learner.history[n].kind.view().equalsText("level")) {
+      learner.history[n].kind = kind.toOwned()
+      learner.history[n].text = text.toOwned()
+      return()
+    }
+  }
+}

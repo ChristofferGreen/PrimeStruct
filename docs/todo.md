@@ -141,7 +141,6 @@ of sync with them.
 | TODO-6451 | StepByStep follows the system's dark mode | ready | hsk1-tutor |
 | TODO-6452 | The final assessment samples vocabulary and a failed real attempt lowers the failed skills | ready | hsk1-tutor |
 | TODO-6453 | A new learner's Today page offers the brief's three starts and shows progress at a glance | ready | hsk1-tutor |
-| TODO-6455 | The Find my level result lists each answer and explains the recommendation | ready | hsk1-tutor |
 | TODO-6456 | The Skill Map detail shows what a skill unlocks, the evidence it needs and its lesson | ready | hsk1-tutor |
 | TODO-6457 | Save and restore shows the practice history and what the app cannot check | ready | hsk1-tutor |
 | TODO-6458 | A view of a String field of a temporary struct reads freed text | ready | lifecycle-slots |
@@ -666,18 +665,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a quick question for 在 or "where" returns the grammar point and its example, and the learner's session is unchanged
   - stop_rule: Today and the quick-question lookup; no free-text tutoring.
   - repro: open https://stepbystep.heuristics.art/ in a fresh browser: the page recommends the tones lesson, and nothing offers a quick question.
-
-- [ ] TODO-6455: The Find my level result lists each answer and explains the recommendation
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; seen running the alternate implementation the owner shared, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - scope: the alternate app's placement report lists each question with the learner's answer and the expected one ("Write 'two cats' in Chinese. Your answer: 二猫. Expected: 两只猫. Needs checking"), and recommends the earliest prerequisite that is below level 4 on the path to the first missed skill, with that reason. Our result shows Right or Skipped per skill and gave "New: Identity, possession, actions. A weak prerequisite of work you have started." to a learner who had started nothing. Show each answer and the expected answer (the placement is over, so feedback is allowed), and choose and word the recommendation from the missed skill's prerequisites.
-  - acceptance:
-    - web_tutor_check: a placement with one miss lists all five answers with the expected ones and recommends the first weak prerequisite of the missed skill, naming it
-  - stop_rule: the result page and the recommendation rule; placement evidence is TODO-6441.
-  - repro: finish Find my level on the live site with one wrong answer and read the result page.
 
 - [ ] TODO-6456: The Skill Map detail shows what a skill unlocks, the evidence it needs and its lesson
   - owner: ai

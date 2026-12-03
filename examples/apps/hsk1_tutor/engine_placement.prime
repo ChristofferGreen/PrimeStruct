@@ -123,6 +123,10 @@ placement_record([Reference<Learner> mut] learner, [Course] course, [i32] turnNu
     learner.phase = stringFrom("idle")
     learner.askKind = String{}
     learner.itemId = String{}
+    [PlacementAdvice] advice{placement_advice(learner, course)}
+    if(advice.skill >= 0) {
+      learner.focus = learner.skills[advice.skill].id.view().toOwned()
+    }
     return(true)
   }
   placement_ask(learner, course, learner.sessionDone)
@@ -147,7 +151,12 @@ placement_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNu
   if(grade.outcome == 2) {
     outcome = 5
   }
-  return(placement_record(learner, course, turnNumber, outcome, day))
+  [String] itemId{course.items[index].id.view().toOwned()}
+  [bool] taken{placement_record(learner, course, turnNumber, outcome, day)}
+  if(taken) {
+    history_describe(learner, itemId.view(), textOf("placement"), answer.view())
+  }
+  return(taken)
 }
 
 // "I don't know" is a wrong answer.
@@ -197,4 +206,74 @@ placement_answered([Learner] learner, [Course] course) {
     }
   }
   return(last)
+}
+
+// Where Find my level recommends starting: `skill` is the position of the skill (-1 when no answer was missed) and
+// `reason` says why in a sentence.
+[struct]
+PlacementAdvice() {
+  [i32 mut] skill{-1}
+  [String mut] reason{String{}}
+}
+
+// The recommendation after a placement: the first answered question that was missed names a skill; the earliest skill on
+// the way to it (its prerequisites, and theirs) that is below level 4 is where to start, else the missed skill itself.
+// The skills are in teaching order, so the earliest is the one that comes first in the course.
+[PlacementAdvice effects(heap_alloc)]
+placement_advice([Learner] learner, [Course] course) {
+  [vector<i32>] answered{placement_answered(learner, course)}
+  [i32 mut] missed{-1}
+  for([i32 mut] n{0}; n < answered.count() && missed < 0; ++n) {
+    [Item] item{course.items[answered[n]]}
+    if(placement_outcome(learner, item.id.view()) == 1) {
+      missed = skill_pos(learner, item.skill.view())
+    }
+  }
+  [PlacementAdvice mut] advice{PlacementAdvice{}}
+  if(missed < 0) {
+    return(advice)
+  }
+  [vector<i32> mut] path{vector<i32>()}
+  for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
+    path.push(if(n == missed, then() { 1 }, else() { 0 }))
+  }
+  for([i32 mut] round{0}; round < learner.skills.count(); ++round) {
+    for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
+      if(path[n] == 1) {
+        [StringView] list{course.skills[n].prerequisites.view()}
+        for([i32 mut] p{0}; p < list_count(list, " "); ++p) {
+          [i32] other{skill_pos(learner, list_piece(list, " ", p))}
+          if(other >= 0) {
+            path[other] = 1
+          }
+        }
+      }
+    }
+  }
+  [i32 mut] start{missed}
+  for([i32 mut] n{0}; n < missed && start == missed; ++n) {
+    if(path[n] == 1 && skill_level(learner, n) < 4) {
+      start = n
+    }
+  }
+  advice.skill = start
+  [String mut] reason{stringFrom("You missed ")}
+  reason.appendString(course.skills[missed].name)
+  if(start == missed) {
+    reason.append(". Its prerequisites are at level 4 or above, so work on it directly.")
+  } else {
+    reason.append(". It builds on ")
+    reason.appendString(course.skills[start].name)
+    reason.append(", which is ")
+    if(skill_assessed(learner, start)) {
+      reason.append("at level ")
+      reason.appendString(number_text(convert<i64>(skill_level(learner, start))))
+      reason.append(" of 5")
+    } else {
+      reason.append("not assessed yet")
+    }
+    reason.append(", so start there.")
+  }
+  advice.reason = reason
+  return(advice)
 }

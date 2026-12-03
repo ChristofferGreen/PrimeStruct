@@ -175,6 +175,49 @@ check_placement([Reference<Checks> mut] c, [Course] course) {
   c.expect(!leaked, "no feedback is shown before the end")
   c.expect(!placement_active(learner) && placement_taken(learner), "the placement ends and is taken")
   c.expect(has(placement_result_page(course, learner, 0i64), "/tutor"), "the result links to the Tutor")
+  [String] result{placement_result_page(course, learner, 0i64)}
+  c.expect(list_count(result.view(), "Expected: ") == 6, "the result lists the expected answer of all five questions")
+  c.expect(has(result, "Your answer: zzz") && has(result, "Your answer: none"), "the result lists each answer given")
+  [PlacementAdvice] advice{placement_advice(learner, course)}
+  c.expect(advice.skill >= 0 && has(result, "Suggested focus: ") && has(result, "You missed "), "the result explains the recommendation")
+  c.expect(learner.history.count() >= 5, "the placement answers are in the history")
+}
+
+// One miss: every question is answered with its model answer except the third.
+[effects(heap_alloc)]
+check_placement_advice([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  placement_begin(learner, course)
+  [i32 mut] asked{0}
+  [String mut] missedSkill{String{}}
+  while(placement_active(learner) && asked < 20) {
+    [i32] index{item_index(course.items, learner.itemId.view())}
+    [Item] item{course.items[index]}
+    if(asked == 2) {
+      missedSkill = item.skill.view().toOwned()
+      placement_answer(learner, course, learner.turn, stringFrom("zzz"), 0i64)
+    } else {
+      placement_answer(learner, course, learner.turn, model_answer(item), 0i64)
+    }
+    asked = asked + 1
+  }
+  [PlacementAdvice] advice{placement_advice(learner, course)}
+  c.expect(advice.skill >= 0 && missedSkill.count() > 0, "a placement with one miss recommends a skill")
+  [i32] missedPos{skill_pos(learner, missedSkill.view())}
+  [bool] named{advice.reason.view().contains(course.skills[missedPos].name.view())}
+  c.expect(named, "the reason names the missed skill")
+  [bool] earlier{advice.skill <= missedPos}
+  c.expect(earlier, "the recommended skill is the missed skill or one before it")
+  if(advice.skill != missedPos) {
+    c.expect(skill_level(learner, advice.skill) < 4 && advice.reason.view().contains(course.skills[advice.skill].name.view()),
+             "the recommended prerequisite is weak and named")
+    c.expect(has(advice.reason, "so start there"), "the reason says to start at the prerequisite")
+  }
+  c.expect(learner.focus.view().equals(learner.skills[advice.skill].id.view()), "the recommendation becomes the focus")
+  [String] result{placement_result_page(course, learner, 0i64)}
+  c.expect(list_count(result.view(), "Expected: ") == 6 && list_count(result.view(), "Your answer: ") == 6,
+           "all five answers are listed with the expected ones")
+  c.expect(has(result, "Right"), "a right answer is marked")
 }
 
 [effects(heap_alloc)]
@@ -201,6 +244,7 @@ main() {
   check_lesson_example(checks, course)
   check_tutor_page(checks, course)
   check_placement(checks, course)
+  check_placement_advice(checks, course)
   check_script(checks)
   [String mut] out{String{}}
   for([i32 mut] n{0}; n < checks.failures.count(); ++n) {

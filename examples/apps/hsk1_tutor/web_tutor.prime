@@ -514,12 +514,20 @@ write_placement_row([/std/html/Writer mut] page, [Course] course, [Learner] lear
   text_tag(page, "strong", "", head.view())
   [String] verdict{placement_verdict(outcome)}
   text_tag(page, "span", if(outcome == 0, then() { "tag good" }, else() { "tag" }), verdict.view())
-  if(outcome == 1) {
-    [String mut] why{stringFrom("The answer was ")}
-    why.appendString(model_answer(item))
-    why.append(". ")
-    why.appendString(item.rationales)
-    text_tag(page, "p", "small", why.view())
+  text_tag(page, "p", "small", item.prompt.view())
+  [String] given{history_text(learner, item.id.view(), textOf("placement"))}
+  [String mut] yours{stringFrom("Your answer: ")}
+  if(given.count() > 0) {
+    yours.appendString(given)
+  } else {
+    yours.append("none")
+  }
+  text_tag(page, "p", "small", yours.view())
+  [String mut] expected{stringFrom("Expected: ")}
+  expected.appendString(model_answer(item))
+  text_tag(page, "p", "small", expected.view())
+  if(outcome == 1 && item.rationales.count() > 0) {
+    text_tag(page, "p", "small", item.rationales.view())
   }
   page.endElement("li")
 }
@@ -540,8 +548,16 @@ placement_result_page([Course] course, [Learner] learner, [i64] day) {
   }
   page.endElement("ol")
   text_tag(page, "p", "note", "Listening and speaking checks stay pending: audio and the microphone are not available in this version, so nothing about them is counted for or against you.")
+  [PlacementAdvice] advice{placement_advice(learner, course)}
   [NextTask] task{choose_task(learner, course, day)}
-  if(!task.kind.view().equalsText("none")) {
+  if(advice.skill >= 0) {
+    [String mut] focus{stringFrom("Suggested focus: ")}
+    focus.appendString(course.skills[advice.skill].name)
+    focus.append(". ")
+    focus.appendString(advice.reason)
+    text_tag(page, "p", "", focus.view())
+  }
+  if(advice.skill < 0 && !task.kind.view().equalsText("none")) {
     [String mut] focus{stringFrom("Suggested focus: ")}
     focus.appendString(task_title(course, learner, task))
     focus.append(". ")
