@@ -133,7 +133,6 @@ of sync with them.
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
-| TODO-6441 | Placement answers set the wrong modality and no overall level | ready | hsk1-tutor |
 | TODO-6443 | After a miss the tutor explains at once and counts the immediate retest as independent evidence | ready | hsk1-tutor |
 | TODO-6444 | The tutor's focus and session length ignore what the learner chose | ready | hsk1-tutor |
 | TODO-6445 | Tutor and map wording and form issues found in the acceptance run | ready | hsk1-tutor |
@@ -557,18 +556,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: `[i64] pick() { [i64 mut] first{-1}  return(first) }` `[int] main() { return(0) }` with `primevm`.
 
 
-- [ ] TODO-6441: Placement answers set the wrong modality and no overall level
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found by TODO-6437 on the live site)
-  - parallel_track: hsk1-tutor
-  - scope: after Find my level, the placement result says "Right" for Where something is (L2) and Questions (G2), but the map shows L2 as "Level 0 of 5: Not yet" with Reading at level 1, and G2 at 0/5. The L2 placement item was typed production ("Say in one sentence where the book is"), yet its evidence lands under Reading and Typed production stays Not assessed. Record a placement answer under the item's own modality, and give each skill a placement answered right the provisional level the result page promises (shown on the map and in /map/text).
-  - acceptance:
-    - a placement run with every non-audio answer right shows a provisional level on each tested skill, under the right modality
-    - engine_check pins the modality of a typed placement item
-  - stop_rule: placement evidence only.
-  - repro: answer the five placement questions (skip both listening ones, answer the other three right), then open /map?skill=L2 and /map/text.
 
 
 - [ ] TODO-6443: After a miss the tutor explains at once and counts the immediate retest as independent evidence

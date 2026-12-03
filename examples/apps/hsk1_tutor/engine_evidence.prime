@@ -166,13 +166,28 @@ skill_assessed([Learner] learner, [i32] skill) {
   return(false)
 }
 
+// Whether a modality of the skill holds a provisional level from a placement answer.
+[bool effects(none)]
+has_provisional([Learner] learner, [i32] skill) {
+  for([i32 mut] m{0}; m < 4; ++m) {
+    if(!modality_pending(learner, skill, m) && flag_has(learner, skill * 4 + m, 2)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
 // The skill's level: the lowest level over the modalities it requires that can be done now (a pending modality waits and
-// is shown as pending). Not assessed is level 0.
+// is shown as pending). Not assessed is level 0. While a placement answer gives the skill a provisional level, a modality
+// with no evidence yet is not held against it: the placement tested one modality, and the short checks that follow confirm
+// the others (a modality that was answered, rightly or wrongly, always counts).
 [i32 effects(none)]
 skill_level([Learner] learner, [i32] skill) {
+  [bool] provisional{has_provisional(learner, skill)}
   [i32 mut] lowest{6}
   for([i32 mut] m{0}; m < 4; ++m) {
-    if(mask_has(learner.skills[skill].required, m) && !modality_pending(learner, skill, m)) {
+    [bool] counts{mask_has(learner.skills[skill].required, m) || flag_has(learner, skill * 4 + m, 2)}
+    if(counts && !modality_pending(learner, skill, m) && !(provisional && !flag_has(learner, skill * 4 + m, 1))) {
       lowest = min_i32(lowest, level_at(learner, skill, m))
     }
   }
