@@ -186,7 +186,6 @@ of sync with them.
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
 | TODO-6435 | A vector element can be borrowed without copying it (`[Reference<Item>] item{...}`) | ready | element-references |
 | TODO-6436 | A local named like a root definition (`[Document] main{...}`) is reported as an ambiguous bare name | ready | name-resolution |
-| TODO-6400 | A client that sends no cookie makes a session per request, with no cap on the store | ready | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
@@ -251,7 +250,7 @@ of sync with them.
 - Fused `fma` (IR opcodes `FmaF32` and `FmaF64`, done on the VM, the C++ emitters, arm64 native and GLSL): deferred TODO-6067 (x86_64 native FMA3, needs an x86_64 machine) (Wasm exact emulation)
 - macOS support: TODO-5545 (needs macOS)
 - Optimizing backends (docs/OptimizingBackendsPlan.md): flags ; IR dump ; benchmarks ; test matrix; VM speed ; passes ; real calls TODO-5752
-- Multithreading (docs/MultithreadingPrototype.md, Threads For Real; docs/WebAppsPlan.md, Concurrency; after the startup lane): TODO-5872; sessions:  (`Request.cookie`) (`setCookie`) (`randomHex`); TODO-5806 (sessions, option A) is done in TODO-6374 (store with expiry), TODO-6375 (handler API) and TODO-6376 (`todo_web` visit counter and docs); ready: TODO-6400 (a cap on the store)
+- Multithreading (docs/MultithreadingPrototype.md, Threads For Real; docs/WebAppsPlan.md, Concurrency; after the startup lane): TODO-5872; sessions:  (`Request.cookie`) (`setCookie`) (`randomHex`); TODO-5806 (sessions, option A) is done in TODO-6374 (store with expiry), TODO-6375 (handler API) and TODO-6376 (`todo_web` visit counter and docs); TODO-6400 (a cap on the store) is done
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
@@ -1096,21 +1095,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - focused tests; the full gate before landing since the parser and transforms change
   - stop_rule: range-for over indexable collections; iterators/generators and map key-value walks are separate leaves.
   - repro: `for([Todo] todo : this.todos) { ... }` is a parse error today; the same walk needs a `[i32 mut]` counter, a bound and `++`.
-
-- [ ] TODO-6400: A client that sends no cookie makes a session per request, with no cap on the store
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: Web apps (docs/WebAppsPlan.md, Concurrency)
-  - parallel_track: web-sessions
-  - scope: `todo_web` opens a session on every `GET /`. A client that never sends the cookie back (curl, a crawler, a load generator) makes a new session per request, and each stays until it has been idle for `idleMs` (30 minutes), so the store grows without a bound meanwhile, and every `findIdAt`/`sweepAt` scans all of them (the id search is linear by design, for constant time). Add a cap to `SessionConfig` (`maxSessions`, a generous default) that `createAt` honours by dropping the least recently used session, and measure `todo_web` with `benchmarks/http/run_http_benchmarks.py` now that its page is a `get`, not a view.
-  - acceptance:
-    - a test creates more than `maxSessions` sessions on the scripted clock and the store holds `maxSessions`, the oldest gone
-    - a handler fixture shows a cookieless client cannot grow the store past the cap
-    - docs/spec/stdlib-reference.md names the cap
-    - full release gate green
-  - stop_rule: the cap and its tests; no change to ids or cookies.
-  - repro: start `todo_web` (`PORT=0 BIND=loopback`) with a temporary `print_line_error` of `list.sessions.count()` in the `/` handler, then send 10000 `GET /` without a Cookie header; the count reaches 10000.
 
 - [ ] TODO-5821: The first toolbar of a launch does not hold up the first frame
   - owner: human

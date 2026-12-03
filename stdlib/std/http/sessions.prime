@@ -23,6 +23,9 @@ namespace sessions {
     [public String] cookieName{stringFrom("sid")}
     // Whether the cookie is sent over HTTPS only. Off by default.
     [public bool] secure{false}
+    // The most sessions the store holds: 10000. Making one more drops the least recently used. A client that never
+    // sends the cookie back makes a session per request, so the store has to have a bound. Less than 1 holds as 1.
+    [public i32] maxSessions{10000i32}
   }
 
   // The length of an id in hex digits: 16 random bytes.
@@ -105,15 +108,33 @@ namespace sessions {
       this.sweepAt(monotonicMs())
     }
 
+    // The slot of the session that was used least recently, or -1 for an empty store (the first of equals).
+    [return<i32> effects(none)]
+    leastRecentSlot() {
+      [i32 mut] oldest{-1i32}
+      [i32 mut] index{0i32}
+      while(index < this.ids.count()) {
+        if(oldest < 0i32 || this.lastUsedMs[index] < this.lastUsedMs[oldest]) {
+          oldest = index
+        }
+        index = index + 1i32
+      }
+      return(oldest)
+    }
+
     // Makes a session holding `data`, last used at `nowMs`, and returns its id (32 lower-case hex digits from the
-    // operating system's random source). Sweeps first. The id is empty, and nothing is stored, when the random
-    // source fails.
+    // operating system's random source). Sweeps first, and when the store holds `config.maxSessions` it drops the
+    // least recently used session to make room. The id is empty, and nothing is stored, when the random source fails.
     [mut effects(heap_alloc), return<String>]
     createAt([i64] nowMs, [Data move] data) {
       this.sweepAt(nowMs)
       [String] id{randomHex(16i32)}
       if(id.count() != session_id_length()) {
         return(String{})
+      }
+      [i32] cap{if(this.config.maxSessions < 1i32, then() { 1i32 }, else() { this.config.maxSessions })}
+      while(this.ids.count() >= cap) {
+        this.removeSlot(this.leastRecentSlot())
       }
       [String mut] stored{id}
       this.ids.push(stored)

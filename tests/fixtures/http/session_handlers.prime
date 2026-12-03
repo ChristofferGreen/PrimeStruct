@@ -28,6 +28,12 @@ expiring_site() {
   return(Site{[sessions] Sessions<Visits>{Visits{}, SessionConfig{-1i64}}})
 }
 
+// The same site with room for 3 sessions.
+[return<Site> effects(heap_alloc)]
+capped_site() {
+  return(Site{[sessions] Sessions<Visits>{Visits{}, SessionConfig{[maxSessions] 3i32}}})
+}
+
 // The same site with `Secure` on in its configuration.
 [return<Site> effects(heap_alloc)]
 secure_site() {
@@ -230,6 +236,29 @@ check_secure<App>([App mut] app) {
   return(0i32)
 }
 
+// A client that never sends the cookie back cannot grow the store past the cap, and the newest session still works.
+[return<i32> effects(heap_alloc)]
+check_capped<App>([App mut] app) {
+  [i32 mut] requests{0i32}
+  [String mut] lastId{String{}}
+  while(requests < 10i32) {
+    [Answer] answer{ask(app, "/visit", StringView{}, false)}
+    lastId = cookie_id(answer)
+    if(!body_is(answer, "1") || !session_id_valid(lastId.view())) {
+      return(51i32)
+    }
+    requests = requests + 1i32
+    if(app.state.sessions.count() > 3i32) {
+      return(52i32)
+    }
+  }
+  [Answer] back{ask(app, "/visit", lastId.view(), false)}
+  if(!body_is(back, "2") || !sets_no_cookie(back) || app.state.sessions.count() != 3i32) {
+    return(53i32)
+  }
+  return(0i32)
+}
+
 [effects(heap_alloc)]
 add_routes<App>([App mut] app) {
   app.get("/visit", visit)
@@ -273,6 +302,18 @@ main() {
   [i32] secureWebResult{check_secure(secureWeb)}
   if(secureWebResult != 0i32) {
     return(secureWebResult + 40i32)
+  }
+  [AppRouter<Site> mut] cappedRouter{AppRouter<Site>{[state] capped_site()}}
+  add_routes(cappedRouter)
+  [i32] cappedRouterResult{check_capped(cappedRouter)}
+  if(cappedRouterResult != 0i32) {
+    return(cappedRouterResult)
+  }
+  [WebApp<Site> mut] cappedWeb{WebApp<Site>{[state] capped_site()}}
+  add_routes(cappedWeb)
+  [i32] cappedWebResult{check_capped(cappedWeb)}
+  if(cappedWebResult != 0i32) {
+    return(cappedWebResult + 40i32)
   }
   return(0i32)
 }

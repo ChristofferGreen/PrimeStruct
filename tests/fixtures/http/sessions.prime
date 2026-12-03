@@ -159,6 +159,50 @@ run_cases() {
   if(clocked.findId("00000000000000000000000000000000") >= 0i32) {
     return(31i32)
   }
+  // The cap: more sessions than `maxSessions` drops the least recently used one, never a newer one.
+  [Sessions<i32> mut] capped{Sessions<i32>{0i32, SessionConfig{[maxSessions] 3i32}}}
+  [String] cap1{capped.createAt(10i64, 1i32)}
+  [String] cap2{capped.createAt(20i64, 2i32)}
+  [String] cap3{capped.createAt(30i64, 3i32)}
+  if(capped.count() != 3i32) {
+    return(32i32)
+  }
+  // Using the oldest makes the second one the least recently used.
+  if(capped.findIdAt(40i64, cap1.view()) < 0i32) {
+    return(33i32)
+  }
+  [String] cap4{capped.createAt(50i64, 4i32)}
+  if(capped.count() != 3i32 || capped.findIdAt(60i64, cap2.view()) >= 0i32) {
+    return(34i32)
+  }
+  if(capped.findIdAt(60i64, cap1.view()) < 0i32 || capped.findIdAt(60i64, cap3.view()) < 0i32 ||
+     capped.findIdAt(60i64, cap4.view()) < 0i32) {
+    return(35i32)
+  }
+  // Many more than the cap: the store stays at the cap and holds the newest.
+  [i32 mut] made{0i32}
+  [String mut] last{String{}}
+  while(made < 20i32) {
+    last = capped.createAt(100i64 + convert<i64>(made), 100i32 + made)
+    made = made + 1i32
+    if(capped.count() > 3i32) {
+      return(36i32)
+    }
+  }
+  [i32] lastSlot{capped.findIdAt(200i64, last.view())}
+  if(capped.count() != 3i32 || lastSlot < 0i32 || capped.data(lastSlot) != 119i32) {
+    return(37i32)
+  }
+  if(capped.findIdAt(200i64, cap1.view()) >= 0i32 || capped.findIdAt(200i64, cap4.view()) >= 0i32) {
+    return(38i32)
+  }
+  // A cap below 1 holds as 1.
+  [Sessions<i32> mut] single{Sessions<i32>{0i32, SessionConfig{[maxSessions] 0i32}}}
+  [String] one{single.createAt(0i64, 1i32)}
+  [String] two{single.createAt(1i64, 2i32)}
+  if(single.count() != 1i32 || single.findIdAt(1i64, one.view()) >= 0i32 || single.findIdAt(1i64, two.view()) < 0i32) {
+    return(39i32)
+  }
   return(0i32)
 }
 

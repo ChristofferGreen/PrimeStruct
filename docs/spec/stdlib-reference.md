@@ -1549,8 +1549,11 @@ router.get("/static/*", []([Request] request, [Reference<Response>] response) {
 speaks no HTTP: reading and setting the cookie is the handler API that builds on it. It needs the `/std/os` shim for the
 random source and the clock (on the VM, `ps_os_random_bytes` and `ps_os_monotonic_ms` must be bound by the embedder).
 
-- `SessionConfig`: `idleMs` (`i64`, 1800000, 30 minutes), `cookieName` (`String`, `"sid"`) and `secure` (`bool`, false).
-  The store reads `idleMs`; the other two are for the handler API.
+- `SessionConfig`: `idleMs` (`i64`, 1800000, 30 minutes), `cookieName` (`String`, `"sid"`) and `secure` (`bool`, false) and
+  `maxSessions` (`i32`, 10000; below 1 it holds as 1). The store reads `idleMs` and `maxSessions`; `cookieName` and `secure`
+  are for the handler API. At `maxSessions` a `create` drops the least recently used session to make room (the first of
+  equals), so a client that sends no cookie makes a session per request but cannot grow the store past the cap; the newest
+  sessions stay.
 - `Sessions<Data>{initial, config}` (`Sessions<Data>{initial}` for the default config; `initial` is the value `open` gives a new session, kept so a `Data` that has no default value still works; a generic can now make a default `Data` with `Data{}`): the store. A session is kept at exactly `idleMs` of idle
   time and dropped after more. There is no timer thread: every `create`, `findId` and `sweep` first drops what has been idle
   too long.
