@@ -127,6 +127,7 @@ void recordBindingDebugSlots(IrFunction &function,
     const int32_t base = ownedBlockBase(function, firstInstruction, info.index);
     if (base >= 0 && resolveStructSlotLayout) {
       addStructBlock(function, stmt.name, info.structTypeName, base, resolveStructSlotLayout, 0);
+      addSlot(function, info.index, "", hiddenSlotType(1, "address of " + stmt.name));
       return;
     }
     // The local holds the address of a block that lives elsewhere.
@@ -147,6 +148,25 @@ void recordInlinedBodySlots(IrFunction &function,
           firstSlot,
           "",
           inlinedBodySlotType(static_cast<uint32_t>(endSlot - firstSlot), calleePath));
+}
+
+void recordInlinedParameterSlots(IrFunction &function,
+                                 const std::string &calleePath,
+                                 const std::vector<Expr> &callParams,
+                                 const LocalMap &calleeLocals,
+                                 int32_t firstSlot) {
+  if (calleePath.rfind("/std/", 0) == 0) {
+    return;
+  }
+  const size_t leafStart = calleePath.find_last_of('/');
+  const std::string calleeName = leafStart == std::string::npos ? calleePath : calleePath.substr(leafStart + 1);
+  for (const Expr &param : callParams) {
+    const auto found = calleeLocals.find(param.name);
+    if (found == calleeLocals.end() || found->second.index < firstSlot || param.name.empty()) {
+      continue;
+    }
+    recordParameterDebugSlot(function, calleeName + "." + param.name, &param, found->second);
+  }
 }
 
 void recordParameterDebugSlot(IrFunction &function,

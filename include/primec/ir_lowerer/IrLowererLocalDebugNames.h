@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <string>
+#include <vector>
 
 #include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
@@ -18,7 +19,7 @@ namespace primec::ir_lowerer {
 // with the struct's path and each field slot with the dotted path `local.field` (`local.inner.field` for a nested
 // struct; the slots of a field that takes several, such as a vector record, are `local.field`, `local.field#1`, ...),
 // because the frame block is not the packed `IrStructLayout`: it has a header slot and a slot per scalar field.
-// The slot that holds the block's address stays unnamed.
+// The slot that holds the block's address is marked as the compiler's (`hiddenSlotType`), so a debugger lists none.
 
 // Names the slots of the binding `stmt` that was just lowered into `locals`. `firstInstruction` is the size of
 // `function.instructions` before the statement, to find the block it allocated.
@@ -36,6 +37,16 @@ void recordInlinedBodySlots(IrFunction &function,
                             const std::string &calleePath,
                             int32_t firstSlot,
                             int32_t endSlot);
+
+// Names the parameters of an inlined call to `calleePath` that took a slot of their own at or after `firstSlot`, as
+// `<callee name>.<parameter>`, in the type the callee declares. A parameter that aliases a slot of the caller is not
+// named again. Only a call to a program function is named: the parameters of an inlined stdlib helper stay hidden
+// with the rest of its body.
+void recordInlinedParameterSlots(IrFunction &function,
+                                 const std::string &calleePath,
+                                 const std::vector<Expr> &callParams,
+                                 const LocalMap &calleeLocals,
+                                 int32_t firstSlot);
 
 // Names the slot of a parameter (or the receiver `this`) that the prologue stores into `info.index`.
 void recordParameterDebugSlot(IrFunction &function,

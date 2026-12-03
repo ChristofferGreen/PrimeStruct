@@ -180,6 +180,32 @@ TEST_CASE("the snapshot of a compiled program shows each local and field with it
   }
 }
 
+TEST_CASE("the address slot of a struct local is marked hidden and not listed as a slot") {
+  const LocalNamesCompile compiled = compileLocalNames(true);
+  REQUIRE_MESSAGE(compiled.ok, compiled.error);
+  const primec::IrFunction *main = findIrFunction(compiled.module, "/main");
+  REQUIRE(main != nullptr);
+  const primec::IrLocalDebugSlot *address = nullptr;
+  for (const primec::IrLocalDebugSlot &slot : main->localDebugSlots) {
+    if (primec::inlinedBodySlotCount(slot) == 1 && slot.typeName.find("address of seg") != std::string::npos) {
+      address = &slot;
+    }
+  }
+  REQUIRE(address != nullptr);
+  const size_t mainIndex = static_cast<size_t>(main - compiled.module.functions.data());
+  primec::VmDebugSession session;
+  std::string error;
+  REQUIRE_MESSAGE(session.start(compiled.module, error, std::vector<std::string_view>{"prog"}), error);
+  REQUIRE_MESSAGE(session.addBreakpoint(mainIndex, main->instructions.size() - 1, error), error);
+  primec::VmDebugStopReason reason = primec::VmDebugStopReason::Step;
+  REQUIRE_MESSAGE(session.continueExecution(reason, error), error);
+  primec::VmStateSnapshot snapshot;
+  REQUIRE_MESSAGE(primec::collectVmStateSnapshot(session, compiled.module, snapshot, error), error);
+  for (const primec::VmStateValue &local : snapshot.tasks[0].frames[0].locals) {
+    CHECK_MESSAGE(local.slot != address->slotIndex, local.name);
+  }
+}
+
 TEST_CASE("a compile that is not for a debugger has no local names") {
   const LocalNamesCompile compiled = compileLocalNames(false);
   REQUIRE_MESSAGE(compiled.ok, compiled.error);
@@ -227,6 +253,10 @@ TEST_CASE("a debugger compile marks the slots of an inlined body and names none 
   CHECK(findDebugSlot(*main, "b") != nullptr);
   CHECK(findDebugSlot(*main, "hidden_total") == nullptr);
   CHECK(findDebugSlot(*main, "amount") == nullptr);
+  // The parameter is named with the callee as prefix, in its declared type.
+  const primec::IrLocalDebugSlot *amount = findDebugSlot(*main, "bump.amount");
+  REQUIRE(amount != nullptr);
+  CHECK(amount->typeName == "i32");
   uint32_t marked = 0;
   for (const primec::IrLocalDebugSlot &slot : main->localDebugSlots) {
     if (primec::inlinedBodySlotCount(slot) > 0) {
@@ -262,9 +292,13 @@ TEST_CASE("the snapshot of a frame lists the locals of the caller and none of an
   REQUIRE(b != nullptr);
   CHECK(a->value == "5");
   CHECK(b->value == "6");
-  // Both named locals, and no unnamed slot or local of `bump` between them.
-  CHECK(locals.size() == 2);
+  // Both named locals and the named parameter of `bump`, and no unnamed slot or local of `bump` between them.
+  CHECK(locals.size() == 3);
   CHECK(findStateLocal(locals, "hidden_total") == nullptr);
+  const primec::VmStateValue *amount = findStateLocal(locals, "bump.amount");
+  REQUIRE(amount != nullptr);
+  CHECK(amount->typeName == "i32");
+  CHECK(amount->value == "5");
 }
 
 TEST_CASE("a named slot of the caller is listed inside the range of an inlined body") {

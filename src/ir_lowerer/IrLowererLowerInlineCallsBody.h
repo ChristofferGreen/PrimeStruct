@@ -525,6 +525,7 @@
       inlineStack.erase(callee.fullPath);
     }
     LocalMap calleeLocals;
+    const int32_t firstParameterSlot = nextLocal;
     if (!ir_lowerer::emitInlineDefinitionCallParameters(ir_lowerer::InlineDefinitionCallParameters{
             .callParams = callParams,
             .orderedArgs = orderedArgs,
@@ -698,6 +699,10 @@
     }
     if (argumentsFromCallSite) {
       inlineStack.insert(callee.fullPath);
+    }
+    if (setupStage.userSourceColumns && setupStage.inlineDebugDepth == 1) {
+      ir_lowerer::recordInlinedParameterSlots(
+          function, callee.fullPath, callParams, calleeLocals, firstParameterSlot);
     }
     // A `copy` or `move` parameter is the callee's own value, and so is a temporary argument (a
     // call result or constructor nobody else owns): the callee body's scope destroys it unless

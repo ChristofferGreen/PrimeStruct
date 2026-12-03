@@ -19,6 +19,12 @@ inline std::string inlinedBodySlotType(uint32_t count, const std::string &callee
   return std::string(InlinedBodySlotTypePrefix) + std::to_string(count) + ":" + calleePath;
 }
 
+// The type text of a mark for `count` slots the compiler took for its own bookkeeping, not for a local of the program
+// (the slot that holds the address of a struct local's block); `what` says which. A debugger lists none of them.
+inline std::string hiddenSlotType(uint32_t count, const std::string &what) {
+  return inlinedBodySlotType(count, what);
+}
+
 // The number of slots a range mark covers; 0 for a slot that is not one.
 inline uint32_t inlinedBodySlotCount(const IrLocalDebugSlot &slot) {
   const std::string prefix = InlinedBodySlotTypePrefix;

@@ -116,7 +116,6 @@ of sync with them.
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
 | TODO-6384 | A save in the editor starts one outline run, not two | ready | dev-mode-shell |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
-| TODO-6373 | The parameters of an inlined call and the address slot of a struct local are named in `localDebugSlots` | ready | dev-vm-local-names |
 | TODO-6397 | The unnamed temporaries of the caller's own statements are listed as `slotN` locals in a debugger frame | ready | dev-vm-local-names |
 | TODO-6340 | The VM inspector v1 is part of development mode | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
@@ -239,7 +238,7 @@ of sync with them.
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is ready outside Ready Now; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) and TODO-6388 (the box view follows the width of its area) landed, TODO-6340 (inspector v1)
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6373 (named parameters of an inlined call, hidden address slot of a struct local) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) and TODO-6388 (the box view follows the width of its area) landed, TODO-6340 (inspector v1)
 - Editor memory (markdown preview; asked 2026-12-02): TODO-6385 (memory report with the web process) landed; TODO-6386 (preview updates in place) landed; TODO-6387 (fixed cost of a markdown window) landed with the cost recorded as AppKit's own; TODO-6390 (the snapshot picture's own memory) is ready outside Ready Now
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
@@ -470,26 +469,13 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the window of the click event; no new ABI call.
   - repro: open two document windows of a project in the editor (or the probe with two windows), click a box in the first window's box view; the event's window is the second window.
 
-- [ ] TODO-6373: The parameters of an inlined call and the address slot of a struct local are named in `localDebugSlots`
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-02
-  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 11)
-  - parallel_track: dev-vm-local-names
-  - scope: Found with TODO-6371: the lowerer names the locals of every function and the parameters of a function that is called (a real call), but not the parameters of a call it inlines (their slots, and the argument temporaries, are in the caller's frame as `slotN`), and the slot that holds the address of a struct local's block stays unnamed (`slotN` right after each struct). Repro: `primevm <program with [i32] a{5i32} and a non-recursive call bump(a)> --debug-dap`, `launch`, `primestruct/snapshot`: the locals list has `slot7`, `slot8`, ... between `seg` and `b`. Name the inlined parameters (`bump.amount`, the callee's name as a prefix) and the address slot of a struct local, or have the snapshot hide the address slot, when the compile is for a debugger.
-  - acceptance:
-    - a test with an inlined call checks its parameters by name and type at a breakpoint inside the inlined body, and that a struct local lists no unnamed address slot
-    - a compile that is not for a debugger is byte-identical to before
-    - full release gate green
-  - stop_rule: names of inlined parameters and the address slot; no live ranges.
-  - repro: the snapshot of `names.prime` (a struct local and a non-recursive call) lists `slotN` between `seg` and `b`.
 - [ ] TODO-6397: The unnamed temporaries of the caller's own statements are listed as `slotN` locals in a debugger frame
   - owner: ai
   - status: ready
   - created_at: 2026-12-03
   - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 11)
   - parallel_track: dev-vm-local-names
-  - scope: Found with TODO-6381: with the slots of inlined bodies out of the frame, the `main` of `compiled_collections` still lists 25 unnamed `slotN` locals between its five named ones (`slot7` after `scores`, `slot19`, `slot20` after `pairs`, `slot444`, `slot445` before `bag`, `slot453` to `slot467` between `bag` and `total`, `slot469` to `slot471`, `slot509`, `slot547`). They are slots the caller's own statements allocate outside any inlined call: drop flags, the address slot of a struct block, the temporaries of a struct or vector initializer, and the cleanup of the scope's end. Name them (a `local.drop` or `<temporary>` name), mark them as compiler temporaries so the snapshot hides them, or have the lowerer record each allocation made by `allocTempLocal`; related to TODO-6373 (the address slot of a struct local).
+  - scope: Found with TODO-6381: with the slots of inlined bodies out of the frame, the `main` of `compiled_collections` still lists 25 unnamed `slotN` locals (23 after TODO-6373) between its five named ones (`slot7` after `scores`, `slot19` (gone with TODO-6373, which hides the address slot of a struct block), `slot20` after `pairs`, `slot444`, `slot445` before `bag`, `slot453` (also gone) to `slot467` between `bag` and `total`, `slot469` to `slot471`, `slot509`, `slot547`). They are slots the caller's own statements allocate outside any inlined call: drop flags, the address slot of a struct block, the temporaries of a struct or vector initializer, and the cleanup of the scope's end. Name them (a `local.drop` or `<temporary>` name), mark them as compiler temporaries so the snapshot hides them, or have the lowerer record each allocation made by `allocTempLocal`; related to TODO-6373 (the address slot of a struct local).
   - acceptance:
     - the snapshot of `compiled_collections` lists exactly `first`, `scores`, `pairs`, `bag` and `total` in `main`, with no unnamed `slotN`
     - a compile that is not for a debugger is byte-identical to before

@@ -2766,6 +2766,7 @@ are left unarchived.
 | TODO-6370 | Opening a file that is already in a tab checks it against the disk | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6371 | The lowerer names the locals of a function in `IrLocalDebugSlot` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6372 | The snapshot goldens use compiled programs with a real vector, map and structs | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
+| TODO-6373 | The parameters of an inlined call and the address slot of a struct local are named in `localDebugSlots` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6374 | `Sessions<Data>` stores session data by id with idle expiry | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6375 | Handlers open and find their session through `state.sessions` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6376 | `todo_web` counts visits per session, and sessions are documented | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |

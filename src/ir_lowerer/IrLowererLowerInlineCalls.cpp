@@ -25,13 +25,13 @@
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/semantics/HostDefinitions.h"
 #include "primec/semantics/ImportedDefinitions.h"
+#include "primec/ir_lowerer/IrLowererLocalDebugNames.h"
 #include "primec/support/SourceLocationMapper.h"
 
 #include <limits>
 #include <optional>
 
 namespace primec::ir_lowerer {
-
 bool emitInlineDefinitionCallImpl(
     LowerSetupStageState &setupStage,
     LowerReturnEmitStageState &stateOut,
