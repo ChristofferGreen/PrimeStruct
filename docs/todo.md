@@ -148,6 +148,7 @@ of sync with them.
 | TODO-6506 | 36 of 130 choice items have two options; the question guide asks for three or four | ready | hsk1-tutor |
 | TODO-6507 | Typed items without a location or existence pattern have no scaffold probe | ready | hsk1-tutor |
 | TODO-6508 | The pronunciation option rule checks letters against vocabulary pinyin, not a real syllable table | ready | hsk1-tutor |
+| TODO-6509 | Typed answers reject correct variants that use words not yet taught | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
 | TODO-6450 | A learner can flag an answer they think is right | ready | hsk1-tutor |
 | TODO-6451 | StepByStep follows the system's dark mode | ready | hsk1-tutor |
@@ -655,6 +656,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - load_check: an invented spelling such as shik and a made-up tone form are refused
   - stop_rule: the option rule only.
   - repro: an option `shik` is refused today only because no word contains those letters; `ihu` would pass inside xǐhuan.
+
+- [ ] TODO-6509: Typed answers reject correct variants that use words not yet taught
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1QuestionGuide.md section 5; found in the TODO-6505 audit report)
+  - parallel_track: hsk1-tutor
+  - scope: course_check applies the introduction-order rule to every accepted answer, so the audit could not add 哪里, 这里 or 那里 next to 哪儿, 这儿 and 那儿: a learner who already knows 这里 (from another course, or from a later lesson on a review) types a correct answer and is marked wrong. The rule exists so a question never needs an unseen word; it should constrain the prompt, the options and the first (model) answer shown in feedback, not the other accepted variants. Exempt accepted variants after the first from the introduction-order check, then add the natural variants the guide asks for (哪里/哪儿, 这里/这儿, 那里/那儿, 这边/那边 where they fit, optional subject, 一个/个).
+  - acceptance:
+    - course_check still fails a prompt, an option or a first answer that uses a word before its lesson, and accepts a later variant that does
+    - the L3 and L2 typed items accept the 里 forms; engine_check grades 杯子在那里 right for L3-c10
+  - stop_rule: the check and the variants; no grading change.
+  - repro: answer 杯子在那里 to L3-c10 ("The cup is far across the room"): graded wrong unless 那里 is listed, and course_check refuses listing it before its lesson.
 
 - [ ] TODO-6466: Word groups load from course data and the course check enforces their building order
   - owner: ai
