@@ -3,7 +3,7 @@
 How StepByStep teaches the HSK 1 vocabulary: words come in topic groups that build on each other, each word is
 introduced on its own page (character, pinyin, meaning, illustration, how the character is built, example sentences),
 and each group ends with a short story in characters only, where tapping a word for its translation counts against
-that word. Owner's direction, 2026-12-03. Leaves: TODO-6466 to TODO-6469 and TODO-6500 to TODO-6505.
+that word. Owner's direction, 2026-12-03. Leaves: TODO-6466 to TODO-6469 and TODO-6500 to TODO-6503.
 
 Today words are taught only inside skill lessons and graded items (docs/Hsk1TutorPlan.md); each word has a
 recognition and a recall review track scheduled with FSRS-6 (TODO-6447, TODO-6461). This plan adds the teaching
