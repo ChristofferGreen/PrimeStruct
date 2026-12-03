@@ -2816,6 +2816,7 @@ are left unarchived.
 | TODO-6461 | Reviews are scheduled with FSRS-6 instead of a fixed ladder | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6470 | The HSK 1 course teaches and practises the family and people words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6471 | The HSK 1 course teaches and practises the daily action verbs and everyday things | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6472 | The HSK 1 course teaches and practises the places, here and there, and travel words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 
 <!-- INDEX-END -->
 
