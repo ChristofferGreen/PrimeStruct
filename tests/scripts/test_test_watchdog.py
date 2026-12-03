@@ -204,6 +204,18 @@ def main() -> int:
     expect(run.out.getvalue() == b"hello\n", "child output passes through: %r" % run.out.getvalue())
     expect(run.beats == ["once"], "beat seen from an exiting child: %r" % run.beats)
 
+    # A command ended by a signal that did not come from the watchdog is named on stderr, since CTest alone
+    # reports "Failed" with no output (TODO-6380).
+    run = Run(module, child, ["selfsignal", "SIGKILL"], silence=10, hard_cap=1000)
+    result = run.finish()
+    expect(result.killed is None, "a self-signalled child is not a watchdog kill: %r" % result.killed)
+    expect(result.exit_code == 128 + 9, "signal exit code is 128 plus the signal: %r" % result.exit_code)
+    expect("ended by SIGKILL (9)" in run.err.getvalue(), "message names the signal: %r" % run.err.getvalue())
+    expect('last beat: "dying"' in run.err.getvalue(), "message names the last beat: %r" % run.err.getvalue())
+    run = Run(module, child, ["exit", 3], silence=10, hard_cap=1000)
+    run.finish()
+    expect("ended by" not in run.err.getvalue(), "a normal exit prints no signal message: %r" % run.err.getvalue())
+
     # The whole process group dies with the child: a grandchild holds the
     # write end of a pipe, which reaches end of file only once every holder is
     # dead.

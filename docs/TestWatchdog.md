@@ -74,6 +74,16 @@ uninterruptible wait, `T` stopped), elapsed time and CPU time. A test that passe
 diagnosed from this text: a swapping machine shows swap near full and processes in `U`, a stalled child shows `S` with
 no CPU time, a runaway shows `R` with CPU time near the elapsed time.
 
+## A signal the watchdog did not send
+
+A watched command that ends by a signal the watchdog did not send (the kernel's memory killer, a full disk, another
+worker) would show in CTest as `Failed` with no output at all: the wrapper returns 128 plus the signal number. The
+wrapper now writes one line to stderr, so `--output-on-failure` shows it:
+
+```
+test_watchdog: the command was ended by SIGKILL (9) after 15.1 s, not by this watchdog; last beat: "doctest case: ..." at 14.9 s after start
+```
+
 ## Machine sleep and stalls
 
 CTest's `TIMEOUT` runs on a clock that includes the time the machine was asleep; the monotonic clock of the wrapper

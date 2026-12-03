@@ -37,6 +37,15 @@ def main() -> int:
     expect(module.check("# Failing Tests\n\nNo section\n", runner({})) != [], "missing section is reported")
     expect(module.check(base.format(body="None.") + "x\n" * 200, runner({})) != [], "an oversize file is reported")
     expect(module.open_failures(base.format(body="- `A`: x\n- `B`: y")) == ["A", "B"], "bullets are parsed")
+    def managed(count):
+        entries = "".join(f"  - `{i}`: `PrimeStruct_x{i}`\n" for i in range(count))
+        return (base.format(body="None.") + "<!-- compile.sh:failing-tests:start -->\n- Result: failed\n- Failing CTest cases:\n"
+                + entries + "<!-- compile.sh:failing-tests:end -->\n")
+
+    expect(module.managed_failure_count(managed(3)) == 3, "managed entries are counted")
+    expect(module.check(managed(module.MAX_MANAGED_FAILURES), runner({})) == [], "a handful of managed failures passes")
+    stale = module.check(managed(module.MAX_MANAGED_FAILURES + 1), runner({}))
+    expect(len(stale) == 1 and "aborted ctest run" in stale[0], "an aborted run's block is reported: %r" % stale)
     real = (repo / "docs" / "failing_tests.md").read_text(encoding="utf-8")
     expect(len(real.split("\n")) <= module.MAX_LINES, "the real file is under the line limit")
 

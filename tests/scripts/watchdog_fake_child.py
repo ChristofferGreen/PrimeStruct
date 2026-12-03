@@ -12,6 +12,7 @@ progress and no timing is involved.
   tree FD        start a grandchild in the same process group that holds
                  descriptor FD, beat "tree ready", then block
   grandchild FD  print "up", then block
+  selfsignal NAME  beat "dying", then send signal NAME to itself
 """
 
 import os
@@ -62,6 +63,11 @@ def main():
             stdin=subprocess.PIPE, stdout=subprocess.PIPE, pass_fds=(fd,))
         grandchild.stdout.readline()
         beat("tree ready")
+        wait_forever()
+    if mode == "selfsignal":
+        import signal
+        beat("dying")
+        os.kill(os.getpid(), getattr(signal, sys.argv[2]))
         wait_forever()
     if mode == "grandchild":
         print("up", flush=True)

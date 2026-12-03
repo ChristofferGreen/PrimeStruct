@@ -319,8 +319,25 @@ class Watchdog:
         if killed:
             code = KILLED_EXIT_CODE
         elif code < 0:
+            # Ended by a signal the watchdog did not send (the kernel's memory killer, a full disk, another worker):
+            # CTest would report only "Failed" with no output, so name the signal here.
+            message = self._describe_signal(-code, last_beat, last_beat_at, self.clock() - start)
+            self.err.write(message + "\n")
+            self.err.flush()
             code = 128 - code
         return WatchResult(code, killed, last_beat, message)
+
+    def _describe_signal(self, signum, last_beat, last_beat_at, elapsed):
+        try:
+            name = signal.Signals(signum).name
+        except ValueError:
+            name = "signal %d" % signum
+        message = ("test_watchdog: the command was ended by %s (%d) after %s s, not by this watchdog; %s"
+                   % (name, signum, _format_seconds(elapsed), self._describe_last(last_beat, last_beat_at)))
+        report = self.clock_report()
+        if report:
+            message += "\n" + report
+        return message
 
     @staticmethod
     def _describe_history(recent, beat_count, elapsed):

@@ -5009,6 +5009,17 @@ if(PRIMESTRUCT_BUILD_TESTS)
             --repo-root ${CMAKE_SOURCE_DIR}
   )
   set_tests_properties(PrimeStruct_todo_finished_index_self_test PROPERTIES TIMEOUT 60)
+  # TODO-6380: a stopped ctest run must not publish the previous run's failures (cmake/ResetCTestLogs.cmake).
+  add_custom_target(primestruct_reset_ctest_logs ALL
+    COMMAND ${CMAKE_COMMAND} -DBUILD_DIR=${CMAKE_BINARY_DIR} -P ${CMAKE_SOURCE_DIR}/cmake/ResetCTestLogs.cmake
+    COMMENT "Removing the previous ctest run's logs"
+    VERBATIM)
+  add_test(
+    NAME PrimeStruct_ctest_scratch_self_test
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/tests/scripts/test_ctest_scratch.py
+            --repo-root ${CMAKE_SOURCE_DIR} --ctest ${CMAKE_CTEST_COMMAND}
+  )
+  set_tests_properties(PrimeStruct_ctest_scratch_self_test PROPERTIES TIMEOUT 60)
   add_test(
     NAME PrimeStruct_failing_tests_doc
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_failing_tests_doc.py

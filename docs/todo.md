@@ -130,6 +130,7 @@ of sync with them.
 | TODO-6367 | One real Let's Encrypt staging certificate is obtained and renewed on a public machine | ready | https-acme |
 | TODO-6368 | The ACME client's bad-nonce retry is tested against an authority that rejects a nonce | ready | https-acme |
 | TODO-6391 | A type name that two imported modules both define resolves to one of them without a diagnostic | ready | name-resolution |
+| TODO-6393 | The first ctest abort of TODO-6380 (49 results, then `Errors while running CTest`) is still unexplained | deferred | test-stability |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
 | TODO-5806 | Sessions: a session store and the handler API | blocked | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -168,7 +169,6 @@ of sync with them.
 
 ### Ready Now
 
-- TODO-6380 (test-stability): why a release ctest run stopped after 49 tests
 - TODO-6369 (editor-reload): File > Reload keeps the scroll position
 - TODO-6381 (dev-vm-local-names): the frame of a program that calls stdlib helpers lists their inlined locals as locals of the caller
 - TODO-5603 (startup): the real-launch baseline, measured by a person
@@ -363,19 +363,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: scroll position kept on reload; no other scroll features.
   - repro: open a long file, scroll to the middle, choose File > Reload; the view does not stay at the same line.
 
-- [ ] TODO-6380: A release ctest run stopped after 49 of 3,366 tests with one soa parity failure
+- [ ] TODO-6393: The first ctest abort of TODO-6380 (49 results, then `Errors while running CTest`) is still unexplained
   - owner: ai
-  - status: ready
-  - created_at: 2026-12-02
+  - status: deferred
+  - created_at: 2026-12-03
   - phase: Test infrastructure
   - parallel_track: test-stability
-  - scope: The first gate run for TODO-6378 (master 82906f7a3, 2026-12-02 15:47 CET, about 5.6 GiB free and falling during the build, another worker's builds on the machine) ended with `Errors while running CTest` right after result 49/3366, `PrimeStruct_collection_parity_soa_part_1_of_2 ***Failed 15.14 sec`, with no failure output and a LastTest.log holding only the start and end lines; compile.sh then wrote 255 not-run entries into docs/failing_tests.md. The test passed alone (9.1 s) and in the next full run. Find why ctest stopped (a signal, the disk filling, the test killing its process group, or another cause) and whether the soa case failed on its own; fix the cause, or show it was outside the repo and say so. Under the no-flaky rule the failure is a bug until explained.
-  - repro: unknown; the one occurrence is described above. Try the soa parity shards under load and with the disk near full.
+  - depends_on: a second occurrence
+  - scope: TODO-6380 could not reproduce the one observed run (gate on master 82906f7a3, 2026-12-02): no ctest, watchdog or soa-test path in the repo stops a run after 49 results with `Errors while running CTest` (a signal makes ctest exit 130/143 with that text absent; the watchdog runs its command in its own session). Three defects that turn any stopped run into a misleading report were found and fixed there. When it happens again, the watchdog now names a signal that ended a watched command (`test_watchdog: the command was ended by SIGKILL (9) ...`), and the gate leaves no stale `LastTestsFailed.log`; read both in the saved `LastTest.log`/gate output, name the cause and fix it.
+  - repro: unknown; keep the gate output and `build-release/Testing/Temporary/*` of the failing run.
   - acceptance:
-    - the cause is named with evidence in this block; if it is a test or script bug it is fixed with a test
-    - compile.sh does not turn an aborted ctest run into hundreds of failing entries in docs/failing_tests.md, or the doc check explains why it may
-    - full release gate green
-  - stop_rule: the aborted run and the soa failure; no other test changes.
+    - the cause is named with evidence, and fixed with a test or shown to be outside the repo
+  - stop_rule: the one abort; no other test changes.
 
 - [ ] TODO-6383: A library project with no `main.prime` starts an outline run for its entry file
   - owner: ai

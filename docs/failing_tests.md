@@ -15,6 +15,11 @@ triage notes live in `docs/todo_archive/failing_tests_history.md`.
    (`PrimeStruct_failing_tests_doc`) fails if a listed case currently passes,
    so a stale entry cannot linger.
 
+Aborted runs: when `ctest` is stopped before it ends (a signal, a full disk), it writes no `LastTestsFailed.log`.
+The build removes the previous run's logs (`cmake/ResetCTestLogs.cmake`) so the block below then says that no failure
+entries were found. Never commit the block of an aborted run; restore the file with `git checkout`, because
+`PrimeStruct_failing_tests_doc` fails on a block with more than 25 entries.
+
 ## Open Failures
 
 None.

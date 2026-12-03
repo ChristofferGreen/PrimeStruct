@@ -36,6 +36,9 @@ from xml.etree import ElementTree
 from collections import defaultdict
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from ctest_scratch import scratch_ctest_dir  # noqa: E402
+
 # Cases that are intentionally not registered as their own CTest shard.
 INTENTIONALLY_UNREGISTERED_CASE_NAMES = {
     # Env-gated generator for the pinned targets header and docs (not a check).
@@ -292,10 +295,12 @@ def main() -> int:
     root = args.root.resolve()
     build_dir = args.build_dir.resolve()
 
-    ctest = subprocess.run(
-        [args.ctest, "--test-dir", str(build_dir), "--show-only=json-v1"],
-        text=True, capture_output=True, check=False,
-    )
+    # A scratch copy: ctest rewrites LastTest.log of the directory it reads, which would clobber the gate's own log.
+    with scratch_ctest_dir(build_dir) as scratch:
+        ctest = subprocess.run(
+            [args.ctest, "--test-dir", str(scratch), "--show-only=json-v1"],
+            text=True, capture_output=True, check=False,
+        )
     if ctest.returncode != 0:
         print(f"ctest --show-only failed: {ctest.stderr}", file=sys.stderr)
         return 2
