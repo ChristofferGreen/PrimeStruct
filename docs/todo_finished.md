@@ -2791,6 +2791,7 @@ are left unarchived.
 | TODO-6403 | HSK 1 tutor web shell: Today, Skill Map, persistence | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6404 | HSK 1 tutor Tutor page and placement (audio deferred) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6405 | HSK 1 tutor final assessment, coverage audit page and acceptance run | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6407 | The HSK 1 course data is compared with the official syllabus text and the inventory completed to 300 entries | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6412 | HSK 1 tutor course content lives in JSON files loaded at startup | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6417 | Sessions.open used a moved value for a Data that is not a plain number | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |

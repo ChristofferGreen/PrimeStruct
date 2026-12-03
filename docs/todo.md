@@ -142,8 +142,8 @@ of sync with them.
 | TODO-6452 | The final assessment samples vocabulary and a failed real attempt lowers the failed skills | ready | hsk1-tutor |
 | TODO-6453 | A new learner's Today page offers the brief's three starts and shows progress at a glance | ready | hsk1-tutor |
 | TODO-6458 | A view of a String field of a temporary struct reads freed text | ready | lifecycle-slots |
+| TODO-6460 | Practising a skill whose checks all need audio ends at once with "Nice work" | ready | hsk1-tutor |
 | TODO-6459 | Quick lessons of most skills show the exact answer of the check that follows | ready | hsk1-tutor |
-| TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | ready | hsk1-tutor |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
@@ -677,20 +677,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: views of fields of temporaries; other temporary lifetimes get their own leaf.
   - repro: `[struct] Course() { [i32] size{3} }` `[struct] Grade() { [i32] outcome{0}  [String] reason{String{}} }` `[Grade effects(heap_alloc)] grade([Course] course, [i32] n) { return(Grade{[outcome] n, [reason] stringFrom("the order is wrong")}) }` `[int effects(heap_alloc)] main() { [Course] course{Course{}}  if(grade(course, 1).reason.view().contains(textOf("order"))) { return(1) }  return(0) }` with `import /std/text/*` and `import /std/text/view/*`: `primevm` exits 0, the local form exits 1.
-
-- [ ] TODO-6406: Deploy the HSK 1 tutor to the owner's server under Cosmos
-  - owner: human
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6437
-  - notes: 2026-12-03, the app runs as the container StepByStep under Cosmos at https://stepbystep.heuristics.art (examples/apps/hsk1_tutor/deploy/README.md); left: a container restart that keeps the learner state.
-  - scope: the owner runs Cosmos (a Docker manager) on a server reached by `ssh ssn100`; the ssh session expires after 5 hours and only the owner can re-enable it, so ask them when it is down. Decided 2026-12-03: install the app there through Cosmos. The server is Linux, so the optexe binary needs a Linux build (the server's architecture is unchecked: `uname -m` over ssh once the app exists) and Cosmos wants a container for it. The owner's earlier ruling that Docker is out of scope for the PrimeStruct repo stands: keep any image recipe or Cosmos service definition under examples/apps/hsk1_tutor/deploy/ as a deployment note for this app, not as stdlib or language work. Confirm each step that changes the server (copy, container create, port, domain) with the owner first.
-  - acceptance:
-    - the app answers over the owner's Cosmos route and keeps its state across a container restart
-    - the steps are written in examples/apps/hsk1_tutor/README.md
-  - stop_rule: installed and verified, or the exact blocker (architecture, build host) reported to the owner.
 
 - [ ] TODO-6408: Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised
   - owner: ai
@@ -1507,6 +1493,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - focused tests only (the owner's machine is slow)
   - stop_rule: bare names that match a root definition; no change to call resolution.
   - repro: `[return<int> effects(none)] helper() { [i32] main{3} return(main) }` and `[return<int> effects(none)] main() { return(helper()) }`; `primevm` reports the ambiguity.
+
+- [ ] TODO-6460: Practising a skill whose checks all need audio ends at once with "Nice work"
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found checking TODO-6444 on the live site)
+  - parallel_track: hsk1-tutor
+  - scope: with audio off, `/tutor?skill=Q1` (Practise now on Numbers) ends the session at once: "Session finished. Nice work. 0 questions this session." Q1's practice checks (Q1-c1, Q1-c2) are listening items, its one reading item is a remediation item, and its typed item is withheld for the assessment, so nothing is left to ask. Two fixes: when a chosen skill has no askable item, say so on the page (what it needs, that it stays pending, and a link back to the map or to a related skill) instead of the finished page; and give every skill at least two non-audio check items in course/*.json (Q1 first: digits from Hanzi, Hanzi from digits), with a course_check rule that fails a skill without them.
+  - acceptance:
+    - web_tutor_check: Practise now on a skill without an askable item shows the explanation, not "Session finished"
+    - course_check fails a skill with fewer than two non-listening, non-speech check items, and the course passes it
+  - stop_rule: the empty-skill page and the non-audio checks; audio stays deferred.
+  - repro: on https://stepbystep.heuristics.art open /map?skill=Q1 and press Practise now.
 
 - [ ] TODO-6459: Quick lessons of most skills show the exact answer of the check that follows
   - owner: ai
