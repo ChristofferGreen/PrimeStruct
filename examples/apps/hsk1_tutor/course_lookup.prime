@@ -7,8 +7,8 @@ import /std/text/view/*
 
 // Whether `word` is one of the non-empty pieces of `list`, split at `separator`.
 [return<bool> effects(none)]
-list_has([string] list, [string] separator, [StringView] word) {
-  [StringView] whole{textOf(list)}
+list_has([StringView] list, [string] separator, [StringView] word) {
+  [StringView] whole{list}
   [StringView] cut{textOf(separator)}
   [i32] pieces{whole.splitCount(cut)}
   for([i32 mut] n{0i32}; n < pieces; ++n) {
@@ -22,8 +22,8 @@ list_has([string] list, [string] separator, [StringView] word) {
 
 // How many non-empty pieces `list` has.
 [return<i32> effects(none)]
-list_count([string] list, [string] separator) {
-  [StringView] whole{textOf(list)}
+list_count([StringView] list, [string] separator) {
+  [StringView] whole{list}
   [StringView] cut{textOf(separator)}
   [i32] pieces{whole.splitCount(cut)}
   [i32 mut] total{0i32}
@@ -37,8 +37,8 @@ list_count([string] list, [string] separator) {
 
 // The non-empty piece number `index` of `list` (counting only non-empty pieces).
 [return<StringView> effects(none)]
-list_piece([string] list, [string] separator, [i32] index) {
-  [StringView] whole{textOf(list)}
+list_piece([StringView] list, [string] separator, [i32] index) {
+  [StringView] whole{list}
   [StringView] cut{textOf(separator)}
   [i32] pieces{whole.splitCount(cut)}
   [i32 mut] seen{0i32}
@@ -58,7 +58,7 @@ list_piece([string] list, [string] separator, [i32] index) {
 [return<i32> effects(none)]
 skill_index([vector<SkillNode>] skills, [StringView] id) {
   for([i32 mut] n{0i32}; n < skills.count(); ++n) {
-    if(textOf(skills[n].id).equals(id)) {
+    if(skills[n].id.view().equals(id)) {
       return(n)
     }
   }
@@ -69,7 +69,7 @@ skill_index([vector<SkillNode>] skills, [StringView] id) {
 [return<i32> effects(none)]
 vocab_index([vector<VocabEntry>] vocab, [StringView] hanzi) {
   for([i32 mut] n{0i32}; n < vocab.count(); ++n) {
-    if(textOf(vocab[n].hanzi).equals(hanzi)) {
+    if(vocab[n].hanzi.view().equals(hanzi)) {
       return(n)
     }
   }
@@ -80,7 +80,7 @@ vocab_index([vector<VocabEntry>] vocab, [StringView] hanzi) {
 [return<i32> effects(none)]
 introduced_in([vector<Lesson>] lessons, [StringView] word) {
   for([i32 mut] n{0i32}; n < lessons.count(); ++n) {
-    if(list_has(lessons[n].introduces, " ", word)) {
+    if(list_has(lessons[n].introduces.view(), " ", word)) {
       return(lessons[n].number)
     }
   }
@@ -91,7 +91,7 @@ introduced_in([vector<Lesson>] lessons, [StringView] word) {
 [return<i32> effects(none)]
 point_index([vector<SyllabusPoint>] points, [StringView] id) {
   for([i32 mut] n{0i32}; n < points.count(); ++n) {
-    if(textOf(points[n].id).equals(id)) {
+    if(points[n].id.view().equals(id)) {
       return(n)
     }
   }

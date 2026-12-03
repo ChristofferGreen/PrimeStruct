@@ -1,0 +1,45 @@
+{
+  "syllabus": {
+    "name": "HSK 3.0 Level 1",
+    "edition": "November 2025",
+    "source": "https://download.chinesetest.cn/newhsk-site/Syllabus/H_DG_1110.pdf",
+    "sampleSource": "https://www.chinesetest.cn/HSK?lang=en",
+    "vocabularyTotal": 300,
+    "verification": "unverified"
+  },
+  "branches": [
+    {"id": "sound", "name": "Sound and pronunciation"},
+    {"id": "hanzi", "name": "Hanzi and vocabulary"},
+    {"id": "sentence", "name": "Sentence patterns"},
+    {"id": "location", "name": "Reference and location"},
+    {"id": "quantity", "name": "Numbers, quantities, and time"},
+    {"id": "reading", "name": "Listening and reading"},
+    {"id": "speaking", "name": "Communication and production"}
+  ],
+  "skills": [
+    {"id": "P1", "branch": "sound", "name": "Four tones and the neutral tone", "prerequisites": "", "summary": "Distinguish the four tones and recognize the neutral tone."},
+    {"id": "P2", "branch": "sound", "name": "Initials and finals", "prerequisites": "", "summary": "Read and distinguish common initials and finals in pinyin."},
+    {"id": "P3", "branch": "sound", "name": "Tones in words and phrases", "prerequisites": "P1 P2", "summary": "Hear and produce tones in short words and phrases."},
+    {"id": "V1", "branch": "hanzi", "name": "Recognize Hanzi", "prerequisites": "", "summary": "Recognize Hanzi and distinguish lookalikes such as 你, 他 and 她."},
+    {"id": "V2", "branch": "hanzi", "name": "Recognize words", "prerequisites": "P1 V1", "summary": "Recognize familiar words from audio and Hanzi."},
+    {"id": "V3", "branch": "hanzi", "name": "Retrieve words", "prerequisites": "V2", "summary": "Retrieve words from meaning or context."},
+    {"id": "G1", "branch": "sentence", "name": "Identity, possession, actions", "prerequisites": "V2", "summary": "Express identity, possession, actions and simple descriptions."},
+    {"id": "G2", "branch": "sentence", "name": "Questions", "prerequisites": "G1", "summary": "Ask and answer yes/no and information questions."},
+    {"id": "G3", "branch": "sentence", "name": "Negation, absence, completed actions", "prerequisites": "G1 G2", "summary": "Negate or express absence and simple completed actions."},
+    {"id": "G4", "branch": "sentence", "name": "Wants, ability, permission", "prerequisites": "G1", "summary": "Express basic wants, ability and permission."},
+    {"id": "L1", "branch": "location", "name": "Pronouns, demonstratives, possession", "prerequisites": "V1 G1", "summary": "Choose personal pronouns, demonstratives and possession with 的."},
+    {"id": "L2", "branch": "location", "name": "Where something is", "prerequisites": "G1 L1", "summary": "Say where a person or thing is using 在 and location expressions."},
+    {"id": "L3", "branch": "location", "name": "Asking where; existence versus location", "prerequisites": "G2 L2", "summary": "Ask where something is and distinguish existence from location."},
+    {"id": "Q1", "branch": "quantity", "name": "Numbers", "prerequisites": "V2", "summary": "Interpret and retrieve numbers in context."},
+    {"id": "Q2", "branch": "quantity", "name": "Counting and measure words", "prerequisites": "Q1 G1", "summary": "Count objects and use high-frequency measure words."},
+    {"id": "Q3", "branch": "quantity", "name": "Dates, clock time, schedules", "prerequisites": "Q1 G2", "summary": "Ask and answer about dates, clock time and schedules."},
+    {"id": "Q4", "branch": "quantity", "name": "Prices and ordering", "prerequisites": "Q2 G2 G4", "summary": "Ask about prices and order or buy a quantity."},
+    {"id": "C1", "branch": "reading", "name": "Details from short audio", "prerequisites": "P3 V2 G2", "summary": "Extract details from short audio exchanges."},
+    {"id": "C2", "branch": "reading", "name": "Short messages and signs", "prerequisites": "V2 G2", "summary": "Read short messages, notices, menus and signs in Hanzi."},
+    {"id": "C3", "branch": "reading", "name": "Two details across a passage", "prerequisites": "C1 C2", "summary": "Integrate two details across a short passage or exchange."},
+    {"id": "A1", "branch": "speaking", "name": "Personal and family information", "prerequisites": "V3 G2 L1", "summary": "Exchange personal and family information and use basic social formulas."},
+    {"id": "A2", "branch": "speaking", "name": "Routine, preference, weather", "prerequisites": "V3 G3 Q3", "summary": "Describe a routine, a preference or the weather."},
+    {"id": "A3", "branch": "speaking", "name": "Transactions, finding things", "prerequisites": "L3 Q4", "summary": "Complete a simple transaction or find an object or place."},
+    {"id": "A4", "branch": "speaking", "name": "Short exchange and repair", "prerequisites": "A1 A2 A3 C3", "summary": "Maintain a short exchange and repair a misunderstanding."}
+  ]
+}

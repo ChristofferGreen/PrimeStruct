@@ -1,0 +1,71 @@
+// Reads the nine JSON files of a course folder with /std/os and builds the course (course_load.prime). The server uses it
+// at startup; it needs the native os runtime (the VM has none, so the checks read the same files with /std/file).
+
+import /std/collections/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+// The biggest course file the server reads.
+[i32 effects(none)]
+course_file_limit() {
+  return(4194304)
+}
+
+// Reads `<folder>/<name>` into `out`; sets `error` to "<path>: cannot be read" when it fails.
+[effects(heap_alloc, file_read)]
+read_course_file([StringView] folder, [string] name, [Reference<String> mut] out, [Reference<String> mut] error) {
+  if(error.count() > 0) {
+    return()
+  }
+  [String mut] path{folder.toOwned()}
+  path.append("/")
+  path.append(name)
+  if(readFile(path, out, course_file_limit()) != 0) {
+    error = path
+    error.append(": cannot be read")
+  }
+}
+
+// The text of the nine files in `folder`, or the first read problem in `error`.
+[CourseTexts effects(heap_alloc, file_read)]
+read_course_texts([StringView] folder, [Reference<String> mut] error) {
+  [CourseTexts mut] texts{CourseTexts{}}
+  read_course_file(folder, "course.json", texts.course, error)
+  read_course_file(folder, "vocabulary.json", texts.vocabulary, error)
+  read_course_file(folder, "lessons.json", texts.lessons, error)
+  read_course_file(folder, "points.json", texts.points, error)
+  read_course_file(folder, "items_sound.json", texts.sound, error)
+  read_course_file(folder, "items_sentence.json", texts.sentence, error)
+  read_course_file(folder, "items_location.json", texts.location, error)
+  read_course_file(folder, "items_reading.json", texts.reading, error)
+  read_course_file(folder, "placement.json", texts.placement, error)
+  return(texts)
+}
+
+// The folder the server loads the course from: the COURSE_DIR environment variable, or the checkout's course folder when
+// the server runs from the repository root (the container image copies the files to /course and sets COURSE_DIR).
+[String effects(heap_alloc)]
+course_folder() {
+  return(envOr(stringFrom("COURSE_DIR"), stringFrom("examples/apps/hsk1_tutor/course")))
+}
+
+// Reads, parses and validates the course in `folder`. The error names the file (and entry) and the folder.
+[CourseLoad effects(heap_alloc, file_read)]
+load_valid_course([StringView] folder) {
+  [String mut] error{String{}}
+  [CourseTexts] texts{read_course_texts(folder, error)}
+  if(error.count() > 0) {
+    [CourseLoad mut] failed{CourseLoad{}}
+    failed.error = error
+    return(failed)
+  }
+  [CourseLoad mut] loaded{parse_valid_course(texts)}
+  if(!loaded.ok) {
+    [String mut] where{folder.toOwned()}
+    where.append(": ")
+    where.appendString(loaded.error)
+    loaded.error = where
+  }
+  return(loaded)
+}

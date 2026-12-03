@@ -1,4 +1,4 @@
-// The HSK 1 tutor's course data (examples/apps/hsk1_tutor/course_*.prime, docs/Hsk1TutorPlan.md) on the VM: the validator
+// The HSK 1 tutor's course data (examples/apps/hsk1_tutor/course/*.json loaded by course_load.prime, docs/Hsk1TutorPlan.md) on the VM: the validator
 // accepts the shipped course (acyclic graph, existing prerequisites, items on existing skills and vocabulary, no scored
 // item before its words are introduced, every skill with checks, remediation and withheld items), rejects broken data
 // (tests/fixtures/hsk1/broken_course.prime), and the coverage audit reports what is taught, practised and still a gap.
@@ -33,14 +33,17 @@ std::string readFile(const std::string &path) {
   return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
 }
 
-// Runs the program at `relative` on the VM and collects what it writes to standard output (the programs write it
-// through /dev/stdout, so it is read from a redirected file).
+// Runs the program at `relative` (a path from the repository root) on the VM, with the repository root as the working
+// folder because the programs read the JSON course files from examples/apps/hsk1_tutor/course by relative path (the VM has
+// no /std/os; /std/file opens a literal path). Collects what it writes to standard output (the programs write it through
+// /dev/stdout, so it is read from a redirected file).
 CourseRun runProgram(const std::string &relative, const std::string &name) {
   const std::filesystem::path dir = primec::testing::testScratchDir("hsk1_course");
   std::filesystem::create_directories(dir);
   const std::string out = (dir / (name + ".out")).string();
   const int status = std::system(
-      ("'" + Primevm + "' '" + SourceDir + "/" + relative + "' > '" + out + "' 2>&1").c_str());
+      ("cd '" + SourceDir + "' && '" + Primevm + "' '" + relative + "' > '" + out + "' 2>&1")
+          .c_str());
   CourseRun run;
   run.exitCode = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
   run.output = readFile(out);
@@ -78,6 +81,13 @@ TEST_CASE("the HSK 1 coverage audit counts taught and practised words and lists 
   }
   // A grammar point nothing practises yet is reported as a gap rather than hidden.
   CHECK(hasLine(run.output, "gap grammar G-ye-dou"));
+}
+
+TEST_CASE("the HSK 1 JSON course loads to the former data and a broken file names the file and the "
+          "entry") {
+  // load_check.prime prints one "FAIL <name>" line per failed check and exits with their number.
+  const CourseRun run = runProgram("examples/apps/hsk1_tutor/load_check.prime", "load");
+  CHECK_MESSAGE(run.exitCode == 0, "loader checks failed:\n" << run.output);
 }
 
 TEST_CASE("the HSK 1 tutor engine passes its rule, grading, tutor, state and chooser checks") {

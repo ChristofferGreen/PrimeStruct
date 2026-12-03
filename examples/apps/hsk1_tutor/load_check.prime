@@ -1,0 +1,112 @@
+// Checks of the JSON course loader (course_load.prime), run on the VM from the repository root:
+//   primevm examples/apps/hsk1_tutor/load_check.prime
+// The shipped files in course/ load to the counts and sample entries the course had as struct literals (TODO-6401), and a
+// file that is not JSON, an entry of the wrong shape or data the validator rejects stops the load with a message that names
+// the file and the entry. The exit code is the number of failed checks; each failure is printed as "FAIL <name>".
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./course_validate_structure.prime">
+import<"./course_validate_items.prime">
+import<"./course_load.prime">
+import<"./check_support.prime">
+import /std/collections/*
+import /std/file/*
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+Checks() {
+  [vector<String> mut] failures{vector<String>()}
+
+  [mut effects(heap_alloc)]
+  expect([bool] condition, [string] name) {
+    if(!condition) {
+      this.failures.push(stringFrom(name))
+    }
+  }
+}
+
+[bool effects(none)]
+mentions([String] text, [string] part) {
+  return(text.view().contains(textOf(part)))
+}
+
+// The shipped files give the counts and a sample of the entries of the former struct literals.
+[effects(heap_alloc, file_read)]
+check_shipped([Reference<Checks> mut] c) {
+  [CourseLoad] loaded{load_shipped_course()}
+  c.expect(loaded.ok, "the shipped course loads and validates")
+  [Course] course{loaded.course}
+  c.expect(course.syllabus.name.view().equalsText("HSK 3.0 Level 1") && course.syllabus.vocabularyTotal == 300, "syllabus record")
+  c.expect(course.branches.count() == 7, "seven branches")
+  c.expect(course.skills.count() == 24, "24 skills")
+  c.expect(course.vocabulary.count() == 124, "124 vocabulary entries")
+  c.expect(course.lessons.count() == 18, "18 lessons")
+  c.expect(course.points.count() == 27, "27 syllabus points")
+  c.expect(course.items.count() == 137, "137 items including the placement items")
+  c.expect(count_items(course.items, textOf("L2"), "check") == 4, "four L2 checks")
+  [i32] skill{skill_index(course.skills, textOf("P3"))}
+  c.expect(skill >= 0 && course.skills[skill].prerequisites.view().equalsText("P1 P2"), "P3 needs P1 and P2")
+  c.expect(course.vocabulary[0].hanzi.view().equalsText("我") && course.vocabulary[0].pinyin.view().equalsText("wǒ"), "first word")
+  [i32 mut] item{-1}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    if(course.items[n].id.view().equalsText("L2-c1")) {
+      item = n
+    }
+  }
+  c.expect(item >= 0 && course.items[item].lesson == 11 && course.items[item].answers.view().startsWith(textOf("书在桌子上|")),
+           "item L2-c1 keeps its lesson and answers")
+  c.expect(course.items[course.items.count() - 1].id.view().equalsText("PL-5"), "the placement items come last")
+  c.expect(course.lessons[10].number == 11 && course.lessons[10].id.view().equalsText("where-is-it"), "lesson 11")
+}
+
+[bool effects(none)]
+fails_with([CourseLoad] loaded, [string] a, [string] b, [string] d) {
+  return(!loaded.ok && mentions(loaded.error, a) && mentions(loaded.error, b) && mentions(loaded.error, d))
+}
+
+// A file that is not JSON, an entry that lacks a field or has the wrong type: the message names the file and the entry.
+[effects(heap_alloc, file_read)]
+check_broken_json([Reference<Checks> mut] c) {
+  [CourseTexts mut] texts{read_shipped_course_texts()}
+  texts.location = stringFrom("[{\"id\":\"X-1\",\"skill\":\"L2\"}, {\"id\":\"X-2\"}]")
+  c.expect(fails_with(parse_course(texts), "items_location.json", "entry 1 (X-1)", "field \"role\""),
+           "an item without a field names the file, the entry and the field")
+  texts = read_shipped_course_texts()
+  texts.lessons = stringFrom("[{\"number\": 1, ")
+  c.expect(fails_with(parse_course(texts), "lessons.json", "not valid JSON", ""), "malformed JSON names the file")
+  texts = read_shipped_course_texts()
+  texts.vocabulary = stringFrom("[{\"hanzi\": 5, \"pinyin\": \"a\", \"gloss\": \"b\", \"topic\": \"c\", \"status\": \"d\"}]")
+  c.expect(fails_with(parse_course(texts), "vocabulary.json", "entry 1", "\"hanzi\""), "a field of the wrong type is named")
+  texts = read_shipped_course_texts()
+  texts.points = stringFrom("{}")
+  c.expect(fails_with(parse_course(texts), "points.json", "must be a JSON array", ""), "a file that is not a list is refused")
+  texts = read_shipped_course_texts()
+  texts.course = stringFrom("{\"syllabus\": {\"name\": \"x\"}, \"branches\": [], \"skills\": []}")
+  c.expect(fails_with(parse_course(texts), "course.json", "entry 1", "\"edition\""), "a syllabus record without a field is refused")
+}
+
+// Data that parses but breaks a rule is refused by the validator, with the entry named.
+[effects(heap_alloc, file_read)]
+check_invalid_data([Reference<Checks> mut] c) {
+  [CourseTexts mut] texts{read_shipped_course_texts()}
+  texts.location = texts.location.view().replaceAll(textOf("\"skill\": \"L1\""), textOf("\"skill\": \"NOPE\""))
+  c.expect(fails_with(parse_valid_course(texts), "items_*.json", "item L1-c1", "skill does not exist"),
+           "an item on an unknown skill is refused by the validator")
+}
+
+[int effects(heap_alloc, file_read, file_write)]
+main() {
+  [Checks mut] checks{Checks{}}
+  check_shipped(checks)
+  check_broken_json(checks)
+  check_invalid_data(checks)
+  [String mut] out{String{}}
+  for([i32 mut] n{0}; n < checks.failures.count(); ++n) {
+    out.append("FAIL ")
+    out.appendString(checks.failures[n])
+    out.pushByte(10u8)
+  }
+  write_stdout(out)
+  return(checks.failures.count())
+}

@@ -1,7 +1,8 @@
 # Deploying StepByStep
 
-StepByStep is one static executable that serves HTTP on `PORT` (default 8080). It needs no other file: the course and
-the stylesheet are compiled in. The learners' state files are written to `DATA_DIR`.
+StepByStep is one static executable that serves HTTP on `PORT` (default 8080). The stylesheet and the page script are compiled
+in; the course is data: nine JSON files that the program reads and validates at startup from `COURSE_DIR` (`/course` in the
+image). The learners' state files are written to `DATA_DIR`.
 
 ## Build inputs
 
@@ -13,6 +14,7 @@ the stylesheet are compiled in. The learners' state files are written to `DATA_D
 | `src/net_shim.cpp` | `stdlib/std/net/native/net_shim.cpp` (sockets) |
 | `src/os_posix.cpp` | `stdlib/std/os/os_posix.cpp` (environment, clock, files, random) |
 | `src/net_common.h` | `stdlib/std/net/native/net_common.h` (included by `net_shim.cpp`) |
+| `course/*.json` | `examples/apps/hsk1_tutor/course/*.json` (copied by `prepare.sh`; the image puts them in `/course`) |
 
 Stage 1 of the `Dockerfile` (`gcc:14`) compiles them statically:
 
@@ -20,8 +22,8 @@ Stage 1 of the `Dockerfile` (`gcc:14`) compiles them statically:
 g++ -std=c++23 -O2 -static -pthread app.cpp net_shim.cpp os_posix.cpp -o hsk1_tutor
 ```
 
-Stage 2 (`alpine:3.22`) copies the binary, sets `WORKDIR /data`, `ENV PORT=8080` and `ENV DATA_DIR=/data`, and runs as
-`USER 1000:1000`. There is no TLS in the program: put a reverse proxy in front of it for HTTPS.
+Stage 2 (`alpine:3.22`) copies the binary and `course/` (to `/course`), sets `WORKDIR /data`, `ENV PORT=8080`,
+`ENV DATA_DIR=/data` and `ENV COURSE_DIR=/course`, and runs as `USER 1000:1000`. There is no TLS in the program: put a reverse proxy in front of it for HTTPS.
 
 ## Build and run
 
@@ -43,5 +45,13 @@ container restart and a new session.
 | `BIND` | `loopback` listens on 127.0.0.1 only | all addresses |
 | `WORKERS` | worker threads, `0` is one per processor | `0` |
 | `DATA_DIR` | folder for the state files, created if missing | `state` (`/data` in the image) |
+| `COURSE_DIR` | folder of the nine course JSON files | `examples/apps/hsk1_tutor/course` (`/course` in the image) |
+
+Editing the course is editing those files and restarting. At startup the program reads `course.json`, `vocabulary.json`,
+`lessons.json`, `points.json`, `items_sound.json`, `items_sentence.json`, `items_location.json`, `items_reading.json` and
+`placement.json`, checks the shape of every entry and then the course rules (`primevm examples/apps/hsk1_tutor/course_check.prime`
+runs the same rules and prints the coverage report). A file that is missing, is not JSON, has an entry of the wrong shape or
+breaks a rule stops the server before it listens, with one line on standard error such as
+`/course: items_location.json: entry 2 (L1-c2): field "prompt" is missing or not a string`.
 
 `GET /healthz` answers `ok`.

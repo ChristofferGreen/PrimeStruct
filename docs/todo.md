@@ -140,7 +140,6 @@ of sync with them.
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | blocked | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
-| TODO-6412 | HSK 1 tutor course content lives in JSON files loaded at startup | blocked | hsk1-tutor |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6414 | `String + String` needs `/std/text/view/*` imported, or it is reported as a non-numeric arithmetic operand | ready | string-concat |
 | TODO-6415 | `String + "literal"` and `"literal" + String` concatenate | ready | string-concat |
@@ -156,6 +155,12 @@ of sync with them.
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-6429 | Enums compare with `==` and `!=` without `generate(Equal, NotEqual)` | ready | enum-equality |
 | TODO-6430 | Range `for([T] item : items) { ... }` as a transform that lowers to an index loop | ready | range-for |
+| TODO-6431 | A `Reference<i32> mut` parameter bound to an integer field of a local struct does not write through | ready | vm-references |
+| TODO-6432 | A long check function that takes a struct parameter fails VM lowering with "cannot resolve struct layout" | ready | vm-lowering |
+| TODO-6433 | `/std/file` opens a path that is not a literal and reads a whole file | ready | file-surface |
+| TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
+| TODO-6435 | A vector element can be borrowed without copying it (`[Reference<Item>] item{...}`) | ready | element-references |
+| TODO-6436 | A local named like a root definition (`[Document] main{...}`) is reported as an ambiguous bare name | ready | name-resolution |
 | TODO-6400 | A client that sends no cookie makes a session per request, with no cap on the store | ready | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
@@ -580,7 +585,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - phase: HSK 1 tutor (found by TODO-6401)
   - parallel_track: hsk1-tutor
   - depends_on: TODO-6401
-  - scope: TODO-6401 could not read the official syllabus (WebFetch of https://download.chinesetest.cn/newhsk-site/Syllabus/H_DG_1110.pdf fails with "unable to verify the first certificate"), so every `VocabEntry` and `SyllabusPoint` in examples/apps/hsk1_tutor/course_vocabulary.prime and course_syllabus_points.prime is `unverified` and the inventory lists 121 of the 300 entries. Obtain the PDF (a download by a person, or a machine whose TLS store trusts the host), then compare every entry with the Level 1 list: fix hanzi, pinyin and gloss, mark matches `verified` (add the status to `valid_status` in course_validate_structure.prime), add the missing entries (`unverified` is only for what still cannot be checked), add the recognition characters and replace the grammar and task ids in course_syllabus_points.prime with the syllabus's own lists. Entries that are useful but not in the syllabus stay `outside`.
+  - scope: TODO-6401 could not read the official syllabus (WebFetch of https://download.chinesetest.cn/newhsk-site/Syllabus/H_DG_1110.pdf fails with "unable to verify the first certificate"), so every `VocabEntry` and `SyllabusPoint` in examples/apps/hsk1_tutor/course/vocabulary.json and points.json is `unverified` and the inventory lists 121 of the 300 entries. Obtain the PDF (a download by a person, or a machine whose TLS store trusts the host), then compare every entry with the Level 1 list: fix hanzi, pinyin and gloss, mark matches `verified` (add the status to `valid_status` in course_validate_structure.prime), add the missing entries (`unverified` is only for what still cannot be checked), add the recognition characters and replace the grammar and task ids in course_syllabus_points.prime with the syllabus's own lists. Entries that are useful but not in the syllabus stay `outside`.
   - acceptance:
     - `vocabulary entries not listed yet` in the coverage report is 0 and no entry is `unverified` unless a line in the leaf's note says why
     - the syllabus record names the edition and the checked date; the course check (PrimeStruct_hsk1_course_vm) stays green
@@ -609,7 +614,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - phase: HSK 1 tutor (found by TODO-6401)
   - parallel_track: hsk1-tutor
   - depends_on: TODO-6407
-  - scope: after TODO-6407 completes the inventory, add lessons (introducing the new words by topic: family, daily actions, places, food, weather, time, shopping) and graded items to examples/apps/hsk1_tutor/course_lessons.prime and the course_items_*.prime files until the coverage report has no gap. Split this leaf by topic into smaller `TODO-XXXX` blocks when TODO-6407 lands and the count is known.
+  - scope: after TODO-6407 completes the inventory, add lessons (introducing the new words by topic: family, daily actions, places, food, weather, time, shopping) and graded items to examples/apps/hsk1_tutor/course/lessons.json and the items_*.json files until the coverage report has no gap. Split this leaf by topic into smaller `TODO-XXXX` blocks when TODO-6407 lands and the count is known.
   - acceptance:
     - the coverage report lists no `vocabulary-not-taught` or `vocabulary-not-practised` gap; the course check exits 0
     - full release gate green
@@ -640,22 +645,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - repro: `tests/fixtures/hsk1/broken_course.prime` with its `import<"...">` lines moved below `import /std/collections/*`, or any file `import /std/text/*` then `import<"./helper.prime">` then `[return<int>] main() { return(0i32) }`: `primevm file.prime` prints `expected import path [PSC1003]` at the `<`.
   - stop_rule: the scan of import directives; no change to import semantics.
-
-- [ ] TODO-6412: HSK 1 tutor course content lives in JSON files loaded at startup
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6403
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6403
-  - scope: move the course content (syllabus record, skills, vocabulary, lessons, grammar points, items, placement items) out of the struct literals in `examples/apps/hsk1_tutor/course_*.prime` into JSON files under `examples/apps/hsk1_tutor/course/` that the app reads at startup with `/std/json` and `/std/file` (the deploy image copies them in). The structs, the validator and the coverage audit stay in PrimeStruct and run on the loaded data; a file that does not parse or does not validate stops startup with a readable message naming the file and entry. Decided 2026-12-03 by the owner: content authoring (TODO-6407..6410) becomes data editing, and the app exercises the JSON parser on a real workload.
-  - acceptance:
-    - the JSON course loads to the same data the struct literals give today (a test compares counts and a sample of entries), and the struct literals are deleted
-    - the validator and audit tests run on the JSON files, and a broken JSON fixture fails with the file and entry named
-    - the web app and the Docker build (deploy/) use the JSON files
-    - file a TODO leaf for each `/std/json` or `/std/file` bug or missing feature found
-  - stop_rule: the move and its tests; no new content.
 
 - [ ] TODO-6413: Example apps and the style guide's app sample use the surface style
   - owner: ai
@@ -1330,10 +1319,91 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-03
   - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
   - parallel_track: emit-size
-  - scope: the HSK 1 tutor's course (about 140 items, 120 words, 18 lessons built by `push(Item{...})` calls) makes `primec --emit=optcpp` write a 13 MB `app.cpp`, and `primec --emit=optexe` (emit plus the C++ compile) takes about six minutes on the development machine, which also makes the deploy build (g++ 14 -O2 -static) slow. Find why a struct literal in a vector push costs so many lines (inlining of the constructor helpers, one temporary per field) and emit data-shaped initialisation compactly, or give programs a constant-table form; TODO-6412 moves the content to JSON, which sidesteps but does not fix this.
+  - scope: the HSK 1 tutor's course (about 140 items, 120 words, 18 lessons built by `push(Item{...})` calls) makes `primec --emit=optcpp` write a 13 MB `app.cpp`, and `primec --emit=optexe` (emit plus the C++ compile) takes about six minutes on the development machine, which also makes the deploy build (g++ 14 -O2 -static) slow. Find why a struct literal in a vector push costs so many lines (inlining of the constructor helpers, one temporary per field) and emit data-shaped initialisation compactly, or give programs a constant-table form; TODO-6412 moved the content to JSON, and the output did not shrink: it grew from 13.4 MB (571,503 lines, `--emit=optexe` about 3 minutes) to 16.2 MB (692,702 lines, about 4 minutes), because the course structs now hold `String` values and each copy of an `Item` (16 strings) inlines a field-wise copy; TODO-6435 (no way to borrow a vector element) is the cause the app can name.
   - acceptance:
     - the emitted C++ for the tutor course shrinks by at least a factor of five, or a documented table form emits one initializer per row
     - `primec --emit=optexe examples/apps/hsk1_tutor/main.prime` is measured before and after and the numbers are in the result
     - focused tests only (the owner's machine is slow)
   - stop_rule: emission size for struct literals in pushes; no new optimisation passes elsewhere.
   - repro: `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime -o app.cpp; wc -c app.cpp` prints about 13,400,000 and `c++ -std=c++23 -O2 -pthread app.cpp stdlib/std/net/native/net_shim.cpp stdlib/std/os/os_posix.cpp` runs for minutes.
+
+- [ ] TODO-6431: A `Reference<i32> mut` parameter bound to an integer field of a local struct does not write through
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - parallel_track: vm-references
+  - scope: passing `box.number` (an `[i32 mut]` field of a `[Box mut]` local) to a `[Reference<i32> mut]` parameter and assigning to the parameter leaves the field unchanged on the VM, with no diagnostic; the same call with a plain `[i32 mut]` local works, and a `String` field works because it is a pointer. The JSON loader (examples/apps/hsk1_tutor/course_load.prime, `read_number`) returns the integer instead.
+  - acceptance:
+    - the repro exits 7, on the VM and in the C++ emitters, or the call is refused with a diagnostic
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: reference arguments of struct fields; no new reference syntax.
+  - repro: `[struct] Box() { [i32 mut] number{0} }`, `[effects(none)] set_number([Reference<i32> mut] out, [i32] value) { out = value }`, and `main` doing `[Box mut] box{Box{}}`, `set_number(box.number, 7)`, `return(box.number)`; `primevm file.prime; echo $?` prints 0.
+
+- [ ] TODO-6432: A long check function that takes a struct parameter fails VM lowering with "cannot resolve struct layout"
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - parallel_track: vm-lowering
+  - scope: `check_grading([Reference<Checks> mut] c, [Course] course)` in examples/apps/hsk1_tutor/engine_check.prime failed `primevm` with `VM lowering error: vm backend cannot resolve struct layout: Course [PSC2001]` once it held about 25 `c.expect(...)` statements with `String` temporaries; splitting its last six statements into `check_pinyin` makes both compile. `Course` is a plain struct that other functions take without trouble, so the message points at the wrong thing. Find the limit (statement count, temporaries, frame slots) and either lift it or report it.
+  - acceptance:
+    - the repro lowers and runs, or fails with a diagnostic that names the real limit
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: this one lowering failure; no change to how structs are laid out.
+  - repro: in examples/apps/hsk1_tutor/engine_check.prime move the six `pinyin_canonical` expects back into `check_grading` (delete `check_pinyin` and its call), then `primevm examples/apps/hsk1_tutor/engine_check.prime` from the repository root.
+
+- [ ] TODO-6433: `/std/file` opens a path that is not a literal and reads a whole file
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - parallel_track: file-surface
+  - scope: `File<Read>(path)` takes a `[string]`, which is a literal's handle, so a program cannot open a file named at run time (an environment variable, a folder argument), and there is no read-everything helper: `read_literal_file` in examples/apps/hsk1_tutor/check_support.prime loops `read_byte` until the first error. The server therefore uses `/std/os` `readFile` (a `String` path), which the VM does not have (TODO-6434), and the course loader has two readers feeding one parser. Add `File<Read>` from a `String` path and `readAll` (or `/std/file` `readText`) that returns the bytes, with the error for a missing file.
+  - acceptance:
+    - a `String` path opens a file on the VM and in the C++ emitters, and `readAll` returns the whole content or a `FileError`
+    - the tutor's VM checks read the course folder named by `COURSE_DIR`, and `check_support.prime` loses its literal-path ladder
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: opening and reading; no directory listing or streaming API.
+  - repro: `[String] name{stringFrom("a.txt")}` then `File<Read>(name)`: argument type mismatch, expected string.
+
+- [ ] TODO-6434: `primevm` binds the `/std/os` host functions
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - parallel_track: vm-host-os
+  - scope: a program that calls `readFile`, `fileSize`, `envOr`, `writeFileAtomic` or `makeDirectories` fails on the VM with `VM error: unbound host function: ps_os_write_file_atomic (text, bytes, u64, i32) -> i32`; only the optimized C++ emitters implement `ps_os_*` (stdlib/std/os/os_posix.cpp). The HSK 1 tutor's file reading and its start-up code cannot be checked on the VM, so its loader is split into a pure parser (`course_load.prime`) and an OS reader (`course_read_os.prime`) that no VM check exercises.
+  - acceptance:
+    - `ps_os_file_size`, `ps_os_read_file`, `ps_os_write_file_atomic` and the environment functions run on the VM, or the leaf records why the VM stays without them
+    - a VM check runs `load_valid_course` on the shipped folder
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: the file and environment host functions; not sockets or the clock.
+  - repro: `[return<int> effects(file_write)] main() { writeFileAtomic(stringFrom("x"), stringFrom("y").view().bytes(), false) return(0) }`; `primevm` prints the unbound host function error.
+
+- [ ] TODO-6435: A vector element can be borrowed without copying it
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - parallel_track: element-references
+  - scope: `[Item] item{course.items[n]}` copies the element, and an `Item` with 16 `String` fields makes every such copy a field-wise copy in the generated C++ (the tutor's `--emit=optcpp` output went from 13.4 MB to 16.2 MB when its course structs changed from `string` to `String`). `[Reference<Item>] item{location(course.items[n])}` is refused with `location requires a local binding`, and `[Reference<Item>] item{course.items[n]}` with `Reference bindings require location(...)`. Allow a reference binding to a vector element (or a function that returns a reference to an element) so read-only walks need no copy.
+  - acceptance:
+    - the repro compiles and reads the element without copying it (the emitted C++ has no field-wise copy for it)
+    - the tutor's `--emit=optcpp` size is measured with its `[Item] x{items[i]}` locals turned into references, and the numbers go into TODO-6427
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: read-only and mutable references to vector elements; no iterator type.
+  - repro: `[return<int> effects(none)] first([vector<Item>] items) { [Reference<Item>] item{location(items[0])} return(item.lesson) }`: PSC1005 `location requires a local binding`.
+
+- [ ] TODO-6436: A local named like a root definition is reported as an ambiguous bare name
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - parallel_track: name-resolution
+  - scope: `[Document] main{parse(text)}` inside a function of a program that also defines `main` is rejected with `Semantic error: ambiguous bare name: main could refer to a local value or /main`, at a use that is plainly the local. A local that shadows a definition name should win in expression position, or the diagnostic should point at the declaration and say to rename it.
+  - acceptance:
+    - the repro compiles and returns the local, or the diagnostic names the declaration and the rule
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: bare names that match a root definition; no change to call resolution.
+  - repro: `[return<int> effects(none)] helper() { [i32] main{3} return(main) }` and `[return<int> effects(none)] main() { return(helper()) }`; `primevm` reports the ambiguity.

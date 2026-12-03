@@ -1,48 +1,22 @@
 // Validates the HSK 1 tutor's course data and prints its coverage report. Run on the VM:
-//   primevm examples/apps/hsk1_tutor/course_check.prime
+//   primevm examples/apps/hsk1_tutor/course_check.prime      (COURSE_DIR names the folder of JSON files; the default is
+//   examples/apps/hsk1_tutor/course, so run it from the repository root)
 // The exit code is the number of problems the validator found (at most 100), so 0 means the course is sound: the skill
 // graph is acyclic, every prerequisite exists, every item names an existing skill and existing vocabulary, no scored item
 // uses a word before a lesson has introduced it, and every skill has its checks, remediation and withheld items. The
 // coverage report follows: how much of the syllabus the lessons teach and the items practise, and the gaps. A gap is
 // not a problem; the follow-up leaves in docs/todo.md (hsk1-tutor lane) close them.
 import<"./course_types.prime">
-import<"./course_skills.prime">
-import<"./course_vocabulary.prime">
-import<"./course_lessons.prime">
-import<"./course_syllabus_points.prime">
-import<"./course_items_sound.prime">
-import<"./course_items_sentence.prime">
-import<"./course_items_location.prime">
-import<"./course_items_reading.prime">
-import<"./course_placement.prime">
-import<"./course_items.prime">
 import<"./course_lookup.prime">
 import<"./course_validate_structure.prime">
 import<"./course_validate_items.prime">
 import<"./course_coverage.prime">
+import<"./course_load.prime">
+import<"./check_support.prime">
 import /std/collections/*
 import /std/file/*
 import /std/text/*
 import /std/text/view/*
-
-[effects(io_err)]
-log_file_error([FileError] err) {
-  print_line_error(FileError.why(err))
-}
-
-// Writes `text` to standard output through /dev/stdout (a String cannot go through `print_line`).
-[return<Result<FileError>> effects(file_write) on_error<FileError, log_file_error>]
-write_stdout([String] text) {
-  [File<Write>] out{File<Write>("/dev/stdout"utf8)?}
-  for([i32 mut] i{0i32}, i < text.count(), i++) {
-    [Result<FileError>] wrote{out.write_byte(convert<i32>(text.byteAt(i)))}
-    if(Result.error(wrote)) {
-      return(wrote)
-    }
-  }
-  out.close()?
-  return(Result.ok())
-}
 
 [effects(heap_alloc)]
 add_count([Reference<String>] out, [string] label, [i32] value) {
@@ -62,22 +36,31 @@ add_coverage([Reference<String>] out, [Reference<CoverageReport>] report) {
   add_count(out, "grammar points and tasks covered: ", report.pointsCovered)
   for([i32 mut] n{0i32}; n < report.gaps.count(); ++n) {
     out.append("gap ")
-    out.append(report.gaps[n].kind)
+    out.appendString(report.gaps[n].kind)
     out.append(" ")
-    out.append(report.gaps[n].id)
+    out.appendString(report.gaps[n].id)
     out.pushByte(10u8)
   }
 }
 
-[return<int> effects(heap_alloc, file_write)]
+[return<int> effects(heap_alloc, file_read, file_write)]
 main() {
-  [Problems] problems{validate_course()}
+  [CourseLoad] loaded{parse_course(read_shipped_course_texts())}
+  if(!loaded.ok) {
+    [String mut] failed{String{}}
+    failed.appendString(loaded.error)
+    failed.pushByte(10u8)
+    write_stdout(failed)
+    return(100)
+  }
+  [Course] course{loaded.course}
+  [Problems] problems{validate_course(course)}
   [String mut] out{String{}}
   for([i32 mut] n{0i32}; n < problems.count(); ++n) {
     out.appendString(problems.messages[n])
     out.pushByte(10u8)
   }
-  [CoverageReport] report{course_coverage()}
+  [CoverageReport] report{course_coverage(course)}
   add_coverage(out, report)
   [Result<FileError>] written{write_stdout(out)}
   if(Result.error(written)) {

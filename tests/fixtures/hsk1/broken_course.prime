@@ -1,25 +1,23 @@
 // The HSK 1 course validator (tests/unit/backend_host/test_hsk1_course.cpp) must report each kind of broken data. The exit
 // code is the number of the first case it accepted, or 0 when it rejected all of them.
 import<"../../../examples/apps/hsk1_tutor/course_types.prime">
-import<"../../../examples/apps/hsk1_tutor/course_skills.prime">
-import<"../../../examples/apps/hsk1_tutor/course_vocabulary.prime">
-import<"../../../examples/apps/hsk1_tutor/course_lessons.prime">
-import<"../../../examples/apps/hsk1_tutor/course_syllabus_points.prime">
-import<"../../../examples/apps/hsk1_tutor/course_items_sound.prime">
-import<"../../../examples/apps/hsk1_tutor/course_items_sentence.prime">
-import<"../../../examples/apps/hsk1_tutor/course_items_location.prime">
-import<"../../../examples/apps/hsk1_tutor/course_items_reading.prime">
-import<"../../../examples/apps/hsk1_tutor/course_placement.prime">
-import<"../../../examples/apps/hsk1_tutor/course_items.prime">
+import<"../../../examples/apps/hsk1_tutor/course_make.prime">
 import<"../../../examples/apps/hsk1_tutor/course_lookup.prime">
 import<"../../../examples/apps/hsk1_tutor/course_validate_structure.prime">
 import<"../../../examples/apps/hsk1_tutor/course_validate_items.prime">
+import<"../../../examples/apps/hsk1_tutor/course_load.prime">
+import<"../../../examples/apps/hsk1_tutor/check_support.prime">
 import /std/collections/*
 import /std/text/*
 import /std/text/view/*
 
-[return<int> effects(heap_alloc)]
+[return<int> effects(heap_alloc, file_read)]
 main() {
+  [CourseLoad] loaded{parse_course(read_shipped_course_texts())}
+  if(!loaded.ok) {
+    return(99)
+  }
+  [Course] course{loaded.course}
   // 1: a prerequisite cycle.
   [vector<SkillNode> mut] cycle{vector<SkillNode>()}
   cycle.push(node_of("X1", "sound", "first", "X2", "a"))
@@ -33,7 +31,7 @@ main() {
   [vector<SkillNode> mut] dangling{vector<SkillNode>()}
   dangling.push(node_of("X1", "sound", "first", "ZZ", "a"))
   [Problems mut] missing{Problems{}}
-  check_skill_references(course_branches(), dangling, missing)
+  check_skill_references(course.branches, dangling, missing)
   if(missing.count() == 0i32) {
     return(2i32)
   }
@@ -41,7 +39,7 @@ main() {
   [Item] early{item_of("T-1", "L2", "check", 3i32, "reading", "choice", 1i32, "choice", "在 where", "A", "在", "", "",
                        "reason")}
   [Problems mut] unintroduced{Problems{}}
-  check_item_vocabulary(course_vocabulary(), course_lessons(), early, unintroduced)
+  check_item_vocabulary(course.vocabulary, course.lessons, early, unintroduced)
   if(unintroduced.count() == 0i32) {
     return(3i32)
   }
@@ -55,7 +53,7 @@ main() {
   }
   // 5: a skill with no items at all.
   [Problems mut] bare{Problems{}}
-  check_skill_items(course_skills(), vector<Item>(), bare)
+  check_skill_items(course.skills, vector<Item>(), bare)
   if(bare.count() == 0i32) {
     return(5i32)
   }
@@ -69,9 +67,9 @@ main() {
   }
   // 7: an item that probes words outside a placement.
   [Item mut] probing{early}
-  probing.probed = "在"
+  probing.probed = stringFrom("在")
   [Problems mut] probes{Problems{}}
-  check_item_vocabulary(course_vocabulary(), course_lessons(), probing, probes)
+  check_item_vocabulary(course.vocabulary, course.lessons, probing, probes)
   [bool mut] flagged{false}
   for([i32 mut] n{0i32}; n < probes.count(); ++n) {
     if(probes.messages[n].view().contains(textOf("probes words"))) {

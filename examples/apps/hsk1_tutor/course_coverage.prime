@@ -10,7 +10,7 @@ import /std/text/view/*
 CoverageReport() {
   // Entries the inventory lists (not counting "outside" language), the syllabus total, and what is mapped.
   [i32 mut] vocabularyListed{0i32}
-  [i32] vocabularyTotal{0i32}
+  [i32] vocabularyTotal{0}
   [i32 mut] vocabularyIntroduced{0i32}
   [i32 mut] vocabularyPractised{0i32}
   [i32 mut] pointsTotal{0i32}
@@ -18,8 +18,8 @@ CoverageReport() {
   [vector<CoverageGap> mut] gaps{vector<CoverageGap>()}
 
   [mut effects(heap_alloc)]
-  gap([string] kind, [string] id) {
-    this.gaps.push(CoverageGap{[kind] kind, [id] id})
+  gap([StringView] kind, [StringView] id) {
+    this.gaps.push(CoverageGap{[kind] kind.toOwned(), [id] id.toOwned()})
   }
 
   // How many syllabus vocabulary entries the inventory does not list yet.
@@ -33,7 +33,7 @@ CoverageReport() {
 [return<bool> effects(none)]
 practised([vector<Item>] items, [StringView] word) {
   for([i32 mut] n{0i32}; n < items.count(); ++n) {
-    if(!textOf(items[n].role).equalsText("placement") && list_has(items[n].words, " ", word)) {
+    if(!items[n].role.view().equalsText("placement") && list_has(items[n].words.view(), " ", word)) {
       return(true)
     }
   }
@@ -44,8 +44,8 @@ practised([vector<Item>] items, [StringView] word) {
 [return<bool> effects(none)]
 point_practised([vector<Item>] items, [StringView] id) {
   for([i32 mut] n{0i32}; n < items.count(); ++n) {
-    if(!textOf(items[n].role).equalsText("placement") &&
-       (list_has(items[n].grammar, " ", id) || list_has(items[n].tasks, " ", id))) {
+    if(!items[n].role.view().equalsText("placement") &&
+       (list_has(items[n].grammar.view(), " ", id) || list_has(items[n].tasks.view(), " ", id))) {
       return(true)
     }
   }
@@ -57,19 +57,19 @@ audit_vocabulary([vector<VocabEntry>] vocab, [vector<Lesson>] lessons, [vector<I
                  [Reference<CoverageReport> mut] report) {
   for([i32 mut] n{0i32}; n < vocab.count(); ++n) {
     [VocabEntry] entry{vocab[n]}
-    [StringView] word{textOf(entry.hanzi)}
-    if(!textOf(entry.status).equalsText("outside")) {
+    [StringView] word{entry.hanzi.view()}
+    if(!entry.status.view().equalsText("outside")) {
       report.vocabularyListed = report.vocabularyListed + 1i32
     }
     if(introduced_in(lessons, word) > 0i32) {
       report.vocabularyIntroduced = report.vocabularyIntroduced + 1i32
     } else {
-      report.gap("vocabulary-not-taught", entry.hanzi)
+      report.gap(textOf("vocabulary-not-taught"), entry.hanzi.view())
     }
     if(practised(items, word)) {
       report.vocabularyPractised = report.vocabularyPractised + 1i32
     } else {
-      report.gap("vocabulary-not-practised", entry.hanzi)
+      report.gap(textOf("vocabulary-not-practised"), entry.hanzi.view())
     }
   }
 }
@@ -78,21 +78,19 @@ audit_vocabulary([vector<VocabEntry>] vocab, [vector<Lesson>] lessons, [vector<I
 audit_points([vector<SyllabusPoint>] points, [vector<Item>] items, [Reference<CoverageReport> mut] report) {
   for([i32 mut] n{0i32}; n < points.count(); ++n) {
     report.pointsTotal = report.pointsTotal + 1i32
-    if(point_practised(items, textOf(points[n].id))) {
+    if(point_practised(items, points[n].id.view())) {
       report.pointsCovered = report.pointsCovered + 1i32
     } else {
-      report.gap(points[n].kind, points[n].id)
+      report.gap(points[n].kind.view(), points[n].id.view())
     }
   }
 }
 
 // The report for the whole course: counts, then the gaps in the order the entries are listed.
 [return<CoverageReport> effects(heap_alloc)]
-course_coverage() {
-  [CoverageReport mut] report{CoverageReport{[vocabularyTotal] course_syllabus().vocabularyTotal}}
-  [vector<VocabEntry>] vocab{course_vocabulary()}
-  [vector<Item>] items{course_items()}
-  audit_vocabulary(vocab, course_lessons(), items, report)
-  audit_points(course_syllabus_points(), items, report)
+course_coverage([Course] course) {
+  [CoverageReport mut] report{CoverageReport{[vocabularyTotal] course.syllabus.vocabularyTotal}}
+  audit_vocabulary(course.vocabulary, course.lessons, course.items, report)
+  audit_points(course.points, course.items, report)
   return(report)
 }

@@ -14,7 +14,7 @@ grade_of([i32] outcome, [string] reason) {
 // How many `|`-separated accepted variants the item has.
 [i32 effects(none)]
 variant_count([Item] item) {
-  return(list_count(item.answers, "|"))
+  return(list_count(item.answers.view(), "|"))
 }
 
 // Whether `input` equals an accepted variant once both are normalised.
@@ -22,7 +22,7 @@ variant_count([Item] item) {
 matches_variant([Item] item, [String] input) {
   [String] wanted{normalize_text(input.view())}
   for([i32 mut] v{0}; v < variant_count(item); ++v) {
-    [String] variant{normalize_text(list_piece(item.answers, "|", v))}
+    [String] variant{normalize_text(list_piece(item.answers.view(), "|", v))}
     if(variant.view().equals(wanted.view())) {
       return(true)
     }
@@ -35,7 +35,7 @@ matches_variant([Item] item, [String] input) {
 contains_variant([Item] item, [String] input) {
   [String] wanted{normalize_text(input.view())}
   for([i32 mut] v{0}; v < variant_count(item); ++v) {
-    [String] variant{normalize_text(list_piece(item.answers, "|", v))}
+    [String] variant{normalize_text(list_piece(item.answers.view(), "|", v))}
     if(variant.count() > 0 && wanted.view().contains(variant.view())) {
       return(true)
     }
@@ -48,7 +48,7 @@ contains_variant([Item] item, [String] input) {
 matches_pinyin([Item] item, [String] input) {
   [String] wanted{pinyin_canonical(input.view())}
   for([i32 mut] v{0}; v < variant_count(item); ++v) {
-    [String] variant{pinyin_canonical(list_piece(item.answers, "|", v))}
+    [String] variant{pinyin_canonical(list_piece(item.answers.view(), "|", v))}
     if(variant.view().equals(wanted.view())) {
       return(true)
     }
@@ -60,7 +60,7 @@ matches_pinyin([Item] item, [String] input) {
 [bool effects(heap_alloc)]
 answer_needs_hanzi([Item] item) {
   for([i32 mut] v{0}; v < variant_count(item); ++v) {
-    if(has_hanzi(list_piece(item.answers, "|", v))) {
+    if(has_hanzi(list_piece(item.answers.view(), "|", v))) {
       return(true)
     }
   }
@@ -93,14 +93,14 @@ same_characters([String] a, [String] b) {
 // The first sentence of the item's rationale text, which explains the likely misconception behind a wrong answer.
 [String effects(heap_alloc)]
 rationale_of([Item] item) {
-  return(stringFrom(item.rationales))
+  return(item.rationales.view().toOwned())
 }
 
 // Grades `answer` for `item`. Outcomes: 0 correct, 1 wrong (with the item's rationale as the reason), 2 partial (a
 // pinyin answer where Hanzi are asked for: no credit, nothing lost), 3 inconclusive (empty, or a reviewer item).
 [Grade effects(heap_alloc)]
 grade_answer([Item] item, [String] answer) {
-  [StringView] scoring{textOf(item.scoring)}
+  [StringView] scoring{item.scoring.view()}
   if(normalize_text(answer.view()).count() == 0) {
     return(grade_of(3, "Nothing was answered."))
   }
@@ -125,7 +125,7 @@ grade_answer([Item] item, [String] answer) {
     }
     [String] wanted{normalize_text(answer.view())}
     for([i32 mut] v{0}; v < variant_count(item); ++v) {
-      if(same_characters(wanted, normalize_text(list_piece(item.answers, "|", v)))) {
+      if(same_characters(wanted, normalize_text(list_piece(item.answers.view(), "|", v)))) {
         return(Grade{[outcome] 1, [reason] stringFrom("The words are right; the order is not. Check which comes first.")})
       }
     }
@@ -138,7 +138,7 @@ grade_answer([Item] item, [String] answer) {
   if(answer_needs_hanzi(item) && !has_hanzi(answer.view())) {
     return(grade_of(2, "Write it in Hanzi: pinyin alone does not show that you know the characters."))
   }
-  if(textOf(item.format).equalsText("explain")) {
+  if(item.format.view().equalsText("explain")) {
     return(grade_of(3, "An explanation is checked by a reviewer."))
   }
   return(Grade{[outcome] 1, [reason] rationale_of(item)})

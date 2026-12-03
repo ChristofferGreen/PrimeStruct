@@ -1,18 +1,18 @@
-// The shapes of the HSK 1 tutor's course data (docs/Hsk1TutorPlan.md). The course is plain structs in vectors, built by
-// functions in the other course_*.prime files; nothing here does I/O. Lists inside a record (prerequisites, words) are
-// one `string` of items separated by single spaces, and the answer variants of an item are separated by `|`, so a
-// record reads on one line; course_check.prime splits them when it validates the course.
+// The shapes of the HSK 1 tutor's course data (docs/Hsk1TutorPlan.md). The course is plain structs in vectors that
+// course_load.prime reads from the JSON files in course/ at startup; nothing here does I/O. Lists inside a record
+// (prerequisites, words) are one `String` of items separated by single spaces, and the answer variants of an item are
+// separated by `|`, so a record reads on one line in the JSON; course_check.prime splits them when it validates the course.
 
 // Where the course's entries come from: the syllabus edition and its source, stored with the data.
 [struct]
 Syllabus() {
-  [string] name{""}
-  [string] edition{""}
-  [string] source{""}
-  [string] sampleSource{""}
-  [i32] vocabularyTotal{0i32}
+  [String mut] name{String{}}
+  [String mut] edition{String{}}
+  [String mut] source{String{}}
+  [String mut] sampleSource{String{}}
+  [i32 mut] vocabularyTotal{0}
   // "unverified": the entries were not compared with the source text (the PDF could not be fetched while authoring).
-  [string] verification{""}
+  [String mut] verification{String{}}
 }
 
 // One vocabulary entry. `status` is "unverified" (listed as a Level 1 entry, not yet checked against the syllabus
@@ -20,41 +20,41 @@ Syllabus() {
 // the word is taught in.
 [struct]
 VocabEntry() {
-  [string] hanzi{""}
-  [string] pinyin{""}
-  [string] gloss{""}
-  [string] topic{""}
-  [string] status{""}
+  [String mut] hanzi{String{}}
+  [String mut] pinyin{String{}}
+  [String mut] gloss{String{}}
+  [String mut] topic{String{}}
+  [String mut] status{String{}}
 }
 
 // One observable skill. `branch` is the id of its parent branch; `prerequisites` are skill ids separated by spaces.
 [struct]
 SkillNode() {
-  [string] id{""}
-  [string] branch{""}
-  [string] name{""}
-  [string] prerequisites{""}
-  [string] summary{""}
+  [String mut] id{String{}}
+  [String mut] branch{String{}}
+  [String mut] name{String{}}
+  [String mut] prerequisites{String{}}
+  [String mut] summary{String{}}
 }
 
 // A parent branch, for navigation and reporting.
 [struct]
 Branch() {
-  [string] id{""}
-  [string] name{""}
+  [String mut] id{String{}}
+  [String mut] name{String{}}
 }
 
 // A micro-lesson: an objective, a short model, and the words it introduces (hanzi separated by spaces). Lessons are
 // numbered in teaching order; an item may use a word once the lesson that introduces it has come.
 [struct]
 Lesson() {
-  [i32] number{0i32}
-  [string] id{""}
-  [string] skill{""}
-  [string] objective{""}
-  [string] model{""}
-  [string] introduces{""}
-  [string] grammar{""}
+  [i32 mut] number{0}
+  [String mut] id{String{}}
+  [String mut] skill{String{}}
+  [String mut] objective{String{}}
+  [String mut] model{String{}}
+  [String mut] introduces{String{}}
+  [String mut] grammar{String{}}
 }
 
 // One exercise item. `role` is "check" (ordinary practice), "remediation" (taught after a miss), "withheld" (assessment
@@ -67,36 +67,48 @@ Lesson() {
 // variants separated by `|`; `rationales` explain the distractors or the misconception a wrong answer shows.
 [struct]
 Item() {
-  [string] id{""}
-  [string] skill{""}
-  [string] role{""}
-  [i32] lesson{0i32}
-  [string] modality{""}
-  [string] format{""}
-  [i32] difficulty{1i32}
-  [string] scoring{""}
-  [string] prompt{""}
-  [string] answers{""}
-  [string] words{""}
-  [string] glossed{""}
-  [string] probed{""}
-  [string] grammar{""}
-  [string] tasks{""}
-  [string] rationales{""}
+  [String mut] id{String{}}
+  [String mut] skill{String{}}
+  [String mut] role{String{}}
+  [i32 mut] lesson{0}
+  [String mut] modality{String{}}
+  [String mut] format{String{}}
+  [i32 mut] difficulty{1}
+  [String mut] scoring{String{}}
+  [String mut] prompt{String{}}
+  [String mut] answers{String{}}
+  [String mut] words{String{}}
+  [String mut] glossed{String{}}
+  [String mut] probed{String{}}
+  [String mut] grammar{String{}}
+  [String mut] tasks{String{}}
+  [String mut] rationales{String{}}
 }
 
 // A syllabus grammar point or communicative task the coverage audit expects some item or lesson to cover.
 [struct]
 SyllabusPoint() {
-  [string] id{""}
-  [string] kind{""}
-  [string] text{""}
-  [string] status{""}
+  [String mut] id{String{}}
+  [String mut] kind{String{}}
+  [String mut] text{String{}}
+  [String mut] status{String{}}
 }
 
 // One line of the coverage report: a syllabus entry nothing covers yet.
 [struct]
 CoverageGap() {
-  [string] kind{""}
-  [string] id{""}
+  [String mut] kind{String{}}
+  [String mut] id{String{}}
+}
+
+// The whole course as the engine and the web app read it.
+[struct]
+Course() {
+  [Syllabus mut] syllabus{Syllabus{}}
+  [vector<Branch> mut] branches{vector<Branch>()}
+  [vector<SkillNode> mut] skills{vector<SkillNode>()}
+  [vector<VocabEntry> mut] vocabulary{vector<VocabEntry>()}
+  [vector<Lesson> mut] lessons{vector<Lesson>()}
+  [vector<SyllabusPoint> mut] points{vector<SyllabusPoint>()}
+  [vector<Item> mut] items{vector<Item>()}
 }

@@ -3,8 +3,11 @@
 // coverage audit still placeholders. Build and run:
 //   primec --emit=optexe examples/apps/hsk1_tutor/main.prime -o hsk1_tutor \
 //     --link-arg stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp
-//   PORT=8080 DATA_DIR=state ./hsk1_tutor     (PORT=0 picks a free port; BIND=loopback listens on 127.0.0.1 only)
-// Deployed, `primec --emit=optcpp` makes src/app.cpp and deploy/Dockerfile compiles it statically (deploy/README.md).
+//   PORT=8080 DATA_DIR=state COURSE_DIR=examples/apps/hsk1_tutor/course ./hsk1_tutor     (PORT=0 picks a free port; BIND=loopback listens on 127.0.0.1 only)
+// The course is data: the JSON files in COURSE_DIR (default examples/apps/hsk1_tutor/course, /course in the container) are
+// read and validated at startup, and a file that is missing, malformed or invalid stops the server with a message naming
+// the file and the entry (course_load.prime). Deployed, `primec --emit=optcpp` makes src/app.cpp and deploy/Dockerfile
+// compiles it statically (deploy/README.md).
 // Routes:
 //   GET  /                  Today          GET  /map           Skill Map (?skill=P1 selects a skill)
 //   GET  /map/text          the Unicode text map
@@ -17,9 +20,11 @@
 // learner's state is written to DATA_DIR/<learner>.json after every change, and a visitor whose session is gone (a
 // restart, an expired session) is loaded from that file again. In a container DATA_DIR is a mounted volume.
 import<"./engine_course.prime">
+import<"./course_read_os.prime">
 import<"./web_style.prime">
 import<"./web_pages.prime">
 import /std/collections/*
+import /std/file/*
 import /std/http/*
 import /std/http/server/*
 import /std/http/sessions/*
@@ -100,11 +105,11 @@ serve_style([Reference<Response>] response) {
 }
 
 [WebApp<HskApp> effects(heap_alloc, io_err, file_read, file_write)]
-hsk_app([String copy] dataDir) {
+hsk_app([String copy] dataDir, [Course copy] course) {
   [HskApp mut] state{HskApp{}}
-  state.course = course_bundle()
+  state.course = course
   state.dataDir = dataDir
-  [CoverageReport] coverage{course_coverage()}
+  [CoverageReport] coverage{course_coverage(course)}
   state.wordsPractised = coverage.vocabularyPractised
   state.wordsTotal = coverage.vocabularyTotal
   [WebApp<HskApp> mut] app{WebApp<HskApp>{[state] state}}
@@ -213,6 +218,26 @@ hsk_app([String copy] dataDir) {
   return(app)
 }
 
+[effects(io_err)]
+log_file_error([FileError] err) {
+  print_line_error(FileError.why(err))
+}
+
+// Writes `text` and a newline to standard error through /dev/stderr (print_line_error takes only literals).
+[return<Result<FileError>> effects(file_write) on_error<FileError, log_file_error>]
+write_stderr([String] text) {
+  [File<Write>] out{File<Write>("/dev/stderr"utf8)?}
+  for([i32 mut] i{0}, i < text.count(), i++) {
+    [Result<FileError>] wrote{out.write_byte(convert<i32>(text.byteAt(i)))}
+    if(Result.error(wrote)) {
+      return(wrote)
+    }
+  }
+  out.write_byte(10)?
+  out.close()?
+  return(Result.ok())
+}
+
 // Prints why the server could not start; `main` then exits with the error code.
 [effects(io_err)]
 log_serve_error([ServeError] err) {
@@ -235,8 +260,14 @@ main() {
     print_line_error("cannot create DATA_DIR"utf8)
     return(1)
   }
+  [String] courseDir{course_folder()}
+  [CourseLoad] loaded{load_valid_course(courseDir.view())}
+  if(!loaded.ok) {
+    write_stderr(loaded.error)
+    return(1)
+  }
   [ServerConfig] config{ServerConfig{[port] portText.view().parseI32Or(8080), [loopbackOnly] bind.equalsText("loopback"),
                                      [workers] workers.view().parseI32Or(0), [maxRequestBytes] 262144}}
-  serveWorkers(withRequestLog(hsk_app(dataDir)), config)?
+  serveWorkers(withRequestLog(hsk_app(dataDir, loaded.course)), config)?
   return(0)
 }

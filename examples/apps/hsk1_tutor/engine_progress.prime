@@ -134,19 +134,19 @@ progress_map([Learner] learner, [Course] course) {
   out.pushByte(10u8)
   for([i32 mut] b{0}; b < course.branches.count(); ++b) {
     out.pushByte(10u8)
-    out.append(course.branches[b].name)
+    out.appendString(course.branches[b].name)
     out.pushByte(10u8)
     for([i32 mut] n{0}; n < course.skills.count(); ++n) {
-      if(textOf(course.skills[n].branch).equals(textOf(course.branches[b].id))) {
-        [i32] pos{skill_pos(learner, textOf(course.skills[n].id))}
-        out.append(course.skills[n].name)
+      if(course.skills[n].branch.view().equals(course.branches[b].id.view())) {
+        [i32] pos{skill_pos(learner, course.skills[n].id.view())}
+        out.appendString(course.skills[n].name)
         out.append("  ")
         out.appendString(bar_text(skill_level(learner, pos), learner.target))
         out.append("  ")
         out.appendI64(convert<i64>(min_i32(skill_level(learner, pos), learner.target)))
         out.append("/")
         out.appendI64(convert<i64>(learner.target))
-        if(learner.focus.view().equals(textOf(course.skills[n].id))) {
+        if(learner.focus.view().equals(course.skills[n].id.view())) {
           out.append("  Current focus")
         }
         if(!skill_assessed(learner, pos)) {

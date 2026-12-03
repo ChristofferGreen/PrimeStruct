@@ -14,7 +14,7 @@ regions, fragments, sessions), as in `examples/apps/todo_web`. No Docker. No acc
 The brief says React/TypeScript/Vite for a new project; the user chose PrimeStruct instead, so the brief's stack
 sentence is replaced by this plan and every other requirement stands.
 
-- **Course data** (`course_*.prime`, bundled in the binary): syllabus edition and source, skill nodes with stable IDs
+- **Course data** (JSON files in `examples/apps/hsk1_tutor/course/`, read and validated at startup): syllabus edition and source, skill nodes with stable IDs
   (P1..Q4, 7 branches, DAG), vocabulary inventory, items with tags (vocabulary, grammar, skill, modality, difficulty,
   format, scoring rule), lessons, placement items, withheld assessment items, final-assessment forms.
 - **Engine** (no I/O, unit-testable): evidence log, level 0..5 with Not assessed flag, promotion rules (two independent
@@ -37,23 +37,40 @@ TODO-6405 assessment, coverage audit and the brief's acceptance checks. Content 
 leaf lands the structure plus a complete vertical slice (every skill node has at least a few items, the location
 branch is full); remaining syllabus entries are filled by follow-up leaves the audit page lists as gaps.
 
-## Course data (TODO-6401, landed)
+## Course data (TODO-6401 and TODO-6412, landed)
 
-`examples/apps/hsk1_tutor/course_*.prime` hold the course as structs in vectors (`course_types.prime`): the syllabus
-record, 7 branches and the 24 skill nodes of brief section 2 (the brief's table has 24 nodes, not 28), the vocabulary
-inventory, 18 lessons, the grammar points and tasks the audit expects, and the item bank (checks, remediation, withheld
-and the five placement items). Lists in a record are space-separated strings; answer variants are separated by `|`.
-Item words are annotated tokens, and the validator (`course_validate_*.prime`) checks them: every token is in the
-inventory, no scored item uses a word before its lesson introduces it (a placement item may `probe` words, an item may
-`gloss` words), every Hanzi of a prompt or answer belongs to a token, the skill graph is acyclic, and every skill has
-two checks, a remediation item and two withheld items. `course_coverage.prime` reports which entries are taught and
-practised and lists the gaps. Run it with `primevm examples/apps/hsk1_tutor/course_check.prime` (ctest
-`PrimeStruct_hsk1_course_vm`). Every vocabulary and grammar entry is `unverified` until TODO-6407 compares it with the
-official syllabus text.
+The course is data. `examples/apps/hsk1_tutor/course/` holds nine JSON files: `course.json` (the syllabus record, 7 branches
+and the 24 skill nodes of brief section 2; the brief's table has 24 nodes, not 28), `vocabulary.json` (the inventory),
+`lessons.json` (18 lessons), `points.json` (the grammar points and tasks the audit expects), and the item banks
+`items_sound.json`, `items_sentence.json`, `items_location.json`, `items_reading.json` and `placement.json` (checks,
+remediation, withheld and the five placement items). Each file but `course.json` is one array of objects; every field is a
+string except the integers `number`, `lesson`, `difficulty` and `vocabularyTotal`. Lists in a record are space-separated
+strings; answer variants are separated by `|`. Item words are annotated tokens.
+
+`course_types.prime` holds the structs (`Course` and the records), `course_load.prime` turns the text of the files into a
+`Course` (no I/O, so the VM runs it: `parse_course`, `parse_valid_course`), `course_read_os.prime` reads the files from
+`COURSE_DIR` with `/std/os` for the server (`load_valid_course`), and `check_support.prime` reads them with `/std/file` for the
+VM checks (the working folder is the repository root, because `/std/file` opens a literal path). A file that cannot be read,
+is not JSON, has an entry of the wrong shape or breaks a rule stops the server before it listens, with a message that names
+the file and the entry: `items_location.json: entry 2 (L1-c2): field "prompt" is missing or not a string`.
+
+The validator (`course_validate_*.prime`) checks the data: every token is in the inventory, no scored item uses a word
+before its lesson introduces it (a placement item may `probe` words, an item may `gloss` words), every Hanzi of a prompt or
+answer belongs to a token, the skill graph is acyclic, and every skill has two checks, a remediation item and two withheld
+items. `course_coverage.prime` reports which entries are taught and practised and lists the gaps. Run it from the
+repository root with `primevm examples/apps/hsk1_tutor/course_check.prime` (ctest `PrimeStruct_hsk1_course_vm`, which also
+runs `load_check.prime`: the counts and sample entries of the former struct literals, and broken files that must be refused).
+Every vocabulary and grammar entry is `unverified` until TODO-6407 compares it with the official syllabus text. Content
+authoring (TODO-6407 to TODO-6410) is editing these files.
+
+Moving the content out of struct literals did not shrink the optimized C++ the way TODO-6427 hoped: the structs now hold
+`String` values, and the field-wise copies of an `Item` (16 strings) cost more generated code than the data did (13.4 MB and
+571,503 lines before, 16.2 MB and 692,702 lines after; `--emit=optexe` 3 min before, 4 min after on the development
+machine). See the leaves filed with TODO-6412.
 
 ## Engine (TODO-6402, landed)
 
-`examples/apps/hsk1_tutor/engine_*.prime` is the engine, with no I/O (`engine_course.prime` bundles the course data for it).
+`examples/apps/hsk1_tutor/engine_*.prime` is the engine, with no I/O (`engine_course.prime` imports the course types, the validator and the loader for it).
 Its rules are written at the top of `engine_evidence.prime` and `engine_tutor.prime`; in short:
 
 - **Evidence** is per skill and per modality (listening, reading, production, speech): each answer is logged with its
@@ -83,7 +100,7 @@ Its rules are written at the top of `engine_evidence.prime` and `engine_tutor.pr
 `examples/apps/hsk1_tutor/main.prime` (with `web_pages.prime` and `web_style.prime`) is the `WebApp` named **StepByStep**
 (brand mark 步步). Build and run: `primec --emit=optexe examples/apps/hsk1_tutor/main.prime -o hsk1_tutor --link-arg
 stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp`, then `PORT=8080 DATA_DIR=state ./hsk1_tutor`
-(`PORT=0 BIND=loopback` for a free loopback port). `deploy/` holds the Dockerfile and `prepare.sh` for the container.
+(`PORT=0 BIND=loopback` for a free loopback port). `deploy/` holds the Dockerfile and `prepare.sh` for the container (the image copies the course JSON files to `/course`).
 
 - Screens: **Today** (the chooser's recommended action, session length 5/10/20 min, due list, course mastery), **Skill Map**
   (seven branches, five-segment levels, Not assessed and pending tags, selected-skill panel with evidence by modality,

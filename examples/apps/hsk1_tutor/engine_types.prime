@@ -8,16 +8,6 @@ import /std/collections/*
 import /std/text/*
 import /std/text/view/*
 
-// The whole course as the engine reads it.
-[struct]
-Course() {
-  [Syllabus mut] syllabus{Syllabus{}}
-  [vector<Branch> mut] branches{vector<Branch>()}
-  [vector<SkillNode> mut] skills{vector<SkillNode>()}
-  [vector<Lesson> mut] lessons{vector<Lesson>()}
-  [vector<Item> mut] items{vector<Item>()}
-}
-
 // One recorded answer. `direct` is false for indirect (component) credit. `supported` is the highest level the item
 // and the help allowed it to support.
 [struct]
@@ -214,7 +204,7 @@ abs_i32([i32] a) {
 [i32 effects(none)]
 item_index([vector<Item>] items, [StringView] id) {
   for([i32 mut] n{0}; n < items.count(); ++n) {
-    if(textOf(items[n].id).equals(id)) {
+    if(items[n].id.view().equals(id)) {
       return(n)
     }
   }

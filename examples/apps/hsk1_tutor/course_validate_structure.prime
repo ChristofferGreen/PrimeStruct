@@ -12,20 +12,20 @@ Problems() {
   [vector<String> mut] messages{vector<String>()}
 
   [mut effects(heap_alloc)]
-  report([string] kind, [string] id, [string] detail) {
+  report([string] kind, [StringView] id, [string] detail) {
     [String mut] message{stringFrom(kind)}
     message.append(" ")
-    message.append(id)
+    message.appendBytes(id.data, id.count())
     message.append(": ")
     message.append(detail)
     this.messages.push(message)
   }
 
   [mut effects(heap_alloc)]
-  reportWord([string] kind, [string] id, [string] detail, [StringView] word) {
+  reportWord([string] kind, [StringView] id, [string] detail, [StringView] word) {
     [String mut] message{stringFrom(kind)}
     message.append(" ")
-    message.append(id)
+    message.appendBytes(id.data, id.count())
     message.append(": ")
     message.append(detail)
     message.append(" ")
@@ -41,8 +41,8 @@ Problems() {
 
 // Whether `status` is one of the two statuses an entry may have.
 [return<bool> effects(none)]
-valid_status([string] status) {
-  [StringView] text{textOf(status)}
+valid_status([StringView] status) {
+  [StringView] text{status}
   return(text.equalsText("unverified") || text.equalsText("outside"))
 }
 
@@ -52,23 +52,23 @@ check_vocabulary([vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
   for([i32 mut] n{0i32}; n < vocab.count(); ++n) {
     [VocabEntry] entry{vocab[n]}
     if(entry.hanzi.count() == 0i32) {
-      problems.report("vocabulary", entry.pinyin, "empty hanzi")
+      problems.report("vocabulary", entry.pinyin.view(), "empty hanzi")
     }
-    if(!valid_status(entry.status)) {
-      problems.report("vocabulary", entry.hanzi, "status is neither unverified nor outside")
+    if(!valid_status(entry.status.view())) {
+      problems.report("vocabulary", entry.hanzi.view(), "status is neither unverified nor outside")
     }
     if(entry.gloss.count() == 0i32 || entry.pinyin.count() == 0i32 || entry.topic.count() == 0i32) {
-      problems.report("vocabulary", entry.hanzi, "pinyin, gloss and topic are required")
+      problems.report("vocabulary", entry.hanzi.view(), "pinyin, gloss and topic are required")
     }
-    [StringView] pinyin{textOf(entry.pinyin)}
+    [StringView] pinyin{entry.pinyin.view()}
     for([i32 mut] b{0i32}; b < pinyin.count(); ++b) {
       [i32] byte{convert<i32>(pinyin.byteAt(b))}
       if(byte >= 48i32 && byte <= 57i32) {
-        problems.report("vocabulary", entry.hanzi, "pinyin must use tone marks, not digits")
+        problems.report("vocabulary", entry.hanzi.view(), "pinyin must use tone marks, not digits")
       }
     }
-    if(vocab_index(vocab, textOf(entry.hanzi)) != n) {
-      problems.report("vocabulary", entry.hanzi, "listed twice")
+    if(vocab_index(vocab, entry.hanzi.view()) != n) {
+      problems.report("vocabulary", entry.hanzi.view(), "listed twice")
     }
   }
 }
@@ -78,26 +78,26 @@ check_vocabulary([vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
 check_skill_references([vector<Branch>] branches, [vector<SkillNode>] skills, [Reference<Problems>] problems) {
   for([i32 mut] n{0i32}; n < skills.count(); ++n) {
     [SkillNode] node{skills[n]}
-    if(skill_index(skills, textOf(node.id)) != n) {
-      problems.report("skill", node.id, "id is not unique")
+    if(skill_index(skills, node.id.view()) != n) {
+      problems.report("skill", node.id.view(), "id is not unique")
     }
     [bool mut] branchFound{false}
     for([i32 mut] b{0i32}; b < branches.count(); ++b) {
-      if(textOf(branches[b].id).equals(textOf(node.branch))) {
+      if(branches[b].id.view().equals(node.branch.view())) {
         branchFound = true
       }
     }
     if(!branchFound) {
-      problems.report("skill", node.id, "branch does not exist")
+      problems.report("skill", node.id.view(), "branch does not exist")
     }
-    [i32] prerequisites{list_count(node.prerequisites, " ")}
+    [i32] prerequisites{list_count(node.prerequisites.view(), " ")}
     for([i32 mut] p{0i32}; p < prerequisites; ++p) {
-      [StringView] name{list_piece(node.prerequisites, " ", p)}
+      [StringView] name{list_piece(node.prerequisites.view(), " ", p)}
       if(skill_index(skills, name) < 0i32) {
-        problems.reportWord("skill", node.id, "prerequisite does not exist:", name)
+        problems.reportWord("skill", node.id.view(), "prerequisite does not exist:", name)
       }
-      if(name.equals(textOf(node.id))) {
-        problems.report("skill", node.id, "is its own prerequisite")
+      if(name.equals(node.id.view())) {
+        problems.report("skill", node.id.view(), "is its own prerequisite")
       }
     }
   }
@@ -117,9 +117,9 @@ check_skill_graph_acyclic([vector<SkillNode>] skills, [Reference<Problems>] prob
     for([i32 mut] n{0i32}; n < skills.count(); ++n) {
       if(settled[n] == 0i32) {
         [bool mut] ready{true}
-        [i32] prerequisites{list_count(skills[n].prerequisites, " ")}
+        [i32] prerequisites{list_count(skills[n].prerequisites.view(), " ")}
         for([i32 mut] p{0i32}; p < prerequisites; ++p) {
-          [i32] other{skill_index(skills, list_piece(skills[n].prerequisites, " ", p))}
+          [i32] other{skill_index(skills, list_piece(skills[n].prerequisites.view(), " ", p))}
           if(other >= 0i32 && settled[other] == 0i32) {
             ready = false
           }
@@ -133,7 +133,7 @@ check_skill_graph_acyclic([vector<SkillNode>] skills, [Reference<Problems>] prob
   }
   for([i32 mut] n{0i32}; n < skills.count(); ++n) {
     if(settled[n] == 0i32) {
-      problems.report("skill", skills[n].id, "is on or behind a prerequisite cycle")
+      problems.report("skill", skills[n].id.view(), "is on or behind a prerequisite cycle")
     }
   }
 }
@@ -145,22 +145,22 @@ check_lessons([vector<Lesson>] lessons, [vector<SkillNode>] skills, [vector<Voca
   for([i32 mut] n{0i32}; n < lessons.count(); ++n) {
     [Lesson] lesson{lessons[n]}
     if(lesson.number != n + 1i32) {
-      problems.report("lesson", lesson.id, "is out of order")
+      problems.report("lesson", lesson.id.view(), "is out of order")
     }
-    if(skill_index(skills, textOf(lesson.skill)) < 0i32) {
-      problems.report("lesson", lesson.id, "skill does not exist")
+    if(skill_index(skills, lesson.skill.view()) < 0i32) {
+      problems.report("lesson", lesson.id.view(), "skill does not exist")
     }
     if(lesson.objective.count() == 0i32 || lesson.model.count() == 0i32) {
-      problems.report("lesson", lesson.id, "objective and model are required")
+      problems.report("lesson", lesson.id.view(), "objective and model are required")
     }
-    [i32] introduced{list_count(lesson.introduces, " ")}
+    [i32] introduced{list_count(lesson.introduces.view(), " ")}
     for([i32 mut] w{0i32}; w < introduced; ++w) {
-      [StringView] word{list_piece(lesson.introduces, " ", w)}
+      [StringView] word{list_piece(lesson.introduces.view(), " ", w)}
       if(vocab_index(vocab, word) < 0i32) {
-        problems.reportWord("lesson", lesson.id, "introduces a word the inventory lacks:", word)
+        problems.reportWord("lesson", lesson.id.view(), "introduces a word the inventory lacks:", word)
       }
       if(introduced_in(lessons, word) != lesson.number) {
-        problems.reportWord("lesson", lesson.id, "introduces a word an earlier lesson introduced:", word)
+        problems.reportWord("lesson", lesson.id.view(), "introduces a word an earlier lesson introduced:", word)
       }
     }
   }

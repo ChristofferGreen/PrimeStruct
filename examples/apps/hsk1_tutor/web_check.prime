@@ -4,30 +4,13 @@
 // course and a learner without a server, so the checks need no socket; the routes and cookies of main.prime are checked
 // against the built program (docs/Hsk1TutorPlan.md, "Web shell").
 import<"./engine_course.prime">
+import<"./check_support.prime">
 import<"./web_style.prime">
 import<"./web_pages.prime">
 import /std/collections/*
 import /std/file/*
 import /std/text/*
 import /std/text/view/*
-
-[effects(io_err)]
-log_file_error([FileError] err) {
-  print_line_error(FileError.why(err))
-}
-
-[Result<FileError> effects(file_write) on_error<FileError, log_file_error>]
-write_stdout([String] text) {
-  [File<Write>] out{File<Write>("/dev/stdout"utf8)?}
-  for([i32 mut] i{0}, i < text.count(), i++) {
-    [Result<FileError>] wrote{out.write_byte(convert<i32>(text.byteAt(i)))}
-    if(Result.error(wrote)) {
-      return(wrote)
-    }
-  }
-  out.close()?
-  return(Result.ok())
-}
 
 [struct]
 Checks() {
@@ -46,9 +29,13 @@ has([String] page, [string] text) {
   return(page.view().contains(textOf(text)))
 }
 
+[bool effects(heap_alloc)]
+has_text([String] page, [StringView] text) {
+  return(page.view().contains(text))
+}
+
 [effects(heap_alloc)]
-check_today([Reference<Checks> mut] c) {
-  [Course] course{course_bundle()}
+check_today([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{new_learner(course)}
   [String] page{today_page(course, learner, 20000i64)}
   c.expect(has(page, "<title>Today - StepByStep</title>"), "the page title names the app and the screen")
@@ -70,13 +57,12 @@ check_today([Reference<Checks> mut] c) {
 }
 
 [effects(heap_alloc)]
-check_map([Reference<Checks> mut] c) {
-  [Course] course{course_bundle()}
+check_map([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{new_learner(course)}
   learner.focus = stringFrom("L3")
   [String] page{map_page(course, learner, 20000i64, textOf("L2"), 60, 300)}
   for([i32 mut] b{0}; b < course.branches.count(); ++b) {
-    c.expect(has(page, course.branches[b].name), "every branch is on the map")
+    c.expect(has_text(page, course.branches[b].name.view()), "every branch is on the map")
   }
   c.expect(has(page, "href=\"/map?skill=P1\"") && has(page, "href=\"/map?skill=A4\""), "every skill is a link")
   c.expect(has(page, "Not assessed") && has(page, "Current focus"), "Not assessed and Current focus are text")
@@ -92,8 +78,7 @@ check_map([Reference<Checks> mut] c) {
 }
 
 [effects(heap_alloc)]
-check_progress_pages([Reference<Checks> mut] c) {
-  [Course] course{course_bundle()}
+check_progress_pages([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{new_learner(course)}
   learner.levels[skill_pos(learner, textOf("V1")) * 4 + 1] = 5
   learner.flags[skill_pos(learner, textOf("V1")) * 4 + 1] = 1
@@ -117,12 +102,21 @@ check_style([Reference<Checks> mut] c) {
   c.expect(has(css, "min-height:44px"), "targets are at least 44 px")
 }
 
-[int effects(heap_alloc, file_write)]
+[int effects(heap_alloc, file_read, file_write)]
 main() {
+  [CourseLoad] loaded{load_shipped_course()}
+  if(!loaded.ok) {
+    [String mut] problem{stringFrom("FAIL course: ")}
+    problem.appendString(loaded.error)
+    problem.pushByte(10u8)
+    write_stdout(problem)
+    return(1)
+  }
+  [Course] course{loaded.course}
   [Checks mut] checks{Checks{}}
-  check_today(checks)
-  check_map(checks)
-  check_progress_pages(checks)
+  check_today(checks, course)
+  check_map(checks, course)
+  check_progress_pages(checks, course)
   check_style(checks)
   [String mut] out{String{}}
   for([i32 mut] n{0}; n < checks.failures.count(); ++n) {

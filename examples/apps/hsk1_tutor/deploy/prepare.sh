@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Fills deploy/src/ with the build inputs of the container image: the C++ for the app and the stdlib files it links.
+# Fills deploy/src/ and deploy/course/ with the build inputs of the container image: the C++ for the app, the stdlib files it
+# links and the JSON course files the app reads at startup.
 # Run it from anywhere; it needs a built `primec` (build-release/primec by default, or PRIMEC=path).
 set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -9,4 +10,7 @@ mkdir -p "$here/src"
 "$primec" --emit=optcpp "$root/examples/apps/hsk1_tutor/main.prime" -o "$here/src/app.cpp"
 cp "$root/stdlib/std/net/native/net_shim.cpp" "$root/stdlib/std/net/native/net_common.h" \
    "$root/stdlib/std/os/os_posix.cpp" "$here/src/"
-echo "deploy/src is ready: docker build -t stepbystep $here"
+mkdir -p "$here/course"
+rm -f "$here/course/"*.json
+cp "$root/examples/apps/hsk1_tutor/course/"*.json "$here/course/"
+echo "deploy/src and deploy/course are ready: docker build -t stepbystep $here"

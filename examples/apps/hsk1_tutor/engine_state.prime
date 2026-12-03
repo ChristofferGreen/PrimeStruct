@@ -20,9 +20,9 @@ state_version() {
 // "HSK 3.0 Level 1 November 2025": what the state was recorded against.
 [String effects(heap_alloc)]
 course_label([Course] course) {
-  [String mut] label{stringFrom(course.syllabus.name)}
+  [String mut] label{course.syllabus.name.view().toOwned()}
   label.append(" ")
-  label.append(course.syllabus.edition)
+  label.appendString(course.syllabus.edition)
   return(label)
 }
 

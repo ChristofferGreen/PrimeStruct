@@ -121,7 +121,7 @@ layout_end([/std/html/Writer mut] page) {
 
 [String effects(heap_alloc)]
 skill_name([Course] course, [i32] pos) {
-  return(stringFrom(course.skills[pos].name))
+  return(course.skills[pos].name.view().toOwned())
 }
 
 // The "Next" headline for a task: the skill's name (a lesson says it is new).
@@ -283,7 +283,7 @@ modality_label([i32] modality) {
 [String effects(heap_alloc)]
 weak_prerequisites([Course] course, [Learner] learner, [i32] pos) {
   [String mut] text{String{}}
-  [string] list{course.skills[pos].prerequisites}
+  [StringView] list{course.skills[pos].prerequisites.view()}
   for([i32 mut] p{0}; p < list_count(list, " "); ++p) {
     [StringView] name{list_piece(list, " ", p)}
     [i32] other{skill_pos(learner, name)}
@@ -332,7 +332,7 @@ write_node([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i32
     text_tag(page, "span", "tag pending", pending.view())
   }
   page.endElement("span")
-  text_tag(page, "span", "title", textOf(course.skills[pos].name))
+  text_tag(page, "span", "title", course.skills[pos].name.view())
   open_tag(page, "span", "segs")
   for([i32 mut] i{1}; i <= 5; ++i) {
     if(i <= level) {
@@ -368,10 +368,10 @@ write_branches([/std/html/Writer mut] page, [Course] course, [Learner] learner, 
   open_tag(page, "div", "branches")
   for([i32 mut] b{0}; b < course.branches.count(); ++b) {
     open_tag(page, "section", "branch")
-    text_tag(page, "h2", "", textOf(course.branches[b].name))
+    text_tag(page, "h2", "", course.branches[b].name.view())
     for([i32 mut] n{0}; n < course.skills.count(); ++n) {
-      if(textOf(course.skills[n].branch).equals(textOf(course.branches[b].id))) {
-        write_node(page, course, learner, skill_pos(learner, textOf(course.skills[n].id)), day, selected)
+      if(course.skills[n].branch.view().equals(course.branches[b].id.view())) {
+        write_node(page, course, learner, skill_pos(learner, course.skills[n].id.view()), day, selected)
       }
     }
     page.endElement("section")
@@ -396,15 +396,15 @@ write_detail([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i
   page.attribute("aria-label", "Selected skill")
   open_tag(page, "div", "card")
   open_tag(page, "div", "")
-  [String mut] head{stringFrom(course.skills[pos].id)}
+  [String mut] head{course.skills[pos].id.view().toOwned()}
   head.append(" - ")
   for([i32 mut] b{0}; b < course.branches.count(); ++b) {
-    if(textOf(course.branches[b].id).equals(textOf(course.skills[pos].branch))) {
-      head.append(course.branches[b].name)
+    if(course.branches[b].id.view().equals(course.skills[pos].branch.view())) {
+      head.appendString(course.branches[b].name)
     }
   }
   text_tag(page, "span", "small", head.view())
-  text_tag(page, "h2", "", textOf(course.skills[pos].name))
+  text_tag(page, "h2", "", course.skills[pos].name.view())
   [String mut] levelLong{String{}}
   if(skill_assessed(learner, pos)) {
     levelLong.append("Level ")
@@ -520,7 +520,7 @@ map_page([Course] course, [Learner] learner, [i64] day, [StringView] selected, [
   words.append(" of ")
   words.appendString(number_string(total))
   words.append(" ")
-  words.append(course.syllabus.name)
+  words.appendString(course.syllabus.name)
   words.append(" words practised")
   text_tag(page, "span", "muted", words.view())
   text_tag(page, "span", "grow", "")

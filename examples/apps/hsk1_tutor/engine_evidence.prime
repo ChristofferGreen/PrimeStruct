@@ -67,18 +67,18 @@ new_learner([Course] course) {
     [i32 mut] required{0}
     for([i32 mut] i{0}; i < course.items.count(); ++i) {
       [Item] item{course.items[i]}
-      if(textOf(item.skill).equals(textOf(course.skills[n].id)) && !textOf(item.role).equalsText("placement") &&
-         !textOf(item.role).equalsText("remediation")) {
-        [i32] code{modality_code(textOf(item.modality))}
+      if(item.skill.view().equals(course.skills[n].id.view()) && !item.role.view().equalsText("placement") &&
+         !item.role.view().equalsText("remediation")) {
+        [i32] code{modality_code(item.modality.view())}
         if(code >= 0 && !mask_has(required, code)) {
           required = required + modality_bit(code)
         }
       }
     }
-    if(speech_skill(textOf(course.skills[n].id)) && !mask_has(required, 3)) {
+    if(speech_skill(course.skills[n].id.view()) && !mask_has(required, 3)) {
       required = required + modality_bit(3)
     }
-    learner.skills.push(SkillState{[id] stringFrom(course.skills[n].id), [required] required})
+    learner.skills.push(SkillState{[id] course.skills[n].id.view().toOwned(), [required] required})
     for([i32 mut] m{0}; m < 4; ++m) {
       learner.levels.push(0)
       learner.epochs.push(0)
@@ -186,8 +186,8 @@ skill_level([Learner] learner, [i32] skill) {
 // an explanation up to 5; a harder item supports a higher one (difficulty + 1).
 [i32 effects(none)]
 item_support([Item] item) {
-  [StringView] scoring{textOf(item.scoring)}
-  if(textOf(item.format).equalsText("explain")) {
+  [StringView] scoring{item.scoring.view()}
+  if(item.format.view().equalsText("explain")) {
     return(5)
   }
   [i32] ceiling{if(scoring.equalsText("choice") || scoring.equalsText("pinyin"), then() { 3 }, else() { 4 })}
@@ -350,9 +350,9 @@ record_evidence([Reference<Learner> mut] learner, [Item] item, [StringView] skil
   [Evidence mut] ev{Evidence{[skill] stringFrom(""), [item] stringFrom(""), [modality] modality, [day] day, [seq] seq,
                              [outcome] outcome, [help] help, [direct] direct, [supported] supported}}
   ev.skill.appendBytes(skillId.data, skillId.count())
-  ev.item.append(item.id)
+  ev.item.appendString(item.id)
   learner.log.push(ev)
-  bump_exposure(learner, textOf(item.id), seq)
+  bump_exposure(learner, item.id.view(), seq)
   [i32] index{skill * 4 + modality}
   if(outcome == 4) {
     learner.skills[skill].misses = learner.skills[skill].misses + 1

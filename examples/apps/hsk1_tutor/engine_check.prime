@@ -5,28 +5,12 @@
 // promote; a failed review lowers one level and creates a retry), modality attribution, indirect credit, the review ladder,
 // grading, the tutor state machine, the chooser, progress and state export/import.
 import<"./engine_course.prime">
+import<"./check_support.prime">
+import<"./course_make.prime">
 import /std/collections/*
 import /std/file/*
 import /std/text/*
 import /std/text/view/*
-
-[effects(io_err)]
-log_file_error([FileError] err) {
-  print_line_error(FileError.why(err))
-}
-
-[Result<FileError> effects(file_write) on_error<FileError, log_file_error>]
-write_stdout([String] text) {
-  [File<Write>] out{File<Write>("/dev/stdout"utf8)?}
-  for([i32 mut] i{0}, i < text.count(), i++) {
-    [Result<FileError>] wrote{out.write_byte(convert<i32>(text.byteAt(i)))}
-    if(Result.error(wrote)) {
-      return(wrote)
-    }
-  }
-  out.close()?
-  return(Result.ok())
-}
 
 [struct]
 Checks() {
@@ -44,9 +28,9 @@ Checks() {
 [Course effects(heap_alloc)]
 probe_course() {
   [Course mut] course{Course{}}
-  course.skills.push(SkillNode{[id] "T1", [branch] "b", [name] "Test one", [prerequisites] "", [summary] "s"})
-  course.skills.push(SkillNode{[id] "T2", [branch] "b", [name] "Test two", [prerequisites] "T1", [summary] "s"})
-  course.branches.push(Branch{[id] "b", [name] "Branch"})
+  course.skills.push(node_of("T1", "b", "Test one", "", "s"))
+  course.skills.push(node_of("T2", "b", "Test two", "T1", "s"))
+  course.branches.push(branch_of("b", "Branch"))
   return(course)
 }
 
@@ -61,8 +45,8 @@ probe_learner() {
 
 [Item effects(heap_alloc)]
 probe_item([string] id, [string] skill, [i32] difficulty) {
-  return(Item{[id] id, [skill] skill, [role] "check", [lesson] 1, [modality] "production", [format] "typed",
-              [difficulty] difficulty, [scoring] "typed", [prompt] "prompt", [answers] "a", [rationales] "Because of the rule."})
+  return(item_of(id, skill, "check", 1, "production", "typed", difficulty, "typed", "prompt", "a", "", "", "",
+                 "Because of the rule."))
 }
 
 // Records an answer of the given strength (difficulty 4: it supports levels up to 4) for skill T1 or T2.
@@ -198,8 +182,7 @@ check_modality([Reference<Checks> mut] c) {
 }
 
 [effects(heap_alloc)]
-check_grading([Reference<Checks> mut] c) {
-  [Course] course{course_bundle()}
+check_grading([Reference<Checks> mut] c, [Course] course) {
   [Item] choice{course.items[item_index(course.items, textOf("L1-c1"))]}
   c.expect(grade_answer(choice, stringFrom("那")).outcome == 0, "choice answer")
   c.expect(grade_answer(choice, stringFrom(" 那。")).outcome == 0, "choice answer with spaces and punctuation")
@@ -218,6 +201,10 @@ check_grading([Reference<Checks> mut] c) {
   c.expect(grade_answer(tone, stringFrom("２")).outcome == 0, "full-width tone number")
   c.expect(grade_answer(tone, stringFrom("3")).outcome == 1, "wrong tone number")
   c.expect(grade_answer(tone, stringFrom("")).outcome == 3, "empty answer is inconclusive")
+}
+
+[effects(heap_alloc)]
+check_pinyin([Reference<Checks> mut] c, [Course] course) {
   c.expect(pinyin_canonical(textOf("mǎ")).view().equals(pinyin_canonical(textOf("ma3")).view()), "pinyin mark and number")
   c.expect(pinyin_canonical(textOf("nǐhǎo")).view().equals(pinyin_canonical(textOf("ni3 hao3")).view()), "unspaced marked pinyin")
   c.expect(pinyin_canonical(textOf("shàng")).view().equals(pinyin_canonical(textOf("Shang4")).view()), "pinyin case and final")
@@ -230,15 +217,14 @@ check_grading([Reference<Checks> mut] c) {
 // A word-order item with the right characters in the wrong order is wrong with a message about the order.
 [bool effects(heap_alloc)]
 grade_item_order([Course] course) {
-  [Item mut] order{Item{[id] "o", [skill] "L2", [role] "check", [scoring] "order", [answers] "我爱你", [rationales] "r"}}
+  [Item mut] order{item_of("o", "L2", "check", 1, "production", "order", 1, "order", "p", "我爱你", "", "", "", "r")}
   [Grade] right{grade_answer(order, stringFrom("我爱你"))}
   [Grade] swapped{grade_answer(order, stringFrom("你爱我"))}
   return(right.outcome == 0 && swapped.outcome == 1 && swapped.reason.view().contains(textOf("order")))
 }
 
 [effects(heap_alloc)]
-check_tutor_flow([Reference<Checks> mut] c) {
-  [Course] course{course_bundle()}
+check_tutor_flow([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{new_learner(course)}
   learner.focus = stringFrom("L2")
   for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
@@ -287,11 +273,11 @@ check_tutor_flow([Reference<Checks> mut] c) {
   [i32 mut] practised{0}
   [i32 mut] listening{0}
   for([i32 mut] n{0}; n < course.skills.count(); ++n) {
-    [NextTask] pick{task_for_skill(quiet, course, textOf(course.skills[n].id), false, "p", textOf(""))}
+    [NextTask] pick{task_for_skill(quiet, course, course.skills[n].id.view(), false, "p", textOf(""))}
     [i32] pickIndex{item_index(course.items, pick.itemId.view())}
     if(pickIndex >= 0) {
       practised = practised + 1
-      if(textOf(course.items[pickIndex].modality).equalsText("listening")) {
+      if(course.items[pickIndex].modality.view().equalsText("listening")) {
         listening = listening + 1
       }
     }
@@ -302,8 +288,7 @@ check_tutor_flow([Reference<Checks> mut] c) {
 }
 
 [effects(heap_alloc)]
-check_chooser([Reference<Checks> mut] c) {
-  [Course] course{course_bundle()}
+check_chooser([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{new_learner(course)}
   for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
     mark_taught(learner, course.lessons[n].number)
@@ -327,8 +312,7 @@ check_chooser([Reference<Checks> mut] c) {
 }
 
 [effects(heap_alloc)]
-check_progress([Reference<Checks> mut] c) {
-  [Course] course{course_bundle()}
+check_progress([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{new_learner(course)}
   c.expect(overall_percent(learner) == 0, "a new learner has 0% mastery")
   c.expect(level_text(learner, 0).view().equalsText("Not assessed"), "an untouched skill is Not assessed")
@@ -344,8 +328,7 @@ check_progress([Reference<Checks> mut] c) {
 }
 
 [effects(heap_alloc)]
-check_state([Reference<Checks> mut] c) {
-  [Course] course{course_bundle()}
+check_state([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{new_learner(course)}
   for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
     mark_taught(learner, course.lessons[n].number)
@@ -386,19 +369,29 @@ check_state([Reference<Checks> mut] c) {
   c.expect(!import_state(badCourse.view(), course).ok, "another course edition is refused")
 }
 
-[int effects(heap_alloc, file_write)]
+[int effects(heap_alloc, file_read, file_write)]
 main() {
+  [CourseLoad] loaded{load_shipped_course()}
+  if(!loaded.ok) {
+    [String mut] problem{stringFrom("FAIL course: ")}
+    problem.appendString(loaded.error)
+    problem.pushByte(10u8)
+    write_stdout(problem)
+    return(1)
+  }
+  [Course] course{loaded.course}
   [Checks mut] checks{Checks{}}
   check_promotion_rules(checks)
   check_immediate_correction(checks)
   check_failed_review(checks)
   check_ladder(checks)
   check_modality(checks)
-  check_grading(checks)
-  check_tutor_flow(checks)
-  check_chooser(checks)
-  check_progress(checks)
-  check_state(checks)
+  check_grading(checks, course)
+  check_pinyin(checks, course)
+  check_tutor_flow(checks, course)
+  check_chooser(checks, course)
+  check_progress(checks, course)
+  check_state(checks, course)
   [String mut] out{String{}}
   for([i32 mut] n{0}; n < checks.failures.count(); ++n) {
     out.append("FAIL ")

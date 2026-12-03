@@ -11,7 +11,7 @@ import /std/text/view/*
 item_unlocked([Learner] learner, [Course] course, [Item] item) {
   for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
     [Lesson] lesson{course.lessons[n]}
-    if(textOf(lesson.skill).equals(textOf(item.skill)) && lesson.number <= item.lesson && !is_taught(learner, lesson.number)) {
+    if(lesson.skill.view().equals(item.skill.view()) && lesson.number <= item.lesson && !is_taught(learner, lesson.number)) {
       return(false)
     }
   }
@@ -21,8 +21,8 @@ item_unlocked([Learner] learner, [Course] course, [Item] item) {
 // Whether the item can be done now: not a speech item, not a listening item while audio is off, not a reviewer item.
 [bool effects(none)]
 item_playable([Learner] learner, [Item] item) {
-  [i32] code{modality_code(textOf(item.modality))}
-  if(code == 3 || textOf(item.scoring).equalsText("reviewer")) {
+  [i32] code{modality_code(item.modality.view())}
+  if(code == 3 || item.scoring.view().equalsText("reviewer")) {
     return(false)
   }
   if(code == 0 && !learner.audio) {
@@ -34,17 +34,17 @@ item_playable([Learner] learner, [Item] item) {
 // The best item of `role` for the skill: playable, unlocked, not shown this session (`shown`), the least exposed first
 // and then the closest to the wanted difficulty (level + 1 + the learner's offset, 1 to 5). -1 when there is none.
 [i32 effects(heap_alloc)]
-pick_item([Learner] learner, [Course] course, [StringView] skill, [string] role, [StringView] avoid) {
+pick_item([Learner] learner, [Course] course, [StringView] skill, [StringView] role, [StringView] avoid) {
   [i32] pos{skill_pos(learner, skill)}
   [i32] wanted{max_i32(1, min_i32(5, skill_level(learner, pos) + 1 + learner.offset))}
   [i32 mut] best{-1}
   [i32 mut] bestCost{0}
   for([i32 mut] n{0}; n < course.items.count(); ++n) {
     [Item] item{course.items[n]}
-    if(textOf(item.skill).equals(skill) && textOf(item.role).equalsText(role) && item_playable(learner, item) &&
-       !words_have(learner.shown.view(), textOf(item.id)) && !textOf(item.id).equals(avoid) &&
+    if(item.skill.view().equals(skill) && item.role.view().equals(role) && item_playable(learner, item) &&
+       !words_have(learner.shown.view(), item.id.view()) && !item.id.view().equals(avoid) &&
        item_unlocked(learner, course, item)) {
-      [i32] cost{exposure_of(learner, textOf(item.id)) * 10 + abs_i32(item.difficulty - wanted)}
+      [i32] cost{exposure_of(learner, item.id.view()) * 10 + abs_i32(item.difficulty - wanted)}
       if(best < 0 || cost < bestCost) {
         best = n
         bestCost = cost
@@ -58,7 +58,7 @@ pick_item([Learner] learner, [Course] course, [StringView] skill, [string] role,
 [i32 effects(heap_alloc)]
 next_lesson([Learner] learner, [Course] course, [StringView] skill) {
   for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
-    if(textOf(course.lessons[n].skill).equals(skill) && !is_taught(learner, course.lessons[n].number)) {
+    if(course.lessons[n].skill.view().equals(skill) && !is_taught(learner, course.lessons[n].number)) {
       return(course.lessons[n].number)
     }
   }
@@ -68,7 +68,7 @@ next_lesson([Learner] learner, [Course] course, [StringView] skill) {
 // Whether every prerequisite of the skill is at level 3 or above (the gate for recommended new work).
 [bool effects(none)]
 prerequisites_ready([Learner] learner, [Course] course, [i32] skill) {
-  [string] list{course.skills[skill].prerequisites}
+  [StringView] list{course.skills[skill].prerequisites.view()}
   for([i32 mut] p{0}; p < list_count(list, " "); ++p) {
     [i32] other{skill_pos(learner, list_piece(list, " ", p))}
     if(other >= 0 && skill_level(learner, other) < 3) {
@@ -85,17 +85,17 @@ task_for_skill([Learner] learner, [Course] course, [StringView] skill, [bool] re
   [i32] pos{skill_pos(learner, skill)}
   [i32 mut] index{-1}
   if(learner.skills[pos].retry || learner.skills[pos].misses > 0) {
-    index = pick_item(learner, course, skill, "remediation", avoid)
+    index = pick_item(learner, course, skill, textOf("remediation"), avoid)
   }
   if(index < 0) {
-    index = pick_item(learner, course, skill, "check", avoid)
+    index = pick_item(learner, course, skill, textOf("check"), avoid)
   }
   [NextTask mut] task{NextTask{}}
   task.skill.appendBytes(skill.data, skill.count())
   task.reason = stringFrom(why)
   if(index >= 0) {
     task.kind = if(review, then() { stringFrom("review") }, else() { stringFrom("practice") })
-    task.itemId = stringFrom(course.items[index].id)
+    task.itemId = course.items[index].id.view().toOwned()
     return(task)
   }
   [i32] lesson{next_lesson(learner, course, skill)}
@@ -117,7 +117,7 @@ choose_task([Learner] learner, [Course] course, [i64] day) {
   }
   for([i32 mut] n{0}; n < count; ++n) {
     [bool] active{skill_assessed(learner, n) || learner.focus.view().equals(learner.skills[n].id.view())}
-    [string] list{course.skills[n].prerequisites}
+    [StringView] list{course.skills[n].prerequisites.view()}
     if(active) {
       for([i32 mut] p{0}; p < list_count(list, " "); ++p) {
         [i32] other{skill_pos(learner, list_piece(list, " ", p))}

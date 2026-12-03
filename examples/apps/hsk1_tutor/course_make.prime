@@ -1,0 +1,34 @@
+// Builders for course records in checks and fixtures: the structs hold `String` values (the course is loaded from JSON),
+// so a record with literal text is made through these. The shipped course never uses them.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+[SkillNode effects(heap_alloc)]
+node_of([string] id, [string] branch, [string] name, [string] prerequisites, [string] summary) {
+  return(SkillNode{[id] stringFrom(id), [branch] stringFrom(branch), [name] stringFrom(name),
+                   [prerequisites] stringFrom(prerequisites), [summary] stringFrom(summary)})
+}
+
+[Branch effects(heap_alloc)]
+branch_of([string] id, [string] name) {
+  return(Branch{[id] stringFrom(id), [name] stringFrom(name)})
+}
+
+[VocabEntry effects(heap_alloc)]
+word_of([string] hanzi, [string] pinyin, [string] gloss, [string] topic) {
+  return(VocabEntry{[hanzi] stringFrom(hanzi), [pinyin] stringFrom(pinyin), [gloss] stringFrom(gloss),
+                    [topic] stringFrom(topic), [status] stringFrom("unverified")})
+}
+
+[Item effects(heap_alloc)]
+item_of([string] id, [string] skill, [string] role, [i32] lesson, [string] modality, [string] format,
+        [i32] difficulty, [string] scoring, [string] prompt, [string] answers, [string] words, [string] grammar,
+        [string] tasks, [string] rationales) {
+  return(Item{[id] stringFrom(id), [skill] stringFrom(skill), [role] stringFrom(role), [lesson] lesson,
+              [modality] stringFrom(modality), [format] stringFrom(format), [difficulty] difficulty,
+              [scoring] stringFrom(scoring), [prompt] stringFrom(prompt), [answers] stringFrom(answers),
+              [words] stringFrom(words), [grammar] stringFrom(grammar), [tasks] stringFrom(tasks),
+              [rationales] stringFrom(rationales)})
+}
