@@ -144,6 +144,8 @@ of sync with them.
 | TODO-6501 | Story reader with tap-to-translate and lookup scoring | blocked | hsk1-tutor |
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
+| TODO-6504 | Choice options are shown in authored order, so the answer is usually first | ready | hsk1-tutor |
+| TODO-6505 | Audit every question for learning value and rewrite or delete the weak ones | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
 | TODO-6450 | A learner can flag an answer they think is right | ready | hsk1-tutor |
 | TODO-6451 | StepByStep follows the system's dark mode | ready | hsk1-tutor |
@@ -221,6 +223,8 @@ of sync with them.
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
+- TODO-6504 (hsk1-tutor): shuffle choice options; the answer is listed first in 76 of 102 items
+- TODO-6505 (hsk1-tutor): audit every question for learning value; rewrite or delete the weak ones
 - TODO-6466 (hsk1-tutor): word groups load from course data and the course check enforces their building order
 - TODO-6468 (hsk1-tutor): character data, how each HSK 1 character is built and its stroke order
 - TODO-6479 (hsk1-tutor): an item is offered before the lesson that introduces its words
@@ -601,6 +605,33 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - web_check: `ni3` finds 你, `zai4` finds 在, `ni2` does not find 你
   - stop_rule: the lookup only.
   - repro: https://stepbystep.heuristics.art/ask?q=ni3 says nothing in the course matches.
+
+- [ ] TODO-6504: Choice options are shown in authored order, so the answer is usually first
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; the owner: "many questions we have are quite simply just stupid", 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: of the 102 choice items whose options are written in the prompt, 76 list the right answer first and 23 second, and the tutor, placement and assessment show the options in that order (choice_options in web_tutor.prime), so "pick the first" scores about 75 percent. Shuffle the options of every choice question deterministically (seeded by the item id and the turn, so a reload shows the same order), including the scaffold probe (engine_scaffold.prime) and word recognition, and make course_check fail if more than half of a skill's choice items keep the answer in one position in the data (so a missing shuffle cannot hide again).
+  - acceptance:
+    - web_tutor_check: over all choice items the rendered position of the right answer is spread across positions (no position above 50 percent), and a reload renders the same order
+    - the grader still accepts the right option after shuffling (option values are the option text or a stable id, not the position)
+  - stop_rule: option order only.
+  - repro: /tutor?skill=V2 shows "Which word means 'mobile phone'? 手机 / 电话 / 电脑" with 手机 first; V2-c5 to V2-c9 all list the answer first.
+
+- [ ] TODO-6505: Audit every question for learning value and rewrite or delete the weak ones
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; the owner: "many questions we have are quite simply just stupid", 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: many items test nothing a learner needs or give the answer away. Examples: P1-c4 "Which word is written with a neutral second syllable? māma / māmá / māmà" (the only option without a tone mark; māmá and māmà are not words), P1-c3 "Which written syllable has the second (rising) tone? mā / má / mà" (reads a diacritic, not Chinese), P3-c3 asks how a syllable sounds with no audio, P2-c1 "Which syllable starts with the sound written x?" (spelling trivia). Review all items in course/items_*.json and placement.json against this rubric, and record the verdict per item (keep, rewrite, delete) in docs/Hsk1ItemAudit.md: (1) it tests using Chinese: reading a real word or sentence for meaning, producing a word or sentence, or knowing a real word's pronunciation (Which pinyin is 是? shì / shí / sì), never notation for its own sake; (2) the answer cannot be found from the form: not the only option that differs in marks, length, script or punctuation, not repeated from the prompt, not shown in the preceding lesson or scene; (3) distractors are real HSK 1 words or real confusions (他/她, 是/十, 电视/电脑), never invented forms; (4) one right answer, and typed items accept every natural variant; (5) the prompt is short and in plain English; (6) items that need audio stay listening items and are not faked as reading items. Rewrite or delete accordingly; each skill must keep at least two non-audio checks, its remediation and withheld items (course_check). The sound skills P1 to P3 become real-word pronunciation items (the pinyin of a known character, tone pairs of known words) until audio exists (TODO-6446).
+  - acceptance:
+    - docs/Hsk1ItemAudit.md lists every item id with its verdict and, for rewrites, the new prompt
+    - none of the examples above remains as written; the six check programs pass
+    - course_check gains mechanical rules where the rubric can be checked: a choice answer that is the only option without a tone mark or with a different length class, a distractor that is not a vocabulary entry or a known pinyin syllable for word items, a typed prompt that contains its own answer
+  - stop_rule: the existing items; new content is the word groups (docs/Hsk1WordGroupsPlan.md).
+  - repro: /tutor?skill=P1 asks "Which word is written with a neutral second syllable?" with māma as the only unmarked option.
 
 - [ ] TODO-6466: Word groups load from course data and the course check enforces their building order
   - owner: ai
