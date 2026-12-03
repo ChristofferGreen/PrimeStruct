@@ -1,0 +1,43 @@
+// The order of multiple-choice options (TODO-6504). Authors list the right option first or second, so showing the options as
+// written gives the answer away. Every choice question is shown in a shuffled order that depends only on what the question
+// is (an item id, or a word) and the turn number, so a reload shows the same order, the page and the grader agree on the
+// options without saving them, and the next time the same question is asked the order differs. Grading never uses the
+// position: an option's value is its text (or a vocabulary index), not its place.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// A number that depends on `key` and `turn` only.
+[i32 effects(none)]
+order_seed([StringView] key, [i32] turn) {
+  [i32 mut] hash{7}
+  for([i32 mut] n{0}; n < key.count(); ++n) {
+    hash = remainder_i32(hash * 31 + convert<i32>(key.byteAt(n)), 1000003)
+  }
+  return(remainder_i32(hash + turn * 7919 + 17, 1000003))
+}
+
+// The next number of the order generator (a small linear congruential step; the modulus keeps the product inside an i32).
+[i32 effects(none)]
+order_next([i32] state) {
+  return(remainder_i32(state * 421 + 1663, 54773))
+}
+
+// A permutation of 0..count-1 chosen by `seed` (Fisher-Yates): the same seed always gives the same order.
+[vector<i32> effects(heap_alloc)]
+shuffled_order([i32] count, [i32] seed) {
+  [vector<i32> mut] order{vector<i32>()}
+  for([i32 mut] n{0}; n < count; ++n) {
+    order.push(n)
+  }
+  [i32 mut] state{order_next(order_next(remainder_i32(seed, 54773)))}
+  for([i32 mut] n{count - 1}; n > 0; --n) {
+    state = order_next(state)
+    [i32] pick{remainder_i32(state, n + 1)}
+    [i32] held{order[n]}
+    order[n] = order[pick]
+    order[pick] = held
+  }
+  return(order)
+}

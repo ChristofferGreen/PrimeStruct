@@ -1,0 +1,89 @@
+// How a choice item's options are written in its prompt (the data format of course/items_*.json and placement.json): "A text
+// B text" or "text / text / text" after the question. Shared by the course checks (course_validate_choices.prime) and the
+// tutor pages (web_tutor.prime), so both read the options the same way.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// One choice of a multiple-choice item: `value` is what is sent as the answer, `label` what is shown.
+[struct]
+ChoiceOption() {
+  [String mut] value{String{}}
+  [String mut] label{String{}}
+}
+
+// The prompt up to and including its last question mark (the whole prompt when it has none).
+[StringView effects(none)]
+question_stem([StringView] prompt) {
+  [i32] ascii{prompt.lastIndexOf("?")}
+  [i32] wide{prompt.lastIndexOf("？")}
+  if(ascii >= 0 && ascii + 1 > wide) {
+    return(prompt.slice(0, ascii + 1))
+  }
+  if(wide >= 0) {
+    return(prompt.slice(0, wide + 3))
+  }
+  return(prompt)
+}
+
+// What follows the stem, without leading spaces.
+[StringView effects(none)]
+after_stem([StringView] prompt) {
+  [i32 mut] start{question_stem(prompt).count()}
+  while(start < prompt.count() && prompt.byteAt(start) == 32u8) {
+    start = start + 1
+  }
+  return(prompt.slice(start, prompt.count()))
+}
+
+// The options of "A ... B ... C ...": each letter marks the start of its text. The letters only mark the authoring; an
+// option is its text (the answer of the item is that text), so the options can be shown in any order.
+[vector<ChoiceOption> effects(heap_alloc)]
+lettered_options([StringView] rest) {
+  [vector<ChoiceOption> mut] options{vector<ChoiceOption>()}
+  [i32 mut] start{2}
+  [i32 mut] letter{65}
+  [bool mut] more{true}
+  while(more) {
+    [String mut] marker{String{}}
+    marker.append(" ")
+    marker.pushByte(convert<u8>(letter + 1))
+    marker.append(" ")
+    [i32] next{rest.indexOfFrom(marker.view(), start)}
+    [i32] end{if(next < 0, then() { rest.count() }, else() { next })}
+    [ChoiceOption mut] option{ChoiceOption{}}
+    [StringView] text{rest.slice(start, end)}
+    option.value.appendBytes(text.data, text.count())
+    option.label.appendBytes(text.data, text.count())
+    options.push(option)
+    if(next < 0) {
+      more = false
+    } else {
+      start = next + 3
+      letter = letter + 1
+    }
+  }
+  return(options)
+}
+
+// The options of a choice item, read from its prompt: "A text B text", or "text / text / text" after the question. Fewer
+// than two options means the prompt has none and the item is asked with a text field.
+[vector<ChoiceOption> effects(heap_alloc)]
+choice_options([StringView] prompt) {
+  [vector<ChoiceOption> mut] options{vector<ChoiceOption>()}
+  [StringView] rest{after_stem(prompt)}
+  if(rest.startsWith("A ") && rest.contains(" B ")) {
+    return(lettered_options(rest))
+  }
+  if(rest.contains(" / ")) {
+    [vector<String>] parts{rest.splitOwned(" / ")}
+    for([i32 mut] n{0}; n < parts.count(); ++n) {
+      [ChoiceOption mut] option{ChoiceOption{}}
+      option.value = parts[n]
+      option.label = parts[n]
+      options.push(option)
+    }
+  }
+  return(options)
+}

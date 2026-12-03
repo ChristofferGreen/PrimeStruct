@@ -10,92 +10,23 @@
 // pending; likewise speech.
 
 import<"./web_pages.prime">
+import<"./course_choices.prime">
 import /std/collections/*
 import /std/html/*
 import /std/text/*
 import /std/text/view/*
 
-// One choice of a multiple-choice item: `value` is what is sent as the answer, `label` what is shown.
-[struct]
-ChoiceOption() {
-  [String mut] value{String{}}
-  [String mut] label{String{}}
-}
-
-// The prompt up to and including its last question mark (the whole prompt when it has none).
-[StringView effects(none)]
-question_stem([StringView] prompt) {
-  [i32] ascii{prompt.lastIndexOf("?")}
-  [i32] wide{prompt.lastIndexOf("？")}
-  if(ascii >= 0 && ascii + 1 > wide) {
-    return(prompt.slice(0, ascii + 1))
-  }
-  if(wide >= 0) {
-    return(prompt.slice(0, wide + 3))
-  }
-  return(prompt)
-}
-
-// What follows the stem, without leading spaces.
-[StringView effects(none)]
-after_stem([StringView] prompt) {
-  [i32 mut] start{question_stem(prompt).count()}
-  while(start < prompt.count() && prompt.byteAt(start) == 32u8) {
-    start = start + 1
-  }
-  return(prompt.slice(start, prompt.count()))
-}
-
-// The options of "A ... B ... C ...": each letter marks the start of its text.
+// The options of `item` in the order they are shown on turn `turn` (engine_order.prime): a shuffle that depends on the item
+// id and the turn only. The values are the option texts, so the position never decides the grade.
 [vector<ChoiceOption> effects(heap_alloc)]
-lettered_options([StringView] rest) {
-  [vector<ChoiceOption> mut] options{vector<ChoiceOption>()}
-  [i32 mut] start{2}
-  [i32 mut] letter{65}
-  [bool mut] more{true}
-  while(more) {
-    [String mut] marker{String{}}
-    marker.append(" ")
-    marker.pushByte(convert<u8>(letter + 1))
-    marker.append(" ")
-    [i32] next{rest.indexOfFrom(marker.view(), start)}
-    [i32] end{if(next < 0, then() { rest.count() }, else() { next })}
-    [ChoiceOption mut] option{ChoiceOption{}}
-    option.value.pushByte(convert<u8>(letter))
-    option.label.pushByte(convert<u8>(letter))
-    option.label.append(": ")
-    [StringView] text{rest.slice(start, end)}
-    option.label.appendBytes(text.data, text.count())
-    options.push(option)
-    if(next < 0) {
-      more = false
-    } else {
-      start = next + 3
-      letter = letter + 1
-    }
+shown_options([Item] item, [i32] turn) {
+  [vector<ChoiceOption>] written{choice_options(item.prompt.view())}
+  [vector<ChoiceOption> mut] shown{vector<ChoiceOption>()}
+  [vector<i32>] order{shuffled_order(written.count(), order_seed(item.id.view(), turn))}
+  for([i32 mut] n{0}; n < order.count(); ++n) {
+    shown.push(written[order[n]])
   }
-  return(options)
-}
-
-// The options of a choice item, read from its prompt: "A text B text", or "text / text / text" after the question. Fewer
-// than two options means the prompt has none and the item is asked with a text field.
-[vector<ChoiceOption> effects(heap_alloc)]
-choice_options([StringView] prompt) {
-  [vector<ChoiceOption> mut] options{vector<ChoiceOption>()}
-  [StringView] rest{after_stem(prompt)}
-  if(rest.startsWith("A ") && rest.contains(" B ")) {
-    return(lettered_options(rest))
-  }
-  if(rest.contains(" / ")) {
-    [vector<String>] parts{rest.splitOwned(" / ")}
-    for([i32 mut] n{0}; n < parts.count(); ++n) {
-      [ChoiceOption mut] option{ChoiceOption{}}
-      option.value = parts[n]
-      option.label = parts[n]
-      options.push(option)
-    }
-  }
-  return(options)
+  return(shown)
 }
 
 // The words of a word-order prompt ("Put the words in order: 桌子上 / 书 / 在").
@@ -226,9 +157,9 @@ secondary_button([/std/html/Writer mut] page, [StringView] action, [StringView] 
 
 // The answer controls of an item: radio buttons for a choice item, else one text field (with a button per word for word order).
 [effects(heap_alloc)]
-write_answer_controls([/std/html/Writer mut] page, [Item] item, [String] stem) {
+write_answer_controls([/std/html/Writer mut] page, [Item] item, [String] stem, [i32] turn) {
   [StringView] prompt{item.prompt.view()}
-  [vector<ChoiceOption>] options{choice_options(prompt)}
+  [vector<ChoiceOption>] options{shown_options(item, turn)}
   if(item.scoring.view().equalsText("choice") && options.count() >= 2) {
     open_tag(page, "fieldset", "options")
     text_tag(page, "legend", "stem", stem.view())
@@ -359,7 +290,7 @@ write_question([/std/html/Writer mut] page, [Item] item, [i32] turn, [StringView
   if(audio) {
     write_audio_notice(page, item)
   } else {
-    write_answer_controls(page, item, stem)
+    write_answer_controls(page, item, stem, turn)
   }
   page.endElement("section")
   open_tag(page, "div", "row")

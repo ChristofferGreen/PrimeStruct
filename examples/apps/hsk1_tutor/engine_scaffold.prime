@@ -4,7 +4,7 @@
 // original question is pending again. Neither scaffolded attempt is independent evidence.
 //
 // The options are a function of the course, the item and the turn number, so a reload shows the same probe and the page and
-// the grader agree on them without saving the options. The answer of a probe is the position of the chosen option.
+// the grader agree on them without saving the options. The answer of a probe is the position of the chosen option; the order is a shuffle (engine_order.prime).
 //  * A skill item (typed, pinyin or rubric scoring) gets the answers of other items of the same scoring as distractors: the same skill
 //    first, then any other skill, never an item that needs a later lesson or one kept for the assessment.
 //  * A word recall question gets other words' Hanzi (`word_options`, words with a different meaning).
@@ -65,7 +65,7 @@ probe_collect([Reference<vector<String>> mut] labels, [Course] course, [Item] it
   }
 }
 
-// The options of a probe for a typed skill item, with the right answer at a place that depends on `turn`. The result has
+// The options of a probe for a typed skill item, in a shuffled order that depends on the item and `turn`. The result has
 // fewer than `probe_minimum()` options when the course has no suitable distractors.
 [ProbeChoices effects(heap_alloc)]
 skill_probe([Course] course, [Item] item, [i32] turn) {
@@ -75,14 +75,12 @@ skill_probe([Course] course, [Item] item, [i32] turn) {
   [i32] start{remainder_i32(turn * 7 + 3, max_i32(1, course.items.count()))}
   probe_collect(labels, course, item, start, true)
   probe_collect(labels, course, item, start, false)
-  [i32] place{remainder_i32(turn * 5 + 1, labels.count())}
-  // The right answer was first; move it to `place` and keep the order of the others.
-  for([i32 mut] n{0}; n < labels.count(); ++n) {
-    if(n == place) {
-      choices.labels.push(labels[0])
+  // The right answer was first; show the options in a shuffled order that depends on the item and the turn.
+  [vector<i32>] order{shuffled_order(labels.count(), order_seed(item.id.view(), turn))}
+  for([i32 mut] n{0}; n < order.count(); ++n) {
+    choices.labels.push(labels[order[n]])
+    if(order[n] == 0) {
       choices.right = n
-    } else {
-      choices.labels.push(labels[if(n < place, then() { n + 1 }, else() { n })])
     }
   }
   return(choices)

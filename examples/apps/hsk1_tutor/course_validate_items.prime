@@ -1,6 +1,8 @@
 // Rules for the item bank: every item is tagged from the known sets, names an existing skill, and uses only vocabulary
 // its lesson (or a gloss, or a placement probe) has made available; every skill has enough items of each role.
 
+import<"./course_choices.prime">
+import<"./course_validate_choices.prime">
 import /std/collections/*
 import /std/text/*
 import /std/text/view/*
@@ -190,6 +192,7 @@ check_items([vector<Item>] items, [vector<SkillNode>] skills, [vector<VocabEntry
     check_item_points(points, item, problems)
   }
   check_skill_items(skills, items, problems)
+  validate_choice_items(items, skills, problems)
 }
 
 // Runs every rule over the course and returns what it found.

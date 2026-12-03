@@ -178,6 +178,94 @@ check_choice_items([Reference<Checks> mut] c, [Course] course) {
   c.expect(has(radios, "type=\"radio\"") && !has(radios, "type=\"text\""), "L2-c3 is asked with radio options")
 }
 
+// Choice options are shown in a shuffled order (TODO-6504): the same item and turn give the same order, the right option is
+// found by its text (never its place), and over all choice items, scaffold probes and word questions no position holds more
+// than half of the right answers.
+[effects(heap_alloc)]
+check_option_order([Reference<Checks> mut] c, [Course] course) {
+  [vector<i32> mut] places{vector<i32>()}
+  for([i32 mut] n{0}; n < 6; ++n) {
+    places.push(0)
+  }
+  [i32 mut] total{0}
+  [i32 mut] changed{0}
+  [i32 mut] badRight{0}
+  [i32 mut] unstable{0}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    [Item] item{course.items[n]}
+    if(item.scoring.view().equalsText("choice") && choice_options(item.prompt.view()).count() >= 2) {
+      for([i32 mut] turn{1}; turn <= 4; ++turn) {
+        [vector<ChoiceOption>] shown{shown_options(item, turn)}
+        [vector<ChoiceOption>] again{shown_options(item, turn)}
+        [i32 mut] right{0}
+        for([i32 mut] k{0}; k < shown.count(); ++k) {
+          if(!shown[k].value.view().equals(again[k].value.view())) {
+            unstable = unstable + 1
+          }
+          if(grade_answer(item, shown[k].value).outcome == 0) {
+            right = right + 1
+            places[min_i32(k, 5)] = places[min_i32(k, 5)] + 1
+            total = total + 1
+          }
+        }
+        if(right != 1 || shown.count() != choice_options(item.prompt.view()).count()) {
+          badRight = badRight + 1
+        }
+        [vector<ChoiceOption>] baseline{shown_options(item, 1)}
+        if(turn > 1 && !shown[0].value.view().equals(baseline[0].value.view())) {
+          changed = changed + 1
+        }
+      }
+    }
+  }
+  c.expect(total > 100, "the shuffle check saw the choice items")
+  c.expect(badRight == 0, "every shown choice item has exactly one right option and keeps every option")
+  c.expect(unstable == 0, "a reload shows the options in the same order")
+  c.expect(changed > 20, "the order changes between turns")
+  [i32 mut] widest{0}
+  for([i32 mut] n{0}; n < places.count(); ++n) {
+    widest = max_i32(widest, places[n])
+  }
+  c.expect(widest * 2 <= total, "no position holds more than half of the right choice answers")
+  // The scaffold probe of typed items and the word recognition options spread the same way.
+  [i32 mut] probes{0}
+  [i32 mut] probesFirst{0}
+  [i32 mut] words{0}
+  [i32 mut] wordsFirst{0}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    [Item] item{course.items[n]}
+    if(probe_applies(item, "check")) {
+      [ProbeChoices] choices{skill_probe(course, item, 3)}
+      if(choices.labels.count() >= probe_minimum()) {
+        probes = probes + 1
+        if(choices.right == 0) {
+          probesFirst = probesFirst + 1
+        }
+        c.expect(choices.labels[choices.right].view().equals(model_answer(item).view()), "the probe's right place holds the model answer")
+      }
+    }
+  }
+  for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+    [vector<i32>] options{word_options(course, n, 5)}
+    words = words + 1
+    if(options[0] == n) {
+      wordsFirst = wordsFirst + 1
+    }
+  }
+  c.expect(probes > 10 && probesFirst * 2 <= probes, "the scaffold probe does not keep the answer first")
+  c.expect(wordsFirst * 2 <= words, "word recognition does not keep the answer first")
+  // The page shows the options in the shuffled order and the same page again.
+  [Learner mut] asking{new_learner(course)}
+  [TutorTurn mut] turn{TutorTurn{}}
+  asking.phase = stringFrom("asking")
+  asking.itemId = stringFrom("L2-c3")
+  asking.askKind = stringFrom("check")
+  asking.turn = 2
+  [String] first{tutor_page(course, asking, turn, TutorTurn{})}
+  [String] second{tutor_page(course, asking, turn, TutorTurn{})}
+  c.expect(first.view().equals(second.view()), "a reload renders the same question")
+}
+
 [effects(heap_alloc)]
 check_tutor_page([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{new_learner(course)}
@@ -372,6 +460,7 @@ main() {
   [Checks mut] checks{Checks{}}
   check_options(checks)
   check_choice_items(checks, course)
+  check_option_order(checks, course)
   check_result_evidence(checks, course)
   check_lesson_example(checks, course)
   check_practise_every_skill(checks, course)

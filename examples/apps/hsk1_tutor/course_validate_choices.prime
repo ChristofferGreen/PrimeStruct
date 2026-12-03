@@ -1,0 +1,63 @@
+// Rules for the options of choice items (TODO-6504, TODO-6505): each one reads the options a prompt writes and reports what
+// a learner could use to guess the answer without knowing it. The tutor also shuffles the options when it shows them
+// (engine_order.prime); these rules keep the data itself from hiding a missing shuffle.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The place of the item's first accepted answer among its written options, or -1 when it is not one of them.
+[i32 effects(heap_alloc)]
+answer_position([Item] item) {
+  [vector<ChoiceOption>] options{choice_options(item.prompt.view())}
+  [StringView] answer{list_piece(item.answers.view(), "|", 0)}
+  for([i32 mut] n{0}; n < options.count(); ++n) {
+    if(options[n].value.view().equals(answer)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// A choice item with written options names one of them as its answer.
+[effects(heap_alloc)]
+check_answer_is_an_option([Item] item, [Reference<Problems>] problems) {
+  if(item.scoring.view().equalsText("choice") && choice_options(item.prompt.view()).count() >= 2 && answer_position(item) < 0) {
+    problems.report("item", item.id.view(), "the answer is not one of the written options")
+  }
+}
+
+// More than half of a skill's choice items (when it has four or more) keep the answer in one written position.
+[effects(heap_alloc)]
+check_answer_positions([vector<Item>] items, [vector<SkillNode>] skills, [Reference<Problems>] problems) {
+  for([i32 mut] s{0}; s < skills.count(); ++s) {
+    [vector<i32> mut] places{vector<i32>()}
+    for([i32 mut] n{0}; n < 6; ++n) {
+      places.push(0)
+    }
+    [i32 mut] total{0}
+    for([i32 mut] n{0}; n < items.count(); ++n) {
+      if(items[n].skill.view().equals(skills[s].id.view()) && items[n].scoring.view().equalsText("choice")) {
+        [i32] at{answer_position(items[n])}
+        if(at >= 0 && at < places.count()) {
+          places[at] = places[at] + 1
+          total = total + 1
+        }
+      }
+    }
+    for([i32 mut] n{0}; n < places.count(); ++n) {
+      if(total >= 4 && places[n] * 2 > total) {
+        problems.report("skill", skills[s].id.view(), "more than half of its choice answers are written in one position")
+      }
+    }
+  }
+}
+
+// Every rule of this file over the whole item bank.
+[effects(heap_alloc)]
+validate_choice_items([vector<Item>] items, [vector<SkillNode>] skills, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < items.count(); ++n) {
+    check_answer_is_an_option(items[n], problems)
+  }
+  check_answer_positions(items, skills, problems)
+}
