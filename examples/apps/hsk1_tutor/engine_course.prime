@@ -7,6 +7,7 @@ import<"./course_validate_structure.prime">
 import<"./course_validate_items.prime">
 import<"./course_coverage.prime">
 import<"./course_load.prime">
+import<"./engine_fsrs.prime">
 import<"./engine_types.prime">
 import<"./engine_text.prime">
 import<"./engine_grade.prime">

@@ -283,9 +283,7 @@ write_pass_sections([/std/html/Writer mut] page, [Course] course, [Learner] lear
       when.appendI64(first - day)
       when.append(if(first - day == 1, then() { " day" }, else() { " days" }))
     }
-    when.append(". Reviews then follow the ladder ")
-    when.appendString(learner.ladder)
-    when.append(" days, and a missed review lowers a skill by one level.")
+    when.append(". Later reviews are spaced by FSRS-6 from how well you remember each skill, and a missed review lowers a skill by one level.")
   }
   text_tag(page, "p", "muted", when.view())
   link_tag(page, "/", "btn", "Open Today")

@@ -2,7 +2,7 @@
 //   primevm examples/apps/hsk1_tutor/engine_check.prime
 // The exit code is the number of failed checks (at most 100) and each failure is printed as "FAIL <name>". The checks cover
 // brief section 9 checks 2 and 3 (an immediate correction is no delayed evidence; repeated success on one item cannot
-// promote; a failed review lowers one level and creates a retry), modality attribution, indirect credit, the review ladder,
+// promote; a failed review lowers one level and creates a retry), modality attribution, indirect credit, the FSRS-6 review schedule,
 // grading, the tutor state machine, the chooser, progress and state export/import.
 import<"./engine_course.prime">
 import<"./check_support.prime">
@@ -126,12 +126,13 @@ check_failed_review([Reference<Checks> mut] c) {
   answer(learner, "T1", "b", 2, 0, 0, 0i64)
   answer(learner, "T1", "c", 2, 0, 0, 1i64)
   c.expect(lv(learner, 0, 2) == 2, "set-up: level 2")
-  c.expect(learner.skills[0].dueDay == 4i64, "the review on day 1 moved the next one three days on")
-  // The review is due on day 4 and is answered wrong on day 4.
+  c.expect(learner.skills[0].dueDay == 2i64, "the answer on day 1 was not a review: the first review stays due on day 2")
+  // The review is due on day 2 and is answered wrong on day 4.
   answer(learner, "T1", "d", 2, 1, 0, 4i64)
   c.expect(lv(learner, 0, 2) == 1, "a failed review lowers the level by one")
   c.expect(learner.skills[0].retry, "a failed review creates a retry")
-  c.expect(learner.skills[0].step == 0 && learner.skills[0].dueDay == 5i64, "a failed review resets the ladder to one day")
+  c.expect(learner.skills[0].step == 0 && learner.skills[0].dueDay >= 5i64 && learner.skills[0].dueDay <= 6i64,
+           "a failed review is due again within a day or two")
   // A second miss during the open retry is the same review event.
   answer(learner, "T1", "e", 2, 1, 0, 5i64)
   c.expect(lv(learner, 0, 2) == 1, "a miss during the retry lowers nothing more")
@@ -140,22 +141,85 @@ check_failed_review([Reference<Checks> mut] c) {
   c.expect(!learner.skills[0].retry, "a fresh success clears the retry")
 }
 
+[bool effects(none)]
+near([f64] a, [f64] b) {
+  return(a - b < 0.001f64 && b - a < 0.001f64)
+}
+
+// Reviews `card` on `day` with `grade`; true when the stability, difficulty and interval match the py-fsrs numbers
+// (fsrs/scheduler.py with the FSRS-6 default weights, computed with the same formulas in double precision).
+[bool effects(none)]
+fsrs_step_is([Reference<FsrsCard> mut] card, [i64] day, [i32] grade, [f64] stability, [f64] difficulty, [i64] interval) {
+  [i64] days{fsrs_review(card, day, grade)}
+  return(near(card.stability, stability) && near(card.difficulty, difficulty) && days == interval)
+}
+
 [effects(heap_alloc)]
-check_ladder([Reference<Checks> mut] c) {
+check_fsrs_numbers([Reference<Checks> mut] c) {
+  // Good on day 0, Good on day 3, Again on day 10, Good on day 11.
+  [FsrsCard mut] a{FsrsCard{}}
+  c.expect(fsrs_step_is(a, 0i64, 3, 2.306500f64, 2.118104f64, 2i64), "fsrs A: first Good review")
+  c.expect(fsrs_step_is(a, 3i64, 3, 13.826904f64, 2.111214f64, 14i64), "fsrs A: Good after three days")
+  c.expect(fsrs_step_is(a, 10i64, 1, 1.614598f64, 7.392238f64, 2i64), "fsrs A: Again after seven days")
+  c.expect(fsrs_step_is(a, 11i64, 3, 3.634828f64, 7.380074f64, 4i64), "fsrs A: Good after the lapse")
+  // Good twice on day 0 (the second is a same-day review), Hard on day 1, Good on day 5, Again on day 5.
+  [FsrsCard mut] b{FsrsCard{}}
+  c.expect(fsrs_step_is(b, 0i64, 3, 2.306500f64, 2.118104f64, 2i64), "fsrs B: first Good review")
+  c.expect(fsrs_step_is(b, 0i64, 3, 2.306500f64, 2.111214f64, 2i64), "fsrs B: a same-day Good keeps the stability")
+  c.expect(fsrs_step_is(b, 1i64, 2, 5.321129f64, 4.748285f64, 5i64), "fsrs B: Hard on day 1")
+  c.expect(fsrs_step_is(b, 5i64, 3, 16.311227f64, 4.738765f64, 16i64), "fsrs B: Good on day 5")
+  c.expect(fsrs_step_is(b, 5i64, 1, 4.819285f64, 8.255896f64, 5i64), "fsrs B: a same-day Again")
+  // Again first, then Good on day 1, Hard on day 4, Good on day 9.
+  [FsrsCard mut] d{FsrsCard{}}
+  c.expect(fsrs_step_is(d, 0i64, 1, 0.212000f64, 6.413300f64, 1i64), "fsrs C: a first Again review")
+  c.expect(fsrs_step_is(d, 1i64, 3, 1.886788f64, 6.402115f64, 2i64), "fsrs C: Good on day 1")
+  c.expect(fsrs_step_is(d, 4i64, 2, 5.345706f64, 7.596785f64, 5i64), "fsrs C: Hard on day 4")
+  c.expect(fsrs_step_is(d, 9i64, 3, 12.410441f64, 7.584416f64, 12i64), "fsrs C: Good on day 9")
+  c.expect(near(fsrs_retrievability(5.0f64, 5.0f64), 0.9f64), "retrievability is 0.9 when the days equal the stability")
+}
+
+[effects(heap_alloc)]
+check_schedule([Reference<Checks> mut] c) {
+  // A Good review on the day it is due lengthens the interval each time.
   [Learner mut] learner{probe_learner()}
   answer(learner, "T1", "a", 2, 0, 0, 0i64)
-  c.expect(learner.skills[0].dueDay == 1i64, "ladder step 0 is 1 day")
-  answer(learner, "T1", "b", 2, 0, 0, 1i64)
-  c.expect(learner.skills[0].dueDay == 4i64, "ladder step 1 is 3 days")
-  answer(learner, "T1", "c", 2, 0, 0, 4i64)
-  c.expect(learner.skills[0].dueDay == 11i64, "ladder step 2 is 7 days")
-  answer(learner, "T1", "d", 2, 0, 0, 11i64)
-  c.expect(learner.skills[0].dueDay == 25i64, "ladder step 3 is 14 days")
-  answer(learner, "T1", "e", 2, 0, 0, 25i64)
-  c.expect(learner.skills[0].dueDay == 55i64, "ladder step 4 is 30 days")
-  answer(learner, "T1", "f", 2, 0, 0, 55i64)
-  c.expect(learner.skills[0].dueDay == 85i64, "the ladder stays at 30 days")
-  // Indirect credit is capped below one check and never promotes or advances a step.
+  [i64] first{learner.skills[0].dueDay}
+  c.expect(first >= 1i64 && learner.skills[0].card.stability > 0.0f64, "the first level starts a review schedule")
+  answer(learner, "T1", "b", 2, 0, 0, first)
+  [i64] second{learner.skills[0].dueDay - first}
+  c.expect(second > first, "a Good review lengthens the interval")
+  answer(learner, "T1", "c", 2, 0, 0, learner.skills[0].dueDay)
+  c.expect(learner.skills[0].dueDay - first - second > second, "the next Good review lengthens it again")
+  // A wrong answer on a due skill shortens the interval and lowers the level.
+  [Learner mut] lapse{probe_learner()}
+  answer(lapse, "T1", "a", 2, 0, 0, 0i64)
+  answer(lapse, "T1", "b", 2, 0, 0, 0i64)
+  answer(lapse, "T1", "c", 2, 0, 0, lapse.skills[0].dueDay)
+  c.expect(lv(lapse, 0, 2) == 2, "set-up: level 2 after a delayed check")
+  [i64] due{lapse.skills[0].dueDay}
+  [i64] before{due - lapse.skills[0].card.lastDay}
+  answer(lapse, "T1", "d", 2, 1, 0, due)
+  c.expect(lapse.skills[0].dueDay - due < before, "an Again review shortens the interval")
+  c.expect(lv(lapse, 0, 2) == 1, "an Again review lowers the level")
+  // A scaffolded success on a due skill is a Hard review: a shorter interval than Good.
+  [Learner mut] easy{probe_learner()}
+  [Learner mut] hard{probe_learner()}
+  answer(easy, "T1", "a", 2, 0, 0, 0i64)
+  answer(hard, "T1", "a", 2, 0, 0, 0i64)
+  [i64] dueAt{easy.skills[0].dueDay}
+  answer(easy, "T1", "b", 2, 0, 0, dueAt)
+  answer(hard, "T1", "b", 2, 0, 1, dueAt)
+  c.expect(hard.skills[0].dueDay < easy.skills[0].dueDay && hard.skills[0].dueDay > dueAt, "a scaffolded review is Hard: sooner than Good")
+  // A pass on the day of the first one is not a review: no delayed credit, the schedule does not move.
+  [Learner mut] same{probe_learner()}
+  answer(same, "T1", "a", 2, 0, 0, 0i64)
+  [f64] stability{same.skills[0].card.stability}
+  [i64] dueFirst{same.skills[0].dueDay}
+  answer(same, "T1", "b", 2, 0, 0, 0i64)
+  c.expect(same.skills[0].card.stability == stability && same.skills[0].dueDay == dueFirst && same.skills[0].step == 0,
+           "a same-day pass does not move the schedule")
+  c.expect(lv(same, 0, 2) == 1, "a same-day pass earns no delayed credit")
+  // Indirect credit is capped below one check and never promotes or schedules.
   [Learner mut] indirect{probe_learner()}
   for([i32 mut] n{0}; n < 20; ++n) {
     record_evidence(indirect, probe_item("i", "T1", 4), textOf("T1"), 2, 0, 0, false, convert<i64>(n))
@@ -532,6 +596,22 @@ check_state([Reference<Checks> mut] c, [Course] course) {
   c.expect(loaded.ok, "exported state imports")
   c.expect(export_state(loaded.learner, course).view().equals(text.view()), "export, import, export round-trips")
   c.expect(loaded.learner.turn == learner.turn && loaded.learner.phase.view().equals(learner.phase.view()), "the tutor position survives")
+  // The FSRS-6 memory state round-trips exactly; a state saved before it imports as a new card that keeps its due day.
+  [Learner mut] scheduled{new_learner(course)}
+  [i32] reviewed{skill_pos(scheduled, textOf("L2"))}
+  scheduled.skills[reviewed].dueDay = 12i64 + fsrs_review(scheduled.skills[reviewed].card, 12i64, 3)
+  fsrs_review(scheduled.skills[reviewed].card, scheduled.skills[reviewed].dueDay, 3)
+  [String] saved{export_state(scheduled, course)}
+  [ImportResult] restored{import_state(saved.view(), course)}
+  c.expect(restored.ok && restored.learner.skills[reviewed].card.stability == scheduled.skills[reviewed].card.stability &&
+           restored.learner.skills[reviewed].card.difficulty == scheduled.skills[reviewed].card.difficulty &&
+           restored.learner.skills[reviewed].card.lastDay == scheduled.skills[reviewed].card.lastDay, "stability and difficulty round-trip")
+  [String] older{saved.view().replaceAll(textOf("\"stability\":"), textOf("\"zstability\":"))}
+  [ImportResult] before{import_state(older.view(), course)}
+  c.expect(before.ok && fsrs_is_new(before.learner.skills[reviewed].card) && before.learner.skills[reviewed].dueDay == 14i64,
+           "a state without FSRS fields imports as a new card")
+  [String] badStability{saved.view().replaceAll(textOf("\"difficulty\":"), textOf("\"difficulty\":99,\"x\":"))}
+  c.expect(!import_state(badStability.view(), course).ok, "a difficulty out of range is refused")
   // A pending question survives an export and import, and answering it once gives credit once.
   [Learner mut] pending{new_learner(course)}
   pending.focus = stringFrom("L2")
@@ -574,7 +654,8 @@ main() {
   check_promotion_rules(checks)
   check_immediate_correction(checks)
   check_failed_review(checks)
-  check_ladder(checks)
+  check_fsrs_numbers(checks)
+  check_schedule(checks)
   check_modality(checks)
   check_grading(checks, course)
   check_pinyin(checks, course)

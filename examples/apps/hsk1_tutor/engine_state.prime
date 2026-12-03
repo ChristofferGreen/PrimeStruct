@@ -33,6 +33,14 @@ number_text([i64] value) {
   return(text)
 }
 
+// A float as the shortest text that reads back as the same number.
+[effects(heap_alloc)]
+write_float([Reference</std/json/Writer> mut] json, [f64] value) {
+  [String mut] text{String{}}
+  text.appendF64(value)
+  json.rawValue(text.view())
+}
+
 [effects(heap_alloc)]
 write_number([Reference</std/json/Writer> mut] json, [i64] value) {
   json.rawValue(number_text(value).view())
@@ -57,6 +65,12 @@ write_skill([Reference</std/json/Writer> mut] json, [Learner] learner, [i32] n) 
   write_number(json, convert<i64>(skill.step))
   json.key("due")
   write_number(json, skill.dueDay)
+  json.key("stability")
+  write_float(json, skill.card.stability)
+  json.key("difficulty")
+  write_float(json, skill.card.difficulty)
+  json.key("reviewed")
+  write_number(json, skill.card.lastDay)
   json.key("retry")
   json.boolValue(skill.retry)
   json.key("indirect")
@@ -135,8 +149,6 @@ export_state([Learner] learner, [Course] course) {
   json.boolValue(learner.audio)
   json.key("minutes")
   write_number(json, convert<i64>(learner.minutes))
-  json.key("ladder")
-  json.stringValue(learner.ladder.view())
   json.key("seq")
   write_number(json, convert<i64>(learner.seq))
   json.key("turn")
@@ -267,6 +279,22 @@ int_of([Document] doc, [i32] node) {
   return(convert<i32>(doc.asI64Or(node, 0i64)))
 }
 
+// Whether the optional FSRS-6 memory state of a skill or word entry (stability, difficulty, reviewed) is usable: absent
+// (state saved before FSRS-6) or all three in range.
+[bool effects(none)]
+card_in_range([Document] doc, [i32] entry) {
+  if(!doc.isNumber(doc.get(entry, "stability"))) {
+    return(true)
+  }
+  [f64] stability{doc.asF64Or(doc.get(entry, "stability"), -1.0f64)}
+  [f64] difficulty{doc.asF64Or(doc.get(entry, "difficulty"), 0.0f64)}
+  if(stability == 0.0f64) {
+    return(true)
+  }
+  return(stability >= 0.001f64 && stability <= 1000000.0f64 && difficulty >= 1.0f64 && difficulty <= 10.0f64 &&
+         int_in_range(doc, doc.get(entry, "reviewed"), 0, 99999999))
+}
+
 // The problem with the `skills` array, or an empty text.
 [String effects(heap_alloc)]
 check_skills([Document] doc, [i32] list, [Course] course) {
@@ -284,8 +312,9 @@ check_skills([Document] doc, [i32] list, [Course] course) {
         return(stringFrom("A skill appears twice in the state."))
       }
     }
-    if(!int_in_range(doc, doc.get(entry, "step"), 0, 4) || !int_in_range(doc, doc.get(entry, "due"), -1, 99999999) ||
-       !int_in_range(doc, doc.get(entry, "indirect"), 0, 9) || !int_in_range(doc, doc.get(entry, "misses"), 0, 100000)) {
+    if(!int_in_range(doc, doc.get(entry, "step"), 0, 99999999) || !int_in_range(doc, doc.get(entry, "due"), -1, 99999999) ||
+       !int_in_range(doc, doc.get(entry, "indirect"), 0, 9) || !int_in_range(doc, doc.get(entry, "misses"), 0, 100000) ||
+       !card_in_range(doc, entry)) {
       return(stringFrom("A skill has a schedule value out of range."))
     }
     if(!four_numbers(doc, doc.get(entry, "levels"), 5) || !four_numbers(doc, doc.get(entry, "epochs"), 99999999) ||
@@ -410,8 +439,7 @@ check_header([Document] doc, [i32] root, [Course] course) {
   if(assessment.count() > 0) {
     return(assessment)
   }
-  if(!doc.isString(doc.get(root, "focus")) || !doc.isString(doc.get(root, "taught")) ||
-     !doc.isString(doc.get(root, "ladder"))) {
+  if(!doc.isString(doc.get(root, "focus")) || !doc.isString(doc.get(root, "taught"))) {
     return(stringFrom("A text field of the state is missing."))
   }
   return(String{})
@@ -425,6 +453,10 @@ load_skills([Document] doc, [i32] list, [Reference<Learner> mut] learner) {
     [i32] pos{skill_pos(learner, doc.text(doc.get(entry, "id")))}
     learner.skills[pos].step = int_of(doc, doc.get(entry, "step"))
     learner.skills[pos].dueDay = doc.asI64Or(doc.get(entry, "due"), -1i64)
+    // A state saved before FSRS-6 has no memory state: the skill is a new card whose next review sets it.
+    learner.skills[pos].card.stability = doc.asF64Or(doc.get(entry, "stability"), 0.0f64)
+    learner.skills[pos].card.difficulty = doc.asF64Or(doc.get(entry, "difficulty"), 0.0f64)
+    learner.skills[pos].card.lastDay = doc.asI64Or(doc.get(entry, "reviewed"), -1i64)
     learner.skills[pos].retry = doc.boolValue(doc.get(entry, "retry"))
     learner.skills[pos].indirect = int_of(doc, doc.get(entry, "indirect"))
     learner.skills[pos].misses = int_of(doc, doc.get(entry, "misses"))
@@ -503,7 +535,6 @@ import_state([StringView] text, [Course] course) {
   learner.focus = string_of(doc, doc.get(root, "focus"))
   learner.audio = doc.boolValue(doc.get(root, "audio"))
   learner.minutes = int_of(doc, doc.get(root, "minutes"))
-  learner.ladder = string_of(doc, doc.get(root, "ladder"))
   learner.seq = int_of(doc, doc.get(root, "seq"))
   learner.turn = int_of(doc, doc.get(root, "turn"))
   learner.taught = string_of(doc, doc.get(root, "taught"))

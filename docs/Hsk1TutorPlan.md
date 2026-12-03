@@ -18,7 +18,7 @@ sentence is replaced by this plan and every other requirement stands.
   (P1..Q4, 7 branches, DAG), vocabulary inventory, items with tags (vocabulary, grammar, skill, modality, difficulty,
   format, scoring rule), lessons, placement items, withheld assessment items, final-assessment forms.
 - **Engine** (no I/O, unit-testable): evidence log, level 0..5 with Not assessed flag, promotion rules (two independent
-  checks, one delayed), review ladder 1/3/7/14/30 days on an injectable clock, failed-review demotion, partial indirect
+  checks, one delayed), FSRS-6 review scheduling (engine_fsrs.prime) on an injectable clock, failed-review demotion, partial indirect
   credit cap, next-task chooser, tutor state machine (one question per turn, narrowing, explain-after-attempts,
   retest, Just tell me = assisted), answer grading by structured rubric (typed Hanzi with variants, pinyin with tone marks
   or numbers, word order, choice), progress percentages and the Unicode text map.
@@ -80,10 +80,11 @@ Its rules are written at the top of `engine_evidence.prime` and `engine_tutor.pr
 - **Promotion**: level 1 needs one check, a higher level two checks on different items after the last level change, one of
   them delayed (a later day, or after three answers on other skills) and not a retest right after an explanation. Scaffolded
   answers support level 3 at most, an immediate retest level 2 at most, assisted answers none.
-- **Review**: ladder 1/3/7/14/30 days (configurable) on a day number the caller passes in; an independent success on a due
-  skill climbs a step, a wrong independent answer on a due skill lowers that modality by one level, resets the ladder and
-  opens a retry that a later success clears (more misses meanwhile lower nothing more). Indirect credit is capped at nine
-  tenths of a check and never promotes.
+- **Review**: FSRS-6 with its 21 default weights (`engine_fsrs.prime`; py-fsrs formulas, no fuzzing, desired retention 0.9) on a day
+  number the caller passes in. Each skill keeps a card (stability, difficulty, last review day); a due independent success is
+  graded Good (Hard after a scaffold), a wrong independent answer on a due skill is graded Again, lowers that modality by one
+  level and opens a retry that a later success clears (more misses meanwhile lower nothing more). A pass on the day of the
+  first one is not a review. Indirect credit is capped at nine tenths of a check and never promotes.
 - **Chooser** (`choose_task`): due reviews, retries, recent misses, the focus, weak prerequisites of work in progress, then
   readiness for new work (prerequisites at level 3), skipping modalities that cannot be done now.
 - **Tutor** (`tutor_*`): one question per turn; a miss asks a narrower question, a second miss explains and retests with a

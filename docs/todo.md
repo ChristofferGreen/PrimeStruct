@@ -134,7 +134,6 @@ of sync with them.
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
-| TODO-6461 | Reviews are scheduled with FSRS-6 instead of a fixed ladder | ready | hsk1-tutor |
 | TODO-6462 | Quick question accepts pinyin with tone numbers | ready | hsk1-tutor |
 | TODO-6447 | Every vocabulary entry gets its own recognition and recall reviews | ready | hsk1-tutor |
 | TODO-6448 | A first miss offers a choice scaffold before the learner recalls again | ready | hsk1-tutor |
@@ -142,6 +141,8 @@ of sync with them.
 | TODO-6450 | A learner can flag an answer they think is right | ready | hsk1-tutor |
 | TODO-6451 | StepByStep follows the system's dark mode | ready | hsk1-tutor |
 | TODO-6452 | The final assessment samples vocabulary and a failed real attempt lowers the failed skills | ready | hsk1-tutor |
+| TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
+| TODO-6464 | A plain float literal stays `f32` in an `f64` context and silently loses digits | ready | literal-inference |
 | TODO-6458 | A view of a String field of a temporary struct reads freed text | ready | lifecycle-slots |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
@@ -572,21 +573,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: playback of listening items; speech capture is TODO-6438.
   - repro: on the live site every listening item shows "This question needs listening" with no way to play it.
 
-- [ ] TODO-6461: Reviews are scheduled with FSRS-6 instead of a fixed ladder
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; the owner asked for the best spaced-repetition algorithm, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - scope: the engine schedules skill reviews on a fixed ladder (1, 3, 7, 14, 30 days, a failed review back to 1 day; check_ladder in engine_check.prime). The best-measured open algorithm is FSRS-6 (open-spaced-repetition; on the srs-benchmark of about 10,000 Anki collections it predicts recall better than SM-2 in over 99% of them, and Anki ships it). Add engine_fsrs.prime implementing FSRS-6 with the 21 published default weights (no per-learner optimisation: a learner has far too few reviews to fit them): memory state per track (stability S in days, difficulty D in 1..10, last review day); retrievability R = (1 + FACTOR*t/S)^DECAY with DECAY = -w20, FACTOR = 0.9^(1/DECAY) - 1; initial S0 = w[G-1], D0 = w4 - exp(w5*(G-1)) + 1; difficulty update with linear damping and mean reversion to D0(Easy) (w6, w7); recall stability S*(1 + e^w8 * (11-D) * S^-w9 * (e^((1-R)*w10) - 1) * hard w15 * easy w16); lapse stability min(w11 * D^-w12 * ((S+1)^w13 - 1) * e^((1-R)*w14), S/e^(w17*w18)); same-day stability S * max(1, e^(w17*(G-3+w18)) * S^-w19) for a pass; interval = round(S/FACTOR * (0.9^(1/DECAY) - 1)), at least 1 day, at most 36500, desired retention 0.9, no fuzzing (determinism). Constants and formulas as in py-fsrs fsrs/scheduler.py (MIT). Map tutor outcomes to grades: wrong = Again, right after narrowing, a scaffold or a hint = Hard, right and independent = Good; Easy is not used. Replace the ladder for skill reviews (keep the level rules: a failed review still lowers one level) and give the scheduler a per-track API that TODO-6447's word tracks reuse. Store S, D and the last review day in the learner state and export; an older export without them imports as a new card whose first review sets them.
-  - acceptance:
-    - engine_check pins FSRS-6 numbers against the reference implementation for a fixed review sequence (for example Good on day 0, Good on day 3, Again on day 10, Good on day 11): S, D and the next interval each match py-fsrs to 3 decimals
-    - check_ladder is replaced by checks that a Good review lengthens the interval, an Again shortens it and lowers the level, and a same-day pass earns no delayed credit
-    - an export from before this change imports, and an export after it round-trips S and D
-    - the optcpp build used for the deploy compiles the floating-point math (exp, pow)
-  - stop_rule: the scheduler and skill reviews; word tracks are TODO-6447.
-  - repro: read check_ladder in examples/apps/hsk1_tutor/engine_check.prime: every skill gets the same 1/3/7/14/30-day ladder whatever the learner's answers.
-
 - [ ] TODO-6462: Quick question accepts pinyin with tone numbers
   - owner: ai
   - status: ready
@@ -677,6 +663,34 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - an attempt includes twelve vocabulary questions, both directions
   - stop_rule: the vocabulary section and the failure rule.
   - repro: run a preview attempt at /assessment: no vocabulary question appears.
+
+- [ ] TODO-6463: The VM's `pow` and `exp` are far off for ordinary arguments
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (found writing FSRS-6, TODO-6461)
+  - parallel_track: math-accuracy
+  - scope: `/std/math/pow` on the VM is wrong by several percent for ordinary f64 arguments, and `exp` is only good to about 1e-7 relative: `pow(16.0f64, 0.5f64)` is 3.7203 (not 4), `pow(14.826904f64, 0.2629f64)` is 1.9665 (not 2.0317), `pow(14.826904f64, 1.0f64)` is 13.0947 (not 14.8269), `exp(1.8722f64)` is 6.502586 vs 6.502586365. `exp(log(x) * y)` built from the VM's own `exp` and `log` gives 3.999998 for the same 16^0.5, so the pow lowering is the weak part. The spec calls these "fast approximations"; an error of 7% on `pow(16, 0.5)` is not within any tolerance a caller can plan for, and it differs from the C++ emitters, so a program gives different numbers on the VM and in the optcpp deploy build. The HSK 1 tutor works around it with its own `fsrs_exp`, `fsrs_log` and `fsrs_pow` (engine_fsrs.prime). Make `pow` accurate to a few ulp for finite positive bases (or document and diagnose the domain it supports) and tighten `exp`, `log`, `exp2`, `log2` and `log10` to the same bound on the VM and native backends.
+  - acceptance:
+    - the repro prints 4.0 on the VM and matches the C++ baseline within 4 ulp
+    - a conformance test pins `pow` and `exp` over a range of bases and exponents
+    - docs/spec/host-and-core-library.md states the accuracy bound
+  - stop_rule: pow, exp and log accuracy on the VM and native; other math functions get their own leaf.
+  - repro: `import /std/math/*` `[int effects(none)] main() { [f64] r{pow(16.0f64, 0.5f64)}  if(r > 3.999f64 && r < 4.001f64) { return(0) }  return(1) }` with `primevm`: exits 1 (the value is 3.7203).
+
+- [ ] TODO-6464: A plain float literal stays `f32` in an `f64` context and silently loses digits
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (found writing FSRS-6, TODO-6461)
+  - parallel_track: literal-inference
+  - scope: the surface rule is plain literals with the type taken from context (`[i64] n{5}`), but a float literal always defaults to `f32`: `[f64] y{0.1}` compiles and holds 0.1 rounded to `f32`, so `y == 0.1f64` is false; `return(0.5)` in an `[f64]` function is a "return type mismatch: expected f64"; and `r * 10.0` with `r` an `f64` is "unsupported operand types for multiply". The first form loses digits without a diagnostic, which is worse than the errors. Give a float literal the type its context asks for (binding, argument, return, operand of an `f64`), as integer literals already get, or reject the silent `f32` widening. The HSK 1 tutor's FSRS-6 weights (engine_fsrs.prime) have to be spelled `0.212f64` because of it, against the surface-style rule of no literal suffixes.
+  - acceptance:
+    - the repro returns 0 on the VM and optcpp
+    - `[f64] y{0.1}`, an f64 argument `f(0.2)`, an f64 return `return(0.5)` and `r * 10.0` compile without suffixes
+    - a test pins each form; docs/spec/literals-and-composite-construction.md describes the rule
+  - stop_rule: float literal typing from context; integer literals are TODO-6439.
+  - repro: `[int effects(none)] main() { [f64] y{0.1}  [f64] z{0.1f64}  if(y == z) { return(0) }  return(1) }` with `primevm`: exits 1.
 
 - [ ] TODO-6458: A view of a String field of a temporary struct reads freed text
   - owner: ai

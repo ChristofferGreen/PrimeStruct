@@ -37,9 +37,11 @@ SkillState() {
   [String mut] id{String{}}
   // Bit m set when modality m has a check item in the course.
   [i32 mut] required{0}
-  // Position on the review ladder and the day the next direct review is due (-1 when there is none).
+  // The number of reviews passed on a later day, and the day the next direct review is due (-1 when there is none). The
+  // FSRS-6 memory state behind that day is `card` (engine_fsrs.prime).
   [i32 mut] step{0}
   [i64 mut] dueDay{-1i64}
+  [FsrsCard mut] card{FsrsCard{}}
   // A failed review created a retry that no fresh check has cleared yet.
   [bool mut] retry{false}
   // Indirect credit in tenths of a direct check, capped below one whole check.
@@ -75,7 +77,6 @@ Learner() {
   [String mut] focus{String{}}
   [bool mut] audio{false}
   [i32 mut] minutes{10}
-  [String mut] ladder{stringFrom("1 3 7 14 30")}
   [vector<SkillState> mut] skills{vector<SkillState>()}
   [vector<i32> mut] levels{vector<i32>()}
   [vector<i32> mut] epochs{vector<i32>()}

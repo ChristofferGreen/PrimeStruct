@@ -2811,6 +2811,7 @@ are left unarchived.
 | TODO-6457 | Save and restore shows the practice history and what the app cannot check | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6459 | Quick lessons of most skills show the exact answer of the check that follows | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6460 | Practising a skill whose checks all need audio ends at once with "Nice work" | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6461 | Reviews are scheduled with FSRS-6 instead of a fixed ladder | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 
 <!-- INDEX-END -->
 

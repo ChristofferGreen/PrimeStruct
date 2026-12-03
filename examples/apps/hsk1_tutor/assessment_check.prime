@@ -157,7 +157,7 @@ check_real_pass([Reference<Checks> mut] c, [Course] course) {
   [String] page{assessment_result_page(course, learner, gate, 5)}
   c.expect(has(page, "You passed the final assessment") && has(page, "Course mastery"), "the pass is labelled course mastery")
   c.expect(has(page, "Final map") && has(page, "Weakest areas") && has(page, "Maintenance review"), "the pass shows the map, the weakest areas and the review")
-  c.expect(has(page, "Your first maintenance review is in 1 day."), "the first maintenance review follows the ladder")
+  c.expect(has(page, "Your first maintenance review is in 2 days.") && has(page, "spaced by FSRS-6"), "the first maintenance review follows the FSRS-6 schedule")
   [vector<i32>] weakest{weakest_skills(learner, 3)}
   c.expect(weakest.count() == 3, "three weakest areas are named")
   [Learner mut] again{learner}

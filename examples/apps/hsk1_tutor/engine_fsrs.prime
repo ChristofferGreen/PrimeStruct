@@ -1,0 +1,259 @@
+// FSRS-6 review scheduling (TODO-6461): the memory model of open-spaced-repetition/py-fsrs (fsrs/scheduler.py, MIT) with its
+// 21 published default weights. A learner has far too few reviews to fit the weights, so they are fixed. Every review track
+// (a skill, or a word in one direction) keeps one `FsrsCard`: stability S (days until recall drops to 90%), difficulty D
+// (1..10) and the day of the last review. The clock is the day number the caller passes in; there is no fuzzing, so a
+// schedule is deterministic.
+//
+// Grades are Again 1, Hard 2, Good 3, Easy 4. The tutor maps a wrong answer to Again, a right answer after a scaffold or a
+// hint to Hard and a right independent answer to Good (`fsrs_grade_for`); Easy is only used to start a maintenance review
+// after a passed final assessment.
+
+import /std/math/*
+
+// The memory state of one review track. `stability` is 0 for a card that was never reviewed.
+[struct]
+FsrsCard() {
+  [f64 mut] stability{0.0f64}
+  [f64 mut] difficulty{0.0f64}
+  [i64 mut] lastDay{-1i64}
+}
+
+// exp, log and pow written with plain arithmetic: the VM's `/std/math/pow` and `exp` are fast approximations (the VM's
+// pow(16.0, 0.5) is 3.72, TODO-6463) that differ from the C++ emitters, and a schedule must be the same on every backend.
+// Only + - * / are used, so the VM and the optcpp deploy build agree to the last bits.
+
+// e^x by range reduction to |r| <= ln(2)/2 and a Taylor series.
+[f64 effects(none)]
+fsrs_exp([f64] x) {
+  [f64] ln2{0.6931471805599453f64}
+  [i32] k{convert<i32>(round(x / ln2))}
+  [f64] r{x - convert<f64>(k) * ln2}
+  [f64 mut] term{1.0f64}
+  [f64 mut] sum{1.0f64}
+  for([i32 mut] n{1}; n < 18; ++n) {
+    term = term * r / convert<f64>(n)
+    sum = sum + term
+  }
+  [i32 mut] left{k}
+  while(left > 0) {
+    sum = sum * 2.0f64
+    left = left - 1
+  }
+  while(left < 0) {
+    sum = sum / 2.0f64
+    left = left + 1
+  }
+  return(sum)
+}
+
+// ln x for x > 0 by halving into [1/sqrt 2, sqrt 2] and the series 2 * atanh((m-1)/(m+1)).
+[f64 effects(none)]
+fsrs_log([f64] x) {
+  [f64 mut] m{x}
+  [i32 mut] halvings{0}
+  while(m > 1.4142135623730951f64) {
+    m = m / 2.0f64
+    halvings = halvings + 1
+  }
+  while(m < 0.7071067811865476f64) {
+    m = m * 2.0f64
+    halvings = halvings - 1
+  }
+  [f64] t{(m - 1.0f64) / (m + 1.0f64)}
+  [f64] t2{t * t}
+  [f64 mut] term{t}
+  [f64 mut] sum{0.0f64}
+  for([i32 mut] n{0}; n < 14; ++n) {
+    sum = sum + term / convert<f64>(2 * n + 1)
+    term = term * t2
+  }
+  return(2.0f64 * sum + convert<f64>(halvings) * 0.6931471805599453f64)
+}
+
+// base^exponent for base > 0.
+[f64 effects(none)]
+fsrs_pow([f64] base, [f64] exponent) {
+  return(fsrs_exp(exponent * fsrs_log(base)))
+}
+
+// The 21 FSRS-6 default weights, w0..w20.
+[f64 effects(none)]
+fsrs_weight([i32] n) {
+  if(n == 0) { return(0.212f64) }
+  if(n == 1) { return(1.2931f64) }
+  if(n == 2) { return(2.3065f64) }
+  if(n == 3) { return(8.2956f64) }
+  if(n == 4) { return(6.4133f64) }
+  if(n == 5) { return(0.8334f64) }
+  if(n == 6) { return(3.0194f64) }
+  if(n == 7) { return(0.001f64) }
+  if(n == 8) { return(1.8722f64) }
+  if(n == 9) { return(0.1666f64) }
+  if(n == 10) { return(0.796f64) }
+  if(n == 11) { return(1.4835f64) }
+  if(n == 12) { return(0.0614f64) }
+  if(n == 13) { return(0.2629f64) }
+  if(n == 14) { return(1.6483f64) }
+  if(n == 15) { return(0.6014f64) }
+  if(n == 16) { return(1.8729f64) }
+  if(n == 17) { return(0.5425f64) }
+  if(n == 18) { return(0.0912f64) }
+  if(n == 19) { return(0.0658f64) }
+  return(0.1542f64)
+}
+
+// -w20: the exponent of the forgetting curve.
+[f64 effects(none)]
+fsrs_decay() {
+  return(0.0f64 - fsrs_weight(20))
+}
+
+// 0.9^(1/DECAY) - 1: makes R = 0.9 at t = S.
+[f64 effects(none)]
+fsrs_factor() {
+  return(fsrs_pow(0.9f64, 1.0f64 / fsrs_decay()) - 1.0f64)
+}
+
+[f64 effects(none)]
+fsrs_clamp_difficulty([f64] value) {
+  if(value < 1.0f64) {
+    return(1.0f64)
+  }
+  if(value > 10.0f64) {
+    return(10.0f64)
+  }
+  return(value)
+}
+
+// The chance of recalling after `days` whole days at stability `stability`.
+[f64 effects(none)]
+fsrs_retrievability([f64] days, [f64] stability) {
+  return(fsrs_pow(1.0f64 + fsrs_factor() * days / stability, fsrs_decay()))
+}
+
+// w4 - e^(w5*(G-1)) + 1, not clamped.
+[f64 effects(none)]
+fsrs_unclamped_difficulty([i32] grade) {
+  return(fsrs_weight(4) - fsrs_exp(fsrs_weight(5) * convert<f64>(grade - 1)) + 1.0f64)
+}
+
+[f64 effects(none)]
+fsrs_initial_stability([i32] grade) {
+  [f64] value{fsrs_weight(grade - 1)}
+  if(value < 0.001f64) {
+    return(0.001f64)
+  }
+  return(value)
+}
+
+[f64 effects(none)]
+fsrs_initial_difficulty([i32] grade) {
+  return(fsrs_clamp_difficulty(fsrs_unclamped_difficulty(grade)))
+}
+
+// Linear damping towards 10 and mean reversion to the difficulty of an Easy first review.
+[f64 effects(none)]
+fsrs_next_difficulty([f64] difficulty, [i32] grade) {
+  [f64] delta{0.0f64 - fsrs_weight(6) * convert<f64>(grade - 3)}
+  [f64] damped{difficulty + (10.0f64 - difficulty) * delta / 9.0f64}
+  return(fsrs_clamp_difficulty(fsrs_weight(7) * fsrs_unclamped_difficulty(4) + (1.0f64 - fsrs_weight(7)) * damped))
+}
+
+// The stability after a review on the same day as the last one (days < 1).
+[f64 effects(none)]
+fsrs_same_day_stability([f64] stability, [i32] grade) {
+  [f64] gain{fsrs_exp(fsrs_weight(17) * (convert<f64>(grade - 3) + fsrs_weight(18))) * fsrs_pow(stability, 0.0f64 - fsrs_weight(19))}
+  [f64 mut] inc{gain}
+  if(grade >= 3 && inc < 1.0f64) {
+    inc = 1.0f64
+  }
+  return(stability * inc)
+}
+
+// The stability after a pass (Hard, Good or Easy) on a later day.
+[f64 effects(none)]
+fsrs_recall_stability([f64] difficulty, [f64] stability, [f64] retrievability, [i32] grade) {
+  [f64 mut] bonus{1.0f64}
+  if(grade == 2) {
+    bonus = fsrs_weight(15)
+  }
+  if(grade == 4) {
+    bonus = fsrs_weight(16)
+  }
+  [f64] growth{fsrs_exp(fsrs_weight(8)) * (11.0f64 - difficulty) * fsrs_pow(stability, 0.0f64 - fsrs_weight(9)) *
+               (fsrs_exp((1.0f64 - retrievability) * fsrs_weight(10)) - 1.0f64) * bonus}
+  return(stability * (1.0f64 + growth))
+}
+
+// The stability after a lapse (Again) on a later day: never above the old stability.
+[f64 effects(none)]
+fsrs_lapse_stability([f64] difficulty, [f64] stability, [f64] retrievability) {
+  [f64] fresh{fsrs_weight(11) * fsrs_pow(difficulty, 0.0f64 - fsrs_weight(12)) * (fsrs_pow(stability + 1.0f64, fsrs_weight(13)) - 1.0f64) *
+              fsrs_exp((1.0f64 - retrievability) * fsrs_weight(14))}
+  [f64] cap{stability / fsrs_exp(fsrs_weight(17) * fsrs_weight(18))}
+  if(fresh < cap) {
+    return(fresh)
+  }
+  return(cap)
+}
+
+// The days until recall drops to the desired retention of 0.9, rounded, at least 1 and at most 36500.
+[i64 effects(none)]
+fsrs_interval([f64] stability) {
+  [f64] days{round(stability / fsrs_factor() * (fsrs_pow(0.9f64, 1.0f64 / fsrs_decay()) - 1.0f64))}
+  if(days < 1.0f64) {
+    return(1i64)
+  }
+  if(days > 36500.0f64) {
+    return(36500i64)
+  }
+  return(convert<i64>(days))
+}
+
+[bool effects(none)]
+fsrs_is_new([FsrsCard] card) {
+  return(card.stability <= 0.0f64)
+}
+
+// Records a review of `card` on `day` with `grade` (1..4) and returns the days until the next one. A card never reviewed
+// starts from the grade; otherwise the stability follows the days since the last review: a review on the same day
+// (`lastDay == day`) uses the same-day rule, a later one the recall or lapse rule.
+[i64 effects(none)]
+fsrs_review([Reference<FsrsCard> mut] card, [i64] day, [i32] grade) {
+  if(fsrs_is_new(card)) {
+    card.stability = fsrs_initial_stability(grade)
+    card.difficulty = fsrs_initial_difficulty(grade)
+    card.lastDay = day
+    return(fsrs_interval(card.stability))
+  }
+  [i64] elapsed{if(day > card.lastDay, then() { day - card.lastDay }, else() { 0i64 })}
+  [f64] days{convert<f64>(elapsed)}
+  [f64] retrievability{fsrs_retrievability(days, card.stability)}
+  [f64 mut] next{fsrs_recall_stability(card.difficulty, card.stability, retrievability, grade)}
+  if(elapsed < 1i64) {
+    next = fsrs_same_day_stability(card.stability, grade)
+  }
+  if(elapsed >= 1i64 && grade == 1) {
+    next = fsrs_lapse_stability(card.difficulty, card.stability, retrievability)
+  }
+  if(next < 0.001f64) {
+    next = 0.001f64
+  }
+  card.difficulty = fsrs_next_difficulty(card.difficulty, grade)
+  card.stability = next
+  card.lastDay = day
+  return(fsrs_interval(next))
+}
+
+// The FSRS grade of an answer: `outcome` 0 right, 1 wrong; `help` 0 independent, 1 a scaffold or hint. A right answer that
+// needed help is Hard, a wrong one Again.
+[i32 effects(none)]
+fsrs_grade_for([i32] outcome, [i32] help) {
+  if(outcome != 0) {
+    return(1)
+  }
+  if(help != 0) {
+    return(2)
+  }
+  return(3)
+}

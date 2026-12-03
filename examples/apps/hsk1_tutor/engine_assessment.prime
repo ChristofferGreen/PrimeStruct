@@ -304,7 +304,8 @@ assessment_finish([Reference<Learner> mut] learner, [Course] course, [i64] day) 
     }
     for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
       if(learner.skills[n].dueDay < 0) {
-        learner.skills[n].dueDay = day + ladder_days(learner, 4)
+        // A skill that passed the final assessment starts its maintenance reviews as an Easy first review.
+        learner.skills[n].dueDay = day + fsrs_review(learner.skills[n].card, day, 4)
       }
     }
     return()
