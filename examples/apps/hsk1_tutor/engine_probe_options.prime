@@ -1,0 +1,147 @@
+// Distractors for the scaffold probe built from the answer itself (TODO-6520). A learner who misses "where is the book?"
+// and is shown 书在桌子上 beside other scenes' answers learns nothing: only one option is about the book. The wrong options
+// here are the mistakes of the same pattern, made from the accepted answer:
+//  * a location answer "thing 在 place word" (书在桌子上): the thing and the place swapped (桌子在书上), the wrong place word
+//    (书在桌子下), the wrong order (在桌子上书) and the missing 在 (书桌子上);
+//  * an existence answer "place word 有 thing" (桌子上有书): the wrong place word, 有 first, and the missing 有.
+// An answer of another shape gives none, and the question keeps the narrower question instead of a probe.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The byte length of the place word that ends `phrase` with at least one character before it (上面 before 上), or 0.
+[i32 effects(none)]
+place_word_length([StringView] phrase) {
+  if(phrase.count() > 6 && (phrase.endsWith("上面") || phrase.endsWith("下面") || phrase.endsWith("里面") || phrase.endsWith("前面") ||
+                            phrase.endsWith("后面") || phrase.endsWith("外面") || phrase.endsWith("外边"))) {
+    return(6)
+  }
+  if(phrase.count() > 3 && (phrase.endsWith("上") || phrase.endsWith("下") || phrase.endsWith("里") || phrase.endsWith("前") ||
+                            phrase.endsWith("后"))) {
+    return(3)
+  }
+  return(0)
+}
+
+// The place word that ends `phrase`, or an empty view when none does.
+[StringView effects(none)]
+place_word_of([StringView] phrase) {
+  [i32] length{place_word_length(phrase)}
+  return(phrase.slice(phrase.count() - length, phrase.count()))
+}
+
+// The place word a learner confuses with `word`: the opposite one (上 for 下, 前 for 后), 上 for 里 and 里面 for 外边.
+[string effects(none)]
+confused_place_word([StringView] word) {
+  if(word.equalsText("上面")) {
+    return("下面")
+  }
+  if(word.equalsText("下面")) {
+    return("上面")
+  }
+  if(word.equalsText("上")) {
+    return("下")
+  }
+  if(word.equalsText("下")) {
+    return("上")
+  }
+  if(word.equalsText("里面")) {
+    return("上面")
+  }
+  if(word.equalsText("里")) {
+    return("上")
+  }
+  if(word.equalsText("前面")) {
+    return("后面")
+  }
+  if(word.equalsText("后面")) {
+    return("前面")
+  }
+  if(word.equalsText("前")) {
+    return("后")
+  }
+  if(word.equalsText("后")) {
+    return("前")
+  }
+  return("里面")
+}
+
+// `parts` written one after the other.
+[String effects(heap_alloc)]
+joined([StringView] a, [StringView] b, [StringView] c, [StringView] d) {
+  [String mut] out{String{}}
+  out.appendBytes(a.data, a.count())
+  out.appendBytes(b.data, b.count())
+  out.appendBytes(c.data, c.count())
+  out.appendBytes(d.data, d.count())
+  return(out)
+}
+
+// The wrong sentences of a location answer "thing 在 place word": swapped, wrong place word, wrong order, missing 在.
+[vector<String> effects(heap_alloc)]
+location_confusions([StringView] answer) {
+  [vector<String> mut] out{vector<String>()}
+  [i32] at{answer.indexOf("在")}
+  if(at <= 0) {
+    return(out)
+  }
+  [StringView] thing{answer.slice(0, at)}
+  [StringView] phrase{answer.slice(at + 3, answer.count())}
+  [StringView] word{place_word_of(phrase)}
+  if(word.count() == 0) {
+    return(out)
+  }
+  [StringView] place{phrase.slice(0, phrase.count() - word.count())}
+  [string] other{confused_place_word(word)}
+  out.push(joined(place, "在", thing, word))
+  out.push(joined(thing, "在", place, other))
+  out.push(joined("在", place, word, thing))
+  out.push(joined(thing, place, word, ""))
+  return(out)
+}
+
+// The wrong sentences of an existence answer "place word 有 thing": wrong place word, 有 first, missing 有.
+[vector<String> effects(heap_alloc)]
+existence_confusions([StringView] answer) {
+  [vector<String> mut] out{vector<String>()}
+  [i32] at{answer.indexOf("有")}
+  if(at <= 0 || answer.indexOf("在") >= 0) {
+    return(out)
+  }
+  [StringView] phrase{answer.slice(0, at)}
+  [StringView] thing{answer.slice(at + 3, answer.count())}
+  [StringView] word{place_word_of(phrase)}
+  if(word.count() == 0 || thing.count() == 0) {
+    return(out)
+  }
+  [StringView] place{phrase.slice(0, phrase.count() - word.count())}
+  out.push(joined(place, confused_place_word(word), "有", thing))
+  out.push(joined("有", place, word, thing))
+  out.push(joined(place, word, thing, ""))
+  return(out)
+}
+
+// The wrong options of a probe for the typed answer `answer`, at most three, none equal to the answer. Empty when the answer
+// has neither shape.
+[vector<String> effects(heap_alloc)]
+answer_confusions([StringView] answer) {
+  [vector<String> mut] all{location_confusions(answer)}
+  [vector<String>] existence{existence_confusions(answer)}
+  for([i32 mut] n{0}; n < existence.count(); ++n) {
+    all.push(existence[n])
+  }
+  [vector<String> mut] out{vector<String>()}
+  for([i32 mut] n{0}; n < all.count() && out.count() < 3; ++n) {
+    [bool mut] fresh{!all[n].view().equals(answer)}
+    for([i32 mut] m{0}; m < out.count(); ++m) {
+      if(out[m].view().equals(all[n].view())) {
+        fresh = false
+      }
+    }
+    if(fresh) {
+      out.push(all[n])
+    }
+  }
+  return(out)
+}

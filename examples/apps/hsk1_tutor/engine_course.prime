@@ -19,6 +19,7 @@ import<"./engine_choose.prime">
 import<"./engine_order.prime">
 import<"./engine_words.prime">
 import<"./engine_scaffold.prime">
+import<"./engine_probe_options.prime">
 import<"./engine_tutor.prime">
 import<"./engine_placement.prime">
 import<"./engine_assessment.prime">

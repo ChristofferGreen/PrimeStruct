@@ -144,7 +144,6 @@ of sync with them.
 | TODO-6501 | Story reader with tap-to-translate and lookup scoring | blocked | hsk1-tutor |
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
-| TODO-6520 | The probe after a miss offers other scenes' answers, so the right one is obvious | ready | hsk1-tutor |
 | TODO-6522 | The tutor page for the P1 lesson links the pinyin guide | ready | hsk1-tutor |
 | TODO-6506 | 36 of 130 choice items have two options; the question guide asks for three or four | ready | hsk1-tutor |
 | TODO-6507 | Typed items without a location or existence pattern have no scaffold probe | ready | hsk1-tutor |
@@ -606,19 +605,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - web_check: `ni3` finds 你, `zai4` finds 在, `ni2` does not find 你
   - stop_rule: the lookup only.
   - repro: https://stepbystep.heuristics.art/ask?q=ni3 says nothing in the course matches.
-
-- [ ] TODO-6520: The probe after a miss offers other scenes' answers, so the right one is obvious
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found on the live site after TODO-6448)
-  - parallel_track: hsk1-tutor
-  - scope: the choice probe after a first miss (engine_scaffold.prime, TODO-6448) takes its distractors from other items' answers, so for "Scene: a book on a table. Where is the book?" it offers 猫在椅子下 / 水在杯子里 / 苹果在椅子上 / 书在桌子上: only one option mentions the book and the table, and the probe teaches nothing. Build distractors from the item itself: the learner's own wrong answer when it is a sentence, the common confusions of the item's pattern (swapped thing and place 桌子在书上, wrong place word 书在桌子下, wrong order 在桌子上书, a missing 在 书桌子上) generated from its accepted answer and the words of the same lesson, or authored `confusions` on the item; fall back to the narrower question when fewer than two good distractors exist. Word recall probes keep other words, preferring words of the same group or topic and the same length.
-  - acceptance:
-    - engine_check: the L2 book-on-table probe offers only options that use 书 and 桌子 (or the learner's own answer) besides the right one
-    - no probe option repeats another, and the right option is shuffled (TODO-6504)
-  - stop_rule: probe distractors only.
-  - repro: on https://stepbystep.heuristics.art/tutor?skill=L2 answer 桌子在书上 to the book-on-a-table scene: the probe shows answers about a cat, water and an apple.
 
 - [ ] TODO-6522: The tutor page for the P1 lesson links the pinyin guide
   - owner: ai

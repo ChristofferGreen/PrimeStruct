@@ -653,6 +653,31 @@ check_scaffold_skill([Reference<Checks> mut] c, [Course] course) {
     }
   }
   c.expect(distinct, "the options differ")
+  // The book-on-a-table probe (TODO-6520): every option is about the book and the table, made from the answer itself.
+  [Item] book{course.items[item_index(course.items, textOf("L2-c1"))]}
+  [ProbeChoices] bookShown{skill_probe(course, book, 3)}
+  [String] bookAnswer{model_answer(book)}
+  c.expect(bookShown.labels.count() == 4 && bookShown.labels[bookShown.right].view().equals(bookAnswer.view()), "the book probe has four options")
+  [bool mut] aboutTheBook{true}
+  [bool mut] hasSwap{false}
+  [bool mut] hasOrder{false}
+  for([i32 mut] n{0}; n < bookShown.labels.count(); ++n) {
+    if(!bookShown.labels[n].view().contains(textOf("书")) || !bookShown.labels[n].view().contains(textOf("桌子"))) {
+      aboutTheBook = false
+    }
+    if(bookShown.labels[n].view().equalsText("桌子在书上")) {
+      hasSwap = true
+    }
+    if(bookShown.labels[n].view().equalsText("在桌子上书")) {
+      hasOrder = true
+    }
+  }
+  c.expect(aboutTheBook, "every option of the book probe uses the book and the table")
+  c.expect(hasSwap && hasOrder, "the book probe offers the swapped and the misordered sentence")
+  // An answer of no known shape has too few distractors: the question keeps the narrower question.
+  [Item] student{course.items[item_index(course.items, textOf("G1-c1"))]}
+  [ProbeChoices] studentProbe{skill_probe(course, student, 3)}
+  c.expect(studentProbe.labels.count() < probe_minimum(), "an answer without a pattern to break has no probe")
   [ProbeChoices] sameTurn{skill_probe(course, cat, 3)}
   c.expect(sameTurn.labels[0].view().equals(shown.labels[0].view()), "the same turn gives the same options")
   // Miss, right choice, right recall: a coached result with no evidence.

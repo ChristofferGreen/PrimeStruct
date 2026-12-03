@@ -5,8 +5,8 @@
 //
 // The options are a function of the course, the item and the turn number, so a reload shows the same probe and the page and
 // the grader agree on them without saving the options. The answer of a probe is the position of the chosen option; the order is a shuffle (engine_order.prime).
-//  * A skill item (typed, pinyin or rubric scoring) gets the answers of other items of the same scoring as distractors: the same skill
-//    first, then any other skill, never an item that needs a later lesson or one kept for the assessment.
+//  * A skill item (typed, pinyin or rubric scoring) gets the wrong sentences of its own pattern as distractors (swapped thing and
+//    place, wrong place word, wrong order, missing 在: engine_probe_options.prime), never another item's answer.
 //  * A word recall question gets other words' Hanzi (`word_options`, words with a different meaning).
 // A question with fewer than three options (two distractors) is not scaffolded and keeps the narrower question.
 
@@ -39,42 +39,21 @@ probe_has([vector<String>] labels, [StringView] text) {
   return(false)
 }
 
-// Whether the answer of `other` can be a distractor for `item`: a practice item with the same scoring that does not need a
-// later lesson.
-[bool effects(none)]
-probe_candidate([Item] item, [Item] other) {
-  if(other.id.view().equals(item.id.view()) || !other.scoring.view().equals(item.scoring.view()) || other.lesson > item.lesson) {
-    return(false)
-  }
-  return(other.role.view().equalsText("check") || other.role.view().equalsText("remediation"))
-}
-
-// Adds the answers of the candidate items of `skill` (every skill when `sameSkill` is false) to `labels` until it has four.
-[effects(heap_alloc)]
-probe_collect([Reference<vector<String>> mut] labels, [Course] course, [Item] item, [i32] start, [bool] sameSkill) {
-  [i32] total{course.items.count()}
-  for([i32 mut] n{0}; n < total && labels.count() < 4; ++n) {
-    [Item] other{course.items[remainder_i32(start + n, total)]}
-    [bool] skillMatches{!sameSkill || other.skill.view().equals(item.skill.view())}
-    if(skillMatches && probe_candidate(item, other)) {
-      [String] answer{model_answer(other)}
-      if(answer.count() > 0 && !probe_has(labels, answer.view())) {
-        labels.push(answer)
-      }
-    }
-  }
-}
-
-// The options of a probe for a typed skill item, in a shuffled order that depends on the item and `turn`. The result has
-// fewer than `probe_minimum()` options when the course has no suitable distractors.
+// The options of a probe for a typed skill item, in a shuffled order that depends on the item and `turn`: the model answer and
+// the wrong sentences made from it (engine_probe_options.prime). The result is the model answer alone, below `probe_minimum()`,
+// when fewer than two good distractors exist.
 [ProbeChoices effects(heap_alloc)]
 skill_probe([Course] course, [Item] item, [i32] turn) {
   [ProbeChoices mut] choices{ProbeChoices{}}
   [vector<String> mut] labels{vector<String>()}
+  [String] answer{model_answer(item)}
   labels.push(model_answer(item))
-  [i32] start{remainder_i32(turn * 7 + 3, max_i32(1, course.items.count()))}
-  probe_collect(labels, course, item, start, true)
-  probe_collect(labels, course, item, start, false)
+  [vector<String>] wrong{answer_confusions(answer.view())}
+  if(wrong.count() >= probe_minimum() - 1) {
+    for([i32 mut] n{0}; n < wrong.count(); ++n) {
+      labels.push(wrong[n])
+    }
+  }
   // The right answer was first; show the options in a shuffled order that depends on the item and the turn.
   [vector<i32>] order{shuffled_order(labels.count(), order_seed(item.id.view(), turn))}
   for([i32 mut] n{0}; n < order.count(); ++n) {
