@@ -144,9 +144,11 @@ of sync with them.
 | TODO-6501 | Story reader with tap-to-translate and lookup scoring | blocked | hsk1-tutor |
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
-| TODO-6505 | Audit every question for learning value and rewrite or delete the weak ones | ready | hsk1-tutor |
 | TODO-6520 | The probe after a miss offers other scenes' answers, so the right one is obvious | ready | hsk1-tutor |
 | TODO-6522 | The tutor page for the P1 lesson links the pinyin guide | ready | hsk1-tutor |
+| TODO-6506 | 36 of 130 choice items have two options; the question guide asks for three or four | ready | hsk1-tutor |
+| TODO-6507 | Typed items without a location or existence pattern have no scaffold probe | ready | hsk1-tutor |
+| TODO-6508 | The pronunciation option rule checks letters against vocabulary pinyin, not a real syllable table | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
 | TODO-6450 | A learner can flag an answer they think is right | ready | hsk1-tutor |
 | TODO-6451 | StepByStep follows the system's dark mode | ready | hsk1-tutor |
@@ -223,7 +225,6 @@ of sync with them.
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6505 (hsk1-tutor): audit every question for learning value; rewrite or delete the weak ones
 - TODO-6522 (hsk1-tutor): the tutor page for the P1 lesson links the pinyin guide
 - TODO-6466 (hsk1-tutor): word groups load from course data and the course check enforces their building order
 - TODO-6468 (hsk1-tutor): character data, how each HSK 1 character is built and its stroke order
@@ -606,20 +607,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the lookup only.
   - repro: https://stepbystep.heuristics.art/ask?q=ni3 says nothing in the course matches.
 
-- [ ] TODO-6505: Audit every question for learning value and rewrite or delete the weak ones
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; the owner: "many questions we have are quite simply just stupid", 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - scope: many items test nothing a learner needs or give the answer away. Examples: P1-c4 "Which word is written with a neutral second syllable? māma / māmá / māmà" (the only option without a tone mark; māmá and māmà are not words), P1-c3 "Which written syllable has the second (rising) tone? mā / má / mà" (reads a diacritic, not Chinese), P3-c3 asks how a syllable sounds with no audio, P2-c1 "Which syllable starts with the sound written x?" (spelling trivia). Review all items in course/items_*.json and placement.json against docs/Hsk1QuestionGuide.md (its section 9 checklist is the rubric; the six points here are its summary), and record the verdict per item (keep, rewrite, delete) in docs/Hsk1ItemAudit.md: (1) it tests using Chinese: reading a real word or sentence for meaning, producing a word or sentence, or knowing a real word's pronunciation (Which pinyin is 是? shì / shí / sì), never notation for its own sake; (2) the answer cannot be found from the form: not the only option that differs in marks, length, script or punctuation, not repeated from the prompt, not shown in the preceding lesson or scene; (3) distractors are real HSK 1 words or real confusions (他/她, 是/十, 电视/电脑), never invented forms; (4) one right answer, and typed items accept every natural variant; (5) the prompt is short and in plain English; (6) items that need audio stay listening items and are not faked as reading items. Rewrite or delete accordingly; each skill must keep at least two non-audio checks, its remediation and withheld items (course_check). The sound skills P1 to P3 become real-word pronunciation items (the pinyin of a known character, tone pairs of known words) until audio exists (TODO-6446).
-  - acceptance:
-    - docs/Hsk1ItemAudit.md lists every item id with its verdict and, for rewrites, the new prompt
-    - none of the examples above remains as written; the six check programs pass
-    - course_check gains mechanical rules where the rubric can be checked: a choice answer that is the only option without a tone mark or with a different length class, a distractor that is not a vocabulary entry or a known pinyin syllable for word items, a typed prompt that contains its own answer
-  - stop_rule: the existing items; new content is the word groups (docs/Hsk1WordGroupsPlan.md).
-  - repro: /tutor?skill=P1 asks "Which word is written with a neutral second syllable?" with māma as the only unmarked option.
-
 - [ ] TODO-6520: The probe after a miss offers other scenes' answers, so the right one is obvious
   - owner: ai
   - status: ready
@@ -644,6 +631,44 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - web_tutor_check: a Tutor page of a P1 lesson or P1 question links /start/pinyin and a page of another skill does not
   - stop_rule: the one link.
   - repro: open /tutor?skill=P1 and look for a way to the guide: only the footer link exists.
+
+- [ ] TODO-6506: 36 of 130 choice items have two options; the question guide asks for three or four
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1QuestionGuide.md section 4; found by the TODO-6505 audit)
+  - parallel_track: hsk1-tutor
+  - scope: items such as 这 / 那, 他 / 她, 上午 / 下午 and the A / B clip items have exactly two options, a 50 percent guess. Add a real third option where one exists (他 / 她 / 它, 上午 / 下午 / 中午, a clip C) or turn the item into a typed one, then let a course_check rule require three or more options for every non-audio choice item. Audio items keep two options only when the confusion is binary.
+  - acceptance:
+    - course_check refuses a choice item with fewer than three options unless it is a listening item
+    - the six check programs pass
+  - stop_rule: the existing two-option items.
+  - repro: `grep -c` of two-option choice items in course/items_*.json (36 on 2026-12-03).
+
+- [ ] TODO-6507: Typed items without a location or existence pattern have no scaffold probe
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (follow-up of TODO-6520)
+  - parallel_track: hsk1-tutor
+  - scope: the probe distractors are built from the item's answer (engine_probe_options.prime), which covers the 在 and 有 patterns. A typed item such as 我是学生 or 我想喝茶 now keeps the narrower question after a miss. Add an authored `confusions` field to the item (loader, validator, items) or more generators (的, 吗, 想, measure words), and offer the learner's own wrong sentence when the probe can store it.
+  - acceptance:
+    - at least the G1 to G4 and Q2 typed checks have a probe of three options all made from their own answer
+    - engine_check pins one of them
+  - stop_rule: probe distractors only.
+  - repro: miss G1-c1 (我是学生) in /tutor?skill=G1: the miss goes to the narrower question, not a probe.
+
+- [ ] TODO-6508: The pronunciation option rule checks letters against vocabulary pinyin, not a real syllable table
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (follow-up of TODO-6505)
+  - parallel_track: hsk1-tutor
+  - scope: course_validate_options.prime accepts a pronunciation option whose tone-less letters are a stretch of some HSK 1 word's pinyin; vocabulary pinyin is not split into syllables, so the rule is looser than "a valid syllable". Ship a table of the Mandarin syllables (about 410) and check each option syllable against it, and flag an option that is a real syllable with a tone no word has only when the question says it is a word.
+  - acceptance:
+    - load_check: an invented spelling such as shik and a made-up tone form are refused
+  - stop_rule: the option rule only.
+  - repro: an option `shik` is refused today only because no word contains those letters; `ihu` would pass inside xǐhuan.
 
 - [ ] TODO-6466: Word groups load from course data and the course check enforces their building order
   - owner: ai

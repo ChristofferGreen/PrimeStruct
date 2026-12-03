@@ -3,6 +3,7 @@
 
 import<"./course_choices.prime">
 import<"./course_validate_choices.prime">
+import<"./course_validate_options.prime">
 import /std/collections/*
 import /std/text/*
 import /std/text/view/*
@@ -193,6 +194,7 @@ check_items([vector<Item>] items, [vector<SkillNode>] skills, [vector<VocabEntry
   }
   check_skill_items(skills, items, problems)
   validate_choice_items(items, skills, problems)
+  validate_option_rules(items, vocab, problems)
 }
 
 // Runs every rule over the course and returns what it found.

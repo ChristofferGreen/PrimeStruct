@@ -1,0 +1,229 @@
+// Rules that keep a question's options and typed prompt from giving the answer away (docs/Hsk1QuestionGuide.md section 10,
+// TODO-6505). Each rule reads one thing a learner could use without knowing the skill: an option that is the only one of
+// its script, tone marking, punctuation or length, an option that is no real word or syllable, a duplicate option, or a
+// typed prompt that already contains its answer.
+
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./course_choices.prime">
+import<"./course_validate_choices.prime">
+import<"./engine_text.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The number of code points of `text`.
+[i32 effects(heap_alloc)]
+text_length([StringView] text) {
+  return(code_points(text).count())
+}
+
+// Whether `text` has a tone-marked pinyin vowel.
+[bool effects(heap_alloc)]
+has_tone_mark([StringView] text) {
+  [vector<i32>] points{code_points(text)}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    if(pinyin_tone(points[n]) > 0) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// Whether `text` has written punctuation.
+[bool effects(heap_alloc)]
+has_punctuation([StringView] text) {
+  [vector<i32>] points{code_points(text)}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    if(is_punct_cp(points[n])) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The three yes-or-no features an option can stand out by: 0 script (has Hanzi), 1 tone marking, 2 punctuation.
+[bool effects(heap_alloc)]
+option_feature([StringView] text, [i32] which) {
+  if(which == 0) {
+    return(has_hanzi(text))
+  }
+  if(which == 1) {
+    return(has_tone_mark(text))
+  }
+  return(has_punctuation(text))
+}
+
+// The answer is the only option that has (or lacks) a feature that all the others lack (or have).
+[effects(heap_alloc)]
+check_option_features([Item] item, [vector<ChoiceOption>] options, [i32] answer, [Reference<Problems>] problems) {
+  for([i32 mut] which{0}; which < 3; ++which) {
+    [bool] mine{option_feature(options[answer].value.view(), which)}
+    [i32 mut] same{0}
+    for([i32 mut] n{0}; n < options.count(); ++n) {
+      if(n != answer && option_feature(options[n].value.view(), which) == mine) {
+        same = same + 1
+      }
+    }
+    if(same == 0) {
+      problems.report("item", item.id.view(), "the answer is the only option that differs in script, tone marking or punctuation")
+    }
+  }
+}
+
+// The answer is much shorter or much longer than every other option.
+[effects(heap_alloc)]
+check_option_length([Item] item, [vector<ChoiceOption>] options, [i32] answer, [Reference<Problems>] problems) {
+  [i32] mine{text_length(options[answer].value.view())}
+  [i32 mut] shortest{1000}
+  [i32 mut] longest{0}
+  for([i32 mut] n{0}; n < options.count(); ++n) {
+    if(n != answer) {
+      [i32] length{text_length(options[n].value.view())}
+      if(length < shortest) {
+        shortest = length
+      }
+      if(length > longest) {
+        longest = length
+      }
+    }
+  }
+  if((mine * 2 < shortest && shortest - mine >= 3) || (mine > longest * 2 && mine - longest >= 3)) {
+    problems.report("item", item.id.view(), "the answer is the only option of its length class")
+  }
+}
+
+// No two options are the same text.
+[effects(heap_alloc)]
+check_duplicate_options([Item] item, [vector<ChoiceOption>] options, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < options.count(); ++n) {
+    for([i32 mut] m{n + 1}; m < options.count(); ++m) {
+      if(options[n].value.view().equals(options[m].value.view())) {
+        problems.report("item", item.id.view(), "two options are the same")
+      }
+    }
+  }
+}
+
+// A syllable's letters without its tone: the canonical pinyin without the tone digits.
+[String effects(heap_alloc)]
+syllable_letters([StringView] text) {
+  [String] canonical{pinyin_canonical(text)}
+  [String mut] out{String{}}
+  for([i32 mut] n{0}; n < canonical.count(); ++n) {
+    [u8] byte{canonical.view().byteAt(n)}
+    if(byte < 48u8 || byte > 57u8) {
+      out.pushByte(byte)
+    }
+  }
+  return(out)
+}
+
+// The tone-less letters of every word of the vocabulary's pinyin; a pronunciation option is a stretch of these letters (so
+// 吃 may be offered with chī and zhī, the first syllable of 知道, but never with a spelling no HSK 1 word has).
+[vector<String> effects(heap_alloc)]
+known_syllables([vector<VocabEntry>] vocab) {
+  [vector<String> mut] known{vector<String>()}
+  for([i32 mut] n{0}; n < vocab.count(); ++n) {
+    [StringView] pinyin{vocab[n].pinyin.view()}
+    for([i32 mut] p{0}; p < list_count(pinyin, " "); ++p) {
+      known.push(syllable_letters(list_piece(pinyin, " ", p)))
+    }
+    known.push(syllable_letters(pinyin))
+  }
+  return(known)
+}
+
+[bool effects(heap_alloc)]
+is_known_syllable([vector<String>] known, [StringView] letters) {
+  for([i32 mut] n{0}; n < known.count(); ++n) {
+    if(letters.count() > 0 && known[n].view().contains(letters)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// A pronunciation question ("the pinyin of", "which spelling") offers only syllables of real HSK 1 words.
+[effects(heap_alloc)]
+check_pinyin_options([Item] item, [vector<ChoiceOption>] options, [vector<String>] known, [Reference<Problems>] problems) {
+  [StringView] prompt{item.prompt.view()}
+  if(!prompt.contains("pinyin of") && !prompt.contains("spelling")) {
+    return()
+  }
+  for([i32 mut] n{0}; n < options.count(); ++n) {
+    [StringView] option{options[n].value.view()}
+    for([i32 mut] p{0}; p < list_count(option, " "); ++p) {
+      if(!has_hanzi(option) && !is_known_syllable(known, syllable_letters(list_piece(option, " ", p)).view())) {
+        problems.report("item", item.id.view(), "a pronunciation option is not a syllable of an HSK 1 word")
+      }
+    }
+  }
+}
+
+// Whether `text` is a vocabulary entry or one character of one.
+[bool effects(heap_alloc)]
+is_word_or_part([vector<VocabEntry>] vocab, [StringView] text) {
+  if(vocab_index(vocab, text) >= 0) {
+    return(true)
+  }
+  if(text_length(text) == 1) {
+    for([i32 mut] n{0}; n < vocab.count(); ++n) {
+      if(vocab[n].hanzi.view().contains(text)) {
+        return(true)
+      }
+    }
+  }
+  return(false)
+}
+
+// A "which word" or "which character" question offers only vocabulary entries.
+[effects(heap_alloc)]
+check_word_options([Item] item, [vector<ChoiceOption>] options, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  [StringView] prompt{item.prompt.view()}
+  if(!prompt.startsWith("Which word") && !prompt.startsWith("Which character")) {
+    return()
+  }
+  for([i32 mut] n{0}; n < options.count(); ++n) {
+    if(has_hanzi(options[n].value.view()) && !is_word_or_part(vocab, options[n].value.view())) {
+      problems.report("item", item.id.view(), "a word option is not a vocabulary entry")
+    }
+  }
+}
+
+// A typed question's prompt does not contain any of its accepted answers.
+[effects(heap_alloc)]
+check_typed_prompt([Item] item, [Reference<Problems>] problems) {
+  if(item.scoring.view().equalsText("choice") || item.scoring.view().equalsText("order")) {
+    return()
+  }
+  for([i32 mut] n{0}; n < list_count(item.answers.view(), "|"); ++n) {
+    [StringView] answer{list_piece(item.answers.view(), "|", n)}
+    if((has_hanzi(answer) || text_length(answer) >= 3) && item.prompt.view().contains(answer)) {
+      problems.report("item", item.id.view(), "the typed prompt contains its own answer")
+    }
+  }
+}
+
+// Every rule of this file over the item bank.
+[effects(heap_alloc)]
+validate_option_rules([vector<Item>] items, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  [vector<String>] known{known_syllables(vocab)}
+  for([i32 mut] n{0}; n < items.count(); ++n) {
+    [Item] item{items[n]}
+    check_typed_prompt(item, problems)
+    if(item.scoring.view().equalsText("choice")) {
+      [vector<ChoiceOption>] options{choice_options(item.prompt.view())}
+      [i32] answer{answer_position(item)}
+      if(options.count() >= 2) {
+        check_duplicate_options(item, options, problems)
+        check_pinyin_options(item, options, known, problems)
+        check_word_options(item, options, vocab, problems)
+      }
+      if(options.count() >= 3 && answer >= 0) {
+        check_option_features(item, options, answer, problems)
+        check_option_length(item, options, answer, problems)
+      }
+    }
+  }
+}
