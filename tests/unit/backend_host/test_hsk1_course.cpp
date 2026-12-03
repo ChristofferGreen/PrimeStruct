@@ -2,6 +2,7 @@
 // accepts the shipped course (acyclic graph, existing prerequisites, items on existing skills and vocabulary, no scored
 // item before its words are introduced, every skill with checks, remediation and withheld items), rejects broken data
 // (tests/fixtures/hsk1/broken_course.prime), and the coverage audit reports what is taught, practised and still a gap.
+// The engine (examples/apps/hsk1_tutor/engine_*.prime, TODO-6402) has its own checks in engine_check.prime.
 #include "primec/testing/TestScratch.h"
 
 #include "third_party/doctest.h"
@@ -77,6 +78,12 @@ TEST_CASE("the HSK 1 coverage audit counts taught and practised words and lists 
   }
   // A grammar point nothing practises yet is reported as a gap rather than hidden.
   CHECK(hasLine(run.output, "gap grammar G-ye-dou"));
+}
+
+TEST_CASE("the HSK 1 tutor engine passes its rule, grading, tutor, state and chooser checks") {
+  // engine_check.prime prints one "FAIL <name>" line per failed check and exits with their number.
+  const CourseRun run = runProgram("examples/apps/hsk1_tutor/engine_check.prime", "engine");
+  CHECK_MESSAGE(run.exitCode == 0, "engine checks failed:\n" << run.output);
 }
 
 TEST_SUITE_END();

@@ -1,0 +1,145 @@
+// Grading an answer against an item's scoring rule (brief section 6): choice, typed Hanzi with variants, pinyin with tone
+// marks or numbers, word order and rubric answers. Uncertain grading is inconclusive, never wrong. A reviewer item is always
+// inconclusive here: only a person who can hear or read the answer closes it.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+[Grade effects(heap_alloc)]
+grade_of([i32] outcome, [string] reason) {
+  return(Grade{[outcome] outcome, [reason] stringFrom(reason)})
+}
+
+// How many `|`-separated accepted variants the item has.
+[i32 effects(none)]
+variant_count([Item] item) {
+  return(list_count(item.answers, "|"))
+}
+
+// Whether `input` equals an accepted variant once both are normalised.
+[bool effects(heap_alloc)]
+matches_variant([Item] item, [String] input) {
+  [String] wanted{normalize_text(input.view())}
+  for([i32 mut] v{0}; v < variant_count(item); ++v) {
+    [String] variant{normalize_text(list_piece(item.answers, "|", v))}
+    if(variant.view().equals(wanted.view())) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// Whether the normalised `input` contains an accepted variant (a rubric answer may say more than the model answer).
+[bool effects(heap_alloc)]
+contains_variant([Item] item, [String] input) {
+  [String] wanted{normalize_text(input.view())}
+  for([i32 mut] v{0}; v < variant_count(item); ++v) {
+    [String] variant{normalize_text(list_piece(item.answers, "|", v))}
+    if(variant.count() > 0 && wanted.view().contains(variant.view())) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// Whether `input` equals an accepted variant as pinyin (tone marks and tone numbers are the same answer).
+[bool effects(heap_alloc)]
+matches_pinyin([Item] item, [String] input) {
+  [String] wanted{pinyin_canonical(input.view())}
+  for([i32 mut] v{0}; v < variant_count(item); ++v) {
+    [String] variant{pinyin_canonical(list_piece(item.answers, "|", v))}
+    if(variant.view().equals(wanted.view())) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// Whether the accepted variants have a Chinese character (an answer that must be written in Hanzi).
+[bool effects(heap_alloc)]
+answer_needs_hanzi([Item] item) {
+  for([i32 mut] v{0}; v < variant_count(item); ++v) {
+    if(has_hanzi(list_piece(item.answers, "|", v))) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// Whether `a` and `b` hold the same characters in another order.
+[bool effects(heap_alloc)]
+same_characters([String] a, [String] b) {
+  [vector<i32> mut] left{code_points(a.view())}
+  [vector<i32>] right{code_points(b.view())}
+  if(left.count() != right.count()) {
+    return(false)
+  }
+  for([i32 mut] n{0}; n < right.count(); ++n) {
+    [i32 mut] found{-1}
+    for([i32 mut] k{0}; k < left.count(); ++k) {
+      if(found < 0 && left[k] == right[n]) {
+        found = k
+      }
+    }
+    if(found < 0) {
+      return(false)
+    }
+    left[found] = -1
+  }
+  return(true)
+}
+
+// The first sentence of the item's rationale text, which explains the likely misconception behind a wrong answer.
+[String effects(heap_alloc)]
+rationale_of([Item] item) {
+  return(stringFrom(item.rationales))
+}
+
+// Grades `answer` for `item`. Outcomes: 0 correct, 1 wrong (with the item's rationale as the reason), 2 partial (a
+// pinyin answer where Hanzi are asked for: no credit, nothing lost), 3 inconclusive (empty, or a reviewer item).
+[Grade effects(heap_alloc)]
+grade_answer([Item] item, [String] answer) {
+  [StringView] scoring{textOf(item.scoring)}
+  if(normalize_text(answer.view()).count() == 0) {
+    return(grade_of(3, "Nothing was answered."))
+  }
+  if(scoring.equalsText("reviewer")) {
+    return(grade_of(3, "This answer needs a reviewer."))
+  }
+  if(scoring.equalsText("choice")) {
+    if(matches_variant(item, answer)) {
+      return(grade_of(0, "Correct."))
+    }
+    return(Grade{[outcome] 1, [reason] rationale_of(item)})
+  }
+  if(scoring.equalsText("pinyin")) {
+    if(matches_pinyin(item, answer)) {
+      return(grade_of(0, "Correct."))
+    }
+    return(Grade{[outcome] 1, [reason] rationale_of(item)})
+  }
+  if(scoring.equalsText("order")) {
+    if(matches_variant(item, answer)) {
+      return(grade_of(0, "Correct."))
+    }
+    [String] wanted{normalize_text(answer.view())}
+    for([i32 mut] v{0}; v < variant_count(item); ++v) {
+      if(same_characters(wanted, normalize_text(list_piece(item.answers, "|", v)))) {
+        return(Grade{[outcome] 1, [reason] stringFrom("The words are right; the order is not. Check which comes first.")})
+      }
+    }
+    return(Grade{[outcome] 1, [reason] rationale_of(item)})
+  }
+  // "typed" and "rubric": the answer is the model answer or contains it.
+  if(matches_variant(item, answer) || (scoring.equalsText("rubric") && contains_variant(item, answer))) {
+    return(grade_of(0, "Correct."))
+  }
+  if(answer_needs_hanzi(item) && !has_hanzi(answer.view())) {
+    return(grade_of(2, "Write it in Hanzi: pinyin alone does not show that you know the characters."))
+  }
+  if(textOf(item.format).equalsText("explain")) {
+    return(grade_of(3, "An explanation is checked by a reviewer."))
+  }
+  return(Grade{[outcome] 1, [reason] rationale_of(item)})
+}

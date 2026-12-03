@@ -1,0 +1,343 @@
+// The tutor state machine (brief sections 4 and 8). The learner record holds the position (`phase`, `itemId`, `askKind`,
+// `conceptMisses`, `turn`), so a saved record resumes at the pending question without giving credit twice: an answer
+// that names another turn number is stale and records nothing.
+//
+// One turn shows feedback and an explanation (both before the question) and at most one question. The flow for a concept:
+//   ask a check -> right: done (independent credit)
+//               -> wrong: ask a narrower (remediation) question -> right: ask a fresh transfer check
+//                                                               -> wrong: explain, then retest with a fresh item
+//   a retest right after an explanation counts for little and never as a delayed check; a miss in it is carried forward.
+// "Just tell me" shows the answer of the current question only and records an assisted attempt; "I don't know" is a wrong
+// answer; "Can't listen now" is skipped and switches audio off; Easier and Harder change the difficulty offset and the
+// pending question, never a level.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// How many wrong answers on one concept the tutor allows before it explains.
+[i32 effects(none)]
+explain_after() {
+  return(2)
+}
+
+// How many questions a session of `minutes` asks.
+[i32 effects(none)]
+session_limit([i32] minutes) {
+  if(minutes <= 5) {
+    return(4)
+  }
+  if(minutes <= 10) {
+    return(8)
+  }
+  return(16)
+}
+
+[TutorTurn effects(heap_alloc)]
+turn_of([string] kind, [String] feedback) {
+  return(TutorTurn{[kind] stringFrom(kind), [feedback] feedback})
+}
+
+// Puts `index` as the pending question of a new turn.
+[effects(heap_alloc)]
+ask_item([Reference<Learner> mut] learner, [Course] course, [i32] index, [string] kind, [Reference<TutorTurn> mut] turn) {
+  learner.turn = learner.turn + 1
+  learner.phase = stringFrom("asking")
+  learner.itemId = stringFrom(course.items[index].id)
+  learner.askKind = stringFrom(kind)
+  words_add(learner.shown, textOf(course.items[index].id))
+  turn.questionId = stringFrom(course.items[index].id)
+}
+
+// The pending question closes: nothing is asked until `tutor_next`.
+[effects(heap_alloc)]
+close_question([Reference<Learner> mut] learner) {
+  learner.phase = stringFrom("done")
+  learner.sessionDone = learner.sessionDone + 1
+}
+
+// The lesson model of the skill to quote in an explanation: the latest lesson of the skill up to `lessonNumber`, else the
+// first one.
+[String effects(heap_alloc)]
+lesson_model([Course] course, [StringView] skill, [i32] lessonNumber) {
+  [i32 mut] chosen{-1}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    if(textOf(course.lessons[n].skill).equals(skill)) {
+      if(chosen < 0 || course.lessons[n].number <= lessonNumber) {
+        chosen = n
+      }
+    }
+  }
+  if(chosen < 0) {
+    return(String{})
+  }
+  [String mut] text{stringFrom(course.lessons[chosen].objective)}
+  text.append(" ")
+  text.append(course.lessons[chosen].model)
+  return(text)
+}
+
+// The first accepted answer of an item, for "Just tell me" and for explanations.
+[String effects(heap_alloc)]
+model_answer([Item] item) {
+  [StringView] first{list_piece(item.answers, "|", 0)}
+  return(first.toOwned())
+}
+
+// The misconception key of a wrong answer: the item's first grammar tag, else its skill.
+[effects(heap_alloc)]
+note_misconception([Reference<Learner> mut] learner, [Item] item) {
+  if(list_count(item.grammar, " ") > 0) {
+    words_add(learner.misconceptions, list_piece(item.grammar, " ", 0))
+  } else {
+    words_add(learner.misconceptions, textOf(item.skill))
+  }
+}
+
+// How an answer to the pending question is given: 0 independent, 1 after a narrower question, 3 right after an explanation.
+[i32 effects(none)]
+help_for_kind([StringView] askKind) {
+  if(askKind.equalsText("narrow") || askKind.equalsText("transfer")) {
+    return(1)
+  }
+  if(askKind.equalsText("retest")) {
+    return(3)
+  }
+  return(0)
+}
+
+// The pending item's index, or -1 when no question is pending.
+[i32 effects(none)]
+pending_index([Learner] learner, [Course] course) {
+  if(!learner.phase.view().equalsText("asking")) {
+    return(-1)
+  }
+  return(item_index(course.items, learner.itemId.view()))
+}
+
+// Starts a session: clears what the last one showed and asks the first question of the recommended task (or of `task`).
+[TutorTurn effects(heap_alloc)]
+tutor_begin([Reference<Learner> mut] learner, [Course] course, [NextTask] task) {
+  learner.shown = String{}
+  learner.sessionDone = 0
+  learner.sessionAssisted = 0
+  return(tutor_start_task(learner, course, task))
+}
+
+// Asks the question of `task`. A lesson task teaches the lesson first (its objective and model come before the question)
+// and then asks a check of its skill.
+[TutorTurn effects(heap_alloc)]
+tutor_start_task([Reference<Learner> mut] learner, [Course] course, [NextTask] task) {
+  [TutorTurn mut] turn{turn_of("question", String{})}
+  [NextTask mut] current{task}
+  if(task.kind.view().equalsText("lesson")) {
+    for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+      if(course.lessons[n].number == task.lesson) {
+        turn.kind = stringFrom("lesson")
+        turn.explanation = lesson_model(course, textOf(course.lessons[n].skill), task.lesson)
+      }
+    }
+    mark_taught(learner, task.lesson)
+    current = task_for_skill(learner, course, task.skill.view(), false, "", textOf(""))
+  }
+  [i32] index{item_index(course.items, current.itemId.view())}
+  if(current.itemId.count() == 0 || index < 0) {
+    learner.phase = stringFrom("idle")
+    turn.kind = stringFrom("end")
+    return(turn)
+  }
+  learner.conceptMisses = 0
+  ask_item(learner, course, index, "check", turn)
+  return(turn)
+}
+
+// The next question of the session: the chooser's pick, or an "end" turn after the session's questions are done or when
+// nothing can be asked.
+[TutorTurn effects(heap_alloc)]
+tutor_next([Reference<Learner> mut] learner, [Course] course, [i64] day) {
+  if(learner.sessionDone >= session_limit(learner.minutes)) {
+    learner.phase = stringFrom("idle")
+    return(turn_of("end", stringFrom("That is the end of this session.")))
+  }
+  [NextTask] task{choose_task(learner, course, day)}
+  if(task.kind.view().equalsText("none")) {
+    learner.phase = stringFrom("idle")
+    return(turn_of("end", stringFrom("There is nothing to practise right now.")))
+  }
+  return(tutor_start_task(learner, course, task))
+}
+
+// The explanation turn after too many misses: the rationale and the lesson model first, then a fresh check of the same skill
+// as the retest. With no fresh item the explanation ends the concept.
+[TutorTurn effects(heap_alloc)]
+explain_and_retest([Reference<Learner> mut] learner, [Course] course, [Item] missed, [String] reason) {
+  [TutorTurn mut] turn{turn_of("explain", reason)}
+  [String mut] text{stringFrom(missed.rationales)}
+  [String] model{lesson_model(course, textOf(missed.skill), missed.lesson)}
+  if(model.count() > 0) {
+    text.append(" ")
+    text.appendString(model)
+  }
+  turn.explanation = text
+  [i32] fresh{pick_item(learner, course, textOf(missed.skill), "check", textOf(missed.id))}
+  if(fresh < 0) {
+    close_question(learner)
+    return(turn)
+  }
+  ask_item(learner, course, fresh, "retest", turn)
+  return(turn)
+}
+
+// A wrong answer (or "I don't know") to the pending question: records it and decides between a narrower question, an
+// explanation with a retest, and moving on.
+[TutorTurn effects(heap_alloc)]
+tutor_wrong([Reference<Learner> mut] learner, [Course] course, [Item] item, [String] reason, [i64] day) {
+  [i32] help{help_for_kind(learner.askKind.view())}
+  record_evidence(learner, item, textOf(item.skill), max_i32(0, modality_code(textOf(item.modality))), 1, help, true, day)
+  note_misconception(learner, item)
+  if(help == 3) {
+    close_question(learner)
+    return(turn_of("unresolved", stringFrom("Not yet. We will come back to this later.")))
+  }
+  learner.conceptMisses = learner.conceptMisses + 1
+  if(learner.conceptMisses < explain_after() && !learner.askKind.view().equalsText("narrow")) {
+    [i32] narrow{pick_item(learner, course, textOf(item.skill), "remediation", textOf(item.id))}
+    if(narrow >= 0) {
+      [TutorTurn mut] turn{turn_of("narrow", reason)}
+      ask_item(learner, course, narrow, "narrow", turn)
+      return(turn)
+    }
+  }
+  return(explain_and_retest(learner, course, item, reason))
+}
+
+// Grades `answer` for the pending question and moves the machine. `turnNumber` is the turn the page showed: a different one
+// is stale (a reload, a double submit or an old import) and changes nothing.
+[TutorTurn effects(heap_alloc)]
+tutor_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [String] answer, [i64] day) {
+  [i32] index{pending_index(learner, course)}
+  if(index < 0 || turnNumber != learner.turn) {
+    [TutorTurn mut] stale{turn_of("stale", stringFrom("That question was already answered."))}
+    stale.stale = true
+    return(stale)
+  }
+  [Item] item{course.items[index]}
+  [Grade] grade{grade_answer(item, answer)}
+  [i32] help{help_for_kind(learner.askKind.view())}
+  [i32] modality{max_i32(0, modality_code(textOf(item.modality)))}
+  if(grade.outcome == 2) {
+    [TutorTurn mut] again{turn_of("again", grade.reason)}
+    again.questionId = stringFrom(item.id)
+    again.outcome = 2
+    return(again)
+  }
+  if(grade.outcome == 3) {
+    record_evidence(learner, item, textOf(item.skill), modality, 3, help, true, day)
+    close_question(learner)
+    [TutorTurn mut] unknown{turn_of("inconclusive", grade.reason)}
+    unknown.outcome = 3
+    return(unknown)
+  }
+  if(grade.outcome == 1) {
+    [TutorTurn mut] wrong{tutor_wrong(learner, course, item, grade.reason, day)}
+    wrong.outcome = 1
+    return(wrong)
+  }
+  record_evidence(learner, item, textOf(item.skill), modality, 0, help, true, day)
+  [String] kindAsked{learner.askKind}
+  if(kindAsked.view().equalsText("narrow")) {
+    [i32] fresh{pick_item(learner, course, textOf(item.skill), "check", textOf(item.id))}
+    if(fresh >= 0) {
+      [TutorTurn mut] transfer{turn_of("transfer", stringFrom("Right. Now apply it to a new one."))}
+      ask_item(learner, course, fresh, "transfer", transfer)
+      transfer.outcome = 0
+      return(transfer)
+    }
+  }
+  close_question(learner)
+  [TutorTurn mut] right{turn_of("correct", stringFrom("Correct."))}
+  right.outcome = 0
+  return(right)
+}
+
+// "I don't know": a wrong answer without text.
+[TutorTurn effects(heap_alloc)]
+tutor_dont_know([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i64] day) {
+  [i32] index{pending_index(learner, course)}
+  if(index < 0 || turnNumber != learner.turn) {
+    [TutorTurn mut] stale{turn_of("stale", stringFrom("That question was already answered."))}
+    stale.stale = true
+    return(stale)
+  }
+  [Item] item{course.items[index]}
+  [TutorTurn mut] turn{tutor_wrong(learner, course, item, stringFrom("That is fine; let us look at it."), day)}
+  turn.outcome = 1
+  return(turn)
+}
+
+// "Can't listen now": the question is skipped, the skill is left as it was, and listening items stop coming.
+[TutorTurn effects(heap_alloc)]
+tutor_cant_listen([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i64] day) {
+  [i32] index{pending_index(learner, course)}
+  if(index < 0 || turnNumber != learner.turn) {
+    [TutorTurn mut] stale{turn_of("stale", stringFrom("That question was already answered."))}
+    stale.stale = true
+    return(stale)
+  }
+  [Item] item{course.items[index]}
+  record_evidence(learner, item, textOf(item.skill), max_i32(0, modality_code(textOf(item.modality))), 2, 0, true, day)
+  if(modality_code(textOf(item.modality)) == 0) {
+    learner.audio = false
+  }
+  close_question(learner)
+  [TutorTurn mut] turn{turn_of("skipped", stringFrom("Skipped. Listening checks wait until you can listen."))}
+  turn.outcome = 2
+  return(turn)
+}
+
+// "Just tell me": shows the answer of the current question only, records an assisted attempt (no credit) and closes the
+// question; Socratic tutoring resumes with the next one.
+[TutorTurn effects(heap_alloc)]
+tutor_just_tell_me([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i64] day) {
+  [i32] index{pending_index(learner, course)}
+  if(index < 0 || turnNumber != learner.turn) {
+    [TutorTurn mut] stale{turn_of("stale", stringFrom("That question was already answered."))}
+    stale.stale = true
+    return(stale)
+  }
+  [Item] item{course.items[index]}
+  record_evidence(learner, item, textOf(item.skill), max_i32(0, modality_code(textOf(item.modality))), 4, 2, true, day)
+  note_misconception(learner, item)
+  learner.sessionAssisted = learner.sessionAssisted + 1
+  close_question(learner)
+  [String mut] shown{stringFrom("The answer is ")}
+  shown.appendString(model_answer(item))
+  shown.append(". ")
+  shown.append(item.rationales)
+  [TutorTurn mut] turn{turn_of("assisted", shown)}
+  turn.outcome = 4
+  return(turn)
+}
+
+// Easier (-1) or Harder (+1): moves the difficulty offset within -2..2 and, when a question is pending, swaps it for another
+// of the same skill at the new difficulty if there is one. No level changes.
+[TutorTurn effects(heap_alloc)]
+tutor_adjust([Reference<Learner> mut] learner, [Course] course, [i32] direction) {
+  learner.offset = max_i32(-2, min_i32(2, learner.offset + direction))
+  [i32] index{pending_index(learner, course)}
+  [TutorTurn mut] turn{turn_of("adjusted", stringFrom("Harder next."))}
+  if(direction < 0) {
+    turn.feedback = stringFrom("Easier next.")
+  }
+  if(index < 0) {
+    return(turn)
+  }
+  [Item] current{course.items[index]}
+  [i32] other{pick_item(learner, course, textOf(current.skill), current.role, textOf(current.id))}
+  if(other < 0) {
+    turn.questionId = stringFrom(current.id)
+    return(turn)
+  }
+  ask_item(learner, course, other, "check", turn)
+  return(turn)
+}

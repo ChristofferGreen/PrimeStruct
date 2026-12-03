@@ -1,0 +1,414 @@
+// Evidence, levels and the review schedule (brief sections 5 and 9). A level is earned per skill and modality from direct,
+// independent checks; the clock is a plain day number the caller passes in, so a test scripts it.
+//
+// Rules, in the order the code applies them:
+//  * Wrong, skipped, inconclusive, assisted and partial answers never raise a level. A skipped or inconclusive one changes
+//    nothing; an assisted one ("Just tell me") is logged and counts as a recent miss.
+//  * A correct answer supports at most the level its item and its help allow (`item_support`, `help_cap`).
+//  * Level 1 needs one such check. A level above 1 needs two checks on different items, both after the last level change,
+//    and one of them delayed: it comes on a later day than an earlier one, or after at least three answers on other skills,
+//    and it was not a retest right after an explanation.
+//  * A direct success on a skill whose review is due moves it one step up the ladder; a valid failed review (a wrong
+//    independent answer on a due skill) lowers that modality by one level, resets the ladder and creates a retry that a
+//    later success clears. Further misses during the retry do not lower the level again.
+//  * Indirect credit (a component skill an item tests on the side) adds three tenths up to nine tenths, so it can never
+//    reach the whole check a review step needs, and never raises a level.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The review ladder in days for `step`: the configured list ("1 3 7 14 30"), its last entry for a later step.
+[i64 effects(none)]
+ladder_days([Learner] learner, [i32] step) {
+  [i32] entries{list_count_text(learner.ladder.view())}
+  if(entries == 0) {
+    return(1i64)
+  }
+  [i32] at{min_i32(step, entries - 1)}
+  return(convert<i64>(list_piece_text(learner.ladder.view(), at).parseI32Or(1)))
+}
+
+[i32 effects(none)]
+list_count_text([StringView] list) {
+  [StringView] cut{textOf(" ")}
+  [i32] pieces{list.splitCount(cut)}
+  [i32 mut] total{0}
+  for([i32 mut] n{0}; n < pieces; ++n) {
+    if(list.splitPart(cut, n).count() > 0) {
+      total = total + 1
+    }
+  }
+  return(total)
+}
+
+[StringView effects(none)]
+list_piece_text([StringView] list, [i32] index) {
+  [StringView] cut{textOf(" ")}
+  [i32] pieces{list.splitCount(cut)}
+  [i32 mut] seen{0}
+  for([i32 mut] n{0}; n < pieces; ++n) {
+    [StringView] piece{list.splitPart(cut, n)}
+    if(piece.count() > 0) {
+      if(seen == index) {
+        return(piece)
+      }
+      seen = seen + 1
+    }
+  }
+  return(textOf(""))
+}
+
+// A new learner record: every skill Not assessed at level 0, with the modalities its items need.
+[Learner effects(heap_alloc)]
+new_learner([Course] course) {
+  [Learner mut] learner{Learner{}}
+  for([i32 mut] n{0}; n < course.skills.count(); ++n) {
+    [i32 mut] required{0}
+    for([i32 mut] i{0}; i < course.items.count(); ++i) {
+      [Item] item{course.items[i]}
+      if(textOf(item.skill).equals(textOf(course.skills[n].id)) && !textOf(item.role).equalsText("placement") &&
+         !textOf(item.role).equalsText("remediation")) {
+        [i32] code{modality_code(textOf(item.modality))}
+        if(code >= 0 && !mask_has(required, code)) {
+          required = required + modality_bit(code)
+        }
+      }
+    }
+    if(speech_skill(textOf(course.skills[n].id)) && !mask_has(required, 3)) {
+      required = required + modality_bit(3)
+    }
+    learner.skills.push(SkillState{[id] stringFrom(course.skills[n].id), [required] required})
+    for([i32 mut] m{0}; m < 4; ++m) {
+      learner.levels.push(0)
+      learner.epochs.push(0)
+      learner.flags.push(0)
+    }
+  }
+  return(learner)
+}
+
+// The skills that are about speaking: their speech evidence stays pending until a reviewer or speech assessment exists.
+[bool effects(none)]
+speech_skill([StringView] id) {
+  return(words_have(textOf("P3 A1 A2 A3 A4"), id))
+}
+
+// The position of skill `id` in the learner's record, or -1.
+[i32 effects(none)]
+skill_pos([Learner] learner, [StringView] id) {
+  for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
+    if(learner.skills[n].id.view().equals(id)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+[i32 effects(none)]
+level_at([Learner] learner, [i32] skill, [i32] modality) {
+  return(learner.levels[skill * 4 + modality])
+}
+
+[bool effects(none)]
+flag_has([Learner] learner, [i32] index, [i32] bit) {
+  [i32] flags{learner.flags[index]}
+  return((flags / bit) - ((flags / bit) / 2) * 2 == 1)
+}
+
+[effects(heap_alloc)]
+flag_set([Reference<Learner> mut] learner, [i32] index, [i32] bit) {
+  if(!flag_has(learner, index, bit)) {
+    learner.flags[index] = learner.flags[index] + bit
+  }
+}
+
+[effects(heap_alloc)]
+flag_clear([Reference<Learner> mut] learner, [i32] index, [i32] bit) {
+  if(flag_has(learner, index, bit)) {
+    learner.flags[index] = learner.flags[index] - bit
+  }
+}
+
+// Whether modality `modality` of the skill is required and cannot be done now: speech always (audio and the microphone
+// are deferred) and listening while audio is off.
+[bool effects(none)]
+modality_pending([Learner] learner, [i32] skill, [i32] modality) {
+  if(!mask_has(learner.skills[skill].required, modality)) {
+    return(false)
+  }
+  if(modality == 3) {
+    return(true)
+  }
+  return(modality == 0 && !learner.audio)
+}
+
+// The bits of the skill's pending modalities.
+[i32 effects(none)]
+pending_mask([Learner] learner, [i32] skill) {
+  [i32 mut] mask{0}
+  for([i32 mut] m{0}; m < 4; ++m) {
+    if(modality_pending(learner, skill, m)) {
+      mask = mask + modality_bit(m)
+    }
+  }
+  return(mask)
+}
+
+// Whether any evidence, including a placement answer, has been recorded for the skill.
+[bool effects(none)]
+skill_assessed([Learner] learner, [i32] skill) {
+  for([i32 mut] m{0}; m < 4; ++m) {
+    if(flag_has(learner, skill * 4 + m, 1)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The skill's level: the lowest level over the modalities it requires that can be done now (a pending modality waits and
+// is shown as pending). Not assessed is level 0.
+[i32 effects(none)]
+skill_level([Learner] learner, [i32] skill) {
+  [i32 mut] lowest{6}
+  for([i32 mut] m{0}; m < 4; ++m) {
+    if(mask_has(learner.skills[skill].required, m) && !modality_pending(learner, skill, m)) {
+      lowest = min_i32(lowest, level_at(learner, skill, m))
+    }
+  }
+  if(lowest == 6) {
+    return(0)
+  }
+  return(lowest)
+}
+
+// The highest level an item can support: choice and pinyin items up to 3, typed, rubric, order and reviewed ones up to 4,
+// an explanation up to 5; a harder item supports a higher one (difficulty + 1).
+[i32 effects(none)]
+item_support([Item] item) {
+  [StringView] scoring{textOf(item.scoring)}
+  if(textOf(item.format).equalsText("explain")) {
+    return(5)
+  }
+  [i32] ceiling{if(scoring.equalsText("choice") || scoring.equalsText("pinyin"), then() { 3 }, else() { 4 })}
+  return(min_i32(ceiling, item.difficulty + 1))
+}
+
+// The highest level an answer given with `help` can support.
+[i32 effects(none)]
+help_cap([i32] help) {
+  if(help == 0) {
+    return(5)
+  }
+  if(help == 1) {
+    return(3)
+  }
+  if(help == 3) {
+    return(2)
+  }
+  return(0)
+}
+
+// How many pieces of other evidence the log holds between sequence numbers `from` and `to` that are not about `skill`.
+[i32 effects(none)]
+intervening_work([Learner] learner, [StringView] skill, [i32] from, [i32] to) {
+  [i32 mut] total{0}
+  for([i32 mut] n{0}; n < learner.log.count(); ++n) {
+    [Evidence] other{learner.log[n]}
+    if(other.seq > from && other.seq < to && !other.skill.view().equals(skill)) {
+      total = total + 1
+    }
+  }
+  return(total)
+}
+
+// The indexes in the log of the checks that count toward level `want` for the skill and modality: correct, direct, after
+// the last level change, and supporting that level.
+[vector<i32> effects(heap_alloc)]
+qualifying_checks([Learner] learner, [StringView] skill, [i32] modality, [i32] want, [i32] epoch) {
+  [vector<i32> mut] found{vector<i32>()}
+  for([i32 mut] n{0}; n < learner.log.count(); ++n) {
+    [Evidence] ev{learner.log[n]}
+    if(ev.skill.view().equals(skill) && ev.modality == modality && ev.seq > epoch && ev.outcome == 0 && ev.direct &&
+       ev.supported >= want) {
+      found.push(n)
+    }
+  }
+  return(found)
+}
+
+// Whether the evidence so far justifies level `want` for the skill and modality (see the rules at the top).
+[bool effects(heap_alloc)]
+promotion_ready([Learner] learner, [i32] skill, [i32] modality, [i32] want) {
+  [StringView] id{learner.skills[skill].id.view()}
+  [vector<i32>] checks{qualifying_checks(learner, id, modality, want, learner.epochs[skill * 4 + modality])}
+  if(checks.count() == 0) {
+    return(false)
+  }
+  if(want <= 1) {
+    return(true)
+  }
+  for([i32 mut] later{1}; later < checks.count(); ++later) {
+    [Evidence] second{learner.log[checks[later]]}
+    for([i32 mut] earlier{0}; earlier < later; ++earlier) {
+      [Evidence] first{learner.log[checks[earlier]]}
+      [bool] fresh{!first.item.view().equals(second.item.view())}
+      [bool] later_day{second.day > first.day}
+      [bool] after_work{intervening_work(learner, id, first.seq, second.seq) >= 3}
+      if(fresh && second.help != 3 && (later_day || after_work)) {
+        return(true)
+      }
+    }
+  }
+  return(false)
+}
+
+[effects(heap_alloc)]
+bump_exposure([Reference<Learner> mut] learner, [StringView] item, [i32] seq) {
+  for([i32 mut] n{0}; n < learner.exposure.count(); ++n) {
+    if(learner.exposure[n].item.view().equals(item)) {
+      learner.exposure[n].count = learner.exposure[n].count + 1
+      learner.exposure[n].last = seq
+      return()
+    }
+  }
+  learner.exposure.push(Exposure{[item] stringFrom(""), [count] 1, [last] seq})
+  learner.exposure[learner.exposure.count() - 1].item.appendBytes(item.data, item.count())
+}
+
+[i32 effects(none)]
+exposure_of([Learner] learner, [StringView] item) {
+  for([i32 mut] n{0}; n < learner.exposure.count(); ++n) {
+    if(learner.exposure[n].item.view().equals(item)) {
+      return(learner.exposure[n].count)
+    }
+  }
+  return(0)
+}
+
+[effects(heap_alloc)]
+set_reason([Reference<Learner> mut] learner, [i32] skill, [string] text, [i32] level) {
+  [String mut] reason{stringFrom(text)}
+  reason.append(" (level ")
+  reason.appendI64(convert<i64>(level))
+  reason.append(")")
+  learner.skills[skill].reason = reason
+}
+
+// A valid failed review: the modality drops one level, the ladder restarts and a retry is scheduled. A second miss while
+// the retry is still open is part of the same review event and lowers nothing more.
+[effects(heap_alloc)]
+fail_review([Reference<Learner> mut] learner, [i32] skill, [i32] modality, [i32] seq, [i64] day) {
+  if(learner.skills[skill].retry) {
+    return()
+  }
+  [i32] index{skill * 4 + modality}
+  if(learner.levels[index] > 0) {
+    learner.levels[index] = learner.levels[index] - 1
+  }
+  learner.epochs[index] = seq
+  learner.skills[skill].step = 0
+  learner.skills[skill].dueDay = day + ladder_days(learner, 0)
+  learner.skills[skill].retry = true
+  learner.skills[skill].indirect = 0
+  set_reason(learner, skill, "Missed a scheduled review: one level lower, retry scheduled", learner.levels[index])
+}
+
+// Raises the modality one level when the evidence allows it, and starts the review schedule at the first level.
+[effects(heap_alloc)]
+try_promotion([Reference<Learner> mut] learner, [i32] skill, [i32] modality, [i32] seq, [i64] day) {
+  [i32] index{skill * 4 + modality}
+  [i32] current{learner.levels[index]}
+  if(current >= 5) {
+    return()
+  }
+  if(promotion_ready(learner, skill, modality, current + 1)) {
+    learner.levels[index] = current + 1
+    learner.epochs[index] = seq
+    flag_clear(learner, index, 2)
+    if(learner.skills[skill].dueDay < 0) {
+      learner.skills[skill].step = 0
+      learner.skills[skill].dueDay = day + ladder_days(learner, 0)
+    }
+    set_reason(learner, skill, "Earned from two independent checks", current + 1)
+  }
+}
+
+// Records one answer for the skill and applies the rules. `outcome` is the evidence outcome (0 correct, 1 wrong, 2 skipped,
+// 3 inconclusive, 4 assisted, 5 partial), `help` what the answer was given with, `direct` false for indirect credit.
+// Returns nothing; read the learner afterwards.
+[effects(heap_alloc)]
+record_evidence([Reference<Learner> mut] learner, [Item] item, [StringView] skillId, [i32] modality, [i32] outcome,
+                [i32] help, [bool] direct, [i64] day) {
+  [i32] skill{skill_pos(learner, skillId)}
+  if(skill < 0 || modality < 0 || modality > 3) {
+    return()
+  }
+  [i32] seq{learner.seq}
+  learner.seq = seq + 1
+  [i32] supported{min_i32(item_support(item), help_cap(help))}
+  [Evidence mut] ev{Evidence{[skill] stringFrom(""), [item] stringFrom(""), [modality] modality, [day] day, [seq] seq,
+                             [outcome] outcome, [help] help, [direct] direct, [supported] supported}}
+  ev.skill.appendBytes(skillId.data, skillId.count())
+  ev.item.append(item.id)
+  learner.log.push(ev)
+  bump_exposure(learner, textOf(item.id), seq)
+  [i32] index{skill * 4 + modality}
+  if(outcome == 4) {
+    learner.skills[skill].misses = learner.skills[skill].misses + 1
+    return()
+  }
+  if(outcome != 0 && outcome != 1) {
+    return()
+  }
+  if(!direct) {
+    if(outcome == 0) {
+      learner.skills[skill].indirect = min_i32(9, learner.skills[skill].indirect + 3)
+    }
+    return()
+  }
+  flag_set(learner, index, 1)
+  [bool] due{learner.skills[skill].dueDay >= 0 && learner.skills[skill].dueDay <= day}
+  [bool] review{due && help == 0}
+  if(outcome == 1) {
+    learner.skills[skill].misses = learner.skills[skill].misses + 1
+    if(review) {
+      fail_review(learner, skill, modality, seq, day)
+    }
+    return()
+  }
+  if(help == 4) {
+    if(learner.levels[index] < 1 && item_support(item) >= 1) {
+      learner.levels[index] = 1
+      flag_set(learner, index, 2)
+      set_reason(learner, skill, "Provisional from the placement answer", 1)
+    }
+    return()
+  }
+  if(help == 0) {
+    learner.skills[skill].misses = 0
+  }
+  if(help <= 1) {
+    learner.skills[skill].retry = false
+  }
+  if(review) {
+    learner.skills[skill].step = min_i32(learner.skills[skill].step + 1, 4)
+    learner.skills[skill].dueDay = day + ladder_days(learner, learner.skills[skill].step)
+    learner.skills[skill].indirect = 0
+  }
+  try_promotion(learner, skill, modality, seq, day)
+}
+
+[effects(heap_alloc)]
+mark_taught([Reference<Learner> mut] learner, [i32] number) {
+  [String mut] text{String{}}
+  text.appendI64(convert<i64>(number))
+  words_add(learner.taught, text.view())
+}
+
+[bool effects(heap_alloc)]
+is_taught([Learner] learner, [i32] number) {
+  [String mut] text{String{}}
+  text.appendI64(convert<i64>(number))
+  return(words_have(learner.taught.view(), text.view()))
+}

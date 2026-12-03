@@ -1,0 +1,37 @@
+// The whole shipped course as one `Course` value for the engine and the web app. The `import<...>` lines come before the
+// first `import /std/...` line.
+import<"./course_types.prime">
+import<"./course_skills.prime">
+import<"./course_vocabulary.prime">
+import<"./course_lessons.prime">
+import<"./course_syllabus_points.prime">
+import<"./course_items_sound.prime">
+import<"./course_items_sentence.prime">
+import<"./course_items_location.prime">
+import<"./course_items_reading.prime">
+import<"./course_placement.prime">
+import<"./course_items.prime">
+import<"./course_lookup.prime">
+import<"./course_coverage.prime">
+import<"./engine_types.prime">
+import<"./engine_text.prime">
+import<"./engine_grade.prime">
+import<"./engine_evidence.prime">
+import<"./engine_progress.prime">
+import<"./engine_choose.prime">
+import<"./engine_tutor.prime">
+import<"./engine_state.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+[Course effects(heap_alloc)]
+course_bundle() {
+  [Course mut] course{Course{}}
+  course.syllabus = course_syllabus()
+  course.branches = course_branches()
+  course.skills = course_skills()
+  course.lessons = course_lessons()
+  course.items = course_items()
+  return(course)
+}

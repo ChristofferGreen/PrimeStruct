@@ -1,0 +1,165 @@
+// Progress figures and the Unicode text map (brief section 5): overall progress from the skill levels capped at the target
+// and divided by the total target points, the due list, the status words of a skill and the copyable map.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// Course mastery in whole percent: the sum over skills of min(level, target) over skills * target.
+[i32 effects(none)]
+overall_percent([Learner] learner) {
+  if(learner.skills.count() == 0 || learner.target <= 0) {
+    return(0)
+  }
+  [i32 mut] earned{0}
+  for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
+    earned = earned + min_i32(skill_level(learner, n), learner.target)
+  }
+  return((earned * 100) / (learner.skills.count() * learner.target))
+}
+
+// Whether a direct review of the skill is due on `day`.
+[bool effects(none)]
+skill_due([Learner] learner, [i32] skill, [i64] day) {
+  return(learner.skills[skill].dueDay >= 0 && learner.skills[skill].dueDay <= day)
+}
+
+// The skills whose review is due on `day`, the most overdue first and in course order among equals.
+[vector<i32> effects(heap_alloc)]
+due_skills([Learner] learner, [i64] day) {
+  [vector<i32> mut] found{vector<i32>()}
+  for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
+    if(skill_due(learner, n, day)) {
+      found.push(n)
+    }
+  }
+  for([i32 mut] a{1}; a < found.count(); ++a) {
+    [i32 mut] at{a}
+    while(at > 0 && learner.skills[found[at]].dueDay < learner.skills[found[at - 1]].dueDay) {
+      [i32] held{found[at]}
+      found[at] = found[at - 1]
+      found[at - 1] = held
+      at = at - 1
+    }
+  }
+  return(found)
+}
+
+// "Today", "1 day overdue" or "N days overdue" for a due skill.
+[String effects(heap_alloc)]
+due_text([Learner] learner, [i32] skill, [i64] day) {
+  [i64] late{day - learner.skills[skill].dueDay}
+  if(late <= 0) {
+    return(stringFrom("Today"))
+  }
+  [String mut] text{String{}}
+  text.appendI64(late)
+  if(late == 1) {
+    text.append(" day overdue")
+  } else {
+    text.append(" days overdue")
+  }
+  return(text)
+}
+
+// "Not assessed", or the level as "n/5", for a skill.
+[String effects(heap_alloc)]
+level_text([Learner] learner, [i32] skill) {
+  if(!skill_assessed(learner, skill)) {
+    return(stringFrom("Not assessed"))
+  }
+  [String mut] text{String{}}
+  text.appendI64(convert<i64>(skill_level(learner, skill)))
+  text.append("/")
+  text.appendI64(convert<i64>(learner.target))
+  return(text)
+}
+
+// A modality that the skill needs and that cannot be done now, as text: "Listening pending", "Speech pending", or empty.
+[String effects(heap_alloc)]
+pending_text([Learner] learner, [i32] skill) {
+  [String mut] text{String{}}
+  for([i32 mut] m{0}; m < 4; ++m) {
+    if(modality_pending(learner, skill, m)) {
+      if(text.count() > 0) {
+        text.append(", ")
+      }
+      if(m == 0) {
+        text.append("Listening pending")
+      } else {
+        text.append("Speech pending")
+      }
+    }
+  }
+  return(text)
+}
+
+// How many skills reached the target level in every modality they need, and how many need a modality that is pending.
+[i32 effects(none)]
+skills_at_target([Learner] learner) {
+  [i32 mut] total{0}
+  for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
+    if(skill_level(learner, n) >= learner.target && pending_mask(learner, n) == 0) {
+      total = total + 1
+    }
+  }
+  return(total)
+}
+
+// A ten-block bar of `level` out of `target`: U+2588 for earned blocks, U+2591 for the rest.
+[String effects(heap_alloc)]
+bar_text([i32] level, [i32] target) {
+  [String mut] bar{String{}}
+  [i32] filled{if(target <= 0, then() { 0 }, else() { (min_i32(level, target) * 10) / target })}
+  for([i32 mut] n{0}; n < 10; ++n) {
+    if(n < filled) {
+      bar.pushCodePoint(9608)
+    } else {
+      bar.pushCodePoint(9617)
+    }
+  }
+  return(bar)
+}
+
+// The copyable text map: one line per skill under its branch, like "Where something is  ████████░░  4/5", then
+// "Current focus", "Not assessed" or the pending modality as text.
+[String effects(heap_alloc)]
+progress_map([Learner] learner, [Course] course) {
+  [String mut] out{String{}}
+  out.append("Course mastery ")
+  out.appendI64(convert<i64>(overall_percent(learner)))
+  out.append("% (target level ")
+  out.appendI64(convert<i64>(learner.target))
+  out.append(")")
+  out.pushByte(10u8)
+  for([i32 mut] b{0}; b < course.branches.count(); ++b) {
+    out.pushByte(10u8)
+    out.append(course.branches[b].name)
+    out.pushByte(10u8)
+    for([i32 mut] n{0}; n < course.skills.count(); ++n) {
+      if(textOf(course.skills[n].branch).equals(textOf(course.branches[b].id))) {
+        [i32] pos{skill_pos(learner, textOf(course.skills[n].id))}
+        out.append(course.skills[n].name)
+        out.append("  ")
+        out.appendString(bar_text(skill_level(learner, pos), learner.target))
+        out.append("  ")
+        out.appendI64(convert<i64>(min_i32(skill_level(learner, pos), learner.target)))
+        out.append("/")
+        out.appendI64(convert<i64>(learner.target))
+        if(learner.focus.view().equals(textOf(course.skills[n].id))) {
+          out.append("  Current focus")
+        }
+        if(!skill_assessed(learner, pos)) {
+          out.append("  Not assessed")
+        }
+        [String] pending{pending_text(learner, pos)}
+        if(pending.count() > 0) {
+          out.append("  ")
+          out.appendString(pending)
+        }
+        out.pushByte(10u8)
+      }
+    }
+  }
+  return(out)
+}

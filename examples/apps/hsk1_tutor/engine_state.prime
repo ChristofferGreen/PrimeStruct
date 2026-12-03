@@ -1,0 +1,401 @@
+// The learner's state as compact, versioned JSON (brief section 8): export writes it, import validates every field against
+// the course before it changes anything and answers a readable error for state that is invalid or from another version or
+// course. Import builds a new learner and returns it; the caller replaces the old one only when `ok` is true.
+
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+[String effects(heap_alloc)]
+state_format() {
+  return(stringFrom("primestruct-hsk1-tutor"))
+}
+
+[i32 effects(none)]
+state_version() {
+  return(1)
+}
+
+// "HSK 3.0 Level 1 November 2025": what the state was recorded against.
+[String effects(heap_alloc)]
+course_label([Course] course) {
+  [String mut] label{stringFrom(course.syllabus.name)}
+  label.append(" ")
+  label.append(course.syllabus.edition)
+  return(label)
+}
+
+[String effects(heap_alloc)]
+number_text([i64] value) {
+  [String mut] text{String{}}
+  text.appendI64(value)
+  return(text)
+}
+
+[effects(heap_alloc)]
+write_number([Reference</std/json/Writer> mut] json, [i64] value) {
+  json.rawValue(number_text(value).view())
+}
+
+[effects(heap_alloc)]
+write_numbers([Reference</std/json/Writer> mut] json, [vector<i32>] values, [i32] from) {
+  json.beginArray()
+  for([i32 mut] n{0}; n < 4; ++n) {
+    write_number(json, convert<i64>(values[from + n]))
+  }
+  json.endArray()
+}
+
+[effects(heap_alloc)]
+write_skill([Reference</std/json/Writer> mut] json, [Learner] learner, [i32] n) {
+  [SkillState] skill{learner.skills[n]}
+  json.beginObject()
+  json.key("id")
+  json.stringValue(skill.id.view())
+  json.key("step")
+  write_number(json, convert<i64>(skill.step))
+  json.key("due")
+  write_number(json, skill.dueDay)
+  json.key("retry")
+  json.boolValue(skill.retry)
+  json.key("indirect")
+  write_number(json, convert<i64>(skill.indirect))
+  json.key("misses")
+  write_number(json, convert<i64>(skill.misses))
+  json.key("reason")
+  json.stringValue(skill.reason.view())
+  json.key("levels")
+  write_numbers(json, learner.levels, n * 4)
+  json.key("epochs")
+  write_numbers(json, learner.epochs, n * 4)
+  json.key("flags")
+  write_numbers(json, learner.flags, n * 4)
+  json.endObject()
+}
+
+[effects(heap_alloc)]
+write_evidence([Reference</std/json/Writer> mut] json, [Evidence] ev) {
+  json.beginObject()
+  json.key("skill")
+  json.stringValue(ev.skill.view())
+  json.key("item")
+  json.stringValue(ev.item.view())
+  json.key("modality")
+  write_number(json, convert<i64>(ev.modality))
+  json.key("day")
+  write_number(json, ev.day)
+  json.key("seq")
+  write_number(json, convert<i64>(ev.seq))
+  json.key("outcome")
+  write_number(json, convert<i64>(ev.outcome))
+  json.key("help")
+  write_number(json, convert<i64>(ev.help))
+  json.key("direct")
+  json.boolValue(ev.direct)
+  json.key("supported")
+  write_number(json, convert<i64>(ev.supported))
+  json.endObject()
+}
+
+// The learner's state as JSON text.
+[String effects(heap_alloc)]
+export_state([Learner] learner, [Course] course) {
+  [/std/json/Writer mut] json{/std/json/Writer{}}
+  json.beginObject()
+  json.key("format")
+  json.stringValue(state_format().view())
+  json.key("version")
+  write_number(json, convert<i64>(state_version()))
+  json.key("course")
+  json.stringValue(course_label(course).view())
+  json.key("target")
+  write_number(json, convert<i64>(learner.target))
+  json.key("focus")
+  json.stringValue(learner.focus.view())
+  json.key("audio")
+  json.boolValue(learner.audio)
+  json.key("minutes")
+  write_number(json, convert<i64>(learner.minutes))
+  json.key("ladder")
+  json.stringValue(learner.ladder.view())
+  json.key("seq")
+  write_number(json, convert<i64>(learner.seq))
+  json.key("turn")
+  write_number(json, convert<i64>(learner.turn))
+  json.key("taught")
+  json.stringValue(learner.taught.view())
+  json.key("misconceptions")
+  json.stringValue(learner.misconceptions.view())
+  json.key("assessment")
+  json.stringValue(learner.assessment.view())
+  json.key("tutor")
+  json.beginObject()
+  json.key("phase")
+  json.stringValue(learner.phase.view())
+  json.key("item")
+  json.stringValue(learner.itemId.view())
+  json.key("kind")
+  json.stringValue(learner.askKind.view())
+  json.key("misses")
+  write_number(json, convert<i64>(learner.conceptMisses))
+  json.key("shown")
+  json.stringValue(learner.shown.view())
+  json.key("offset")
+  write_number(json, convert<i64>(learner.offset))
+  json.key("started")
+  json.stringValue(learner.startedItem.view())
+  json.key("done")
+  write_number(json, convert<i64>(learner.sessionDone))
+  json.key("assisted")
+  write_number(json, convert<i64>(learner.sessionAssisted))
+  json.endObject()
+  json.key("skills")
+  json.beginArray()
+  for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
+    write_skill(json, learner, n)
+  }
+  json.endArray()
+  json.key("evidence")
+  json.beginArray()
+  for([i32 mut] n{0}; n < learner.log.count(); ++n) {
+    write_evidence(json, learner.log[n])
+  }
+  json.endArray()
+  json.key("exposure")
+  json.beginArray()
+  for([i32 mut] n{0}; n < learner.exposure.count(); ++n) {
+    json.beginObject()
+    json.key("item")
+    json.stringValue(learner.exposure[n].item.view())
+    json.key("count")
+    write_number(json, convert<i64>(learner.exposure[n].count))
+    json.key("last")
+    write_number(json, convert<i64>(learner.exposure[n].last))
+    json.endObject()
+  }
+  json.endArray()
+  json.endObject()
+  return(json.out)
+}
+
+[ImportResult effects(heap_alloc)]
+import_failed([String] message) {
+  return(ImportResult{[ok] false, [error] message})
+}
+
+[ImportResult effects(heap_alloc)]
+import_failed_at([string] message, [StringView] detail) {
+  [String mut] text{stringFrom(message)}
+  text.append(" ")
+  text.appendBytes(detail.data, detail.count())
+  return(ImportResult{[ok] false, [error] text})
+}
+
+// Whether `node` is a number that is a whole number from `low` to `high`.
+[bool effects(none)]
+int_in_range([Document] doc, [i32] node, [i32] low, [i32] high) {
+  [i64 mut] value{0i64}
+  if(!doc.asI64Into(node, value)) {
+    return(false)
+  }
+  return(value >= convert<i64>(low) && value <= convert<i64>(high))
+}
+
+// Whether `node` is an array of four whole numbers from 0 to `high`.
+[bool effects(none)]
+four_numbers([Document] doc, [i32] node, [i64] high) {
+  if(!doc.isArray(node) || doc.count(node) != 4) {
+    return(false)
+  }
+  for([i32 mut] n{0}; n < 4; ++n) {
+    if(!int_in_range(doc, doc.at(node, n), 0, high)) {
+      return(false)
+    }
+  }
+  return(true)
+}
+
+[String effects(heap_alloc)]
+string_of([Document] doc, [i32] node) {
+  return(doc.text(node).toOwned())
+}
+
+[i32 effects(none)]
+int_of([Document] doc, [i32] node) {
+  return(convert<i32>(doc.asI64Or(node, 0i64)))
+}
+
+// The problem with the `skills` array, or an empty text.
+[String effects(heap_alloc)]
+check_skills([Document] doc, [i32] list, [Course] course) {
+  if(!doc.isArray(list)) {
+    return(stringFrom("The skills entry is not a list."))
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    [StringView] id{doc.text(doc.get(entry, "id"))}
+    if(!doc.isObject(entry) || skill_index(course.skills, id) < 0) {
+      return(stringFrom("A skill in the state is not in this course."))
+    }
+    for([i32 mut] before{0}; before < n; ++before) {
+      if(doc.text(doc.get(doc.at(list, before), "id")).equals(id)) {
+        return(stringFrom("A skill appears twice in the state."))
+      }
+    }
+    if(!int_in_range(doc, doc.get(entry, "step"), 0, 4) || !int_in_range(doc, doc.get(entry, "due"), -1, 99999999) ||
+       !int_in_range(doc, doc.get(entry, "indirect"), 0, 9) || !int_in_range(doc, doc.get(entry, "misses"), 0, 100000)) {
+      return(stringFrom("A skill has a schedule value out of range."))
+    }
+    if(!four_numbers(doc, doc.get(entry, "levels"), 5) || !four_numbers(doc, doc.get(entry, "epochs"), 99999999) ||
+       !four_numbers(doc, doc.get(entry, "flags"), 3) || !doc.isBool(doc.get(entry, "retry"))) {
+      return(stringFrom("A skill has levels or flags that are not valid."))
+    }
+  }
+  return(String{})
+}
+
+// The problem with the `evidence` array, or an empty text.
+[String effects(heap_alloc)]
+check_evidence([Document] doc, [i32] list, [Course] course) {
+  if(!doc.isArray(list)) {
+    return(stringFrom("The evidence entry is not a list."))
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    if(!doc.isObject(entry) || skill_index(course.skills, doc.text(doc.get(entry, "skill"))) < 0 ||
+       !doc.isString(doc.get(entry, "item")) || !doc.isBool(doc.get(entry, "direct"))) {
+      return(stringFrom("A piece of evidence does not match this course."))
+    }
+    if(!int_in_range(doc, doc.get(entry, "modality"), 0, 3) || !int_in_range(doc, doc.get(entry, "outcome"), 0, 5) ||
+       !int_in_range(doc, doc.get(entry, "help"), 0, 4) || !int_in_range(doc, doc.get(entry, "seq"), 1, 99999999) ||
+       !int_in_range(doc, doc.get(entry, "day"), 0, 99999999) || !int_in_range(doc, doc.get(entry, "supported"), 0, 5)) {
+      return(stringFrom("A piece of evidence has a value out of range."))
+    }
+  }
+  return(String{})
+}
+
+// The problem with the header fields (format, version, course, target, minutes, tutor phase), or an empty text.
+[String effects(heap_alloc)]
+check_header([Document] doc, [i32] root, [Course] course) {
+  if(!doc.isObject(root)) {
+    return(stringFrom("The state must be a JSON object."))
+  }
+  if(!doc.text(doc.get(root, "format")).equals(state_format().view())) {
+    return(stringFrom("This is not saved HSK 1 tutor state."))
+  }
+  [i32] version{doc.get(root, "version")}
+  if(!doc.isNumber(version)) {
+    return(stringFrom("The state has no version."))
+  }
+  if(!int_in_range(doc, version, state_version(), state_version())) {
+    return(stringFrom("This state is from another version of the tutor; this app reads version 1."))
+  }
+  if(!doc.text(doc.get(root, "course")).equals(course_label(course).view())) {
+    return(stringFrom("This state was recorded for another course edition."))
+  }
+  if(!int_in_range(doc, doc.get(root, "target"), 1, 5) || !int_in_range(doc, doc.get(root, "minutes"), 5, 20) ||
+     !doc.isBool(doc.get(root, "audio"))) {
+    return(stringFrom("The target, session length or audio setting is not valid."))
+  }
+  [i32] tutor{doc.get(root, "tutor")}
+  [StringView] phase{doc.text(doc.get(tutor, "phase"))}
+  if(!doc.isObject(tutor) || !(phase.equalsText("idle") || phase.equalsText("asking") || phase.equalsText("done"))) {
+    return(stringFrom("The tutor position is not valid."))
+  }
+  if(phase.equalsText("asking") && item_index(course.items, doc.text(doc.get(tutor, "item"))) < 0) {
+    return(stringFrom("The pending question is not in this course."))
+  }
+  if(!doc.isString(doc.get(root, "focus")) || !doc.isString(doc.get(root, "taught")) ||
+     !doc.isString(doc.get(root, "ladder"))) {
+    return(stringFrom("A text field of the state is missing."))
+  }
+  return(String{})
+}
+
+// Copies the validated skill entries into `learner`.
+[effects(heap_alloc)]
+load_skills([Document] doc, [i32] list, [Reference<Learner> mut] learner) {
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    [i32] pos{skill_pos(learner, doc.text(doc.get(entry, "id")))}
+    learner.skills[pos].step = int_of(doc, doc.get(entry, "step"))
+    learner.skills[pos].dueDay = doc.asI64Or(doc.get(entry, "due"), -1i64)
+    learner.skills[pos].retry = doc.boolValue(doc.get(entry, "retry"))
+    learner.skills[pos].indirect = int_of(doc, doc.get(entry, "indirect"))
+    learner.skills[pos].misses = int_of(doc, doc.get(entry, "misses"))
+    learner.skills[pos].reason = string_of(doc, doc.get(entry, "reason"))
+    for([i32 mut] m{0}; m < 4; ++m) {
+      learner.levels[pos * 4 + m] = int_of(doc, doc.at(doc.get(entry, "levels"), m))
+      learner.epochs[pos * 4 + m] = int_of(doc, doc.at(doc.get(entry, "epochs"), m))
+      learner.flags[pos * 4 + m] = int_of(doc, doc.at(doc.get(entry, "flags"), m))
+    }
+  }
+}
+
+// Copies the validated evidence and exposure into `learner`.
+[effects(heap_alloc)]
+load_log([Document] doc, [i32] root, [Reference<Learner> mut] learner) {
+  [i32] list{doc.get(root, "evidence")}
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    learner.log.push(Evidence{[skill] string_of(doc, doc.get(entry, "skill")), [item] string_of(doc, doc.get(entry, "item")),
+                              [modality] int_of(doc, doc.get(entry, "modality")), [day] doc.asI64Or(doc.get(entry, "day"), 0i64),
+                              [seq] int_of(doc, doc.get(entry, "seq")), [outcome] int_of(doc, doc.get(entry, "outcome")),
+                              [help] int_of(doc, doc.get(entry, "help")), [direct] doc.boolValue(doc.get(entry, "direct")),
+                              [supported] int_of(doc, doc.get(entry, "supported"))})
+  }
+  [i32] seen{doc.get(root, "exposure")}
+  for([i32 mut] n{0}; n < doc.count(seen); ++n) {
+    [i32] entry{doc.at(seen, n)}
+    learner.exposure.push(Exposure{[item] string_of(doc, doc.get(entry, "item")), [count] int_of(doc, doc.get(entry, "count")),
+                                   [last] int_of(doc, doc.get(entry, "last"))})
+  }
+}
+
+// Reads saved state. Nothing is changed unless `ok`: the returned learner is built from scratch.
+[ImportResult effects(heap_alloc)]
+import_state([StringView] text, [Course] course) {
+  [Document] doc{parse(text)}
+  if(!doc.parsed()) {
+    return(import_failed_at("The text is not valid JSON:", doc.describeError().view()))
+  }
+  [i32] root{doc.root()}
+  [String] header{check_header(doc, root, course)}
+  if(header.count() > 0) {
+    return(import_failed(header))
+  }
+  [String] skills{check_skills(doc, doc.get(root, "skills"), course)}
+  if(skills.count() > 0) {
+    return(import_failed(skills))
+  }
+  [String] evidence{check_evidence(doc, doc.get(root, "evidence"), course)}
+  if(evidence.count() > 0) {
+    return(import_failed(evidence))
+  }
+  [Learner mut] learner{new_learner(course)}
+  learner.target = int_of(doc, doc.get(root, "target"))
+  learner.focus = string_of(doc, doc.get(root, "focus"))
+  learner.audio = doc.boolValue(doc.get(root, "audio"))
+  learner.minutes = int_of(doc, doc.get(root, "minutes"))
+  learner.ladder = string_of(doc, doc.get(root, "ladder"))
+  learner.seq = int_of(doc, doc.get(root, "seq"))
+  learner.turn = int_of(doc, doc.get(root, "turn"))
+  learner.taught = string_of(doc, doc.get(root, "taught"))
+  learner.misconceptions = string_of(doc, doc.get(root, "misconceptions"))
+  learner.assessment = string_of(doc, doc.get(root, "assessment"))
+  [i32] tutor{doc.get(root, "tutor")}
+  learner.phase = string_of(doc, doc.get(tutor, "phase"))
+  learner.itemId = string_of(doc, doc.get(tutor, "item"))
+  learner.askKind = string_of(doc, doc.get(tutor, "kind"))
+  learner.conceptMisses = int_of(doc, doc.get(tutor, "misses"))
+  learner.shown = string_of(doc, doc.get(tutor, "shown"))
+  learner.offset = int_of(doc, doc.get(tutor, "offset"))
+  learner.startedItem = string_of(doc, doc.get(tutor, "started"))
+  learner.sessionDone = int_of(doc, doc.get(tutor, "done"))
+  learner.sessionAssisted = int_of(doc, doc.get(tutor, "assisted"))
+  load_skills(doc, doc.get(root, "skills"), learner)
+  load_log(doc, root, learner)
+  return(ImportResult{[ok] true, [learner] learner})
+}

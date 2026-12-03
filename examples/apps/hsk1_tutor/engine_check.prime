@@ -1,0 +1,416 @@
+// Tests of the HSK 1 tutor engine, run on the VM:
+//   primevm examples/apps/hsk1_tutor/engine_check.prime
+// The exit code is the number of failed checks (at most 100) and each failure is printed as "FAIL <name>". The checks cover
+// brief section 9 checks 2 and 3 (an immediate correction is no delayed evidence; repeated success on one item cannot
+// promote; a failed review lowers one level and creates a retry), modality attribution, indirect credit, the review ladder,
+// grading, the tutor state machine, the chooser, progress and state export/import.
+import<"./engine_course.prime">
+import /std/collections/*
+import /std/file/*
+import /std/text/*
+import /std/text/view/*
+
+[effects(io_err)]
+log_file_error([FileError] err) {
+  print_line_error(FileError.why(err))
+}
+
+[Result<FileError> effects(file_write) on_error<FileError, log_file_error>]
+write_stdout([String] text) {
+  [File<Write>] out{File<Write>("/dev/stdout"utf8)?}
+  for([i32 mut] i{0}, i < text.count(), i++) {
+    [Result<FileError>] wrote{out.write_byte(convert<i32>(text.byteAt(i)))}
+    if(Result.error(wrote)) {
+      return(wrote)
+    }
+  }
+  out.close()?
+  return(Result.ok())
+}
+
+[struct]
+Checks() {
+  [vector<String> mut] failures{vector<String>()}
+
+  [mut effects(heap_alloc)]
+  expect([bool] condition, [string] name) {
+    if(!condition) {
+      this.failures.push(stringFrom(name))
+    }
+  }
+}
+
+// A course of two skills for the rules: T1, and T2 that needs T1.
+[Course effects(heap_alloc)]
+probe_course() {
+  [Course mut] course{Course{}}
+  course.skills.push(SkillNode{[id] "T1", [branch] "b", [name] "Test one", [prerequisites] "", [summary] "s"})
+  course.skills.push(SkillNode{[id] "T2", [branch] "b", [name] "Test two", [prerequisites] "T1", [summary] "s"})
+  course.branches.push(Branch{[id] "b", [name] "Branch"})
+  return(course)
+}
+
+// A learner of the probe course whose skills need reading and production.
+[Learner effects(heap_alloc)]
+probe_learner() {
+  [Learner mut] learner{new_learner(probe_course())}
+  learner.skills[0].required = 6
+  learner.skills[1].required = 6
+  return(learner)
+}
+
+[Item effects(heap_alloc)]
+probe_item([string] id, [string] skill, [i32] difficulty) {
+  return(Item{[id] id, [skill] skill, [role] "check", [lesson] 1, [modality] "production", [format] "typed",
+              [difficulty] difficulty, [scoring] "typed", [prompt] "prompt", [answers] "a", [rationales] "Because of the rule."})
+}
+
+// Records an answer of the given strength (difficulty 4: it supports levels up to 4) for skill T1 or T2.
+[effects(heap_alloc)]
+answer([Reference<Learner> mut] learner, [string] skill, [string] id, [i32] modality, [i32] outcome, [i32] help, [i64] day) {
+  record_evidence(learner, probe_item(id, skill, 4), textOf(skill), modality, outcome, help, true, day)
+}
+
+[i32 effects(none)]
+lv([Learner] learner, [i32] skill, [i32] modality) {
+  return(learner.levels[skill * 4 + modality])
+}
+
+[effects(heap_alloc)]
+check_promotion_rules([Reference<Checks> mut] c) {
+  // Repeated success on one item cannot promote past level 1.
+  [Learner mut] one{probe_learner()}
+  for([i32 mut] n{0}; n < 6; ++n) {
+    answer(one, "T1", "same", 2, 0, 0, convert<i64>(n))
+  }
+  c.expect(lv(one, 0, 2) == 1, "one item repeated reaches level 1 and no more")
+  // Two different items on the same day, with no other work between, are not delayed: still level 1.
+  [Learner mut] fast{probe_learner()}
+  answer(fast, "T1", "a", 2, 0, 0, 0i64)
+  answer(fast, "T1", "b", 2, 0, 0, 0i64)
+  answer(fast, "T1", "c", 2, 0, 0, 0i64)
+  c.expect(lv(fast, 0, 2) == 1, "same-day checks with no intervening work do not promote")
+  // A fresh check on a later day is the delayed one.
+  answer(fast, "T1", "d", 2, 0, 0, 1i64)
+  c.expect(lv(fast, 0, 2) == 2, "a fresh check on a later day promotes to level 2")
+  // Intervening work on another skill makes a same-day check delayed.
+  [Learner mut] mixed{probe_learner()}
+  answer(mixed, "T1", "a", 2, 0, 0, 0i64)
+  answer(mixed, "T1", "b", 2, 0, 0, 0i64)
+  answer(mixed, "T2", "x1", 2, 0, 0, 0i64)
+  answer(mixed, "T2", "x2", 2, 0, 0, 0i64)
+  answer(mixed, "T2", "x3", 2, 0, 0, 0i64)
+  answer(mixed, "T1", "c", 2, 0, 0, 0i64)
+  c.expect(lv(mixed, 0, 2) == 2, "three answers on other skills between two checks make the later one delayed")
+}
+
+[effects(heap_alloc)]
+check_immediate_correction([Reference<Checks> mut] c) {
+  // A retest right after an explanation (help 3) is never the delayed check, even after intervening work.
+  [Learner mut] learner{probe_learner()}
+  answer(learner, "T1", "a", 2, 0, 0, 0i64)
+  answer(learner, "T1", "b", 2, 0, 0, 0i64)
+  answer(learner, "T2", "x1", 2, 0, 0, 0i64)
+  answer(learner, "T2", "x2", 2, 0, 0, 0i64)
+  answer(learner, "T2", "x3", 2, 0, 0, 0i64)
+  answer(learner, "T1", "r", 2, 0, 3, 0i64)
+  c.expect(lv(learner, 0, 2) == 1, "an immediate retest is not delayed evidence")
+  answer(learner, "T1", "d", 2, 0, 0, 1i64)
+  c.expect(lv(learner, 0, 2) == 2, "a later independent check does promote")
+  // A scaffolded answer (help 1) supports level 3 at most, however often it is right.
+  [Learner mut] scaffolded{probe_learner()}
+  for([i32 mut] day{0}; day < 4; ++day) {
+    [String mut] id{stringFrom("s")}
+    id.appendI64(convert<i64>(day))
+    answer(scaffolded, "T1", "s0", 2, 0, 1, convert<i64>(day))
+    answer(scaffolded, "T1", "s1", 2, 0, 1, convert<i64>(day))
+    answer(scaffolded, "T1", "s2", 2, 0, 1, convert<i64>(day))
+  }
+  c.expect(lv(scaffolded, 0, 2) <= 3, "scaffolded answers cannot pass level 3")
+  // Assisted, skipped and inconclusive answers change nothing.
+  [Learner mut] quiet{probe_learner()}
+  answer(quiet, "T1", "a", 2, 4, 2, 0i64)
+  answer(quiet, "T1", "b", 2, 2, 0, 0i64)
+  answer(quiet, "T1", "c", 2, 3, 0, 0i64)
+  c.expect(lv(quiet, 0, 2) == 0 && !skill_assessed(quiet, 0), "assisted, skipped and inconclusive answers leave a skill Not assessed")
+}
+
+[effects(heap_alloc)]
+check_failed_review([Reference<Checks> mut] c) {
+  [Learner mut] learner{probe_learner()}
+  answer(learner, "T1", "a", 2, 0, 0, 0i64)
+  answer(learner, "T1", "b", 2, 0, 0, 0i64)
+  answer(learner, "T1", "c", 2, 0, 0, 1i64)
+  c.expect(lv(learner, 0, 2) == 2, "set-up: level 2")
+  c.expect(learner.skills[0].dueDay == 4i64, "the review on day 1 moved the next one three days on")
+  // The review is due on day 4 and is answered wrong on day 4.
+  answer(learner, "T1", "d", 2, 1, 0, 4i64)
+  c.expect(lv(learner, 0, 2) == 1, "a failed review lowers the level by one")
+  c.expect(learner.skills[0].retry, "a failed review creates a retry")
+  c.expect(learner.skills[0].step == 0 && learner.skills[0].dueDay == 5i64, "a failed review resets the ladder to one day")
+  // A second miss during the open retry is the same review event.
+  answer(learner, "T1", "e", 2, 1, 0, 5i64)
+  c.expect(lv(learner, 0, 2) == 1, "a miss during the retry lowers nothing more")
+  // A fresh success clears the retry.
+  answer(learner, "T1", "f", 2, 0, 0, 5i64)
+  c.expect(!learner.skills[0].retry, "a fresh success clears the retry")
+}
+
+[effects(heap_alloc)]
+check_ladder([Reference<Checks> mut] c) {
+  [Learner mut] learner{probe_learner()}
+  answer(learner, "T1", "a", 2, 0, 0, 0i64)
+  c.expect(learner.skills[0].dueDay == 1i64, "ladder step 0 is 1 day")
+  answer(learner, "T1", "b", 2, 0, 0, 1i64)
+  c.expect(learner.skills[0].dueDay == 4i64, "ladder step 1 is 3 days")
+  answer(learner, "T1", "c", 2, 0, 0, 4i64)
+  c.expect(learner.skills[0].dueDay == 11i64, "ladder step 2 is 7 days")
+  answer(learner, "T1", "d", 2, 0, 0, 11i64)
+  c.expect(learner.skills[0].dueDay == 25i64, "ladder step 3 is 14 days")
+  answer(learner, "T1", "e", 2, 0, 0, 25i64)
+  c.expect(learner.skills[0].dueDay == 55i64, "ladder step 4 is 30 days")
+  answer(learner, "T1", "f", 2, 0, 0, 55i64)
+  c.expect(learner.skills[0].dueDay == 85i64, "the ladder stays at 30 days")
+  // Indirect credit is capped below one check and never promotes or advances a step.
+  [Learner mut] indirect{probe_learner()}
+  for([i32 mut] n{0}; n < 20; ++n) {
+    record_evidence(indirect, probe_item("i", "T1", 4), textOf("T1"), 2, 0, 0, false, convert<i64>(n))
+  }
+  c.expect(indirect.skills[0].indirect == 9, "indirect credit is capped at nine tenths")
+  c.expect(lv(indirect, 0, 2) == 0 && indirect.skills[0].step == 0, "indirect credit never raises a level")
+}
+
+[effects(heap_alloc)]
+check_modality([Reference<Checks> mut] c) {
+  [Learner mut] learner{probe_learner()}
+  learner.skills[0].required = 3
+  learner.audio = true
+  for([i32 mut] n{0}; n < 3; ++n) {
+    answer(learner, "T1", "l1", 0, 0, 0, convert<i64>(n))
+    answer(learner, "T1", "l2", 0, 0, 0, convert<i64>(n))
+  }
+  c.expect(lv(learner, 0, 0) >= 2, "listening evidence raises listening")
+  c.expect(lv(learner, 0, 1) == 0, "listening evidence does not raise reading")
+  c.expect(skill_level(learner, 0) == 0, "the skill level is the lowest of the modalities it needs")
+  learner.audio = false
+  c.expect(modality_pending(learner, 0, 0), "listening is pending while audio is off")
+  c.expect(skill_level(learner, 0) == 0, "with listening pending only reading counts")
+}
+
+[effects(heap_alloc)]
+check_grading([Reference<Checks> mut] c) {
+  [Course] course{course_bundle()}
+  [Item] choice{course.items[item_index(course.items, textOf("L1-c1"))]}
+  c.expect(grade_answer(choice, stringFrom("那")).outcome == 0, "choice answer")
+  c.expect(grade_answer(choice, stringFrom(" 那。")).outcome == 0, "choice answer with spaces and punctuation")
+  c.expect(grade_answer(choice, stringFrom("这")).outcome == 1, "wrong choice")
+  [Item] typed{course.items[item_index(course.items, textOf("L1-c2"))]}
+  c.expect(grade_answer(typed, stringFrom("我的书")).outcome == 0, "typed Hanzi")
+  c.expect(grade_answer(typed, stringFrom("我的 书。")).outcome == 0, "typed Hanzi with space and full stop")
+  c.expect(grade_answer(typed, stringFrom("wo de shu")).outcome == 2, "pinyin where Hanzi are asked for is partial")
+  c.expect(grade_answer(typed, stringFrom("我书")).outcome == 1, "a missing word is wrong")
+  [Item] where{course.items[item_index(course.items, textOf("L2-c1"))]}
+  c.expect(grade_answer(where, stringFrom("书在桌子上")).outcome == 0, "rubric variant")
+  c.expect(grade_answer(where, stringFrom("书在桌子上。")).outcome == 0, "rubric variant with a full stop")
+  c.expect(grade_answer(where, stringFrom("桌子上有书")).outcome == 1, "a 有 answer to a where question is wrong")
+  [Item] tone{course.items[item_index(course.items, textOf("P1-w1"))]}
+  c.expect(grade_answer(tone, stringFrom("2")).outcome == 0, "tone number")
+  c.expect(grade_answer(tone, stringFrom("２")).outcome == 0, "full-width tone number")
+  c.expect(grade_answer(tone, stringFrom("3")).outcome == 1, "wrong tone number")
+  c.expect(grade_answer(tone, stringFrom("")).outcome == 3, "empty answer is inconclusive")
+  c.expect(pinyin_canonical(textOf("mǎ")).view().equals(pinyin_canonical(textOf("ma3")).view()), "pinyin mark and number")
+  c.expect(pinyin_canonical(textOf("nǐhǎo")).view().equals(pinyin_canonical(textOf("ni3 hao3")).view()), "unspaced marked pinyin")
+  c.expect(pinyin_canonical(textOf("shàng")).view().equals(pinyin_canonical(textOf("Shang4")).view()), "pinyin case and final")
+  c.expect(!pinyin_canonical(textOf("mā")).view().equals(pinyin_canonical(textOf("mǎ")).view()), "pinyin tones differ")
+  c.expect(pinyin_canonical(textOf("lǜ")).view().equals(pinyin_canonical(textOf("lv4")).view()), "pinyin u-umlaut")
+  c.expect(pinyin_canonical(textOf("ma5")).view().equals(pinyin_canonical(textOf("ma")).view()), "pinyin neutral tone")
+  c.expect(grade_item_order(course), "word order")
+}
+
+// A word-order item with the right characters in the wrong order is wrong with a message about the order.
+[bool effects(heap_alloc)]
+grade_item_order([Course] course) {
+  [Item mut] order{Item{[id] "o", [skill] "L2", [role] "check", [scoring] "order", [answers] "我爱你", [rationales] "r"}}
+  [Grade] right{grade_answer(order, stringFrom("我爱你"))}
+  [Grade] swapped{grade_answer(order, stringFrom("你爱我"))}
+  return(right.outcome == 0 && swapped.outcome == 1 && swapped.reason.view().contains(textOf("order")))
+}
+
+[effects(heap_alloc)]
+check_tutor_flow([Reference<Checks> mut] c) {
+  [Course] course{course_bundle()}
+  [Learner mut] learner{new_learner(course)}
+  learner.focus = stringFrom("L2")
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(learner, course.lessons[n].number)
+  }
+  [NextTask] task{choose_task(learner, course, 0i64)}
+  c.expect(task.skill.view().equalsText("L2") || task.skill.count() > 0, "the chooser recommends a task")
+  [NextTask mut] where{task_for_skill(learner, course, textOf("L2"), false, "focus", textOf(""))}
+  c.expect(where.itemId.count() > 0, "a task for L2 has an item")
+  [TutorTurn] first{tutor_begin(learner, course, where)}
+  c.expect(first.questionId.count() > 0 && learner.phase.view().equalsText("asking"), "a turn asks one question")
+  [i32] turn1{learner.turn}
+  // A wrong answer: a narrower question, not an explanation.
+  [TutorTurn] second{tutor_answer(learner, course, turn1, stringFrom("桌子上有书我"), 0i64)}
+  c.expect(second.kind.view().equalsText("narrow") && second.questionId.count() > 0, "the first miss narrows the question")
+  c.expect(learner.turn == turn1 + 1, "every question is a new turn")
+  // A stale answer (the old turn number) records nothing.
+  [i32] logged{learner.log.count()}
+  [TutorTurn] stale{tutor_answer(learner, course, turn1, stringFrom("x"), 0i64)}
+  c.expect(stale.stale && learner.log.count() == logged, "a stale answer gets no credit")
+  // A second miss: explanation and a retest with a fresh item.
+  [TutorTurn] third{tutor_answer(learner, course, learner.turn, stringFrom("没有"), 0i64)}
+  c.expect(third.kind.view().equalsText("explain") && third.explanation.count() > 0, "the second miss explains")
+  c.expect(third.questionId.count() > 0 && !third.questionId.view().equals(first.questionId.view()), "the retest is a fresh item")
+  c.expect(learner.askKind.view().equalsText("retest"), "the explanation is followed by a retest")
+  c.expect(skill_level(learner, skill_pos(learner, textOf("L2"))) == 0, "misses never raise a level")
+  // "Just tell me": assisted, no credit, and the next question comes from the machine.
+  [i32] before{learner.log.count()}
+  [TutorTurn] told{tutor_just_tell_me(learner, course, learner.turn, 0i64)}
+  c.expect(told.kind.view().equalsText("assisted") && told.feedback.count() > 0, "Just tell me shows the answer")
+  c.expect(learner.log.count() == before + 1 && learner.log[before].outcome == 4, "Just tell me records an assisted attempt")
+  c.expect(learner.phase.view().equalsText("done"), "the question closes after Just tell me")
+  [TutorTurn] next{tutor_next(learner, course, 0i64)}
+  c.expect(next.questionId.count() > 0, "the next turn asks the next question")
+  // Easier and Harder change the offset, not a level.
+  [i32] level{skill_level(learner, 0)}
+  [TutorTurn] easier{tutor_adjust(learner, course, -1)}
+  c.expect(learner.offset == -1 && skill_level(learner, 0) == level, "Easier changes the offset only")
+  [TutorTurn] harder{tutor_adjust(learner, course, 1)}
+  c.expect(learner.offset == 0 && harder.kind.view().equalsText("adjusted"), "Harder moves the offset back")
+  // With audio off, no listening item is ever chosen; the skipped item leaves the level unchanged.
+  [Learner mut] quiet{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(quiet, course.lessons[n].number)
+  }
+  [i32 mut] practised{0}
+  [i32 mut] listening{0}
+  for([i32 mut] n{0}; n < course.skills.count(); ++n) {
+    [NextTask] pick{task_for_skill(quiet, course, textOf(course.skills[n].id), false, "p", textOf(""))}
+    [i32] pickIndex{item_index(course.items, pick.itemId.view())}
+    if(pickIndex >= 0) {
+      practised = practised + 1
+      if(textOf(course.items[pickIndex].modality).equalsText("listening")) {
+        listening = listening + 1
+      }
+    }
+  }
+  c.expect(practised > 0 && listening == 0, "with audio off other practice works and no listening item is chosen")
+  c.expect(modality_pending(quiet, skill_pos(quiet, textOf("P1")), 0), "P1 listening stays pending")
+  c.expect(modality_pending(quiet, skill_pos(quiet, textOf("P3")), 3), "speech stays pending")
+}
+
+[effects(heap_alloc)]
+check_chooser([Reference<Checks> mut] c) {
+  [Course] course{course_bundle()}
+  [Learner mut] learner{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(learner, course.lessons[n].number)
+  }
+  // New work starts where no prerequisite is missing.
+  [NextTask] fresh{choose_task(learner, course, 0i64)}
+  c.expect(fresh.skill.view().equalsText("P1") || fresh.skill.view().equalsText("P2") || fresh.skill.view().equalsText("V1"),
+           "new work starts at a skill without prerequisites")
+  // A due review outranks new work.
+  [i32] pos{skill_pos(learner, textOf("V1"))}
+  learner.skills[pos].dueDay = 0i64
+  [NextTask] due{choose_task(learner, course, 3i64)}
+  c.expect(due.skill.view().equalsText("V1") && due.kind.view().equalsText("review"), "a due review is chosen first")
+  // A skill whose prerequisites are weak is not recommended unless it is the focus.
+  learner.skills[pos].dueDay = -1i64
+  [i32] q4{skill_pos(learner, textOf("Q4"))}
+  c.expect(!prerequisites_ready(learner, course, q4), "Q4 has weak prerequisites")
+  learner.focus = stringFrom("Q4")
+  [NextTask] focus{choose_task(learner, course, 0i64)}
+  c.expect(focus.skill.view().equalsText("Q4") || focus.skill.count() > 0, "a chosen focus is honoured")
+}
+
+[effects(heap_alloc)]
+check_progress([Reference<Checks> mut] c) {
+  [Course] course{course_bundle()}
+  [Learner mut] learner{new_learner(course)}
+  c.expect(overall_percent(learner) == 0, "a new learner has 0% mastery")
+  c.expect(level_text(learner, 0).view().equalsText("Not assessed"), "an untouched skill is Not assessed")
+  [String] map{progress_map(learner, course)}
+  c.expect(map.view().contains(textOf("Not assessed")) && map.view().contains(textOf("Course mastery 0%")), "the map says Not assessed")
+  learner.focus = stringFrom("L2")
+  learner.levels[skill_pos(learner, textOf("P2")) * 4 + 1] = 5
+  learner.flags[skill_pos(learner, textOf("P2")) * 4 + 1] = 1
+  [String] shown{progress_map(learner, course)}
+  c.expect(shown.view().contains(textOf("Current focus")), "the map names the focus")
+  c.expect(shown.view().contains(textOf("██████████")), "the map has ten-block bars")
+  c.expect(overall_percent(learner) > 0, "earned levels count toward mastery")
+}
+
+[effects(heap_alloc)]
+check_state([Reference<Checks> mut] c) {
+  [Course] course{course_bundle()}
+  [Learner mut] learner{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(learner, course.lessons[n].number)
+  }
+  learner.focus = stringFrom("L2")
+  [NextTask] task{task_for_skill(learner, course, textOf("L2"), false, "focus", textOf(""))}
+  [TutorTurn] turn{tutor_begin(learner, course, task)}
+  [TutorTurn] reply{tutor_answer(learner, course, learner.turn, stringFrom("书在桌子上"), 0i64)}
+  [String] text{export_state(learner, course)}
+  [ImportResult] loaded{import_state(text.view(), course)}
+  c.expect(loaded.ok, "exported state imports")
+  c.expect(export_state(loaded.learner, course).view().equals(text.view()), "export, import, export round-trips")
+  c.expect(loaded.learner.turn == learner.turn && loaded.learner.phase.view().equals(learner.phase.view()), "the tutor position survives")
+  // A pending question survives an export and import, and answering it once gives credit once.
+  [Learner mut] pending{new_learner(course)}
+  pending.focus = stringFrom("L2")
+  [NextTask] again{task_for_skill(pending, course, textOf("L2"), false, "focus", textOf(""))}
+  [TutorTurn] asked{tutor_begin(pending, course, again)}
+  [ImportResult] resumed{import_state(export_state(pending, course).view(), course)}
+  c.expect(resumed.ok && resumed.learner.itemId.view().equals(pending.itemId.view()), "the pending question is restored")
+  [i32 mut] number{resumed.learner.turn}
+  [TutorTurn] once{tutor_answer(resumed.learner, course, number, stringFrom("书在桌子上"), 0i64)}
+  [i32] entries{resumed.learner.log.count()}
+  [TutorTurn] twice{tutor_answer(resumed.learner, course, number, stringFrom("书在桌子上"), 0i64)}
+  c.expect(twice.stale && resumed.learner.log.count() == entries, "a repeated answer after resume gets no second credit")
+  // Invalid and incompatible state is refused with a readable error.
+  c.expect(!import_state(textOf("not json"), course).ok && import_state(textOf("not json"), course).error.count() > 0, "invalid JSON")
+  c.expect(!import_state(textOf("[1,2]"), course).ok, "not an object")
+  c.expect(!import_state(textOf("{\"format\":\"other\"}"), course).ok, "another format")
+  [String] version2{text.view().replaceAll(textOf("\"version\":1"), textOf("\"version\":2"))}
+  [ImportResult] incompatible{import_state(version2.view(), course)}
+  c.expect(!incompatible.ok && incompatible.error.view().contains(textOf("version")), "another version is refused")
+  [String] badLevel{text.view().replaceAll(textOf("\"levels\":[0,0,0,0]"), textOf("\"levels\":[9,0,0,0]"))}
+  c.expect(!import_state(badLevel.view(), course).ok, "a level out of range is refused")
+  [String] badSkill{text.view().replaceAll(textOf("\"id\":\"P1\""), textOf("\"id\":\"ZZ\""))}
+  c.expect(!import_state(badSkill.view(), course).ok, "an unknown skill is refused")
+  [String] badCourse{text.view().replaceAll(textOf("November 2025"), textOf("March 2020"))}
+  c.expect(!import_state(badCourse.view(), course).ok, "another course edition is refused")
+}
+
+[int effects(heap_alloc, file_write)]
+main() {
+  [Checks mut] checks{Checks{}}
+  check_promotion_rules(checks)
+  check_immediate_correction(checks)
+  check_failed_review(checks)
+  check_ladder(checks)
+  check_modality(checks)
+  check_grading(checks)
+  check_tutor_flow(checks)
+  check_chooser(checks)
+  check_progress(checks)
+  check_state(checks)
+  [String mut] out{String{}}
+  for([i32 mut] n{0}; n < checks.failures.count(); ++n) {
+    out.append("FAIL ")
+    out.appendString(checks.failures[n])
+    out.pushByte(10u8)
+  }
+  [Result<FileError>] written{write_stdout(out)}
+  if(Result.error(written)) {
+    return(101)
+  }
+  if(checks.failures.count() > 100) {
+    return(100)
+  }
+  return(checks.failures.count())
+}

@@ -1,0 +1,200 @@
+// The next-task chooser (brief section 5): due reviews, retries after a missed review, recent mistakes, the learner's focus,
+// weak prerequisites of work in progress, and readiness for new work (every prerequisite at level 3), in that order of
+// weight. It is deterministic: equal priorities go to the earlier skill, equal items to the earlier item.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// Whether the lessons of the item's skill up to the lesson it follows have been taught.
+[bool effects(heap_alloc)]
+item_unlocked([Learner] learner, [Course] course, [Item] item) {
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    [Lesson] lesson{course.lessons[n]}
+    if(textOf(lesson.skill).equals(textOf(item.skill)) && lesson.number <= item.lesson && !is_taught(learner, lesson.number)) {
+      return(false)
+    }
+  }
+  return(true)
+}
+
+// Whether the item can be done now: not a speech item, not a listening item while audio is off, not a reviewer item.
+[bool effects(none)]
+item_playable([Learner] learner, [Item] item) {
+  [i32] code{modality_code(textOf(item.modality))}
+  if(code == 3 || textOf(item.scoring).equalsText("reviewer")) {
+    return(false)
+  }
+  if(code == 0 && !learner.audio) {
+    return(false)
+  }
+  return(true)
+}
+
+// The best item of `role` for the skill: playable, unlocked, not shown this session (`shown`), the least exposed first
+// and then the closest to the wanted difficulty (level + 1 + the learner's offset, 1 to 5). -1 when there is none.
+[i32 effects(heap_alloc)]
+pick_item([Learner] learner, [Course] course, [StringView] skill, [string] role, [StringView] avoid) {
+  [i32] pos{skill_pos(learner, skill)}
+  [i32] wanted{max_i32(1, min_i32(5, skill_level(learner, pos) + 1 + learner.offset))}
+  [i32 mut] best{-1}
+  [i32 mut] bestCost{0}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    [Item] item{course.items[n]}
+    if(textOf(item.skill).equals(skill) && textOf(item.role).equalsText(role) && item_playable(learner, item) &&
+       !words_have(learner.shown.view(), textOf(item.id)) && !textOf(item.id).equals(avoid) &&
+       item_unlocked(learner, course, item)) {
+      [i32] cost{exposure_of(learner, textOf(item.id)) * 10 + abs_i32(item.difficulty - wanted)}
+      if(best < 0 || cost < bestCost) {
+        best = n
+        bestCost = cost
+      }
+    }
+  }
+  return(best)
+}
+
+// The number of the first lesson of the skill that has not been taught, or 0.
+[i32 effects(heap_alloc)]
+next_lesson([Learner] learner, [Course] course, [StringView] skill) {
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    if(textOf(course.lessons[n].skill).equals(skill) && !is_taught(learner, course.lessons[n].number)) {
+      return(course.lessons[n].number)
+    }
+  }
+  return(0)
+}
+
+// Whether every prerequisite of the skill is at level 3 or above (the gate for recommended new work).
+[bool effects(none)]
+prerequisites_ready([Learner] learner, [Course] course, [i32] skill) {
+  [string] list{course.skills[skill].prerequisites}
+  for([i32 mut] p{0}; p < list_count(list, " "); ++p) {
+    [i32] other{skill_pos(learner, list_piece(list, " ", p))}
+    if(other >= 0 && skill_level(learner, other) < 3) {
+      return(false)
+    }
+  }
+  return(true)
+}
+
+// The task for one skill: a retry or recent miss starts with a remediation item, then a check; an untaught lesson comes
+// before items that need it. `kind` is "review" when the skill is due.
+[NextTask effects(heap_alloc)]
+task_for_skill([Learner] learner, [Course] course, [StringView] skill, [bool] review, [string] why, [StringView] avoid) {
+  [i32] pos{skill_pos(learner, skill)}
+  [i32 mut] index{-1}
+  if(learner.skills[pos].retry || learner.skills[pos].misses > 0) {
+    index = pick_item(learner, course, skill, "remediation", avoid)
+  }
+  if(index < 0) {
+    index = pick_item(learner, course, skill, "check", avoid)
+  }
+  [NextTask mut] task{NextTask{}}
+  task.skill.appendBytes(skill.data, skill.count())
+  task.reason = stringFrom(why)
+  if(index >= 0) {
+    task.kind = if(review, then() { stringFrom("review") }, else() { stringFrom("practice") })
+    task.itemId = stringFrom(course.items[index].id)
+    return(task)
+  }
+  [i32] lesson{next_lesson(learner, course, skill)}
+  if(lesson > 0) {
+    task.kind = stringFrom("lesson")
+    task.lesson = lesson
+  }
+  return(task)
+}
+
+// The recommended next task on `day`, or kind "none" when nothing can be done (everything at target, or only pending
+// modalities left).
+[NextTask effects(heap_alloc)]
+choose_task([Learner] learner, [Course] course, [i64] day) {
+  [i32] count{learner.skills.count()}
+  [vector<i32> mut] boost{vector<i32>()}
+  for([i32 mut] n{0}; n < count; ++n) {
+    boost.push(0)
+  }
+  for([i32 mut] n{0}; n < count; ++n) {
+    [bool] active{skill_assessed(learner, n) || learner.focus.view().equals(learner.skills[n].id.view())}
+    [string] list{course.skills[n].prerequisites}
+    if(active) {
+      for([i32 mut] p{0}; p < list_count(list, " "); ++p) {
+        [i32] other{skill_pos(learner, list_piece(list, " ", p))}
+        if(other >= 0 && skill_level(learner, other) < 3) {
+          boost[other] = boost[other] + 30
+        }
+      }
+    }
+  }
+  [vector<i32> mut] priority{vector<i32>()}
+  [vector<String> mut] why{vector<String>()}
+  for([i32 mut] n{0}; n < count; ++n) {
+    [i32 mut] score{0}
+    [String mut] reason{String{}}
+    [i32] level{skill_level(learner, n)}
+    [bool] due{skill_due(learner, n, day)}
+    if(due) {
+      score = score + 100 + 10 * min_i32(10, convert<i32>(day - learner.skills[n].dueDay))
+      reason = stringFrom("A review is due")
+    }
+    if(learner.skills[n].retry) {
+      score = score + 60
+      reason = stringFrom("Retry after a missed review")
+    }
+    if(learner.skills[n].misses > 0) {
+      score = score + 20 * min_i32(3, learner.skills[n].misses)
+      if(reason.count() == 0) {
+        reason = stringFrom("You missed this recently")
+      }
+    }
+    if(learner.focus.view().equals(learner.skills[n].id.view())) {
+      score = score + 80
+      if(reason.count() == 0) {
+        reason = stringFrom("Your chosen focus")
+      }
+    }
+    if(boost[n] > 0 && level < learner.target) {
+      score = score + boost[n]
+      if(reason.count() == 0) {
+        reason = stringFrom("A weak prerequisite of work you have started")
+      }
+    }
+    if(score == 0 && level < learner.target && prerequisites_ready(learner, course, n)) {
+      score = 40 - 5 * level
+      reason = stringFrom("Ready for new work")
+    }
+    if(score > 0 && learner.skills[n].indirect >= 6) {
+      score = score - 15
+    }
+    if(level >= learner.target && !due) {
+      score = 0
+    }
+    priority.push(score)
+    why.push(reason)
+  }
+  [vector<i32> mut] tried{vector<i32>()}
+  for([i32 mut] n{0}; n < count; ++n) {
+    tried.push(0)
+  }
+  for([i32 mut] round{0}; round < count; ++round) {
+    [i32 mut] best{-1}
+    for([i32 mut] n{0}; n < count; ++n) {
+      if(tried[n] == 0 && priority[n] > 0 && (best < 0 || priority[n] > priority[best])) {
+        best = n
+      }
+    }
+    if(best < 0) {
+      return(NextTask{})
+    }
+    tried[best] = 1
+    [NextTask] task{task_for_skill(learner, course, learner.skills[best].id.view(), skill_due(learner, best, day),
+                                "", textOf(""))}
+    if(!task.kind.view().equalsText("none")) {
+      [NextTask mut] named{task}
+      named.reason = why[best]
+      return(named)
+    }
+  }
+  return(NextTask{})
+}

@@ -1,0 +1,248 @@
+// The HSK 1 tutor engine's data (docs/Hsk1TutorPlan.md, TODO-6402). The engine does no I/O: it is plain structs and
+// functions over them, so the VM runs its tests. Modalities are numbered 0 listening, 1 reading, 2 production, 3 speech.
+// Evidence outcomes: 0 correct, 1 wrong, 2 skipped (unavailable input), 3 inconclusive, 4 assisted, 5 partial.
+// Help (what the answer was given with): 0 independent, 1 scaffolded (a narrower question or a hint), 2 assisted
+// ("Just tell me", no credit), 3 retest right after an explanation, 4 placement.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The whole course as the engine reads it.
+[struct]
+Course() {
+  [Syllabus mut] syllabus{Syllabus{}}
+  [vector<Branch> mut] branches{vector<Branch>()}
+  [vector<SkillNode> mut] skills{vector<SkillNode>()}
+  [vector<Lesson> mut] lessons{vector<Lesson>()}
+  [vector<Item> mut] items{vector<Item>()}
+}
+
+// One recorded answer. `direct` is false for indirect (component) credit. `supported` is the highest level the item
+// and the help allowed it to support.
+[struct]
+Evidence() {
+  [String mut] skill{String{}}
+  [String mut] item{String{}}
+  [i32 mut] modality{0}
+  [i64 mut] day{0i64}
+  [i32 mut] seq{0}
+  [i32 mut] outcome{0}
+  [i32 mut] help{0}
+  [bool mut] direct{true}
+  [i32 mut] supported{0}
+}
+
+// How often an item has been shown, and when (the sequence number of the last time).
+[struct]
+Exposure() {
+  [String mut] item{String{}}
+  [i32 mut] count{0}
+  [i32 mut] last{0}
+}
+
+// What the learner's record keeps for one skill apart from its levels per modality.
+[struct]
+SkillState() {
+  [String mut] id{String{}}
+  // Bit m set when modality m has a check item in the course.
+  [i32 mut] required{0}
+  // Position on the review ladder and the day the next direct review is due (-1 when there is none).
+  [i32 mut] step{0}
+  [i64 mut] dueDay{-1i64}
+  // A failed review created a retry that no fresh check has cleared yet.
+  [bool mut] retry{false}
+  // Indirect credit in tenths of a direct check, capped below one whole check.
+  [i32 mut] indirect{0}
+  // Wrong answers since the last independent success.
+  [i32 mut] misses{0}
+  [String mut] reason{String{}}
+}
+
+// Everything the app saves for one learner. Levels, epochs and flags have four entries per skill (skill * 4 + modality):
+// the level 0..5, the sequence number of the last level change (older evidence no longer counts toward the next
+// level), and flag bits (1 assessed, 2 provisional).
+[struct]
+Learner() {
+  [i32 mut] version{1}
+  // The persistent id of this learner (the cookie and the file name); not part of the exported state.
+  [String mut] pid{String{}}
+  [i32 mut] target{5}
+  [String mut] focus{String{}}
+  [bool mut] audio{false}
+  [i32 mut] minutes{10}
+  [String mut] ladder{stringFrom("1 3 7 14 30")}
+  [vector<SkillState> mut] skills{vector<SkillState>()}
+  [vector<i32> mut] levels{vector<i32>()}
+  [vector<i32> mut] epochs{vector<i32>()}
+  [vector<i32> mut] flags{vector<i32>()}
+  [vector<Evidence> mut] log{vector<Evidence>()}
+  [vector<Exposure> mut] exposure{vector<Exposure>()}
+  [i32 mut] seq{1}
+  // The number of the question being asked: an answer for another number is stale and gets no credit.
+  [i32 mut] turn{0}
+  [String mut] taught{String{}}
+  [String mut] misconceptions{String{}}
+  [String mut] assessment{stringFrom("locked")}
+  // The tutor's position: phase "idle", "asking" or "done"; the pending item; how it was asked ("check", "narrow",
+  // "transfer", "retest"); wrong answers on this concept; the items shown this session; the difficulty offset.
+  [String mut] phase{stringFrom("idle")}
+  [String mut] itemId{String{}}
+  [String mut] askKind{String{}}
+  [i32 mut] conceptMisses{0}
+  [String mut] shown{String{}}
+  [i32 mut] offset{0}
+  [String mut] startedItem{String{}}
+  [i32 mut] sessionDone{0}
+  [i32 mut] sessionAssisted{0}
+}
+
+// A graded answer: outcome 0 correct, 1 wrong, 2 partial (no credit, nothing lost), 3 inconclusive.
+[struct]
+Grade() {
+  [i32 mut] outcome{3}
+  [String mut] reason{String{}}
+}
+
+// The next thing to do: kind "review", "practice", "lesson" or "none".
+[struct]
+NextTask() {
+  [String mut] kind{stringFrom("none")}
+  [String mut] skill{String{}}
+  [String mut] itemId{String{}}
+  [i32 mut] lesson{0}
+  [String mut] reason{String{}}
+}
+
+// One tutor turn: what to show before the question, and the one question (an item id; empty when the session ends).
+[struct]
+TutorTurn() {
+  [String mut] kind{String{}}
+  [String mut] feedback{String{}}
+  [String mut] explanation{String{}}
+  [String mut] questionId{String{}}
+  [i32 mut] outcome{3}
+  [bool mut] stale{false}
+}
+
+// The result of reading saved state: `ok` and a learner, or an error a person can read.
+[struct]
+ImportResult() {
+  [bool mut] ok{false}
+  [String mut] error{String{}}
+  [Learner mut] learner{Learner{}}
+}
+
+[i32 effects(none)]
+modality_code([StringView] name) {
+  if(name.equalsText("listening")) {
+    return(0)
+  }
+  if(name.equalsText("reading")) {
+    return(1)
+  }
+  if(name.equalsText("production")) {
+    return(2)
+  }
+  if(name.equalsText("speech")) {
+    return(3)
+  }
+  return(-1)
+}
+
+[string effects(none)]
+modality_name([i32] code) {
+  if(code == 0) {
+    return("listening")
+  }
+  if(code == 1) {
+    return("reading")
+  }
+  if(code == 2) {
+    return("production")
+  }
+  return("speech")
+}
+
+// 2 to the power of a modality code 0..3.
+[i32 effects(none)]
+modality_bit([i32] code) {
+  if(code == 0) {
+    return(1)
+  }
+  if(code == 1) {
+    return(2)
+  }
+  if(code == 2) {
+    return(4)
+  }
+  return(8)
+}
+
+// Whether the modality `code` is set in `mask` (masks are 0..15).
+[bool effects(none)]
+mask_has([i32] mask, [i32] code) {
+  [i32] bit{modality_bit(code)}
+  return((mask / bit) - ((mask / bit) / 2) * 2 == 1)
+}
+
+[i32 effects(none)]
+min_i32([i32] a, [i32] b) {
+  if(a < b) {
+    return(a)
+  }
+  return(b)
+}
+
+[i32 effects(none)]
+max_i32([i32] a, [i32] b) {
+  if(a > b) {
+    return(a)
+  }
+  return(b)
+}
+
+[i32 effects(none)]
+abs_i32([i32] a) {
+  if(a < 0) {
+    return(0 - a)
+  }
+  return(a)
+}
+
+// The index of the item `id` in `items`, or -1.
+[i32 effects(none)]
+item_index([vector<Item>] items, [StringView] id) {
+  for([i32 mut] n{0}; n < items.count(); ++n) {
+    if(textOf(items[n].id).equals(id)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// Whether the space-separated `list` has the piece `word`.
+[bool effects(none)]
+words_have([StringView] list, [StringView] word) {
+  [StringView] cut{textOf(" ")}
+  [i32] pieces{list.splitCount(cut)}
+  for([i32 mut] n{0}; n < pieces; ++n) {
+    [StringView] piece{list.splitPart(cut, n)}
+    if(piece.count() > 0 && piece.equals(word)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// Appends `word` to the space-separated `list` unless it is there already.
+[effects(heap_alloc)]
+words_add([Reference<String> mut] list, [StringView] word) {
+  if(word.count() == 0 || words_have(list.view(), word)) {
+    return()
+  }
+  if(list.count() > 0) {
+    list.pushByte(32u8)
+  }
+  list.appendBytes(word.data, word.count())
+}

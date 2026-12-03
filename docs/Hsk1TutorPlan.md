@@ -50,3 +50,30 @@ two checks, a remediation item and two withheld items. `course_coverage.prime` r
 practised and lists the gaps. Run it with `primevm examples/apps/hsk1_tutor/course_check.prime` (ctest
 `PrimeStruct_hsk1_course_vm`). Every vocabulary and grammar entry is `unverified` until TODO-6407 compares it with the
 official syllabus text.
+
+## Engine (TODO-6402, landed)
+
+`examples/apps/hsk1_tutor/engine_*.prime` is the engine, with no I/O (`engine_course.prime` bundles the course data for it).
+Its rules are written at the top of `engine_evidence.prime` and `engine_tutor.prime`; in short:
+
+- **Evidence** is per skill and per modality (listening, reading, production, speech): each answer is logged with its
+  outcome (correct, wrong, skipped, inconclusive, assisted, partial), its help (independent, scaffolded, assisted, retest
+  after an explanation, placement) and what level the item and the help can support. A skill's level is the lowest level
+  over the modalities it needs that can be done now; speech, and listening while audio is off, stay *pending* and never count.
+- **Promotion**: level 1 needs one check, a higher level two checks on different items after the last level change, one of
+  them delayed (a later day, or after three answers on other skills) and not a retest right after an explanation. Scaffolded
+  answers support level 3 at most, an immediate retest level 2 at most, assisted answers none.
+- **Review**: ladder 1/3/7/14/30 days (configurable) on a day number the caller passes in; an independent success on a due
+  skill climbs a step, a wrong independent answer on a due skill lowers that modality by one level, resets the ladder and
+  opens a retry that a later success clears (more misses meanwhile lower nothing more). Indirect credit is capped at nine
+  tenths of a check and never promotes.
+- **Chooser** (`choose_task`): due reviews, retries, recent misses, the focus, weak prerequisites of work in progress, then
+  readiness for new work (prerequisites at level 3), skipping modalities that cannot be done now.
+- **Tutor** (`tutor_*`): one question per turn; a miss asks a narrower question, a second miss explains and retests with a
+  fresh item; Just tell me, I don't know, Can't listen now, Easier and Harder; a stale turn number records nothing.
+- **Grading** (`grade_answer`): choice, typed Hanzi with variants (white space, punctuation and full-width forms ignored),
+  pinyin with tone marks or numbers, word order, rubric answers; uncertain grading is inconclusive.
+- **State**: `export_state` / `import_state` write and validate version 1 JSON and answer a readable error.
+
+`engine_check.prime` holds the checks (ctest `PrimeStruct_hsk1_course_vm`, run on the VM:
+`primevm examples/apps/hsk1_tutor/engine_check.prime`).

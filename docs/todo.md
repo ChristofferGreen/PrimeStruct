@@ -132,8 +132,7 @@ of sync with them.
 | TODO-6391 | A type name that two imported modules both define resolves to one of them without a diagnostic | ready | name-resolution |
 | TODO-6393 | The first ctest abort of TODO-6380 (49 results, then `Errors while running CTest`) is still unexplained | deferred | test-stability |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
-| TODO-6402 | HSK 1 tutor engine: evidence, levels, review schedule, tutor state machine, state JSON | ready | hsk1-tutor |
-| TODO-6403 | HSK 1 tutor web shell: Today, Skill Map, persistence | blocked | hsk1-tutor |
+| TODO-6403 | HSK 1 tutor web shell: Today, Skill Map, persistence | ready | hsk1-tutor |
 | TODO-6404 | HSK 1 tutor Tutor page and placement (audio deferred) | blocked | hsk1-tutor |
 | TODO-6405 | HSK 1 tutor final assessment, coverage audit page and acceptance run | blocked | hsk1-tutor |
 | TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | blocked | hsk1-tutor |
@@ -146,6 +145,15 @@ of sync with them.
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6414 | `String + String` needs `/std/text/view/*` imported, or it is reported as a non-numeric arithmetic operand | ready | string-concat |
 | TODO-6415 | `String + "literal"` and `"literal" + String` concatenate | ready | string-concat |
+| TODO-6418 | A plain integer literal is rejected where an `i64` is expected | ready | literal-surface |
+| TODO-6419 | A plain integer literal compared with a `u8` is rejected | ready | literal-surface |
+| TODO-6420 | A user struct named `Task` is read as the stdlib `Task<T>` | ready | name-resolution |
+| TODO-6421 | A `string` field or literal does not convert to a `StringView` parameter | ready | string-surface |
+| TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
+| TODO-6423 | /std/html `beginPage` has no `lang` and no viewport | ready | html-writer |
+| TODO-6424 | /std/json `Writer` has no number writers and `Document` no `asI32` | ready | json-writer |
+| TODO-6425 | A text file cannot be embedded in a program as a constant | ready | embed-assets |
+| TODO-6426 | There are no bitwise operators | ready | integer-ops |
 | TODO-6400 | A client that sends no cookie makes a session per request, with no cap on the store | ready | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
@@ -183,12 +191,12 @@ of sync with them.
 
 ### Ready Now
 
-- TODO-6402 (hsk1-tutor): HSK 1 tutor engine; plan in docs/Hsk1TutorPlan.md
+- TODO-6403 (hsk1-tutor): HSK 1 tutor web shell; plan in docs/Hsk1TutorPlan.md
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
-1. TODO-6402
+1. TODO-6403
 2. TODO-5603
 
 ### Priority Lanes
@@ -519,24 +527,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: default construction of a type parameter in a generic body; no new construction syntax.
   - repro: a file with `[struct] Visits() { [i32 mut] count{0i32} }`, `[return<T>] make_default<T>() { [T] value{T{}} return(value) }` and `main` returning `make_default<Visits>().count`; `primec --emit=vm file.prime -o out` fails with `unknown call target: T`. With `[T] value{}` it fails with `block expression requires a value`.
 
-- [ ] TODO-6402: HSK 1 tutor engine: evidence, levels, review schedule, tutor state machine, state JSON
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6401
-  - scope: `examples/apps/hsk1_tutor/engine_*.prime`, no I/O: evidence records per skill and modality, level 0..5 with Not assessed, promotion needing two independent checks including one delayed after intervening work, ladder 1/3/7/14/30 days on an injectable clock, failed-review demotion with retry, capped indirect credit, assisted attempts, next-task chooser (due, prerequisite gaps, recent misses, focus), the tutor state machine (one question per turn, narrow, explain after 2-3 misses, retest, Just tell me, Easier/Harder), grading (typed Hanzi variants, pinyin tone marks and numbers, word order, choice), overall progress and the Unicode text map, versioned state export/import with validation.
-  - acceptance:
-    - tests for brief section 9 checks 2 and 3 (immediate correction is no delayed evidence; repeated success on one item cannot promote; failed review lowers one level and creates a retry) and for modality attribution
-    - import rejects invalid and incompatible state with a readable error
-    - full release gate green
-  - stop_rule: the engine and its tests; no HTTP or HTML.
-
 - [ ] TODO-6403: HSK 1 tutor web shell: Today, Skill Map, persistence
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6402
+  - status: ready
   - created_at: 2026-12-03
   - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
   - parallel_track: hsk1-tutor
@@ -1184,3 +1177,129 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
 
+- [ ] TODO-6418: A plain integer literal is rejected where an `i64` is expected
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - parallel_track: literal-surface
+  - scope: docs/CodeExamples.md says integer suffixes are added automatically, but a plain literal is accepted next to an `i64` operand in arithmetic and comparisons (`a + 1`, `a > 0`) and rejected as a binding initializer, a return value and an argument of type `i64`. The HSK 1 tutor keeps `0i64`, `-1i64` and `1i64` in those places (engine_types.prime, engine_evidence.prime, engine_state.prime).
+  - acceptance:
+    - `[i64 mut] x{5}`, `return(1)` in an `[i64]` definition and `f(0)` for an `[i64]` parameter compile
+    - the same for `u64` and `f64` where the literal fits
+    - the hsk1_tutor sources drop their `i64` suffixes
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: literal typing against an expected integer type; no new conversions between typed values.
+  - repro: `[i64 effects(none)] h() { [i64 mut] x{5}` newline `return(x) }` fails with `binding initializer type mismatch`; `[i64 effects(none)] k() { return(1) }` fails with `return type mismatch: expected i64`.
+
+- [ ] TODO-6419: A plain integer literal compared with a `u8` is rejected
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - parallel_track: literal-surface
+  - scope: `text.byteAt(i) == 110` reports `u8 operands cannot be mixed with wider integers; use convert<u8>`, so byte code needs `110u8` (engine_text.prime). The expected-type rule that gives a literal the type of the other operand should cover `u8`.
+  - acceptance:
+    - `bytes.byteAt(i) == 110`, `!= 103` and `pushByte(10)` compile with a plain literal when the value fits `u8`
+    - a literal that does not fit (`== 300`) keeps a clear diagnostic
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: literals next to `u8`; no implicit conversion between typed values.
+  - repro: `[bool effects(none)] f([StringView] s) { return(s.byteAt(0) == 110) }` fails with PSC1005 `u8 operands cannot be mixed with wider integers`.
+
+- [ ] TODO-6420: A user struct named `Task` is read as the stdlib `Task<T>`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - parallel_track: name-resolution
+  - scope: A program that defines `[struct] Task() { ... }` and writes `Task{}` fails with `Task requires exactly one template argument`: the stdlib's generic `Task<T>` wins over the user's own root type without a diagnostic that names both. A definition in the program's own module should take precedence, or the diagnostic should say which `Task` was meant (related to TODO-6391). The HSK 1 engine renamed its record `NextTask`.
+  - acceptance:
+    - a user type named like a stdlib generic (`Task`) resolves to the user's type in the user's own module, or the diagnostic names both definitions and how to disambiguate
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: name resolution for this clash; not the whole TODO-6391 surface.
+  - repro: `[struct] Task() { [i32] id{0i32} }` and `[Task mut] t{Task{}}` in `main`; `primevm` reports `Task requires exactly one template argument`.
+
+- [ ] TODO-6421: A `string` field or literal does not convert to a `StringView` parameter
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - parallel_track: string-surface
+  - scope: A `[string]` value (the type of a literal and of the course data's fields) cannot be passed to a `[StringView]` parameter: `text_tag(page, "h2", "", course.branches[b].name)` reports an argument type mismatch and needs `textOf(...)`, while the literal `"h2"` itself converts. App code that reads literal-typed data everywhere (the HSK 1 tutor's course) wraps `textOf` at every call.
+  - acceptance:
+    - a `[string]` field or local passes to a `[StringView]` parameter without `textOf`
+    - `[String]` still needs `.view()`
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: the implicit conversion for `string` to `StringView`; no change to `String`.
+  - repro: `[StringView] v{record.name}` where `name` is a `[string]` field, or the call above; PSC1005 argument type mismatch.
+
+- [ ] TODO-6422: A handler lambda cannot declare its own effects
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - parallel_track: web-handlers
+  - scope: The lambdas given to `app.get` and `app.post` take the effects of the definition that contains them (`/prepare requires file_read effect in a lambda in /hsk_app`), so `hsk_app` lists `file_read, file_write` for all of its routes and a route that only needs `heap_alloc` cannot say so. A lambda should be able to write `[effects(heap_alloc, file_write)]` on itself, or the definition should infer the union of its lambdas' effects.
+  - acceptance:
+    - a route lambda with an `effects(...)` list of its own compiles, and the enclosing definition needs only what it calls itself
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: lambda effect annotations; not effect inference (TODO-6231).
+  - repro: `app.get("/", [effects(file_read)]([Reference<State>] s, [Request] r, [Reference<Response>] p) { ... })` in a definition with `effects(heap_alloc)` only.
+
+- [ ] TODO-6423: /std/html `beginPage` has no `lang` and no viewport
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - parallel_track: html-writer
+  - scope: `Writer.beginPage(title)` writes `<html><head><meta charset>` only. An accessible, mobile-ready page needs `<html lang="en">` and `<meta name="viewport" content="width=device-width,initial-scale=1">`; the HSK 1 tutor injects the viewport with `raw` and cannot set `lang` at all.
+  - acceptance:
+    - `beginPage(title, lang)` (or a config) writes `lang` and `viewport()` writes the viewport meta; the old one-argument form keeps working
+    - tests in the html writer suite
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: those two head features; no template system.
+  - repro: `page.beginPage("Today")` then `page.beginBody()`: the output has no `lang` attribute and no viewport meta.
+
+- [ ] TODO-6424: /std/json `Writer` has no number writers and `Document` no `asI32`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - parallel_track: json-writer
+  - scope: A number is written with `rawValue(text)` after building its text by hand (`write_number` in engine_state.prime) and read with `asI64Or` plus `convert<i32>`. `intValue(i64)` and `f64Value`, and `asI32Or`, would remove that glue.
+  - acceptance:
+    - `json.intValue(n)` writes a whole number as the next value, comma handling included
+    - `doc.asI32Or(node, fallback)` reads one
+    - tests in tests/unit/backend_host/test_json.cpp
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: number writing and the i32 reader; no streaming API.
+  - repro: `json.key("n")` then `json.intValue(5)` (the call the app wanted to write).
+
+- [ ] TODO-6425: A text file cannot be embedded in a program as a constant
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - parallel_track: embed-assets
+  - scope: The stylesheet of a deployed app has to ship inside the one binary (the container holds nothing else), so web_style.prime builds it from about 45 `css(out, "...")` calls instead of keeping a `style.css` that designers can edit and tools can lint. A compile-time `embed("style.css")` that yields a `string` constant (path relative to the source file) would let the file stay a plain file.
+  - acceptance:
+    - `[string] css{embed("style.css")}` compiles on the VM and `optexe`/`optcpp` and the bytes match the file
+    - a missing file is a compile error with the path
+    - a size limit with a clear diagnostic
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: embedding text and binary files as constants; no resource directory or watcher.
+  - repro: `[string] css{embed("web_style.css")}` then `response.text(textOf(css), "text/css")` (what examples/apps/hsk1_tutor/web_style.prime wanted).
+
+- [ ] TODO-6426: There are no bitwise operators
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - parallel_track: integer-ops
+  - scope: Flag bits and masks are done with division and subtraction (`(mask / bit) - ((mask / bit) / 2) * 2 == 1` in engine_types.prime and engine_evidence.prime; stdlib/std/http/sessions.prime says the same in a comment). `&`, `|`, `^`, `~`, `<<`, `>>` on integers would make flag fields and hashing readable and cheaper.
+  - acceptance:
+    - the six operators on `i32`, `u32`, `i64`, `u64` and `u8` on the VM and the native, C++ and wasm backends, with the usual C++ precedence
+    - shifts past the width are a defined fault or masked, documented in docs/spec
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: the integer operators; not boolean `&&`/`||` and not new types.
+  - repro: `[i32] flags{5}` then `[bool] has{(flags & 4) != 0}` (what the app wanted to write for `mask_has`).

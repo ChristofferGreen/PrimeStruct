@@ -1,0 +1,260 @@
+// Text normalisation for grading answers (brief section 6): punctuation and white space variants, full-width forms,
+// case, and pinyin with tone marks or tone numbers. Everything works on code points of UTF-8 text.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The byte width of the code point that starts with `lead` (valid UTF-8).
+[i32 effects(none)]
+cp_width([i32] lead) {
+  if(lead < 128) {
+    return(1)
+  }
+  if(lead < 224) {
+    return(2)
+  }
+  if(lead < 240) {
+    return(3)
+  }
+  return(4)
+}
+
+// The code points of `text`, in order.
+[vector<i32> effects(heap_alloc)]
+code_points([StringView] text) {
+  [vector<i32> mut] points{vector<i32>()}
+  [i32 mut] offset{0}
+  while(offset < text.count()) {
+    [i32] lead{convert<i32>(text.byteAt(offset))}
+    [i32] width{cp_width(lead)}
+    if(offset + width > text.count()) {
+      points.push(lead)
+      offset = text.count()
+    } else {
+      points.push(text.codePointAt(offset))
+      offset = offset + width
+    }
+  }
+  return(points)
+}
+
+// White space of any width: ASCII, no-break and the ideographic space.
+[bool effects(none)]
+is_space_cp([i32] cp) {
+  return(cp == 32 || cp == 9 || cp == 10 || cp == 13 || cp == 12 || cp == 160 || cp == 12288)
+}
+
+// Punctuation that a learner may or may not type: ASCII marks and the common Chinese ones.
+[bool effects(none)]
+is_punct_cp([i32] cp) {
+  if(cp >= 33 && cp <= 47) {
+    return(true)
+  }
+  if(cp >= 58 && cp <= 64) {
+    return(true)
+  }
+  if(cp >= 91 && cp <= 96) {
+    return(true)
+  }
+  if(cp >= 123 && cp <= 126) {
+    return(true)
+  }
+  if(cp == 12290 || cp == 65292 || cp == 65281 || cp == 65311 || cp == 12289 || cp == 65307) {
+    return(true)
+  }
+  if(cp == 65306 || cp == 8220 || cp == 8221 || cp == 8216 || cp == 8217 || cp == 8230) {
+    return(true)
+  }
+  if(cp == 65288 || cp == 65289 || cp == 12298 || cp == 12299 || cp == 183) {
+    return(true)
+  }
+  return(false)
+}
+
+// Full-width ASCII (U+FF01..U+FF5E) folded to ASCII; every other code point stays.
+[i32 effects(none)]
+fold_width([i32] cp) {
+  if(cp >= 65281 && cp <= 65374) {
+    return(cp - 65248)
+  }
+  return(cp)
+}
+
+[i32 effects(none)]
+lower_cp([i32] cp) {
+  if(cp >= 65 && cp <= 90) {
+    return(cp + 32)
+  }
+  return(cp)
+}
+
+// `text` with white space and punctuation removed, full-width ASCII folded and ASCII letters lower-cased: the form two
+// answers are compared in.
+[String effects(heap_alloc)]
+normalize_text([StringView] text) {
+  [vector<i32>] points{code_points(text)}
+  [String mut] out{String{}}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    [i32] folded{lower_cp(fold_width(points[n]))}
+    if(!is_space_cp(folded) && !is_punct_cp(folded)) {
+      out.pushCodePoint(folded)
+    }
+  }
+  return(out)
+}
+
+// Whether `text` has a Chinese character (the CJK ideograph blocks).
+[bool effects(heap_alloc)]
+has_hanzi([StringView] text) {
+  [vector<i32>] points{code_points(text)}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    if(points[n] >= 19968 && points[n] <= 40959) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The base vowel letter of a tone-marked pinyin vowel (ü is v), or 0 when `cp` is not one.
+[i32 effects(none)]
+pinyin_base([i32] cp) {
+  if(cp == 257 || cp == 225 || cp == 462 || cp == 224) {
+    return(97)
+  }
+  if(cp == 275 || cp == 233 || cp == 283 || cp == 232) {
+    return(101)
+  }
+  if(cp == 299 || cp == 237 || cp == 464 || cp == 236) {
+    return(105)
+  }
+  if(cp == 333 || cp == 243 || cp == 466 || cp == 242) {
+    return(111)
+  }
+  if(cp == 363 || cp == 250 || cp == 468 || cp == 249) {
+    return(117)
+  }
+  if(cp == 470 || cp == 472 || cp == 474 || cp == 476 || cp == 252) {
+    return(118)
+  }
+  return(0)
+}
+
+// The tone 1..4 a marked vowel carries, 0 for a plain ü, and -1 when `cp` is no marked vowel.
+[i32 effects(none)]
+pinyin_tone([i32] cp) {
+  if(cp == 257 || cp == 275 || cp == 299 || cp == 333 || cp == 363 || cp == 470) {
+    return(1)
+  }
+  if(cp == 225 || cp == 233 || cp == 237 || cp == 243 || cp == 250 || cp == 472) {
+    return(2)
+  }
+  if(cp == 462 || cp == 283 || cp == 464 || cp == 466 || cp == 468 || cp == 474) {
+    return(3)
+  }
+  if(cp == 224 || cp == 232 || cp == 236 || cp == 242 || cp == 249 || cp == 476) {
+    return(4)
+  }
+  return(-1)
+}
+
+[bool effects(none)]
+is_vowel_letter([i32] cp) {
+  return(cp == 97 || cp == 101 || cp == 105 || cp == 111 || cp == 117 || cp == 118)
+}
+
+// Writes one syllable's letters and its tone digit (right after the last vowel) to `out`.
+[effects(heap_alloc)]
+emit_syllable([StringView] letters, [i32] tone, [Reference<String> mut] out) {
+  [i32 mut] lastVowel{-1}
+  for([i32 mut] k{0}; k < letters.count(); ++k) {
+    if(is_vowel_letter(convert<i32>(letters.byteAt(k)))) {
+      lastVowel = k
+    }
+  }
+  for([i32 mut] k{0}; k < letters.count(); ++k) {
+    out.pushByte(letters.byteAt(k))
+    if(k == lastVowel && tone > 0) {
+      out.pushByte(convert<u8>(48 + tone))
+    }
+  }
+  if(lastVowel < 0 && tone > 0) {
+    out.pushByte(convert<u8>(48 + tone))
+  }
+}
+
+// Where the next syllable starts in the unspaced letters `letters` of a syllable that already carries a tone mark: after
+// its last vowel and its coda (n, ng or r).
+[i32 effects(none)]
+syllable_cut([StringView] letters) {
+  [i32 mut] lastVowel{-1}
+  for([i32 mut] k{0}; k < letters.count(); ++k) {
+    if(is_vowel_letter(convert<i32>(letters.byteAt(k)))) {
+      lastVowel = k
+    }
+  }
+  [i32] tail{lastVowel + 1}
+  [i32] rest{letters.count() - tail}
+  if(rest >= 3 && letters.byteAt(tail) == 110u8 && letters.byteAt(tail + 1) == 103u8) {
+    return(tail + 2)
+  }
+  if(rest >= 2 && letters.byteAt(tail) == 110u8 && letters.byteAt(tail + 1) != 103u8) {
+    return(tail + 1)
+  }
+  if(rest >= 2 && letters.byteAt(tail) == 114u8) {
+    return(tail + 1)
+  }
+  return(tail)
+}
+
+// Pinyin in one canonical form that tone marks and tone numbers share: lower case, u-umlaut as v, no spaces, hyphens or
+// apostrophes, the neutral tone (no mark, or 0 or 5) as no digit, and a tone digit written right after the last vowel of its
+// syllable (mǎ and ma3 are both ma3, hǎo and hao3 are both hao3, shàng and shang4 are both sha4ng). Unspaced marked pinyin
+// (nǐhǎo) is split where a second tone mark begins a new syllable.
+[String effects(heap_alloc)]
+pinyin_canonical([StringView] text) {
+  [vector<i32>] points{code_points(text)}
+  [String mut] out{String{}}
+  [String mut] letters{String{}}
+  [i32 mut] tone{0}
+  for([i32 mut] n{0}; n <= points.count(); ++n) {
+    [i32 mut] cp{32}
+    if(n < points.count()) {
+      cp = lower_cp(fold_width(points[n]))
+    }
+    [i32] base{pinyin_base(cp)}
+    [bool] digit{cp >= 48 && cp <= 57}
+    [bool] letter{(cp >= 97 && cp <= 122) || base > 0}
+    if(letter) {
+      [i32] marked{pinyin_tone(cp)}
+      if(marked > 0 && tone > 0) {
+        [i32] cut{syllable_cut(letters.view())}
+        emit_syllable(letters.view().slice(0, cut), tone, out)
+        [String] carry{letters.substr(cut, letters.count())}
+        letters.clear()
+        letters.appendString(carry)
+        tone = 0
+      }
+      if(base > 0) {
+        letters.pushCodePoint(base)
+        if(marked > 0) {
+          tone = marked
+        }
+      } else {
+        letters.pushCodePoint(cp)
+      }
+    } else {
+      if(digit && cp >= 49 && cp <= 52) {
+        tone = cp - 48
+      }
+      if(digit || is_space_cp(cp) || is_punct_cp(cp) || n == points.count()) {
+        if(letters.count() > 0) {
+          emit_syllable(letters.view(), tone, out)
+          letters.clear()
+          tone = 0
+        }
+      }
+    }
+  }
+  return(out)
+}
