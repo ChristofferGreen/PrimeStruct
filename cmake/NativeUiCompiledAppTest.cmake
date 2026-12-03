@@ -216,10 +216,14 @@ endfunction()
 # toolbar, the markdown note behind it has neither yet.
 check_session_tabs(session
   "first_frame=1\nwindows_at_first_frame=1\nrestoration=0 completion=0 predictions=0 writing_tools=0\ntab=${sessionText} toolbar=none page=none\ntab=*${sessionScript} toolbar=yes page=none\ntab=${sessionNote} toolbar=waiting page=waiting\n")
-# Command-3 then shows the note: its toolbar and page are built as it is shown.
+# Command-3 then shows the note: its toolbar and page are built as it is shown, and the toolbar's three menus hold
+# their items (no window is shown; the report reads the menus the toolbar holds).
 set(ENV{PRIMESTRUCT_UI_COMMANDS} "1000051")
+set(headingMenu "toolbar_menu=Heading: Heading 1|Heading 2|Heading 3|-|Paragraph\n")
+set(blocksMenu "toolbar_menu=Blocks: Bulleted List|Numbered List|Task List|-|Quote|Code Block|Horizontal Rule\n")
+set(tableMenu "toolbar_menu=Table: Insert 2 by 2|Insert 3 by 3|Insert 4 by 3|Insert 5 by 4|-|Format Table|Add Row|Add Column|Delete Row|Delete Column|-|Align Left|Align Center|Align Right\n")
 check_session_tabs(switched
-  "first_frame=1\nwindows_at_first_frame=1\nrestoration=0 completion=0 predictions=0 writing_tools=0\ntab=${sessionText} toolbar=none page=none\ntab=${sessionScript} toolbar=yes page=none\ntab=*${sessionNote} toolbar=yes page=web\n")
+  "first_frame=1\nwindows_at_first_frame=1\nrestoration=0 completion=0 predictions=0 writing_tools=0\ntab=${sessionText} toolbar=none page=none\ntab=${sessionScript} toolbar=yes page=none\ntab=*${sessionNote} toolbar=yes page=web\n${headingMenu}${blocksMenu}${tableMenu}")
 unset(ENV{PRIMESTRUCT_UI_COMMANDS})
 # Finder launches the app to open a document: the request is there before the first wait, the document opens in the
 # first window, and the session's tabs open behind it without taking the selection.

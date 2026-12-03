@@ -2398,6 +2398,18 @@ void writeTabsReport() {
                                                                  : @"none";
     [body appendFormat:@"tab=%@%@ toolbar=%@ page=%@\n", tab == selected ? @"*" : @"", name, toolbar, page];
   }
+  // The menus of the selected tab's toolbar (a markdown toolbar's Heading, Blocks and Table): one line each, the item
+  // titles in order with "-" for a separator.
+  for (NSToolbarItem *item in selected.toolbar.items) {
+    if (![item isKindOfClass:NSMenuToolbarItem.class]) {
+      continue;
+    }
+    NSMutableArray<NSString *> *titles = [NSMutableArray array];
+    for (NSMenuItem *entry in static_cast<NSMenuToolbarItem *>(item).menu.itemArray) {
+      [titles addObject:entry.separatorItem ? @"-" : entry.title];
+    }
+    [body appendFormat:@"toolbar_menu=%@: %@\n", item.label, [titles componentsJoinedByString:@"|"]];
+  }
   [body writeToFile:toNSString(s.snapshotTabsReportPath.c_str()) atomically:YES encoding:NSUTF8StringEncoding error:nil];
 }
 
