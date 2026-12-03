@@ -136,6 +136,14 @@ of sync with them.
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
 | TODO-6462 | Quick question accepts pinyin with tone numbers | ready | hsk1-tutor |
 | TODO-6465 | Words search matches inside topic names | ready | hsk1-tutor |
+| TODO-6466 | Word groups load from course data and the course check enforces their building order | ready | hsk1-tutor |
+| TODO-6467 | Assign all 309 vocabulary entries to ordered word groups | blocked | hsk1-tutor |
+| TODO-6468 | Character data: how each HSK 1 character is built and its stroke order | ready | hsk1-tutor |
+| TODO-6469 | Illustration pipeline: generated pictures with a style guide, prompts and alt text | ready | hsk1-tutor |
+| TODO-6500 | Word introduction page and the batch flow | blocked | hsk1-tutor |
+| TODO-6501 | Story reader with tap-to-translate and lookup scoring | blocked | hsk1-tutor |
+| TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
+| TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
 | TODO-6448 | A first miss offers a choice scaffold before the learner recalls again | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
 | TODO-6450 | A learner can flag an answer they think is right | ready | hsk1-tutor |
@@ -595,6 +603,121 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - web_check: `ni3` finds 你, `zai4` finds 在, `ni2` does not find 你
   - stop_rule: the lookup only.
   - repro: https://stepbystep.heuristics.art/ask?q=ni3 says nothing in the course matches.
+
+- [ ] TODO-6466: Word groups load from course data and the course check enforces their building order
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: docs/Hsk1WordGroupsPlan.md sections 1 and 4. Add course/groups.json (id, title, goal, words in teaching order split into batches of 3 to 5, required groups, required skills, example sentences, story, comprehension questions, reviewed_by/reviewed_on) with sentences stored segmented into words linked to vocabulary entries (punctuation and names marked). Load it in course_load.prime and validate it in course_check.prime: group graph acyclic, every vocabulary entry in exactly one group, every word used in a group's sentences, story and questions belongs to the group or a group it requires (transitively), segmentation joins back to the sentence text, batches of 3 to 5. One small sample group in the shipped data to prove the format; real content is TODO-6502.
+  - acceptance:
+    - course_check passes with the sample group and fails (fixture in tests/fixtures/hsk1/) a group that uses a word from a later group, a cyclic requirement, and a segmentation that does not match its sentence
+    - load_check reads the sample group back field by field
+  - stop_rule: data, loading and checks; no pages.
+  - repro: there is no group data: words are taught only inside skill lessons (course/lessons.json).
+
+- [ ] TODO-6467: Assign all 309 vocabulary entries to ordered word groups
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6466
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - depends_on: TODO-6466
+  - scope: docs/Hsk1WordGroupsPlan.md section 1 has a draft sequence of 25 groups. Settle it: every entry of course/vocabulary.json in exactly one group, the teaching order inside each group, batches, required groups and required grammar skills, so that each group can be written with its own and earlier words. Words that only make sense with a grammar skill (了, 呢, 过) go in the group that follows that skill. No sentences or stories yet; titles and goals only.
+  - acceptance:
+    - course_check: all 309 entries grouped once, the group graph acyclic, every required skill exists
+    - the plan's draft list is replaced by the final list (group, words) in docs/Hsk1WordGroupsPlan.md
+  - stop_rule: the assignment and order only.
+  - repro: open course/vocabulary.json: entries carry topic tags but no teaching order.
+
+- [ ] TODO-6468: Character data: how each HSK 1 character is built and its stroke order
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: docs/Hsk1WordGroupsPlan.md section 2a. For each of the HSK 1 characters, record its kind (pictograph, meaning plus sound, idea compound, origin lost in simplification), its parts with the role of each (meaning or sound) and a one-line checked hint, plus stroke data for an animation. First check the licence of Make Me a Hanzi (dictionary and graphics) for inclusion in this repository and a served app, and record the result in the plan; if it fits, import the needed subset with attribution; if not, use Unihan radicals and write the lines by hand from a cited source. Never invent an origin story: a character whose origin is lost says so.
+  - acceptance:
+    - course/characters.json covers every character used by vocabulary.json; course_check fails a missing one
+    - the licence decision and attribution are in docs/Hsk1WordGroupsPlan.md and in the app's about text
+    - spot check of 20 characters against the source listed in the commit
+  - stop_rule: data and its check; the page is TODO-6500.
+  - repro: no character data exists; the tutor shows characters without any explanation of their parts.
+
+- [ ] TODO-6469: Illustration pipeline: generated pictures with a style guide, prompts and alt text
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: docs/Hsk1WordGroupsPlan.md section 3. The owner chose generated illustrations. Write the style guide (flat, calm, one subject, plain background, no text in the picture, varied people, readable on light and dark, square, WebP, size budget), mark which vocabulary entries are concrete (get a picture) and which get a contrast pair instead, add per-word `image` (file), `image_prompt` and `image_alt` fields, serve course/images/<id>.webp at /images/<id>.webp with a long cache lifetime, copy the images into the container in deploy/, and make course_check fail a concrete word without a picture, prompt or alt text once its group is marked content-complete. Record the generator the owner picks, its terms for this use and its settings in the plan. Produce and review the pictures for the words of TODO-6502's first five groups; a picture is accepted only if it shows the meaning unambiguously and has no text.
+  - acceptance:
+    - /images/<id>.webp serves a picture with the right content type in a curl against the deployed app
+    - course_check enforces picture, prompt and alt text for concrete words of complete groups
+    - the first five groups' pictures are committed and reviewed (a contact sheet in the commit message or plan)
+  - stop_rule: pipeline and the first five groups' pictures.
+  - repro: the app has no images at all.
+
+- [ ] TODO-6500: Word introduction page and the batch flow
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6466, TODO-6468, TODO-6469
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - depends_on: TODO-6466, TODO-6468, TODO-6469
+  - scope: docs/Hsk1WordGroupsPlan.md section 2. A page per word: large characters, pinyin with each syllable's tone coloured, part of speech and meaning, the illustration or the contrast pair, each character's build and an animated stroke order, one or two example sentences that show pinyin and meaning when tapped, Next. In the tutor, an open group runs its batches: introduce 3 to 5 words, then a short check (recognition, then recall) that starts each word's FSRS tracks (TODO-6447); the introduction itself is not graded. Reachable again from /words. Keyboard usable, 390 px wide, works without the script except the stroke animation.
+  - acceptance:
+    - web_tutor_check: a learner entering a group sees the batch's introductions, then the check; the word tracks start only after the check
+    - web_check: the page has the characters, pinyin, meaning, image with alt text, the character parts and the examples
+  - stop_rule: the page and the batch flow; stories are TODO-6501.
+  - repro: a new word appears first inside a graded question, with no introduction.
+
+- [ ] TODO-6501: Story reader with tap-to-translate and lookup scoring
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6466
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - depends_on: TODO-6466
+  - scope: docs/Hsk1WordGroupsPlan.md section 4. A group's story is shown in characters only, each word a tap target (a focusable element); a tap shows pinyin and meaning in place and posts a lookup. Scoring: a lookup counts against the word's recognition track only, as Again if the word was already on review and Hard if it was introduced in this group; at most once per word per story; a reread on the same day records nothing new. Untapped words are not evidence; 2 or 3 comprehension questions after the story are graded as usual. Lookups are in the learner state and the export, and older exports import without them.
+  - acceptance:
+    - engine_check: a lookup lowers only the recognition track, once per story, and a same-day reread changes nothing
+    - web_tutor_check: the story renders as word targets with no pinyin, and the questions follow it
+  - stop_rule: reader, scoring and questions; story content is TODO-6502.
+  - repro: there are no stories.
+
+- [ ] TODO-6502: Write word groups 1 to 5: introductions, examples, story and questions
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6467, TODO-6500, TODO-6501, TODO-6469
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - depends_on: TODO-6467, TODO-6500, TODO-6501, TODO-6469
+  - scope: docs/Hsk1WordGroupsPlan.md sections 1, 4 and 5. For the first five groups of the final sequence: example sentences for each word, the group story (5 to 10 sentences, about 95 percent known words), 2 or 3 comprehension questions, all segmented and checked against the building order. Natural Mandarin within the limits; nothing copied from the official syllabus. Mark the groups ready for native-speaker review (reviewed_by empty until a reviewer reads them) and list them for review on the coverage page.
+  - acceptance:
+    - course_check passes with the five groups complete (words, pictures, examples, story, questions)
+    - the groups can be played end to end on the deployed app
+  - stop_rule: five groups; later groups get their own leaves after this one.
+  - repro: groups 1 to 5 have no content.
+
+- [ ] TODO-6503: Today, the Skill Map and the Words page show word groups
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6500
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - depends_on: TODO-6500
+  - scope: docs/Hsk1WordGroupsPlan.md section 1. Today offers the next open group beside the next skill; the Skill Map shows the groups (open, in progress, done) with their requirements; /words can be browsed by group; skill quick lessons that use a word link to its introduction page. The group progress is in the export.
+  - acceptance:
+    - web_check: a learner with group 1 done sees group 2 offered on Today and marked open on the map
+  - stop_rule: navigation and display only.
+  - repro: Today and the map show skills only.
 
 - [ ] TODO-6465: Words search matches inside topic names
   - owner: ai
