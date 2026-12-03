@@ -131,10 +131,15 @@ of sync with them.
 | TODO-6391 | A type name that two imported modules both define resolves to one of them without a diagnostic | ready | name-resolution |
 | TODO-6393 | The first ctest abort of TODO-6380 (49 results, then `Errors while running CTest`) is still unexplained | deferred | test-stability |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
-| TODO-6437 | Run the brief's section 9 acceptance checks against the running StepByStep binary | ready | hsk1-tutor |
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
-| TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | blocked | hsk1-tutor |
+| TODO-6440 | A rubric answer that only contains a model answer is graded correct | ready | hsk1-tutor |
+| TODO-6441 | Placement answers set the wrong modality and no overall level | ready | hsk1-tutor |
+| TODO-6442 | A preview assessment attempt changes the learner's skill levels | ready | hsk1-tutor |
+| TODO-6443 | After a miss the tutor explains at once and counts the immediate retest as independent evidence | ready | hsk1-tutor |
+| TODO-6444 | The tutor's focus and session length ignore what the learner chose | ready | hsk1-tutor |
+| TODO-6445 | Tutor and map wording and form issues found in the acceptance run | ready | hsk1-tutor |
+| TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | ready | hsk1-tutor |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
@@ -197,13 +202,13 @@ of sync with them.
 
 ### Ready Now
 
-- TODO-6437 (hsk1-tutor): run the brief's section 9 checks against the running StepByStep binary
+- TODO-6440 (hsk1-tutor): rubric answers graded by whole-answer match, so a wrong order or a negation is not correct
 - TODO-6409 (hsk1-tutor): teach and practise the 185 syllabus words, the grammar points, tasks and characters the verified inventory added (split by topic first)
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
-1. TODO-6405
+1. TODO-6440
 2. TODO-5603
 
 ### Priority Lanes
@@ -520,20 +525,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: transform positions for this one diagnostic; no change to other messages.
   - notes: 2026-11-23, looked at and left: the span of the type needs the position of the template argument (a `Transform` carries the position of its name only; `Transform::templateArgs` has none) and the return-kind diagnostic is built in two local lambdas of src/semantics/SemanticsValidatorBuildReturnKinds.cpp (`failReturnKindDiagnostic` through `failDefinitionDiagnostic`, and `addReturnKindDiagnostic` for `--collect-diagnostics`) that choose the span by hand, `failDefinitionDiagnostic` clearing the context a caller sets first. Giving them another span means editing the semantics diagnostic builder (src/semantics/SemanticsValidatorDiagnostics.cpp and those lambdas), which TODO-5977 (one diagnostics builder) owns. Do it after that leaf: record the position of the first template argument in the parser (`ParserListsTransforms.cpp`, `Transform` in include/primec/ast/Ast.h, a full rebuild), add the offset of the unknown name inside the argument text, and pass the span to the builder.
 
-- [ ] TODO-6437: Run the brief's section 9 acceptance checks against the running StepByStep binary
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6405
-  - scope: TODO-6405 landed the assessment and the audit page and ran every VM check, but its optimized build (`primec --emit=optexe examples/apps/hsk1_tutor/main.prime`) did not finish in over six hours on the slow machine it was written on, so checks 1 to 7 of docs/hsk1_tutor_brief.md section 9 were not run over HTTP: curl the routes (one question per page, no early feedback, stale submit, reload and export/import in the middle of practice and of an assessment, the preview pass and the weak-skill path), screenshots at 1280 and 390 px, keyboard-only use and a Chinese IME. File a leaf for each failure.
-  - acceptance:
-    - each of the seven checks has a recorded result against the running binary
-    - every failure is a filed leaf
-  - stop_rule: the seven checks run and recorded.
-  - repro: `./build-release/primec --emit=optexe examples/apps/hsk1_tutor/main.prime -o hsk1_tutor --link-arg stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp` (does not finish in 6 hours when nice'd on the slow machine; the VM checks `primevm examples/apps/hsk1_tutor/*_check.prime` pass).
-
 - [ ] TODO-6438: Audio playback and a microphone so listening and speech evidence can leave pending
   - owner: ai
   - status: deferred
@@ -560,14 +551,91 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: integer literal typing against a declared binding type only.
   - repro: `[i64] pick() { [i64 mut] first{-1}  return(first) }` `[int] main() { return(0) }` with `primevm`.
 
+- [ ] TODO-6440: A rubric answer that only contains a model answer is graded correct
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found by TODO-6437 on the live site)
+  - parallel_track: hsk1-tutor
+  - scope: `grade_answer` in examples/apps/hsk1_tutor/engine_grade.prime accepts a `rubric` answer when it equals a variant or *contains* one, and the location items list a short variant (`在桌子上`, `在椅子下面`, ...). So a wrong word order or a negation passes: `在桌子上书` and `书不在桌子上` both grade correct for L2-c1, and the learner earns evidence for them. Grade rubric answers by a whole-answer match after normalization (punctuation, spaces, an optional final 了/呢 only where the item allows), keep short variants only as exact answers, and report a wrong order with the same reason the `order` scoring gives.
+  - acceptance:
+    - engine_check grades `在桌子上书` and `书不在桌子上` wrong for L2-c1 and `书在桌子上。` correct
+    - no rubric item in course/*.json is graded correct for an answer that adds 不 or 没 to a model answer (a check program walks them)
+  - stop_rule: rubric grading only; per-item answer lists are content work.
+  - repro: on https://stepbystep.heuristics.art/tutor?skill=L2, answer `在桌子上书` to "Scene: a book on a table. Where is the book?": the page says Correct.
+
+- [ ] TODO-6441: Placement answers set the wrong modality and no overall level
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found by TODO-6437 on the live site)
+  - parallel_track: hsk1-tutor
+  - scope: after Find my level, the placement result says "Right" for Where something is (L2) and Questions (G2), but the map shows L2 as "Level 0 of 5: Not yet" with Reading at level 1, and G2 at 0/5. The L2 placement item was typed production ("Say in one sentence where the book is"), yet its evidence lands under Reading and Typed production stays Not assessed. Record a placement answer under the item's own modality, and give each skill a placement answered right the provisional level the result page promises (shown on the map and in /map/text).
+  - acceptance:
+    - a placement run with every non-audio answer right shows a provisional level on each tested skill, under the right modality
+    - engine_check pins the modality of a typed placement item
+  - stop_rule: placement evidence only.
+  - repro: answer the five placement questions (skip both listening ones, answer the other three right), then open /map?skill=L2 and /map/text.
+
+- [ ] TODO-6442: A preview assessment attempt changes the learner's skill levels
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found by TODO-6437 on the live site)
+  - parallel_track: hsk1-tutor
+  - scope: the preview page says "A preview attempt never counts as course mastery", but course mastery on the map went from 1% to 14% after one passing preview attempt and to 16% after a second, and skills such as V2, V3, Q4 and A1 to A4 gained a level. A preview attempt must leave the learner's evidence, levels and review schedule unchanged (only a non-preview attempt may write them).
+  - acceptance:
+    - assessment_check runs a preview attempt and compares the learner state before and after, outside the attempt record
+  - stop_rule: preview isolation only.
+  - repro: note course mastery in /map/text, unlock the preview at /assessment, answer every question right, read /map/text again.
+
+- [ ] TODO-6443: After a miss the tutor explains at once and counts the immediate retest as independent evidence
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found by TODO-6437 on the live site)
+  - parallel_track: hsk1-tutor
+  - scope: brief section 9 check 2 asks that the tutor narrow, explain only after the allowed attempts, retest with a new example, and that an immediate correction cannot count as delayed mastery evidence. On the live site: the first wrong answer already shows the explanation; the explanation is the item's fixed rationale, so `猫在椅子上` for "a cat under a chair" (the place word is wrong) is told "The thing comes first, then 在, then the place", which is about order; a G1 miss (`我不学生` for "I am a student") narrowed but the session then ended without retesting G1; and L2 was then "Earned from two independent checks (level 1)" where one check was the retest straight after the correction (and the other was the wrongly graded answer of TODO-6440). Hold the explanation until the attempts run out, choose the reason from what differs (place word, order, missing 在), retest every missed skill before a session ends, and do not let a check answered within the same correction loop count as independent.
+  - acceptance:
+    - engine_check: a miss followed by a right narrower answer and a right retest leaves the level unchanged until a check on a later turn or day
+    - the reason for a wrong place word names the place word
+  - stop_rule: the correction loop and its evidence rule only.
+  - repro: /tutor?skill=L2 with a new learner: answer `猫在椅子上` to the cat-under-a-chair item, then answer the narrower question and the retest right, then open /map?skill=L2.
+
+- [ ] TODO-6444: The tutor's focus and session length ignore what the learner chose
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found by TODO-6437 on the live site)
+  - parallel_track: hsk1-tutor
+  - scope: three findings: (1) "Practise now" (`/tutor?skill=L2`) and "Make this my focus" keep showing the open session's question from another skill; the focus applies only after that session ends. (2) A session ended after three answers ("2 questions this session") right after a miss, below the session length of the `minutes` setting. (3) With audio off, two of the five Find my level questions are listening questions that can only be skipped; placement should pick a non-audio item for a skill when audio is off. Also, after "Make this my focus" the map jumps back to the first skill instead of keeping the chosen one selected.
+  - acceptance:
+    - `/tutor?skill=X` starts on skill X even while a session is open (ending or parking the old one)
+    - a session lasts its configured length unless the learner ends it
+    - placement with audio off asks five answerable questions
+  - stop_rule: session selection and placement item choice; no new UI.
+  - repro: on the live site, start a session, open /map?skill=L2, press Practise now: the page still shows the pinyin question.
+
+- [ ] TODO-6445: Tutor and map wording and form issues found in the acceptance run
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found by TODO-6437 on the live site)
+  - parallel_track: hsk1-tutor
+  - scope: smaller findings from TODO-6437: (1) choice items whose options are written inside the prompt ("A 书在桌子上 B 桌子上有一本书", L2-c3, L3-c3 and others) render as a text box in the tutor instead of radio options as in placement and the assessment; (2) the quick lesson for L2 shows the exact scene and answer of the check that follows it (书在桌子上 for "a book on a table"), so the check is copying; (3) the Skill Map footer says "95 of 300 HSK 3.0 Level 1 words practised" for a learner who practised a few: that is the course's coverage, not the learner's; (4) "Next review In 1 days"; (5) the answer box does not take focus when a question opens, so keyboard users tab past the header links first.
+  - acceptance:
+    - each of the five is fixed or its item changed, checked with web_tutor_check or a curl of the page
+  - stop_rule: these five; new findings get their own leaf.
+  - repro: /tutor?skill=L2 (items 1, 2 and 5), /map (items 3 and 4).
+
 - [ ] TODO-6406: Deploy the HSK 1 tutor to the owner's server under Cosmos
   - owner: human
-  - status: blocked
-  - blocked_on: TODO-6437
+  - status: ready
   - created_at: 2026-12-03
   - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
   - parallel_track: hsk1-tutor
   - depends_on: TODO-6437
+  - notes: 2026-12-03, the app runs as the container StepByStep under Cosmos at https://stepbystep.heuristics.art (examples/apps/hsk1_tutor/deploy/README.md); left: a container restart that keeps the learner state.
   - scope: the owner runs Cosmos (a Docker manager) on a server reached by `ssh ssn100`; the ssh session expires after 5 hours and only the owner can re-enable it, so ask them when it is down. Decided 2026-12-03: install the app there through Cosmos. The server is Linux, so the optexe binary needs a Linux build (the server's architecture is unchecked: `uname -m` over ssh once the app exists) and Cosmos wants a container for it. The owner's earlier ruling that Docker is out of scope for the PrimeStruct repo stands: keep any image recipe or Cosmos service definition under examples/apps/hsk1_tutor/deploy/ as a deployment note for this app, not as stdlib or language work. Confirm each step that changes the server (copy, container create, port, domain) with the owner first.
   - acceptance:
     - the app answers over the owner's Cosmos route and keeps its state across a container restart

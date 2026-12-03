@@ -164,3 +164,17 @@ is the one script, and `main.prime` holds the routes (`/tutor`, `/tutor/answer`,
 
 `assessment_check.prime` plays whole attempts on the VM (pass, weak skill, scenario failure, preview, pending, resume
 through export and import, tampered state, coverage search).
+
+## Acceptance run (TODO-6437, 2026-12-03)
+
+Run in a browser against the deployed build at https://stepbystep.heuristics.art, with audio off.
+
+| Check (brief section 9) | Result |
+|---|---|
+| 1. Five-question placement | Passes: one question per page, no feedback until the result, untested skills stay Not assessed. Two of the five are listening questions that can only be skipped (TODO-6444), and right answers do not show as provisional levels or land under the wrong modality (TODO-6441). |
+| 2. Wrong location answer | Partly: the tutor narrows and retests with a new example, but a wrong order is graded correct (TODO-6440), the explanation comes on the first miss and names the wrong cause, and the immediate retest counts as independent evidence (TODO-6443). |
+| 3. Repetition, delayed checks, failed review | Not observable in one sitting: a review is scheduled ("In 1 days", TODO-6445); the rules are pinned in engine_check. |
+| 4. Prerequisites, overrides, modality, coverage | Prerequisites and overrides pass (a warning, the choice kept). Modality attribution fails for placement (TODO-6441). The coverage audit runs. |
+| 5. Audio and microphone off | Passes: listening and speech stay pending and are skipped without loss. |
+| 6. Reload, export/import, IME, keyboard, 390 px | Passes: a reloaded submit says "already answered"; bad JSON and a wrong version are refused; restore works mid-practice and mid-assessment; Chinese text, Enter and buttons work; no horizontal overflow at 390 px. The answer box takes no focus (TODO-6445). A system IME was not driven. |
+| 7. Both assessment paths | Passes: an all-correct preview passes (20 of 24 skills, 4 audio-pending, scenario passed); one wrong location answer gives "Not yet" for L2 with the answer and targeted practice. A preview changes the learner's levels (TODO-6442). |
