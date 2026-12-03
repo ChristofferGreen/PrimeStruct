@@ -111,6 +111,7 @@ level at which reading works rather than decoding.
 
 ## 5. Content quality
 
+Every question in a group (batch checks, story questions) follows docs/Hsk1QuestionGuide.md.
 The checks can prove the vocabulary limits, segmentation, pictures and alt texts, but not that a sentence sounds
 natural. Every example sentence and story is written to read like real Mandarin within the limits, and a group's
 content is marked reviewed only after a native speaker has read it (the group record carries `reviewed_by` and the
