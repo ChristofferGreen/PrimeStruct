@@ -293,6 +293,8 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
     return ps_ui_window_set_development_area(window, shown);
   });
   bindOne("ps_ui_display_create", [](uint64_t window) { return ps_ui_display_create(window); });
+  bindOne("ps_ui_display_area_width",
+          [](uint64_t display) { return ps_ui_display_area_width(display); });
   bindOne("ps_ui_display_clear", [](uint64_t display) { return ps_ui_display_clear(display); });
   bindOne("ps_ui_display_set_size", [](uint64_t display, int32_t width, int32_t height) {
     return ps_ui_display_set_size(display, width, height);

@@ -619,7 +619,7 @@ namespace native {
           window = shown
           windowHandler = this.firstFrameHandler
         }
-        if(kind == 4i32 || kind < 1i32 || kind > 18i32) {
+        if(kind == 4i32 || kind < 1i32 || kind > 19i32) {
           quitting = true
         }
 

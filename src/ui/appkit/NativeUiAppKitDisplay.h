@@ -17,6 +17,13 @@ void setDisplayClickSink(DisplayClickSink sink);
 // What a click on a clickable box runs: hands the click to the sink.
 void notifyDisplayClick(uint64_t display, const std::string &id);
 
+// Called on the main thread when the width of the area of the display `display` of `window` changed and the program has not
+// read the width since: a drag of the divider makes one call, not one per step.
+using DisplayResizeSink = std::function<void(uint64_t window, uint64_t display)>;
+void setDisplayResizeSink(DisplayResizeSink sink);
+// The width of the display's area in layout units (0 for a bad display); reading it lets the next change call the sink again.
+int displayAreaWidth(uint64_t display);
+
 enum class DisplayNodeKind { Box, Label, Badge };
 
 // The display of `window` (its handle is `display`, which the caller made), put in the window's development area: false
@@ -47,6 +54,9 @@ bool addDisplayNode(uint64_t display,
 // coordinates; empty when it has no display. A click on the box `id` as the mouse does (false when no clickable box has it).
 std::vector<std::string> displayViews(uint64_t window);
 bool clickDisplayBox(uint64_t window, const std::string &id);
+// Gives the area of the window's display `width` points, as dragging the divider does (the views change as they would then);
+// false when the window has no display.
+bool resizeDisplayArea(uint64_t window, int width);
 // The scroll area's document size, "<w>x<h>"; "" when the window has no display.
 std::string displayDocumentSize(uint64_t window);
 

@@ -197,7 +197,7 @@ TEST_CASE("the box view draws the description of the outline with native compone
   CHECK(headless::windowState(EditorWindow).developmentArea);
   const std::vector<std::string> nodes = headless::displayNodes(display);
   // The view box holds the report and the boxes of the definitions; each box with an id can be clicked.
-  CHECK(nodes.front().find("box 0,0 640x") == 0);
+  CHECK(nodes.front().find("box 0,0 480x") == 0);
   CHECK(nodes.front().find("background") != std::string::npos);
   CHECK(lineWith(nodes, "header") > 0);
   CHECK(lineWith(nodes, "label ") > 0);
@@ -213,7 +213,7 @@ TEST_CASE("the box view draws the description of the outline with native compone
   CHECK(lineWith(nodes, "badge ") > 0);
   CHECK(lineWith(nodes, "public \"public\"") > 0);
   CHECK(lineWith(nodes, "network \"touches the network\"") > 0);
-  CHECK(headless::displaySize(display).first == 640);
+  CHECK(headless::displaySize(display).first == 480);
   CHECK(headless::displaySize(display).second > 100);
   CHECK(countCalls("ps_ui_display_clear(") == 2); // the note while the run goes, then the outline
 }
@@ -248,7 +248,7 @@ TEST_CASE("a click on a box that holds others enters it, and the row at the top 
   headless::pushCloseWindow(EditorWindow);
   runEditor();
   nodes = headless::displayNodes(display);
-  CHECK(nodes.front().find("box 0,0 640x") == 0);
+  CHECK(nodes.front().find("box 0,0 480x") == 0);
   CHECK(lineWith(nodes, "id=..") < 0);
   CHECK(lineWith(nodes, "title \"program\"") > 0);
   CHECK(countCalls("ps_ui_display_clear(") == 4);
@@ -262,6 +262,43 @@ TEST_CASE("a click on a box that holds others enters it, and the row at the top 
   headless::pushCloseWindow(EditorWindow);
   runEditor();
   CHECK(headless::windowPath(EditorWindow) == root + "/src/lib.prime");
+}
+
+TEST_CASE("the view is described for the width of its area and again when the area is resized") {
+  const std::string root = makeProject("resized");
+  const std::string outline = appOutline("open_port");
+  const uint64_t display = displayHandleOf(root, outline);
+  REQUIRE(display != 0);
+  // The area starts 480 wide, and the description fills it.
+  CHECK(headless::displayNodes(display).front().find("box 0,0 480x") == 0);
+  CHECK(countCalls("ps_ui_display_clear(") == 2);
+  // A scripted drag of the divider: the resizes before the editor's next turn make one description, for the last width.
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayResize(display, 700);
+  headless::pushDisplayResize(display, 900);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  std::vector<std::string> nodes = headless::displayNodes(display);
+  CHECK(nodes.front().find("box 0,0 900x") == 0);
+  CHECK(headless::displaySize(display).first == 900);
+  CHECK(countCalls("ps_ui_display_clear(") == 3);
+  CHECK(headless::pushedScenario().find("dresize:" + std::to_string(display) + ":700;dresize:") !=
+        std::string::npos);
+  // A narrow area is described for the narrowest width the boxes can use and scrolls sideways.
+  headless::reset();
+  headless::pushProcessAnswer(succeeds(outline));
+  headless::pushOpenFolderPanelAnswer(root);
+  headless::pushCommand(CommandOpenFolder);
+  headless::pushDisplayResize(display, 100);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  nodes = headless::displayNodes(display);
+  CHECK(nodes.front().find("box 0,0 320x") == 0);
+  CHECK(headless::displaySize(display).first == 320);
+  CHECK(countCalls("ps_ui_display_clear(") == 3);
 }
 
 TEST_CASE("a click on a leaf opens its source file at its line") {

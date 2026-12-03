@@ -988,10 +988,17 @@ open_or_select([App] app, [Window] tab, [String] requested, [u64] settingsWindow
   return(opened)
 }
 
-// The width, in layout units, the box view is described for; a narrower development area scrolls sideways.
+// The width, in layout units, the box view is described for when its area is `area` wide (0 while the area has no width
+// yet): the area's own width, but never narrower than the boxes can use, so a narrower area scrolls sideways.
 [return<i32> effects(none)]
-box_view_width() {
-  return(640i32)
+box_view_width([i32] area) {
+  if(area <= 0i32) {
+    return(640i32)
+  }
+  if(area < 320i32) {
+    return(320i32)
+  }
+  return(area)
 }
 
 // `view` as an owned `String`.
@@ -1123,6 +1130,9 @@ Editor() {
   [public i32 mut] boxSeenKey{-1i32}
   [public vector<u64> mut] boxWindows{vector<u64>()}
   [public vector<i32> mut] boxVersions{vector<i32>()}
+  // The width of its area that `boxWindows[i]` drew for: the window draws again when the user changes the area's width
+  // (a drag of the sidebar divider), the display reports it once per run-loop turn at most.
+  [public vector<i32> mut] boxWidths{vector<i32>()}
 
   // The state of the outline run as the view shows it: the results so far, whether a run goes, whether the last failed.
   [return<i32> effects(none)]
@@ -1144,6 +1154,7 @@ Editor() {
     this.boxVersion = this.boxVersion + 1i32
     this.boxWindows = vector<u64>()
     this.boxVersions = vector<i32>()
+    this.boxWidths = vector<i32>()
   }
 
   // One muted line in place of the view: the outline is not there yet.
@@ -1195,7 +1206,7 @@ Editor() {
       [u64] rowLabel{shown.addLabel(row, 12i32, 10i32, label.count() * 8i32, 16i32, stringFrom("link"), label)}
       offset = 36i32
     }
-    [String] description{describe(latest.view(), this.boxEntered.view(), box_view_width())}
+    [String] description{describe(latest.view(), this.boxEntered.view(), box_view_width(shown.areaWidth()))}
     [BoxPainter mut] painter{BoxPainter{}}
     painter.display = shown
     painter.offsetY = offset
@@ -1216,6 +1227,7 @@ Editor() {
       if(this.boxWindows.count() > 0i32) {
         this.boxWindows = vector<u64>()
         this.boxVersions = vector<i32>()
+        this.boxWidths = vector<i32>()
       }
       return()
     }
@@ -1234,15 +1246,18 @@ Editor() {
             slot = seen
           }
         }
-        if(slot < 0i32 || this.boxVersions[slot] != this.boxVersion) {
-          [Display] shown{each.developmentDisplay()}
-          if(shown.started()) {
+        [Display] shown{each.developmentDisplay()}
+        if(shown.started()) {
+          [i32] areaWidth{shown.areaWidth()}
+          if(slot < 0i32 || this.boxVersions[slot] != this.boxVersion || this.boxWidths[slot] != areaWidth) {
             this.drawBoxView(shown)
             if(slot < 0i32) {
               this.boxWindows.push(each.handle)
               this.boxVersions.push(this.boxVersion)
+              this.boxWidths.push(areaWidth)
             } else {
               this.boxVersions[slot] = this.boxVersion
+              this.boxWidths[slot] = areaWidth
             }
           }
         }

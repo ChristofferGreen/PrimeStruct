@@ -604,6 +604,10 @@ ps_ui_window_set_development_area([u64] window, [bool] shown) {
 ps_ui_display_create([u64] window) {
 }
 
+[host return<i32>]
+ps_ui_display_area_width([u64] display) {
+}
+
 [host return<bool>]
 ps_ui_display_clear([u64] display) {
 }
@@ -1555,6 +1559,13 @@ Display() {
   [public return<bool> effects(none)]
   started() {
     return(this.handle != 0u64)
+  }
+
+  // The width of the area the display fills, in layout units (0 for no display). Reading it re-arms the resize event: a
+  // `display_resize` comes again after the next change of the width, so one event stands for a whole drag.
+  [public return<i32> effects(none)]
+  areaWidth() {
+    return(ps_ui_display_area_width(this.handle))
   }
 
   // Removes every node and the content size.

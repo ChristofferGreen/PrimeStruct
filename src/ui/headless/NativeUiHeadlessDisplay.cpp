@@ -26,6 +26,21 @@ void pushDisplayClick(uint64_t displayHandle, std::string id) {
   state().actions.push_back(std::move(action));
 }
 
+void pushDisplayResize(uint64_t displayHandle, int32_t width) {
+  recordScenario("dresize:" + std::to_string(displayHandle) + ":" + std::to_string(width));
+  for (Action &waiting : state().actions) {
+    if (waiting.kind == Action::Kind::DisplayResize && waiting.handle == displayHandle) {
+      waiting.command = width;
+      return;
+    }
+  }
+  Action action;
+  action.kind = Action::Kind::DisplayResize;
+  action.handle = displayHandle;
+  action.command = width;
+  state().actions.push_back(std::move(action));
+}
+
 uint64_t windowDisplay(uint64_t window) {
   const auto found = state().windows.find(window);
   return found != state().windows.end() ? found->second.display : 0;
@@ -180,6 +195,15 @@ uint64_t ps_ui_display_create(uint64_t window) {
     handle = w->display;
   }
   return loggedHandle(call, handle);
+}
+
+int32_t ps_ui_display_area_width(uint64_t displayHandle) {
+  const Display *shown = usable() ? display(displayHandle) : nullptr;
+  const int32_t width = shown != nullptr ? shown->areaWidth : 0;
+  logged("ps_ui_display_area_width(" + std::to_string(displayHandle) + ")",
+         width,
+         std::to_string(width));
+  return width;
 }
 
 bool ps_ui_display_clear(uint64_t displayHandle) {

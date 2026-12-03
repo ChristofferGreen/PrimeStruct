@@ -120,6 +120,7 @@ struct Display {
       false; // its area went or its window closed: calls fail, and the last picture stays readable
   int32_t width = 0;
   int32_t height = 0;
+  int32_t areaWidth = 480; // the width of the area, which a scripted resize changes
   std::map<uint64_t, DisplayNode> nodes;
   std::vector<uint64_t> order; // the nodes in the order they were added
 };
@@ -169,6 +170,7 @@ struct Action {
     DiskRemove, //   the file or folder `text` is removed,
     DiskFolder, //   the folder `text` is made
     DisplayClick,  // the user clicks the box with the id `text` of the display `handle`
+    DisplayResize, // the area of the display `handle` becomes `command` wide
     ProcessOutput, // the process `handle` wrote `text` to the stream `command`
     ProcessExit // the process `handle` ended with status `command` (`second` is "t" when it ran out of time)
   } kind = Kind::Quit;
@@ -383,6 +385,8 @@ inline const char *eventName(int32_t kind) {
     return "process_exit";
   case PS_UI_EVENT_DISPLAY_CLICK:
     return "display_click";
+  case PS_UI_EVENT_DISPLAY_RESIZE:
+    return "display_resize";
   default:
     return "none";
   }
@@ -658,6 +662,15 @@ inline bool deliverNextEvent() {
       const Display *shown = display(action.handle);
       if (shown != nullptr && displayHasClickable(*shown, action.text)) {
         setEvent(PS_UI_EVENT_DISPLAY_CLICK, shown->window, action.handle, 0, action.text);
+        return true;
+      }
+      break;
+    }
+    case Action::Kind::DisplayResize: {
+      Display *shown = display(action.handle);
+      if (shown != nullptr) {
+        shown->areaWidth = action.command;
+        setEvent(PS_UI_EVENT_DISPLAY_RESIZE, shown->window, action.handle);
         return true;
       }
       break;

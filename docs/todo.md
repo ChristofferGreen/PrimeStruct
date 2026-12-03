@@ -111,8 +111,8 @@ of sync with them.
 
 | ID | Title | Status | Track |
 | --- | --- | --- | --- |
-| TODO-6388 | The box view lays out for the width of the development area and again when it is resized | ready | dev-box-view |
 | TODO-6389 | Each document window draws its own copy of the box view | ready | dev-box-view |
+| TODO-6396 | A display click or resize on the AppKit backend names the window of the last display made | ready | dev-box-view |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
 | TODO-6384 | A save in the editor starts one outline run, not two | ready | dev-mode-shell |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
@@ -175,13 +175,12 @@ of sync with them.
 ### Immediate Next 10
 
 1. TODO-5603
-2. TODO-6388
-3. TODO-6395
+2. TODO-6395
 
 ### Priority Lanes
 
 - HTTPS (docs/WebAppsPlan.md, HTTPS; decided 2026-12-01: OpenSSL 3, ACME from the first version): TODO-6343 (TLS server sockets) and TODO-6346 (JSON parser) landed; TODO-6344 (HTTPS in `serve`) landed; TODO-6345 (TLS client and HTTPS client) landed; TODO-6359 (idle-machine HTTPS benchmark) is ready outside Ready Now; TODO-6347 (ACME manager) landed; TODO-6348 (example, `todo_web` with a domain) landed; TODO-6391 (two modules' `Writer` clash) is ready outside Ready Now; TODO-6367 (a person checks one real staging certificate) and TODO-6368 (bad-nonce test) are ready outside Ready Now
-- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) landed, TODO-6340 (inspector v1)
+- Development mode of the editor, first (docs/AiWorkflowPlan.md, docs/VmInspectorPlan.md; decided 2026-12-01: a mode of the text editor shown only for an opened PrimeStruct project, drawn with native UI components, Metal only for complicated graphics): TODO-6333 (outline) landed; TODO-6336 (display description) landed; TODO-6334 (folder ABI) landed; TODO-6341 (Open Folder with a file tree) landed; TODO-6338 (VM snapshot) landed; TODO-6371 (the lowerer names locals) landed; TODO-6339 (heap owners and types) landed; TODO-6372 (compiled-program snapshot goldens) landed; TODO-6335 (a project folder turns on the mode) landed; TODO-6377 (allocation table), TODO-6382 (outline rebuild process) landed, TODO-6337 (box view v1) and TODO-6388 (the box view follows the width of its area) landed, TODO-6340 (inspector v1)
 - Editor memory (markdown preview; asked 2026-12-02): TODO-6385 (memory report with the web process) landed; TODO-6386 (preview updates in place) landed; TODO-6387 (fixed cost of a markdown window) landed with the cost recorded as AppKit's own; TODO-6390 (the snapshot picture's own memory) is ready outside Ready Now
 - Startup, first (docs/NativeUiPlan.md section 1, "Where a launch goes"): TODO-5603, TODO-5821
 - Native PrimeScroll, direct native backend (docs/NativeUiPlan.md): deferred TODO-6306 (the cost of protecting arena regions)
@@ -400,19 +399,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the duplicate run; no new ABI call unless the existing one cannot tell.
 
-- [ ] TODO-6388: The box view lays out for the width of the development area and again when it is resized
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-02
-  - phase: Development mode (docs/AiWorkflowPlan.md section 4)
-  - parallel_track: dev-box-view
-  - scope: Found with TODO-6337: the editor describes the view for a fixed 640 layout units (`box_view_width`), so a wider area shows empty space and a narrower one scrolls sideways. Give the display a size call or event for the width of its area (both backends) and describe again for it.
-  - acceptance:
-    - headless test: a scripted resize of the area redraws the description for the new width
-    - full release gate green
-  - stop_rule: the width of the area; no new kind of node.
-  - repro: open a project, drag the sidebar divider; the boxes keep their 640-unit width.
-
 - [ ] TODO-6389: Each document window draws its own copy of the box view
   - owner: ai
   - status: ready
@@ -425,6 +411,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the repeated drawing; no change to the picture.
   - repro: open a project, open a second window (File > New Window); each new outline draws twice in the call log.
+
+- [ ] TODO-6396: A display click or resize on the AppKit backend names the window of the last display made
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: Development mode (docs/AiWorkflowPlan.md section 4)
+  - parallel_track: dev-box-view
+  - scope: Found with TODO-6388: `ps_ui_display_create` in `NativeUiAppKit.mm` sets the one global click sink with a lambda that captures the window of that call, so with two windows that have a display every `display_click` carries the window of the display made last (`ps_ui_event_window()`); the headless backend reports the display's own window. Give the sink the display's window (the resize sink already does) instead of a captured one.
+  - acceptance:
+    - `tree_probe` fixture: with two windows that each have a display, a click on a box of the first reports the first window in `ps_ui_event_window()`
+    - full release gate green
+  - stop_rule: the window of the click event; no new ABI call.
+  - repro: open two document windows of a project in the editor (or the probe with two windows), click a box in the first window's box view; the event's window is the second window.
 
 - [ ] TODO-6373: The parameters of an inlined call and the address slot of a struct local are named in `localDebugSlots`
   - owner: ai

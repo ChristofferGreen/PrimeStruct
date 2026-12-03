@@ -3538,8 +3538,17 @@ uint64_t ps_ui_display_create(uint64_t window) {
     enqueue(PS_UI_EVENT_DISPLAY_CLICK, window, display, 0, id);
     wakeEventLoop();
   });
+  primec::ui::appkit::setDisplayResizeSink([](uint64_t resized, uint64_t display) {
+    enqueue(PS_UI_EVENT_DISPLAY_RESIZE, resized, display, 0, "");
+    wakeEventLoop();
+  });
   const uint64_t display = state().nextHandle++;
   return primec::ui::appkit::createDisplay(window, display) ? display : 0;
+}
+
+int32_t ps_ui_display_area_width(uint64_t display) {
+  requireOwnerThread("ps_ui_display_area_width");
+  return usable() ? primec::ui::appkit::displayAreaWidth(display) : 0;
 }
 
 bool ps_ui_display_clear(uint64_t display) {

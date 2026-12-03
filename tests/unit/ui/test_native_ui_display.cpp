@@ -104,6 +104,30 @@ TEST_CASE("a scripted click on a clickable box is an event with its id, others a
   CHECK(scenario.find("dclick:" + std::to_string(area.display) + ":/app/missing;dclick:") == 0);
 }
 
+TEST_CASE("a scripted resize of the area is an event and resizes that wait merge") {
+  const Area area = startArea();
+  CHECK(ps_ui_display_area_width(area.display) == 480);
+  CHECK(ps_ui_display_area_width(0) == 0);
+  CHECK(ps_ui_display_area_width(area.display + 100) == 0);
+  headless::pushDisplayResize(area.display, 700);
+  headless::pushDisplayResize(area.display, 900);
+  CHECK(ps_ui_display_area_width(area.display) == 480); // the area changes when the event arrives
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_DISPLAY_RESIZE);
+  CHECK(ps_ui_event_widget() == area.display);
+  CHECK(ps_ui_event_window() == area.window);
+  CHECK(ps_ui_display_area_width(area.display) == 900);
+  // After the delivery a resize is a new event.
+  headless::pushDisplayResize(area.display, 520);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_DISPLAY_RESIZE);
+  CHECK(ps_ui_display_area_width(area.display) == 520);
+  // A display that is not there, and one whose area went, get no event.
+  headless::pushDisplayResize(area.display + 100, 300);
+  REQUIRE(ps_ui_window_set_development_area(area.window, false));
+  headless::pushDisplayResize(area.display, 300);
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_QUIT_REQUESTED);
+  CHECK(ps_ui_display_area_width(area.display) == 0);
+}
+
 TEST_CASE("taking the development area away or closing the window ends the display") {
   Area area = startArea();
   REQUIRE(ps_ui_display_add_box(area.display, 0, 0, 0, 10, 10, "function", "/a") != 0);

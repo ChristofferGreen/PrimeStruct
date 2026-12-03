@@ -106,6 +106,9 @@ std::vector<std::string> treeRows(uint64_t tree);
 // closed stays readable, though its calls fail): `box X,Y WxH color id=ID` (no id for a box that cannot be
 // clicked), `label X,Y WxH color "text"` and `badge X,Y WxH color "text"`; `displaySize` is the content size.
 void pushDisplayClick(uint64_t display, std::string id);
+// The area of `display` becomes `width` wide (PS_UI_EVENT_DISPLAY_RESIZE; `dresize:H:W` in pushedScenario). A display's
+// area starts 480 wide. Resizes still waiting for delivery merge into one event with the last width, as a drag does.
+void pushDisplayResize(uint64_t display, int32_t width);
 uint64_t windowDisplay(uint64_t window);
 std::vector<std::string> displayNodes(uint64_t display);
 std::pair<int32_t, int32_t> displaySize(uint64_t display);

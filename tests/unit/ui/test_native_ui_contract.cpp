@@ -190,11 +190,12 @@ TEST_CASE("contract: the folder tree calls fail like a bad handle") {
 }
 
 // ps_ui_display_create, ps_ui_display_clear, ps_ui_display_set_size, ps_ui_display_add_box, ps_ui_display_add_label,
-// ps_ui_display_add_badge, ps_ui_text_view_goto_line
+// ps_ui_display_add_badge, ps_ui_display_area_width, ps_ui_text_view_goto_line
 TEST_CASE("contract: the display calls and go-to-line fail like a bad handle") {
   ContractApp app;
   CHECK(ps_ui_display_create(0) == 0);
   CHECK(ps_ui_display_create(123456) == 0);
+  CHECK(ps_ui_display_area_width(123456) == 0);
   CHECK_FALSE(ps_ui_display_clear(123456));
   CHECK_FALSE(ps_ui_display_set_size(123456, 10, 10));
   CHECK(ps_ui_display_add_box(123456, 0, 0, 0, 10, 10, "namespace", "/a") == 0);

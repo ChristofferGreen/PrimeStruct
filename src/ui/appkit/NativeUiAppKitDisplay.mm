@@ -155,6 +155,9 @@ struct DisplayView {
   uint64_t window = 0;
   NSScrollView *scroll = nil;
   PSDisplayRoot *root = nil;
+  id frameObserver = nil; // the observer of the scroll area's frame, removed with the display
+  int reportedWidth = 0;  // the width the program last read
+  bool resizePending = false; // a resize event is on its way and the width has not been read since
   std::unordered_map<uint64_t, Node> nodes;
 };
 
@@ -162,6 +165,7 @@ struct Displays {
   std::unordered_map<uint64_t, DisplayView> byDisplay;
   std::unordered_map<uint64_t, uint64_t> byWindow;
   DisplayClickSink sink;
+  DisplayResizeSink resizeSink;
 };
 
 Displays *&instance() {
@@ -245,6 +249,48 @@ void setDisplayClickSink(DisplayClickSink sink) {
   displays().sink = std::move(sink);
 }
 
+void setDisplayResizeSink(DisplayResizeSink sink) {
+  displays().resizeSink = std::move(sink);
+}
+
+namespace {
+int areaWidthOf(const DisplayView &view) {
+  return static_cast<int>(view.scroll.contentSize.width);
+}
+
+// The scroll area's frame changed: tell the program once until it reads the width, and only for a change of the width.
+void areaFrameChanged(uint64_t display) {
+  DisplayView *view = viewOf(display);
+  if (view == nullptr || view->resizePending || areaWidthOf(*view) == view->reportedWidth) {
+    return;
+  }
+  view->resizePending = true;
+  const DisplayResizeSink &sink = displays().resizeSink;
+  if (sink) {
+    sink(view->window, display);
+  }
+}
+} // namespace
+
+int displayAreaWidth(uint64_t display) {
+  DisplayView *view = viewOf(display);
+  if (view == nullptr) {
+    return 0;
+  }
+  view->reportedWidth = areaWidthOf(*view);
+  view->resizePending = false;
+  return view->reportedWidth;
+}
+
+bool resizeDisplayArea(uint64_t window, int width) {
+  DisplayView *view = viewOf(windowDisplay(window));
+  if (view == nullptr || width < 0) {
+    return false;
+  }
+  [view->scroll setFrameSize:NSMakeSize(width, view->scroll.frame.size.height)];
+  return true;
+}
+
 void notifyDisplayClick(uint64_t display, const std::string &id) {
   const DisplayClickSink &sink = displays().sink;
   if (sink) {
@@ -273,6 +319,18 @@ bool createDisplay(uint64_t window, uint64_t display) {
   made.root = [[PSDisplayRoot alloc] initWithFrame:NSMakeRect(0, 0, 0, 0)];
   made.scroll.documentView = made.root;
   [area addSubview:made.scroll];
+  // The width of the area is the program's to read: a change of the scroll area's frame, as a drag of the divider makes,
+  // tells it.
+  made.scroll.postsFrameChangedNotifications = YES;
+  made.reportedWidth = areaWidthOf(made);
+  made.frameObserver = [NSNotificationCenter.defaultCenter
+      addObserverForName:NSViewFrameDidChangeNotification
+                  object:made.scroll
+                   queue:nil
+              usingBlock:^(NSNotification *note) {
+                (void)note;
+                areaFrameChanged(display);
+              }];
   all.byDisplay[display] = std::move(made);
   all.byWindow[window] = display;
   return true;
@@ -298,6 +356,7 @@ void forgetWindowDisplay(uint64_t window) {
   }
   DisplayView *view = viewOf(found->second);
   if (view != nullptr) {
+    [NSNotificationCenter.defaultCenter removeObserver:view->frameObserver];
     [view->scroll removeFromSuperview];
     all->byDisplay.erase(found->second);
   }

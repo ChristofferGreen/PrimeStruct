@@ -529,7 +529,9 @@ handlers until the app quits. A handler is a `Function<void, Reference<State>, E
   display (`Window.developmentDisplay() -> Display`: `started()`, `clear()`, `setSize(width, height)`, `addBox(parent, x, y,
   width, height, color, id)`, `addLabel(parent, x, y, width, height, color, text)` and `addBadge(...)`, each add returning
   the node, or 0; native boxes, labels and badges in a scroll area in the window's development area, `color` a theme
-  token such as the ones of the outline display description); the handler gets the box's id. `TextView.gotoLine(line)`
+  token such as the ones of the outline display description); the handler gets the box's id. `Display.areaWidth()` is the width of the
+  display's area in layout units (0 for no display; reading it re-arms the `display_resize` event of a changed width, so a drag
+  of the sidebar divider is one event); `TextView.gotoLine(line)`
   selects a line (from 1) and scrolls it into view. `TextView.firstLine()` is the line at the top of the visible text
   (1 for a view that is not shown or whose text fits) and `TextView.setFirstLine(line)` scrolls so that line is at the
   top, or as near as the text allows (a line past the last is the last; the selection and the text stay).

@@ -140,6 +140,11 @@ inline void applyHeadlessScenario(std::string_view scenario) {
                                  second == std::string::npos
                                      ? std::string()
                                      : decodeScenarioText(rest.substr(second + 1)));
+    } else if (key == "dresize") {
+      const size_t second = rest.find(':');
+      headless::pushDisplayResize(
+          static_cast<uint64_t>(std::atoll(rest.substr(0, second).c_str())),
+          second == std::string::npos ? 0 : std::atoi(rest.substr(second + 1).c_str()));
     } else if (key == "diskwrite") {
       const size_t second = rest.find(':');
       headless::pushDiskWrite(decodeScenarioText(rest.substr(0, second)),

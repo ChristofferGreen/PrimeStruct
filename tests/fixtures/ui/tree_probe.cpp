@@ -236,6 +236,35 @@ int main(int argc, char **) {
   }
   check(!appkit::clickDisplayBox(window, ""), "a box with no id cannot be clicked");
   check(!appkit::clickDisplayBox(window, "/nowhere"), "a box that is not there cannot be clicked");
+  // The width of the area: a drag of the divider changes it many times and the program hears one event until it reads the
+  // width again; a change of the height alone is not one.
+  const int32_t first = ps_ui_display_area_width(display);
+  check(first > 0, "the area has a width: " + std::to_string(first));
+  check(appkit::resizeDisplayArea(window, first + 40), "the area is made 40 wider");
+  check(appkit::resizeDisplayArea(window, first + 90), "and 90 wider");
+  check(appkit::resizeDisplayArea(window, first + 120), "and 120 wider");
+  check(appkit::clickDisplayBox(window, "/app/open"), "a box is clicked after the resizes");
+  {
+    primec::emitProgressBeat("native_ui_tree_probe: waiting for the display resize");
+    const int32_t kind = ps_ui_wait_event();
+    check(kind == PS_UI_EVENT_DISPLAY_RESIZE,
+          "the resizes arrive as a display resize event, kind " + std::to_string(kind));
+    check(ps_ui_event_widget() == display, "the resize names the display");
+    const int32_t next = ps_ui_wait_event();
+    check(next == PS_UI_EVENT_DISPLAY_CLICK,
+          "one event stood for the three resizes, next kind " + std::to_string(next));
+  }
+  const int32_t wider = ps_ui_display_area_width(display);
+  check(wider > first + 90 && wider <= first + 120,
+        "the width is the last one: " + std::to_string(first) + " to " + std::to_string(wider));
+  check(appkit::resizeDisplayArea(window, first + 10), "the area is made narrower");
+  {
+    const int32_t kind = ps_ui_wait_event();
+    check(kind == PS_UI_EVENT_DISPLAY_RESIZE,
+          "reading the width re-arms the event, kind " + std::to_string(kind));
+  }
+  check(ps_ui_display_area_width(display) < wider, "the area is narrower");
+  check(ps_ui_display_area_width(display + 1000) == 0, "a bad display has no width");
   check(ps_ui_display_clear(display), "the display is cleared");
   check(appkit::displayViews(window).empty(), "no views after a clear");
   check(ps_ui_window_set_development_area(window, false), "the area is taken away");

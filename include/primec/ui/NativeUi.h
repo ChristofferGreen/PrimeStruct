@@ -24,7 +24,8 @@
  * program asked to watch with ps_ui_folder_watch; PS_UI_EVENT_TREE_FILE of PS_UI_FEATURE_FOLDER_TREE arrives only
  * for a tree the program made with ps_ui_tree_create; PS_UI_EVENT_PROCESS_OUTPUT and PS_UI_EVENT_PROCESS_EXIT of
  * PS_UI_FEATURE_PROCESS arrive only for a process the program started with ps_ui_process_start;
- * PS_UI_EVENT_DISPLAY_CLICK of PS_UI_FEATURE_DISPLAY arrives only for a display the program made with ps_ui_display_create.
+ * PS_UI_EVENT_DISPLAY_CLICK and PS_UI_EVENT_DISPLAY_RESIZE of PS_UI_FEATURE_DISPLAY arrive only for a display the program made
+ * with ps_ui_display_create.
  */
 
 #include <stdbool.h>
@@ -101,7 +102,11 @@ enum {
   PS_UI_EVENT_PROCESS_EXIT = 17,
   /* The user clicked a box of a display (PS_UI_FEATURE_DISPLAY, ps_ui_display_create): ps_ui_event_widget() is the
    * display and ps_ui_event_text() the id the box was added with. */
-  PS_UI_EVENT_DISPLAY_CLICK = 18
+  PS_UI_EVENT_DISPLAY_CLICK = 18,
+  /* The width of the area of a display changed (PS_UI_FEATURE_DISPLAY): ps_ui_event_widget() is the display; the new
+   * width is ps_ui_display_area_width(). Resizes that come before the program reads that width, as while the user drags
+   * a divider, make one event. */
+  PS_UI_EVENT_DISPLAY_RESIZE = 19
 };
 
 /* ps_ui_supports() features. */
@@ -118,7 +123,8 @@ enum {
   /* ps_ui_process_start and the other ps_ui_process_* calls, and the PS_UI_EVENT_PROCESS_OUTPUT and
    * PS_UI_EVENT_PROCESS_EXIT events. */
   PS_UI_FEATURE_PROCESS = 5,
-  /* ps_ui_display_create and the other ps_ui_display_* calls, and the PS_UI_EVENT_DISPLAY_CLICK event. */
+  /* ps_ui_display_create and the other ps_ui_display_* calls, and the PS_UI_EVENT_DISPLAY_CLICK and
+   * PS_UI_EVENT_DISPLAY_RESIZE events. */
   PS_UI_FEATURE_DISPLAY = 6
 };
 
@@ -368,6 +374,9 @@ bool ps_ui_window_set_development_area(uint64_t window, bool shown);
 /* The display in the development area of `window`: made on the first call, the same handle after it, and gone when the
  * area is taken away or the window closes. 0 for a bad window or a window with no development area. */
 uint64_t ps_ui_display_create(uint64_t window);
+/* The width of the area the display fills (what the scroll area shows without scrolling sideways), in layout units; 0
+ * for a bad display. Reading it makes the next change of the width produce a PS_UI_EVENT_DISPLAY_RESIZE again. */
+int32_t ps_ui_display_area_width(uint64_t display);
 /* Removes every node. False for a bad display. */
 bool ps_ui_display_clear(uint64_t display);
 /* The size of the content the scroll area scrolls, in layout units. False for a bad display or a negative size. */
