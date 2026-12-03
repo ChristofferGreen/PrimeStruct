@@ -77,6 +77,21 @@ build and layout solidify.
   `acceptance`, and `stop_rule`, then complete them incrementally across separate
   commits.
 
+## Writing PrimeStruct programs (read before writing any `.prime` file)
+Coding agents have repeatedly misread the language by copying the canonical spelling from older code. Before writing
+or judging PrimeStruct code, read the README sections "Reading The Surface" and "Easy To Get Wrong" and
+`docs/CodeExamples.md`. In short:
+- Plain literals (`0`, `-1`, `"text"`), never `0i32`-style suffixes, and `[T]` instead of `[return<T>]`; the compiler
+  adds both. Many existing files (older `examples/apps`, the stdlib) still use the canonical spelling: do not copy it.
+- Return types may be omitted when the body shows them.
+- Effects are deliberate, not noise: no `[effects]` means the default set (`io_out`); a function that allocates must
+  say `effects(heap_alloc)` so no call hides an allocation; `effects(none)` is a checked purity claim. Do not propose
+  widening the defaults or inferring effects.
+- Use labeled arguments or labeled construction for calls with several same-typed parameters, and `[enum]` for
+  categories instead of strings.
+- Check the spec, `docs/CodeExamples.md` and the stdlib before calling a feature missing. When one really is missing
+  or broken, file a `TODO-XXXX` leaf with a repro (see "Bug-fix workflow"), and list it in the report.
+
 ## Struct helper notes
 - Planned construction rule: all value construction uses braces (`Type{...}` and context-typed `{...}`), never
   call syntax. `Type(...)` is an ordinary execution/call shape only. Struct constructor braces map arguments to fields

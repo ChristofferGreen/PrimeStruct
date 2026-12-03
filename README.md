@@ -55,11 +55,17 @@ read:
 - `name{expr}` introduces a local binding when the initializer already fixes
   the type.
 - `[Type] name{expr}` is the same idea with an explicit type pin.
-- `[effects(io_err), int]` means "this helper returns an `int` and may perform
-  `io_err` effects." A pure helper can often stay as just `[int]`.
-- The top-level surface is not the compiler's bottom-level internal spelling.
-  The compiler fills in common `return<...>` wrapping, literal suffixes, and
-  some low-risk default effects before lowering.
+- `[int effects(io_err)]` means "this helper returns an `int` and may perform
+  `io_err` effects." A helper with no `[effects(...)]` gets the default set
+  (`io_out`, so it can print), and `[effects(none)]` asks the compiler to prove
+  it does nothing at all.
+- The return type can be left out when the body shows it: `twice([int] n) {
+  return(n * 2) }` is fine.
+- Write plain literals: `0`, `1`, `-1`, `"text"`. The compiler fills in the
+  literal suffixes (`0i32`), the `return<...>` wrapping and the default effects
+  before lowering. Code full of `0i32` and `[return<int>]` is the
+  bottom-level canonical spelling, meant for dumps and spec work, not for
+  programs; it is not how PrimeStruct is supposed to read.
 
 ## Language Levels
 
@@ -80,8 +86,10 @@ consumers without defining a new language level.
 
 Current language features include:
 - envelope-based definitions and executions
-- explicit effects with purity by default
+- explicit effects: a function that allocates says `effects(heap_alloc)`, so
+  no call hides an allocation; the default set is only `io_out`
 - structs with defaults, methods, visibility, and static members
+- enums (`[enum]`) and tagged sums (`[sum]` with `pick`)
 - template parameters plus omitted-envelope and `auto`-based inference
 - namespaces, slash-path imports, and public/private import visibility
 - arrays, vectors, maps, indexing, and collection method sugar
@@ -189,6 +197,67 @@ main() {
 }
 ```
 
+Effects at the boundary. Allocation is never hidden: a function that builds a
+`String`, a vector or a closure declares `heap_alloc`, and every caller that
+reaches it does too. Leaving it out is a compile error that names the call
+(`/std/text/stringFrom requires heap_alloc effect in /greeting`):
+
+```prime
+import /std/text/*
+import /std/text/view/*
+
+[int effects(none)]
+square([int] n) {
+  return(n * n)
+}
+
+[String effects(heap_alloc)]
+greeting([string] name) {
+  return(stringFrom("Hello, ") + stringFrom(name))
+}
+
+[int effects(heap_alloc)]
+main() {
+  [String] text{greeting("PrimeStruct")}
+  return(text.count() + square(3))
+}
+```
+
+`square` is checked pure; `greeting` and `main` say they allocate. Text comes in
+three forms: `string` is a literal or a fixed string value, `String` is owned,
+growable text (`/std/text`), and `StringView` is a borrowed slice of either
+(`text.view()`). `+` joins `String` values into one allocation; today it needs
+`import /std/text/view/*` beside `/std/text/*`, and a literal operand is
+wrapped with `stringFrom` (both are being fixed: TODO-6414, TODO-6415).
+
+Enums:
+
+```prime
+[enum generate(Equal, NotEqual)]
+Role() {
+  check
+  practice
+  review
+}
+
+[int]
+weight([Role] role) {
+  if(role == Role.review) {
+    return(3)
+  }
+  return(1)
+}
+
+[int]
+main() {
+  return(weight(Role.review) + weight(Role.check))
+}
+```
+
+Entries count up from `0` unless given a value (`check = 5`). Use an enum, not
+a string, for a fixed set of categories. `generate(Equal, NotEqual)` is what
+gives `==` today (TODO-6429 makes it the default).
+
 Initializer-first local bindings:
 
 ```prime
@@ -259,6 +328,34 @@ lookup_value() {
 
 Use `import /std/collections/*` for top-level collection examples that rely on
 bare collection names, method sugar, or direct indexing.
+
+## Easy To Get Wrong
+
+Notes for people (and coding agents) reading or writing PrimeStruct for the
+first time, collected from real first attempts:
+- Do not copy the canonical spelling. Older examples and dumps show `0i32`,
+  `[return<int>]` and `effects(...)` on every line; programs use the surface
+  form above. [`docs/CodeExamples.md`](docs/CodeExamples.md) is the style
+  authority.
+- `effects(heap_alloc)` is not boilerplate to remove. It is the point: the
+  signature says the function allocates. Leave out `[effects]` only where the
+  default (`io_out`) is right, and use `effects(none)` for code that must stay
+  pure.
+- Use labeled arguments (`compute_score([base] 10, [bonus] 4)`) or labeled
+  construction (`Item{[id] "L1", [lesson] 6}`) when a call has several
+  parameters of the same type, instead of a long positional list.
+- Use `[enum]` for categories rather than strings.
+- `print_line` takes literals, numbers and `string` bindings; run-time `String`
+  text cannot be printed with it yet (TODO-6364).
+- Collection walks are index loops today:
+  `for([int mut] i{0}; i < items.count(); ++i) { ... }`. A range form
+  `for([T] item : items)` is planned (TODO-6430).
+- Check the spec and `docs/CodeExamples.md` before deciding a feature is
+  missing; if it really is, file it in `docs/todo.md`.
+
+For a larger program, `examples/apps/` has web apps built on `/std/web`
+(`todo_web`, `hello_button`) and `examples/apps/hsk1_tutor`, a full
+server-rendered app.
 
 ## What PrimeStruct Emphasizes
 
