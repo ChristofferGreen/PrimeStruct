@@ -146,7 +146,6 @@ of sync with them.
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6414 | `String + String` needs `/std/text/view/*` imported, or it is reported as a non-numeric arithmetic operand | ready | string-concat |
 | TODO-6415 | `String + "literal"` and `"literal" + String` concatenate | ready | string-concat |
-| TODO-6416 | The default effects cover ordinary program code, so an unannotated definition that allocates compiles | ready | default-effects |
 | TODO-6400 | A client that sends no cookie makes a session per request, with no cap on the store | ready | web-sessions |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
@@ -717,22 +716,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - focused tests only unless the rewrite touches shared semantics broadly
   - stop_rule: concatenation of text operands; numbers are still converted explicitly (`stringFromI32`), and `formatText` stays as is.
   - repro: with `import /std/text/*` and `import /std/text/view/*`: `[String] a{stringFrom("x")}`, `[String] r{a + "lit"}` reports PSC1005 "arithmetic operators require numeric operands"; so do `"lit" + a` and `a + b + "lit"`.
-
-- [ ] TODO-6416: The default effects cover ordinary program code, so an unannotated definition that allocates compiles
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: Language surface (docs/spec/language-core.md, Effects)
-  - parallel_track: default-effects
-  - scope: the owner's rule (2026-12-03): leaving out `[effects(...)]` means the default effects apply, and `effects(none)` means the author wants the compiler to check the function is pure. That is the model docs/spec/language-core.md (Effects) already describes, but the `program` profile's default set is `io_out` alone (docs/spec/integration-and-tooling.md, Run Profiles), so every definition that builds a `String`, a `vector` or a closure must write `[effects(heap_alloc)]`, and once it does it must also list `io_out` to keep printing. That makes `[effects(...)]` appear on most app functions (the stdlib carries 562 `effects(heap_alloc)` annotations). Widen the `program` default set so ordinary code needs no annotation: proposed `io_out, io_err, heap_alloc` (the owner confirms the list before implementation); the `build` profile, `--default-effects` and `--allow-effects` keep working as they do. Effects that reach outside the process (`file_*`, `net_io`, `gpu_dispatch`, `task`/`lock`/`channel`/`atomic`, `pathspace_*`) stay declared. A definition that declares `[effects(...)]` gets exactly that set (no defaults added), and `effects(none)` stays the strict purity check. Not inference: no effects are derived from a body.
-  - acceptance:
-    - docs/spec/language-core.md and the Run Profiles table name the new default set, with `check_spec_docs.py` passing
-    - `main() { [String] r{stringFrom("x")} print_line(r.view()) return(0) }` with no annotations compiles and runs on the VM and `optexe`
-    - `[effects(none)]` on a body that allocates or prints is still an error naming the effect and the call; a definition declaring `[effects(file_read)]` that allocates still needs `heap_alloc` listed
-    - redundant `[effects(heap_alloc)]` annotations in examples are dropped in TODO-6413, not here
-    - the full release gate before landing, since the default set reaches every program and test
-  - stop_rule: the default set and its docs and tests; dropping annotations from the stdlib is a separate leaf if wanted.
-  - repro: `import /std/text/*` then `main() { [String] r{stringFrom("x")} print_line(r.view()) return(0) }`; `primevm` reports PSC1005 "/std/text/stringFrom requires heap_alloc effect in /main".
 
 - [ ] TODO-6400: A client that sends no cookie makes a session per request, with no cap on the store
   - owner: ai
