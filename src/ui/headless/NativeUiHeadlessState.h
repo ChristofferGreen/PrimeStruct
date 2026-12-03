@@ -88,6 +88,7 @@ struct TextView {
   int32_t fontSize = 0; // set with ps_ui_text_view_set_font_size
   size_t selectionStart = 0; // byte offsets; a caret when equal
   size_t selectionEnd = 0;
+  int32_t firstLine = 1; // the line at the top of the visible text (ps_ui_text_view_set_first_line)
   bool markdownEditing = false; // ps_ui_text_view_set_markdown_editing
   uint64_t window = 0;
   std::vector<StyleRun> styles;
@@ -156,6 +157,7 @@ struct Action {
     OpenFile,
     Rows,
     Selection,
+    ScrollTo, // the user scrolls the text view `handle` so that line `command` is at the top
     TextChanged,
     WaitScript,
     Input,
@@ -439,6 +441,18 @@ inline Window *liveWindow(uint64_t handle) {
   return it != state().windows.end() && !it->second.state.closed ? &it->second : nullptr;
 }
 
+// The lines of `text`: a line ends at a line break, the empty line after a final line break is not a line, and an empty
+// text has one.
+inline int32_t textLineCount(const std::string &text) {
+  int32_t lines = 1;
+  for (size_t at = 0; at < text.size(); ++at) {
+    if (text[at] == '\n' && at + 1 < text.size()) {
+      ++lines;
+    }
+  }
+  return lines;
+}
+
 inline TextView *textView(uint64_t handle) {
   auto it = state().textViews.find(handle);
   return it != state().textViews.end() ? &it->second : nullptr;
@@ -682,6 +696,13 @@ inline bool deliverNextEvent() {
         const size_t size = view->text.size();
         view->selectionStart = std::min(static_cast<size_t>(action.command), size);
         view->selectionEnd = std::min(static_cast<size_t>(std::atoll(action.text.c_str())), size);
+      }
+      break;
+    }
+    case Action::Kind::ScrollTo: {
+      TextView *view = textView(action.handle);
+      if (view != nullptr) {
+        view->firstLine = std::max<int32_t>(action.command, 1);
       }
       break;
     }

@@ -1023,6 +1023,12 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
   target_link_libraries(native_ui_tree_probe PRIVATE primec_ui_appkit_lib)
   target_include_directories(native_ui_tree_probe PRIVATE ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/src/ui/appkit)
   primestructEnableWarnings(native_ui_tree_probe)
+  # The first visible line of the AppKit text view against the real NSTextView, with no window on screen
+  # (tests/fixtures/ui/text_scroll_probe.cpp, PrimeStruct_native_ui_appkit_text_scroll).
+  add_executable(native_ui_text_scroll_probe tests/fixtures/ui/text_scroll_probe.cpp)
+  target_link_libraries(native_ui_text_scroll_probe PRIVATE primec_ui_appkit_lib)
+  target_include_directories(native_ui_text_scroll_probe PRIVATE ${CMAKE_SOURCE_DIR}/include)
+  primestructEnableWarnings(native_ui_text_scroll_probe)
   # Bundle runner: bytecode only, no compiler linked.
   add_executable(primestruct_app_runtime tools/primestruct_app/main.cpp)
   target_compile_definitions(primestruct_app_runtime PRIVATE PRIMESTRUCT_APP_RUNTIME_ONLY)
@@ -2684,6 +2690,13 @@ if(PRIMESTRUCT_BUILD_TESTS)
     set_tests_properties(PrimeStruct_native_ui_appkit_tree
                          PROPERTIES TIMEOUT 120 RESOURCE_LOCK native_ui_appkit
                          ENVIRONMENT "PRIMESTRUCT_UI_SNAPSHOT=${CMAKE_BINARY_DIR}/native_ui_tree/unused.png;PRIMESTRUCT_TREE_PROBE_DIR=${CMAKE_BINARY_DIR}/native_ui_tree/scratch")
+    # The first visible line of the text view on the real NSTextView, with no window on screen: scroll a long text, read
+    # the line at the top, read a file again and set the line back, load a shorter file.
+    primestructWatchedCommand(testCommand 120 $<TARGET_FILE:native_ui_text_scroll_probe>)
+    add_test(NAME PrimeStruct_native_ui_appkit_text_scroll COMMAND ${testCommand})
+    set_tests_properties(PrimeStruct_native_ui_appkit_text_scroll
+                         PROPERTIES TIMEOUT 120 RESOURCE_LOCK native_ui_appkit
+                         ENVIRONMENT "PRIMESTRUCT_UI_SNAPSHOT=${CMAKE_BINARY_DIR}/native_ui_text_scroll/unused.png;PRIMESTRUCT_TEXT_SCROLL_PROBE_DIR=${CMAKE_BINARY_DIR}/native_ui_text_scroll/scratch")
     # The preview's scroll modes (independent, linear, by block, with the cursor): scroll a view, move the
     # cursor, type, and assert where both views end up (docs/PreviewScrollTests.md). One entry per mode.
     foreach(scrollMode independent linear blocks_follow blocks_ends cursor_moves cursor_edits memory)

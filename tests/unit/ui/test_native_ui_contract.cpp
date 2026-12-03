@@ -201,12 +201,18 @@ TEST_CASE("contract: the display calls and go-to-line fail like a bad handle") {
   CHECK(ps_ui_display_add_label(123456, 0, 0, 0, 10, 10, "text", "a") == 0);
   CHECK(ps_ui_display_add_badge(123456, 0, 0, 0, 10, 10, "public", "a") == 0);
   CHECK_FALSE(ps_ui_text_view_goto_line(123456, 1));
+  CHECK(ps_ui_text_view_first_line(123456) == 0);
+  CHECK_FALSE(ps_ui_text_view_set_first_line(123456, 1));
   const uint64_t window = ps_ui_window_create("W", 200, 100);
   CHECK(ps_ui_display_create(window) == 0); // no development area
   const uint64_t view = ps_ui_text_view_create();
   REQUIRE(view != 0);
   CHECK_FALSE(ps_ui_text_view_goto_line(view, 0));
   CHECK_FALSE(ps_ui_text_view_goto_line(view, -3));
+  CHECK_FALSE(ps_ui_text_view_set_first_line(view, 0));
+  CHECK_FALSE(ps_ui_text_view_set_first_line(view, -3));
+  CHECK(ps_ui_text_view_set_first_line(view, 1));
+  CHECK(ps_ui_text_view_first_line(view) == 1);
   CHECK(ps_ui_text_view_goto_line(view, 1));
   CHECK_FALSE(ps_ui_text_view_is_modified(view));
 }

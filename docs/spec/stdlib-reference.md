@@ -530,7 +530,9 @@ handlers until the app quits. A handler is a `Function<void, Reference<State>, E
   width, height, color, id)`, `addLabel(parent, x, y, width, height, color, text)` and `addBadge(...)`, each add returning
   the node, or 0; native boxes, labels and badges in a scroll area in the window's development area, `color` a theme
   token such as the ones of the outline display description); the handler gets the box's id. `TextView.gotoLine(line)`
-  selects a line (from 1) and scrolls it into view.
+  selects a line (from 1) and scrolls it into view. `TextView.firstLine()` is the line at the top of the visible text
+  (1 for a view that is not shown or whose text fits) and `TextView.setFirstLine(line)` scrolls so that line is at the
+  top, or as near as the text allows (a line past the last is the last; the selection and the text stay).
 - `onProcessEvent(handler)` (`Function<void, Reference<State>, ProcessEvent>`) runs for the output and the end of the child
   processes `app.startProcess(program, arguments, folder, timeoutMs) -> Process` starts (`program` a path or a name looked
   up beside the app, `arguments` one argument per line, `folder` the working folder or "", `timeoutMs` 0 for no limit; the

@@ -857,6 +857,18 @@ restore_session([App] app, [Window] first) {
   return(opened)
 }
 
+// `view` reads `path` again and shows the line it had at the top, or the last line when the new text is shorter. False
+// when the file cannot be read; the view is then as it was.
+[return<bool> effects(none)]
+load_keeping_scroll([TextView] view, [String] path) {
+  [i32] first{view.firstLine()}
+  [bool mut] loaded{view.loadFile(path)}
+  if(loaded) {
+    [bool] scrolled{view.setFirstLine(first)}
+  }
+  return(loaded)
+}
+
 // The tab shows `path` again as another program changed it: a tab with no unsaved edits loads the new text, a tab with
 // unsaved edits keeps its text and says in its title that the file changed on disk (saving clears it). True when the tab
 // loaded the new text.
@@ -871,7 +883,7 @@ follow_disk([Window] tab, [String] path) {
       marked.append(" - changed on disk")
       tab.setTitle(marked)
     } else {
-      if(view.loadFile(path)) {
+      if(load_keeping_scroll(view, path)) {
         view.highlight(path)
         tab.refreshPreview()
         reloaded = true
@@ -911,7 +923,7 @@ reload_from_disk([App] app, [Window] tab) {
   [TextView] view{tab.content()}
   [String] path{tab.path()}
   [bool mut] reloaded{false}
-  if(view.loadFile(path)) {
+  if(load_keeping_scroll(view, path)) {
     tab.setTitle(path)
     view.highlight(path)
     tab.setEdited(false)

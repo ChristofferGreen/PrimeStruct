@@ -704,7 +704,9 @@ double textLineCount(NSTextView *view) { return static_cast<double>(lineSpotAtIn
 void ensureTextLayout(NSTextView *view);
 
 // The line (with the fraction of it) at the top of the text view's visible area.
-double textScrollLine(NSScrollView *scroll) {
+// `firstLine`: report the line at the top of the text, as setTextScrollLine puts it (one inset below the top of the
+// view), also when scrolled to the end; otherwise the place the page follows, which is the line count at the end.
+double textScrollLine(NSScrollView *scroll, bool firstLine = false) {
   NSTextView *view = scroll.documentView;
   ensureTextLayout(view); // after an edit the layout below it is stale, and a point there maps to the end
   const double total = textLineCount(view);
@@ -713,12 +715,12 @@ double textScrollLine(NSScrollView *scroll) {
   if (range <= 0) {
     return 0;
   }
-  if (top >= range - 1) {
+  if (top >= range - 1 && !firstLine) {
     return total;
   }
   if (NSTextLayoutManager *layout = view.textLayoutManager) {
     // The paragraph (layout fragment) at the top of the visible area, and how far down it the top is.
-    const CGFloat y = std::max<CGFloat>(top + 1 - view.textContainerOrigin.y, 0);
+    const CGFloat y = std::max<CGFloat>(top + 1 - view.textContainerOrigin.y + (firstLine ? view.textContainerInset.height : 0), 0);
     NSTextLayoutFragment *fragment = [layout textLayoutFragmentForPosition:CGPointMake(0, y)];
     if (fragment != nil) {
       NSTextContentManager *content = layout.textContentManager;
@@ -4295,6 +4297,41 @@ bool ps_ui_text_view_goto_line(uint64_t view, int32_t line) {
   const NSRange range = NSMakeRange(start, contentsEnd - start);
   [v setSelectedRange:range];
   [v scrollRangeToVisible:range];
+  return true;
+}
+
+int32_t ps_ui_text_view_first_line(uint64_t view) {
+  requireOwnerThread("ps_ui_text_view_first_line");
+  NSTextView *v = usable() ? textView(view) : nil;
+  if (v == nil) {
+    return 0;
+  }
+  NSScrollView *scroll = v.enclosingScrollView;
+  if (scroll == nil || scroll.documentView != v) {
+    return 1;
+  }
+  // The empty line after a final line break is not a line.
+  NSString *text = v.string;
+  const bool endsInBreak = text.length > 1 && [text characterAtIndex:text.length - 1] == '\n';
+  const double lines = textLineCount(v) - (endsInBreak ? 1 : 0);
+  return static_cast<int32_t>(std::min(std::floor(textScrollLine(scroll, true)) + 1, lines));
+}
+
+bool ps_ui_text_view_set_first_line(uint64_t view, int32_t line) {
+  requireOwnerThread("ps_ui_text_view_set_first_line");
+  NSTextView *v = usable() ? textView(view) : nil;
+  if (v == nil || line < 1) {
+    return false;
+  }
+  NSScrollView *scroll = v.enclosingScrollView;
+  if (scroll != nil && scroll.documentView == v) {
+    // The view's height follows its text only after a layout turn: a text just set (a file just read) has the height
+    // of the one before, which would clamp the scroll.
+    ensureTextLayout(v);
+    [v sizeToFit];
+    [scroll layoutSubtreeIfNeeded];
+    setTextScrollLine(scroll, static_cast<double>(line - 1));
+  }
   return true;
 }
 

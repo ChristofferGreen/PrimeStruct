@@ -6,6 +6,7 @@
 #include "primec/ui/NativeUi.h"
 #include "primec/ui/NativeUiHeadless.h"
 
+#include <algorithm>
 #include <string>
 #include <utility>
 #include <vector>
@@ -288,6 +289,24 @@ bool ps_ui_text_view_goto_line(uint64_t view, int32_t line) {
     end = end == std::string::npos ? v->text.size() : end;
     v->selectionStart = start;
     v->selectionEnd = end;
+  }
+  return loggedFlag(call, ok);
+}
+
+int32_t ps_ui_text_view_first_line(uint64_t view) {
+  const TextView *v = usable() ? textView(view) : nullptr;
+  const int32_t line = v != nullptr ? std::min(v->firstLine, textLineCount(v->text)) : 0;
+  logged("ps_ui_text_view_first_line(" + std::to_string(view) + ")", line, std::to_string(line));
+  return line;
+}
+
+bool ps_ui_text_view_set_first_line(uint64_t view, int32_t line) {
+  const std::string call =
+      "ps_ui_text_view_set_first_line(" + std::to_string(view) + ", " + std::to_string(line) + ")";
+  TextView *v = usable() ? textView(view) : nullptr;
+  const bool ok = v != nullptr && line >= 1;
+  if (ok) {
+    v->firstLine = std::min(line, textLineCount(v->text));
   }
   return loggedFlag(call, ok);
 }

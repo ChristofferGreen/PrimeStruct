@@ -176,6 +176,8 @@ std::string previewPage(uint64_t window);
 // as {start, end}. Typing moves the caret to the end of the text.
 void pushSelectText(uint64_t textView, int32_t start, int32_t end);
 std::pair<int32_t, int32_t> selection(uint64_t textView);
+// The user scrolls a text view so that line `line` (from 1) is at the top (no event; `scroll:H:L` in pushedScenario).
+void pushScrollTo(uint64_t textView, int32_t line);
 // The toolbar shown on the window, one line per item: "button Bold [bold] #20", "segments Editor|Split|Preview #1
 // [selected 2]", "menu Heading [textformat]" followed by its items indented ("  Heading 1 #31"), "-" for a separator.
 // Empty when the window has none.

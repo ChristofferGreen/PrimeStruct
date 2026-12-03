@@ -746,6 +746,7 @@ bool ps_ui_text_view_load_file(uint64_t view, const char *path) {
   }
   v->text = std::move(contents);
   v->modified = false;
+  v->firstLine = 1; // a document opens scrolled to its start
   v->styles.clear();
   v->diskPath = path != nullptr ? path : "";
   v->diskStamp = stamped ? stamp : FileStamp{};

@@ -634,6 +634,14 @@ bool ps_ui_text_view_clear_modified(uint64_t view);
  * does. A line past the last one selects the last. Moving the selection is not a change: the view stays unmodified and
  * no event is produced. False for a bad view or a line below 1. */
 bool ps_ui_text_view_goto_line(uint64_t view, int32_t line);
+/* The line (counted from 1, as ps_ui_text_view_goto_line counts) at the top of the visible text: the line a view
+ * scrolled to its start shows is 1, and a line only partly visible at the top is the one that counts. 0 for a bad view.
+ * A view that is not shown, or whose text fits, reports 1. */
+int32_t ps_ui_text_view_first_line(uint64_t view);
+/* Scrolls the view so that line `line` is at the top of the visible text, or as near as the text allows (the end of the
+ * text stops the scroll). A line past the last is the last. The selection, the text and the modified flag stay as they
+ * are and no event is produced. False for a bad view or a line below 1. */
+bool ps_ui_text_view_set_first_line(uint64_t view, int32_t line);
 /* Shows or hides a bar of line numbers to the left of the text (one number per
  * paragraph; wrapped lines are not numbered). Presentation only: it never marks the
  * view modified or produces events. Views start without the bar. */

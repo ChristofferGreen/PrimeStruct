@@ -260,4 +260,82 @@ TEST_CASE("opening a changed file from the recent files checks the tab that hold
   CHECK(countCalls("ps_ui_window_create(\"Untitled\"") == 1);
 }
 
+namespace {
+// `count` numbered lines, each ending in a line break.
+std::string numberedLines(const std::string &prefix, int count) {
+  std::string text;
+  for (int at = 1; at <= count; ++at) {
+    text += prefix + std::to_string(at) + "\n";
+  }
+  return text;
+}
+} // namespace
+
+TEST_CASE("editor reload of a scrolled tab keeps its first visible line") {
+  const std::string file = writeScratch("scrolled.txt", numberedLines("old ", 100));
+  headless::reset();
+  openFile(file);
+  headless::pushScrollTo(EditorView, 40);
+  headless::pushDiskWrite(file, numberedLines("new ", 120));
+  headless::pushCommand(CommandReload);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(viewText(EditorView) == numberedLines("new ", 120));
+  CHECK(countCalls("ps_ui_text_view_load_file(") == 2);
+  CHECK(countCalls("ps_ui_text_view_set_first_line(2, 40) -> true") == 1);
+  CHECK(ps_ui_text_view_first_line(EditorView) == 40);
+}
+
+TEST_CASE("editor reload to a shorter file shows the last line at the top") {
+  const std::string file = writeScratch("shorter.txt", numberedLines("old ", 100));
+  headless::reset();
+  openFile(file);
+  headless::pushScrollTo(EditorView, 60);
+  headless::pushDiskWrite(file, numberedLines("new ", 10));
+  headless::pushCommand(CommandReload);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(viewText(EditorView) == numberedLines("new ", 10));
+  CHECK(ps_ui_text_view_first_line(EditorView) == 10);
+}
+
+TEST_CASE("editor reload of a tab scrolled to its start stays at the start") {
+  const std::string file = writeScratch("unscrolled.txt", numberedLines("old ", 50));
+  headless::reset();
+  openFile(file);
+  headless::pushDiskWrite(file, numberedLines("new ", 50));
+  headless::pushCommand(CommandReload);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(ps_ui_text_view_first_line(EditorView) == 1);
+}
+
+TEST_CASE("opening a changed file again reloads a clean tab at its first visible line") {
+  const std::string file = writeScratch("reopen_scrolled.txt", numberedLines("old ", 100));
+  headless::reset();
+  openFile(file);
+  headless::pushScrollTo(EditorView, 25);
+  headless::pushDiskWrite(file, numberedLines("new ", 100));
+  openFile(file);
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(viewText(EditorView) == numberedLines("new ", 100));
+  CHECK(countCalls("ps_ui_text_view_load_file(") == 2);
+  CHECK(ps_ui_text_view_first_line(EditorView) == 25);
+}
+
+TEST_CASE("editor reload of a file that is gone does not move the scroll position") {
+  const std::string file = writeScratch("gone_scrolled.txt", numberedLines("old ", 100));
+  headless::reset();
+  openFile(file);
+  headless::pushScrollTo(EditorView, 30);
+  headless::pushDiskRemove(file);
+  headless::pushCommand(CommandReload);
+  headless::pushAlertAnswer(0); // OK
+  headless::pushCloseWindow(EditorWindow);
+  runEditor();
+  CHECK(ps_ui_text_view_first_line(EditorView) == 30);
+  CHECK(countCalls("ps_ui_text_view_set_first_line(") == 0);
+}
+
 TEST_SUITE_END();

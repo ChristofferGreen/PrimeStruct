@@ -628,6 +628,14 @@ ps_ui_display_add_badge([u64] display, [u64] parent, [i32] x, [i32] y, [i32] wid
 ps_ui_text_view_goto_line([u64] view, [i32] line) {
 }
 
+[host return<i32>]
+ps_ui_text_view_first_line([u64] view) {
+}
+
+[host return<bool>]
+ps_ui_text_view_set_first_line([u64] view, [i32] line) {
+}
+
 [host return<bool>]
 ps_ui_path_is_folder([/std/text/String] path) {
 }
@@ -908,6 +916,19 @@ TextView() {
   [public return<bool> effects(none)]
   gotoLine([i32] line) {
     return(ps_ui_text_view_goto_line(this.handle, line))
+  }
+
+  // The line (from 1) at the top of the visible text; 1 for a view that is not shown or whose text fits.
+  [public return<i32> effects(none)]
+  firstLine() {
+    return(ps_ui_text_view_first_line(this.handle))
+  }
+
+  // Scrolls so that line `line` is at the top, or as near as the text allows; a line past the last is the last. The
+  // selection and the text stay as they are. False for a line below 1.
+  [public return<bool> effects(none)]
+  setFirstLine([i32] line) {
+    return(ps_ui_text_view_set_first_line(this.handle, line))
   }
 
   // True when the file at `path` is no longer what this view last read from it (loadFile) or wrote to it (saveFile):

@@ -146,4 +146,30 @@ TEST_CASE("go to line selects the line and leaves the text unmodified") {
   CHECK(headless::selection(view) == std::make_pair(0, 19));
 }
 
+TEST_CASE("the first visible line is set, read, clamped and reset by loading a file") {
+  headless::reset();
+  REQUIRE(ps_ui_init("Test"));
+  const uint64_t view = ps_ui_text_view_create();
+  REQUIRE(ps_ui_text_view_set_text(view, "one\ntwo\nthree\n"));
+  CHECK(ps_ui_text_view_first_line(view) == 1);
+  CHECK(ps_ui_text_view_set_first_line(view, 2));
+  CHECK(ps_ui_text_view_first_line(view) == 2);
+  // A line past the last is the last; the empty line after the final line break is not a line.
+  CHECK(ps_ui_text_view_set_first_line(view, 99));
+  CHECK(ps_ui_text_view_first_line(view) == 3);
+  CHECK_FALSE(ps_ui_text_view_set_first_line(view, 0));
+  CHECK(ps_ui_text_view_first_line(view) == 3);
+  // Scrolling is not an edit: the text, the selection and the modified flag stay.
+  CHECK_FALSE(ps_ui_text_view_is_modified(view));
+  CHECK(headless::selection(view) == std::make_pair(0, 0));
+  // Text that is shorter than the scroll position reads back as its last line.
+  REQUIRE(ps_ui_text_view_set_text(view, "a\nb"));
+  CHECK(ps_ui_text_view_first_line(view) == 2);
+  // The user scrolls (scripted); a bad view has no first line.
+  headless::pushScrollTo(view, 2);
+  CHECK(headless::pushedScenario() == "scroll:" + std::to_string(view) + ":2");
+  CHECK(ps_ui_text_view_first_line(123456) == 0);
+  CHECK_FALSE(ps_ui_text_view_set_first_line(123456, 1));
+}
+
 TEST_SUITE_END();

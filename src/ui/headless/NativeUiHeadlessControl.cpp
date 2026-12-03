@@ -74,6 +74,14 @@ void pushSelectText(uint64_t view, int32_t start, int32_t end) {
   recordScenario("select:" + std::to_string(view) + ":" + std::to_string(start) + ":" + std::to_string(end));
   state().actions.push_back(std::move(a));
 }
+void pushScrollTo(uint64_t view, int32_t line) {
+  Action a;
+  a.kind = Action::Kind::ScrollTo;
+  a.handle = view;
+  a.command = line;
+  recordScenario("scroll:" + std::to_string(view) + ":" + std::to_string(line));
+  state().actions.push_back(std::move(a));
+}
 void pushCloseWindow(uint64_t window) {
   Action a;
   a.kind = Action::Kind::CloseWindow;
