@@ -1,4 +1,5 @@
 #include "primec/runtime/VmDebugAdapter.h"
+#include "primec/ir/IrLocalDebugSlots.h"
 #include "primec/runtime/VmStateSnapshot.h"
 #include "primec/support/Json.h"
 
@@ -6,6 +7,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace primec {
 namespace {
@@ -389,7 +391,14 @@ bool VmDebugAdapter::variables(int64_t variablesReference,
   if (scopeKind == ScopeKind::Locals) {
     std::unordered_map<size_t, const IrLocalDebugSlot *> bySlotIndex;
     bySlotIndex.reserve(function.localDebugSlots.size());
+    std::unordered_set<size_t> inlinedBody;
     for (const IrLocalDebugSlot &slot : function.localDebugSlots) {
+      if (const uint32_t count = inlinedBodySlotCount(slot); count > 0) {
+        for (uint32_t i = 0; i < count; ++i) {
+          inlinedBody.insert(static_cast<size_t>(slot.slotIndex) + i);
+        }
+        continue;
+      }
       bySlotIndex.emplace(slot.slotIndex, &slot);
     }
 
@@ -399,6 +408,9 @@ bool VmDebugAdapter::variables(int64_t variablesReference,
     for (size_t slotIndex = 0; slotIndex < slotCount; ++slotIndex) {
       VmDebugAdapterVariable variable;
       const auto debugIt = bySlotIndex.find(slotIndex);
+      if (debugIt == bySlotIndex.end() && inlinedBody.find(slotIndex) != inlinedBody.end()) {
+        continue;
+      }
       if (debugIt != bySlotIndex.end() && !debugIt->second->name.empty()) {
         variable.name = debugIt->second->name;
       } else {

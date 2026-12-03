@@ -1,5 +1,6 @@
 #include "primec/runtime/VmStateSnapshot.h"
 
+#include "primec/ir/IrLocalDebugSlots.h"
 #include "primec/runtime/VmHeapOwners.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "primec/support/Json.h"
@@ -8,6 +9,7 @@
 #include <cstdio>
 #include <cstring>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace primec {
 namespace {
@@ -110,7 +112,15 @@ std::vector<VmStateValue> frameLocals(const IrFunction &function,
   // The same name can name several locals (one per scope); a field belongs to the nearest one before it.
   std::unordered_map<std::string, std::vector<size_t>> byName;
   uint32_t slotCount = static_cast<uint32_t>(locals.size());
+  // The slots an inlined body took: not locals of this frame unless a named slot claims them.
+  std::unordered_set<uint32_t> inlinedBody;
   for (const IrLocalDebugSlot &slot : function.localDebugSlots) {
+    if (const uint32_t count = inlinedBodySlotCount(slot); count > 0) {
+      for (uint32_t i = 0; i < count; ++i) {
+        inlinedBody.insert(slot.slotIndex + i);
+      }
+      continue;
+    }
     if (slot.name.empty()) {
       continue;
     }
@@ -166,7 +176,7 @@ std::vector<VmStateValue> frameLocals(const IrFunction &function,
     const auto top = topBySlot.find(slot);
     if (top != topBySlot.end()) {
       out.push_back(materialize(nodes, top->second, locals));
-    } else if (covered.find(slot) == covered.end()) {
+    } else if (covered.find(slot) == covered.end() && inlinedBody.find(slot) == inlinedBody.end()) {
       out.push_back(makeValue(slot, "slot" + std::to_string(slot), "u64", locals));
     }
   }

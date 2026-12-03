@@ -136,6 +136,19 @@ void recordBindingDebugSlots(IrFunction &function,
   addSlot(function, info.index, stmt.name, localTypeText(&stmt, info));
 }
 
+void recordInlinedBodySlots(IrFunction &function,
+                            const std::string &calleePath,
+                            int32_t firstSlot,
+                            int32_t endSlot) {
+  if (firstSlot < 0 || endSlot <= firstSlot) {
+    return;
+  }
+  addSlot(function,
+          firstSlot,
+          "",
+          inlinedBodySlotType(static_cast<uint32_t>(endSlot - firstSlot), calleePath));
+}
+
 void recordParameterDebugSlot(IrFunction &function,
                               const std::string &name,
                               const Expr *declaration,

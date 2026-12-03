@@ -2769,6 +2769,7 @@ are left unarchived.
 | TODO-6378 | The full release gate runs green on the memory-owner walk | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6379 | The heap-owner walk names vector types through the collection registry | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6380 | A release ctest run stopped after 49 of 3,366 tests with one soa parity failure | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6381 | The frame of a program that calls stdlib helpers lists their inlined locals and temporaries as locals of th... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6382 | The editor rebuilds the outline of an opened project in a background process | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6383 | A library project with no `main.prime` starts an outline run for its entry file | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6385 | The editor reports its memory, the preview's web process included | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |

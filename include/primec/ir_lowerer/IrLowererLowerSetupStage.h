@@ -61,6 +61,9 @@ struct LowerSetupStageState {
   std::unordered_map<std::string, FunctionSyntaxProvenance> functionSyntaxProvenanceByName;
   const primec::ExpandedSource *expandedSource = nullptr;
   bool userSourceColumns = false;
+  // How many inlined calls are being emitted; a debugger compile names no local while it is above zero (the locals of
+  // an inlined body are marked as the body's, IrLowererLocalDebugNames.h).
+  int32_t inlineDebugDepth = 0;
   // Remembers where a failing expression sits so `IrLowerer::lower` can locate the error; null when nothing locates.
   LoweringErrorLocator *errorLocator = nullptr;
   // Per-scope cleanup: a non-negative entry is a file handle local to close, a negative entry

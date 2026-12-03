@@ -470,8 +470,13 @@
   (The example is one line in the wire format; `tests/fixtures/vm_snapshot/` holds the goldens of a program with
   structs on the stack, one with heap blocks and a free run, and one with two tasks.) A compile for a
   debugger (`--debug-json`, `--debug-dap`, a debug trace, or `--emit=ir`, the switch of `wantsUserSourceColumns`) has
-  the lowerer name each local and each parameter of a function that is called (not one that is inlined: its locals
-  are named in the caller's frame, its parameters are not) in `IrLocalDebugSlot`; any other compile writes no names.
+  the lowerer name each local and each parameter of a function that is called in `IrLocalDebugSlot`; any other compile
+  writes no names. A call it inlines is not a part of the caller's frame: the slots the inlined body took (its
+  locals, parameters and the temporaries of its arguments) are recorded as one range, a slot with an empty name and
+  the type `inline:<count>:<callee path>` (`primec/ir/IrLocalDebugSlots.h`; the serialized form does not change), and
+  the snapshot and the DAP `variables` list none of them unless a named local of the caller claims the slot, as for a
+  struct the caller binds from the call's result. The `main` of a program that builds a `map` therefore lists its own
+  locals, not the locals of the stdlib helpers its calls expanded.
 - **Tasks on threads (the VM, `--vm-threads`):** `primevm --vm-threads` and `primec --emit=vm --vm-threads` (the
   embedder's `Vm::setTaskThreads`) run each `TaskSpawn` on an OS thread of its own instead of under the deterministic
   scheduler; the default stays the deterministic scheduler and threads are opt-in (decided 2026-11-18), so without the

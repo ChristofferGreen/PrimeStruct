@@ -117,7 +117,7 @@ of sync with them.
 | TODO-6384 | A save in the editor starts one outline run, not two | ready | dev-mode-shell |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
 | TODO-6373 | The parameters of an inlined call and the address slot of a struct local are named in `localDebugSlots` | ready | dev-vm-local-names |
-| TODO-6381 | The frame of a program that calls stdlib helpers lists their inlined locals and temporaries as locals of the caller | ready | dev-vm-local-names |
+| TODO-6397 | The unnamed temporaries of the caller's own statements are listed as `slotN` locals in a debugger frame | ready | dev-vm-local-names |
 | TODO-6340 | The VM inspector v1 is part of development mode | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6361 | A host name lookup in `connectHost` can outlast its timeout | deferred | net-resolver |
@@ -168,7 +168,6 @@ of sync with them.
 
 ### Ready Now
 
-- TODO-6381 (dev-vm-local-names): the frame of a program that calls stdlib helpers lists their inlined locals as locals of the caller
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
@@ -422,19 +421,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: names of inlined parameters and the address slot; no live ranges.
   - repro: the snapshot of `names.prime` (a struct local and a non-recursive call) lists `slotN` between `seg` and `b`.
-- [ ] TODO-6381: The frame of a program that calls stdlib helpers lists their inlined locals and temporaries as locals of the caller
+- [ ] TODO-6397: The unnamed temporaries of the caller's own statements are listed as `slotN` locals in a debugger frame
   - owner: ai
   - status: ready
-  - created_at: 2026-12-02
+  - created_at: 2026-12-03
   - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 11)
   - parallel_track: dev-vm-local-names
-  - scope: Found with TODO-6372: a debugger compile inlines the body of every non-recursive call into the caller's frame, so the `main` of a program that builds a `map` has 509 locals: the locals of the inlined stdlib bodies (`out`, `keys`, `index`, `nextSlot`, `grown`, `dataPtr`, ...) look like locals of `main`, and hundreds of unnamed `slotN` temporaries sit between the program's own locals. The golden `tests/fixtures/vm_snapshot/compiled_collections.snapshot.json` is 39 KB of it. Related to TODO-6373 (inlined parameters, address slots), which names the parameters; this leaf is the rest. Either the debugger compile keeps stdlib helper calls real (each with its own frame, as the stack of a debugger shows), or the lowerer records the inlined body as a scope (`IrLocalDebugSlot` gains the callee name or a scope id) so the snapshot can fold it under the call.
+  - scope: Found with TODO-6381: with the slots of inlined bodies out of the frame, the `main` of `compiled_collections` still lists 25 unnamed `slotN` locals between its five named ones (`slot7` after `scores`, `slot19`, `slot20` after `pairs`, `slot444`, `slot445` before `bag`, `slot453` to `slot467` between `bag` and `total`, `slot469` to `slot471`, `slot509`, `slot547`). They are slots the caller's own statements allocate outside any inlined call: drop flags, the address slot of a struct block, the temporaries of a struct or vector initializer, and the cleanup of the scope's end. Name them (a `local.drop` or `<temporary>` name), mark them as compiler temporaries so the snapshot hides them, or have the lowerer record each allocation made by `allocTempLocal`; related to TODO-6373 (the address slot of a struct local).
   - acceptance:
-    - the snapshot of `compiled_collections` lists the locals `first`, `scores`, `pairs`, `bag` and `total` of `main` and no local of a stdlib body at the top level of its frame; the golden shrinks accordingly
+    - the snapshot of `compiled_collections` lists exactly `first`, `scores`, `pairs`, `bag` and `total` in `main`, with no unnamed `slotN`
     - a compile that is not for a debugger is byte-identical to before
     - full release gate green
-  - stop_rule: the frame of a debugger compile; no change to the optimizer's inlining for other compiles.
-  - repro: `PRIMESTRUCT_UPDATE_SNAPSHOT_GOLDENS=1 build-release/PrimeStruct_backend_runtime_tests --test-case="vm state snapshot golden*"` and read `compiled_collections.snapshot.json`: `main` has 509 locals.
+  - stop_rule: the temporaries of a debugger compile's frame; no change to the allocation of slots.
+  - repro: `PRIMESTRUCT_UPDATE_SNAPSHOT_GOLDENS=1 build-release/PrimeStruct_backend_runtime_tests --test-case="vm state snapshot golden*"` and read `compiled_collections.snapshot.json`: `main` has 30 locals, 25 of them unnamed `slotN` (the vector and map records are folded under `scores` and `pairs`).
 - [ ] TODO-6340: The VM inspector v1 is part of development mode
   - owner: ai
   - status: ready

@@ -4,6 +4,7 @@
 // what the state snapshot shows for them at a breakpoint of a compiled program.
 
 #include "../ir_pipeline/test_ir_pipeline_helpers.h"
+#include "primec/ir/IrLocalDebugSlots.h"
 #include "primec/runtime/VmStateSnapshot.h"
 
 namespace {
@@ -185,4 +186,112 @@ TEST_CASE("a compile that is not for a debugger has no local names") {
   for (const primec::IrFunction &function : compiled.module.functions) {
     CHECK_MESSAGE(function.localDebugSlots.empty(), function.name);
   }
+}
+
+namespace {
+
+// `bump` is not recursive, so a debugger compile inlines it into `main`: its parameter and its local are slots of the
+// frame of `main` that the lowerer marks as the body's.
+const char *InlinedBodySource = R"(
+[return<i32>]
+bump([i32] amount) {
+  [i32] hidden_total{plus(amount, 1i32)}
+  return(hidden_total)
+}
+
+[return<i32>]
+main() {
+  [i32] a{5i32}
+  [i32] b{bump(a)}
+  return(plus(a, b))
+}
+)";
+
+LocalNamesCompile compileInlinedBody(bool forDebugger) {
+  LocalNamesCompile out;
+  PreparedCompilePipelineIrForTesting prepared;
+  out.ok = prepareIrThroughCompilePipeline(
+      InlinedBodySource, "/main", "vm", prepared, out.error, nullptr, forDebugger);
+  out.module = std::move(prepared.ir);
+  return out;
+}
+
+} // namespace
+
+TEST_CASE("a debugger compile marks the slots of an inlined body and names none of its locals") {
+  const LocalNamesCompile compiled = compileInlinedBody(true);
+  REQUIRE_MESSAGE(compiled.ok, compiled.error);
+  const primec::IrFunction *main = findIrFunction(compiled.module, "/main");
+  REQUIRE(main != nullptr);
+  CHECK(findDebugSlot(*main, "a") != nullptr);
+  CHECK(findDebugSlot(*main, "b") != nullptr);
+  CHECK(findDebugSlot(*main, "hidden_total") == nullptr);
+  CHECK(findDebugSlot(*main, "amount") == nullptr);
+  uint32_t marked = 0;
+  for (const primec::IrLocalDebugSlot &slot : main->localDebugSlots) {
+    if (primec::inlinedBodySlotCount(slot) > 0) {
+      CHECK(slot.typeName.find(":/bump") != std::string::npos);
+      marked += primec::inlinedBodySlotCount(slot);
+    }
+  }
+  CHECK(marked >= 2);
+}
+
+TEST_CASE("the snapshot of a frame lists the locals of the caller and none of an inlined body") {
+  const LocalNamesCompile compiled = compileInlinedBody(true);
+  REQUIRE_MESSAGE(compiled.ok, compiled.error);
+  const primec::IrFunction *main = findIrFunction(compiled.module, "/main");
+  REQUIRE(main != nullptr);
+  const size_t mainIndex = static_cast<size_t>(main - compiled.module.functions.data());
+  primec::VmDebugSession session;
+  std::string error;
+  REQUIRE_MESSAGE(session.start(compiled.module, error, std::vector<std::string_view>{"prog"}),
+                  error);
+  REQUIRE_MESSAGE(session.addBreakpoint(mainIndex, main->instructions.size() - 1, error), error);
+  primec::VmDebugStopReason reason = primec::VmDebugStopReason::Step;
+  REQUIRE_MESSAGE(session.continueExecution(reason, error), error);
+  REQUIRE(reason == primec::VmDebugStopReason::Breakpoint);
+  primec::VmStateSnapshot snapshot;
+  REQUIRE_MESSAGE(primec::collectVmStateSnapshot(session, compiled.module, snapshot, error), error);
+  REQUIRE(snapshot.tasks.size() == 1);
+  REQUIRE(snapshot.tasks[0].frames.size() == 1);
+  const std::vector<primec::VmStateValue> &locals = snapshot.tasks[0].frames[0].locals;
+  const primec::VmStateValue *a = findStateLocal(locals, "a");
+  const primec::VmStateValue *b = findStateLocal(locals, "b");
+  REQUIRE(a != nullptr);
+  REQUIRE(b != nullptr);
+  CHECK(a->value == "5");
+  CHECK(b->value == "6");
+  // Both named locals, and no unnamed slot or local of `bump` between them.
+  CHECK(locals.size() == 2);
+  CHECK(findStateLocal(locals, "hidden_total") == nullptr);
+}
+
+TEST_CASE("a named slot of the caller is listed inside the range of an inlined body") {
+  using primec::IrOpcode;
+  primec::IrModule module;
+  primec::IrFunction main;
+  main.name = "/main";
+  main.instructions = {{IrOpcode::PushI32, 7, 1},
+                       {IrOpcode::StoreLocal, 1, 2},
+                       {IrOpcode::PushI32, 9, 3},
+                       {IrOpcode::StoreLocal, 2, 4},
+                       {IrOpcode::PushI32, 0, 5},
+                       {IrOpcode::ReturnI32, 0, 6}};
+  main.localDebugSlots = {{0, "", primec::inlinedBodySlotType(3, "/std/helper")},
+                          {1, "kept", "i32"}};
+  module.functions.push_back(std::move(main));
+  module.entryIndex = 0;
+  primec::VmDebugSession session;
+  std::string error;
+  REQUIRE_MESSAGE(session.start(module, error, std::vector<std::string_view>{"prog"}), error);
+  REQUIRE_MESSAGE(session.addBreakpoint(0, 5, error), error);
+  primec::VmDebugStopReason reason = primec::VmDebugStopReason::Step;
+  REQUIRE_MESSAGE(session.continueExecution(reason, error), error);
+  primec::VmStateSnapshot snapshot;
+  REQUIRE_MESSAGE(primec::collectVmStateSnapshot(session, module, snapshot, error), error);
+  const std::vector<primec::VmStateValue> &locals = snapshot.tasks[0].frames[0].locals;
+  REQUIRE(locals.size() == 1);
+  CHECK(locals[0].name == "kept");
+  CHECK(locals[0].value == "7");
 }

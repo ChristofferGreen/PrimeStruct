@@ -591,17 +591,25 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
         setupStage.inlineExpansionCounter, callee.fullPath, [&]() {
           return setupStage.function.instructions.size();
         });
-    if (!ir_lowerer::emitInlineDefinitionCallImpl(setupStage,
-                                                  stateOut,
-                                                  callResolutionAdapters,
-                                                  input.diagnosticInfo,
-                                                  input.onErrorByDef,
-                                                  callExpr,
-                                                  callee,
-                                                  callerLocals,
-                                                  requireValue,
-                                                  error)) {
+    const int32_t firstInlineSlot = setupStage.nextLocal;
+    ++setupStage.inlineDebugDepth;
+    const bool inlined = ir_lowerer::emitInlineDefinitionCallImpl(setupStage,
+                                                                  stateOut,
+                                                                  callResolutionAdapters,
+                                                                  input.diagnosticInfo,
+                                                                  input.onErrorByDef,
+                                                                  callExpr,
+                                                                  callee,
+                                                                  callerLocals,
+                                                                  requireValue,
+                                                                  error);
+    --setupStage.inlineDebugDepth;
+    if (!inlined) {
       return false;
+    }
+    if (setupStage.userSourceColumns && setupStage.inlineDebugDepth == 0) {
+      ir_lowerer::recordInlinedBodySlots(
+          setupStage.function, callee.fullPath, firstInlineSlot, setupStage.nextLocal);
     }
     // A value read of a call that returns `Reference<T>` (T a scalar) loads the referent from the address the
     // call leaves; a consumer that wants the address kept it (ReferenceCallAddressScope).
@@ -765,7 +773,8 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
     ++setupStage.statementNesting;
     const bool lowered = emitStatementBody(stmt, localsIn);
     --setupStage.statementNesting;
-    if (lowered && stmt.isBinding && setupStage.userSourceColumns) {
+    if (lowered && stmt.isBinding && setupStage.userSourceColumns &&
+        setupStage.inlineDebugDepth == 0) {
       recordBindingDebugSlots(function, stmt, localsIn, firstInstruction, resolveStructSlotLayout);
     }
     while (setupStage.statementTemporaryDrops.size() > firstTemporary) {

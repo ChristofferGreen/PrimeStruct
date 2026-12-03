@@ -141,6 +141,17 @@ TEST_CASE("vm state snapshot golden of a compiled program with a vector, a map a
         std::string::npos);
   CHECK(json.find("\"name\":\"data\",\"type\":\"Pointer<uninitialized<i32>>\"") != std::string::npos);
   CHECK(json.find("\"name\":\"slot1\"") == std::string::npos);
+  // The locals of the inlined stdlib bodies are not locals of `main`: its own five are listed in order, and none of
+  // the names the map's helpers use appears.
+  size_t at = 0;
+  for (const char *name : {"first", "scores", "pairs", "bag", "total"}) {
+    const size_t found = json.find(std::string("\"name\":\"") + name + "\"", at);
+    CHECK_MESSAGE(found != std::string::npos, name);
+    at = found == std::string::npos ? at : found;
+  }
+  for (const char *name : {"nextSlot", "grown", "dataPtr"}) {
+    CHECK_MESSAGE(json.find(std::string("\"name\":\"") + name) == std::string::npos, name);
+  }
 }
 
 TEST_CASE("vm state snapshot golden of a compiled program with two tasks") {

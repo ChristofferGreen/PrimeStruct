@@ -5,6 +5,7 @@
 
 #include "primec/ast/Ast.h"
 #include "primec/ir/Ir.h"
+#include "primec/ir/IrLocalDebugSlots.h"
 #include "primec/ir_lowerer/IrLowererSharedTypes.h"
 #include "primec/ir_lowerer/IrLowererStructTypeHelpers.h"
 
@@ -26,6 +27,15 @@ void recordBindingDebugSlots(IrFunction &function,
                              const LocalMap &locals,
                              size_t firstInstruction,
                              const ResolveStructSlotLayoutFn &resolveStructSlotLayout);
+
+// Marks the frame slots `[firstSlot, endSlot)` as one range that an inlined call to `calleePath` took as the body's,
+// not the caller's (`inlinedBodySlotCount` in primec/ir/IrLocalDebugSlots.h reads the mark). Only the outermost
+// inlined call is marked: the calls nested in its body took slots inside its range. A debugger lists no slot of the
+// range except those a named local of the caller claims.
+void recordInlinedBodySlots(IrFunction &function,
+                            const std::string &calleePath,
+                            int32_t firstSlot,
+                            int32_t endSlot);
 
 // Names the slot of a parameter (or the receiver `this`) that the prologue stores into `info.index`.
 void recordParameterDebugSlot(IrFunction &function,
