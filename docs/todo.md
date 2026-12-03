@@ -133,7 +133,6 @@ of sync with them.
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
-| TODO-6440 | A rubric answer that only contains a model answer is graded correct | ready | hsk1-tutor |
 | TODO-6441 | Placement answers set the wrong modality and no overall level | ready | hsk1-tutor |
 | TODO-6442 | A preview assessment attempt changes the learner's skill levels | ready | hsk1-tutor |
 | TODO-6443 | After a miss the tutor explains at once and counts the immediate retest as independent evidence | ready | hsk1-tutor |
@@ -210,14 +209,12 @@ of sync with them.
 
 ### Ready Now
 
-- TODO-6440 (hsk1-tutor): rubric answers graded by whole-answer match, so a wrong order or a negation is not correct
 - TODO-6409 (hsk1-tutor): teach and practise the 185 syllabus words, the grammar points, tasks and characters the verified inventory added (split by topic first)
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
-1. TODO-6440
-2. TODO-5603
+1. TODO-5603
 
 ### Priority Lanes
 
@@ -560,18 +557,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: integer literal typing against a declared binding type only.
   - repro: `[i64] pick() { [i64 mut] first{-1}  return(first) }` `[int] main() { return(0) }` with `primevm`.
 
-- [ ] TODO-6440: A rubric answer that only contains a model answer is graded correct
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found by TODO-6437 on the live site)
-  - parallel_track: hsk1-tutor
-  - scope: `grade_answer` in examples/apps/hsk1_tutor/engine_grade.prime accepts a `rubric` answer when it equals a variant or *contains* one, and the location items list a short variant (`在桌子上`, `在椅子下面`, ...). So a wrong word order or a negation passes: `在桌子上书` and `书不在桌子上` both grade correct for L2-c1, and the learner earns evidence for them. Grade rubric answers by a whole-answer match after normalization (punctuation, spaces, an optional final 了/呢 only where the item allows), keep short variants only as exact answers, and report a wrong order with the same reason the `order` scoring gives.
-  - acceptance:
-    - engine_check grades `在桌子上书` and `书不在桌子上` wrong for L2-c1 and `书在桌子上。` correct
-    - no rubric item in course/*.json is graded correct for an answer that adds 不 or 没 to a model answer (a check program walks them)
-  - stop_rule: rubric grading only; per-item answer lists are content work.
-  - repro: on https://stepbystep.heuristics.art/tutor?skill=L2, answer `在桌子上书` to "Scene: a book on a table. Where is the book?": the page says Correct.
 
 - [ ] TODO-6441: Placement answers set the wrong modality and no overall level
   - owner: ai

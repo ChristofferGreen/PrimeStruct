@@ -196,11 +196,52 @@ check_grading([Reference<Checks> mut] c, [Course] course) {
   c.expect(grade_answer(where, stringFrom("书在桌子上")).outcome == 0, "rubric variant")
   c.expect(grade_answer(where, stringFrom("书在桌子上。")).outcome == 0, "rubric variant with a full stop")
   c.expect(grade_answer(where, stringFrom("桌子上有书")).outcome == 1, "a 有 answer to a where question is wrong")
+  c.expect(grade_answer(where, stringFrom("在桌子上书")).outcome == 1, "a rubric answer in the wrong order is wrong")
+  [Grade] reordered{grade_answer(where, stringFrom("在桌子上书"))}
+  c.expect(reordered.reason.view().contains(textOf("order")), "the wrong order says so")
+  c.expect(grade_answer(where, stringFrom("书不在桌子上")).outcome == 1, "a negated rubric answer is wrong")
+  c.expect(grade_answer(where, stringFrom("书在桌子上面。")).outcome == 0, "a listed variant is correct")
+  c.expect(grade_answer(where, stringFrom("在桌子上。")).outcome == 0, "the short variant is an exact answer")
+  c.expect(grade_rubric_negations(course), "no rubric item accepts a negated model answer")
   [Item] tone{course.items[item_index(course.items, textOf("P1-w1"))]}
   c.expect(grade_answer(tone, stringFrom("2")).outcome == 0, "tone number")
   c.expect(grade_answer(tone, stringFrom("２")).outcome == 0, "full-width tone number")
   c.expect(grade_answer(tone, stringFrom("3")).outcome == 1, "wrong tone number")
   c.expect(grade_answer(tone, stringFrom("")).outcome == 3, "empty answer is inconclusive")
+}
+
+// Every rubric item and model answer with 不 or 没 put in front, behind or after the first character is not correct.
+[bool effects(heap_alloc)]
+grade_rubric_negations([Course] course) {
+  [bool mut] ok{true}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    [Item] item{course.items[n]}
+    if(item.scoring.view().equalsText("rubric")) {
+      for([i32 mut] v{0}; v < variant_count(item); ++v) {
+        [vector<i32>] points{code_points(list_piece(item.answers.view(), "|", v))}
+        for([i32 mut] w{0}; w < 2; ++w) {
+          [i32] word{if(w == 0, then() { 19981 }, else() { 27809 })}
+          [String mut] front{String{}}
+          [String mut] back{String{}}
+          [String mut] inner{String{}}
+          front.pushCodePoint(word)
+          for([i32 mut] k{0}; k < points.count(); ++k) {
+            front.pushCodePoint(points[k])
+            back.pushCodePoint(points[k])
+            inner.pushCodePoint(points[k])
+            if(k == 0) {
+              inner.pushCodePoint(word)
+            }
+          }
+          back.pushCodePoint(word)
+          if(grade_answer(item, front).outcome == 0 || grade_answer(item, back).outcome == 0 || grade_answer(item, inner).outcome == 0) {
+            ok = false
+          }
+        }
+      }
+    }
+  }
+  return(ok)
 }
 
 [effects(heap_alloc)]

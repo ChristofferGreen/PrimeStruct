@@ -30,19 +30,6 @@ matches_variant([Item] item, [String] input) {
   return(false)
 }
 
-// Whether the normalised `input` contains an accepted variant (a rubric answer may say more than the model answer).
-[bool effects(heap_alloc)]
-contains_variant([Item] item, [String] input) {
-  [String] wanted{normalize_text(input.view())}
-  for([i32 mut] v{0}; v < variant_count(item); ++v) {
-    [String] variant{normalize_text(list_piece(item.answers.view(), "|", v))}
-    if(variant.count() > 0 && wanted.view().contains(variant.view())) {
-      return(true)
-    }
-  }
-  return(false)
-}
-
 // Whether `input` equals an accepted variant as pinyin (tone marks and tone numbers are the same answer).
 [bool effects(heap_alloc)]
 matches_pinyin([Item] item, [String] input) {
@@ -90,6 +77,18 @@ same_characters([String] a, [String] b) {
   return(true)
 }
 
+// Whether the normalised `answer` holds the characters of an accepted variant in another order.
+[bool effects(heap_alloc)]
+has_reordered_variant([Item] item, [String] answer) {
+  [String] wanted{normalize_text(answer.view())}
+  for([i32 mut] v{0}; v < variant_count(item); ++v) {
+    if(same_characters(wanted, normalize_text(list_piece(item.answers.view(), "|", v)))) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
 // The first sentence of the item's rationale text, which explains the likely misconception behind a wrong answer.
 [String effects(heap_alloc)]
 rationale_of([Item] item) {
@@ -123,17 +122,18 @@ grade_answer([Item] item, [String] answer) {
     if(matches_variant(item, answer)) {
       return(grade_of(0, "Correct."))
     }
-    [String] wanted{normalize_text(answer.view())}
-    for([i32 mut] v{0}; v < variant_count(item); ++v) {
-      if(same_characters(wanted, normalize_text(list_piece(item.answers.view(), "|", v)))) {
-        return(Grade{[outcome] 1, [reason] stringFrom("The words are right; the order is not. Check which comes first.")})
-      }
+    if(has_reordered_variant(item, answer)) {
+      return(grade_of(1, "The words are right; the order is not. Check which comes first."))
     }
     return(Grade{[outcome] 1, [reason] rationale_of(item)})
   }
-  // "typed" and "rubric": the answer is the model answer or contains it.
-  if(matches_variant(item, answer) || (scoring.equalsText("rubric") && contains_variant(item, answer))) {
+  // "typed" and "rubric": the whole answer is a model answer (a rubric item lists its short variants as exact answers; an
+  // answer that adds a word, a negation or another order is not the model answer).
+  if(matches_variant(item, answer)) {
     return(grade_of(0, "Correct."))
+  }
+  if(scoring.equalsText("rubric") && has_reordered_variant(item, answer)) {
+    return(grade_of(1, "The words are right; the order is not. Check which comes first."))
   }
   if(answer_needs_hanzi(item) && !has_hanzi(answer.view())) {
     return(grade_of(2, "Write it in Hanzi: pinyin alone does not show that you know the characters."))
