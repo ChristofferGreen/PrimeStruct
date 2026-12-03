@@ -137,6 +137,7 @@ of sync with them.
 | TODO-6403 | HSK 1 tutor web shell: Today, Skill Map, persistence | blocked | hsk1-tutor |
 | TODO-6404 | HSK 1 tutor Tutor page and placement (audio deferred) | blocked | hsk1-tutor |
 | TODO-6405 | HSK 1 tutor final assessment, coverage audit page and acceptance run | blocked | hsk1-tutor |
+| TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | blocked | hsk1-tutor |
 | TODO-6400 | A client that sends no cookie makes a session per request, with no cap on the store | ready | web-sessions |
 | TODO-6398 | A `Reference<i32> mut` local bound to a call that returns a `Reference<i32>` reads the referent as an address | ready | reference-scalar-bind |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
@@ -595,6 +596,20 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a short launch note in examples/apps/hsk1_tutor/README.md
     - full release gate green
   - stop_rule: the checks pass or each failure is a filed leaf.
+
+- [ ] TODO-6406: Deploy the HSK 1 tutor to the owner's server under Cosmos
+  - owner: human
+  - status: blocked
+  - blocked_on: TODO-6405
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
+  - parallel_track: hsk1-tutor
+  - depends_on: TODO-6405
+  - scope: the owner runs Cosmos (a Docker manager) on a server reached by `ssh ssn100`; the ssh session expires after 5 hours and only the owner can re-enable it, so ask them when it is down. Decided 2026-12-03: install the app there through Cosmos. The server is Linux, so the optexe binary needs a Linux build (the server's architecture is unchecked: `uname -m` over ssh once the app exists) and Cosmos wants a container for it. The owner's earlier ruling that Docker is out of scope for the PrimeStruct repo stands: keep any image recipe or Cosmos service definition under examples/apps/hsk1_tutor/deploy/ as a deployment note for this app, not as stdlib or language work. Confirm each step that changes the server (copy, container create, port, domain) with the owner first.
+  - acceptance:
+    - the app answers over the owner's Cosmos route and keeps its state across a container restart
+    - the steps are written in examples/apps/hsk1_tutor/README.md
+  - stop_rule: installed and verified, or the exact blocker (architecture, build host) reported to the owner.
 
 - [ ] TODO-6400: A client that sends no cookie makes a session per request, with no cap on the store
   - owner: ai
