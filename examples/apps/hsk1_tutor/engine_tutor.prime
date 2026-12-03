@@ -304,6 +304,7 @@ tutor_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber
   [Grade] grade{grade_answer(item, answer)}
   [i32] help{help_for_kind(learner.askKind.view())}
   [i32] modality{max_i32(0, modality_code(item.modality.view()))}
+  [i32] before{level_before(learner, item)}
   if(grade.outcome == 2) {
     [TutorTurn mut] again{turn_of("again", grade.reason)}
     again.questionId = item.id.view().toOwned()
@@ -315,14 +316,17 @@ tutor_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber
     close_question(learner)
     [TutorTurn mut] unknown{turn_of("inconclusive", grade.reason)}
     unknown.outcome = 3
+    unknown.evidence = evidence_effect(learner, item, 3, help, before)
     return(unknown)
   }
   if(grade.outcome == 1) {
     [TutorTurn mut] wrong{tutor_wrong(learner, course, item, grade.reason, day)}
     wrong.outcome = 1
+    wrong.evidence = evidence_effect(learner, item, 1, help, before)
     return(wrong)
   }
   record_evidence(learner, item, item.skill.view(), modality, 0, help, true, day)
+  [String] effect{evidence_effect(learner, item, 0, help, before)}
   [String] kindAsked{learner.askKind}
   if(kindAsked.view().equalsText("narrow")) {
     [i32] fresh{pick_item(learner, course, item.skill.view(), "check", item.id.view())}
@@ -330,12 +334,14 @@ tutor_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber
       [TutorTurn mut] transfer{turn_of("transfer", stringFrom("Right. Now apply it to a new one."))}
       ask_item(learner, course, fresh, "transfer", transfer)
       transfer.outcome = 0
+      transfer.evidence = effect
       return(transfer)
     }
   }
   close_question(learner)
   [TutorTurn mut] right{turn_of("correct", stringFrom("Correct."))}
   right.outcome = 0
+  right.evidence = effect
   return(right)
 }
 
@@ -349,8 +355,11 @@ tutor_dont_know([Reference<Learner> mut] learner, [Course] course, [i32] turnNum
     return(stale)
   }
   [Item] item{course.items[index]}
+  [i32] help{help_for_kind(learner.askKind.view())}
+  [i32] before{level_before(learner, item)}
   [TutorTurn mut] turn{tutor_wrong(learner, course, item, stringFrom("That is fine; let us look at it."), day)}
   turn.outcome = 1
+  turn.evidence = evidence_effect(learner, item, 1, help, before)
   return(turn)
 }
 
@@ -395,6 +404,7 @@ tutor_just_tell_me([Reference<Learner> mut] learner, [Course] course, [i32] turn
   shown.appendString(item.rationales)
   [TutorTurn mut] turn{turn_of("assisted", shown)}
   turn.outcome = 4
+  turn.evidence = evidence_effect(learner, item, 4, 2, 0)
   return(turn)
 }
 

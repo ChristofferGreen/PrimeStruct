@@ -39,6 +39,47 @@ check_options([Reference<Checks> mut] c) {
   c.expect(quoted.count() == 2, "a question followed by lettered options reads both")
 }
 
+// Asks `id` as the pending check of a new turn.
+[effects(heap_alloc)]
+ask_check([Reference<Learner> mut] learner, [Course] course, [string] id) {
+  [TutorTurn mut] turn{TutorTurn{}}
+  ask_item(learner, course, item_index(course.items, textOf(id)), "check", turn)
+}
+
+// Every graded result says whether it counted as evidence and what the next level needs (TODO-6454).
+[effects(heap_alloc)]
+check_result_evidence([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(learner, course.lessons[n].number)
+  }
+  ask_check(learner, course, "L2-c1")
+  [Item] first{course.items[pending_index(learner, course)]}
+  [TutorTurn] earned{tutor_answer(learner, course, learner.turn, model_answer(first), 1i64)}
+  [String] earnedPage{tutor_page(course, learner, earned, TutorTurn{})}
+  c.expect(has(earnedPage, "Counted as independent") && has(earnedPage, "earned level 1"), "an independent first right answer says it earned level 1")
+  ask_check(learner, course, "L2-c4")
+  [Item] second{course.items[pending_index(learner, course)]}
+  [TutorTurn] counted{tutor_answer(learner, course, learner.turn, model_answer(second), 2i64)}
+  [String] countedPage{tutor_page(course, learner, counted, TutorTurn{})}
+  c.expect(has(countedPage, "Independent evidence 1/2 for level 2"), "a later independent answer shows the count toward the next level")
+  // A miss, a right narrower answer and the new example after it: the answers inside the loop do not count.
+  [Learner mut] looped{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(looped, course.lessons[n].number)
+  }
+  ask_check(looped, course, "L2-c2")
+  [TutorTurn] missed{tutor_answer(looped, course, looped.turn, stringFrom("猫在椅子上"), 0i64)}
+  c.expect(has(tutor_page(course, looped, missed, TutorTurn{}), "Not counted as evidence"), "a miss says it did not count")
+  [Item] smaller{course.items[pending_index(looped, course)]}
+  [TutorTurn] coached{tutor_answer(looped, course, looped.turn, model_answer(smaller), 0i64)}
+  [String] coachedPage{tutor_page(course, looped, coached, TutorTurn{})}
+  c.expect(has(coachedPage, "does not count as independent evidence") && has(coachedPage, "later check on its own turn"),
+           "a right answer inside a correction says it did not count and why")
+  [TutorTurn] told{tutor_just_tell_me(looped, course, looped.turn, 0i64)}
+  c.expect(has(tutor_page(course, looped, told, TutorTurn{}), "shown the answer"), "Just tell me says it is not evidence")
+}
+
 // The quick lessons of the location skills (L2, L3) never show the exact answer of a typed check of their skill (the check
 // would be copying). The other skills' lessons still do (TODO-6459).
 [effects(heap_alloc)]
@@ -156,6 +197,7 @@ main() {
   [Checks mut] checks{Checks{}}
   check_options(checks)
   check_choice_items(checks, course)
+  check_result_evidence(checks, course)
   check_lesson_example(checks, course)
   check_tutor_page(checks, course)
   check_placement(checks, course)

@@ -122,6 +122,8 @@ TutorTurn() {
   [String mut] kind{String{}}
   [String mut] feedback{String{}}
   [String mut] explanation{String{}}
+  // What the graded answer did to the evidence (counted or not, and what the next level needs); empty for other turns.
+  [String mut] evidence{String{}}
   [String mut] questionId{String{}}
   [i32 mut] outcome{3}
   [bool mut] stale{false}

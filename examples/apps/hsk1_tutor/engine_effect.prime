@@ -1,0 +1,83 @@
+// What a graded answer did to the evidence, in words a learner can read under the result (TODO-6454). The rules are
+// engine_evidence.prime's; this file only describes them: it never changes the learner. Call `evidence_effect` after the answer
+// was recorded, with the modality's level from before it.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The level of the item's skill and modality now (0 when the skill is unknown); read it before recording an answer.
+[i32 effects(none)]
+level_before([Learner] learner, [Item] item) {
+  [i32] skill{skill_pos(learner, item.skill.view())}
+  if(skill < 0) {
+    return(0)
+  }
+  return(level_at(learner, skill, max_i32(0, modality_code(item.modality.view()))))
+}
+
+// The sentence for a right answer given with `help` (0 independent, 5 inside a correction loop).
+[String effects(heap_alloc)]
+right_effect([Learner] learner, [Item] item, [i32] levelBefore, [i32] help) {
+  [i32] skill{skill_pos(learner, item.skill.view())}
+  [i32] modality{max_i32(0, modality_code(item.modality.view()))}
+  if(skill < 0) {
+    return(String{})
+  }
+  if(help != 0) {
+    return(stringFrom("It follows a miss or an explanation on this concept, so it does not count as independent evidence. A later check on its own turn does."))
+  }
+  [i32] after{level_at(learner, skill, modality)}
+  [String mut] text{stringFrom("Counted as independent ")}
+  text.append(modality_name(modality))
+  text.append(" evidence. ")
+  if(after > levelBefore) {
+    text.append("It earned level ")
+    text.appendI64(convert<i64>(after))
+    text.append(".")
+    return(text)
+  }
+  if(after >= 5) {
+    text.append("This skill is already at the top level.")
+    return(text)
+  }
+  [i32] want{after + 1}
+  if(min_i32(item_support(item), help_cap(help)) < want) {
+    text.append("This item can support at most level ")
+    text.appendI64(convert<i64>(min_i32(item_support(item), help_cap(help))))
+    text.append(", so a harder item is needed for level ")
+    text.appendI64(convert<i64>(want))
+    text.append(".")
+    return(text)
+  }
+  [vector<i32>] found{qualifying_checks(learner, learner.skills[skill].id.view(), modality, want, learner.epochs[skill * 4 + modality])}
+  text.append("Independent evidence ")
+  text.appendI64(convert<i64>(min_i32(2, found.count())))
+  text.append("/2 for level ")
+  text.appendI64(convert<i64>(want))
+  text.append(".")
+  if(found.count() >= 2) {
+    text.append(" A delayed check is still needed: on a later day, or after three answers on other skills.")
+  }
+  return(text)
+}
+
+// What the answer did to the evidence: `outcome` is the answer's outcome (0 right, 1 wrong, 3 inconclusive, 4 assisted),
+// `help` how it was asked (0 independent, 5 inside a correction loop) and `levelBefore` the level of the item's skill and
+// modality before it was recorded.
+[String effects(heap_alloc)]
+evidence_effect([Learner] learner, [Item] item, [i32] outcome, [i32] help, [i32] levelBefore) {
+  if(outcome == 0) {
+    return(right_effect(learner, item, levelBefore, help))
+  }
+  if(outcome == 1) {
+    if(help != 0) {
+      return(stringFrom("Logged inside the correction; it is not independent evidence, and no level changes."))
+    }
+    return(stringFrom("Not counted as evidence toward the next level. It is logged as a recent miss, so this skill comes back soon."))
+  }
+  if(outcome == 4) {
+    return(stringFrom("Not counted as evidence: you were shown the answer. It is logged as practice."))
+  }
+  return(stringFrom("Could not be checked, so nothing counts either way."))
+}

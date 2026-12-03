@@ -141,7 +141,6 @@ of sync with them.
 | TODO-6451 | StepByStep follows the system's dark mode | ready | hsk1-tutor |
 | TODO-6452 | The final assessment samples vocabulary and a failed real attempt lowers the failed skills | ready | hsk1-tutor |
 | TODO-6453 | A new learner's Today page offers the brief's three starts and shows progress at a glance | ready | hsk1-tutor |
-| TODO-6454 | Every tutor result says whether it counted and what the next level needs | ready | hsk1-tutor |
 | TODO-6455 | The Find my level result lists each answer and explains the recommendation | ready | hsk1-tutor |
 | TODO-6456 | The Skill Map detail shows what a skill unlocks, the evidence it needs and its lesson | ready | hsk1-tutor |
 | TODO-6457 | Save and restore shows the practice history and what the app cannot check | ready | hsk1-tutor |
@@ -667,18 +666,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a quick question for 在 or "where" returns the grammar point and its example, and the learner's session is unchanged
   - stop_rule: Today and the quick-question lookup; no free-text tutoring.
   - repro: open https://stepbystep.heuristics.art/ in a fresh browser: the page recommends the tones lesson, and nothing offers a quick question.
-
-- [ ] TODO-6454: Every tutor result says whether it counted and what the next level needs
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; seen running the alternate implementation the owner shared, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - scope: the alternate app titles each result "Correct — independent recall", "Correct — coached" or "Not quite" and adds what it did to the evidence: "Independent evidence 1/2 for the next level", "Correct with assistance. It does not count as independent evidence", "This item was recently taught. Correct, but not independent mastery evidence yet", "Delayed retrieval becomes eligible after 24 hours". Ours says only "Correct." or the item's reason, so a learner cannot tell why a level did not move. Return the evidence effect from the engine with each graded turn and show it under the result.
-  - acceptance:
-    - web_tutor_check: an independent right answer shows the count toward the next level; a coached or recent one says it did not count, and why
-  - stop_rule: the result text; the evidence rules stay TODO-6443.
-  - repro: on the live site answer any tutor question right: the page says only "Correct."
 
 - [ ] TODO-6455: The Find my level result lists each answer and explains the recommendation
   - owner: ai

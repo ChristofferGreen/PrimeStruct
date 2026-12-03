@@ -12,6 +12,7 @@ import<"./engine_text.prime">
 import<"./engine_grade.prime">
 import<"./engine_evidence.prime">
 import<"./engine_progress.prime">
+import<"./engine_effect.prime">
 import<"./engine_choose.prime">
 import<"./engine_tutor.prime">
 import<"./engine_placement.prime">
