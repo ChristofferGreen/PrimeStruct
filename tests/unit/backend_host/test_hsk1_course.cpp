@@ -71,9 +71,14 @@ TEST_CASE("the HSK 1 course validator rejects broken data") {
 
 TEST_CASE("the HSK 1 coverage audit counts taught and practised words and lists the gaps") {
   const CourseRun run = runProgram("examples/apps/hsk1_tutor/course_check.prime", "coverage");
-  // The syllabus has 300 entries; the inventory lists fewer until the follow-up leaves finish it.
+  // The syllabus has 300 entries and the inventory lists all of them (compared with the official text, TODO-6407);
+  // the words, points and characters no lesson or item reaches yet are gaps until TODO-6408 and TODO-6409.
   CHECK(run.output.find("vocabulary entries in the syllabus: 300\n") != std::string::npos);
-  CHECK(run.output.find("vocabulary entries not listed yet: ") != std::string::npos);
+  CHECK(run.output.find("vocabulary entries listed: 300\n") != std::string::npos);
+  CHECK(run.output.find("vocabulary entries not listed yet: 0\n") != std::string::npos);
+  CHECK(run.output.find("recognition characters: 246\n") != std::string::npos);
+  CHECK(hasLine(run.output, "gap vocabulary-not-taught 爱"));
+  CHECK(hasLine(run.output, "gap task T-work"));
   // The location branch is authored in full: its words are taught and practised.
   for (const char *word : {"在", "上", "下", "里", "哪儿", "有", "这", "那", "的"}) {
     CHECK_MESSAGE(!hasLine(run.output, std::string("gap vocabulary-not-taught ") + word), word);

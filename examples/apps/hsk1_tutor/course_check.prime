@@ -34,6 +34,8 @@ add_coverage([Reference<String>] out, [Reference<CoverageReport>] report) {
   add_count(out, "vocabulary practised by a graded item: ", report.vocabularyPractised)
   add_count(out, "grammar points and tasks: ", report.pointsTotal)
   add_count(out, "grammar points and tasks covered: ", report.pointsCovered)
+  add_count(out, "recognition characters: ", report.charactersTotal)
+  add_count(out, "recognition characters practised: ", report.charactersPractised)
   for([i32 mut] n{0i32}; n < report.gaps.count(); ++n) {
     out.append("gap ")
     out.appendString(report.gaps[n].kind)

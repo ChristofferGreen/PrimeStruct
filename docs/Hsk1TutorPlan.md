@@ -60,7 +60,7 @@ answer belongs to a token, the skill graph is acyclic, and every skill has two c
 items. `course_coverage.prime` reports which entries are taught and practised and lists the gaps. Run it from the
 repository root with `primevm examples/apps/hsk1_tutor/course_check.prime` (ctest `PrimeStruct_hsk1_course_vm`, which also
 runs `load_check.prime`: the counts and sample entries of the former struct literals, and broken files that must be refused).
-Every vocabulary and grammar entry is `unverified` until TODO-6407 compares it with the official syllabus text. Content
+Every entry was compared with the official syllabus text by TODO-6407 (2026-12-03, H_DG_1110, published 2025-11) and is `verified`, or `outside` when the syllabus does not list it. Content
 authoring (TODO-6407 to TODO-6410) is editing these files.
 
 Moving the content out of struct literals did not shrink the optimized C++ the way TODO-6427 hoped: the structs now hold

@@ -15,6 +15,9 @@ CoverageReport() {
   [i32 mut] vocabularyPractised{0i32}
   [i32 mut] pointsTotal{0i32}
   [i32 mut] pointsCovered{0i32}
+  // The Level 1 recognition characters, and how many occur in a word some graded item uses.
+  [i32 mut] charactersTotal{0i32}
+  [i32 mut] charactersPractised{0i32}
   [vector<CoverageGap> mut] gaps{vector<CoverageGap>()}
 
   [mut effects(heap_alloc)]
@@ -74,14 +77,34 @@ audit_vocabulary([vector<VocabEntry>] vocab, [vector<Lesson>] lessons, [vector<I
   }
 }
 
+// Whether a graded item has a word that contains the recognition character `character`.
+[return<bool> effects(none)]
+character_practised([vector<Item>] items, [StringView] character) {
+  for([i32 mut] n{0i32}; n < items.count(); ++n) {
+    if(!items[n].role.view().equalsText("placement") && items[n].words.view().contains(character)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
 [effects(heap_alloc)]
 audit_points([vector<SyllabusPoint>] points, [vector<Item>] items, [Reference<CoverageReport> mut] report) {
   for([i32 mut] n{0i32}; n < points.count(); ++n) {
-    report.pointsTotal = report.pointsTotal + 1i32
-    if(point_practised(items, points[n].id.view())) {
-      report.pointsCovered = report.pointsCovered + 1i32
+    if(points[n].kind.view().equalsText("character")) {
+      report.charactersTotal = report.charactersTotal + 1i32
+      if(character_practised(items, points[n].text.view())) {
+        report.charactersPractised = report.charactersPractised + 1i32
+      } else {
+        report.gap(textOf("character"), points[n].text.view())
+      }
     } else {
-      report.gap(points[n].kind.view(), points[n].id.view())
+      report.pointsTotal = report.pointsTotal + 1i32
+      if(point_practised(items, points[n].id.view())) {
+        report.pointsCovered = report.pointsCovered + 1i32
+      } else {
+        report.gap(points[n].kind.view(), points[n].id.view())
+      }
     }
   }
 }

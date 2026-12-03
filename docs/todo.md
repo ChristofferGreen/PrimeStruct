@@ -135,9 +135,8 @@ of sync with them.
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | blocked | hsk1-tutor |
-| TODO-6407 | The HSK 1 course data is compared with the official syllabus text and the inventory completed to 300 entries | ready | hsk1-tutor |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
-| TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | blocked | hsk1-tutor |
+| TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
@@ -199,6 +198,7 @@ of sync with them.
 ### Ready Now
 
 - TODO-6437 (hsk1-tutor): run the brief's section 9 checks against the running StepByStep binary
+- TODO-6409 (hsk1-tutor): teach and practise the 185 syllabus words, the grammar points, tasks and characters the verified inventory added (split by topic first)
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
@@ -574,20 +574,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the steps are written in examples/apps/hsk1_tutor/README.md
   - stop_rule: installed and verified, or the exact blocker (architecture, build host) reported to the owner.
 
-- [ ] TODO-6407: The HSK 1 course data is compared with the official syllabus text and the inventory completed to 300 entries
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (found by TODO-6401)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6401
-  - scope: TODO-6401 could not read the official syllabus (WebFetch of https://download.chinesetest.cn/newhsk-site/Syllabus/H_DG_1110.pdf fails with "unable to verify the first certificate"), so every `VocabEntry` and `SyllabusPoint` in examples/apps/hsk1_tutor/course/vocabulary.json and points.json is `unverified` and the inventory lists 121 of the 300 entries. Obtain the PDF (a download by a person, or a machine whose TLS store trusts the host), then compare every entry with the Level 1 list: fix hanzi, pinyin and gloss, mark matches `verified` (add the status to `valid_status` in course_validate_structure.prime), add the missing entries (`unverified` is only for what still cannot be checked), add the recognition characters and replace the grammar and task ids in course_syllabus_points.prime with the syllabus's own lists. Entries that are useful but not in the syllabus stay `outside`.
-  - acceptance:
-    - `vocabulary entries not listed yet` in the coverage report is 0 and no entry is `unverified` unless a line in the leaf's note says why
-    - the syllabus record names the edition and the checked date; the course check (PrimeStruct_hsk1_course_vm) stays green
-    - full release gate green
-  - stop_rule: the comparison and the inventory; teaching the new entries is TODO-6409.
-
 - [ ] TODO-6408: Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised
   - owner: ai
   - status: ready
@@ -604,13 +590,12 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6409: The HSK 1 course teaches and practises the syllabus entries the inventory adds
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6407
+  - status: ready
   - created_at: 2026-12-03
   - phase: HSK 1 tutor (found by TODO-6401)
   - parallel_track: hsk1-tutor
   - depends_on: TODO-6407
-  - scope: after TODO-6407 completes the inventory, add lessons (introducing the new words by topic: family, daily actions, places, food, weather, time, shopping) and graded items to examples/apps/hsk1_tutor/course/lessons.json and the items_*.json files until the coverage report has no gap. Split this leaf by topic into smaller `TODO-XXXX` blocks when TODO-6407 lands and the count is known.
+  - scope: TODO-6407 completed the inventory (309 entries: 300 syllabus words and 9 outside; 51 grammar points, 15 tasks, 246 recognition characters, all verified). Add lessons (introducing the new words by topic: family, daily actions, places, food, weather, time, shopping) and graded items to examples/apps/hsk1_tutor/course/lessons.json and the items_*.json files until the coverage report has no gap. Count of the words no lesson teaches yet is in `primevm examples/apps/hsk1_tutor/course_check.prime` (`gap vocabulary-not-taught`); the tags of the new words are time, daily actions, people, descriptions, food, school, location, numbers, social, family, questions, things, places, reference, travel, shopping, wants, measure words, weather, leisure, work, health. The audit also lists the grammar points, tasks and recognition characters (`gap character`) no graded item uses. Split this leaf by topic into smaller `TODO-XXXX` blocks (one per few topics) before the first slice.
   - acceptance:
     - the coverage report lists no `vocabulary-not-taught` or `vocabulary-not-practised` gap; the course check exits 0
     - full release gate green

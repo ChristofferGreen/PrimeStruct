@@ -40,7 +40,7 @@ questions where the course has them. After a pass it shows the final map, the we
 maintenance review.
 
 **In this version it cannot unlock by itself**, for two reasons that are content and audio work, not assessment work:
-the syllabus list has 124 of 300 words and is unverified (the coverage audit lists the gaps), and listening and speaking
+the inventory lists all 300 syllabus words and is verified against the official text (HSK 3.0 Level 1, November 2025), but most of the new words, grammar points, tasks and recognition characters are not yet taught or practised (the coverage audit lists exactly which), and listening and speaking
 evidence stays pending until audio exists, so skills that need it never reach the target. To try the assessment anyway,
 open **Assessment** and press **Unlock a preview** (the card labelled "Preview for testing"). A preview attempt skips the
 unlock rules, does not ask the questions that need audio, and its result says "not course mastery".

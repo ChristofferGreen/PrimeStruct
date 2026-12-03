@@ -260,14 +260,14 @@ check_coverage_page([Reference<Checks> mut] c, [Course] course) {
   c.expect(has(page, "Coverage audit") && has(page, "Vocabulary inventory") && has(page, "name=\"q\""), "the page has the audit and the search")
   c.expect(has(page, "Syllabus words listed") && has(page, "of 300"), "the listed count is shown against the syllabus total")
   c.expect(has(page, "Words no lesson teaches") && has(page, "Grammar points no graded item covers"), "the gaps are listed by kind")
-  c.expect(has(page, "not yet compared with the official text"), "an unverified syllabus is said to be unverified")
-  c.expect(has(page, "124 of 124 listed entries."), "the inventory lists every entry without a query")
+  c.expect(!has(page, "not yet compared with the official text") && has(page, "Compared with the official text on 2026-12-03"), "a verified syllabus names its check date")
+  c.expect(has(page, "309 of 309 listed entries."), "the inventory lists every entry without a query")
   [String] water{coverage_page(course, learner, report, gate, textOf("water"))}
   c.expect(has(water, "水") && !has(water, "猫") && has(water, "listed entries match."), "searching by meaning narrows the inventory")
   [String] hanzi{coverage_page(course, learner, report, gate, textOf("猫"))}
   c.expect(has(hanzi, "猫") && !has(hanzi, "<td class=\"hanzi\" lang=\"zh-Hans\">水"), "searching by Hanzi narrows the inventory")
   [String] none{coverage_page(course, learner, report, gate, textOf("zzzz"))}
-  c.expect(has(none, "0 of 124 listed entries match."), "a search with no match says so")
+  c.expect(has(none, "0 of 309 listed entries match."), "a search with no match says so")
 }
 
 [int effects(heap_alloc, file_read, file_write)]

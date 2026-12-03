@@ -5,7 +5,8 @@
     "source": "https://download.chinesetest.cn/newhsk-site/Syllabus/H_DG_1110.pdf",
     "sampleSource": "https://www.chinesetest.cn/HSK?lang=en",
     "vocabularyTotal": 300,
-    "verification": "unverified"
+    "checked": "2026-12-03, against H_DG_1110, HSK 考试大纲 (published 2025-11, in force 2026-07)",
+    "verification": "verified"
   },
   "branches": [
     {"id": "sound", "name": "Sound and pronunciation"},

@@ -11,12 +11,14 @@ Syllabus() {
   [String mut] source{String{}}
   [String mut] sampleSource{String{}}
   [i32 mut] vocabularyTotal{0}
-  // "unverified": the entries were not compared with the source text (the PDF could not be fetched while authoring).
+  // "verified": every entry was compared with the source text on the `checked` date (a note naming the document).
+  // "unverified": the entries were not compared with the source text.
   [String mut] verification{String{}}
+  [String mut] checked{String{}}
 }
 
-// One vocabulary entry. `status` is "unverified" (listed as a Level 1 entry, not yet checked against the syllabus
-// text) or "outside" (useful language the syllabus does not list; the app labels it). `topic` is the small usable set
+// One vocabulary entry. `status` is "verified" (a Level 1 entry, compared with the syllabus text), "unverified" (listed
+// as a Level 1 entry, not yet checked) or "outside" (useful language the syllabus does not list; the app labels it). `topic` is the small usable set
 // the word is taught in.
 [struct]
 VocabEntry() {

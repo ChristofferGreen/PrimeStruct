@@ -142,6 +142,7 @@ read_syllabus([Document] doc, [i32] node, [StringView] file, [Reference<Syllabus
   read_text(doc, node, "name", file, 0, out.name, error)
   read_text(doc, node, "edition", file, 0, out.edition, error)
   read_text(doc, node, "source", file, 0, out.source, error)
+  read_text(doc, node, "checked", file, 0, out.checked, error)
   read_text(doc, node, "sampleSource", file, 0, out.sampleSource, error)
   read_text(doc, node, "verification", file, 0, out.verification, error)
   out.vocabularyTotal = read_number(doc, node, "vocabularyTotal", file, 0, error)

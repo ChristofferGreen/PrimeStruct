@@ -39,11 +39,11 @@ Problems() {
   }
 }
 
-// Whether `status` is one of the two statuses an entry may have.
+// Whether `status` is one of the statuses an entry may have.
 [return<bool> effects(none)]
 valid_status([StringView] status) {
   [StringView] text{status}
-  return(text.equalsText("unverified") || text.equalsText("outside"))
+  return(text.equalsText("verified") || text.equalsText("unverified") || text.equalsText("outside"))
 }
 
 // A vocabulary entry has a status, a gloss, tone-marked pinyin (no tone digits) and a hanzi no other entry has.
@@ -55,7 +55,7 @@ check_vocabulary([vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
       problems.report("vocabulary", entry.pinyin.view(), "empty hanzi")
     }
     if(!valid_status(entry.status.view())) {
-      problems.report("vocabulary", entry.hanzi.view(), "status is neither unverified nor outside")
+      problems.report("vocabulary", entry.hanzi.view(), "status is not verified, unverified or outside")
     }
     if(entry.gloss.count() == 0i32 || entry.pinyin.count() == 0i32 || entry.topic.count() == 0i32) {
       problems.report("vocabulary", entry.hanzi.view(), "pinyin, gloss and topic are required")
