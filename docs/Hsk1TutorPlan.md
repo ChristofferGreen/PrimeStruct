@@ -111,7 +111,29 @@ stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp`, then 
   the engine's version 1 JSON; an invalid or incompatible text changes nothing.
 - The stylesheet is the static file `/static/style.css` served from the compiled-in `stylesheet_text()`; pages reflow from
   720 px down to 390 px, focus is always visible, targets are 44 px, mastery has a text and a `progressbar`.
-- Not in the shell: a client script (no localStorage sync, no IME handling; both come with the Tutor, TODO-6404), TLS (put a
-  proxy in front), listening and speech (pending).
+- Not in the shell: TLS (put a proxy in front), listening and speech (pending).
 
 `web_check.prime` checks the pages and the stylesheet on the VM (ctest `PrimeStruct_hsk1_course_vm`).
+
+## Tutor and Find my level (TODO-6404, landed)
+
+`web_tutor.prime` builds the question pages, `engine_placement.prime` is the placement state machine, `web_script.prime`
+is the one script, and `main.prime` holds the routes (`/tutor`, `/tutor/answer`, `/tutor/dont-know`, `/tutor/cant-listen`,
+`/tutor/just-tell-me`, `/tutor/easier`, `/tutor/harder`, `/placement`, `/placement/start|answer|dont-know|cant-listen`,
+`/placement/result`, `/static/app.js`).
+
+- One question per page. A choice item shows radio buttons (options are read from the prompt text), typed, pinyin and rubric
+  items one text field (`lang="zh-Hans"`, so an input method composes into it), an order item one button per word that
+  appends it to the field. Every form posts the turn number, so a repeated or stale submit records nothing.
+- Escapes are one press each: I don't know, Can't listen now (skips and records pending evidence), Just tell me, Easier,
+  Harder. `GET /tutor` resumes the pending question, from the session or from the saved learner file.
+- Find my level asks the placement items one at a time (the course's 3 to 5), shows no correctness until the end page, and
+  records evidence with help level 4. Today offers it until it is taken.
+- The one script (`/static/app.js`, under 4 kB): Enter does not submit while an input method is composing
+  (`compositionstart`, `compositionend`, `isComposing`, key code 229, and a 40 ms window after `compositionend`), word buttons
+  fill the field, and `/export.json` is copied to localStorage (`stepbystep-state`) after each page load. Without the script
+  every form still works.
+- Audio is deferred: a listening or speech item is shown without its question text, with a notice, and only Can't listen
+  now applies, so those levels stay pending.
+
+`web_tutor_check.prime` checks the pages, the actions and a full placement on the VM.

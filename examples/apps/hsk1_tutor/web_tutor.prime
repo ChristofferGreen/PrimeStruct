@@ -1,0 +1,533 @@
+// The Tutor and Find my level screens (docs/hsk1_mockup Tutor, TutorMobile, Placement): one question per turn, with the
+// feedback and the explanation of the last answer before it. Each function builds one page into a String from the course and
+// the learner; none changes the learner or reads the clock. The routes are in main.prime.
+//
+// How an item is asked follows its scoring and modality: `choice` items are radio buttons (the options are read from the
+// prompt text: "A ... B ..." or "x / y"), typed, pinyin and rubric items are one text field (lang zh-Hans, so an input method
+// can compose into it), `order` items add one button per word that appends it to the field (the field works alone without the
+// script). A listening item needs audio, which this version does not have: it is shown without its question text (the
+// prompt is what the audio says) and the learner can only say they cannot listen now, which leaves the listening evidence
+// pending; likewise speech.
+
+import<"./web_pages.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// One choice of a multiple-choice item: `value` is what is sent as the answer, `label` what is shown.
+[struct]
+ChoiceOption() {
+  [String mut] value{String{}}
+  [String mut] label{String{}}
+}
+
+// The prompt up to and including its last question mark (the whole prompt when it has none).
+[StringView effects(none)]
+question_stem([StringView] prompt) {
+  [i32] ascii{prompt.lastIndexOf("?")}
+  [i32] wide{prompt.lastIndexOf("？")}
+  if(ascii >= 0 && ascii + 1 > wide) {
+    return(prompt.slice(0, ascii + 1))
+  }
+  if(wide >= 0) {
+    return(prompt.slice(0, wide + 3))
+  }
+  return(prompt)
+}
+
+// What follows the stem, without leading spaces.
+[StringView effects(none)]
+after_stem([StringView] prompt) {
+  [i32 mut] start{question_stem(prompt).count()}
+  while(start < prompt.count() && prompt.byteAt(start) == 32u8) {
+    start = start + 1
+  }
+  return(prompt.slice(start, prompt.count()))
+}
+
+// The options of "A ... B ... C ...": each letter marks the start of its text.
+[vector<ChoiceOption> effects(heap_alloc)]
+lettered_options([StringView] rest) {
+  [vector<ChoiceOption> mut] options{vector<ChoiceOption>()}
+  [i32 mut] start{2}
+  [i32 mut] letter{65}
+  [bool mut] more{true}
+  while(more) {
+    [String mut] marker{String{}}
+    marker.append(" ")
+    marker.pushByte(convert<u8>(letter + 1))
+    marker.append(" ")
+    [i32] next{rest.indexOfFrom(marker.view(), start)}
+    [i32] end{if(next < 0, then() { rest.count() }, else() { next })}
+    [ChoiceOption mut] option{ChoiceOption{}}
+    option.value.pushByte(convert<u8>(letter))
+    option.label.pushByte(convert<u8>(letter))
+    option.label.append(": ")
+    [StringView] text{rest.slice(start, end)}
+    option.label.appendBytes(text.data, text.count())
+    options.push(option)
+    if(next < 0) {
+      more = false
+    } else {
+      start = next + 3
+      letter = letter + 1
+    }
+  }
+  return(options)
+}
+
+// The options of a choice item, read from its prompt: "A text B text", or "text / text / text" after the question. Fewer
+// than two options means the prompt has none and the item is asked with a text field.
+[vector<ChoiceOption> effects(heap_alloc)]
+choice_options([StringView] prompt) {
+  [vector<ChoiceOption> mut] options{vector<ChoiceOption>()}
+  [StringView] rest{after_stem(prompt)}
+  if(rest.startsWith("A ") && rest.contains(" B ")) {
+    return(lettered_options(rest))
+  }
+  if(rest.contains(" / ")) {
+    [vector<String>] parts{rest.splitOwned(" / ")}
+    for([i32 mut] n{0}; n < parts.count(); ++n) {
+      [ChoiceOption mut] option{ChoiceOption{}}
+      option.value = parts[n]
+      option.label = parts[n]
+      options.push(option)
+    }
+  }
+  return(options)
+}
+
+// The words of a word-order prompt ("Put the words in order: 桌子上 / 书 / 在").
+[vector<String> effects(heap_alloc)]
+order_words([StringView] prompt) {
+  [i32] colon{prompt.indexOf(": ")}
+  if(colon < 0) {
+    return(vector<String>())
+  }
+  return(prompt.slice(colon + 2, prompt.count()).splitOwned(" / "))
+}
+
+// The text shown as the question: the stem for a choice item and the part before the words for an order item.
+[String effects(heap_alloc)]
+question_text([Item] item) {
+  [StringView] prompt{item.prompt.view()}
+  if(item.scoring.view().equalsText("choice") && choice_options(prompt).count() >= 2) {
+    return(question_stem(prompt).toOwned())
+  }
+  if(item.scoring.view().equalsText("order")) {
+    [i32] colon{prompt.indexOf(": ")}
+    if(colon >= 0) {
+      return(prompt.slice(0, colon + 1).toOwned())
+    }
+  }
+  return(prompt.toOwned())
+}
+
+// Whether the item needs sound or speech, which this version cannot give.
+[bool effects(none)]
+needs_audio([Item] item) {
+  return(modality_code(item.modality.view()) == 0 || modality_code(item.modality.view()) == 3)
+}
+
+[effects(heap_alloc)]
+focus_menu_link([/std/html/Writer mut] page, [StringView] href, [StringView] label) {
+  link_tag(page, href, "", label)
+}
+
+// The start of a question screen: a close link, the progress bar and a More menu, with `<main>` left open. `percent` fills
+// the bar and `what` names it for a screen reader.
+[effects(heap_alloc)]
+focus_begin([/std/html/Writer mut] page, [StringView] title, [StringView] closeLabel, [StringView] what, [i32] percent) {
+  [String mut] full{title.toOwned()}
+  full.append(" - StepByStep")
+  page.beginPage(full.view())
+  page.raw("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
+  page.stylesheet("/static/style.css")
+  page.beginBody()
+  link_tag(page, "#content", "skip", "Skip to content")
+  page.beginElement("header")
+  page.attribute("class", "focus-top")
+  open_tag(page, "a", "close")
+  page.attribute("href", "/")
+  page.attribute("aria-label", closeLabel)
+  page.text("✕")
+  page.endElement("a")
+  open_tag(page, "div", "track")
+  page.attribute("role", "progressbar")
+  page.attribute("aria-label", what)
+  page.attribute("aria-valuemin", "0")
+  page.attribute("aria-valuemax", "100")
+  page.attribute("aria-valuenow", number_string(percent).view())
+  [String mut] width{stringFrom("width:")}
+  width.appendString(number_string(percent))
+  width.append("%")
+  open_tag(page, "span", "")
+  page.attribute("style", width.view())
+  page.endElement("span")
+  page.endElement("div")
+  open_tag(page, "details", "more")
+  page.beginElement("summary")
+  page.attribute("aria-label", "More: progress, save and restore, text map")
+  page.text("⋯")
+  page.endElement("summary")
+  open_tag(page, "div", "menu")
+  focus_menu_link(page, "/", "Today")
+  focus_menu_link(page, "/map", "Skill Map")
+  focus_menu_link(page, "/export", "Save and restore")
+  focus_menu_link(page, "/map/text", "Progress as text")
+  page.endElement("div")
+  page.endElement("details")
+  page.endElement("header")
+  page.beginElement("main")
+  page.attribute("id", "content")
+  page.attribute("class", "focus")
+}
+
+[effects(heap_alloc)]
+focus_end([/std/html/Writer mut] page) {
+  page.endElement("main")
+  page.script("/static/app.js")
+  page.endPage()
+}
+
+// The feedback and explanation of the last turn, before the next question.
+[effects(heap_alloc)]
+write_turn_notes([/std/html/Writer mut] page, [TutorTurn] turn) {
+  if(turn.feedback.count() == 0 && turn.explanation.count() == 0) {
+    return()
+  }
+  open_tag(page, "section", "notes")
+  page.attribute("role", "status")
+  page.attribute("aria-label", "About your last answer")
+  if(turn.feedback.count() > 0) {
+    open_tag(page, "p", "feedback")
+    page.text(turn.feedback.view())
+    page.endElement("p")
+  }
+  if(turn.explanation.count() > 0) {
+    open_tag(page, "p", "explain")
+    text_tag(page, "strong", "", if(turn.kind.view().equalsText("lesson"), then() { "Quick lesson: " }, else() { "Explanation: " }))
+    page.text(turn.explanation.view())
+    page.endElement("p")
+  }
+  page.endElement("section")
+}
+
+[effects(heap_alloc)]
+secondary_button([/std/html/Writer mut] page, [StringView] action, [StringView] label) {
+  page.beginElement("button")
+  page.attribute("type", "submit")
+  page.attribute("formaction", action)
+  page.booleanAttribute("formnovalidate")
+  page.attribute("class", "quiet")
+  page.text(label)
+  page.endElement("button")
+}
+
+// The answer controls of an item: radio buttons for a choice item, else one text field (with a button per word for word order).
+[effects(heap_alloc)]
+write_answer_controls([/std/html/Writer mut] page, [Item] item, [String] stem) {
+  [StringView] prompt{item.prompt.view()}
+  [vector<ChoiceOption>] options{choice_options(prompt)}
+  if(item.scoring.view().equalsText("choice") && options.count() >= 2) {
+    open_tag(page, "fieldset", "options")
+    text_tag(page, "legend", "stem", stem.view())
+    for([i32 mut] n{0}; n < options.count(); ++n) {
+      open_tag(page, "label", "option")
+      page.voidElement("input")
+      page.attribute("type", "radio")
+      page.attribute("name", "answer")
+      page.attribute("value", options[n].value.view())
+      page.booleanAttribute("required")
+      text_tag(page, "span", "", options[n].label.view())
+      page.endElement("label")
+    }
+    page.endElement("fieldset")
+    return()
+  }
+  open_tag(page, "label", "stem")
+  page.attribute("for", "answer")
+  page.text(stem.view())
+  page.endElement("label")
+  if(item.scoring.view().equalsText("order")) {
+    [vector<String>] words{order_words(prompt)}
+    open_tag(page, "div", "chips")
+    page.attribute("aria-label", "Words to put in order")
+    for([i32 mut] n{0}; n < words.count(); ++n) {
+      open_tag(page, "button", "chip")
+      page.attribute("type", "button")
+      page.attribute("data-token", words[n].view())
+      page.attribute("lang", "zh-Hans")
+      page.text(words[n].view())
+      page.endElement("button")
+    }
+    open_tag(page, "button", "chip clear")
+    page.attribute("type", "button")
+    page.attribute("data-clear", "answer")
+    page.text("Clear")
+    page.endElement("button")
+    page.endElement("div")
+  }
+  page.voidElement("input")
+  page.attribute("type", "text")
+  page.attribute("id", "answer")
+  page.attribute("name", "answer")
+  page.attribute("lang", "zh-Hans")
+  page.attribute("autocomplete", "off")
+  page.attribute("autocapitalize", "off")
+  page.attribute("spellcheck", "false")
+  page.attribute("data-ime", "1")
+  page.attribute("aria-label", "Your answer")
+  page.booleanAttribute("autofocus")
+}
+
+// The notice that stands in for a question that needs audio or a microphone.
+[effects(heap_alloc)]
+write_audio_notice([/std/html/Writer mut] page, [Item] item) {
+  open_tag(page, "div", "notice")
+  page.attribute("role", "note")
+  if(modality_code(item.modality.view()) == 3) {
+    text_tag(page, "strong", "", "This question needs speaking.")
+    text_tag(page, "p", "", "Speech is not available in this version of StepByStep, so this stays pending. Nothing is lost: other practice works as usual.")
+  } else {
+    text_tag(page, "strong", "", "This question needs listening.")
+    text_tag(page, "p", "", "Audio is not available in this version of StepByStep, so listening stays pending. Nothing is lost: other practice works as usual.")
+  }
+  page.endElement("div")
+}
+
+// A short line saying what kind of question this is, for the Tutor card.
+[String effects(heap_alloc)]
+kind_line([StringView] askKind) {
+  if(askKind.equalsText("narrow")) {
+    return(stringFrom("A narrower question"))
+  }
+  if(askKind.equalsText("transfer")) {
+    return(stringFrom("Now a new one"))
+  }
+  if(askKind.equalsText("retest")) {
+    return(stringFrom("Let us try again with a new example"))
+  }
+  return(String{})
+}
+
+// The question card and its form. `action` is the route that takes the answer; `placement` drops the tutor-only buttons.
+[effects(heap_alloc)]
+write_question([/std/html/Writer mut] page, [Course] course, [Learner] learner, [Item] item, [bool] placement) {
+  [String] stem{question_text(item)}
+  [bool] audio{needs_audio(item)}
+  page.beginForm("post", if(placement, then() { "/placement/answer" }, else() { "/tutor/answer" }))
+  page.attribute("class", "ask")
+  page.input("hidden", "turn", number_string(learner.turn).view())
+  open_tag(page, "section", "card q")
+  page.attribute("aria-label", "Question")
+  [String] line{kind_line(learner.askKind.view())}
+  if(line.count() > 0 && !placement) {
+    text_tag(page, "p", "eyebrow", line.view())
+  }
+  if(audio) {
+    write_audio_notice(page, item)
+  } else {
+    write_answer_controls(page, item, stem)
+  }
+  page.endElement("section")
+  open_tag(page, "div", "row")
+  if(!audio) {
+    page.beginElement("button")
+    page.attribute("type", "submit")
+    page.attribute("class", "btn primary")
+    page.text(if(placement, then() { "Next" }, else() { "Check" }))
+    page.endElement("button")
+  }
+  secondary_button(page, if(placement, then() { "/placement/dont-know" }, else() { "/tutor/dont-know" }), "I don't know")
+  if(audio) {
+    secondary_button(page, if(placement, then() { "/placement/cant-listen" }, else() { "/tutor/cant-listen" }),
+                     if(modality_code(item.modality.view()) == 3, then() { "Can't speak now" }, else() { "Can't listen now" }))
+  }
+  page.endElement("div")
+  if(!placement) {
+    open_tag(page, "div", "row quiet-row")
+    secondary_button(page, "/tutor/just-tell-me", "Just tell me")
+    secondary_button(page, "/tutor/easier", "Easier")
+    secondary_button(page, "/tutor/harder", "Harder")
+    page.endElement("div")
+  }
+  page.endForm()
+}
+
+// How far through the session the bar shows: answered questions out of the session's length.
+[i32 effects(none)]
+session_percent([Learner] learner) {
+  [i32] limit{session_limit(learner.minutes)}
+  if(limit <= 0) {
+    return(0)
+  }
+  return(min_i32(100, (learner.sessionDone * 100) / limit))
+}
+
+// The Tutor screen: the notes of the last turn(s) and the pending question. `first` and `second` are the turns to show notes
+// for (an answer's turn and the next question's turn); a turn that asked nothing has empty notes.
+[String effects(heap_alloc)]
+tutor_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] second) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  [i32] percent{session_percent(learner)}
+  focus_begin(page, "Tutor", "End the session and go back to Today", "Session progress", percent)
+  write_turn_notes(page, first)
+  write_turn_notes(page, second)
+  [i32] index{pending_index(learner, course)}
+  if(index >= 0) {
+    write_question(page, course, learner, course.items[index], false)
+  }
+  focus_end(page)
+  return(page.out)
+}
+
+// The screen after a session ends (or when nothing can be practised): a summary and where to go next.
+[String effects(heap_alloc)]
+tutor_end_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] last) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  focus_begin(page, "Session finished", "Back to Today", "Session progress", 100)
+  write_turn_notes(page, first)
+  open_tag(page, "section", "card")
+  text_tag(page, "p", "eyebrow", "Session finished")
+  text_tag(page, "h1", "", "Nice work")
+  [String mut] summary{String{}}
+  summary.appendString(number_string(learner.sessionDone))
+  summary.append(if(learner.sessionDone == 1, then() { " question this session." }, else() { " questions this session." }))
+  if(learner.sessionAssisted > 0) {
+    summary.append(" ")
+    summary.appendString(number_string(learner.sessionAssisted))
+    summary.append(" of them you asked to be told; those count as practice but not as proof.")
+  }
+  text_tag(page, "p", "muted", summary.view())
+  if(last.feedback.count() > 0) {
+    text_tag(page, "p", "muted", last.feedback.view())
+  }
+  open_tag(page, "div", "row")
+  link_tag(page, "/tutor", "btn primary", "Another session")
+  link_tag(page, "/", "btn", "Back to Today")
+  link_tag(page, "/map", "btn", "Skill Map")
+  page.endElement("div")
+  page.endElement("section")
+  focus_end(page)
+  return(page.out)
+}
+
+// The Find my level introduction: what will happen, before any question.
+[String effects(heap_alloc)]
+placement_intro_page() {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  focus_begin(page, "Find my level", "Stop and go back to Today", "Placement progress", 0)
+  open_tag(page, "section", "card")
+  text_tag(page, "p", "eyebrow", "Find my level")
+  text_tag(page, "h1", "", "Five quick questions")
+  text_tag(page, "p", "muted", "You will see a few placement questions, one at a time, from easy to harder. There is no right or wrong until the end: nothing says whether an answer was correct, and nothing is explained yet. \"I don't know\" is a fine answer, and a question that needs audio can be skipped.")
+  text_tag(page, "p", "muted", "Skills these questions do not test stay Not assessed. At the end you see where you stand and a suggested focus you can change.")
+  page.beginForm("post", "/placement/start")
+  page.button("Start")
+  page.endForm()
+  link_tag(page, "/", "btn", "Start from the beginning instead")
+  page.endElement("section")
+  focus_end(page)
+  return(page.out)
+}
+
+// One placement question: "Find my level · 3 of 5", no feedback.
+[String effects(heap_alloc)]
+placement_page([Course] course, [Learner] learner) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  [i32] total{placement_positions(course).count()}
+  [i32] number{learner.sessionDone + 1}
+  [i32] percent{if(total > 0, then() { (learner.sessionDone * 100) / total }, else() { 0 })}
+  focus_begin(page, "Find my level", "Stop and save for later", "Placement progress", percent)
+  [String mut] where{stringFrom("Find my level · ")}
+  where.appendString(number_string(number))
+  where.append(" of ")
+  where.appendString(number_string(total))
+  text_tag(page, "p", "placement-step", where.view())
+  text_tag(page, "p", "muted", "No right or wrong until the end.")
+  [i32] index{item_index(course.items, learner.itemId.view())}
+  if(index >= 0) {
+    write_question(page, course, learner, course.items[index], true)
+  }
+  focus_end(page)
+  return(page.out)
+}
+
+// What a placement answer was, in words (shown only after the last question).
+[String effects(heap_alloc)]
+placement_verdict([i32] outcome) {
+  if(outcome == 0) {
+    return(stringFrom("Right"))
+  }
+  if(outcome == 1) {
+    return(stringFrom("Not yet"))
+  }
+  if(outcome == 2) {
+    return(stringFrom("Skipped: this stays Not assessed"))
+  }
+  if(outcome == 5) {
+    return(stringFrom("Partly right"))
+  }
+  return(stringFrom("Could not be checked"))
+}
+
+[effects(heap_alloc)]
+write_placement_row([/std/html/Writer mut] page, [Course] course, [Learner] learner, [Item] item, [i32] number) {
+  [i32] outcome{placement_outcome(learner, item.id.view())}
+  [i32] pos{skill_pos(learner, item.skill.view())}
+  open_tag(page, "li", "result")
+  [String mut] head{String{}}
+  head.appendString(number_string(number))
+  head.append(". ")
+  if(pos >= 0) {
+    head.appendString(course.skills[pos].name)
+  }
+  text_tag(page, "strong", "", head.view())
+  [String] verdict{placement_verdict(outcome)}
+  text_tag(page, "span", if(outcome == 0, then() { "tag good" }, else() { "tag" }), verdict.view())
+  if(outcome == 1) {
+    [String mut] why{stringFrom("The answer was ")}
+    why.appendString(model_answer(item))
+    why.append(". ")
+    why.appendString(item.rationales)
+    text_tag(page, "p", "small", why.view())
+  }
+  page.endElement("li")
+}
+
+// The end of Find my level: each answer with its verdict, what stays Not assessed or pending, and the suggested focus.
+[String effects(heap_alloc)]
+placement_result_page([Course] course, [Learner] learner, [i64] day) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  focus_begin(page, "Your level", "Back to Today", "Placement progress", 100)
+  open_tag(page, "section", "card")
+  text_tag(page, "p", "eyebrow", "Find my level")
+  text_tag(page, "h1", "", "Here is where you stand")
+  text_tag(page, "p", "muted", "These answers set a first, provisional level for the skills they tested. Short checks will confirm them as each branch opens. Every other skill stays Not assessed.")
+  open_tag(page, "ol", "plain results")
+  [vector<i32>] positions{placement_positions(course)}
+  for([i32 mut] n{0}; n < positions.count(); ++n) {
+    write_placement_row(page, course, learner, course.items[positions[n]], n + 1)
+  }
+  page.endElement("ol")
+  text_tag(page, "p", "note", "Listening and speaking checks stay pending: audio and the microphone are not available in this version, so nothing about them is counted for or against you.")
+  [NextTask] task{choose_task(learner, course, day)}
+  if(!task.kind.view().equalsText("none")) {
+    [String mut] focus{stringFrom("Suggested focus: ")}
+    focus.appendString(task_title(course, learner, task))
+    focus.append(". ")
+    focus.appendString(task.reason)
+    focus.append(".")
+    text_tag(page, "p", "", focus.view())
+  }
+  open_tag(page, "div", "row")
+  link_tag(page, "/tutor", "btn primary", "Start with this")
+  link_tag(page, "/map", "btn", "Choose a different focus")
+  link_tag(page, "/", "btn", "Back to Today")
+  page.endElement("div")
+  page.endElement("section")
+  focus_end(page)
+  return(page.out)
+}

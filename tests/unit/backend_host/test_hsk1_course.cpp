@@ -103,4 +103,11 @@ TEST_CASE("the StepByStep pages show Today, the Skill Map, the text map, the sta
   CHECK_MESSAGE(run.exitCode == 0, "web checks failed:\n" << run.output);
 }
 
+TEST_CASE("the StepByStep Tutor and Find my level pages ask one question and withhold placement "
+          "feedback") {
+  // web_tutor_check.prime builds the question pages and runs a placement; it prints one "FAIL <name>" line per failure.
+  const CourseRun run = runProgram("examples/apps/hsk1_tutor/web_tutor_check.prime", "tutor");
+  CHECK_MESSAGE(run.exitCode == 0, "tutor checks failed:\n" << run.output);
+}
+
 TEST_SUITE_END();

@@ -132,8 +132,7 @@ of sync with them.
 | TODO-6391 | A type name that two imported modules both define resolves to one of them without a diagnostic | ready | name-resolution |
 | TODO-6393 | The first ctest abort of TODO-6380 (49 results, then `Errors while running CTest`) is still unexplained | deferred | test-stability |
 | TODO-5752 | x86_64 native and the Linux JIT take the address ABI of real calls | deferred | native-real-calls |
-| TODO-6404 | HSK 1 tutor Tutor page and placement (audio deferred) | ready | hsk1-tutor |
-| TODO-6405 | HSK 1 tutor final assessment, coverage audit page and acceptance run | blocked | hsk1-tutor |
+| TODO-6405 | HSK 1 tutor final assessment, coverage audit page and acceptance run | ready | hsk1-tutor |
 | TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | blocked | hsk1-tutor |
 | TODO-6407 | The HSK 1 course data is compared with the official syllabus text and the inventory completed to 300 entries | ready | hsk1-tutor |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
@@ -199,12 +198,12 @@ of sync with them.
 ### Ready Now
 
 - TODO-6428 (ctor-diagnostic): a struct constructor with missing fields names them
-- TODO-6404 (hsk1-tutor): HSK 1 tutor Tutor page and placement; plan in docs/Hsk1TutorPlan.md
+- TODO-6405 (hsk1-tutor): HSK 1 tutor final assessment, coverage audit page and acceptance run; plan in docs/Hsk1TutorPlan.md
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
-1. TODO-6404
+1. TODO-6405
 2. TODO-5603
 3. TODO-6428
 
@@ -536,23 +535,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the struct brace constructor diagnostic only.
   - repro: `[struct] Visits() { [i32 mut] count{7i32} }`, `[struct] Box() { [Visits] initial }`, `[return<int>] main() { return(Box{}.initial.count) }` with `primec --emit=vm file.prime`.
 
-- [ ] TODO-6404: HSK 1 tutor Tutor page and placement (audio deferred)
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6403
-  - scope: Tutor (docs/hsk1_mockup Tutor, TutorMobile) and Find my level (Placement) screens on the engine: one question per turn, typed Hanzi input safe under IME composition, choice, word order, "I don't know", "Can't listen now", Just tell me, Easier, Harder, resume from, no feedback during placement. Audio and microphone are out of scope for now (decided 2026-12-03): listening and speech items render as "Can't listen now" style pending evidence, so listening and speech levels stay pending, and a follow-up leaf adds playback later.
-  - acceptance:
-    - the brief's checks 1, 2 and 5 pass in the browser (five-question diagnostic with feedback withheld; wrong location answer narrows then explains then retests; with no audio, listening and speech stay pending while other practice works)
-    - full release gate green
-  - stop_rule: those flows; more content is separate leaves.
-
 - [ ] TODO-6405: HSK 1 tutor final assessment, coverage audit page and acceptance run
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6404
+  - status: ready
   - created_at: 2026-12-03
   - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
   - parallel_track: hsk1-tutor

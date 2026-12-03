@@ -1,0 +1,136 @@
+// Find my level (brief section 3): the five placement items of the course, asked one at a time with no feedback until the
+// last one is answered. The learner record holds the position: `phase` "asking" with `askKind` "placement", `itemId` the
+// pending item and `sessionDone` the number answered, so a saved record resumes at the pending question. Every answer is
+// recorded as placement evidence (help 4): a right answer gives the skill a provisional level 1 in that modality, a wrong
+// one marks it assessed at level 0, a skipped or inconclusive one records nothing about the level, so the skill stays
+// Not assessed (and listening stays pending while audio is off). An answer that names another turn number is stale.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The positions of the placement items in the course, in the order they are asked.
+[vector<i32> effects(heap_alloc)]
+placement_positions([Course] course) {
+  [vector<i32> mut] positions{vector<i32>()}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    if(course.items[n].role.view().equalsText("placement")) {
+      positions.push(n)
+    }
+  }
+  return(positions)
+}
+
+// Whether a placement is in progress.
+[bool effects(none)]
+placement_active([Learner] learner) {
+  return(learner.phase.view().equalsText("asking") && learner.askKind.view().equalsText("placement"))
+}
+
+// Whether the learner has any placement answer on record.
+[bool effects(none)]
+placement_taken([Learner] learner) {
+  for([i32 mut] n{0}; n < learner.log.count(); ++n) {
+    if(learner.log[n].help == 4) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// Puts the placement item at `position` of the placement list as the pending question of a new turn.
+[effects(heap_alloc)]
+placement_ask([Reference<Learner> mut] learner, [Course] course, [i32] position) {
+  [vector<i32>] positions{placement_positions(course)}
+  learner.turn = learner.turn + 1
+  learner.phase = stringFrom("asking")
+  learner.askKind = stringFrom("placement")
+  learner.itemId = course.items[positions[position]].id.view().toOwned()
+}
+
+// Starts a placement at the first item. Any session in progress is dropped (its answers stay recorded).
+[bool effects(heap_alloc)]
+placement_begin([Reference<Learner> mut] learner, [Course] course) {
+  if(placement_positions(course).count() == 0) {
+    return(false)
+  }
+  learner.sessionDone = 0
+  learner.shown = String{}
+  placement_ask(learner, course, 0)
+  return(true)
+}
+
+// Records `outcome` for the pending item and moves to the next one, or ends the placement after the last. Nothing happens
+// when the turn is stale or no placement item is pending; the result says whether the answer was taken.
+[bool effects(heap_alloc)]
+placement_record([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i32] outcome, [i64] day) {
+  if(!placement_active(learner) || turnNumber != learner.turn) {
+    return(false)
+  }
+  [i32] index{item_index(course.items, learner.itemId.view())}
+  if(index < 0) {
+    return(false)
+  }
+  [Item] item{course.items[index]}
+  record_evidence(learner, item, item.skill.view(), max_i32(0, modality_code(item.modality.view())), outcome, 4, true, day)
+  learner.sessionDone = learner.sessionDone + 1
+  [vector<i32>] positions{placement_positions(course)}
+  if(learner.sessionDone >= positions.count()) {
+    learner.phase = stringFrom("idle")
+    learner.askKind = String{}
+    learner.itemId = String{}
+    return(true)
+  }
+  placement_ask(learner, course, learner.sessionDone)
+  return(true)
+}
+
+// Grades `answer` and records it: right 0, wrong 1, partial 5 (logged, no level), inconclusive 3.
+[bool effects(heap_alloc)]
+placement_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [String] answer, [i64] day) {
+  [i32] index{item_index(course.items, learner.itemId.view())}
+  if(!placement_active(learner) || turnNumber != learner.turn || index < 0) {
+    return(false)
+  }
+  [Grade] grade{grade_answer(course.items[index], answer)}
+  [i32 mut] outcome{3}
+  if(grade.outcome == 0) {
+    outcome = 0
+  }
+  if(grade.outcome == 1) {
+    outcome = 1
+  }
+  if(grade.outcome == 2) {
+    outcome = 5
+  }
+  return(placement_record(learner, course, turnNumber, outcome, day))
+}
+
+// "I don't know" is a wrong answer.
+[bool effects(heap_alloc)]
+placement_dont_know([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i64] day) {
+  return(placement_record(learner, course, turnNumber, 1, day))
+}
+
+// "Can't listen now": the item is skipped, and listening checks wait until the learner can listen.
+[bool effects(heap_alloc)]
+placement_cant_listen([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i64] day) {
+  [i32] index{item_index(course.items, learner.itemId.view())}
+  if(index >= 0 && modality_code(course.items[index].modality.view()) == 0) {
+    learner.audio = false
+  }
+  return(placement_record(learner, course, turnNumber, 2, day))
+}
+
+// What a placement item's answer was, from the log: the outcome of the latest placement evidence for `item`, or -1 when it
+// was not answered.
+[i32 effects(none)]
+placement_outcome([Learner] learner, [StringView] item) {
+  [i32 mut] found{-1}
+  for([i32 mut] n{0}; n < learner.log.count(); ++n) {
+    if(learner.log[n].help == 4 && learner.log[n].item.view().equals(item)) {
+      found = learner.log[n].outcome
+    }
+  }
+  return(found)
+}

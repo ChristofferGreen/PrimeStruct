@@ -1,0 +1,51 @@
+// The one static script of StepByStep, served as /static/app.js (compiled into the program like the stylesheet). The pages
+// work without it; it adds three things: Enter does not submit an answer while an input method is composing (a Chinese
+// IME uses Enter to pick a candidate), the word buttons of a word-order question append their word to the answer, and a copy
+// of the learner's state is kept in localStorage ("stepbystep-state") after each page, as a backup that Save and restore
+// can paste back.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+[effects(heap_alloc)]
+js([Reference<String> mut] out, [string] line) {
+  out.append(line)
+  out.pushByte(10u8)
+}
+
+[String effects(heap_alloc)]
+script_text() {
+  [String mut] out{String{}}
+  js(out, "(function () {")
+  js(out, "  var composing = false;")
+  js(out, "  var endedAt = 0;")
+  js(out, "  document.addEventListener('compositionstart', function () { composing = true; }, true);")
+  js(out, "  document.addEventListener('compositionend', function () { composing = false; endedAt = Date.now(); }, true);")
+  js(out, "  document.addEventListener('keydown', function (e) {")
+  js(out, "    if (e.key !== 'Enter') { return; }")
+  js(out, "    var t = e.target;")
+  js(out, "    if (!t || t.getAttribute('data-ime') !== '1') { return; }")
+  js(out, "    if (e.isComposing || composing || e.keyCode === 229 || Date.now() - endedAt < 40) { e.preventDefault(); }")
+  js(out, "  }, true);")
+  js(out, "  var tokens = document.querySelectorAll('[data-token]');")
+  js(out, "  for (var i = 0; i < tokens.length; i++) {")
+  js(out, "    tokens[i].addEventListener('click', function (e) {")
+  js(out, "      var field = document.getElementById('answer');")
+  js(out, "      if (field) { field.value += e.currentTarget.getAttribute('data-token'); field.focus(); }")
+  js(out, "    });")
+  js(out, "  }")
+  js(out, "  var clears = document.querySelectorAll('[data-clear]');")
+  js(out, "  for (var j = 0; j < clears.length; j++) {")
+  js(out, "    clears[j].addEventListener('click', function (e) {")
+  js(out, "      var field = document.getElementById(e.currentTarget.getAttribute('data-clear'));")
+  js(out, "      if (field) { field.value = ''; field.focus(); }")
+  js(out, "    });")
+  js(out, "  }")
+  js(out, "  try {")
+  js(out, "    fetch('/export.json', { credentials: 'same-origin' }).then(function (r) { return r.ok ? r.text() : null; })")
+  js(out, "      .then(function (t) { if (t) { localStorage.setItem('stepbystep-state', t); } });")
+  js(out, "  } catch (e) { }")
+  js(out, "})();")
+  return(out)
+}

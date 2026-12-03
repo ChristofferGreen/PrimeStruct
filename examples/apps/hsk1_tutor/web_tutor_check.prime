@@ -1,0 +1,122 @@
+// Checks of the Tutor and Find my level screens (web_tutor.prime, engine_placement.prime, web_script.prime), run on the VM:
+//   primevm examples/apps/hsk1_tutor/web_tutor_check.prime
+// The exit code is the number of failed checks and each failure is printed as "FAIL <name>". They cover one question per
+// turn, the answer controls of each kind, the escape actions, the placement without feedback until its end, and the script.
+import<"./engine_course.prime">
+import<"./check_support.prime">
+import<"./web_script.prime">
+import<"./web_tutor.prime">
+import /std/collections/*
+import /std/file/*
+import /std/text/*
+import /std/text/view/*
+
+[struct]
+Checks() {
+  [vector<String> mut] failures{vector<String>()}
+
+  [mut effects(heap_alloc)]
+  expect([bool] condition, [string] name) {
+    if(!condition) {
+      this.failures.push(stringFrom(name))
+    }
+  }
+}
+
+[bool effects(heap_alloc)]
+has([String] page, [string] text) {
+  return(page.view().contains(textOf(text)))
+}
+
+[effects(heap_alloc)]
+check_options([Reference<Checks> mut] c) {
+  [vector<ChoiceOption>] lettered{choice_options("Which one is a book? A 书 B 桌子 C 椅子")}
+  c.expect(lettered.count() == 3, "lettered options are read from the prompt")
+  [vector<ChoiceOption>] slashed{choice_options("Is it 的 or 地? 的 / 地")}
+  c.expect(slashed.count() == 2, "slash separated options are read from the prompt")
+  c.expect(choice_options("Say hello").count() == 0, "a prompt without options has none")
+}
+
+[effects(heap_alloc)]
+check_tutor_page([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(learner, course.lessons[n].number)
+  }
+  [NextTask] task{task_for_skill(learner, course, textOf("L2"), false, "focus", textOf(""))}
+  [TutorTurn] turn{tutor_begin(learner, course, task)}
+  [String] page{tutor_page(course, learner, turn, TutorTurn{})}
+  c.expect(has(page, "action=\"/tutor/answer\""), "the question posts to /tutor/answer")
+  c.expect(has(page, "name=\"turn\""), "the form names the turn")
+  c.expect(has(page, "I don't know") && has(page, "formaction=\"/tutor/dont-know\""), "I don't know is one press")
+  c.expect(has(page, "Just tell me") && has(page, "formaction=\"/tutor/just-tell-me\""), "Just tell me is one press")
+  c.expect(has(page, "Easier") && has(page, "Harder"), "Easier and Harder are offered")
+  c.expect(has(page, "/static/app.js"), "the page loads the one script")
+  [i32] before{learner.log.count()}
+  [TutorTurn] stale{tutor_answer(learner, course, learner.turn + 5, stringFrom("x"), 0i64)}
+  c.expect(stale.stale && learner.log.count() == before, "a stale answer records nothing")
+}
+
+[effects(heap_alloc)]
+check_placement([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  c.expect(!placement_taken(learner) && !placement_active(learner), "a new learner has not placed")
+  c.expect(has(placement_intro_page(), "action=\"/placement/start\""), "the introduction starts the placement")
+  placement_begin(learner, course)
+  c.expect(placement_active(learner), "the placement is active after begin")
+  [i32 mut] asked{0}
+  [bool mut] leaked{false}
+  while(placement_active(learner) && asked < 20) {
+    [String] page{placement_page(course, learner)}
+    if(has(page, "Correct") || has(page, "Not quite")) {
+      leaked = true
+    }
+    c.expect(has(page, "/placement/dont-know"), "a placement question has its actions")
+    c.expect(!has(page, "Just tell me"), "a placement question has no Just tell me")
+    [i32] number{learner.turn}
+    if(asked == 1) {
+      placement_dont_know(learner, course, number, 0i64)
+    } else {
+      placement_answer(learner, course, number, stringFrom("zzz"), 0i64)
+    }
+    asked = asked + 1
+  }
+  c.expect(asked >= 3 && asked <= 5, "the placement asks three to five questions")
+  c.expect(!leaked, "no feedback is shown before the end")
+  c.expect(!placement_active(learner) && placement_taken(learner), "the placement ends and is taken")
+  c.expect(has(placement_result_page(course, learner, 0i64), "/tutor"), "the result links to the Tutor")
+}
+
+[effects(heap_alloc)]
+check_script([Reference<Checks> mut] c) {
+  [String] script{script_text()}
+  c.expect(has(script, "compositionstart") && has(script, "compositionend") && has(script, "isComposing"), "Enter waits for the input method")
+  c.expect(has(script, "localStorage"), "a copy of the state is kept in localStorage")
+  c.expect(script.count() < 4000, "the script stays small")
+}
+
+[int effects(heap_alloc, file_read, file_write)]
+main() {
+  [CourseLoad] loaded{load_shipped_course()}
+  if(!loaded.ok) {
+    write_stdout(stringFrom("FAIL course\n"))
+    return(1)
+  }
+  [Course] course{loaded.course}
+  [Checks mut] checks{Checks{}}
+  check_options(checks)
+  check_tutor_page(checks, course)
+  check_placement(checks, course)
+  check_script(checks)
+  [String mut] out{String{}}
+  for([i32 mut] n{0}; n < checks.failures.count(); ++n) {
+    out.append("FAIL ")
+    out.appendString(checks.failures[n])
+    out.pushByte(10u8)
+  }
+  [Result<FileError>] written{write_stdout(out)}
+  if(Result.error(written)) {
+    return(101)
+  }
+  return(min_i32(checks.failures.count(), 100))
+}

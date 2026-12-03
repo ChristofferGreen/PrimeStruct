@@ -174,6 +174,9 @@ write_next_card([/std/html/Writer mut] page, [Course] course, [Learner] learner,
   choice_form(page, "/session", "minutes", "20", "20 min", learner.minutes == 20)
   page.endElement("div")
   link_tag(page, "/map", "", "Pick something else")
+  if(!placement_taken(learner)) {
+    link_tag(page, "/placement", "", "Find my level")
+  }
   page.endElement("div")
   page.endElement("section")
 }

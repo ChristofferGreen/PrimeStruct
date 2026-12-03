@@ -2789,6 +2789,7 @@ are left unarchived.
 | TODO-6402 | HSK 1 tutor engine: evidence, levels, review schedule, tutor state machine, state JSON | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6402 | HSK 1 tutor engine: evidence, levels, review schedule, tutor state machine, state JSON | [2026-12.md](todo_archive/2026-12.md) | - |
 | TODO-6403 | HSK 1 tutor web shell: Today, Skill Map, persistence | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6404 | HSK 1 tutor Tutor page and placement (audio deferred) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6412 | HSK 1 tutor course content lives in JSON files loaded at startup | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6417 | Sessions.open used a moved value for a Data that is not a plain number | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6428 | Sessions.open used a moved value for a Data that is not a plain number | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
