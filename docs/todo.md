@@ -146,6 +146,7 @@ of sync with them.
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
 | TODO-6505 | Audit every question for learning value and rewrite or delete the weak ones | ready | hsk1-tutor |
 | TODO-6520 | The probe after a miss offers other scenes' answers, so the right one is obvious | ready | hsk1-tutor |
+| TODO-6521 | The first step is a guide to pinyin, the tones and typing | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
 | TODO-6450 | A learner can flag an answer they think is right | ready | hsk1-tutor |
 | TODO-6451 | StepByStep follows the system's dark mode | ready | hsk1-tutor |
@@ -224,6 +225,7 @@ of sync with them.
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6505 (hsk1-tutor): audit every question for learning value; rewrite or delete the weak ones
+- TODO-6521 (hsk1-tutor): the first step is a guide to pinyin, the tones and typing
 - TODO-6466 (hsk1-tutor): word groups load from course data and the course check enforces their building order
 - TODO-6468 (hsk1-tutor): character data, how each HSK 1 character is built and its stroke order
 - TODO-6479 (hsk1-tutor): an item is offered before the lesson that introduces its words
@@ -631,6 +633,28 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - no probe option repeats another, and the right option is shuffled (TODO-6504)
   - stop_rule: probe distractors only.
   - repro: on https://stepbystep.heuristics.art/tutor?skill=L2 answer 桌子在书上 to the book-on-a-table scene: the probe shows answers about a cat, water and an apple.
+
+- [ ] TODO-6521: The first step is a guide to pinyin, the tones and typing
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-03
+  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; owner's request: "the very first item needs to be a guide for how to type pinyin and explaining how the pinyin marks work and a description of the different up/down sounds", 2026-12-03)
+  - parallel_track: hsk1-tutor
+  - scope: a new learner meets pinyin, tone marks and typed answers with no explanation. Add a guide page (/start/pinyin) that is the first thing a new learner sees: Today for a learner with no evidence shows it as step one above the three starts, Find my level and Start from the beginning link to it until it is seen, and it stays reachable from the footer and from the P1 lesson. "I already know this" skips it. Seen is stored in the learner state and the export (older exports import as not seen). Not graded. Content, in this order, short and plain:
+    1. What pinyin is: Mandarin spelled in Latin letters; a syllable is an initial, a final and a tone; the tone is part of the word (mā and mà are different words).
+    2. The four tones and the neutral tone, each with its mark, a drawn pitch contour on a 1 to 5 scale (inline SVG, no image files), a plain description and two HSK 1 examples: first tone ā, high and level (5-5), 妈 mā, 三 sān; second tone á, rising like a surprised "what?" (3-5), 十 shí, 人 rén; third tone ǎ, low and dipping (2-1-4), in normal speech mostly just low, 我 wǒ, 好 hǎo; fourth tone à, sharply falling like a firm "no!" (5-1), 是 shì, 四 sì; neutral tone, no mark, short and light, 吗 ma, 的 de. Say that the app has no audio yet and that listening comes later.
+    3. Where the mark goes: on a or e if present, on the o of ou, otherwise on the last vowel (liù, guì); ü keeps its dots after n and l (nǚ) and is written u after j, q, x and y (qù).
+    4. Tones change in speech but not in writing: two third tones, the first rises (你好 is said ní hǎo, written nǐ hǎo); 不 bù becomes bú before a fourth tone (不是 bú shì); 一 yī changes too. Pinyin in this app is written in the dictionary form.
+    5. Typing pinyin in answers: a tone mark or a tone number after each syllable are the same answer (nǐ hǎo = ni3 hao3), 5 or nothing for the neutral tone (ma5, ma), v for ü (nv3 = nǚ); each question says whether tones are needed.
+    6. Typing Chinese characters: add the system's pinyin keyboard and switch to it; macOS (System Settings, Keyboard, Text Input, Input Sources, add Chinese Simplified, Pinyin - Simplified; switch with the globe key or Control-Space), Windows (Settings, Time and language, Language and region, add Chinese (Simplified, China), which includes Microsoft Pinyin; switch with Windows-Space), iPhone and iPad (Settings, General, Keyboard, Keyboards, Add New Keyboard, Chinese Simplified, Pinyin), Android (Gboard, Languages, add Chinese (Simplified) Pinyin). Type the pinyin without tones (nihao) and pick the characters from the list. Check each path against the vendor's current help page and cite the pages in the commit; describe the step if a path cannot be confirmed instead of guessing a menu name.
+    7. Three warm-up questions that follow docs/Hsk1QuestionGuide.md and are not counted: the tone of a known word from its mark (Which tone does 是 shì have?), typing a word's pinyin with a tone number (Type the pinyin of 好: hao3 or hǎo), typing a character with the system keyboard (Type 你 using your pinyin keyboard), each with feedback.
+  - acceptance:
+    - web_check: a new learner's Today shows the guide first with a skip; after it is seen or skipped Today shows the three starts; the page has the five tone sections with marks, contours and examples, the mark placement rules, the typing rules and the keyboard steps
+    - the warm-up questions accept tone marks and tone numbers and record no evidence
+    - the export round-trips "seen", and an older export imports
+    - 390 px wide without horizontal scrolling, keyboard usable, readable without the script
+  - stop_rule: the guide page and putting it first; audio is TODO-6446.
+  - repro: open https://stepbystep.heuristics.art with a new learner: Today offers Find my level and typed questions with no word on how to type pinyin or what the marks mean.
 
 - [ ] TODO-6466: Word groups load from course data and the course check enforces their building order
   - owner: ai
