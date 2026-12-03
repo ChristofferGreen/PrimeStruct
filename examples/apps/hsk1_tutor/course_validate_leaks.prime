@@ -1,0 +1,159 @@
+// Rules that keep a question from handing out its answer (docs/Hsk1QuestionGuide.md section 10, TODO-6510): a listening
+// item's prompt never prints what is played, the quick lesson right before an item never contains its model answer, a
+// choice item's answer is not the one option every other option varies in a different place (a centroid), and a
+// pronunciation item asks only for words the learner has met.
+
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./course_choices.prime">
+import<"./course_validate_structure.prime">
+import<"./course_validate_choices.prime">
+import<"./course_validate_options.prime">
+import<"./engine_text.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// A listening item has a script that its question text (the prompt up to its last question mark) does not print; every
+// other item has none.
+[effects(heap_alloc)]
+check_listening_script([Item] item, [Reference<Problems>] problems) {
+  [bool] listening{item.modality.view().equalsText("listening")}
+  if(!listening && item.script.count() > 0) {
+    problems.report("item", item.id.view(), "only a listening item has a script")
+    return()
+  }
+  if(!listening) {
+    return()
+  }
+  if(item.script.count() == 0) {
+    problems.report("item", item.id.view(), "a listening item has no script")
+    return()
+  }
+  [StringView] stem{question_stem(item.prompt.view())}
+  for([i32 mut] n{0}; n < list_count(item.script.view(), "; "); ++n) {
+    [StringView] piece{list_piece(item.script.view(), "; ", n)}
+    if(text_length(piece) >= 2 && stem.contains(piece)) {
+      problems.report("item", item.id.view(), "the prompt prints the script of a listening item")
+    }
+  }
+}
+
+// An answer a lesson could copy: a phrase or sentence of Hanzi (not one vocabulary entry, which a vocabulary lesson
+// glosses on purpose) or a tone-marked pinyin string, of two or more characters.
+[bool effects(heap_alloc)]
+copyable_answer([StringView] answer, [vector<VocabEntry>] vocab) {
+  if(text_length(answer) < 2) {
+    return(false)
+  }
+  if(has_hanzi(answer)) {
+    return(vocab_index(vocab, answer) < 0)
+  }
+  return(has_tone_mark(answer))
+}
+
+// The quick lesson right before an item (the lesson its `lesson` field names) does not contain the item's first accepted
+// answer, so the question tests the pattern and not a copy of the lesson's example.
+[effects(heap_alloc)]
+check_lesson_example([vector<Lesson>] lessons, [vector<VocabEntry>] vocab, [Item] item, [Reference<Problems>] problems) {
+  if(item.role.view().equalsText("placement") || item.lesson < 1 || item.lesson > lessons.count()) {
+    return()
+  }
+  [StringView] answer{list_piece(item.answers.view(), "|", 0)}
+  if(copyable_answer(answer, vocab) && lessons[item.lesson - 1].model.view().contains(answer)) {
+    problems.report("item", item.id.view(), "the quick lesson before it contains its model answer")
+  }
+}
+
+// The tokens of an option: its words when it has spaces, else its characters.
+[vector<String> effects(heap_alloc)]
+option_tokens([StringView] option) {
+  [vector<String> mut] tokens{vector<String>()}
+  if(option.contains(" ")) {
+    for([i32 mut] n{0}; n < list_count(option, " "); ++n) {
+      tokens.push(list_piece(option, " ", n).toOwned())
+    }
+    return(tokens)
+  }
+  [vector<i32>] points{code_points(option)}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    [String mut] token{String{}}
+    token.pushCodePoint(points[n])
+    tokens.push(token)
+  }
+  return(tokens)
+}
+
+// The place where `other` differs from `answer` when it is the same length and differs in exactly one token, else -1.
+[i32 effects(heap_alloc)]
+single_difference([vector<String>] answer, [vector<String>] other) {
+  if(answer.count() != other.count()) {
+    return(-1)
+  }
+  [i32 mut] place{-1}
+  for([i32 mut] n{0}; n < answer.count(); ++n) {
+    if(!answer[n].view().equals(other[n].view())) {
+      if(place >= 0) {
+        return(-1)
+      }
+      place = n
+    }
+  }
+  return(place)
+}
+
+// No centroid: when every wrong option differs from the answer in exactly one token, and no two of them in the same place,
+// the answer is the option that shares a detail with each of the others and can be found without reading the language.
+[effects(heap_alloc)]
+check_centroid([Item] item, [vector<ChoiceOption>] options, [i32] answer, [Reference<Problems>] problems) {
+  if(options.count() < 3 || answer < 0) {
+    return()
+  }
+  [vector<String>] mine{option_tokens(options[answer].value.view())}
+  [vector<i32> mut] places{vector<i32>()}
+  for([i32 mut] n{0}; n < options.count(); ++n) {
+    if(n != answer) {
+      [i32] place{single_difference(mine, option_tokens(options[n].value.view()))}
+      if(place < 0) {
+        return()
+      }
+      for([i32 mut] p{0}; p < places.count(); ++p) {
+        if(places[p] == place) {
+          return()
+        }
+      }
+      places.push(place)
+    }
+  }
+  problems.report("item", item.id.view(), "the answer is the centroid of its options: each wrong option changes another detail")
+}
+
+// A pronunciation question ("the pinyin of X") asks only for a word the learner has met: one a lesson up to the item's
+// has introduced, or one of the example words of the pinyin guide (/start/pinyin), which comes before every lesson.
+[effects(heap_alloc)]
+check_pronunciation_words([vector<Lesson>] lessons, [Item] item, [Reference<Problems>] problems) {
+  if(!item.prompt.view().contains("pinyin of")) {
+    return()
+  }
+  for([i32 mut] n{0}; n < list_count(item.glossed.view(), " "); ++n) {
+    [StringView] word{list_piece(item.glossed.view(), " ", n)}
+    [i32] introduced{introduced_in(lessons, word)}
+    if(!list_has(textOf("妈 三 十 人 我 好 是 四 吗 的"), " ", word) && (introduced < 1 || introduced > item.lesson)) {
+      problems.reportWord("item", item.id.view(), "asks for the pinyin of a word the learner has not met:", word)
+    }
+  }
+}
+
+// Every rule of this file over the item bank.
+[effects(heap_alloc)]
+validate_leak_rules([vector<Item>] items, [vector<Lesson>] lessons, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < items.count(); ++n) {
+    [Item] item{items[n]}
+    check_listening_script(item, problems)
+    check_lesson_example(lessons, vocab, item, problems)
+    check_pronunciation_words(lessons, item, problems)
+    if(item.scoring.view().equalsText("choice")) {
+      check_centroid(item, choice_options(item.prompt.view()), answer_position(item), problems)
+    }
+  }
+}

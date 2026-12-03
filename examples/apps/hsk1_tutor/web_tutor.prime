@@ -5,9 +5,9 @@
 // How an item is asked follows its scoring and modality: `choice` items are radio buttons (the options are read from the
 // prompt text: "A ... B ..." or "x / y"), typed, pinyin and rubric items are one text field (lang zh-Hans, so an input method
 // can compose into it), `order` items add one button per word that appends it to the field (the field works alone without the
-// script). A listening item needs audio, which this version does not have: it is shown without its question text (the
-// prompt is what the audio says) and the learner can only say they cannot listen now, which leaves the listening evidence
-// pending; likewise speech.
+// script). A listening item needs audio, which this version does not have: it is shown without its question text (what
+// the audio says is the item's `script`, kept apart from the prompt) and the learner can only say they cannot listen now,
+// which leaves the listening evidence pending; likewise speech.
 
 import<"./web_pages.prime">
 import<"./course_choices.prime">

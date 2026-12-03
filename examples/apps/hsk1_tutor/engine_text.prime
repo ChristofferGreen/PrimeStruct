@@ -89,8 +89,28 @@ lower_cp([i32] cp) {
   return(cp)
 }
 
-// `text` with white space and punctuation removed, full-width ASCII folded and ASCII letters lower-cased: the form two
-// answers are compared in.
+// `text` with the standard equivalents of Mandarin written as one form (docs/Hsk1QuestionGuide.md section 5): 哪里 and
+// 哪儿, 这里 and 这儿, 那里 and 那儿, 上面 and 上, 下面 and 下, 里面 and 里, 上边 and 上, 下边 and 下, 里边 and 里, 外边
+// and 外面. The place words with 里 come after the 哪里 family, so 哪里 is never read as 哪 plus 里. Words of another
+// meaning are not equivalents (想 and 要 stay different).
+[String effects(heap_alloc)]
+standard_equivalents([String] text) {
+  [String mut] out{text}
+  out = out.view().replaceAll(textOf("哪里"), textOf("哪儿"))
+  out = out.view().replaceAll(textOf("这里"), textOf("这儿"))
+  out = out.view().replaceAll(textOf("那里"), textOf("那儿"))
+  out = out.view().replaceAll(textOf("上面"), textOf("上"))
+  out = out.view().replaceAll(textOf("下面"), textOf("下"))
+  out = out.view().replaceAll(textOf("里面"), textOf("里"))
+  out = out.view().replaceAll(textOf("上边"), textOf("上"))
+  out = out.view().replaceAll(textOf("下边"), textOf("下"))
+  out = out.view().replaceAll(textOf("里边"), textOf("里"))
+  out = out.view().replaceAll(textOf("外边"), textOf("外面"))
+  return(out)
+}
+
+// `text` with white space and punctuation (also the commas inside an answer) removed, full-width ASCII folded, ASCII
+// letters lower-cased and the standard equivalents written as one form: the form two answers are compared in.
 [String effects(heap_alloc)]
 normalize_text([StringView] text) {
   [vector<i32>] points{code_points(text)}
@@ -101,7 +121,7 @@ normalize_text([StringView] text) {
       out.pushCodePoint(folded)
     }
   }
-  return(out)
+  return(standard_equivalents(out))
 }
 
 // Whether `text` has a Chinese character (the CJK ideograph blocks).

@@ -4,6 +4,7 @@
 import<"./course_choices.prime">
 import<"./course_validate_choices.prime">
 import<"./course_validate_options.prime">
+import<"./course_validate_leaks.prime">
 import /std/collections/*
 import /std/text/*
 import /std/text/view/*
@@ -77,12 +78,15 @@ check_item_vocabulary([vector<VocabEntry>] vocab, [vector<Lesson>] lessons, [Ite
   }
 }
 
-// Every Hanzi in the prompt or the answers belongs to one of the item's word tokens, so the tokens really annotate the
-// text and the vocabulary check above cannot be dodged by leaving a word out.
+// Every Hanzi in the prompt, the first accepted answer (the model answer the feedback shows) or the script of a listening
+// item belongs to one of the item's word tokens, so the tokens really annotate the text and the vocabulary check above
+// cannot be dodged by leaving a word out. The accepted variants after the first are not annotated: a learner who knows a
+// word the course has not taught yet (这里 for 这儿) types a correct answer and is marked right (TODO-6509).
 [effects(heap_alloc)]
 check_item_annotation([Item] item, [Reference<Problems>] problems) {
   check_text_annotation(item, item.prompt.view(), problems)
-  check_text_annotation(item, item.answers.view(), problems)
+  check_text_annotation(item, list_piece(item.answers.view(), "|", 0), problems)
+  check_text_annotation(item, item.script.view(), problems)
 }
 
 // Every Hanzi of `text` belongs to one of the item's word tokens.
@@ -195,6 +199,7 @@ check_items([vector<Item>] items, [vector<SkillNode>] skills, [vector<VocabEntry
   check_skill_items(skills, items, problems)
   validate_choice_items(items, skills, problems)
   validate_option_rules(items, vocab, problems)
+  validate_leak_rules(items, lessons, vocab, problems)
 }
 
 // Runs every rule over the course and returns what it found.

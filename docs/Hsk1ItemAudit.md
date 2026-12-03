@@ -333,3 +333,117 @@ Counts by skill: C1 keep 1, rewrite 0, delete 0; G2 keep 1, rewrite 0, delete 0;
 | V2 | 15 | 3 | 1 |
 | V3 | 2 | 3 | 0 |
 | all | 187 | 62 | 3 |
+
+## Second review (TODO-6509, TODO-6510, TODO-6511)
+
+The independent review in `docs/Hsk1ItemReview.md` (2026-12-03) was fixed in three slices. This section records every
+change: the item or lesson, the finding (S1 to S5 are the systemic ones), and what it is now. A finding answered
+without a change gives its reason. The item count stays 249: nothing was deleted or added in the first slice.
+
+### Slice 1: TODO-6509 and TODO-6510 (must fix and S1 to S5)
+
+**Mechanics.**
+
+- Items have an optional `script` field. Every listening item has one (26 items) and its prompt is only the
+  question (S4). `course_check` refuses a listening prompt, up to its last question mark, that prints the script.
+- Accepted variants after the first answer are no longer annotated in `words`, so they may use words not yet taught
+  (TODO-6509). The prompt, the options, the first answer and the script still are.
+- `normalize_text` writes the standard equivalents of guide section 5 as one form: 哪里/哪儿, 这里/这儿, 那里/那儿,
+  上面/上, 下面/下, 里面/里, 上边/上, 下边/下, 里边/里 and 外边/外面 (S3). Commas inside an answer were already
+  ignored (、 ， ,); `engine_check` now pins it. A bare place phrase, a final 呢 and an optional 的 are listed as
+  variants, because dropping 的 or 呢 everywhere would also accept 我书.
+- New `course_check` rules (`course_validate_leaks.prime`): a listening item has a script and its prompt does not
+  print it; the quick lesson numbered like the item contains no model answer (a phrase or sentence of Hanzi, or a
+  tone-marked pinyin string; a single vocabulary entry is exempt, as a vocabulary lesson glosses its words on
+  purpose); a choice answer is not the centroid of its options (every wrong option differs from it in one token,
+  and in different places); a "pinyin of" item glosses only words the learner has met (a lesson up to the item's, or
+  an example word of the pinyin guide: 妈 三 十 人 我 好 是 四 吗 的).
+
+**Lessons changed so the example no longer matches an item (S1).**
+
+| Lesson | Before | After |
+|---|---|---|
+| 1 | hear māma | hear bàba (P1-c2 is about māma) |
+| 2 | sān, shān and xiān | sī, shī and xī (P2 items ask sān, sì, shì, shí) |
+| 6 | 这本书, 那个杯子 | 这是我爸爸, 那是我妈妈, 你的家 (the V3 items ask 书, 杯子, 猫, 椅子) |
+| 7 | 你叫什么名字？ | 他叫什么名字？ |
+| 8 | 我喝茶, 她吃米饭 | 我看书, 她去商店 |
+| 10 | 三本书, 一杯水, 两个人 | 四本书, 五杯茶, 三个学生 |
+| 11 | 老师在学校里 | 爸爸在商店里 |
+| 13 | 他喝了水 | 他看了书 |
+| 15 | 明天上午九点, 今天五号 | 昨天下午三点, 明天十号, 我明天去商店 |
+| 16 | 我想买两杯茶; put 多少 and 钱 after the thing | 我想买四本书; 书多少钱 asks the price of a book |
+| 18 | the prose built 请 + 再 + 说 + 一遍 | 请说慢点, 我再看一遍: 再 and 遍 taught in another frame |
+| 21 | 你有什么事？, 买东西 | 我今天有事, 好东西 |
+| 22 | 看一下 | 听一下 (also answers G1-c21) |
+| 23 | "Put the place first and 在 after it", as in 中国 | "The thing comes first, then 在, then the place"; no 中国 |
+| 24 | 在外边 | 他在前面 |
+
+Lesson 14 (我想去学校) and lesson 25 (我到学校了) keep their text: G4-w1 now asks 商店 and A3-c8 asks 他到家了.
+
+**Items changed in slice 1.**
+
+| Item | Finding | Change |
+|---|---|---|
+| P1-c1, P1-c2, P1-w1, P1-w2 | S4 script in the prompt | script field; prompt is the question only |
+| P1-c4 | l1, l6: māma/māmā are invented, answer is the only unmarked option; S5 妈妈 not met | Which is the pinyin of 好 (good)? hǎo / hào / hē |
+| P1-r1 | S5 好 | Which is the pinyin of 我 (I)? wǒ / wǔ / wèn |
+| P2-c1 | S5 写 not met | Which is the pinyin of 是 (to be)? shì / sì / xǐ |
+| P2-c2, P2-w1 | S4 | script field |
+| P2-c3 | S5 吃 not met | Which is the pinyin of 三 (three)? xiān / shàng / sān |
+| P2-r1 | S1 lesson 2 gave sān; S5 | Which is the pinyin of 四 (four)? xià / sì / shì |
+| P2-w2 | l6: xiǔ is not a syllable | liù / jiù / jiǔ; script jiǔ |
+| P3-c1, P3-w2 | prompt printed ní hǎo | script ní hǎo (ma); the prompt asks for the written pinyin. Tones are asked, so toneless answers stay refused (the review's nihao applies only where tones are not asked) |
+| P3-c2 | reading sandhi is hearing without audio; bǔ invented | Type the pinyin of 谢谢 (thank you): xièxie |
+| P3-c3 | same | Type the pinyin of 老师 (teacher): lǎoshī |
+| P3-r1 | same; prompt named the syllable | Which is the pinyin of 你好? nǐ hǎo / nǐ hào / nǐ hē |
+| P3-w1 | S4 | script bú shì; asks the written first syllable (bù) |
+| V2-c1, V2-c2, V2-w1 | S4 | script field (V2-c2: the prompt says the sentence is about the speaker's mother) |
+| V2-c12 | l4: lesson 21 gave 你有什么事 and the answer was an awkward gloss | Read: 他今天有什么事？ what he has to do today / what he will eat today / what he will buy today |
+| Q1-c1, Q1-c2, Q1-w1 | S4 | script field |
+| L1-c1 | S1 lesson 6's scene | You hold a cup and a chair stands across the room: which word points at the chair? |
+| L1-c15 | l7 | also accepts 你们好 (punctuation was already ignored) |
+| L2-w3, L3-w1 | S4 | script field |
+| L2-c1, c2, c4, r2, w1, w2, PL-4 | S3 | bare place phrases (桌子上) and the 上面, 下面, 里面 forms listed; 上面 and the rest also match by normalization |
+| L2-c11 | l4 lesson 23 said "as in 中国" | the example is removed from the lesson; the question stays (中国 was taught in lesson 5) |
+| L2-c12, lesson 23 | l8 wrong rule | lesson text corrected (see the table above) |
+| L3-c1 | S3 | 猫在哪里, 猫在哪儿呢, 猫在哪里呢, 猫呢 |
+| L3-c4, L3-r2 | S3 | 在桌子下, 桌子下(面), 椅子上面有苹果 and the 一个 forms |
+| L3-c12, L3-c13 | S3 | bare 这儿, 这里, 那儿, 那里, 这边, 那边 and the 就在 and 在这边 forms; 杯子在那里 is graded right |
+| L3-c14 | S3 + S1 | 我在外面, 在外边, 在外面; lesson 24 no longer ends in 在外边 |
+| C1-c1, C1-c2, C1-w2, C3-c2, C3-w2 | S4 | script field |
+| C1-w1 | S2 centroid, S4 | 2x2 (tomorrow/today by afternoon/morning); script field |
+| C2-c1 | S2 | 2x2 (tomorrow/today by morning/afternoon); lesson 15's example is gone |
+| C2-c2 | S2 | 2x2 (shop/hospital by today/tomorrow), with the time said in plain English |
+| C2-r1 | S1 | fixed by the lesson 15 change (the chunks 明天 / 上午 / 九点 are no longer the lesson's example) |
+| C3-c1 | S2 | 2x2 (tomorrow/today by school/shop) |
+| C3-c2 | S2 | 2x2 (shop/school by apples/tea); script field |
+| C3-w1 | S2 | 2x2 (Friday/Saturday by afternoon/morning) |
+| C3-w2 | S2: option set rebuilt | come/are at school by morning/afternoon; script field |
+| SC1-a, SC2-a | S2 | 2x2 |
+| A1-c2, A1-r1 | S1 lesson 7 | lesson example 他叫什么名字; A1-c2 also accepts 你的名字是什么 and 请问你叫什么名字 |
+| A2-w2 | S3 | 上午我在学校学习 |
+| A3-c1, A3-w1, SC1-b, SC2-b | S3 | 请问 forms and a final 呢 (哪里 by normalization); SC2-b adds 你现在在哪儿 |
+| A3-c2, A4-c2 | S3 | 我想要一杯茶, 请给我一杯茶, 一杯茶 (and the price forms) |
+| A3-w2 | S3 | 我想买两本书，多少钱 and 两本书(，)多少钱 |
+| A4-c1, lesson 18 | l4, l9 | lesson teaches 再 and 遍 in 我再看一遍; the item asks 请再说一遍 (also 请您, 你能再说一遍吗, 请再说一次); the rationale no longer says "outside the syllabus" |
+| A3-c8 | S1 | 他到家了: at home / on his way home / at school / on his way to school |
+| A3-r2 | found by the new lesson rule (lesson 25 spelled 坐火车) | Which phrase means 'go by plane'? 开飞机 / 坐飞机 / 看飞机 |
+| A4-w1 | S3 | 我喝茶，你喝什么 |
+| SC1-c, SC2-c | S3 | the subject first and 我们 forms |
+| G3-w2 | l4, l2: echoed the lesson and hinted | Say 'He ate an apple': 他吃了苹果 / 他吃苹果了 / 他吃了一个苹果 |
+| G4-w1 | S1 | Say 'I want to go to the shop': 我想去商店 / 我要去商店 |
+| G4-c1 | S3 | 这里/这儿能喝水吗, 我能在这里喝水吗, 我可以喝水吗, 可以喝水吗 |
+| Q2-r1 | found by the new centroid rule | 2x2: 二杯水 / 两杯水 / 两个水 / 二个水 |
+| Q2-w1, Q2-w2, Q2-c2, Q3-w2, G1-c2, G1-w2, G1-c21 | S1 | fixed by the lesson changes (10, 15, 8, 22) |
+| Q4-c1 | l4, l7 | scene instead of "(the price)": You hold a cup in a shop; 杯子多少钱 (also 这个杯子多少钱, 这个多少钱, 多少钱) |
+| Q4-r1 | l1, l6 odd one out | 杯子多少钱 / 这是什么杯子 / 这是谁的杯子 |
+| Q4-w2 | S3 | 一个苹果多少钱, 这个苹果多少钱, 这个多少钱 |
+| PL-1, PL-3 | S4; minor: option order | script field; 1 / 2 / 3 / 4 and 8 / 9 / 10 in their natural order |
+| V3-c1, V3-c2 | S1 | fixed by the lesson 6 change: the example no longer shows 书 or 杯子 |
+
+Answered without a change:
+
+- **P3-c1 and P3-w2 accept 你好**: no. They ask for pinyin with tones, so Hanzi and toneless pinyin are not answers.
+- **L3-r2 variants**: 椅子上面有苹果 is added to the data and also matches by normalization.
+- **S5 for P3**: P3-c2 and P3-c3 are typed pinyin of words taught in lessons 4 and 5, so they are non-audio checks.

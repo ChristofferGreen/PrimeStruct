@@ -168,7 +168,17 @@ A question that fails line 1, 3 or 10 is deleted or rewritten from scratch, not 
   (TODO-6505);
 - a word-item option is not a vocabulary entry or a valid pinyin syllable (TODO-6505);
 - a typed prompt contains its own answer (TODO-6505);
-- duplicate options.
+- duplicate options;
+- a listening item has no `script`, or its prompt (up to the last question mark) prints the script (TODO-6510);
+- the quick lesson numbered like an item contains the item's first accepted answer, when that is a phrase or sentence
+  of Hanzi or a tone-marked pinyin string (a single vocabulary word is exempt) (TODO-6510);
+- a choice answer is the centroid of its options: every wrong option differs from it in exactly one token, in
+  different places (TODO-6510);
+- a "pinyin of" item glosses a word the learner has not met: not introduced by a lesson up to the item's and not an
+  example word of the pinyin guide (TODO-6510).
+
+The accepted variants after the first answer are exempt from the introduction-order rule (TODO-6509); the prompt, the
+options, the first answer and the script are not.
 
 Everything else in this guide is checked by review.
 

@@ -266,6 +266,24 @@ check_grading([Reference<Checks> mut] c, [Course] course) {
   c.expect(grade_answer(where, stringFrom("书不在桌子上")).outcome == 1, "a negated rubric answer is wrong")
   c.expect(grade_answer(where, stringFrom("书在桌子上面。")).outcome == 0, "a listed variant is correct")
   c.expect(grade_answer(where, stringFrom("在桌子上。")).outcome == 0, "the short variant is an exact answer")
+  c.expect(grade_answer(where, stringFrom("桌子上")).outcome == 0, "the bare place phrase answers a where question")
+  c.expect(grade_answer(where, stringFrom("桌子上面。")).outcome == 0, "the bare place phrase with 上面 is the same answer")
+  c.expect(grade_answer(where, stringFrom("书在桌子下面")).outcome == 1, "上 and 下 are not equivalents")
+  [Item] farCup{course.items[item_index(course.items, textOf("L3-c13"))]}
+  c.expect(grade_answer(farCup, stringFrom("杯子在那里")).outcome == 0, "那里 is accepted where 那儿 is the model answer")
+  c.expect(grade_answer(farCup, stringFrom("就在那里。")).outcome == 0, "就在那里 is accepted")
+  c.expect(grade_answer(farCup, stringFrom("杯子在这里")).outcome == 1, "这里 is not 那里")
+  [Item] whereCat{course.items[item_index(course.items, textOf("L3-c1"))]}
+  c.expect(grade_answer(whereCat, stringFrom("猫在哪里")).outcome == 0, "哪里 is accepted where 哪儿 is the model answer")
+  c.expect(grade_answer(whereCat, stringFrom("猫在哪里呢？")).outcome == 0, "哪里 with a final 呢 is accepted")
+  c.expect(grade_answer(whereCat, stringFrom("猫呢")).outcome == 0, "猫呢 asks where the cat is")
+  [Item] underChair{course.items[item_index(course.items, textOf("L3-r2"))]}
+  c.expect(grade_answer(underChair, stringFrom("椅子上面有苹果")).outcome == 0, "上面 is the same as 上")
+  [Item] outside{course.items[item_index(course.items, textOf("L3-c14"))]}
+  c.expect(grade_answer(outside, stringFrom("我在外面")).outcome == 0, "外面 is the same as 外边")
+  [Item] price{course.items[item_index(course.items, textOf("A4-c2"))]}
+  c.expect(grade_answer(price, stringFrom("我想要一杯茶多少钱")).outcome == 0, "a comma inside an answer is optional")
+  c.expect(grade_answer(price, stringFrom("我想要一杯茶，多少钱。")).outcome == 0, "a comma where the model has none is ignored")
   c.expect(grade_rubric_negations(course), "no rubric item accepts a negated model answer")
   [Item] tone{course.items[item_index(course.items, textOf("P1-w1"))]}
   c.expect(grade_answer(tone, stringFrom("2")).outcome == 0, "tone number")

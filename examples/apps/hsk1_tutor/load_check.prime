@@ -116,6 +116,35 @@ check_option_rules([Reference<Checks> mut] c) {
   c.expect(fails_with(parse_valid_course(texts), "item L1-c2", "contains its own answer", ""), "a typed prompt with its answer is refused")
 }
 
+// The leak rules (docs/Hsk1QuestionGuide.md section 10, TODO-6510), each on one changed item, and the introduction-order
+// rule that exempts the accepted variants after the first answer (TODO-6509).
+[effects(heap_alloc, file_read)]
+check_leak_rules([Reference<Checks> mut] c) {
+  [CourseTexts mut] texts{read_shipped_course_texts()}
+  texts.sound = texts.sound.view().replaceAll(textOf("Which spelling did you hear? sì / shí / xǐ"), textOf("Play shí. Which spelling did you hear? sì / shí / xǐ"))
+  c.expect(fails_with(parse_valid_course(texts), "item P2-c2", "prints the script", ""), "a listening prompt that prints its script is refused")
+  texts = read_shipped_course_texts()
+  texts.sound = texts.sound.view().replaceAll(textOf(", \"script\": \"qí\""), textOf(""))
+  c.expect(fails_with(parse_valid_course(texts), "item P1-w1", "has no script", ""), "a listening item without a script is refused")
+  texts = read_shipped_course_texts()
+  texts.lessons = texts.lessons.view().replaceAll(textOf("他叫什么名字？"), textOf("你叫什么名字？"))
+  c.expect(fails_with(parse_valid_course(texts), "item A1-c2", "quick lesson before it contains its model answer", ""),
+           "a quick lesson that shows the model answer of an item before it is refused")
+  texts = read_shipped_course_texts()
+  texts.reading = texts.reading.view().replaceAll(textOf("tomorrow at three in the afternoon / today at three in the afternoon / tomorrow at three in the morning / today at three in the morning"),
+                                                  textOf("tomorrow at three in the afternoon / today at three in the afternoon / tomorrow at three in the morning"))
+  c.expect(fails_with(parse_valid_course(texts), "item SC1-a", "centroid", ""), "a choice answer that is the centroid of its options is refused")
+  texts = read_shipped_course_texts()
+  texts.sound = texts.sound.view().replaceAll(textOf("\"glossed\": \"我\""), textOf("\"glossed\": \"我 吃\""))
+  c.expect(fails_with(parse_valid_course(texts), "item P1-r1", "has not met", ""), "a pronunciation item for an unmet word is refused")
+  texts = read_shipped_course_texts()
+  texts.location = texts.location.view().replaceAll(textOf("\"answers\": \"我的书\", \"words\": \"我 的 书\""), textOf("\"answers\": \"我的书|我的书店\", \"words\": \"我 的 书\""))
+  c.expect(parse_valid_course(texts).ok, "a later accepted variant may use a word that is not taught yet")
+  texts = read_shipped_course_texts()
+  texts.location = texts.location.view().replaceAll(textOf("\"answers\": \"我的书\", \"words\": \"我 的 书\""), textOf("\"answers\": \"我的书店\", \"words\": \"我 的 书店\""))
+  c.expect(fails_with(parse_valid_course(texts), "item L1-c2", "not introduced yet", ""), "the first answer may not use a word before its lesson")
+}
+
 [int effects(heap_alloc, file_read, file_write)]
 main() {
   [Checks mut] checks{Checks{}}
@@ -123,6 +152,7 @@ main() {
   check_broken_json(checks)
   check_invalid_data(checks)
   check_option_rules(checks)
+  check_leak_rules(checks)
   [String mut] out{String{}}
   for([i32 mut] n{0}; n < checks.failures.count(); ++n) {
     out.append("FAIL ")

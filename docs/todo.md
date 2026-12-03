@@ -148,8 +148,6 @@ of sync with them.
 | TODO-6506 | 36 of 130 choice items have two options; the question guide asks for three or four | ready | hsk1-tutor |
 | TODO-6507 | Typed items without a location or existence pattern have no scaffold probe | ready | hsk1-tutor |
 | TODO-6508 | The pronunciation option rule checks letters against vocabulary pinyin, not a real syllable table | ready | hsk1-tutor |
-| TODO-6509 | Typed answers reject correct variants that use words not yet taught | ready | hsk1-tutor |
-| TODO-6510 | Fix the must-fix findings of the independent question review | ready | hsk1-tutor |
 | TODO-6511 | Fix the should-fix and minor findings of the independent question review | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
 | TODO-6450 | A learner can flag an answer they think is right | ready | hsk1-tutor |
@@ -232,7 +230,6 @@ of sync with them.
 - TODO-6468 (hsk1-tutor): character data, how each HSK 1 character is built and its stroke order
 - TODO-6479 (hsk1-tutor): an item is offered before the lesson that introduces its words
 - TODO-6478 (hsk1-tutor): engine_check's tutor-flow test depends on which L2 item the chooser picks first
-- TODO-6510 (hsk1-tutor): fix the must-fix findings of the independent question review
 - TODO-6511 (hsk1-tutor): fix the should-fix and minor findings of the independent question review
 
 ### Immediate Next 10
@@ -660,34 +657,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - load_check: an invented spelling such as shik and a made-up tone form are refused
   - stop_rule: the option rule only.
   - repro: an option `shik` is refused today only because no word contains those letters; `ihu` would pass inside xǐhuan.
-
-- [ ] TODO-6509: Typed answers reject correct variants that use words not yet taught
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1QuestionGuide.md section 5; found in the TODO-6505 audit report)
-  - parallel_track: hsk1-tutor
-  - scope: course_check applies the introduction-order rule to every accepted answer, so the audit could not add 哪里, 这里 or 那里 next to 哪儿, 这儿 and 那儿: a learner who already knows 这里 (from another course, or from a later lesson on a review) types a correct answer and is marked wrong. The rule exists so a question never needs an unseen word; it should constrain the prompt, the options and the first (model) answer shown in feedback, not the other accepted variants. Exempt accepted variants after the first from the introduction-order check, then add the natural variants the guide asks for (哪里/哪儿, 这里/这儿, 那里/那儿, 这边/那边 where they fit, optional subject, 一个/个).
-  - acceptance:
-    - course_check still fails a prompt, an option or a first answer that uses a word before its lesson, and accepts a later variant that does
-    - the L3 and L2 typed items accept the 里 forms; engine_check grades 杯子在那里 right for L3-c10
-  - stop_rule: the check and the variants; no grading change.
-  - repro: answer 杯子在那里 to L3-c10 ("The cup is far across the room"): graded wrong unless 那里 is listed, and course_check refuses listing it before its lesson.
-
-- [ ] TODO-6510: Fix the must-fix findings of the independent question review
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1ItemReview.md, the independent review after TODO-6505)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1ItemReview.md lists about 46 must-fix items and the systemic findings S1 to S5 against docs/Hsk1QuestionGuide.md (updated 2026-12-03 with the rules the review found missing: real options, no centroid answer, no odd one out, lesson recall, pronunciation of introduced words, standard typed equivalents, audio scripts kept out of prompts). Fix every must-fix item and S1, S2, S4 and S5: change the item or the lesson example where a lesson leaks the answer (lessons 2, 6, 7, 8, 10, 11, 13, 14, 15, 16, 18, 21, 22, 23, 24, 25), fix lesson 23's wrong "Put the place first and 在 after it", rebuild the centroid choice items as 2x2, move the script of listening items out of the prompt into its own field, and limit pronunciation items to introduced words (the pinyin guide's example words count as introduced). Add the standard typed equivalents of guide section 5 to grading normalization or the variants (哪里/哪儿 and the rest, inner commas ignored); coordinate with TODO-6509 for variants that use untaught words (do 6509 in the same slice if needed). Record each item's change in docs/Hsk1ItemAudit.md under a "Second review" section.
-  - acceptance:
-    - every must-fix entry of docs/Hsk1ItemReview.md is fixed or answered in the audit file with a reason
-    - course_check gains rules for what is mechanical: a quick lesson whose text contains a following check's first answer; a listening item whose prompt contains its script; a choice item whose wrong options each differ from the answer in exactly one token while sharing all other tokens (centroid)
-    - engine_check: 杯子在那里 and 桌子上 are graded right for the L3 and L2 items; a comma-less answer matches a model with a comma
-    - the six check programs pass
-  - stop_rule: must-fix and systemic findings; should-fix is TODO-6511.
-  - repro: lesson 23 on /tutor?skill=L2 says "Put the place first and 在 after it"; C2-c1 answers repeat lesson 15's 明天上午九点.
 
 - [ ] TODO-6511: Fix the should-fix and minor findings of the independent question review
   - owner: ai

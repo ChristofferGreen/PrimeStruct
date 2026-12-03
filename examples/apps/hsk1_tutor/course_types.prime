@@ -66,7 +66,9 @@ Lesson() {
 // "placement" item may also `probe` words that no lesson has introduced yet: they are what it finds out, and its result
 // is placement evidence only.
 // `scoring` is the rule: "choice", "typed", "pinyin", "order", "rubric" or "reviewer". `answers` are the accepted
-// variants separated by `|`; `rationales` explain the distractors or the misconception a wrong answer shows.
+// variants separated by `|`; `rationales` explain the distractors or the misconception a wrong answer shows. `script` is
+// what a listening item plays (clips of one item separated by `; `); it is stored apart from the prompt, so the prompt
+// never prints what the learner is meant to hear. Only a listening item has one.
 [struct]
 Item() {
   [String mut] id{String{}}
@@ -85,6 +87,7 @@ Item() {
   [String mut] grammar{String{}}
   [String mut] tasks{String{}}
   [String mut] rationales{String{}}
+  [String mut] script{String{}}
 }
 
 // A syllabus grammar point or communicative task the coverage audit expects some item or lesson to cover.

@@ -97,10 +97,10 @@ check_ask([Reference<Checks> mut] c, [Course] course) {
   [String] before{export_state(learner, course)}
   [String] zai{ask_page(course, textOf("在"))}
   c.expect(has(zai, "zài") && has(zai, "to be at") && has(zai, "Taught in lesson 11"), "a quick question on 在 gives the word and its lesson")
-  c.expect(has(zai, "在 and location words") && has(zai, "Example:") && has(zai, "老师在家"), "the grammar point comes with its example")
+  c.expect(has(zai, "在 and location words") && has(zai, "Example:") && has(zai, "爸爸在家"), "the grammar point comes with its example")
   c.expect(has(zai, "href=\"/map?skill=L2\"") && has(zai, "href=\"/\""), "the answer links to the skill and back to Today")
   [String] where{ask_page(course, textOf("where"))}
-  c.expect(has(where, "哪儿") && has(where, "在 and location words") && has(where, "老师在家"), "a question on where gives 哪儿 and the grammar point")
+  c.expect(has(where, "哪儿") && has(where, "在 and location words") && has(where, "爸爸在家"), "a question on where gives 哪儿 and the grammar point")
   c.expect(has(ask_page(course, textOf("zai")), "在") && has(ask_page(course, textOf("Zài")), "在"), "pinyin finds the word with or without tone marks")
   [String] keyword{ask_page(course, textOf("question words"))}
   c.expect(has(keyword, "question words in place"), "a keyword finds the grammar point")
@@ -126,7 +126,7 @@ check_map([Reference<Checks> mut] c, [Course] course) {
   c.expect(has(page, "aria-pressed=\"true\">Full mastery") && has(page, "aria-pressed=\"false\">Independent"), "the target defaults to full mastery")
   c.expect(has(page, "Unlocks") && has(page, "href=\"/map?skill=L3\""), "the L2 detail shows L3 as unlocked by it")
   c.expect(has(page, "Evidence 0/2 toward level 1"), "the detail shows the evidence count toward the next level")
-  c.expect(has(page, "Lesson preview") && has(page, "Say where a known thing or person is with") && has(page, "老师在家"), "the detail previews the L2 lesson")
+  c.expect(has(page, "Lesson preview") && has(page, "Say where a known thing or person is with") && has(page, "爸爸在家"), "the detail previews the L2 lesson")
   c.expect(has(page, "not independent practice"), "the preview says reading is not practice")
   [i32] twoPos{skill_pos(learner, textOf("L2"))}
   for([i32 mut] m{0}; m < 4; ++m) {

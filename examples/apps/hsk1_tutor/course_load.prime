@@ -78,6 +78,15 @@ read_text([Document] doc, [i32] entry, [string] name, [StringView] file, [i32] i
   out = doc.text(node).toOwned()
 }
 
+// The string field `name` of `entry` into `out` when it is there; a missing field leaves `out` empty (an optional field).
+[effects(heap_alloc)]
+read_optional_text([Document] doc, [i32] entry, [string] name, [Reference<String> mut] out) {
+  [i32] node{doc.get(entry, textOf(name))}
+  if(doc.isString(node)) {
+    out = doc.text(node).toOwned()
+  }
+}
+
 // The integer field `name` of `entry` (0 and an `error` when it is missing). A result instead of a reference parameter:
 // a reference to a struct field of integer type does not write through (docs/todo.md, TODO-6431).
 [i32 effects(heap_alloc)]
@@ -269,6 +278,7 @@ read_items([String] text, [string] name, [Reference<vector<Item>> mut] items, [R
     read_text(doc, entry, "grammar", file, n, items[at].grammar, error)
     read_text(doc, entry, "tasks", file, n, items[at].tasks, error)
     read_text(doc, entry, "rationales", file, n, items[at].rationales, error)
+    read_optional_text(doc, entry, "script", items[at].script)
   }
 }
 
