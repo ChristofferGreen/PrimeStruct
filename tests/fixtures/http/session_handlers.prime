@@ -1,0 +1,275 @@
+// The handler API of /std/http/sessions (`state.sessions.open` and `find`) through AppRouter and WebApp
+// (tests/unit/backend_host/test_sessions.cpp runs this on the VM, with scripted random bytes, and through optexe). The
+// requests are parsed and dispatched by hand, so no socket is needed; tests/fixtures/http/sessions_server.prime serves
+// the same handlers over loopback. The exit code is the number of the first case that failed, or 0.
+import /std/http/*
+import /std/http/sessions/*
+import /std/text/*
+import /std/text/view/*
+import /std/web/*
+
+[struct]
+Visits() {
+  [i32 mut] count{0i32}
+}
+
+[struct]
+Site() {
+  [Sessions<Visits> mut] sessions{Sessions<Visits>{Visits{}}}
+}
+
+// The same site with sessions that are idle for too long the moment they are made: the clock of a program does not
+// move in a test, so a negative `idleMs` is what an expired session looks like.
+[return<Site> effects(heap_alloc)]
+expiring_site() {
+  return(Site{[sessions] Sessions<Visits>{Visits{}, SessionConfig{-1i64}}})
+}
+
+// The same site with `Secure` on in its configuration.
+[return<Site> effects(heap_alloc)]
+secure_site() {
+  return(Site{[sessions] Sessions<Visits>{Visits{}, SessionConfig{[secure] true}}})
+}
+
+// Opens the session and counts the visit.
+[effects(heap_alloc)]
+visit([Reference<Site>] site, [Request] request, [Reference<Response>] response) {
+  [Reference<Visits> mut] visits{site.sessions.open(request, response)}
+  visits.count = visits.count + 1i32
+  response.body.appendI64(convert<i64>(visits.count))
+}
+
+// A read-only view: reads the session of the request without creating or refreshing one.
+[effects(heap_alloc)]
+peek([Site] site, [Request] request, [Reference<Response>] response) {
+  [i32] slot{site.sessions.find(request)}
+  if(slot < 0i32) {
+    response.body.append("none")
+    return()
+  }
+  response.body.appendI64(convert<i64>(site.sessions.read(slot).count))
+}
+
+// Any handler, called through a generic parameter as `serve` calls it.
+[effects(heap_alloc)]
+handle_with<Handler>([Handler mut] handler, [Request] request, [Reference<Response>] response) {
+  handler(request, response)
+}
+
+[return<String> effects(heap_alloc)]
+copy_of([StringView] text) {
+  [String mut] out{String{}}
+  out.appendBytes(text.data, text.count())
+  return(out)
+}
+
+// The request line and headers of a GET for `path` with `cookie` (no Cookie header when it is empty).
+[return<String> effects(heap_alloc)]
+get_text([string] path, [StringView] cookie) {
+  [String mut] text{stringFrom("GET ")}
+  text.append(path)
+  text.append(" HTTP/1.1\r\n")
+  if(cookie.count() > 0i32) {
+    text.append("Cookie: sid=")
+    text.appendBytes(cookie.data, cookie.count())
+    text.append("\r\n")
+  }
+  text.append("\r\n")
+  return(text)
+}
+
+// What a handler answered: the status, the body and the whole serialized response.
+[struct]
+Answer() {
+  [i32 mut] status{0i32}
+  [String mut] body{String{}}
+  [String mut] wire{String{}}
+}
+
+[return<Answer> effects(heap_alloc)]
+ask<App>([App mut] app, [string] path, [StringView] cookie, [bool] secureConnection) {
+  [String] text{get_text(path, cookie)}
+  [Request] request{parseRequest(text.view(), 64i32)}
+  [Response mut] response{Response{}}
+  response.secure = secureConnection
+  handle_with(app, request, location(response))
+  return(Answer{[status] response.status, [body] copy_of(response.body.view()), [wire] response.serialize()})
+}
+
+// The id of the `Set-Cookie: sid=` header of an answer, or an empty text.
+[return<String> effects(heap_alloc)]
+cookie_id([Answer] answer) {
+  [StringView] wire{answer.wire.view()}
+  [i32] at{wire.indexOf("Set-Cookie: sid=")}
+  if(at < 0i32) {
+    return(String{})
+  }
+  return(copy_of(wire.slice(at + 16i32, at + 48i32)))
+}
+
+// Whether the Set-Cookie header of the answer is exactly the session cookie for `id`, with `tail` after SameSite=Lax.
+[return<bool> effects(heap_alloc)]
+cookie_is([Answer] answer, [StringView] id, [string] tail) {
+  [String mut] expected{stringFrom("Set-Cookie: sid=")}
+  expected.appendBytes(id.data, id.count())
+  expected.append("; Path=/; HttpOnly; SameSite=Lax")
+  expected.append(tail)
+  expected.append("\r\n")
+  return(answer.wire.view().indexOf(expected.view()) >= 0i32)
+}
+
+[return<bool> effects(heap_alloc)]
+sets_no_cookie([Answer] answer) {
+  return(answer.wire.view().indexOf("Set-Cookie") < 0i32)
+}
+
+[return<bool> effects(heap_alloc)]
+body_is([Answer] answer, [string] text) {
+  return(answer.status == 200i32 && answer.body.equalsText(text))
+}
+
+// Cases 1 to 29 on the app `app` over a site whose sessions live; 100 + ... for the others.
+[return<i32> effects(heap_alloc)]
+check_live<App>([App mut] app) {
+  // The first request opens a session: a new cookie with the session flags, and a count of 1.
+  [Answer] first{ask(app, "/visit", StringView{}, false)}
+  [String] id{cookie_id(first)}
+  if(!body_is(first, "1") || !session_id_valid(id.view()) || !cookie_is(first, id.view(), "")) {
+    return(1i32)
+  }
+  // The cookie reaches the same data and sets no new cookie.
+  [Answer] second{ask(app, "/visit", id.view(), false)}
+  if(!body_is(second, "2") || !sets_no_cookie(second)) {
+    return(2i32)
+  }
+  // A view reads the data of that session, sets no cookie and changes nothing.
+  [Answer] seen{ask(app, "/peek", id.view(), false)}
+  if(!body_is(seen, "2") || !sets_no_cookie(seen)) {
+    return(3i32)
+  }
+  [Answer] again{ask(app, "/visit", id.view(), false)}
+  if(!body_is(again, "3") || !sets_no_cookie(again)) {
+    return(4i32)
+  }
+  // A view without a cookie, or with one nobody issued, finds nothing and creates nothing.
+  [Answer] none{ask(app, "/peek", StringView{}, false)}
+  if(!body_is(none, "none") || !sets_no_cookie(none) || app.state.sessions.count() != 1i32) {
+    return(5i32)
+  }
+  [Answer] forgedView{ask(app, "/peek", textOf("00000000000000000000000000000000"), false)}
+  if(!body_is(forgedView, "none") || !sets_no_cookie(forgedView) || app.state.sessions.count() != 1i32) {
+    return(6i32)
+  }
+  // A forged cookie (well formed, never issued) gets a new session and a new cookie.
+  [Answer] forged{ask(app, "/visit", textOf("00000000000000000000000000000000"), false)}
+  [String] forgedId{cookie_id(forged)}
+  if(!body_is(forged, "1") || !session_id_valid(forgedId.view()) || forgedId.view().equals(id.view())) {
+    return(7i32)
+  }
+  if(!cookie_is(forged, forgedId.view(), "") || app.state.sessions.count() != 2i32) {
+    return(8i32)
+  }
+  // A malformed cookie is no different.
+  [Answer] malformed{ask(app, "/visit", textOf("not-a-session-id"), false)}
+  [String] malformedId{cookie_id(malformed)}
+  if(!body_is(malformed, "1") || !session_id_valid(malformedId.view()) || app.state.sessions.count() != 3i32) {
+    return(9i32)
+  }
+  // The sessions keep their own data.
+  [Answer] back{ask(app, "/visit", id.view(), false)}
+  [Answer] other{ask(app, "/visit", forgedId.view(), false)}
+  if(!body_is(back, "4") || !body_is(other, "2")) {
+    return(10i32)
+  }
+  // Under TLS the server sets `response.secure`, and the cookie gets Secure.
+  [Answer] tls{ask(app, "/visit", StringView{}, true)}
+  [String] tlsId{cookie_id(tls)}
+  if(!body_is(tls, "1") || !cookie_is(tls, tlsId.view(), "; Secure")) {
+    return(11i32)
+  }
+  return(0i32)
+}
+
+// The same on a site whose sessions are expired the moment they are made.
+[return<i32> effects(heap_alloc)]
+check_expiring<App>([App mut] app) {
+  [Answer] first{ask(app, "/visit", StringView{}, false)}
+  [String] id{cookie_id(first)}
+  if(!body_is(first, "1") || !session_id_valid(id.view())) {
+    return(21i32)
+  }
+  // The cookie names a session that has expired: a new session, a new id, a count of 1.
+  [Answer] second{ask(app, "/visit", id.view(), false)}
+  [String] secondId{cookie_id(second)}
+  if(!body_is(second, "1") || !session_id_valid(secondId.view()) || secondId.view().equals(id.view())) {
+    return(22i32)
+  }
+  // A view does not see an expired session.
+  [Answer] seen{ask(app, "/peek", secondId.view(), false)}
+  if(!body_is(seen, "none") || !sets_no_cookie(seen)) {
+    return(23i32)
+  }
+  return(0i32)
+}
+
+// The same on a site whose configuration turns Secure on: the connection is plain HTTP and the cookie still has it.
+[return<i32> effects(heap_alloc)]
+check_secure<App>([App mut] app) {
+  [Answer] first{ask(app, "/visit", StringView{}, false)}
+  [String] id{cookie_id(first)}
+  if(!body_is(first, "1") || !cookie_is(first, id.view(), "; Secure")) {
+    return(31i32)
+  }
+  [Answer] second{ask(app, "/visit", id.view(), false)}
+  if(!body_is(second, "2") || !sets_no_cookie(second)) {
+    return(32i32)
+  }
+  return(0i32)
+}
+
+[effects(heap_alloc)]
+add_routes<App>([App mut] app) {
+  app.get("/visit", visit)
+  app.view("/peek", peek)
+}
+
+[return<int> effects(heap_alloc, io_err)]
+main() {
+  [AppRouter<Site> mut] liveRouter{AppRouter<Site>{[state] Site{}}}
+  add_routes(liveRouter)
+  [i32] liveRouterResult{check_live(liveRouter)}
+  if(liveRouterResult != 0i32) {
+    return(liveRouterResult)
+  }
+  [WebApp<Site> mut] liveWeb{WebApp<Site>{[state] Site{}}}
+  add_routes(liveWeb)
+  [i32] liveWebResult{check_live(liveWeb)}
+  if(liveWebResult != 0i32) {
+    return(liveWebResult + 40i32)
+  }
+  [AppRouter<Site> mut] expiringRouter{AppRouter<Site>{[state] expiring_site()}}
+  add_routes(expiringRouter)
+  [i32] expiringRouterResult{check_expiring(expiringRouter)}
+  if(expiringRouterResult != 0i32) {
+    return(expiringRouterResult)
+  }
+  [WebApp<Site> mut] expiringWeb{WebApp<Site>{[state] expiring_site()}}
+  add_routes(expiringWeb)
+  [i32] expiringWebResult{check_expiring(expiringWeb)}
+  if(expiringWebResult != 0i32) {
+    return(expiringWebResult + 40i32)
+  }
+  [AppRouter<Site> mut] secureRouter{AppRouter<Site>{[state] secure_site()}}
+  add_routes(secureRouter)
+  [i32] secureRouterResult{check_secure(secureRouter)}
+  if(secureRouterResult != 0i32) {
+    return(secureRouterResult)
+  }
+  [WebApp<Site> mut] secureWeb{WebApp<Site>{[state] secure_site()}}
+  add_routes(secureWeb)
+  [i32] secureWebResult{check_secure(secureWeb)}
+  if(secureWebResult != 0i32) {
+    return(secureWebResult + 40i32)
+  }
+  return(0i32)
+}

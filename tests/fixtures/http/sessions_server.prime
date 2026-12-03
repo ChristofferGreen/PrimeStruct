@@ -1,0 +1,61 @@
+// A per-session visit counter served over loopback for tests/unit/backend_host/test_sessions.cpp: the handlers of
+// tests/fixtures/http/session_handlers.prime on a WebApp, under `serve` (MODE=serve, the default) or `serveWorkers`
+// (MODE=workers). IDLE_MS is the sessions' idle time (a negative one expires every session at once). The port is
+// printed as "listening on <port>". Build with the net and os shims.
+import /std/http/*
+import /std/http/server/*
+import /std/http/sessions/*
+import /std/net/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+import /std/web/*
+
+[struct]
+Visits() {
+  [i32 mut] count{0i32}
+}
+
+[struct]
+Site() {
+  [Sessions<Visits> mut] sessions{Sessions<Visits>{Visits{}}}
+}
+
+[effects(io_err)]
+log_serve_error([ServeError] err) {
+  print_line_error(err.why())
+}
+
+[effects(heap_alloc)]
+visit([Reference<Site>] site, [Request] request, [Reference<Response>] response) {
+  [Reference<Visits> mut] visits{site.sessions.open(request, response)}
+  visits.count = visits.count + 1i32
+  response.body.appendI64(convert<i64>(visits.count))
+}
+
+[effects(heap_alloc)]
+peek([Site] site, [Request] request, [Reference<Response>] response) {
+  [i32] slot{site.sessions.find(request)}
+  if(slot < 0i32) {
+    response.body.append("none")
+    return()
+  }
+  response.body.appendI64(convert<i64>(site.sessions.read(slot).count))
+}
+
+[return<int> effects(heap_alloc, io_err, net_io, file_read, task, lock, channel, atomic) on_error<ServeError, log_serve_error>]
+main() {
+  [String] mode{envOr(stringFrom("MODE"), stringFrom("serve"))}
+  [String] idle{envOr(stringFrom("IDLE_MS"), stringFrom("1800000"))}
+  [WebApp<Site> mut] app{WebApp<Site>{[state] Site{[sessions] Sessions<Visits>{Visits{}, SessionConfig{convert<i64>(idle.view().parseI32Or(1800000i32))}}}}}
+  app.get("/visit", visit)
+  app.view("/peek", peek)
+  [ServerConfig] config{ServerConfig{[port] 0i32, [readTimeoutMs] 2000i32, [acceptTimeoutMs] 200i32, [loopbackOnly] true,
+                                     [workers] 4i32}}
+  if(mode.equalsText("workers")) {
+    serveWorkers(app, config)?
+  } else {
+    serve(app, config)?
+  }
+  return(0i32)
+}

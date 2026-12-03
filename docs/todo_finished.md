@@ -2766,6 +2766,7 @@ are left unarchived.
 | TODO-6371 | The lowerer names the locals of a function in `IrLocalDebugSlot` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6372 | The snapshot goldens use compiled programs with a real vector, map and structs | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6374 | `Sessions<Data>` stores session data by id with idle expiry | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6375 | Handlers open and find their session through `state.sessions` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6378 | The full release gate runs green on the memory-owner walk | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6379 | The heap-owner walk names vector types through the collection registry | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |

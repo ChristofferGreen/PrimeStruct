@@ -2,8 +2,10 @@
 // It holds no cookies and speaks no HTTP: it maps a random id to a `Data` value, drops what has been idle too long
 // when it is next used (there is no timer thread), and compares ids in constant time. The clock is /std/os
 // `monotonicMs`; every call that reads it has an `...At` form that takes the time, which is how a test scripts the
-// clock. Linking and the random source are those of /std/os: an `optexe` program links stdlib/std/os/os_posix.cpp.
+// clock. `open` and `find` are the handler API: they read the session cookie of a `Request` and set it on a `Response`.
+// Linking and the random source are those of /std/os: an `optexe` program links stdlib/std/os/os_posix.cpp.
 import /std/collections/*
+import /std/http/*
 import /std/os/*
 import /std/text/*
 import /std/text/view/*
@@ -66,15 +68,19 @@ namespace sessions {
     return(difference == 0i32)
   }
 
-  // Session data by id. `create` makes a session and returns its id, `find` looks one up by id and keeps it alive, and
-  // `data` reads the value of a slot `find` returned. Slots are positions in the store: use one before the next call
+  // Session data by id. `create` makes a session and returns its id, `findId` looks one up by id and keeps it alive, and
+  // `data` reads the value of a slot `findId` returned. Slots are positions in the store: use one before the next call
   // that creates, finds, removes or sweeps, which can move sessions.
   [public struct]
   Sessions<Data>() {
+    // The value `open` gives a new session (a copy of it): a generic cannot make a default `Data` itself.
+    [public Data] initial
     [public SessionConfig] config{SessionConfig{}}
     [Vector<String> mut] ids{vector<String>()}
     [Vector<i64> mut] lastUsedMs{vector<i64>()}
     [Vector<Data> mut] values{vector<Data>()}
+    // The one value `open` hands out when the random source fails and no session could be made.
+    [Vector<Data> mut] orphan{vector<Data>()}
 
     // How many sessions are held, expired ones that no call has dropped yet included.
     [return<i32> effects(none)]
@@ -124,7 +130,7 @@ namespace sessions {
     // The slot of the session with this id, or -1 for an unknown, malformed or expired id. A session found is used at
     // `nowMs`: it stays for another `idleMs`. Sweeps first, and compares the id with every session's.
     [mut effects(heap_alloc), return<i32>]
-    findAt([i64] nowMs, [StringView] id) {
+    findIdAt([i64] nowMs, [StringView] id) {
       this.sweepAt(nowMs)
       if(!session_id_valid(id)) {
         return(-1i32)
@@ -144,8 +150,86 @@ namespace sessions {
     }
 
     [mut effects(heap_alloc), return<i32>]
-    find([StringView] id) {
-      return(this.findAt(monotonicMs(), id))
+    findId([StringView] id) {
+      return(this.findIdAt(monotonicMs(), id))
+    }
+
+    // The slot of the live session with this id at `nowMs`, or -1; reads only: it neither drops idle sessions nor
+    // gives the session another `idleMs`, so it is allowed on a read-only receiver (a view's state).
+    [return<i32> effects(none)]
+    peekAt([i64] nowMs, [StringView] id) {
+      if(!session_id_valid(id)) {
+        return(-1i32)
+      }
+      [i32 mut] found{-1i32}
+      [i32 mut] index{0i32}
+      while(index < this.ids.count()) {
+        if(session_ids_equal(this.ids[index].view(), id)) {
+          found = index
+        }
+        index = index + 1i32
+      }
+      if(found >= 0i32 && nowMs - this.lastUsedMs[found] > this.config.idleMs) {
+        return(-1i32)
+      }
+      return(found)
+    }
+
+    // The slot of the session that `request`'s cookie names, or -1 when it has none, a forged one or an expired one.
+    // Nothing is created, refreshed or dropped, so a read-only `app.view` handler may call it; read the value with
+    // `read(slot)`. The slot is valid until the next call that creates, finds, removes or sweeps.
+    [return<i32> effects(none)]
+    findAt([i64] nowMs, [Request] request) {
+      return(this.peekAt(nowMs, request.cookie(this.config.cookieName.view())))
+    }
+
+    [return<i32> effects(none)]
+    find([Request] request) {
+      return(this.findAt(monotonicMs(), request))
+    }
+
+    // The data of the session in `slot` for reading, on a read-only receiver.
+    [unsafe effects(none), return<Reference<Data>>]
+    read([i32] slot) {
+      return(/std/collections/vector/vectorElementRef<Data>(this.values, slot))
+    }
+
+    // The session of `request` as a place that the handler reads and writes. A cookie that names a live session
+    // gives that session another `idleMs`; no cookie, a forged one or an expired one makes a new session with
+    // a copy of `initial` and sets the cookie on `response` (`setCookie`: Path=/, HttpOnly, SameSite=Lax, and Secure when
+    // `config.secure` is on or `response.secure` is, which the server sets under TLS). When the random source fails
+    // no cookie is set and the data is a scratch value that no later request reaches. Needs a handler that may
+    // change the state (`get`, `post`, ...): a view takes its state read-only and cannot call it.
+    [mut effects(heap_alloc), return<Reference<Data>>]
+    openAt([i64] nowMs, [Request] request, [Reference<Response>] response) {
+      [i32] slot{this.findIdAt(nowMs, request.cookie(this.config.cookieName.view()))}
+      if(slot >= 0i32) {
+        return(this.data(slot))
+      }
+      [Data] fresh{this.initial}
+      [String] id{this.createAt(nowMs, fresh)}
+      if(id.count() == 0i32) {
+        this.orphan.clear()
+        this.orphan.push(fresh)
+        return(this.orphanData())
+      }
+      [bool] wasSecure{response.secure}
+      if(this.config.secure) {
+        response.secure = true
+      }
+      response.setCookie(this.config.cookieName.view(), id.view())
+      response.secure = wasSecure
+      return(this.data(this.ids.count() - 1i32))
+    }
+
+    [mut effects(heap_alloc), return<Reference<Data>>]
+    open([Request] request, [Reference<Response>] response) {
+      return(this.openAt(monotonicMs(), request, response))
+    }
+
+    [unsafe mut effects(none), return<Reference<Data>>]
+    orphanData() {
+      return(/std/collections/vector/vectorElementRef<Data>(this.orphan, 0i32))
     }
 
     // The data of the session in `slot`, a place: writes through it change the stored value.

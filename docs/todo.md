@@ -113,6 +113,7 @@ of sync with them.
 | --- | --- | --- | --- |
 | TODO-6389 | Each document window draws its own copy of the box view | ready | dev-box-view |
 | TODO-6396 | A display click or resize on the AppKit backend names the window of the last display made | ready | dev-box-view |
+| TODO-6399 | A generic cannot make a default value of its type parameter | ready | generic-default |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
 | TODO-6384 | A save in the editor starts one outline run, not two | ready | dev-mode-shell |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
@@ -169,13 +170,13 @@ of sync with them.
 
 ### Ready Now
 
-- TODO-6375 (web-sessions): handlers open and find their session through `state.sessions`
+- TODO-6376 (web-sessions): `todo_web` counts visits per session, and sessions are documented
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
 ### Immediate Next 10
 
 1. TODO-5603
-2. TODO-6375
+2. TODO-6376
 
 ### Priority Lanes
 
@@ -193,7 +194,7 @@ of sync with them.
 - Fused `fma` (IR opcodes `FmaF32` and `FmaF64`, done on the VM, the C++ emitters, arm64 native and GLSL): deferred TODO-6067 (x86_64 native FMA3, needs an x86_64 machine) (Wasm exact emulation)
 - macOS support: TODO-5545 (needs macOS)
 - Optimizing backends (docs/OptimizingBackendsPlan.md): flags ; IR dump ; benchmarks ; test matrix; VM speed ; passes ; real calls TODO-5752
-- Multithreading (docs/MultithreadingPrototype.md, Threads For Real; docs/WebAppsPlan.md, Concurrency; after the startup lane): TODO-5872; sessions:  (`Request.cookie`) (`setCookie`) (`randomHex`); TODO-5806 (sessions, option A) split into TODO-6374 (store with expiry, landed), TODO-6375 (handler API, ready) and TODO-6376 (example and docs)
+- Multithreading (docs/MultithreadingPrototype.md, Threads For Real; docs/WebAppsPlan.md, Concurrency; after the startup lane): TODO-5872; sessions:  (`Request.cookie`) (`setCookie`) (`randomHex`); TODO-5806 (sessions, option A) split into TODO-6374 (store with expiry, landed), TODO-6375 (handler API, landed) and TODO-6376 (example and docs, ready)
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
@@ -503,25 +504,25 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - on the VM and optexe
     - full release gate green
   - stop_rule: binding and writing a scalar `Reference` returned by a call; no change to struct references.
-  - repro: with `import /std/http/sessions/*`, `import /std/text/*`, `import /std/text/view/*` in an `[effects(heap_alloc), return<int>]` main: `[Sessions<i32> mut] store{Sessions<i32>{}}`, `[String] first{store.createAt(1000i64, 41i32)}`, `[i32] slot{store.findAt(2000i64, first.view())}`, `[Reference<i32> mut] place{store.data(slot)}`, `place = 42i32`, then `primec --emit=optexe prog.prime -o prog --link-arg stdlib/std/os/os_posix.cpp && ./prog` exits 3 with the VM error above.
+  - repro: with `import /std/http/sessions/*`, `import /std/text/*`, `import /std/text/view/*` in an `[effects(heap_alloc), return<int>]` main: `[Sessions<i32> mut] store{Sessions<i32>{0i32}}`, `[String] first{store.createAt(1000i64, 41i32)}`, `[i32] slot{store.findIdAt(2000i64, first.view())}`, `[Reference<i32> mut] place{store.data(slot)}`, `place = 42i32`, then `primec --emit=optexe prog.prime -o prog --link-arg stdlib/std/os/os_posix.cpp && ./prog` exits 3 with the VM error above.
 
-- [ ] TODO-6375: Handlers open and find their session through `state.sessions`
+- [ ] TODO-6399: A generic cannot make a default value of its type parameter
   - owner: ai
   - status: ready
-  - created_at: 2026-12-02
-  - phase: Web apps (docs/WebAppsPlan.md, Concurrency)
-  - parallel_track: web-sessions
-  - scope: Second slice of TODO-5806 (option A). `state.sessions.open(request, response)` returns a `Reference<Data>` to the request's session: it reads the session cookie (`Request.cookie`), refreshes a live session, or creates one and sets the cookie (`setCookie`, HttpOnly, SameSite=Lax, Path=/; `Secure` when `SessionConfig.secure` is on or the server runs TLS, as `Response.secure` does). `state.sessions.find(request)` reads without creating or refreshing and is allowed in a read-only `app.view` handler; `open` in a view is the existing compile error for a view that writes its state. Works with `WebApp<State>`, `AppRouter<State>`, `serve` and `serveWorkers`.
+  - created_at: 2026-12-03
+  - phase: Language core (generics)
+  - parallel_track: generic-default
+  - scope: Inside a generic, `[T] value{}` is rejected with `block expression requires a value` and `T{}` with `unknown call target: T`, so a generic container cannot hand out a default element; a generic struct's field `[T] initial` with no default also makes `Box<Visits>{}` fail with `argument count mismatch` instead of default-constructing it. `Sessions<Data>` (stdlib/std/http/sessions.prime) works around it with a required `initial` field. Make `T{}` (and `[T] value{}`) in a generic body construct the default of the instantiated struct, and let an omitted field of type `T` take its default, or reject the program with a diagnostic that says what to write instead.
   - acceptance:
-    - loopback tests: the first request gets a Set-Cookie with the flags above and later requests with that cookie reach the same data; an expired or forged cookie gets a new session; `find` in a view sees the data and sets no cookie; `open` in a view does not compile
-    - runs on the VM and optexe, under `serve` and `serveWorkers`
+    - the repro below compiles and exits 0 on the VM and optexe
+    - `Sessions<Data>{}` can drop `initial`, or the leaf records why `initial` stays
     - full release gate green
-  - stop_rule: `open` and `find`; no example changes.
+  - stop_rule: default construction of a type parameter in a generic body; no new construction syntax.
+  - repro: a file with `[struct] Visits() { [i32 mut] count{0i32} }`, `[return<T>] make_default<T>() { [T] value{T{}} return(value) }` and `main` returning `make_default<Visits>().count`; `primec --emit=vm file.prime -o out` fails with `unknown call target: T`. With `[T] value{}` it fails with `block expression requires a value`.
 
 - [ ] TODO-6376: `todo_web` counts visits per session, and sessions are documented
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6375
+  - status: ready
   - created_at: 2026-12-02
   - phase: Web apps (docs/WebAppsPlan.md, Concurrency)
   - parallel_track: web-sessions

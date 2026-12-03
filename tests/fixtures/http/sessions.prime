@@ -19,12 +19,12 @@ all_hex([String] id) {
 [return<i32> effects(heap_alloc)]
 run_cases() {
   // A created session is found by its id, with its data; the id is 32 lower-case hex digits.
-  [Sessions<i32> mut] store{Sessions<i32>{}}
+  [Sessions<i32> mut] store{Sessions<i32>{0i32}}
   [String] first{store.createAt(1000i64, 41i32)}
   if(first.count() != 32i32 || !all_hex(first)) {
     return(1i32)
   }
-  [i32] slot{store.findAt(2000i64, first.view())}
+  [i32] slot{store.findIdAt(2000i64, first.view())}
   if(slot < 0i32 || store.data(slot) != 41i32) {
     return(2i32)
   }
@@ -36,8 +36,8 @@ run_cases() {
   if(store.count() != 2i32) {
     return(4i32)
   }
-  [i32] secondSlot{store.findAt(2000i64, second.view())}
-  [i32] firstSlot{store.findAt(2000i64, first.view())}
+  [i32] secondSlot{store.findIdAt(2000i64, second.view())}
+  [i32] firstSlot{store.findIdAt(2000i64, first.view())}
   if(secondSlot < 0i32 || firstSlot < 0i32 || secondSlot == firstSlot) {
     return(5i32)
   }
@@ -45,35 +45,35 @@ run_cases() {
     return(6i32)
   }
   // Unknown and malformed ids are not found.
-  if(store.findAt(2000i64, "00000000000000000000000000000000") >= 0i32) {
+  if(store.findIdAt(2000i64, "00000000000000000000000000000000") >= 0i32) {
     return(8i32)
   }
-  if(store.findAt(2000i64, "") >= 0i32 || store.findAt(2000i64, "abc") >= 0i32) {
+  if(store.findIdAt(2000i64, "") >= 0i32 || store.findIdAt(2000i64, "abc") >= 0i32) {
     return(9i32)
   }
   // Upper case, a character outside 0-9a-f, one digit too many and one too few.
   [String mut] shouted{first}
   shouted.replace(0i32, 1i32, "A")
-  if(store.findAt(2000i64, shouted.view()) >= 0i32) {
+  if(store.findIdAt(2000i64, shouted.view()) >= 0i32) {
     return(10i32)
   }
   [String mut] odd{first}
   odd.replace(31i32, 32i32, "g")
-  if(store.findAt(2000i64, odd.view()) >= 0i32) {
+  if(store.findIdAt(2000i64, odd.view()) >= 0i32) {
     return(11i32)
   }
   [String mut] longer{first}
   longer.append("0")
-  if(store.findAt(2000i64, longer.view()) >= 0i32) {
+  if(store.findIdAt(2000i64, longer.view()) >= 0i32) {
     return(12i32)
   }
-  if(store.findAt(2000i64, first.view().slice(0i32, 31i32)) >= 0i32) {
+  if(store.findIdAt(2000i64, first.view().slice(0i32, 31i32)) >= 0i32) {
     return(13i32)
   }
   // An id that differs from a real one in its last digit only is not found.
   [String mut] near{first}
   near.replace(31i32, 32i32, if(first.byteAt(31i32) == 48u8, then() { "1" }, else() { "0" }))
-  if(store.findAt(2000i64, near.view()) >= 0i32) {
+  if(store.findIdAt(2000i64, near.view()) >= 0i32) {
     return(14i32)
   }
   if(!session_ids_equal(first.view(), first.view()) || session_ids_equal(first.view(), near.view())) {
@@ -81,28 +81,28 @@ run_cases() {
   }
 
   // Idle time: a session is kept at exactly idleMs, and each use gives it another idleMs.
-  [Sessions<i32> mut] short{Sessions<i32>{SessionConfig{1000i64}}}
+  [Sessions<i32> mut] short{Sessions<i32>{0i32, SessionConfig{1000i64}}}
   [String] kept{short.createAt(0i64, 1i32)}
   [String] idle{short.createAt(0i64, 2i32)}
-  if(short.findAt(1000i64, kept.view()) < 0i32) {
+  if(short.findIdAt(1000i64, kept.view()) < 0i32) {
     return(16i32)
   }
-  if(short.findAt(1999i64, kept.view()) < 0i32) {
+  if(short.findIdAt(1999i64, kept.view()) < 0i32) {
     return(17i32)
   }
   // `idle` was last used at 0: at 1001 it is gone, and `kept` (used at 1999) is not.
-  if(short.findAt(2000i64, idle.view()) >= 0i32) {
+  if(short.findIdAt(2000i64, idle.view()) >= 0i32) {
     return(18i32)
   }
   if(short.count() != 1i32) {
     return(19i32)
   }
-  [i32] keptSlot{short.findAt(2000i64, kept.view())}
+  [i32] keptSlot{short.findIdAt(2000i64, kept.view())}
   if(keptSlot < 0i32 || short.data(keptSlot) != 1i32) {
     return(20i32)
   }
   // `kept` was used at 2000; unused until 3001 it is gone, and a use before that would have kept it.
-  if(short.findAt(3001i64, kept.view()) >= 0i32) {
+  if(short.findIdAt(3001i64, kept.view()) >= 0i32) {
     return(21i32)
   }
   if(short.count() != 0i32) {
@@ -115,48 +115,48 @@ run_cases() {
   if(short.count() != 2i32) {
     return(23i32)
   }
-  if(short.findAt(6001i64, older.view()) >= 0i32 || short.findAt(6001i64, newer.view()) < 0i32) {
+  if(short.findIdAt(6001i64, older.view()) >= 0i32 || short.findIdAt(6001i64, newer.view()) < 0i32) {
     return(24i32)
   }
   short.sweepAt(7002i64)
-  if(short.count() != 0i32 || short.findAt(7002i64, latest.view()) >= 0i32) {
+  if(short.count() != 0i32 || short.findIdAt(7002i64, latest.view()) >= 0i32) {
     return(25i32)
   }
 
   // Ending a session; sessions keep their data across removals of others.
-  [Sessions<i32> mut] ended{Sessions<i32>{}}
+  [Sessions<i32> mut] ended{Sessions<i32>{0i32}}
   [String] alpha{ended.createAt(0i64, 10i32)}
   [String] beta{ended.createAt(0i64, 20i32)}
   [String] gamma{ended.createAt(0i64, 30i32)}
   if(!ended.remove(alpha.view()) || ended.remove(alpha.view()) || ended.count() != 2i32) {
     return(26i32)
   }
-  if(ended.findAt(0i64, alpha.view()) >= 0i32) {
+  if(ended.findIdAt(0i64, alpha.view()) >= 0i32) {
     return(27i32)
   }
-  if(ended.data(ended.findAt(0i64, beta.view())) != 20i32 || ended.data(ended.findAt(0i64, gamma.view())) != 30i32) {
+  if(ended.data(ended.findIdAt(0i64, beta.view())) != 20i32 || ended.data(ended.findIdAt(0i64, gamma.view())) != 30i32) {
     return(28i32)
   }
 
   // Data that is a struct is changed in place.
-  [Sessions<Visits> mut] visits{Sessions<Visits>{}}
+  [Sessions<Visits> mut] visits{Sessions<Visits>{Visits{}}}
   [String] visitor{visits.createAt(0i64, Visits{})}
-  [i32] visitorSlot{visits.findAt(10i64, visitor.view())}
+  [i32] visitorSlot{visits.findIdAt(10i64, visitor.view())}
   [Reference<Visits>] counter{visits.data(visitorSlot)}
   counter.count = counter.count + 1i32
-  [i32] again{visits.findAt(20i64, visitor.view())}
+  [i32] again{visits.findIdAt(20i64, visitor.view())}
   if(visits.data(again).count != 1i32) {
     return(29i32)
   }
 
   // The clock-reading forms: a session created now is found now (the default 30 minutes cannot have passed).
-  [Sessions<i32> mut] clocked{Sessions<i32>{}}
+  [Sessions<i32> mut] clocked{Sessions<i32>{0i32}}
   [String] now{clocked.create(9i32)}
-  [i32] nowSlot{clocked.find(now.view())}
+  [i32] nowSlot{clocked.findId(now.view())}
   if(nowSlot < 0i32 || clocked.data(nowSlot) != 9i32) {
     return(30i32)
   }
-  if(clocked.find("00000000000000000000000000000000") >= 0i32) {
+  if(clocked.findId("00000000000000000000000000000000") >= 0i32) {
     return(31i32)
   }
   return(0i32)
