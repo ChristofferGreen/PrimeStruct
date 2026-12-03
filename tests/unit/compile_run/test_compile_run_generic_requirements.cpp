@@ -777,9 +777,34 @@ main() {
 }
 )";
 
-  expectPrimecDiagnostic("generic_type_parameter_default_required_field",
+  expectPrimecDiagnostic(
+      "generic_type_parameter_default_required_field",
+      source,
+      {"argument count mismatch for /NeedsCount: missing required field(s): count"});
+}
+
+TEST_CASE("a struct brace constructor with missing fields names them and the fixes") {
+  const std::string source = R"(
+[struct]
+Visits() {
+  [i32 mut] count{7i32}
+}
+
+[struct]
+Box() {
+  [Visits] initial
+}
+
+[return<int>]
+main() {
+  return(Box{}.initial.count)
+}
+)";
+
+  expectPrimecDiagnostic("struct_brace_constructor_missing_field",
                          source,
-                         {"argument count mismatch for /NeedsCount"});
+                         {"missing required field(s): initial",
+                          "or give the field a default, e.g. [Visits] initial{Visits{}}"});
 }
 
 TEST_SUITE_END();

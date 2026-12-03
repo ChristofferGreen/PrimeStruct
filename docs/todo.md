@@ -113,7 +113,6 @@ of sync with them.
 | --- | --- | --- | --- |
 | TODO-6389 | Each document window draws its own copy of the box view | ready | dev-box-view |
 | TODO-6396 | A display click or resize on the AppKit backend names the window of the last display made | ready | dev-box-view |
-| TODO-6428 | A struct constructor with missing fields says only `argument count mismatch` | ready | ctor-diagnostic |
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
 | TODO-6384 | A save in the editor starts one outline run, not two | ready | dev-mode-shell |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
@@ -197,7 +196,6 @@ of sync with them.
 
 ### Ready Now
 
-- TODO-6428 (ctor-diagnostic): a struct constructor with missing fields names them
 - TODO-6405 (hsk1-tutor): HSK 1 tutor final assessment, coverage audit page and acceptance run; plan in docs/Hsk1TutorPlan.md
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 
@@ -205,7 +203,6 @@ of sync with them.
 
 1. TODO-6405
 2. TODO-5603
-3. TODO-6428
 
 ### Priority Lanes
 
@@ -520,20 +517,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: transform positions for this one diagnostic; no change to other messages.
   - notes: 2026-11-23, looked at and left: the span of the type needs the position of the template argument (a `Transform` carries the position of its name only; `Transform::templateArgs` has none) and the return-kind diagnostic is built in two local lambdas of src/semantics/SemanticsValidatorBuildReturnKinds.cpp (`failReturnKindDiagnostic` through `failDefinitionDiagnostic`, and `addReturnKindDiagnostic` for `--collect-diagnostics`) that choose the span by hand, `failDefinitionDiagnostic` clearing the context a caller sets first. Giving them another span means editing the semantics diagnostic builder (src/semantics/SemanticsValidatorDiagnostics.cpp and those lambdas), which TODO-5977 (one diagnostics builder) owns. Do it after that leaf: record the position of the first template argument in the parser (`ParserListsTransforms.cpp`, `Transform` in include/primec/ast/Ast.h, a full rebuild), add the offset of the unknown name inside the argument text, and pass the span to the builder.
-
-- [ ] TODO-6428: A struct constructor with missing fields says only `argument count mismatch`
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: Language core (diagnostics; found with TODO-6399)
-  - parallel_track: ctor-diagnostic
-  - scope: `Box{}` of `[struct] Box() { [Visits] initial }` (and `Box<Visits>{}` of a generic with `[T] initial`) fails with `argument count mismatch for /Box`, which does not say that `initial` is a required field or what to write (`Box{Visits{}}`, or give the field a default: `[Visits] initial{Visits{}}`, `[T] initial{T{}}` in a generic). Make the diagnostic of a struct brace constructor name the missing fields and the two ways to fix it.
-  - acceptance:
-    - the repro fails with a message that names `initial` and says to pass it or give it a default
-    - a test pins the message; the other `argument count mismatch` messages are unchanged
-    - full release gate green
-  - stop_rule: the struct brace constructor diagnostic only.
-  - repro: `[struct] Visits() { [i32 mut] count{7i32} }`, `[struct] Box() { [Visits] initial }`, `[return<int>] main() { return(Box{}.initial.count) }` with `primec --emit=vm file.prime`.
 
 - [ ] TODO-6405: HSK 1 tutor final assessment, coverage audit page and acceptance run
   - owner: ai

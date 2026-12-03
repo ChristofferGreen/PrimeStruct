@@ -1,6 +1,8 @@
 #include "SemanticsValidator.h"
 #include "SemanticsPrivateFieldAccess.h"
 
+#include <functional>
+#include <optional>
 #include <string>
 #include <unordered_set>
 #include <vector>
@@ -38,6 +40,54 @@ bool normalizeConstructorBlockArgument(
   constructorArgs = &normalizedArgs;
   constructorArgNames = &normalizedArgNames;
   return true;
+}
+
+// Names the fields a brace constructor leaves unbound: no named argument, not
+// reached by the positional arguments, and no default value.
+std::string
+describeMissingStructFields(const std::function<std::string(const BindingInfo &)> &typeText,
+                            const std::vector<ParameterInfo> &fieldParams,
+                            const std::vector<std::optional<std::string>> &argNames,
+                            const std::string &structPath) {
+  std::vector<bool> bound(fieldParams.size(), false);
+  size_t positionalCount = 0;
+  for (const auto &argName : argNames) {
+    if (!argName.has_value()) {
+      ++positionalCount;
+      continue;
+    }
+    for (size_t i = 0; i < fieldParams.size(); ++i) {
+      if (fieldParams[i].name == *argName) {
+        bound[i] = true;
+      }
+    }
+  }
+  std::string names;
+  std::string example;
+  for (size_t i = 0; i < fieldParams.size(); ++i) {
+    if (bound[i]) {
+      continue;
+    }
+    if (positionalCount > 0) {
+      --positionalCount;
+      continue;
+    }
+    if (fieldParams[i].defaultExpr != nullptr) {
+      continue;
+    }
+    if (!names.empty()) {
+      names += ", ";
+    } else {
+      const std::string text = typeText(fieldParams[i].binding);
+      example = "[" + text + "] " + fieldParams[i].name + "{" + text + "{}}";
+    }
+    names += fieldParams[i].name;
+  }
+  if (names.empty()) {
+    return "";
+  }
+  return "argument count mismatch for " + structPath + ": missing required field(s): " + names +
+         "; pass a value for each, or give the field a default, e.g. " + example;
 }
 
 } // namespace
@@ -134,10 +184,18 @@ bool SemanticsValidator::validateExprResolvedStructConstructorCall(
     }
   }
 
+  auto argumentCountDiagnostic = [&]() -> std::string {
+    std::string missing = describeMissingStructFields(
+        [this](const BindingInfo &binding) { return this->expectedBindingTypeText(binding); },
+        fieldParams,
+        *constructorArgNames,
+        *context.diagnosticResolved);
+    return missing.empty() ? "argument count mismatch for " + *context.diagnosticResolved : missing;
+  };
+
   if (!validateNamedArgumentsAgainstParams(fieldParams, *constructorArgNames, error_)) {
     if (error_.find("argument count mismatch") != std::string::npos) {
-      return failStructConstructorDiagnostic("argument count mismatch for " +
-                                            *context.diagnosticResolved);
+      return failStructConstructorDiagnostic(argumentCountDiagnostic());
     }
     captureExprContext(expr);
     return publishCurrentStructuredDiagnosticNow();
@@ -148,8 +206,7 @@ bool SemanticsValidator::validateExprResolvedStructConstructorCall(
   if (!buildOrderedArguments(fieldParams, *constructorArgs, *constructorArgNames, orderedArgs,
                              orderError)) {
     if (orderError.find("argument count mismatch") != std::string::npos) {
-      return failStructConstructorDiagnostic("argument count mismatch for " +
-                                            *context.diagnosticResolved);
+      return failStructConstructorDiagnostic(argumentCountDiagnostic());
     } else {
       return failStructConstructorDiagnostic(orderError);
     }
