@@ -23,8 +23,8 @@ sentence is replaced by this plan and every other requirement stands.
   retest, Just tell me = assisted), answer grading by structured rubric (typed Hanzi with variants, pinyin with tone marks
   or numbers, word order, choice), progress percentages and the Unicode text map.
 - **State**: per-visitor session, exported/imported as compact versioned JSON (`/std/json`), persisted on the server
-  and in `localStorage` through one small static script (the only client JavaScript: audio via `speechSynthesis` with a
-  support check and replay/slower, microphone recording kept local, IME composition-safe Enter, localStorage sync).
+  and in `localStorage` through one small static script for client needs (IME composition-safe Enter, localStorage sync). Audio and microphone are
+  deferred (decided 2026-12-03): listening and speech evidence stays pending.
 - **Screens** follow the mockup: Today (one recommended action, 5/10/20 min, due list, course mastery), Skill Map,
   Tutor (prompt and answer area first, progress beside it, Just tell me / Easier / Harder, I don't know, Can't
   listen now), Find my level (5 questions, one at a time, no feedback), Assessment (gated, resumable, feedback at the

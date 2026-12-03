@@ -135,7 +135,7 @@ of sync with them.
 | TODO-6401 | HSK 1 tutor course data: skills, vocabulary and items in PrimeStruct | ready | hsk1-tutor |
 | TODO-6402 | HSK 1 tutor engine: evidence, levels, review schedule, tutor state machine, state JSON | blocked | hsk1-tutor |
 | TODO-6403 | HSK 1 tutor web shell: Today, Skill Map, persistence | blocked | hsk1-tutor |
-| TODO-6404 | HSK 1 tutor Tutor page, placement and audio | blocked | hsk1-tutor |
+| TODO-6404 | HSK 1 tutor Tutor page and placement (audio deferred) | blocked | hsk1-tutor |
 | TODO-6405 | HSK 1 tutor final assessment, coverage audit page and acceptance run | blocked | hsk1-tutor |
 | TODO-6400 | A client that sends no cookie makes a session per request, with no cap on the store | ready | web-sessions |
 | TODO-6398 | A `Reference<i32> mut` local bound to a call that returns a `Reference<i32>` reads the referent as an address | ready | reference-scalar-bind |
@@ -567,7 +567,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: the shell; Tutor and Assessment pages may be placeholders.
 
-- [ ] TODO-6404: HSK 1 tutor Tutor page, placement and audio
+- [ ] TODO-6404: HSK 1 tutor Tutor page and placement (audio deferred)
   - owner: ai
   - status: blocked
   - blocked_on: TODO-6403
@@ -575,9 +575,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
   - parallel_track: hsk1-tutor
   - depends_on: TODO-6403
-  - scope: Tutor (docs/hsk1_mockup Tutor, TutorMobile) and Find my level (Placement) screens on the engine: one question per turn, typed Hanzi input safe under IME composition, choice, word order, "I don't know", "Can't listen now", Just tell me, Easier, Harder, resume from, no feedback during placement. One small static script for `speechSynthesis` playback with replay and slower, unsupported-audio detection (listening evidence left pending), local microphone record/playback and a reviewer rubric for speech.
+  - scope: Tutor (docs/hsk1_mockup Tutor, TutorMobile) and Find my level (Placement) screens on the engine: one question per turn, typed Hanzi input safe under IME composition, choice, word order, "I don't know", "Can't listen now", Just tell me, Easier, Harder, resume from, no feedback during placement. Audio and microphone are out of scope for now (decided 2026-12-03): listening and speech items render as "Can't listen now" style pending evidence, so listening and speech levels stay pending, and a follow-up leaf adds playback later.
   - acceptance:
-    - the brief's checks 1, 2 and 5 pass in the browser (five-question diagnostic with feedback withheld; wrong location answer narrows then explains then retests; audio and microphone off leaves listening and speech pending while other practice works)
+    - the brief's checks 1, 2 and 5 pass in the browser (five-question diagnostic with feedback withheld; wrong location answer narrows then explains then retests; with no audio, listening and speech stay pending while other practice works)
     - full release gate green
   - stop_rule: those flows; more content is separate leaves.
 
