@@ -2823,6 +2823,7 @@ are left unarchived.
 | TODO-6505 | Audit every question for learning value and rewrite or delete the weak ones | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6509 | Typed answers reject correct variants that use words not yet taught | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6510 | Fix the must-fix findings of the independent question review | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6511 | Fix the should-fix and minor findings of the independent question review | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6520 | The probe after a miss offers other scenes' answers, so the right one is obvious | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6521 | The first step is a guide to pinyin, the tones and typing | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 

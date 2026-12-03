@@ -447,3 +447,69 @@ Answered without a change:
 - **P3-c1 and P3-w2 accept 你好**: no. They ask for pinyin with tones, so Hanzi and toneless pinyin are not answers.
 - **L3-r2 variants**: 椅子上面有苹果 is added to the data and also matches by normalization.
 - **S5 for P3**: P3-c2 and P3-c3 are typed pinyin of words taught in lessons 4 and 5, so they are non-audio checks.
+
+### Slice 2: TODO-6511 and TODO-6506 (should fix and minor)
+
+Three items were deleted (246 items remain): L3-w3 (an English explanation of grammar, a reviewer item, l3), and
+V2-c13 and V2-c14 (typed recall of 狗 and 衣服 duplicated V2-c8 and V2-c9; V3 owns recall).
+
+| Item | Finding | Change |
+|---|---|---|
+| L1-w1 | two options naming the lesson's gloss | The speaker holds a cup that is hers: 这是我的杯子 / 那是我的杯子 / 这是你的杯子 / 那是你的杯子 (2x2) |
+| L1-c5 | two options | What does 您 mean? polite you / everyday you / you, plural |
+| L1-c6 | two options; 你好 and 你们好 would make 您好 the odd one out | 您好 / 你好 / 大家好 |
+| L1-r1, L3-r1 | the prompt states the rule | the rule is removed; a scene says what to pick (L3-r1 keeps its two options 在 / 有: the contrast is binary) |
+| L2-c3 | option B also answers | Scene: an apple under a chair. 苹果在椅子下 / 椅子在苹果下 / 苹果在椅子上 / 苹果椅子下 (the guide's swapped, wrong place word and missing 在 set) |
+| L2-c6, c7, c8 | the answer is the longest option; the only 3-character place word taught is 电影院, so no same-length Hanzi options exist | read the word: What does 电影院 / 房间 / 书店 mean? with three English options each |
+| L3-c2 | 桌子上有两杯 lacks the noun | removed; 桌子上有杯子 stays |
+| L3-w3 | explanation in English | deleted (L3 keeps two withheld items) |
+| L1-c16 | l7 | also accepts 老师好 |
+| L3-c14 | l7 | done in slice 1 |
+| L3-c5, c6, c7 | two options | here: 这儿 / 那儿 / 前面; there: 那里 / 这里 / 里面; this side: 那边 / 这边 / 外边. 哪儿 and 哪边 are not used as options: they would make the answer the odd one out |
+| C2-w1, C2-w2 | add a wrong option that shares the key word | 2x2 on where and when |
+| A1-c1 | l7 | 我的名字叫Anna added (case is ignored) |
+| A1-c13 | l7 | 家人在中国 added |
+| A2-c1 | l7 | 今天天气很热 added |
+| A3-c5 | 出租车 is the only 3-character option | What does 出租车 mean? taxi / train / aeroplane |
+| A4-r1 | come again and go home are not confusions | please say it again / please say it slowly / please look at it again (the lesson's own sentences) |
+| C2-c2 | English wording | done in slice 1 |
+| G1-c14, c19, c20, c22, G4-c2, Q4-w1 | l7 | 我要休息, 你在做什么呢, 我打开电视, 我要问你, 我要吃一个苹果, 我想要两杯茶 added |
+| G1-c21 | l4 | answered in slice 1: lesson 22 now shows 听一下 |
+| G1-c7 | two options | What happened? I saw him / I looked for him / I heard him |
+| Q3-c2 | two options | 上午 / 下午 / 现在 |
+| G2-w1 | l4 | Ask 'Is he a student?': 他是学生吗 |
+| G2-c2 | terminology | You point at a man and ask who he is. Complete 他是___？ with one word |
+| G2-r1 | two options | 这是什么 / 这是书吗 / 这是谁 |
+| Q1-c3, Q1-r1 | broken English; 三 and 九 are easy to spot | read a room number: 三五八 (358 / 538 / 385 / 835), 七九 (79 / 97 / 77 / 99) |
+| Q2-c1 | the menu hint | You order water for two people. Say 'two cups of water' in Chinese. |
+| Q3-c1, Q3-r1 | echo lesson 15; Q3-r1 has two tiles | Q3-c1: answered by the lesson 15 change (明天九点 is no longer shown). Q3-r1: 四点 / 明天 / 下午 for 明天下午四点 (后天 is not taught) |
+| P1-c2, P2-c2 | keep as listening items only | unchanged: they are listening items with scripts |
+| V2-c5 | 手机 is the odd one out among the 电 words; adding 电视 would not fix it | What does 手机 mean? mobile phone / computer / television / telephone |
+| V2-c8, V2-c9 | 人 and 事 are weak wrong options | 猫 / 狗 / 它 and a sentence: 我想买衣服 What does the writer want to buy? clothes / a phone / a computer |
+| V3-r1 | 书 is the only one-character option | Which character means 'book'? 家 / 书 / 人 |
+| V3-c1, V3-c2, V2-c15 | lesson spelled the answer | answered in slice 1 (lessons 6 and 21) |
+| PL-1, PL-3 | minor: natural order | done in slice 1 |
+| PL-2 | minor: two options | a woman / a man / the speaker |
+| G3-c2 | minor: 他没是学生 | kept (it is the one-place mistake of 没 for 不) with a third option 他不学生 |
+| A2-r1 | minor: terminology in the rationale | rewritten without "topic" and "comment" |
+| G1-r2 | minor: unclear English | Which word means 'to see' (the sight reaches you)? |
+| L1-r3 | minor: 他 is not "they" | 他们 / 她们 / 我们 |
+| L1-c3 | TODO-6506 | third option 她是我老师 |
+| L1-c4 | TODO-6506 | 2x2 with 椅子 (这是杯子 / 那是杯子 / 这是椅子 / 那是椅子) |
+| L1-w3 | TODO-6506 | third option: the speaker |
+| L1-c12, L1-c13 | TODO-6506 | 好 (contains 女) and 女儿 as the lookalike third options |
+| P1-c1 | TODO-6506 | third clip C (mà); options Clip A / Clip B / Clip C |
+| L2-c9, L3-c11 | TODO-6506 | the question is now where the writer is, with three places |
+| L2-w3 | TODO-6506 | 2x2: on or under the chair or the table |
+| L3-c3 | TODO-6506 | third option 桌子在书上 |
+| L3-w1 | TODO-6506 | third option: a cat |
+| C1-c1, C1-c4 | TODO-6506 | 2x2 (one or two cups; today or tomorrow) |
+| C1-c3, C1-w2, C3-c3 | TODO-6506 | third option: at school, his, water |
+| V2-c13, V2-c14 | minor: duplicates | deleted |
+
+Two-option items that stay (TODO-6506): P1-c2 (neutral or full tone), V2-c2 (他 or 她: 它 is taught in lesson 20), L1-c1
+and L1-r1 (这 or 那: no third word is taught yet), L3-r1 (在 or 有), C1-c2 and C1-r1 (yes or no) and A3-c7 (who comes by train:
+we or they). The confusion in each is binary and a third option would be invented.
+
+Answer positions were rebalanced for the skills the new options touched (P1, V2, L2, Q1, A3) by reordering the
+options, and the items' option order in the data means nothing: the tutor shuffles them when shown.
