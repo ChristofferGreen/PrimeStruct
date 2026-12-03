@@ -497,6 +497,61 @@ PhaseStatus instantiateGenericSumConstructorHead(ExprRewriteContext &rc) {
   return PhaseStatus::Continue;
 }
 
+// `T{}` in a generic body constructs the default of whatever `T` is instantiated with: the head is the type parameter,
+// and the specialization names the type it stands for (`Visits{}`, `Box<i32>{}`). Only an empty brace constructor is
+// rewritten; `T{value}` and `T(...)` keep their meaning, and a head that is not a parameter of this definition is left
+// to the validator.
+PhaseStatus instantiateTypeParameterDefaultConstruction(ExprRewriteContext &rc) {
+  Expr &expr = rc.expr;
+  // The parser spells an empty brace list as one empty `block` argument.
+  const bool emptyBraces =
+      expr.args.empty() ||
+      (expr.args.size() == 1 && expr.args.front().kind == Expr::Kind::Call &&
+       expr.args.front().name == "block" && expr.args.front().hasBodyArguments &&
+       expr.args.front().bodyArguments.empty() && expr.args.front().args.empty());
+  if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.isBinding ||
+      !expr.isBraceConstructor || !emptyBraces || !expr.templateArgs.empty() || expr.name.empty() ||
+      rc.mapping.find(expr.name) == rc.mapping.end()) {
+    return PhaseStatus::Continue;
+  }
+  const ResolvedType resolved = resolveTypeString(
+      expr.name, rc.mapping, rc.allowedParams, rc.namespacePrefix, rc.ctx, rc.error);
+  if (!rc.error.empty()) {
+    return rc.done(false);
+  }
+  if (!resolved.concrete || resolved.text.empty() || resolved.text == expr.name) {
+    return PhaseStatus::Continue;
+  }
+  if (semantics::isPrimitiveBindingTypeName(resolved.text) || resolved.text == "string") {
+    rc.error = "default construction " + expr.name + "{} requires a struct type, but " + expr.name +
+               " is " + resolved.text + ": write the value of " + resolved.text + " instead";
+    return rc.done(false);
+  }
+  std::string base;
+  std::string argText;
+  std::vector<std::string> args;
+  if (semantics::splitTemplateTypeName(resolved.text, base, argText)) {
+    if (!semantics::splitTopLevelTemplateArgs(argText, args)) {
+      rc.error = "invalid template arguments for " + resolved.text;
+      return rc.done(false);
+    }
+  } else {
+    base = resolved.text;
+  }
+  if (expr.sourceName.empty()) {
+    expr.sourceName = expr.name;
+  }
+  expr.name = base;
+  expr.templateArgs = std::move(args);
+  expr.templateArgDetails.clear();
+  expr.args.clear();
+  expr.argNames.clear();
+  if (!expr.name.empty() && expr.name.front() == '/') {
+    expr.namespacePrefix.clear();
+  }
+  return PhaseStatus::Continue;
+}
+
 PhaseStatus rewriteLiteralAndTaskCalls(ExprRewriteContext &rc) {
   Expr &expr = rc.expr;
   const SubstMap &mapping = rc.mapping;

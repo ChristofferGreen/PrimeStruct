@@ -1551,7 +1551,7 @@ random source and the clock (on the VM, `ps_os_random_bytes` and `ps_os_monotoni
 
 - `SessionConfig`: `idleMs` (`i64`, 1800000, 30 minutes), `cookieName` (`String`, `"sid"`) and `secure` (`bool`, false).
   The store reads `idleMs`; the other two are for the handler API.
-- `Sessions<Data>{initial, config}` (`Sessions<Data>{initial}` for the default config; `initial` is the value `open` gives a new session, because a generic cannot make a default `Data` itself): the store. A session is kept at exactly `idleMs` of idle
+- `Sessions<Data>{initial, config}` (`Sessions<Data>{initial}` for the default config; `initial` is the value `open` gives a new session, kept so a `Data` that has no default value still works; a generic can now make a default `Data` with `Data{}`): the store. A session is kept at exactly `idleMs` of idle
   time and dropped after more. There is no timer thread: every `create`, `findId` and `sweep` first drops what has been idle
   too long.
   - `create(data) -> String` (`heap_alloc`): makes a session holding `data` and returns its id, 32 lower-case hex characters

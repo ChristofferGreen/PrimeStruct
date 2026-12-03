@@ -694,4 +694,92 @@ main() {
   expectBackendsExit("generic_overload_call_in_lambda", source, 1);
 }
 
+TEST_CASE("T{} in a generic body makes the default of the instantiated struct") {
+  const std::string source = R"(
+[struct]
+Visits() {
+  [i32 mut] count{7i32}
+}
+
+[return<T>]
+make_default<T>() {
+  [T] value{T{}}
+  return(value)
+}
+
+[return<int>]
+main() {
+  return(make_default<Visits>().count)
+}
+)";
+
+  expectBackendsExit("generic_type_parameter_default", source, 7);
+}
+
+TEST_CASE("a generic struct field can default to T{}") {
+  const std::string source = R"(
+[struct]
+Visits() {
+  [i32 mut] count{7i32}
+}
+
+[struct]
+Box<T>() {
+  [T] initial{T{}}
+  [i32] tag{2i32}
+}
+
+[return<int>]
+main() {
+  [Box<Visits>] box{Box<Visits>{}}
+  return(box.initial.count + box.tag)
+}
+)";
+
+  expectBackendsExit("generic_field_type_parameter_default", source, 9);
+}
+
+TEST_CASE("T{} of a primitive type argument says to write the value") {
+  const std::string source = R"(
+[return<T>]
+make_default<T>() {
+  [T] value{T{}}
+  return(value)
+}
+
+[return<int>]
+main() {
+  return(make_default<i32>())
+}
+)";
+
+  expectPrimecDiagnostic("generic_type_parameter_default_primitive",
+                         source,
+                         {"default construction T{} requires a struct type, but T is i32"});
+}
+
+TEST_CASE("T{} of a struct with a required field is an argument count error") {
+  const std::string source = R"(
+[struct]
+NeedsCount() {
+  [i32] count
+}
+
+[return<T>]
+make_default<T>() {
+  [T] value{T{}}
+  return(value)
+}
+
+[return<int>]
+main() {
+  return(make_default<NeedsCount>().count)
+}
+)";
+
+  expectPrimecDiagnostic("generic_type_parameter_default_required_field",
+                         source,
+                         {"argument count mismatch for /NeedsCount"});
+}
+
 TEST_SUITE_END();

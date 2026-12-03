@@ -39,6 +39,13 @@ explicit `utf8`/`ascii` suffix.** `ascii` enforces 7-bit ASCII (the compiler rej
   argument's specialization: `size_of_holder(holder)` with a `Holder<i32>` binds `S` to `i32`, and an argument that is
   not a specialization of that struct (or a `Reference` or `Pointer` to one) is `unable to infer implicit template
   arguments`. Explicit template arguments are unchanged.
+  - **Default value of a type parameter:** in a generic body or a generic struct field, `T{}` constructs the default of
+    the type `T` is instantiated with: `[T] value{T{}}` in `make_default<Visits>()` is `Visits{}`, and `Box<T>`'s field
+    `[T] initial{T{}}` makes `Box<Visits>{}` default-construct `initial`. `T` must be a struct (or a generic struct
+    specialization) whose fields all have defaults; a struct with a required field is the usual `argument count
+    mismatch`, and a primitive `T` is the diagnostic `default construction T{} requires a struct type`. A field
+    `[T] initial` with no initializer stays required, as for any other type, and `[T] value{}` is rejected like
+    `[Visits] value{}`: write `T{}`.
   - Float literals accept standard decimal forms, including optional fractional digits (e.g., `1.`, `1.0`, `1.f32`,
     `1.e2`).
 - **Envelope:** the canonical AST uses a single envelope form for definitions and executions: `[transform-list]

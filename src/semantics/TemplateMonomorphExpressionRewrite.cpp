@@ -686,6 +686,7 @@ bool rewriteExpr(Expr &expr,
   using Rule = PhaseStatus (*)(ExprRewriteContext &);
   static constexpr Rule Rules[] = {rewriteNameAndTransforms,
                                    instantiateGenericSumConstructorHead,
+                                   instantiateTypeParameterDefaultConstruction,
                                    rewriteLiteralAndTaskCalls,
                                    rewriteCollectionHelperTemplate,
                                    rewritePlainCallReference,

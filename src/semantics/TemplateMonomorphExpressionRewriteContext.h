@@ -78,6 +78,7 @@ std::string preferredBorrowedPathForPublicOrCompatibility(ExprRewriteContext &rc
                                                           std::string_view borrowedHelper);
 PhaseStatus rewriteNameAndTransforms(ExprRewriteContext &rc);
 PhaseStatus instantiateGenericSumConstructorHead(ExprRewriteContext &rc);
+PhaseStatus instantiateTypeParameterDefaultConstruction(ExprRewriteContext &rc);
 PhaseStatus rewriteLiteralAndTaskCalls(ExprRewriteContext &rc);
 PhaseStatus rewriteCollectionHelperTemplate(ExprRewriteContext &rc);
 PhaseStatus rewritePlainCallReference(ExprRewriteContext &rc);
