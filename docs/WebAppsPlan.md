@@ -126,7 +126,7 @@ handler that brings the menus, toolbars and session up to date after each event.
    TODO-5772): sendable values TODO-5790 and `Function` sendable by construction TODO-5791; VM tasks TODO-5792; `optexe` heaps and threads TODO-5793,
    TODO-5794, TODO-5795; `Atomic`, `Mutex`, `Channel` TODO-5796, TODO-5797, TODO-5798; then `serveWorkers`
    TODO-5802 (done) and the apps on it, measured (done; the numbers are under Concurrency), then read-only handlers under `RwLock` (`app.view`;
-   TODO-5804, done, with the compile error for a view that writes its state). Deferred: sessions TODO-5806; keep-alive TODO-5805 (done: `serve` and `serveWorkers` keep HTTP/1.1 connections open, with a
+   TODO-5804, done, with the compile error for a view that writes its state). Sessions TODO-5806 (done); keep-alive TODO-5805 (done: `serve` and `serveWorkers` keep HTTP/1.1 connections open, with a
    request cap and an idle timeout).
 8. Later: TODO-5954 (handler aliases in the stdlib), TODO-5718 (repeated and decoded
    parameters).
@@ -280,6 +280,17 @@ handler that takes `[State] state`, and the workers run views under the read loc
 several processes on one port was rejected: each would have its own copy of the state. The example apps
 `todo_web` and `hello_button` call `serveWorkers` (`WORKERS` sets the number of workers; the default is one per
 processor).
+
+Sessions landed (TODO-5806; docs/spec/stdlib-reference.md, Sessions). A `Sessions<Data>` value sits in the app's state:
+`state.sessions.open(request, response)` finds the session the `sid` cookie names or makes one and sets the cookie
+(`HttpOnly`, `SameSite=Lax`, `Path=/`, `Secure` when the config or TLS says so), and returns the session's data as a
+place; `state.sessions.find(request)` and `read(slot)` only read, so an `app.view` can show the data of a session that
+exists. Ids are 16 random bytes in 32 hex digits, compared in constant time, and a session idle for 30 minutes is
+dropped the next time the store is used. `todo_web` counts each visitor's page loads this way, which makes its page a
+`get` instead of a view: a page that creates sessions runs under the write lock, one at a time (the list page rows in
+the measurements below are from before that change). What sessions do not do: they live in memory, so a restart ends
+every session and two processes do not share them (no persistence), there are no CSRF tokens (`SameSite=Lax` is the only
+guard against cross-site POSTs), and there is no login or per-user data beyond what a handler stores.
 
 ### Measured
 

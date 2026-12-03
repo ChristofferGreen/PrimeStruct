@@ -380,6 +380,24 @@ std::string todoItem(int id, const std::string &title, bool done) {
          "/delete\" data-ps-target=\"todos\"><button type=\"submit\">Delete</button></form></li>";
 }
 
+// A GET of / with the session cookie `id` (no Cookie header when it is empty).
+std::string getWithSession(const std::string &id) {
+  return std::string("GET / HTTP/1.1\r\nHost: x\r\n") +
+         (id.empty() ? "" : "Cookie: sid=" + id + "\r\n") + "\r\n";
+}
+
+// The id in the Set-Cookie header of `response`, or "".
+std::string sessionIdOf(const std::string &response) {
+  const std::string prefix = "Set-Cookie: sid=";
+  const size_t at = response.find(prefix);
+  return at == std::string::npos ? std::string() : response.substr(at + prefix.size(), 32);
+}
+
+// The page's line for a visitor who has loaded it `count` times.
+std::string visitsLine(int count) {
+  return "<p>Visits in this session: " + std::to_string(count) + "</p>";
+}
+
 // The list of the todo page, from its items.
 std::string todoList(const std::string &items) {
   return "<ul id=\"todos\">" + items + "</ul></body></html>";
@@ -444,6 +462,11 @@ TEST_CASE("the todo_web example adds, toggles and deletes todos through forms ov
   std::string unknownRegion;
   std::string fragmentDelete;
   std::string afterDelete;
+  std::string visitorA1;
+  std::string visitorA2;
+  std::string visitorB1;
+  std::string visitorA3;
+  std::string visitorB2;
   if (port > 0) {
     empty = ::exchange(port, get);
     addFirst = ::exchange(port, formPost("/todos", "title=Buy+milk+%26+%3Ceggs%3E"));
@@ -464,6 +487,14 @@ TEST_CASE("the todo_web example adds, toggles and deletes todos through forms ov
     unknownRegion = ::exchange(port, fragmentPost("/todos/1/toggle", "nowhere"));
     fragmentDelete = ::exchange(port, fragmentPost("/todos/1/delete", "todos"));
     afterDelete = ::exchange(port, get);
+    // Two visitors with cookies of their own count their visits apart.
+    visitorA1 = ::exchange(port, getWithSession(""));
+    const std::string idA = sessionIdOf(visitorA1);
+    visitorA2 = ::exchange(port, getWithSession(idA));
+    visitorB1 = ::exchange(port, getWithSession(""));
+    const std::string idB = sessionIdOf(visitorB1);
+    visitorA3 = ::exchange(port, getWithSession(idA));
+    visitorB2 = ::exchange(port, getWithSession(idB));
   }
   kill(pid, SIGTERM);
   int waitStatus = 0;
@@ -471,8 +502,10 @@ TEST_CASE("the todo_web example adds, toggles and deletes todos through forms ov
   REQUIRE_MESSAGE(port > 0, readFile(errors));
 
   // The page: a doctype, the inline style, the form that adds a todo and the (empty) list.
-  CHECK_MESSAGE(
-      empty.rfind("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n", 0) == 0, empty);
+  // (The page opens a session, so its Set-Cookie header comes before the content type.)
+  CHECK_MESSAGE(empty.rfind("HTTP/1.1 200 OK\r\n", 0) == 0, empty);
+  CHECK_MESSAGE(empty.find("\r\nContent-Type: text/html; charset=utf-8\r\n") != std::string::npos,
+                empty);
   const std::string emptyPage = responseBody(empty);
   CHECK(emptyPage.rfind(
             "<!doctype html><html><head><meta charset=\"utf-8\"><title>Todos</title><style>", 0) ==
@@ -534,6 +567,20 @@ TEST_CASE("the todo_web example adds, toggles and deletes todos through forms ov
                                      0) == 0,
                 fragmentDelete);
   CHECK_MESSAGE(responseBody(afterDelete).find(todoList("")) != std::string::npos, afterDelete);
+  // The visit counter is per session: a new visitor gets a cookie and a count of 1, and the cookie's owner goes on
+  // counting where it was, whatever the other visitor does.
+  const std::string idA = sessionIdOf(visitorA1);
+  const std::string idB = sessionIdOf(visitorB1);
+  CHECK_MESSAGE((idA.size() == 32 && idB.size() == 32 && idA != idB), visitorA1 << visitorB1);
+  CHECK_MESSAGE(visitorA1.find("Set-Cookie: sid=" + idA + "; Path=/; HttpOnly; SameSite=Lax\r\n") !=
+                    std::string::npos,
+                visitorA1);
+  CHECK(responseBody(visitorA1).find(visitsLine(1)) != std::string::npos);
+  CHECK(responseBody(visitorA2).find(visitsLine(2)) != std::string::npos);
+  CHECK(visitorA2.find("Set-Cookie") == std::string::npos);
+  CHECK(responseBody(visitorB1).find(visitsLine(1)) != std::string::npos);
+  CHECK(responseBody(visitorA3).find(visitsLine(3)) != std::string::npos);
+  CHECK(responseBody(visitorB2).find(visitsLine(2)) != std::string::npos);
   const std::string requestLog = readFile(errors);
   CHECK_MESSAGE(requestLog.find("POST /todos/1/toggle 303 ") != std::string::npos, requestLog);
   CHECK_MESSAGE(requestLog.find("POST /todos/1/toggle 200 ") != std::string::npos, requestLog);

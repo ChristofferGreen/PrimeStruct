@@ -36,6 +36,7 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
+#include <random>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -587,6 +588,15 @@ inline VmHostFunctions makeHosts(const Environment &environment, HostState &stat
   bindHost(hosts, "ps_os_monotonic_ms", {}, I64, [](const uint64_t *) {
     using namespace std::chrono;
     return slot(duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count());
+  });
+  // The random source of session ids (`randomHex`): the bytes of a fresh random device each time.
+  bindHost(hosts, "ps_os_random_bytes", {Buffer, U64}, I32, [](const uint64_t *a) {
+    std::random_device device;
+    uint8_t *bytes = bytesOf(a[0]);
+    for (uint64_t index = 0; index < a[1]; ++index) {
+      bytes[index] = static_cast<uint8_t>(device());
+    }
+    return slot(0);
   });
   bindHost(hosts, "ps_os_stop_requested", {}, IrHostValueKind::Bool, [&state](const uint64_t *) {
     return slot(state.stop.load() ? 1 : 0);

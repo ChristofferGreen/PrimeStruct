@@ -27,7 +27,7 @@ that both load generators report failures (`tests/scripts/test_http_load.py`) an
 
 | Scenario | Program | What it shows |
 | --- | --- | --- |
-| List page with 200 items, `GET /` | `examples/apps/todo_web` | A page written by a `view` handler, so under the read lock |
+| List page with 200 items, `GET /` | `examples/apps/todo_web` | A page written by a `get` handler (it counts the visitor's session visit, so it takes the write lock; before TODO-6376 it was a `view` under the read lock) |
 | 32 KB form, `POST /form` | `bench_server` | Receiving and parsing, which workers do side by side |
 | About 1 ms of work, `GET /work` | `bench_server` | A `view` handler that computes: read-only handlers share the read lock |
 | List page over HTTPS, `GET /` | `examples/apps/todo_web` with `tls_shim.cpp` | The cost of TLS: a full handshake per request (new connection each time, ECDSA P-256), against the same page over plain HTTP |

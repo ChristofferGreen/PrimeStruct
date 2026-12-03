@@ -1567,7 +1567,7 @@ random source and the clock (on the VM, `ps_os_random_bytes` and `ps_os_monotoni
     `monotonicMs()`: a test scripts the clock by passing it (tests/fixtures/http/sessions.prime).
   - `open(request, response) -> Reference<Data>` (`heap_alloc`, in a handler that may change the state): the request's
     session as a place. A live session named by the `SessionConfig.cookieName` cookie is refreshed; no cookie, a forged or
-    an expired one makes a new session (`Data{}`) and sets the cookie with `Response.setCookie` (Path=/, HttpOnly,
+    an expired one makes a new session (a copy of `initial`) and sets the cookie with `Response.setCookie` (Path=/, HttpOnly,
     SameSite=Lax, and Secure when `SessionConfig.secure` or `Response.secure` is on). `find(request) -> i32`
     (`effects(none)`) is the slot of the request's live session or -1; it creates, refreshes and drops nothing, so a `view`
     may call it, and `read(slot) -> Reference<Data>` reads the value. `open` in a view is the compile error of a view that
@@ -1575,6 +1575,11 @@ random source and the clock (on the VM, `ps_os_random_bytes` and `ps_os_monotoni
     (tests/fixtures/http/session_handlers.prime).
 - `session_id_valid(id) -> bool` and `session_ids_equal(left, right) -> bool` are the id check and the constant-time
   comparison the store uses.
+- Limits: sessions live in memory, so a restart ends them all, and they are not shared between processes. There are no
+  CSRF tokens: `SameSite=Lax` keeps the cookie off cross-site POSTs, but a form that changes state should still check
+  what it needs to. `Secure` is off by default; turn it on with `SessionConfig{[secure] true}` when the site is only
+  served over HTTPS (under TLS the server sets it anyway). A handler that calls `open` is a `get`/`post`/... handler,
+  which `serveWorkers` runs one at a time; a view only reads with `find` and `read`.
 
 ```prime
 import /std/http/sessions/*
@@ -1596,6 +1601,53 @@ main() {
   return(if(slot >= 0i32 && gone < 0i32 && id.count() == 32i32, then() { 0i32 }, else() { 1i32 }))
 }
 ```
+
+In a web app the `Sessions<Data>` lives in the app's state and the handlers use `open` and `find`
+(`examples/apps/todo_web` counts the visits of each visitor this way; `Sessions<Visits>{Visits{}}` takes `initial`, the
+value a new session starts with). The first request has no cookie, so `open` makes a session and sets it:
+
+```prime
+import /std/http/*
+import /std/http/sessions/*
+import /std/text/*
+import /std/web/*
+
+[struct]
+Visits() {
+  [i32 mut] count{0i32}
+}
+
+[struct]
+Site() {
+  [Sessions<Visits> mut] sessions{Sessions<Visits>{Visits{}}}
+}
+
+[effects(heap_alloc)]
+visit([Reference<Site>] site, [Request] request, [Reference<Response>] response) {
+  [Reference<Visits> mut] visits{site.sessions.open(request, response)}
+  visits.count = visits.count + 1i32
+  response.body.appendI64(convert<i64>(visits.count))
+}
+
+// A view cannot create a session: it reads the one the request names, if any.
+[effects(heap_alloc)]
+peek([Site] site, [Request] request, [Reference<Response>] response) {
+  [i32] slot{site.sessions.find(request)}
+  response.body.appendI64(convert<i64>(if(slot < 0i32, then() { 0i32 }, else() { site.sessions.read(slot).count })))
+}
+
+[return<WebApp<Site>> effects(heap_alloc)]
+site_app() {
+  [WebApp<Site> mut] app{WebApp<Site>{[state] Site{}}}
+  app.get("/visit", visit)
+  app.view("/peek", peek)
+  return(app)
+}
+```
+
+Serve it with `serve(site_app())` (the program also imports `/std/http/server/*` and links the net and os shims); the
+first `GET /visit` answers `1` with a `Set-Cookie: sid=<32 hex digits>; Path=/; HttpOnly; SameSite=Lax` header, and
+the same request with `Cookie: sid=<that id>` answers `2`.
 
 ### Shared state (`/std/sync`)
 

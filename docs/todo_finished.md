@@ -2260,6 +2260,7 @@ are left unarchived.
 | TODO-5803 | The web apps run on workers and their gain is measured | [2026-11.md](todo_archive/2026-11.md) | 2026-11-11 |
 | TODO-5804 | GET handlers that only read the state run at the same time under `RwLock` | [2026-11.md](todo_archive/2026-11.md) | 2026-11-23 |
 | TODO-5805 | The server keeps connections alive between requests | [2026-11.md](todo_archive/2026-11.md) | 2026-11-19 |
+| TODO-5806 | Sessions: a session store and the handler API | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-5807 | `[left right] wait(a, b)` destructures the results of several tasks | [2026-11.md](todo_archive/2026-11.md) | 2026-11-10 |
 | TODO-5808 | `ps_ui_*` entry points fault when called off the main thread | [2026-11.md](todo_archive/2026-11.md) | 2026-11-18 |
 | TODO-5820 | Snapshot runs and the UI tests show nothing on screen | [2026-11.md](todo_archive/2026-11.md) | 2026-11-09 |
@@ -2767,6 +2768,7 @@ are left unarchived.
 | TODO-6372 | The snapshot goldens use compiled programs with a real vector, map and structs | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6374 | `Sessions<Data>` stores session data by id with idle expiry | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6375 | Handlers open and find their session through `state.sessions` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6376 | `todo_web` counts visits per session, and sessions are documented | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6378 | The full release gate runs green on the memory-owner walk | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |
 | TODO-6379 | The heap-owner walk names vector types through the collection registry | [2026-12.md](todo_archive/2026-12.md) | 2026-12-02 |

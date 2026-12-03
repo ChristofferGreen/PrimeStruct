@@ -627,7 +627,9 @@ void todoWebOverHttps(Backend backend) {
   Client client;
   connectTls(client, example.httpsPort);
   const std::string empty = client.request(get("/"));
-  CHECK_MESSAGE(empty.rfind("HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\n", 0) == 0, empty);
+  CHECK_MESSAGE(empty.rfind("HTTP/1.1 200 OK\r\n", 0) == 0, empty);
+  CHECK_MESSAGE(empty.find("\r\nContent-Type: text/html; charset=utf-8\r\n") != std::string::npos,
+                empty);
   CHECK_MESSAGE(bodyOf(empty).find(todoList("")) != std::string::npos, empty);
   const std::string added = client.request(formPost("/todos", "title=Buy+milk+%26+%3Ceggs%3E"));
   CHECK_MESSAGE(added.rfind("HTTP/1.1 303 See Other\r\nLocation: /\r\n", 0) == 0, added);
@@ -639,6 +641,34 @@ void todoWebOverHttps(Backend backend) {
   client.request(formPost("/todos/2/delete", ""));
   const std::string firstDone = todoItem(1, "Buy milk &amp; &lt;eggs&gt;", true);
   CHECK_MESSAGE(bodyOf(client.request(get("/"))).find(todoList(firstDone)) != std::string::npos, client.error());
+  // Two visitors count their visits apart: the page sets a Secure session cookie, and a request with it goes on
+  // counting that session.
+  const std::string cookiePrefix = "Set-Cookie: sid=";
+  const auto sessionOf = [&](const std::string &response) {
+    const size_t at = response.find(cookiePrefix);
+    return at == std::string::npos ? std::string() : response.substr(at + cookiePrefix.size(), 32);
+  };
+  const auto visit = [&](const std::string &id) {
+    return client.request("GET / HTTP/1.1\r\nHost: localhost\r\n" +
+                          (id.empty() ? std::string() : "Cookie: sid=" + id + "\r\n") + "\r\n");
+  };
+  const auto counted = [&](const std::string &response, int count) {
+    return bodyOf(response).find("<p>Visits in this session: " + std::to_string(count) + "</p>") !=
+           std::string::npos;
+  };
+  const std::string visitA1 = visit("");
+  const std::string idA = sessionOf(visitA1);
+  CHECK_MESSAGE(idA.size() == 32, visitA1);
+  CHECK_MESSAGE(visitA1.find(cookiePrefix + idA + "; Path=/; HttpOnly; SameSite=Lax; Secure\r\n") !=
+                    std::string::npos,
+                visitA1);
+  CHECK_MESSAGE(counted(visitA1, 1), visitA1);
+  CHECK(counted(visit(idA), 2));
+  const std::string visitB1 = visit("");
+  const std::string idB = sessionOf(visitB1);
+  CHECK_MESSAGE((idB.size() == 32 && idB != idA && counted(visitB1, 1)), visitB1);
+  CHECK(counted(visit(idA), 3));
+  CHECK(counted(visit(idB), 2));
   // The fragment script, a fixed asset of about 5 KB: several TLS records.
   const std::string script = client.request(get("/_web/app.js"));
   const std::string asset = readFile(SourceDir + "/stdlib/std/web/app.js");
