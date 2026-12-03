@@ -87,8 +87,10 @@ Its rules are written at the top of `engine_evidence.prime` and `engine_tutor.pr
   first one is not a review. Indirect credit is capped at nine tenths of a check and never promotes.
 - **Chooser** (`choose_task`): due reviews, retries, recent misses, the focus, weak prerequisites of work in progress, then
   readiness for new work (prerequisites at level 3), skipping modalities that cannot be done now.
-- **Tutor** (`tutor_*`): one question per turn; a miss asks a narrower question, a second miss explains and retests with a
-  fresh item; Just tell me, I don't know, Can't listen now, Easier and Harder; a stale turn number records nothing.
+- **Tutor** (`tutor_*`): one question per turn; a miss asks a narrower question (a first miss on a typed check, and a first
+  recall miss on a word, shows a four-option choice probe first, then the original question again without the options, and
+  only a second miss shows the answer: `engine_scaffold.prime`, neither attempt is independent evidence and a scaffolded
+  right word recall is graded Hard), a second miss explains and retests with a fresh item; Just tell me, I don't know, Can't listen now, Easier and Harder; a stale turn number records nothing.
 - **Grading** (`grade_answer`): choice, typed Hanzi with variants (white space, punctuation and full-width forms ignored),
   pinyin with tone marks or numbers, word order, rubric answers; uncertain grading is inconclusive.
 - **State**: `export_state` / `import_state` write and validate version 1 JSON and answer a readable error.

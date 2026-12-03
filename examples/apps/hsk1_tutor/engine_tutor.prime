@@ -46,6 +46,7 @@ ask_item([Reference<Learner> mut] learner, [Course] course, [i32] index, [string
   learner.phase = stringFrom("asking")
   learner.itemId = course.items[index].id.view().toOwned()
   learner.askKind = stringFrom(kind)
+  learner.scaffold = 0
   words_add(learner.shown, course.items[index].id.view())
   turn.questionId = course.items[index].id.view().toOwned()
 }
@@ -54,6 +55,7 @@ ask_item([Reference<Learner> mut] learner, [Course] course, [i32] index, [string
 [effects(heap_alloc)]
 close_question([Reference<Learner> mut] learner) {
   learner.phase = stringFrom("done")
+  learner.scaffold = 0
   learner.sessionDone = learner.sessionDone + 1
 }
 
@@ -104,6 +106,16 @@ help_for_kind([StringView] askKind) {
     return(5)
   }
   return(0)
+}
+
+// How the pending question is answered: the correction-loop code 5 for the question asked again after a choice probe (a
+// scaffolded attempt), else what its kind says.
+[i32 effects(none)]
+help_for_pending([Learner] learner) {
+  if(learner.scaffold != 0) {
+    return(5)
+  }
+  return(help_for_kind(learner.askKind.view()))
 }
 
 // The pending item's index, or -1 when no question is pending.
@@ -251,6 +263,7 @@ tutor_park([Reference<Learner> mut] learner) {
     learner.phase = stringFrom("idle")
     learner.askKind = String{}
     learner.itemId = String{}
+    learner.scaffold = 0
   }
 }
 
@@ -279,7 +292,8 @@ explain_and_retest([Reference<Learner> mut] learner, [Course] course, [Item] mis
 // explanation with a retest, and moving on.
 [TutorTurn effects(heap_alloc)]
 tutor_wrong([Reference<Learner> mut] learner, [Course] course, [Item] item, [String] reason, [i64] day) {
-  [i32] help{help_for_kind(learner.askKind.view())}
+  [i32] help{help_for_pending(learner)}
+  [bool] scaffolded{learner.scaffold != 0}
   record_evidence(learner, item, item.skill.view(), max_i32(0, modality_code(item.modality.view())), 1, help, true, day)
   note_misconception(learner, item)
   if(learner.askKind.view().equalsText("retest")) {
@@ -287,6 +301,17 @@ tutor_wrong([Reference<Learner> mut] learner, [Course] course, [Item] item, [Str
     return(turn_of("unresolved", stringFrom("Not yet. We will come back to this later.")))
   }
   learner.conceptMisses = learner.conceptMisses + 1
+  // A first miss on a typed check shows the choice probe before anything is explained.
+  if(learner.scaffold == 0 && learner.conceptMisses < explain_after() && probe_applies(item, learner.askKind.view())) {
+    [ProbeChoices] choices{skill_probe(course, item, learner.turn + 1)}
+    if(choices.labels.count() >= probe_minimum()) {
+      learner.turn = learner.turn + 1
+      learner.scaffold = 1
+      [TutorTurn mut] probe{turn_of("probe", stringFrom("Not quite. Pick the right answer from these first."))}
+      probe.questionId = item.id.view().toOwned()
+      return(probe)
+    }
+  }
   if(learner.conceptMisses < explain_after() && !learner.askKind.view().equalsText("narrow")) {
     [i32] narrow{pick_item(learner, course, item.skill.view(), textOf("remediation"), item.id.view())}
     if(narrow >= 0) {
@@ -295,7 +320,44 @@ tutor_wrong([Reference<Learner> mut] learner, [Course] course, [Item] item, [Str
       return(turn)
     }
   }
+  if(scaffolded) {
+    // The learner never saw the answer: only the second miss shows it.
+    [String mut] shown{reason.view().toOwned()}
+    shown.append(" The answer is ")
+    shown.appendString(model_answer(item))
+    shown.append(".")
+    return(explain_and_retest(learner, course, item, shown))
+  }
   return(explain_and_retest(learner, course, item, reason))
+}
+
+// The answer of the choice probe of the pending question: a right choice asks the original question again without the
+// options; a wrong one explains and retests, like a second miss. The choice is no evidence, right or wrong.
+[TutorTurn effects(heap_alloc)]
+tutor_probe_answer([Reference<Learner> mut] learner, [Course] course, [Item] item, [String] answer) {
+  [ProbeChoices] choices{skill_probe(course, item, learner.turn)}
+  if(answer.count() == 0) {
+    [TutorTurn mut] again{turn_of("again", stringFrom("Choose an answer, or press I don't know."))}
+    again.questionId = item.id.view().toOwned()
+    again.outcome = 2
+    return(again)
+  }
+  if(probe_is_right(choices, answer)) {
+    learner.turn = learner.turn + 1
+    learner.scaffold = 2
+    [TutorTurn mut] recall{turn_of("recall", stringFrom("Right. Now recall the answer without the options."))}
+    recall.questionId = item.id.view().toOwned()
+    recall.evidence = stringFrom("A choice after a miss is a scaffold: it does not count as evidence.")
+    return(recall)
+  }
+  learner.conceptMisses = learner.conceptMisses + 1
+  [String mut] shown{stringFrom("Not that one. The answer is ")}
+  shown.appendString(model_answer(item))
+  shown.append(".")
+  [TutorTurn mut] explained{explain_and_retest(learner, course, item, shown)}
+  explained.outcome = 1
+  explained.evidence = stringFrom("A choice after a miss is a scaffold: it does not count as evidence.")
+  return(explained)
 }
 
 // Grades `answer` for the pending question and moves the machine. `turnNumber` is the turn the page showed: a different one
@@ -312,8 +374,11 @@ tutor_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber
     return(stale)
   }
   [Item] item{course.items[index]}
+  if(learner.scaffold == 1) {
+    return(tutor_probe_answer(learner, course, item, answer))
+  }
   [Grade] grade{grade_answer(item, answer)}
-  [i32] help{help_for_kind(learner.askKind.view())}
+  [i32] help{help_for_pending(learner)}
   [i32] modality{max_i32(0, modality_code(item.modality.view()))}
   [i32] before{level_before(learner, item)}
   if(grade.outcome == 2) {
@@ -339,7 +404,7 @@ tutor_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber
   record_evidence(learner, item, item.skill.view(), modality, 0, help, true, day)
   [String] effect{evidence_effect(learner, item, 0, help, before)}
   [String] kindAsked{learner.askKind}
-  if(kindAsked.view().equalsText("narrow")) {
+  if(kindAsked.view().equalsText("narrow") || learner.scaffold == 2) {
     [i32] fresh{pick_item(learner, course, item.skill.view(), "check", item.id.view())}
     if(fresh >= 0) {
       [TutorTurn mut] transfer{turn_of("transfer", stringFrom("Right. Now apply it to a new one."))}
@@ -369,7 +434,7 @@ tutor_dont_know([Reference<Learner> mut] learner, [Course] course, [i32] turnNum
     return(stale)
   }
   [Item] item{course.items[index]}
-  [i32] help{help_for_kind(learner.askKind.view())}
+  [i32] help{help_for_pending(learner)}
   [i32] before{level_before(learner, item)}
   [TutorTurn mut] turn{tutor_wrong(learner, course, item, stringFrom("That is fine; let us look at it."), day)}
   turn.outcome = 1

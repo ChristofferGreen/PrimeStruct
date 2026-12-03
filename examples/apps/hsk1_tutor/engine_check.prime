@@ -342,15 +342,15 @@ check_tutor_flow([Reference<Checks> mut] c, [Course] course) {
   [TutorTurn] first{tutor_begin(learner, course, where)}
   c.expect(first.questionId.count() > 0 && learner.phase.view().equalsText("asking"), "a turn asks one question")
   [i32] turn1{learner.turn}
-  // A wrong answer: a narrower question, not an explanation.
+  // A wrong answer to a typed check: a choice probe of the same question, not an explanation (TODO-6448).
   [TutorTurn] second{tutor_answer(learner, course, turn1, stringFrom("桌子上有书我"), 0i64)}
-  c.expect(second.kind.view().equalsText("narrow") && second.questionId.count() > 0, "the first miss narrows the question")
+  c.expect(second.kind.view().equalsText("probe") && second.questionId.view().equals(first.questionId.view()), "the first miss offers a choice of the same question")
   c.expect(learner.turn == turn1 + 1, "every question is a new turn")
   // A stale answer (the old turn number) records nothing.
   [i32] logged{learner.log.count()}
   [TutorTurn] stale{tutor_answer(learner, course, turn1, stringFrom("x"), 0i64)}
   c.expect(stale.stale && learner.log.count() == logged, "a stale answer gets no credit")
-  // A second miss: explanation and a retest with a fresh item.
+  // A second miss (here a wrong choice): explanation and a retest with a fresh item.
   [TutorTurn] third{tutor_answer(learner, course, learner.turn, stringFrom("没有"), 0i64)}
   c.expect(third.kind.view().equalsText("explain") && third.explanation.count() > 0, "the second miss explains")
   c.expect(third.questionId.count() > 0 && !third.questionId.view().equals(first.questionId.view()), "the retest is a fresh item")
@@ -464,9 +464,12 @@ check_correction_loop([Reference<Checks> mut] c, [Course] course) {
   c.expect(!placeWord.reason.view().contains(textOf("comes first")), "the reason is not the fixed order rationale")
   [Grade] noZai{grade_answer(cat, stringFrom("猫椅子下面"))}
   c.expect(noZai.reason.view().contains(textOf("在")), "a missing 在 is named")
-  // The first miss narrows and holds the explanation back.
-  ask_id(learner, course, "L2-c2")
-  [TutorTurn] narrow{tutor_answer(learner, course, learner.turn, stringFrom("猫在椅子上"), 0i64)}
+  // The first miss narrows and holds the explanation back. L2-c2 is typed, so its first miss is a choice probe (TODO-6448,
+  // checked in check_scaffold); a choice item narrows straight away, so use one of the same skill family.
+  [Item] choice{course.items[item_index(course.items, textOf("L2-c3"))]}
+  c.expect(choice.scoring.view().equalsText("choice"), "L2-c3 is a choice item")
+  ask_id(learner, course, "L2-c3")
+  [TutorTurn] narrow{tutor_answer(learner, course, learner.turn, stringFrom("Z"), 0i64)}
   c.expect(narrow.kind.view().equalsText("narrow") && narrow.explanation.count() == 0, "the first miss shows no explanation")
   c.expect(!narrow.feedback.view().contains(textOf("comes first")), "the first miss shows no rationale")
   // The narrower answer and the new example, both right, change no level.
@@ -570,7 +573,14 @@ check_word_tracks([Reference<Checks> mut] c, [Course] course) {
   tutor_next(taught, course, 5i64)
   c.expect(word_pending(taught) && word_pending_direction(taught) == 1, "recall follows recognition of the same word")
   [TutorTurn] typed{tutor_answer(taught, course, taught.turn, stringFrom("not the word"), 5i64)}
-  c.expect(typed.outcome == 1 && typed.feedback.view().contains(textOf("Not quite")), "a wrong typed answer is a miss")
+  c.expect(typed.outcome == 1 && typed.kind.view().equalsText("probe") && typed.feedback.view().contains(textOf("Not quite")),
+           "a wrong typed answer is a miss that offers a choice")
+  c.expect(word_track_pos(taught, taught.words[0].hanzi.view(), 1) < 0, "the first miss records nothing yet")
+  [ProbeChoices] wrongPick{word_probe(course, word_pending_index(taught, course), taught.turn)}
+  [String mut] wrongChoice{String{}}
+  wrongChoice.appendI64(convert<i64>(remainder_i32(wrongPick.right + 1, wrongPick.labels.count())))
+  [TutorTurn] missed{tutor_answer(taught, course, taught.turn, wrongChoice, 5i64)}
+  c.expect(missed.outcome == 1 && taught.words.count() == 2 && taught.words[1].passes == 0, "a wrong choice is a miss and records the track")
   // A due track comes before a new word.
   taught.phase = stringFrom("done")
   taught.sessionDone = 5
@@ -602,6 +612,187 @@ check_word_tracks([Reference<Checks> mut] c, [Course] course) {
            "a state without word tracks imports with none")
   [String] unknown{saved.view().replaceAll(textOf("\"word\":\""), textOf("\"word\":\"zz"))}
   c.expect(!import_state(unknown.view(), course).ok, "a track of an unknown word is refused")
+}
+
+// The option position that is not the right one.
+[String effects(heap_alloc)]
+wrong_position([ProbeChoices] choices) {
+  [String mut] text{String{}}
+  text.appendI64(convert<i64>(remainder_i32(choices.right + 1, choices.labels.count())))
+  return(text)
+}
+
+[String effects(heap_alloc)]
+right_position([ProbeChoices] choices) {
+  [String mut] text{String{}}
+  text.appendI64(convert<i64>(choices.right))
+  return(text)
+}
+
+// The choice scaffold on a skill item (TODO-6448): a first miss on a typed check shows a probe with the right answer and
+// distractors; a right choice asks the item again without the options and a right recall gives a coached result that is no
+// evidence; a wrong choice explains and shows the answer; a second miss shows the answer.
+[effects(heap_alloc)]
+check_scaffold_skill([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(learner, course.lessons[n].number)
+  }
+  [i32] where{skill_pos(learner, textOf("L2"))}
+  [Item] cat{course.items[item_index(course.items, textOf("L2-c2"))]}
+  [ProbeChoices] shown{skill_probe(course, cat, 3)}
+  c.expect(shown.labels.count() == 4, "a probe has four options")
+  [String] catAnswer{model_answer(cat)}
+  c.expect(shown.labels[shown.right].view().equals(catAnswer.view()), "the right option is the item's answer")
+  [bool mut] distinct{true}
+  for([i32 mut] a{0}; a < shown.labels.count(); ++a) {
+    for([i32 mut] b{a + 1}; b < shown.labels.count(); ++b) {
+      if(shown.labels[a].view().equals(shown.labels[b].view())) {
+        distinct = false
+      }
+    }
+  }
+  c.expect(distinct, "the options differ")
+  [ProbeChoices] sameTurn{skill_probe(course, cat, 3)}
+  c.expect(sameTurn.labels[0].view().equals(shown.labels[0].view()), "the same turn gives the same options")
+  // Miss, right choice, right recall: a coached result with no evidence.
+  ask_id(learner, course, "L2-c2")
+  [TutorTurn] probe{tutor_answer(learner, course, learner.turn, stringFrom("猫在椅子上"), 0i64)}
+  c.expect(probe.kind.view().equalsText("probe") && learner.scaffold == 1 && probe.explanation.count() == 0 &&
+           !probe.feedback.view().contains(textOf("comes first")), "a first miss on a typed check offers a choice, not an explanation")
+  c.expect(learner.log.count() == 1 && learner.log[0].outcome == 1, "the miss itself is recorded as a wrong answer")
+  [ProbeChoices] options{skill_probe(course, cat, learner.turn)}
+  [i32] seqBefore{learner.seq}
+  [TutorTurn] recall{tutor_answer(learner, course, learner.turn, right_position(options), 0i64)}
+  c.expect(recall.kind.view().equalsText("recall") && recall.feedback.view().contains(textOf("Now recall the answer without the options")) &&
+           learner.scaffold == 2 && pending_index(learner, course) == item_index(course.items, textOf("L2-c2")),
+           "a right choice asks the original question again")
+  c.expect(learner.log.count() == 1 && learner.seq == seqBefore, "a choice records no evidence")
+  [TutorTurn] coached{tutor_answer(learner, course, learner.turn, model_answer(cat), 1i64)}
+  c.expect(coached.kind.view().equalsText("transfer") && learner.log.count() == 2 && learner.log[1].outcome == 0 && learner.log[1].help == 5,
+           "a right recall after a choice is coached evidence")
+  c.expect(lv(learner, where, 2) == 0 && skill_level(learner, where) == 0, "a scaffolded recall supports no level")
+  c.expect(learner.scaffold == 0, "the scaffold ends with the next question")
+  // Miss, wrong choice: explains and shows the answer.
+  [Learner mut] wrongPick{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(wrongPick, course.lessons[n].number)
+  }
+  ask_id(wrongPick, course, "L2-c2")
+  tutor_answer(wrongPick, course, wrongPick.turn, stringFrom("猫在椅子上"), 0i64)
+  [ProbeChoices] pick{skill_probe(course, cat, wrongPick.turn)}
+  [TutorTurn] explained{tutor_answer(wrongPick, course, wrongPick.turn, wrong_position(pick), 0i64)}
+  c.expect(explained.kind.view().equalsText("explain") && explained.explanation.count() > 0 &&
+           explained.feedback.view().contains(textOf("The answer is")) && wrongPick.scaffold == 0, "a wrong choice explains and shows the answer")
+  c.expect(wrongPick.log.count() == 1, "a wrong choice records no extra evidence")
+  // Miss, right choice, second miss: the answer is shown with the explanation.
+  [Learner mut] second{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(second, course.lessons[n].number)
+  }
+  ask_id(second, course, "L2-c2")
+  tutor_answer(second, course, second.turn, stringFrom("猫在椅子上"), 0i64)
+  [ProbeChoices] again{skill_probe(course, cat, second.turn)}
+  tutor_answer(second, course, second.turn, right_position(again), 0i64)
+  [TutorTurn] twice{tutor_answer(second, course, second.turn, stringFrom("猫在椅子上"), 0i64)}
+  c.expect(twice.kind.view().equalsText("explain") && twice.feedback.view().contains(textOf("The answer is")), "a second miss shows the answer")
+  c.expect(second.log.count() == 2 && second.log[1].outcome == 1 && second.log[1].help == 5, "the second miss is a scaffolded wrong answer")
+  // A stale or empty probe answer gives nothing; "I don't know" on a probe explains.
+  [Learner mut] stale{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(stale, course.lessons[n].number)
+  }
+  ask_id(stale, course, "L2-c2")
+  tutor_answer(stale, course, stale.turn, stringFrom("猫在椅子上"), 0i64)
+  [i32] probeTurn{stale.turn}
+  [TutorTurn] old{tutor_answer(stale, course, probeTurn - 1, right_position(skill_probe(course, cat, probeTurn)), 0i64)}
+  c.expect(old.stale, "an old turn is stale on a probe")
+  [TutorTurn] empty{tutor_answer(stale, course, probeTurn, String{}, 0i64)}
+  c.expect(empty.kind.view().equalsText("again") && stale.scaffold == 1, "an empty choice asks again")
+  [TutorTurn] gaveUp{tutor_dont_know(stale, course, probeTurn, 0i64)}
+  c.expect(gaveUp.kind.view().equalsText("explain") && stale.scaffold == 0, "I don't know on a probe explains")
+  // A choice item keeps today's narrowing, and a miss in a retest closes without a probe.
+  c.expect(!probe_applies(course.items[item_index(course.items, textOf("L2-c3"))], textOf("check")), "a choice item has no probe")
+  c.expect(!probe_applies(cat, textOf("retest")) && !probe_applies(cat, textOf("narrow")), "only a check is probed")
+}
+
+// The choice scaffold on a word recall question: the miss is not recorded until the probe is done, a right recall after a
+// right choice is graded Hard and earns no delayed pass, and a wrong choice is a miss.
+[effects(heap_alloc)]
+check_scaffold_words([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  [StringView] hanzi{course.vocabulary[0].hanzi.view()}
+  word_record(learner, hanzi, 0, 0, 1i64)
+  learner.phase = stringFrom("done")
+  learner.sessionDone = 2
+  [TutorTurn] none{word_ask(learner, course, 0, 1)}
+  c.expect(word_pending(learner) && word_pending_direction(learner) == 1, "a recall question is pending")
+  [TutorTurn] probe{tutor_answer(learner, course, learner.turn, stringFrom("not the word"), 5i64)}
+  c.expect(probe.kind.view().equalsText("probe") && learner.scaffold == 1 && word_track_pos(learner, hanzi, 1) < 0, "a first recall miss offers a choice")
+  [ProbeChoices] options{word_probe(course, 0, learner.turn)}
+  c.expect(options.labels.count() == 4 && options.labels[options.right].view().equals(hanzi), "the options are Hanzi with the word among them")
+  [bool mut] hanziOnly{true}
+  for([i32 mut] n{0}; n < options.labels.count(); ++n) {
+    if(options.labels[n].count() == 0) {
+      hanziOnly = false
+    }
+  }
+  c.expect(hanziOnly, "every option has text")
+  [TutorTurn] recall{tutor_answer(learner, course, learner.turn, right_position(options), 5i64)}
+  c.expect(recall.kind.view().equalsText("recall") && learner.scaffold == 2 && word_pending(learner) && word_track_pos(learner, hanzi, 1) < 0,
+           "a right choice asks for the Hanzi again and records nothing")
+  [TutorTurn] graded{tutor_answer(learner, course, learner.turn, hanzi.toOwned(), 5i64)}
+  [i32] track{word_track_pos(learner, hanzi, 1)}
+  c.expect(graded.outcome == 0 && track >= 0 && learner.words[track].seen == 1 && learner.words[track].passes == 0 &&
+           graded.evidence.view().contains(textOf("graded Hard")), "a scaffolded right recall is recorded once, as Hard")
+  c.expect(learner.scaffold == 0 && !word_pending(learner), "the word question closes")
+  // Hard schedules sooner than Good would.
+  [Learner mut] plain{new_learner(course)}
+  word_record(plain, hanzi, 1, 0, 5i64)
+  c.expect(learner.words[track].dueDay - 5i64 < plain.words[0].dueDay - 5i64, "Hard is due sooner than Good")
+  // A wrong choice is a miss and shows the word.
+  [Learner mut] wrong{new_learner(course)}
+  word_ask(wrong, course, 0, 1)
+  tutor_answer(wrong, course, wrong.turn, stringFrom("not the word"), 5i64)
+  [ProbeChoices] pick{word_probe(course, 0, wrong.turn)}
+  [TutorTurn] missed{tutor_answer(wrong, course, wrong.turn, wrong_position(pick), 5i64)}
+  c.expect(missed.outcome == 1 && missed.feedback.view().contains(hanzi) && wrong.words.count() == 1 && wrong.words[0].seen == 1 && wrong.scaffold == 0,
+           "a wrong choice shows the word and counts a miss")
+  // Recognition is a choice already: a miss closes at once.
+  [Learner mut] recognition{new_learner(course)}
+  word_ask(recognition, course, 0, 0)
+  [TutorTurn] closed{tutor_answer(recognition, course, recognition.turn, stringFrom("99"), 5i64)}
+  c.expect(closed.outcome == 1 && recognition.scaffold == 0 && recognition.words.count() == 1, "a recognition miss has no probe")
+  // A second miss after a right choice shows the word.
+  [Learner mut] twice{new_learner(course)}
+  word_ask(twice, course, 0, 1)
+  tutor_answer(twice, course, twice.turn, stringFrom("not the word"), 5i64)
+  tutor_answer(twice, course, twice.turn, right_position(word_probe(course, 0, twice.turn)), 5i64)
+  [TutorTurn] second{tutor_answer(twice, course, twice.turn, stringFrom("still not"), 5i64)}
+  c.expect(second.outcome == 1 && second.feedback.view().contains(hanzi) && twice.words.count() == 1, "a second miss shows the word")
+}
+
+// A pending probe survives an export and import, and a state saved without the field imports as no probe.
+[effects(heap_alloc)]
+check_scaffold_state([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(learner, course.lessons[n].number)
+  }
+  ask_id(learner, course, "L2-c2")
+  tutor_answer(learner, course, learner.turn, stringFrom("猫在椅子上"), 0i64)
+  [String] saved{export_state(learner, course)}
+  [ImportResult] restored{import_state(saved.view(), course)}
+  c.expect(restored.ok && restored.learner.scaffold == 1 && restored.learner.turn == learner.turn, "a pending probe round-trips")
+  c.expect(export_state(restored.learner, course).view().equals(saved.view()), "export, import, export round-trips with a probe")
+  [ProbeChoices] options{skill_probe(course, course.items[item_index(course.items, textOf("L2-c2"))], restored.learner.turn)}
+  [TutorTurn] recall{tutor_answer(restored.learner, course, restored.learner.turn, right_position(options), 0i64)}
+  c.expect(recall.kind.view().equalsText("recall"), "a restored probe is answered like the original")
+  [String] old{saved.view().replaceAll(textOf("\"scaffold\":"), textOf("\"zscaffold\":"))}
+  [ImportResult] without{import_state(old.view(), course)}
+  c.expect(without.ok && without.learner.scaffold == 0, "a state without a scaffold imports as no probe")
+  [String] bad{saved.view().replaceAll(textOf("\"scaffold\":1"), textOf("\"scaffold\":7"))}
+  c.expect(!import_state(bad.view(), course).ok, "a scaffold out of range is refused")
 }
 
 [effects(heap_alloc)]
@@ -773,6 +964,9 @@ main() {
   check_correction_loop(checks, course)
   check_session_length(checks, course)
   check_word_tracks(checks, course)
+  check_scaffold_skill(checks, course)
+  check_scaffold_words(checks, course)
+  check_scaffold_state(checks, course)
   check_chooser(checks, course)
   check_progress(checks, course)
   check_state(checks, course)

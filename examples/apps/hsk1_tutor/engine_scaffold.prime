@@ -1,0 +1,120 @@
+// The choice scaffold (TODO-6448). After a first miss on a typed question the tutor shows a short multiple-choice probe (the
+// right answer and up to three others), and a right choice is followed by the original question asked again without the
+// options; only a second miss shows the answer. `Learner.scaffold` holds the step: 0 none, 1 the probe is pending, 2 the
+// original question is pending again. Neither scaffolded attempt is independent evidence.
+//
+// The options are a function of the course, the item and the turn number, so a reload shows the same probe and the page and
+// the grader agree on them without saving the options. The answer of a probe is the position of the chosen option.
+//  * A skill item (typed, pinyin or rubric scoring) gets the answers of other items of the same scoring as distractors: the same skill
+//    first, then any other skill, never an item that needs a later lesson or one kept for the assessment.
+//  * A word recall question gets other words' Hanzi (`word_options`, words with a different meaning).
+// A question with fewer than three options (two distractors) is not scaffolded and keeps the narrower question.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The options of one probe, as shown (`labels`), and the position of the right one.
+[struct]
+ProbeChoices() {
+  [vector<String> mut] labels{vector<String>()}
+  [i32 mut] right{0}
+}
+
+// How many options a probe needs before it is worth showing.
+[i32 effects(none)]
+probe_minimum() {
+  return(3)
+}
+
+// Whether `labels` already has an option that reads like `text`.
+[bool effects(heap_alloc)]
+probe_has([vector<String>] labels, [StringView] text) {
+  [String] wanted{normalize_text(text)}
+  for([i32 mut] n{0}; n < labels.count(); ++n) {
+    if(normalize_text(labels[n].view()).view().equals(wanted.view())) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// Whether the answer of `other` can be a distractor for `item`: a practice item with the same scoring that does not need a
+// later lesson.
+[bool effects(none)]
+probe_candidate([Item] item, [Item] other) {
+  if(other.id.view().equals(item.id.view()) || !other.scoring.view().equals(item.scoring.view()) || other.lesson > item.lesson) {
+    return(false)
+  }
+  return(other.role.view().equalsText("check") || other.role.view().equalsText("remediation"))
+}
+
+// Adds the answers of the candidate items of `skill` (every skill when `sameSkill` is false) to `labels` until it has four.
+[effects(heap_alloc)]
+probe_collect([Reference<vector<String>> mut] labels, [Course] course, [Item] item, [i32] start, [bool] sameSkill) {
+  [i32] total{course.items.count()}
+  for([i32 mut] n{0}; n < total && labels.count() < 4; ++n) {
+    [Item] other{course.items[remainder_i32(start + n, total)]}
+    [bool] skillMatches{!sameSkill || other.skill.view().equals(item.skill.view())}
+    if(skillMatches && probe_candidate(item, other)) {
+      [String] answer{model_answer(other)}
+      if(answer.count() > 0 && !probe_has(labels, answer.view())) {
+        labels.push(answer)
+      }
+    }
+  }
+}
+
+// The options of a probe for a typed skill item, with the right answer at a place that depends on `turn`. The result has
+// fewer than `probe_minimum()` options when the course has no suitable distractors.
+[ProbeChoices effects(heap_alloc)]
+skill_probe([Course] course, [Item] item, [i32] turn) {
+  [ProbeChoices mut] choices{ProbeChoices{}}
+  [vector<String> mut] labels{vector<String>()}
+  labels.push(model_answer(item))
+  [i32] start{remainder_i32(turn * 7 + 3, max_i32(1, course.items.count()))}
+  probe_collect(labels, course, item, start, true)
+  probe_collect(labels, course, item, start, false)
+  [i32] place{remainder_i32(turn * 5 + 1, labels.count())}
+  // The right answer was first; move it to `place` and keep the order of the others.
+  for([i32 mut] n{0}; n < labels.count(); ++n) {
+    if(n == place) {
+      choices.labels.push(labels[0])
+      choices.right = n
+    } else {
+      choices.labels.push(labels[if(n < place, then() { n + 1 }, else() { n })])
+    }
+  }
+  return(choices)
+}
+
+// The options of a probe for a word recall question: the Hanzi of the word and of three words with other meanings.
+[ProbeChoices effects(heap_alloc)]
+word_probe([Course] course, [i32] index, [i32] turn) {
+  [ProbeChoices mut] choices{ProbeChoices{}}
+  [vector<i32>] options{word_options(course, index, turn)}
+  for([i32 mut] n{0}; n < options.count(); ++n) {
+    choices.labels.push(course.vocabulary[options[n]].hanzi.view().toOwned())
+    if(options[n] == index) {
+      choices.right = n
+    }
+  }
+  return(choices)
+}
+
+// Whether the text `answer` names the right option of `choices`.
+[bool effects(heap_alloc)]
+probe_is_right([ProbeChoices] choices, [String] answer) {
+  [String mut] wanted{String{}}
+  wanted.appendI64(convert<i64>(choices.right))
+  return(answer.view().equals(wanted.view()))
+}
+
+// Whether a skill item is asked with a probe after a first miss: a typed answer (typed, pinyin or rubric scoring with a typed
+// format; roleplay, listening and speech items are not), asked as a check.
+[bool effects(none)]
+probe_applies([Item] item, [StringView] askKind) {
+  [StringView] scoring{item.scoring.view()}
+  [bool] typedScoring{scoring.equalsText("typed") || scoring.equalsText("pinyin") || scoring.equalsText("rubric")}
+  return(typedScoring && item.format.view().equalsText("typed") && askKind.equalsText("check"))
+}

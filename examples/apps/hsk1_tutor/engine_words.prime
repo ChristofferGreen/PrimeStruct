@@ -95,6 +95,13 @@ word_status_text([Learner] learner, [StringView] hanzi, [i32] direction, [i64] d
 // until that review.
 [i64 effects(heap_alloc)]
 word_record([Reference<Learner> mut] learner, [StringView] hanzi, [i32] direction, [i32] outcome, [i64] day) {
+  return(word_record_helped(learner, hanzi, direction, outcome, 0, day))
+}
+
+// The same with the `help` the answer was given with: a right answer after the choice scaffold (`help` 1) is graded Hard
+// and earns no delayed pass, since it is not independent evidence.
+[i64 effects(heap_alloc)]
+word_record_helped([Reference<Learner> mut] learner, [StringView] hanzi, [i32] direction, [i32] outcome, [i32] help, [i64] day) {
   [i32 mut] pos{word_track_pos(learner, hanzi, direction)}
   if(pos < 0) {
     learner.words.push(WordTrack{[hanzi] hanzi.toOwned(), [direction] direction})
@@ -102,11 +109,11 @@ word_record([Reference<Learner> mut] learner, [StringView] hanzi, [i32] directio
   }
   [bool] reviewedBefore{!fsrs_is_new(learner.words[pos].card)}
   [bool] delayed{reviewedBefore && day > learner.words[pos].card.lastDay}
-  [i64] days{fsrs_review(learner.words[pos].card, day, fsrs_grade_for(outcome, 0))}
+  [i64] days{fsrs_review(learner.words[pos].card, day, fsrs_grade_for(outcome, help))}
   learner.words[pos].dueDay = day + days
   learner.words[pos].seen = learner.words[pos].seen + 1
   if(outcome == 0) {
-    if(delayed) {
+    if(delayed && help == 0) {
       learner.words[pos].passes = learner.words[pos].passes + 1
     }
   } else {
@@ -251,6 +258,7 @@ word_ask([Reference<Learner> mut] learner, [Course] course, [i32] index, [i32] d
   learner.askKind = stringFrom("word")
   learner.itemId = word_item_id(course.vocabulary[index].hanzi.view(), direction)
   learner.conceptMisses = 0
+  learner.scaffold = 0
   turn.questionId = learner.itemId
   return(turn)
 }
@@ -305,11 +313,14 @@ word_summary([VocabEntry] entry) {
 
 // The note that says what the answer did to the track.
 [String effects(heap_alloc)]
-word_effect([Learner] learner, [StringView] hanzi, [i32] direction, [i64] days, [bool] sameDay) {
+word_effect([Learner] learner, [StringView] hanzi, [i32] direction, [i64] days, [bool] sameDay, [bool] scaffolded) {
   [String mut] text{stringFrom("Word review, ")}
   text.append(word_direction_name(direction))
   text.append(". ")
   [i32] pos{word_track_pos(learner, hanzi, direction)}
+  if(scaffolded) {
+    text.append("Recalled after a choice: graded Hard, and no delayed pass. ")
+  }
   if(sameDay) {
     text.append("A pass on the day of the last review does not count toward mastery. ")
   }
@@ -330,19 +341,20 @@ word_effect([Learner] learner, [StringView] hanzi, [i32] direction, [i64] days, 
 // Closes the pending word question with the graded `outcome` and builds the turn.
 [TutorTurn effects(heap_alloc)]
 word_finish([Reference<Learner> mut] learner, [Course] course, [i32] outcome, [StringView] lead, [i64] day) {
+  [i32] help{if(learner.scaffold != 0, then() { 1 }, else() { 0 })}
   [i32] index{word_pending_index(learner, course)}
   [i32] direction{word_pending_direction(learner)}
   [VocabEntry] entry{course.vocabulary[index]}
   [i32] pos{word_track_pos(learner, entry.hanzi.view(), direction)}
   [bool] sameDay{pos >= 0 && !fsrs_is_new(learner.words[pos].card) && learner.words[pos].card.lastDay == day}
-  [i64] days{word_record(learner, entry.hanzi.view(), direction, outcome, day)}
+  [i64] days{word_record_helped(learner, entry.hanzi.view(), direction, outcome, help, day)}
   close_question(learner)
   [String mut] feedback{lead.toOwned()}
   feedback.append(" ")
   feedback.appendString(word_summary(entry))
   [TutorTurn mut] turn{turn_of(if(outcome == 0, then() { "correct" }, else() { "wrong" }), feedback)}
   turn.outcome = outcome
-  turn.evidence = word_effect(learner, entry.hanzi.view(), direction, days, sameDay && outcome == 0)
+  turn.evidence = word_effect(learner, entry.hanzi.view(), direction, days, sameDay && outcome == 0, help != 0 && outcome == 0)
   return(turn)
 }
 
@@ -368,6 +380,9 @@ word_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber,
     return(again)
   }
   [VocabEntry] entry{course.vocabulary[index]}
+  if(learner.scaffold == 1) {
+    return(word_probe_answer(learner, course, index, answer, day))
+  }
   [bool mut] right{false}
   if(word_pending_direction(learner) == 0) {
     [String mut] wanted{String{}}
@@ -379,7 +394,32 @@ word_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber,
   if(right) {
     return(word_finish(learner, course, 0, textOf("Correct."), day))
   }
+  // A first miss on a recall question shows the choice probe before the answer.
+  if(word_pending_direction(learner) == 1 && learner.scaffold == 0) {
+    learner.turn = learner.turn + 1
+    learner.scaffold = 1
+    [TutorTurn mut] probe{turn_of("probe", stringFrom("Not quite. Pick the right Hanzi from these first."))}
+    probe.questionId = learner.itemId
+    probe.outcome = 1
+    return(probe)
+  }
   return(word_finish(learner, course, 1, textOf("Not quite."), day))
+}
+
+// The answer of the choice probe of a word recall question: a right choice asks the word again without the options, a wrong
+// one shows the word and counts a miss. Nothing is recorded for the choice itself.
+[TutorTurn effects(heap_alloc)]
+word_probe_answer([Reference<Learner> mut] learner, [Course] course, [i32] index, [String] answer, [i64] day) {
+  [ProbeChoices] choices{word_probe(course, index, learner.turn)}
+  if(probe_is_right(choices, answer)) {
+    learner.turn = learner.turn + 1
+    learner.scaffold = 2
+    [TutorTurn mut] recall{turn_of("recall", stringFrom("Right. Now recall the answer without the options."))}
+    recall.questionId = learner.itemId
+    recall.evidence = stringFrom("A choice after a miss is a scaffold: it does not count as evidence.")
+    return(recall)
+  }
+  return(word_finish(learner, course, 1, textOf("Not that one."), day))
 }
 
 // "I don't know" and "Just tell me" on a word question: the answer is shown and the track counts a miss, so it comes back soon.

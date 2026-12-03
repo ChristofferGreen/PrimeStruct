@@ -308,6 +308,9 @@ kind_line([StringView] askKind) {
   if(askKind.equalsText("retest")) {
     return(stringFrom("Let us try again with a new example"))
   }
+  if(askKind.equalsText("recall")) {
+    return(stringFrom("Now recall the answer without the options"))
+  }
   return(String{})
 }
 
@@ -383,6 +386,49 @@ write_question([/std/html/Writer mut] page, [Item] item, [i32] turn, [StringView
   page.endForm()
 }
 
+// The question card of a choice probe after a first miss (TODO-6448): the question's stem and the options as radio buttons.
+// The answer is the position of the chosen option and goes to the same routes as any tutor answer.
+[effects(heap_alloc)]
+write_probe_question([/std/html/Writer mut] page, [Learner] learner, [StringView] stem, [ProbeChoices] choices, [bool] hanzi) {
+  page.beginForm("post", "/tutor/answer")
+  page.attribute("class", "ask")
+  page.input("hidden", "turn", number_string(learner.turn).view())
+  open_tag(page, "section", "card q")
+  page.attribute("aria-label", "Question")
+  text_tag(page, "p", "eyebrow", "Choose the right one first, then you will recall it")
+  open_tag(page, "fieldset", "options")
+  text_tag(page, "legend", "stem", stem)
+  for([i32 mut] n{0}; n < choices.labels.count(); ++n) {
+    open_tag(page, "label", "option")
+    page.voidElement("input")
+    page.attribute("type", "radio")
+    page.attribute("name", "answer")
+    page.attribute("value", number_string(n).view())
+    page.booleanAttribute("required")
+    open_tag(page, "span", "")
+    if(hanzi) {
+      page.attribute("lang", "zh-Hans")
+    }
+    page.text(choices.labels[n].view())
+    page.endElement("span")
+    page.endElement("label")
+  }
+  page.endElement("fieldset")
+  page.endElement("section")
+  open_tag(page, "div", "row")
+  page.beginElement("button")
+  page.attribute("type", "submit")
+  page.attribute("class", "btn primary")
+  page.text("Check")
+  page.endElement("button")
+  secondary_button(page, "/tutor/dont-know", "I don't know")
+  page.endElement("div")
+  open_tag(page, "div", "row quiet-row")
+  secondary_button(page, "/tutor/just-tell-me", "Just tell me")
+  page.endElement("div")
+  page.endForm()
+}
+
 // How far through the session the bar shows: answered questions out of the session's length.
 [i32 effects(none)]
 session_percent([Learner] learner) {
@@ -406,6 +452,9 @@ write_word_question([/std/html/Writer mut] page, [Course] course, [Learner] lear
   open_tag(page, "section", "card q")
   page.attribute("aria-label", "Question")
   text_tag(page, "p", "eyebrow", if(direction == 0, then() { "Word review: what does it mean?" }, else() { "Word review: write the Hanzi" }))
+  if(learner.scaffold == 2) {
+    text_tag(page, "p", "eyebrow", "Now recall the answer without the options")
+  }
   if(direction == 0) {
     open_tag(page, "p", "word")
     page.attribute("lang", "zh-Hans")
@@ -459,6 +508,15 @@ write_word_question([/std/html/Writer mut] page, [Course] course, [Learner] lear
   page.endForm()
 }
 
+// How the pending question is labelled: "recall" when it is asked again after a choice probe, else how it was asked.
+[String effects(heap_alloc)]
+shown_kind([Learner] learner) {
+  if(learner.scaffold == 2) {
+    return(stringFrom("recall"))
+  }
+  return(learner.askKind)
+}
+
 // The Tutor screen: the notes of the last turn(s) and the pending question. `first` and `second` are the turns to show notes
 // for (an answer's turn and the next question's turn); a turn that asked nothing has empty notes.
 [String effects(heap_alloc)]
@@ -469,11 +527,23 @@ tutor_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] se
   write_turn_notes(page, first)
   write_turn_notes(page, second)
   [i32] index{pending_index(learner, course)}
-  if(index >= 0) {
-    write_question(page, course.items[index], learner.turn, learner.askKind.view(), QuestionMode.tutor)
+  [i32] wordIndex{word_pending_index(learner, course)}
+  if(learner.scaffold == 1 && index >= 0) {
+    write_probe_question(page, learner, question_text(course.items[index]).view(), skill_probe(course, course.items[index], learner.turn),
+                         false)
+  } else {
+    if(index >= 0) {
+      write_question(page, course.items[index], learner.turn, shown_kind(learner).view(), QuestionMode.tutor)
+    }
   }
-  if(word_pending_index(learner, course) >= 0) {
-    write_word_question(page, course, learner)
+  if(learner.scaffold == 1 && wordIndex >= 0) {
+    [String mut] stem{stringFrom("Which Hanzi means: ")}
+    stem.appendString(course.vocabulary[wordIndex].gloss)
+    write_probe_question(page, learner, stem.view(), word_probe(course, wordIndex, learner.turn), true)
+  } else {
+    if(wordIndex >= 0) {
+      write_word_question(page, course, learner)
+    }
   }
   focus_end(page)
   return(page.out)

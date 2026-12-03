@@ -65,7 +65,7 @@ check_result_evidence([Reference<Checks> mut] c, [Course] course) {
   [TutorTurn] counted{tutor_answer(learner, course, learner.turn, model_answer(second), 2i64)}
   [String] countedPage{tutor_page(course, learner, counted, TutorTurn{})}
   c.expect(has(countedPage, "Independent evidence 1/2 for level 2"), "a later independent answer shows the count toward the next level")
-  // A miss, a right narrower answer and the new example after it: the answers inside the loop do not count.
+  // A miss, a right choice, the question asked again and the new example after it: the answers inside the loop do not count.
   [Learner mut] looped{new_learner(course)}
   for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
     mark_taught(looped, course.lessons[n].number)
@@ -74,6 +74,10 @@ check_result_evidence([Reference<Checks> mut] c, [Course] course) {
   [TutorTurn] missed{tutor_answer(looped, course, looped.turn, stringFrom("猫在椅子上"), 0i64)}
   c.expect(has(tutor_page(course, looped, missed, TutorTurn{}), "Not counted as evidence"), "a miss says it did not count")
   [Item] smaller{course.items[pending_index(looped, course)]}
+  [ProbeChoices] choices{skill_probe(course, smaller, looped.turn)}
+  [String mut] rightChoice{String{}}
+  rightChoice.appendI64(convert<i64>(choices.right))
+  tutor_answer(looped, course, looped.turn, rightChoice, 0i64)
   [TutorTurn] coached{tutor_answer(looped, course, looped.turn, model_answer(smaller), 0i64)}
   [String] coachedPage{tutor_page(course, looped, coached, TutorTurn{})}
   c.expect(has(coachedPage, "does not count as independent evidence") && has(coachedPage, "later check on its own turn"),
@@ -327,6 +331,36 @@ check_word_pages([Reference<Checks> mut] c, [Course] course) {
   c.expect(has(coverage, "counting your word reviews") && has(coverage, "yes, in word reviews"), "the coverage page shows word reviews")
 }
 
+// The choice probe after a first miss (TODO-6448) renders as radio options, then the original question comes back typed.
+[effects(heap_alloc)]
+check_probe_pages([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(learner, course.lessons[n].number)
+  }
+  ask_check(learner, course, "L2-c2")
+  [TutorTurn] probe{tutor_answer(learner, course, learner.turn, stringFrom("猫在椅子上"), 0i64)}
+  [String] page{tutor_view(course, learner, probe, TutorTurn{})}
+  c.expect(has(page, "Choose the right one first") && has(page, "type=\"radio\"") && has(page, "action=\"/tutor/answer\"") &&
+           !has(page, "type=\"text\"") && has(page, "Not quite"), "a probe is radio options with no text field")
+  c.expect(page.view().splitCount(textOf("type=\"radio\"")) == 5, "a probe has four options")
+  [Item] cat{course.items[item_index(course.items, textOf("L2-c2"))]}
+  [ProbeChoices] choices{skill_probe(course, cat, learner.turn)}
+  [String mut] rightChoice{String{}}
+  rightChoice.appendI64(convert<i64>(choices.right))
+  [TutorTurn] recall{tutor_answer(learner, course, learner.turn, rightChoice, 0i64)}
+  [String] again{tutor_view(course, learner, recall, TutorTurn{})}
+  c.expect(has(again, "Now recall the answer without the options") && has(again, "type=\"text\"") && !has(again, "type=\"radio\""),
+           "the original question comes back typed, without options")
+  // A word recall probe shows Hanzi options.
+  [Learner mut] words{new_learner(course)}
+  word_ask(words, course, 0, 1)
+  [TutorTurn] wordProbe{tutor_answer(words, course, words.turn, stringFrom("not the word"), 5i64)}
+  [String] wordPage{tutor_view(course, words, wordProbe, TutorTurn{})}
+  c.expect(has(wordPage, "Which Hanzi means") && has(wordPage, "lang=\"zh-Hans\"") && wordPage.view().splitCount(textOf("type=\"radio\"")) == 5,
+           "a word recall probe offers four Hanzi")
+}
+
 [int effects(heap_alloc, file_read, file_write)]
 main() {
   [CourseLoad] loaded{load_shipped_course()}
@@ -344,6 +378,7 @@ main() {
   check_practise_nothing(checks, course)
   check_tutor_page(checks, course)
   check_word_pages(checks, course)
+  check_probe_pages(checks, course)
   check_placement(checks, course)
   check_placement_advice(checks, course)
   check_script(checks)

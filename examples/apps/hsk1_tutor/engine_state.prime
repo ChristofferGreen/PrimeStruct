@@ -186,6 +186,8 @@ export_state([Learner] learner, [Course] course) {
   json.stringValue(learner.askKind.view())
   json.key("misses")
   write_number(json, convert<i64>(learner.conceptMisses))
+  json.key("scaffold")
+  write_number(json, convert<i64>(learner.scaffold))
   json.key("shown")
   json.stringValue(learner.shown.view())
   json.key("offset")
@@ -437,6 +439,12 @@ check_header([Document] doc, [i32] root, [Course] course) {
      !(doc.text(doc.get(tutor, "kind")).equalsText("word") && word_item_valid(course, doc.text(doc.get(tutor, "item"))))) {
     return(stringFrom("The pending question is not in this course."))
   }
+  // The choice scaffold is optional (a state saved before it has none); when present it is 0, 1 or 2, and only a pending
+  // question can be scaffolded.
+  [i32] scaffold{doc.get(tutor, "scaffold")}
+  if(doc.isValue(scaffold) && (!int_in_range(doc, scaffold, 0, 2) || (!phase.equalsText("asking") && int_of(doc, scaffold) != 0))) {
+    return(stringFrom("The choice scaffold of the tutor position is not valid."))
+  }
   [String] assessment{check_assessment(doc, root, course)}
   if(assessment.count() > 0) {
     return(assessment)
@@ -561,6 +569,7 @@ import_state([StringView] text, [Course] course) {
   learner.itemId = string_of(doc, doc.get(tutor, "item"))
   learner.askKind = string_of(doc, doc.get(tutor, "kind"))
   learner.conceptMisses = int_of(doc, doc.get(tutor, "misses"))
+  learner.scaffold = int_of(doc, doc.get(tutor, "scaffold"))
   learner.shown = string_of(doc, doc.get(tutor, "shown"))
   learner.offset = int_of(doc, doc.get(tutor, "offset"))
   learner.startedItem = string_of(doc, doc.get(tutor, "started"))

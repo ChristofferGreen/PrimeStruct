@@ -144,7 +144,6 @@ of sync with them.
 | TODO-6501 | Story reader with tap-to-translate and lookup scoring | blocked | hsk1-tutor |
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
-| TODO-6448 | A first miss offers a choice scaffold before the learner recalls again | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
 | TODO-6450 | A learner can flag an answer they think is right | ready | hsk1-tutor |
 | TODO-6451 | StepByStep follows the system's dark mode | ready | hsk1-tutor |
@@ -730,19 +729,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - web_check: `cat` lists 猫 only; `loc` or `location` lists the location words; `你` still lists 你 and 你们
   - stop_rule: the /words search only.
   - repro: https://stepbystep.heuristics.art/words?q=cat says "21 of 309 words match".
-
-- [ ] TODO-6448: A first miss offers a choice scaffold before the learner recalls again
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - scope: in the alternate app a first wrong answer turns into a short multiple-choice probe (the right answer and three distractors; for words the distractors are other words' glosses or Hanzi), and a right choice is followed by "Now recall the answer without the options"; only a second miss reveals the answer. Neither attempt counts as independent evidence. Our narrower question is often the same task with a new scene (TODO-6437). Add this scaffold as one of the narrowing moves: generated options for word and choice-friendly items, the item's own `probed` misconception for grammar items, then free recall of the original item.
-  - acceptance:
-    - engine_check: miss, right choice, right free recall gives a coached result with no evidence; miss, wrong choice explains
-    - the probe renders as radio options in the tutor
-  - stop_rule: the scaffold move; scheduling rules stay TODO-6443.
-  - repro: /tutor?skill=L2, answer the location item wrongly: the next question is another typed scene.
 
 - [ ] TODO-6449: Level 5 needs a transfer item and a checked explanation
   - owner: ai

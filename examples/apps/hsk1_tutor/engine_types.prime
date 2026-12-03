@@ -115,6 +115,9 @@ Learner() {
   [String mut] itemId{String{}}
   [String mut] askKind{String{}}
   [i32 mut] conceptMisses{0}
+  // The choice scaffold after a first miss (engine_scaffold.prime): 0 none, 1 the choice probe is pending, 2 the original
+  // question is asked again without the options.
+  [i32 mut] scaffold{0}
   [String mut] shown{String{}}
   [i32 mut] offset{0}
   [String mut] startedItem{String{}}
