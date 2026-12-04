@@ -65,6 +65,13 @@ struct StructSlotFieldInfo {
   // An `uninitialized<T>` field: raw storage the struct never copies or destroys by itself (the program
   // `init`s, `take`s and `drop`s it), so the struct'"'"'s copy and destroy skip it.
   bool isUninitializedStorage = false;
+  // An `array<T>` field: one slot holding a pointer to an owned heap buffer laid out as an array value
+  // (count, then the elements inline). A copy of the struct clones the buffer and a destroy frees it.
+  // `arrayElementStructPath` is empty for a scalar element; `arrayElementSlotCount` is the slots of one element.
+  bool isOwnedArray = false;
+  LocalInfo::ValueKind arrayElementKind = LocalInfo::ValueKind::Unknown;
+  std::string arrayElementStructPath{};
+  int32_t arrayElementSlotCount = 1;
 };
 
 struct StructLayoutFieldInfo {

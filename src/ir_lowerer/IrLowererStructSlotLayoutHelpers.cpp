@@ -7,8 +7,10 @@
 #include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
 #include "primec/ir_lowerer/IrLowererCallHelpers.h"
 #include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
 #include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
+#include "primec/ir_lowerer/IrLowererSumFieldLayout.h"
 #include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
@@ -94,13 +96,6 @@ std::string normalizeExperimentalSoaVectorStructPath(const std::string &structPa
     return collection_paths::memberPath(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName);
   }
   return structPath.front() == '/' ? structPath : "/" + structPath;
-}
-
-std::string buildTemplatedTypeName(const std::string &typeName, const std::string &typeTemplateArg) {
-  if (typeTemplateArg.empty()) {
-    return trimTemplateTypeText(typeName);
-  }
-  return trimTemplateTypeText(typeName) + "<" + typeTemplateArg + ">";
 }
 
 bool resolveSpecializedExperimentalSoaVectorStructPathFromTypeText(
@@ -380,6 +375,55 @@ bool resolveStructSlotLayoutFromDefinitionFields(
     info.name = binding.name;
     info.slotOffset = offset;
     info.isUninitializedStorage = isUninitializedField;
+    if (std::string arrayElementType;
+        !isUninitializedField &&
+        splitArrayFieldElementType(binding.typeName, binding.typeTemplateArg, arrayElementType)) {
+      const bool resolved = resolveOwnedArrayFieldInfo(
+          binding.name,
+          structPath,
+          arrayElementType,
+          namespacePrefix,
+          valueKindFromTypeName,
+          [&](const std::string &typeText,
+              StructSlotFieldInfo &elementOut,
+              std::string &elementError) {
+            return resolveNestedStructLayout(typeText,
+                                             namespacePrefix,
+                                             collectStructLayoutFields,
+                                             resolveDefinitionNamespacePrefix,
+                                             resolveStructTypeName,
+                                             valueKindFromTypeName,
+                                             layoutCache,
+                                             layoutStack,
+                                             elementOut,
+                                             elementError);
+          },
+          [&](const std::string &path, StructSlotLayoutInfo &layoutOut) {
+            std::string elementError;
+            return resolveStructSlotLayoutFromDefinitionFields(path,
+                                                               collectStructLayoutFields,
+                                                               resolveDefinitionNamespacePrefix,
+                                                               resolveStructTypeName,
+                                                               valueKindFromTypeName,
+                                                               layoutCache,
+                                                               layoutStack,
+                                                               layoutOut,
+                                                               elementError);
+          },
+          [&](const std::string &path) {
+            std::string unusedPrefix;
+            return resolveDefinitionNamespacePrefix(path, unusedPrefix);
+          },
+          info,
+          error);
+      if (!resolved) {
+        layoutStack.erase(structPath);
+        return false;
+      }
+      layout.fields.push_back(info);
+      offset += info.slotCount;
+      continue;
+    }
     if (!binding.typeTemplateArg.empty()) {
       if (isBuiltinVectorTypeName(binding.typeName)) {
         // A vector of structs keeps Unknown here; element access resolves the element layout from the field type.
@@ -512,74 +556,6 @@ bool resolveVectorPayloadRecordPath(const std::string &typeText, std::string &pa
   }
   pathOut = specializedCollectionVectorRecordPathForElementType(trimTemplateTypeText(args.front()));
   return !pathOut.empty();
-}
-
-// A sum a struct holds in a field takes its tag slots and payload slots inline. The field layout resolver reads
-// a nested type through the cache, so the sums the fields of `structPath` (and of the structs inside it) name are
-// laid out first.
-static bool layoutSumFieldsOf(const std::string &structPath,
-                              const StructLayoutFieldIndex &fieldIndex,
-                              const std::unordered_map<std::string, const Definition *> &defMap,
-                              const ResolveStructTypeNameFn &resolveStructTypeName,
-                              const ValueKindFromTypeNameFn &valueKindFromTypeName,
-                              StructSlotLayoutCache &layoutCache,
-                              std::unordered_set<std::string> &layoutStack,
-                              std::unordered_set<std::string> &visited,
-                              std::string &error) {
-  if (!visited.insert(structPath).second) {
-    return true;
-  }
-  std::vector<StructLayoutFieldInfo> fields;
-  const auto structDefIt = defMap.find(structPath);
-  if (structDefIt == defMap.end() || structDefIt->second == nullptr ||
-      !collectStructLayoutFieldsFromIndex(fieldIndex, structPath, fields)) {
-    return true;
-  }
-  for (const StructLayoutFieldInfo &field : fields) {
-    if (field.isStatic) {
-      continue;
-    }
-    const std::string fieldType = buildTemplatedTypeName(field.typeName, field.typeTemplateArg);
-    std::string fieldPath;
-    if (valueKindFromTypeName(fieldType) != LocalInfo::ValueKind::Unknown ||
-        !resolveStructTypeName(fieldType, structDefIt->second->namespacePrefix, fieldPath)) {
-      continue;
-    }
-    const auto fieldDefIt = defMap.find(fieldPath);
-    if (fieldDefIt == defMap.end() || fieldDefIt->second == nullptr) {
-      continue;
-    }
-    const bool isSum =
-        std::any_of(fieldDefIt->second->transforms.begin(),
-                    fieldDefIt->second->transforms.end(),
-                    [](const Transform &transform) { return transform.name == "sum"; });
-    if (isSum) {
-      StructSlotLayoutInfo sumLayout;
-      if (layoutCache.count(fieldPath) == 0 &&
-          !resolveStructSlotLayoutFromDefinitionFieldIndex(fieldPath,
-                                                           fieldIndex,
-                                                           defMap,
-                                                           resolveStructTypeName,
-                                                           valueKindFromTypeName,
-                                                           layoutCache,
-                                                           layoutStack,
-                                                           sumLayout,
-                                                           error)) {
-        return false;
-      }
-    } else if (!layoutSumFieldsOf(fieldPath,
-                                  fieldIndex,
-                                  defMap,
-                                  resolveStructTypeName,
-                                  valueKindFromTypeName,
-                                  layoutCache,
-                                  layoutStack,
-                                  visited,
-                                  error)) {
-      return false;
-    }
-  }
-  return true;
 }
 
 bool resolveStructSlotLayoutFromDefinitionFieldIndex(

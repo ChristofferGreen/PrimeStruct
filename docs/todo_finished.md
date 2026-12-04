@@ -2934,6 +2934,7 @@ are left unarchived.
 | TODO-6777 | Slot rules still refuse four natural pairs that the groups 16 to 20 lines were written around | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6779 | The course-line slot check ignores the phrase flag, so the verbs 买, 吃, 喝, 看, 做 and 要 no longer refuse a pla... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6780 | 上 meaning "attend" (上大学, 上中学, 上小学) is no verb to the course check | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6782 | The VM rejects a struct with an `array<T>` field | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6787 | Slot rules still refuse natural pairs that the groups 26 to 29 lines were written around | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->

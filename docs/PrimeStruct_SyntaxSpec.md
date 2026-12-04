@@ -1638,9 +1638,13 @@ Draft constraints:
 - VM/native backends accept a restricted subset of envelopes/operations (see design doc).
 - Strings are supported for printing, `count`, and indexing on string literals and string bindings in VM/native
   backends.
-- Struct values are supported in VM/native backends when fields are numeric/bool or other struct values; string or
-  templated struct fields are rejected (an `array<T>` field is rejected with a diagnostic naming the field, its type and
-  the struct; it still runs on `optexe`).
+- Struct values are supported in VM/native backends when fields are numeric/bool, other struct values or
+  `array<T>` fields; string or other templated struct fields are rejected with a diagnostic naming the field, its type and the
+  struct. An `array<T>` field owns a heap buffer holding the array (`T` a scalar or a struct of scalars and such
+  structs): the constructing definition needs `effects(heap_alloc)`, copying the struct clones the buffer, and
+  destroying it frees the buffer. Reading the field, `[]` and `count()` work as for an array value, and an element can
+  be changed in place; assigning a whole array field is rejected for now. An element type whose copy or destroy runs
+  code (a `Copy`, `Move` or `Destroy` helper, a vector, an array) is rejected with a diagnostic naming the field.
 - The C++ emitter supports broader operations and full string handling.
 - Wasm backend profiles use `primec --emit=wasm --wasm-profile=wasi|browser` (`wasi` default). The current normative
   Wasm limit IDs are `WASM-LIMIT-MEM-ON-DEMAND`, `WASM-LIMIT-MEM-SINGLE`, `WASM-LIMIT-IMPORTS-WASI`,

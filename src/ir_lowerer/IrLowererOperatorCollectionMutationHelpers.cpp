@@ -22,6 +22,7 @@
 #include <utility>
 #include <vector>
 #include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "IrLowererOperatorCollectionMutationHelpersFileLocal.h"
 
@@ -897,6 +898,19 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
                                   fieldStructPath)) {
         error = "assign target must be a mutable binding";
         return false;
+      }
+      // An `array<T>` field owns a heap buffer: storing a new array in it must free the old buffer and clone the
+      // new one, which is not lowered yet, so a whole-field assignment is rejected instead of aliasing a buffer.
+      if (fieldStructPath.empty() && resolveStructFieldBinding) {
+        LayoutFieldBinding fieldBinding;
+        std::string arrayElementType;
+        if (resolveStructFieldBinding(receiverStruct, target.name, fieldBinding) &&
+            splitArrayFieldElementType(
+                fieldBinding.typeName, fieldBinding.typeTemplateArg, arrayElementType)) {
+          error = "assigning the array field " + target.name + " of " + receiverStruct +
+                  " is not supported yet: change its elements in place";
+          return false;
+        }
       }
       auto resolveSoaRefWriteTarget = [&](const Expr &candidate,
                                           const Expr *&valuesExprOut,

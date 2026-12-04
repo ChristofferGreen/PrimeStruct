@@ -12,6 +12,14 @@
 
 namespace primec::ir_lowerer {
 
+std::string buildTemplatedTypeName(const std::string &typeName,
+                                   const std::string &typeTemplateArg) {
+  if (typeTemplateArg.empty()) {
+    return trimTemplateTypeText(typeName);
+  }
+  return trimTemplateTypeText(typeName) + "<" + typeTemplateArg + ">";
+}
+
 bool splitTemplateArgs(const std::string &text, std::vector<std::string> &out) {
   out.clear();
   int depth = 0;

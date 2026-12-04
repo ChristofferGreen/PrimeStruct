@@ -775,11 +775,13 @@ main() {
   CHECK(runCommand(runCmd) == 1);
 }
 
-TEST_CASE("vm and native name the array field of an unsupported struct field layout") {
+TEST_CASE("vm and native name the array field whose element needs copy code") {
   const std::string source = R"(
+import /std/text/*
+
 [struct]
 Branch() {
-  [string] name{"bb"}
+  [String] name{String{}}
 }
 
 [struct]
@@ -794,12 +796,14 @@ main() {
 }
 )";
   const std::string srcPath = writeTemp("vm_struct_array_field_diagnostic.prime", source);
+  const std::string expected = "does not support array field branches of type array<Branch> on "
+                               "/Course: element /Branch needs copy or "
+                               "destroy code";
   const std::string vmErrPath =
       (std::filesystem::temp_directory_path() / "primec_vm_struct_array_field_diagnostic_err.txt")
           .string();
   CHECK(runCommand("./primec --emit=vm " + srcPath + " --entry /main 2> " + vmErrPath) == 2);
-  CHECK(readFile(vmErrPath).find("vm backend does not support templated struct field branches of "
-                                 "type array<Branch> on /Course yet") != std::string::npos);
+  CHECK(readFile(vmErrPath).find("VM lowering error: " + expected) != std::string::npos);
   const std::string nativePath =
       (std::filesystem::temp_directory_path() / "primec_native_struct_array_field").string();
   const std::string nativeErrPath =
@@ -807,9 +811,61 @@ main() {
           .string();
   CHECK(runCommand("./primec --emit=native " + srcPath + " -o " + nativePath +
                    " --entry /main 2> " + nativeErrPath) == 2);
-  CHECK(readFile(nativeErrPath)
-            .find("native backend does not support templated struct field branches of type "
-                  "array<Branch> on /Course yet") != std::string::npos);
+  CHECK(readFile(nativeErrPath).find("Native lowering error: " + expected) != std::string::npos);
+}
+
+TEST_CASE("vm and native reject assigning a whole array field") {
+  const std::string source = R"(
+[struct]
+Bag() {
+  [array<i32> mut] values{array<i32>{4, 5, 6}}
+}
+
+[effects(heap_alloc)]
+main() {
+  [Bag mut] bag{Bag{}}
+  bag.values = array<i32>{7, 8}
+  return(bag.values.count())
+}
+)";
+  const std::string srcPath = writeTemp("vm_struct_array_field_assign_diagnostic.prime", source);
+  const std::string expected =
+      "assigning the array field values of /Bag is not supported yet: change its elements in place";
+  const std::string vmErrPath =
+      (std::filesystem::temp_directory_path() / "primec_vm_struct_array_field_assign_err.txt")
+          .string();
+  CHECK(runCommand("./primec --emit=vm " + srcPath + " --entry /main 2> " + vmErrPath) == 2);
+  CHECK(readFile(vmErrPath).find(expected) != std::string::npos);
+  const std::string nativePath =
+      (std::filesystem::temp_directory_path() / "primec_native_struct_array_field_assign").string();
+  const std::string nativeErrPath =
+      (std::filesystem::temp_directory_path() / "primec_native_struct_array_field_assign_err.txt")
+          .string();
+  CHECK(runCommand("./primec --emit=native " + srcPath + " -o " + nativePath +
+                   " --entry /main 2> " + nativeErrPath) == 2);
+  CHECK(readFile(nativeErrPath).find(expected) != std::string::npos);
+}
+
+TEST_CASE("constructing a struct with an array field requires heap_alloc") {
+  const std::string source = R"(
+[struct]
+Bag() {
+  [array<i32>] values{array<i32>{4, 5, 6}}
+}
+
+main() {
+  [Bag] bag{Bag{}}
+  return(bag.values.count())
+}
+)";
+  const std::string srcPath = writeTemp("vm_struct_array_field_effect_diagnostic.prime", source);
+  const std::string errPath =
+      (std::filesystem::temp_directory_path() / "primec_vm_struct_array_field_effect_err.txt")
+          .string();
+  CHECK(runCommand("./primec --emit=vm " + srcPath + " --entry /main 2> " + errPath) == 2);
+  CHECK(readFile(errPath).find(
+            "constructing /Bag copies its array field values into a heap buffer and requires "
+            "heap_alloc effect") != std::string::npos);
 }
 
 TEST_SUITE_END();

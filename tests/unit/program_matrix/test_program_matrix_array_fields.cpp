@@ -1,0 +1,148 @@
+#include "program_matrix.h"
+
+#include <string>
+
+TEST_SUITE_BEGIN("primestruct.program_matrix.array_fields");
+
+// A struct with an `array<T>` field owns a heap buffer holding the array (docs/spec/value-lifecycle.md): building
+// the struct copies the array in, copying the struct clones the buffer, and destroying it frees the buffer. Each
+// program that moves, copies or returns such structs prints the change of `heapLiveBlocks()` last: 0 means no
+// leak and no double free.
+
+namespace {
+
+const std::string ArrayFieldPrelude = R"(
+import /std/text/*
+import /std/collections/*
+
+[struct]
+Bag() {
+  [array<i32> mut] values{array<i32>{4, 5, 6}}
+  [i32] tag{1}
+}
+
+[struct]
+Branch() {
+  [i32] id{7}
+  [string] name{"bb"}
+}
+
+[struct]
+Course() {
+  [array<Branch>] branches{array<Branch>{Branch{}, Branch{[id] 9, [name] "cccc"}}}
+}
+
+[Bag, effects(heap_alloc)]
+make_bag([i32] first) {
+  [Bag] bag{Bag{[values] array<i32>{first, first + 1}}}
+  return(bag)
+}
+
+[effects(heap_alloc)]
+sum_bag([Bag] bag) {
+  return(bag.values[0] + bag.values[1] + bag.values.count())
+}
+)";
+
+void runArrayFieldProgram(const std::string &name,
+                          const std::string &body,
+                          const std::string &stdoutText) {
+  program_matrix::ProgramCase program;
+  program.name = name;
+  program.source = ArrayFieldPrelude + R"(
+[effects(heap_alloc, io_out)]
+main() {
+  [i32] blocks{heapLiveBlocks()}
+  if(true) {
+)" + body + R"(
+  }
+  print_line(heapLiveBlocks() - blocks)
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = stdoutText + "0\n";
+  program.onlyConfigs = {"vm-step-O0", "vm-O0", "vm-O2", "optexe-O2"};
+  if (program_matrix::nativeRunsStringHeap()) {
+    program.onlyConfigs.push_back("native-O0");
+    program.onlyConfigs.push_back("native-O2");
+  }
+  program_matrix::runProgramMatrix(program);
+}
+
+} // namespace
+
+TEST_CASE("an array field of numbers is built, read, indexed and counted") {
+  runArrayFieldProgram("array_field_numbers",
+                       R"(
+    [Bag] bag{Bag{}}
+    print_line(bag.values[0])
+    print_line(bag.values[2])
+    print_line(bag.values.count())
+    print_line(bag.tag)
+    [Bag] given{Bag{[values] array<i32>{40, 50}}}
+    print_line(given.values[1])
+    print_line(given.values.count())
+)",
+                       "4\n6\n3\n1\n50\n2\n");
+}
+
+TEST_CASE("an array field of structs reads its elements and their fields") {
+  runArrayFieldProgram("array_field_structs",
+                       R"(
+    [Course] course{Course{}}
+    print_line(course.branches.count())
+    print_line(course.branches[0].id)
+    print_line(course.branches[1].id)
+    print_line(course.branches[0].name.count())
+    print_line(course.branches[1].name.count())
+)",
+                       "2\n7\n9\n2\n4\n");
+}
+
+TEST_CASE("a copy of a struct owns its own array buffer") {
+  runArrayFieldProgram("array_field_copy_independence",
+                       R"(
+    [Bag mut] a{make_bag(10)}
+    [Bag mut] b{a}
+    b.values[0] = 99
+    a.values[1] = 77
+    print_line(a.values[0])
+    print_line(a.values[1])
+    print_line(b.values[0])
+    print_line(b.values[1])
+)",
+                       "10\n77\n99\n11\n");
+}
+
+TEST_CASE("a struct with an array field is returned, passed and moved without leaks") {
+  runArrayFieldProgram("array_field_return_pass_move",
+                       R"(
+    [Bag] made{make_bag(10)}
+    print_line(made.values[0])
+    print_line(sum_bag(made))
+    print_line(sum_bag(make_bag(1)))
+    [Bag mut] source{make_bag(30)}
+    [Bag] moved{move(source)}
+    print_line(moved.values[1])
+)",
+                       "10\n23\n5\n31\n");
+}
+
+TEST_CASE("structs with array fields live in vectors and are copied with them") {
+  runArrayFieldProgram("array_field_in_vector",
+                       R"(
+    [vector<Bag> mut] bags{vector<Bag>{}}
+    bags.push(make_bag(20))
+    [Bag] kept{make_bag(40)}
+    bags.push(kept)
+    print_line(bags.count())
+    print_line(bags[0].values[1])
+    [vector<Bag> mut] copied{bags}
+    print_line(copied[1].values[0])
+    print_line(kept.values[1])
+)",
+                       "2\n21\n40\n41\n");
+}
+
+TEST_SUITE_END();

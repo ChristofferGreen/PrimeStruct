@@ -796,7 +796,7 @@ TEST_CASE("ir lowerer struct type helpers report definition slot layout diagnost
                                         std::vector<primec::ir_lowerer::StructLayoutFieldInfo> &out) {
       out.clear();
       if (structPath == "/pkg/BadTemplate") {
-        out.push_back({"slot", "array", "i32", false});
+        out.push_back({"slot", "Mystery", "i32", false});
         return true;
       }
       return false;
@@ -815,8 +815,48 @@ TEST_CASE("ir lowerer struct type helpers report definition slot layout diagnost
         layoutStack,
         layout,
         error));
-    CHECK(error == "native backend does not support templated struct field slot of type array<i32> "
-                   "on /pkg/BadTemplate yet");
+    CHECK(error ==
+          "native backend does not support templated struct field slot of type Mystery<i32> "
+          "on /pkg/BadTemplate yet");
+  }
+
+  {
+    // An `array<T>` field is one slot holding a pointer to an owned heap buffer.
+    auto collectStructLayoutFields =
+        [](const std::string &structPath,
+           std::vector<primec::ir_lowerer::StructLayoutFieldInfo> &out) {
+          out.clear();
+          if (structPath == "/pkg/Bag") {
+            out.push_back({"values", "array", "i32", false});
+            out.push_back({"tag", "i32", "", false});
+            return true;
+          }
+          return false;
+        };
+    primec::ir_lowerer::StructSlotLayoutCache layoutCache;
+    std::unordered_set<std::string> layoutStack;
+    primec::ir_lowerer::StructSlotLayoutInfo layout;
+    std::string error;
+    REQUIRE(primec::ir_lowerer::resolveStructSlotLayoutFromDefinitionFields(
+        "/pkg/Bag",
+        collectStructLayoutFields,
+        resolveDefinitionNamespacePrefix,
+        resolveStructTypeName,
+        valueKindFromTypeName,
+        layoutCache,
+        layoutStack,
+        layout,
+        error));
+    CHECK(error.empty());
+    CHECK(layout.totalSlots == 3);
+    REQUIRE(layout.fields.size() == 2);
+    CHECK(layout.fields[0].isOwnedArray);
+    CHECK(layout.fields[0].slotCount == 1);
+    CHECK(layout.fields[0].slotOffset == 1);
+    CHECK(layout.fields[0].arrayElementKind == primec::ir_lowerer::LocalInfo::ValueKind::Int32);
+    CHECK(layout.fields[0].arrayElementSlotCount == 1);
+    CHECK_FALSE(layout.fields[1].isOwnedArray);
+    CHECK(layout.fields[1].slotOffset == 2);
   }
 
   {

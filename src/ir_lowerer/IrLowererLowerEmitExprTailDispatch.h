@@ -890,6 +890,18 @@
                 const std::string receiverStruct = inferStructExprPath(targetCallExpr.args.front(), localsIn);
                 if (!receiverStruct.empty()) {
                   StructSlotFieldInfo fieldInfo;
+                  // An `array<T>` field holds a pointer to its own array value (count, elements inline).
+                  if (resolveStructFieldSlot(receiverStruct, targetCallExpr.name, fieldInfo) &&
+                      ir_lowerer::isOwnedArrayField(fieldInfo)) {
+                    targetInfoOut.isArrayOrVectorTarget = true;
+                    targetInfoOut.isVectorTarget = false;
+                    targetInfoOut.elemKind = fieldInfo.arrayElementKind;
+                    targetInfoOut.elemSlotCount =
+                        fieldInfo.arrayElementKind == ir_lowerer::LocalInfo::ValueKind::Unknown
+                            ? fieldInfo.arrayElementSlotCount
+                            : 0;
+                    return true;
+                  }
                   if (resolveStructFieldSlot(receiverStruct, targetCallExpr.name, fieldInfo) &&
                       tailDispatchHelpers.isVectorStructPath(fieldInfo.structPath)) {
                     targetInfoOut.isArrayOrVectorTarget = true;

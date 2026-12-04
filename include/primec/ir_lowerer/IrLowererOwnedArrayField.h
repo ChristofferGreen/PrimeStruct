@@ -1,0 +1,61 @@
+#pragma once
+
+#include <functional>
+#include <string>
+#include <vector>
+
+#include "primec/ir/Ir.h"
+#include "primec/ir_lowerer/IrLowererStructTypeHelpers.h"
+#include "primec/support/CallbackTypes.h"
+
+namespace primec::ir_lowerer {
+
+// An `array<T>` struct field is one slot holding a pointer to an owned heap buffer laid out like an array value:
+// the count, then the elements inline. The struct owns the buffer: a copy of the struct clones it, a destroy frees
+// it, and a null pointer is an empty, disowned field that both skip.
+bool isOwnedArrayField(const StructSlotFieldInfo &field);
+
+// Whether a field declared `typeName` / `typeTemplateArg` (or inline `array<T>`) is an `array<T>`; gives `T`.
+bool splitArrayFieldElementType(const std::string &typeName,
+                                const std::string &typeTemplateArg,
+                                std::string &elementTypeOut);
+
+// Fills `info` for an `array<elementTypeText>` field. An element is a scalar or a struct made of scalars and such
+// structs; an element type whose copy or destroy runs code (a `Copy`/`Destroy`/`Move` helper, a vector, an array)
+// is rejected with a diagnostic naming the field, since the buffer clone copies element slots only.
+bool resolveOwnedArrayFieldInfo(
+    const std::string &fieldName,
+    const std::string &structPath,
+    const std::string &elementTypeText,
+    const std::string &namespacePrefix,
+    const ValueKindFromTypeNameFn &valueKindFromTypeName,
+    const std::function<bool(const std::string &, StructSlotFieldInfo &, std::string &)>
+        &resolveElementStruct,
+    const std::function<bool(const std::string &, StructSlotLayoutInfo &)> &resolveElementLayout,
+    const std::function<bool(const std::string &)> &hasDefinition,
+    StructSlotFieldInfo &info,
+    std::string &error);
+
+// Stores into the slot at `destFieldPtrLocal` a pointer to a new heap buffer holding a copy of the array value
+// `srcArrayPtrLocal` points to (null stays null). Used to construct the field from an array value, and to give a
+// copied struct a buffer of its own after its slots were copied.
+void emitOwnedArrayClone(std::vector<IrInstruction> &instructions,
+                         const Int32ProviderFn &allocTempLocal,
+                         int32_t destFieldPtrLocal,
+                         int32_t srcArrayPtrLocal,
+                         int32_t elementSlots);
+
+// The same for a struct copy: `destFieldPtrLocal` and `srcFieldPtrLocal` address the field slots, and the source
+// slot is read to find the buffer to clone.
+void emitOwnedArrayFieldCopy(std::vector<IrInstruction> &instructions,
+                             const Int32ProviderFn &allocTempLocal,
+                             int32_t destFieldPtrLocal,
+                             int32_t srcFieldPtrLocal,
+                             int32_t elementSlots);
+
+// Frees the buffer of the field at `fieldPtrLocal` and clears the slot, so a second destroy is a no-op.
+void emitOwnedArrayFieldDestroy(std::vector<IrInstruction> &instructions,
+                                const Int32ProviderFn &allocTempLocal,
+                                int32_t fieldPtrLocal);
+
+} // namespace primec::ir_lowerer

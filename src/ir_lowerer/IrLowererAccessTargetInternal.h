@@ -200,6 +200,7 @@ inline bool classifySemanticArrayVectorAccessTypeText(const std::string &typeTex
   targetInfoOut.isVectorTarget = (base == "vector");
   targetInfoOut.isSoaVector = (base == "soa");
   targetInfoOut.elemKind = valueKindFromTypeName(trimTemplateTypeText(elementArgs.front()));
+  targetInfoOut.elementTypeText = trimTemplateTypeText(elementArgs.front());
   if (targetInfoOut.isSoaVector) {
     targetInfoOut.structTypeName =
         inferExperimentalSoaVectorStructPathFromTypeName(elementArgs.front());

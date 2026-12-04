@@ -158,6 +158,15 @@ bool SemanticsValidator::validateExprResolvedStructConstructorCall(
     fieldStatements.push_back(&stmt);
   }
 
+  // An `array<T>` field owns a heap buffer the constructed struct copies the array into.
+  for (const ParameterInfo &fieldParam : fieldParams) {
+    if (fieldParam.binding.typeName == "array" && !requireEffect("heap_alloc")) {
+      return failStructConstructorDiagnostic("constructing " + resolved +
+                                             " copies its array field " + fieldParam.name +
+                                             " into a heap buffer and requires heap_alloc effect");
+    }
+  }
+
   if (hasMissingDefaults && expr.args.empty() && !hasNamedArguments(expr.argNames)) {
     if (hasStructZeroArgConstructor(resolved)) {
       handledOut = true;

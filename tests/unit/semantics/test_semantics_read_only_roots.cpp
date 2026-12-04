@@ -63,7 +63,7 @@ Bag() {
   [vector<vector<Item>> mut] nested{vector<vector<Item>>{}}
 }
 
-[return<Bag> effects(none)]
+[return<Bag> effects(heap_alloc)]
 make_bag() {
   return(Bag{})
 }

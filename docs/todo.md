@@ -181,7 +181,10 @@ of sync with them.
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
-| TODO-6782 | The VM rejects a struct with an `array<T>` field | ready | vm-structs |
+| TODO-6793 | Assigning a whole `array<T>` field of a struct is rejected | ready | vm-structs |
+| TODO-6794 | A definition without a return type returning a struct fails IR validation when called from two places | ready | vm-structs |
+| TODO-6795 | A `mut` array binding initialized from another array aliases it instead of copying | ready | array-values |
+| TODO-6796 | An `array<T>` field cannot hold elements that need copy or destroy code | ready | vm-structs |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6423 | /std/html `beginPage` has no `lang` and no viewport | ready | html-writer |
 | TODO-6424 | /std/json `Writer` has no number writers and `Document` no `asI32` | ready | json-writer |
@@ -1572,22 +1575,58 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
 
-- [ ] TODO-6782: The VM rejects a struct with an `array<T>` field
+- [ ] TODO-6793: Assigning a whole `array<T>` field of a struct is rejected
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
-  - phase: Found while fixing TODO-6421 (string to StringView at indexed sources)
+  - phase: Found while implementing TODO-6782 (array fields)
   - parallel_track: vm-structs
-  - scope: A struct that holds an `array<T>` field compiles for `--emit=optexe` but the VM lowering stops with `vm backend does not support templated struct fields on /Course [PSC2001]`. Programs that keep course-like data (a struct of arrays of structs) cannot run on the VM, so VM-only tests and the VM configs of the program matrix cannot cover them.
+  - scope: `bag.values = array<i32>{7, 8}` on a struct with an `array<T>` field stops with `assigning the array field values of /Bag is not supported yet: change its elements in place`. The field owns a heap buffer, so the assignment has to clone the new array first, free the old buffer, then store the new pointer (`b.values = b.values` must stay valid). Elements can be changed in place (`bag.values[0] = 9`).
   - acceptance:
-    - the repro below runs on the VM and returns 2, as it does on `optexe`
-    - a struct with an `array<T>` field of a primitive and of a struct element type both work on the VM; construction, field read, indexing and `count()` are covered by tests
-    - if some templated field kinds stay unsupported, the diagnostic names the field and the type
-  - stop_rule: `array<T>` fields; other templated field types (`map`, `Vector`) are separate leaves if they also fail.
-  - done: the layout error now names the field, its type and the struct (`vm backend does not support templated struct field branches of type array<Branch> on /Course yet`), with unit and compile-run negative tests.
-  - design: do not store a pointer to frame storage in the field (a returned, copied or collected struct would dangle it). `array<T>` is a runtime-count value (docs/spec/literals-and-composite-construction.md), so lay the field out as an owned heap buffer like the builtin vector field's record (5 slots in `resolveStructSlotLayoutFromDefinitionFields`), with copy, move and destroy that match the struct lifecycle; record the element value kind, or element struct path and slot count, on `StructSlotFieldInfo`; resolve field read, `[]` and `count()` through that metadata.
-  - repro: `[struct] Branch { [string] name{"bb"} }`, `[struct] Course { [array<Branch>] branches{array<Branch>{Branch{}}} }`, `main() { [Course] course{Course{}} return(course.branches[0].name.count()) }` with `primec --emit=vm`.
-  - note: 2026-12-04: the repro (with `effects(heap_alloc)` on `main`) also fails on `--emit=optexe` with the same templated-field error, so the claim above that optexe compiles it is wrong; the acceptance applies to VM, native and optexe.
+    - the repro assigns the field on the VM, native and optexe, returns 2, and leaves the live heap block count unchanged afterwards
+    - assigning from the same field, from another struct's field and from a temporary array are covered; the negative test in `test_compile_run_vm_collections_method_aliases_field_expression.cpp` is replaced by a positive program-matrix case
+  - stop_rule: whole-field assignment of `array<T>` fields; not other templated field types.
+  - repro: `[struct] Bag { [array<i32> mut] values{array<i32>{4, 5, 6}} }`, `main` with `effects(heap_alloc)`: `[Bag mut] bag{Bag{}}`, `bag.values = array<i32>{7, 8}`, `return(bag.values.count())`, with `primec --emit=vm`.
+
+- [ ] TODO-6794: A definition without a return type returning a struct fails IR validation when called from two places
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: Found while implementing TODO-6782 (array fields)
+  - parallel_track: vm-structs
+  - scope: A definition that returns a struct local without a declared return type (`make_bag([i32] first) { [Bag] bag{Bag{[tag] first}} return(bag) }`) is inlined when it has one call site, but with two call sites the VM stops with `VM IR validation error: invalid IR instruction 41 in /make_bag: a called function returns an address of its own frame`. Declaring the return type (`[Bag]` before the name) works. The return type should be inferred from `return(bag)` the same way for the non-inlined definition, or the missing declaration diagnosed at semantics time.
+  - acceptance:
+    - the repro returns 7 on the VM, native and optexe
+    - a test covers a struct returned without a declared type from two call sites, with scalar and with owning fields
+  - stop_rule: struct return type inference for non-inlined calls.
+  - repro: `[struct] Bag { [i32] tag{1} [i32] other{2} }`, `make_bag([i32] first) { [Bag] bag{Bag{[tag] first}} return(bag) }`, `main() { [Bag] b{make_bag(3)} [Bag] c{make_bag(4)} return(b.tag + c.tag) }` with `primec --emit=vm`.
+
+- [ ] TODO-6795: A `mut` array binding initialized from another array aliases it instead of copying
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: Found while implementing TODO-6782 (array fields)
+  - parallel_track: array-values
+  - scope: `array<T>` is a value sequence (docs/spec/literals-and-composite-construction.md), but `[array<i32> mut] b{a}` makes `b` point at `a`'s elements, so `b[0] = 9` changes `a[0]` (the repro returns 9). The same holds for a `mut` array bound from a struct's `array<T>` field (`[array<i32> mut] x{bag.values}` changes the field's buffer). A mutable array binding from a place should copy the elements (as a mutable vector binding does), and a read-only binding may keep the view.
+  - acceptance:
+    - the repro returns 1 on the VM, native and optexe
+    - the field form leaves the struct's array unchanged
+    - a program-matrix case covers both forms and a read-only view
+  - stop_rule: array bindings from places; not parameter passing modes.
+  - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} b[0] = 9 return(a[0]) }` with `primec --emit=vm` (exit code 9; value semantics say 1).
+
+- [ ] TODO-6796: An `array<T>` field cannot hold elements that need copy or destroy code
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: Found while implementing TODO-6782 (array fields)
+  - parallel_track: vm-structs
+  - scope: An `array<T>` field owns a buffer that is cloned by copying element slots and freed without destroying elements, so an element type with a `Copy`, `Move` or `Destroy` helper, a vector, an array or a sum (for example a struct with a stdlib `String` field) is rejected: `does not support array field items of type array<Item> on /Holder: element /Item needs copy or destroy code`. Cloning should run each element's copy helpers and destroying should run each element's destroy helpers, as the builtin vector field does.
+  - acceptance:
+    - an `array<Item>` field of a struct holding a `String` works on the VM, native and optexe with the live heap blocks and string heap back to their start after the scope
+    - copy independence, return and move are covered by program-matrix cases; the negative compile-run test for this diagnostic is replaced
+  - stop_rule: element lifecycle of `array<T>` fields.
+  - repro: `[struct] Item { [String] text{String{}} }`, `[struct] Holder { [array<Item>] items{array<Item>{Item{}}} }`, `main` with `effects(heap_alloc)` building `Holder{}` with `primec --emit=vm`.
 
 - [ ] TODO-6422: A handler lambda cannot declare its own effects
   - owner: ai

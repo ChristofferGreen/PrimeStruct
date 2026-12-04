@@ -228,6 +228,10 @@
     through IR/VM/native.
   - `array<T>` is a fixed-size contiguous value sequence once constructed (C++ `std::array`-like behavior). Arrays
     support read/write/index helpers but no growth helpers.
+  - An `array<T>` struct field (`T` a scalar or a struct of scalars and such structs) owns a heap buffer laid out like
+    an array value (the count, then the elements inline): building the struct copies the array in (the constructing
+    definition needs `effects(heap_alloc)`), copying the struct clones the buffer, destroying it frees the buffer, and
+    the field reads, indexes and counts like an array value. Assigning a whole array field is not lowered yet.
   - PrimeStruct keeps `array<T>` as a runtime-count contract; envelope-level length forms like `array<T, N>` are
     intentionally unsupported.
   - Array helpers: `value.count()`, `value.at(index)`, `value[index]`, `value.at_unsafe(index)` (canonical equivalents:

@@ -200,6 +200,10 @@
   (`rows.push(rows[0i32])`) works: the element is read where the buffer moved to when the push grows it, and like any
   struct or vector pushed from a place (an element, a field, a borrowed parameter) it is copied, so the vector and the
   place each own their own String and vector buffers.
+  An `array<T>` struct field owns a heap buffer: copying the struct (a binding from a place, a `copy` parameter, a
+  vector element copy) clones the buffer so the copy and the original change independently, a move or a temporary
+  hands it over, and destroying the struct frees it once (`tests/unit/program_matrix/test_program_matrix_array_fields.cpp`
+  checks the live heap blocks).
   Assigning to an element of a builtin vector of structs or `String`s (`items[at] = items[at - 1i32]`,
   `this.names[i] = value`) steps by the element size, copies a place on the right (the source element stays readable)
   or takes over a temporary, and destroys the element it replaces, so a shift loop over a `vector<String>` frees each

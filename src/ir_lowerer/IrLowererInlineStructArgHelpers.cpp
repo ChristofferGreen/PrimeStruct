@@ -2,6 +2,7 @@
 
 #include "primec/ast/AstFieldModifiers.h"
 #include "primec/ir_lowerer/IrLowererFlowHelpers.h"
+#include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
 #include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
 
 #include <limits>
@@ -367,6 +368,37 @@ bool emitInlineStructDefinitionArguments(
       continue;
     }
     const StructSlotFieldInfo &field = layout.fields[storedIndex++];
+
+    if (isOwnedArrayField(field)) {
+      // The field owns a buffer of its own: clone the array value the argument yields into it. The clone reads
+      // the array pointer from a slot, like a copy of a struct field does.
+      if (!emitPlaceCopyHelpers) {
+        error = "native backend cannot construct array field " + field.name + " of " + calleePath;
+        return false;
+      }
+      if (!emitExpr(*arg, argLocals)) {
+        return false;
+      }
+      const int32_t arrayLocal = allocTempLocal();
+      emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(arrayLocal));
+      const int32_t srcSlotPtrLocal = allocTempLocal();
+      emitInstruction(IrOpcode::AddressOfLocal, static_cast<uint64_t>(arrayLocal));
+      emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(srcSlotPtrLocal));
+      const int32_t destPtrLocal = allocTempLocal();
+      emitInstruction(IrOpcode::AddressOfLocal,
+                      static_cast<uint64_t>(baseLocal + field.slotOffset));
+      emitInstruction(IrOpcode::StoreLocal, static_cast<uint64_t>(destPtrLocal));
+      if (!emitPlaceCopyHelpers(destPtrLocal, srcSlotPtrLocal, field)) {
+        return false;
+      }
+      LocalInfo fieldInfo;
+      if (!inferFieldLocalInfo(param, structLocals, fieldInfo, error)) {
+        return false;
+      }
+      materializeInlineStructFieldLocal(field, baseLocal, nextLocal, fieldInfo, emitInstruction);
+      structLocals[param.name] = std::move(fieldInfo);
+      continue;
+    }
 
     if (field.structPath.empty()) {
       LocalInfo::ValueKind argKind = inferExprKind(*arg, argLocals);

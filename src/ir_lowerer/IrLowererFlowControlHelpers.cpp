@@ -1,4 +1,5 @@
 #include "primec/ir_lowerer/IrLowererFlowHelpers.h"
+#include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
 
 #include "primec/ir_lowerer/IrLowererBindingTypeHelpers.h"
 #include "primec/ir_lowerer/IrLowererHelpers.h"
@@ -190,7 +191,7 @@ bool structNeedsCopyHelpers(
     return false;
   }
   for (const StructSlotFieldInfo &field : layout.fields) {
-    if (withBuiltinVectors && isCopyableBuiltinVectorField(field)) {
+    if (withBuiltinVectors && (isCopyableBuiltinVectorField(field) || isOwnedArrayField(field))) {
       return true;
     }
     if (structNeedsCopyHelpers(lifecyclePath(field),
@@ -456,7 +457,8 @@ bool emitStructCopyHelpersAtDepth(
   }
   for (const StructSlotFieldInfo &field : layout.fields) {
     const bool builtinVector = isCopyableBuiltinVectorField(field);
-    if (!builtinVector &&
+    const bool ownedArray = isOwnedArrayField(field);
+    if (!builtinVector && !ownedArray &&
         !structNeedsCopyHelpers(
             lifecyclePath(field), findCopyHelper, resolveStructSlotLayout, depth + 1, true)) {
       continue;
@@ -472,6 +474,14 @@ bool emitStructCopyHelpersAtDepth(
     instructions.push_back({IrOpcode::PushI64, offsetBytes});
     instructions.push_back({IrOpcode::AddI64, 0});
     instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(fieldSrcPtrLocal)});
+    if (ownedArray) {
+      emitOwnedArrayFieldCopy(instructions,
+                              allocTempLocal,
+                              fieldDestPtrLocal,
+                              fieldSrcPtrLocal,
+                              field.arrayElementSlotCount);
+      continue;
+    }
     const bool copied = builtinVector
                             ? emitBuiltinVectorCopyAtDepth(fieldDestPtrLocal,
                                                            fieldSrcPtrLocal,
@@ -701,7 +711,8 @@ bool emitStructDestroyHelpersAtDepth(
   }
   for (auto fieldIt = layout.fields.rbegin(); fieldIt != layout.fields.rend(); ++fieldIt) {
     const bool builtinVector = isCopyableBuiltinVectorField(*fieldIt);
-    if (!builtinVector &&
+    const bool ownedArray = isOwnedArrayField(*fieldIt);
+    if (!builtinVector && !ownedArray &&
         !structNeedsCopyHelpers(
             lifecyclePath(*fieldIt), findDestroyHelper, resolveStructSlotLayout, depth + 1, true)) {
       continue;
@@ -712,6 +723,10 @@ bool emitStructDestroyHelpersAtDepth(
         {IrOpcode::PushI64, static_cast<uint64_t>(fieldIt->slotOffset) * IrSlotBytes});
     instructions.push_back({IrOpcode::AddI64, 0});
     instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(fieldPtrLocal)});
+    if (ownedArray) {
+      emitOwnedArrayFieldDestroy(instructions, allocTempLocal, fieldPtrLocal);
+      continue;
+    }
     const bool destroyed =
         builtinVector ? emitBuiltinVectorDestroyAtDepth(fieldPtrLocal,
                                                         fieldIt->builtinVectorElementStructPath,
@@ -868,6 +883,11 @@ bool emitStructFieldCopyHelpersFromPtrs(
         &emitInlineDefinitionCall,
     bool &ranHelper,
     std::string &error) {
+  if (isOwnedArrayField(field)) {
+    emitOwnedArrayFieldCopy(
+        instructions, allocTempLocal, destPtrLocal, srcPtrLocal, field.arrayElementSlotCount);
+    return true;
+  }
   if (!isCopyableBuiltinVectorField(field)) {
     return emitStructCopyHelpersFromPtrs(destPtrLocal,
                                          srcPtrLocal,
