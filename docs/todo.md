@@ -137,7 +137,7 @@ of sync with them.
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
-| TODO-6503 | Today, the Skill Map and the Words page show word groups | ready | hsk1-tutor |
+| TODO-6565 | A new learner is offered no word group, because group 1 requires skill V1 and V1 needs evidence | ready | hsk1-tutor |
 | TODO-6560 | Groups 1 and 5 can only hold lists of pronouns and numbers, not sentences or a story | ready | hsk1-tutor |
 | TODO-6561 | Write word groups 6 to 10: examples, story, questions and pictures | ready | hsk1-tutor |
 | TODO-6562 | Write word groups 11 to 29: examples, story, questions and pictures | deferred | hsk1-tutor |
@@ -230,7 +230,6 @@ of sync with them.
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6561 (hsk1-tutor): write word groups 6 to 10: examples, story, questions and pictures
-- TODO-6503 (hsk1-tutor): Today, the Skill Map and the Words page show word groups
 
 ### Immediate Next 10
 
@@ -574,17 +573,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 
 
-- [ ] TODO-6503: Today, the Skill Map and the Words page show word groups
+
+- [ ] TODO-6565: A new learner is offered no word group, because group 1 requires skill V1 and V1 needs evidence
   - owner: ai
   - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor word groups (found implementing TODO-6503)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordGroupsPlan.md section 1. Today offers the next open group beside the next skill; the Skill Map shows the groups (open, in progress, done) with their requirements; /words can be browsed by group; skill quick lessons that use a word link to its introduction page. The group progress is in the export.
+  - scope: docs/Hsk1WordGroupsPlan.md section 1 gives group 1 (me-and-you) the requirement "skill V1", and TODO-6503 reads a skill as reached at level 1 (Familiar) or more, so a learner with no evidence sees group 1 locked and Today offers no group (the Skill Map shows "Requires skill V1 (not yet)"). V1 (recognize Hanzi) is taught by the quick lessons that group 1's words belong to, so the two wait for each other, and /groups is the only way in. Decide the rule: either group 1 requires no skill (the first group is the way into V1), or a skill requirement counts as reached once the learner has met the skill's lesson, or Today offers the first group to a learner who has done nothing. Change `groups.json`/`group_requirements_met` accordingly, keep the plan's table in step and say which in the plan.
   - acceptance:
-    - web_check: a learner with group 1 done sees group 2 offered on Today and marked open on the map
-  - stop_rule: navigation and display only.
-  - repro: Today and the map show skills only.
+    - in the browser on the deployed app: a new learner (guide seen) is offered group 1 on Today and sees it open on the map
+    - a group whose skill is still below level 1 after the first group stays locked
+  - stop_rule: the rule and its display; the groups' content is TODO-6502.
+  - repro: `today_page` of `new_learner(course)` with `mark_taught(learner, 1)`: no "New word group"; `map_page`: group 1 says "Requires skill V1 (not yet)".
 
 - [ ] TODO-6560: Groups 1 and 5 can only hold lists of pronouns and numbers, not sentences or a story
   - owner: ai

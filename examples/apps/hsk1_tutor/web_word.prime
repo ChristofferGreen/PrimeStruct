@@ -477,18 +477,21 @@ write_group_row([/std/html/Writer mut] page, [Course] course, [Learner] learner,
   [i32] done{group_batches_done(learner, group.id.view())}
   [bool] midway{group_active(learner, course) == pos}
   open_tag(page, "li", "grouprow")
+  [String mut] anchor{stringFrom("g-")}
+  anchor.appendString(group.id)
+  page.attribute("id", anchor.view())
   open_tag(page, "div", "")
+  open_tag(page, "div", "row")
   text_tag(page, "h2", "", group.title.view())
+  write_group_state_tag(page, group_state(learner, course, pos))
+  page.endElement("div")
   text_tag(page, "p", "muted", group.goal.view())
-  [String] words{group_words(group)}
-  [String mut] figures{String{}}
-  figures.appendString(number_string(list_count(words.view(), " ")))
-  figures.append(" words in ")
-  figures.appendString(number_string(batches))
-  figures.append(if(batches == 1, then() { " batch; " }, else() { " batches; " }))
-  figures.appendString(number_string(done))
-  figures.append(" finished.")
+  [String] figures{group_figures_text(course, learner, pos)}
   text_tag(page, "p", "small", figures.view())
+  [String] needs{group_requires_text(learner, course, pos)}
+  if(needs.count() > 0) {
+    text_tag(page, "p", "small", needs.view())
+  }
   page.endElement("div")
   [String mut] href{stringFrom("/group?id=")}
   href.appendString(group.id)
@@ -505,16 +508,28 @@ write_group_row([/std/html/Writer mut] page, [Course] course, [Learner] learner,
   [String mut] label{verb.view().toOwned()}
   label.append(": ")
   label.appendString(group.title)
+  open_tag(page, "div", "row")
+  [String mut] browse{stringFrom("/words?group=")}
+  browse.appendString(group.id)
+  [String mut] browseLabel{stringFrom("Words of ")}
+  browseLabel.appendString(group.title)
+  open_tag(page, "a", "")
+  page.attribute("href", browse.view())
+  page.attribute("aria-label", browseLabel.view())
+  page.text("Words")
+  page.endElement("a")
   open_tag(page, "a", "btn")
   page.attribute("href", href.view())
   page.attribute("aria-label", label.view())
   page.text(verb.view())
   page.endElement("a")
+  page.endElement("div")
   page.endElement("li")
 }
 
-// The word groups list (/groups): every group with where the learner is in it. Which groups are open to the learner is
-// shown by the Skill Map and Today (TODO-6503); here every group can be entered.
+// The word groups list (/groups): every group with its state (locked, open, in progress, done), its requirements and where
+// the learner is in it. The Skill Map shows the same states as tiles that link here, and Today offers the next group;
+// a locked group can still be entered (the requirements are advice, TODO-6503).
 [String effects(heap_alloc)]
 groups_page([Course] course, [Learner] learner) {
   [/std/html/Writer mut] page{/std/html/Writer{}}

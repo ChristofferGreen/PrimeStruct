@@ -51,6 +51,13 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
   | 29 | Weather and health (weather-health) | 9 | very-also-all, describing, days-dates | - | 天气 冷 热 下雨 雪 / 雨 病 看病 生病 |
 
 - A group is open when the groups and skills it requires are reached. Today and the Skill Map show the next group.
+  Implemented (TODO-6503): a required group is reached when all its batches are finished, a required skill at level 1
+  (Familiar) or more. A group is locked, open, in progress (a batch finished or begun, whatever the requirements now say)
+  or done. Today (for a learner who has done something) offers one group in a slim row under the Next card: the group in
+  progress, else the first open one. The Skill Map has a "Word groups" section of tiles (state, size, requirements) that
+  link to the rows of `/groups`, which stays as the list with goals; `/words?group=ID` browses one group's words in
+  teaching order. A locked group can still be entered (the requirements are advice). Quick lessons in the Tutor link the
+  words they introduce to their introduction pages.
 - Inside a group words are introduced in batches of 3 to 5; each batch ends with a short check (recognition, then
   recall) before the next batch. A word's FSRS tracks start at that check, not at the introduction page.
 - The course check enforces the building order: every Chinese word in a group's example sentences, story and questions

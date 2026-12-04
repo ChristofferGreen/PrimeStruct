@@ -471,7 +471,8 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
     prepare(app, learner, request, response)
     [String] query{request.queryParam("q")}
-    response.html(words_page(app.course, learner, today_number(), query.view()))
+    [String] group{request.queryParam("group")}
+    response.html(words_group_page(app.course, learner, today_number(), query.view(), group.view()))
   })
   app.get("/stories", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

@@ -94,6 +94,110 @@ group_check_active([Learner] learner, [Course] course) {
   return(pos >= 0 && learner.groupStep >= group_batch_size(course.groups[pos], learner.groupBatch))
 }
 
+// Whether every batch of group `pos` is finished.
+[bool effects(none)]
+group_done([Learner] learner, [Course] course, [i32] pos) {
+  [i32] batches{group_batch_count(course.groups[pos])}
+  return(batches > 0 && group_batches_done(learner, course.groups[pos].id.view()) >= batches)
+}
+
+// Whether the learner reached skill `id`: assessed at level 1 (Familiar) or more. Requirements of a group are reached this way
+// (docs/Hsk1WordGroupsPlan.md section 1).
+[bool effects(none)]
+skill_reached([Learner] learner, [StringView] id) {
+  [i32] pos{skill_pos(learner, id)}
+  return(pos >= 0 && skill_level(learner, pos) >= 1)
+}
+
+// Whether every group and skill that group `pos` requires is reached (a required group is reached when it is done).
+[bool effects(none)]
+group_requirements_met([Learner] learner, [Course] course, [i32] pos) {
+  [StringView] groups{course.groups[pos].requires.view()}
+  for([i32 mut] n{0}; n < list_count(groups, " "); ++n) {
+    [i32] other{group_index(course.groups, list_piece(groups, " ", n))}
+    if(other >= 0 && !group_done(learner, course, other)) {
+      return(false)
+    }
+  }
+  [StringView] skills{course.groups[pos].skills.view()}
+  for([i32 mut] n{0}; n < list_count(skills, " "); ++n) {
+    if(!skill_reached(learner, list_piece(skills, " ", n))) {
+      return(false)
+    }
+  }
+  return(true)
+}
+
+// Where the learner stands with group `pos`: 0 locked (a requirement is not reached), 1 open, 2 in progress (a batch is
+// finished or begun, whatever the requirements now say), 3 done.
+[i32 effects(none)]
+group_state([Learner] learner, [Course] course, [i32] pos) {
+  if(group_done(learner, course, pos)) {
+    return(3)
+  }
+  if(group_batches_done(learner, course.groups[pos].id.view()) > 0 || group_active(learner, course) == pos) {
+    return(2)
+  }
+  return(if(group_requirements_met(learner, course, pos), then() { 1 }, else() { 0 }))
+}
+
+// The group Today offers: the one the learner is in the middle of, else the first in progress, else the first open one; -1
+// when none (a new learner, every group done, or the requirements of the rest are not reached).
+[i32 effects(none)]
+group_next_offer([Learner] learner, [Course] course) {
+  [i32] active{group_active(learner, course)}
+  if(active >= 0 && !group_done(learner, course, active)) {
+    return(active)
+  }
+  for([i32 mut] wanted{2}; wanted >= 1; --wanted) {
+    for([i32 mut] n{0}; n < course.groups.count(); ++n) {
+      if(group_state(learner, course, n) == wanted) {
+        return(n)
+      }
+    }
+  }
+  return(-1)
+}
+
+[string effects(none)]
+group_state_text([i32] state) {
+  if(state == 3) {
+    return("Done")
+  }
+  if(state == 2) {
+    return("In progress")
+  }
+  return(if(state == 1, then() { "Open" }, else() { "Locked" }))
+}
+
+// What group `pos` requires, as "Requires Me and you, skill G1": each required group by title and each skill by id, with
+// " (not yet)" after one that is not reached. Empty when it requires nothing.
+[String effects(heap_alloc)]
+group_requires_text([Learner] learner, [Course] course, [i32] pos) {
+  [String mut] text{String{}}
+  [StringView] groups{course.groups[pos].requires.view()}
+  for([i32 mut] n{0}; n < list_count(groups, " "); ++n) {
+    [i32] other{group_index(course.groups, list_piece(groups, " ", n))}
+    if(other >= 0) {
+      text.append(if(text.count() == 0, then() { "Requires " }, else() { ", " }))
+      text.appendString(course.groups[other].title)
+      if(!group_done(learner, course, other)) {
+        text.append(" (not yet)")
+      }
+    }
+  }
+  [StringView] skills{course.groups[pos].skills.view()}
+  for([i32 mut] n{0}; n < list_count(skills, " "); ++n) {
+    [StringView] id{list_piece(skills, " ", n)}
+    text.append(if(text.count() == 0, then() { "Requires skill " }, else() { ", skill " }))
+    text.appendBytes(id.data, id.count())
+    if(!skill_reached(learner, id)) {
+      text.append(" (not yet)")
+    }
+  }
+  return(text)
+}
+
 // Enters group `pos`: continues the batch the learner was in, or begins at the first batch that is not finished (the first
 // one again when the whole group is finished, to review it).
 [effects(heap_alloc)]

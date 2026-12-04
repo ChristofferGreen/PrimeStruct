@@ -162,6 +162,56 @@ write_turn_notes([/std/html/Writer mut] page, [TutorTurn] turn) {
   page.endElement("section")
 }
 
+// After a quick lesson: the words the lessons shown introduce, each linking to its introduction page (TODO-6503). A lesson is
+// found by its model text in the turn's explanation. Nothing for another turn or a lesson that introduces no word.
+[effects(heap_alloc)]
+write_lesson_words([/std/html/Writer mut] page, [Course] course, [TutorTurn] turn) {
+  if(!turn.kind.view().equalsText("lesson")) {
+    return()
+  }
+  [vector<i32> mut] found{vector<i32>()}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    if(course.lessons[n].introduces.count() > 0 && turn.explanation.view().contains(course.lessons[n].model.view())) {
+      [StringView] list{course.lessons[n].introduces.view()}
+      for([i32 mut] w{0}; w < list_count(list, " "); ++w) {
+        [i32] at{vocab_index(course.vocabulary, list_piece(list, " ", w))}
+        [bool mut] known{false}
+        for([i32 mut] f{0}; f < found.count(); ++f) {
+          if(found[f] == at) {
+            known = true
+          }
+        }
+        if(at >= 0 && !known) {
+          found.push(at)
+        }
+      }
+    }
+  }
+  if(found.count() == 0) {
+    return()
+  }
+  open_tag(page, "section", "lessonwords")
+  page.attribute("aria-label", "Words in this lesson")
+  text_tag(page, "p", "small", "Words in this lesson, each with its introduction page:")
+  open_tag(page, "ul", "plain wordlinks")
+  for([i32 mut] n{0}; n < found.count(); ++n) {
+    open_tag(page, "li", "")
+    [String mut] href{stringFrom("/word?w=")}
+    href.appendString(number_string(found[n]))
+    [String mut] label{stringFrom("Introduction of ")}
+    label.appendString(course.vocabulary[found[n]].hanzi)
+    open_tag(page, "a", "")
+    page.attribute("href", href.view())
+    page.attribute("lang", "zh-Hans")
+    page.attribute("aria-label", label.view())
+    page.text(course.vocabulary[found[n]].hanzi.view())
+    page.endElement("a")
+    page.endElement("li")
+  }
+  page.endElement("ul")
+  page.endElement("section")
+}
+
 [effects(heap_alloc)]
 secondary_button([/std/html/Writer mut] page, [StringView] action, [StringView] label) {
   page.beginElement("button")
@@ -493,7 +543,9 @@ tutor_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] se
   [i32] percent{session_percent(learner)}
   focus_begin(page, "Tutor", "End the session and go back to Today", "Session progress", percent)
   write_turn_notes(page, first)
+  write_lesson_words(page, course, first)
   write_turn_notes(page, second)
+  write_lesson_words(page, course, second)
   [i32] index{pending_index(learner, course)}
   [i32] wordIndex{word_pending_index(learner, course)}
   if(index >= 0 && course.items[index].skill.view().equalsText("P1")) {

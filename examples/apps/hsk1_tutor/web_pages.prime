@@ -381,6 +381,129 @@ write_how_it_works([/std/html/Writer mut] page) {
   page.endElement("section")
 }
 
+// "14 words in 3 batches; 1 finished." for group `pos`.
+[String effects(heap_alloc)]
+group_figures_text([Course] course, [Learner] learner, [i32] pos) {
+  [WordGroup] group{course.groups[pos]}
+  [i32] batches{group_batch_count(group)}
+  [String] words{group_words(group)}
+  [String mut] figures{String{}}
+  figures.appendString(number_string(list_count(words.view(), " ")))
+  figures.append(" words in ")
+  figures.appendString(number_string(batches))
+  figures.append(if(batches == 1, then() { " batch; " }, else() { " batches; " }))
+  figures.appendString(number_string(group_batches_done(learner, group.id.view())))
+  figures.append(" finished.")
+  return(figures)
+}
+
+// The state of a group as a tag: always words, so colour is never the only cue.
+[effects(heap_alloc)]
+write_group_state_tag([/std/html/Writer mut] page, [i32] state) {
+  [string mut] tone{"tag"}
+  if(state == 3) {
+    tone = "tag good"
+  }
+  if(state == 2) {
+    tone = "tag pending"
+  }
+  if(state == 1) {
+    tone = "tag focus"
+  }
+  text_tag(page, "span", tone, group_state_text(state))
+}
+
+// Today's offer of a word group, beside the next skill: one slim row with the group's title, goal and a button. Nothing when no
+// group is open or in progress.
+[effects(heap_alloc)]
+write_group_offer([/std/html/Writer mut] page, [Course] course, [Learner] learner) {
+  [i32] pos{group_next_offer(learner, course)}
+  if(pos < 0) {
+    return()
+  }
+  [WordGroup] group{course.groups[pos]}
+  [i32] state{group_state(learner, course, pos)}
+  open_tag(page, "section", "offer")
+  page.attribute("aria-labelledby", "offer-h")
+  open_tag(page, "div", "")
+  open_tag(page, "p", "eyebrow")
+  page.attribute("id", "offer-h")
+  page.text(if(state == 2, then() { "Word group in progress" }, else() { "New word group" }))
+  page.endElement("p")
+  open_tag(page, "p", "")
+  text_tag(page, "strong", "", group.title.view())
+  page.text(": ")
+  page.text(group.goal.view())
+  page.endElement("p")
+  [String] figures{group_figures_text(course, learner, pos)}
+  text_tag(page, "p", "small", figures.view())
+  page.endElement("div")
+  [String mut] href{stringFrom("/group?id=")}
+  href.appendString(group.id)
+  [String mut] label{stringFrom(if(state == 2, then() { "Continue: " }, else() { "Start: " }))}
+  label.appendString(group.title)
+  open_tag(page, "a", "btn")
+  page.attribute("href", href.view())
+  page.attribute("aria-label", label.view())
+  page.text(if(state == 2, then() { "Continue" }, else() { "Start" }))
+  page.endElement("a")
+  page.endElement("section")
+}
+
+// The word groups on the Skill Map: one tile per group with its state, size and requirements; a tile links to the group's
+// place on the groups list.
+[effects(heap_alloc)]
+write_map_groups([/std/html/Writer mut] page, [Course] course, [Learner] learner) {
+  if(course.groups.count() == 0) {
+    return()
+  }
+  [i32 mut] done{0}
+  for([i32 mut] n{0}; n < course.groups.count(); ++n) {
+    if(group_done(learner, course, n)) {
+      done = done + 1
+    }
+  }
+  open_tag(page, "section", "mapgroups")
+  page.attribute("aria-labelledby", "groups-h")
+  open_tag(page, "div", "head")
+  open_tag(page, "h2", "")
+  page.attribute("id", "groups-h")
+  page.text("Word groups")
+  page.endElement("h2")
+  [String mut] count{String{}}
+  count.appendString(number_string(done))
+  count.append(" of ")
+  count.appendString(number_string(course.groups.count()))
+  count.append(" done")
+  text_tag(page, "span", "small", count.view())
+  link_tag(page, "/groups", "", "Goals and details")
+  page.endElement("div")
+  open_tag(page, "ul", "plain groupgrid")
+  for([i32 mut] n{0}; n < course.groups.count(); ++n) {
+    [i32] state{group_state(learner, course, n)}
+    open_tag(page, "li", "")
+    [String mut] href{stringFrom("/groups#g-")}
+    href.appendString(course.groups[n].id)
+    open_tag(page, "a", "node")
+    page.attribute("href", href.view())
+    open_tag(page, "span", "top")
+    text_tag(page, "span", "id", number_string(n + 1).view())
+    write_group_state_tag(page, state)
+    page.endElement("span")
+    text_tag(page, "span", "title", course.groups[n].title.view())
+    [String] figures{group_figures_text(course, learner, n)}
+    text_tag(page, "span", "small", figures.view())
+    [String] needs{group_requires_text(learner, course, n)}
+    if(needs.count() > 0) {
+      text_tag(page, "span", "small", needs.view())
+    }
+    page.endElement("a")
+    page.endElement("li")
+  }
+  page.endElement("ul")
+  page.endElement("section")
+}
+
 // The Today screen: for a new learner the three starts, otherwise the one recommended action; then the three figures, what
 // is due (or how the tutor works) and the course mastery.
 [String effects(heap_alloc)]
@@ -397,6 +520,7 @@ today_page([Course] course, [Learner] learner, [i64] day) {
   } else {
     [NextTask] task{choose_task(learner, course, day)}
     write_next_card(page, course, learner, task, due.count())
+    write_group_offer(page, course, learner)
   }
   write_figures(page, course, learner, due.count())
   if(fresh) {
@@ -845,6 +969,7 @@ map_page([Course] course, [Learner] learner, [i64] day, [StringView] selected, [
   write_branches(page, course, learner, day, learner.skills[pos].id.view())
   write_detail(page, course, learner, pos, day)
   page.endElement("div")
+  write_map_groups(page, course, learner)
   open_tag(page, "section", "coverage")
   page.attribute("aria-label", "Course coverage")
   [i32] coverage{if(total > 0, then() { (practised * 100) / total }, else() { 0 })}

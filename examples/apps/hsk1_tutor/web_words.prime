@@ -135,9 +135,48 @@ word_header([i32] column) {
   return("Practise")
 }
 
-// The Words page: figures, the search form and the table of the entries that match `query` (all of them when it is empty).
+// The group links of the Words page: "All words" and one link per group (`/words?group=ID`), open when a group is chosen.
+[effects(heap_alloc)]
+write_group_browser([/std/html/Writer mut] page, [Course] course, [i32] chosen) {
+  if(course.groups.count() == 0) {
+    return()
+  }
+  open_tag(page, "details", "gaps")
+  if(chosen >= 0) {
+    page.booleanAttribute("open")
+  }
+  text_tag(page, "summary", "", "Browse by word group")
+  open_tag(page, "ul", "plain groupchips")
+  open_tag(page, "li", "")
+  link_tag(page, "/words", "", "All words")
+  page.endElement("li")
+  for([i32 mut] n{0}; n < course.groups.count(); ++n) {
+    open_tag(page, "li", "")
+    [String mut] href{stringFrom("/words?group=")}
+    href.appendString(course.groups[n].id)
+    open_tag(page, "a", "")
+    page.attribute("href", href.view())
+    if(n == chosen) {
+      page.attribute("aria-current", "true")
+    }
+    page.text(course.groups[n].title.view())
+    page.endElement("a")
+    page.endElement("li")
+  }
+  page.endElement("ul")
+  page.endElement("details")
+}
+
+// The Words page: every entry that matches `query` (all of them when it is empty).
 [String effects(heap_alloc)]
 words_page([Course] course, [Learner] learner, [i64] day, [StringView] query) {
+  return(words_group_page(course, learner, day, query, ""))
+}
+
+// The Words page of one word group (`groupId`, empty or unknown for all words): its words in teaching order, still searchable.
+[String effects(heap_alloc)]
+words_group_page([Course] course, [Learner] learner, [i64] day, [StringView] query, [StringView] groupId) {
+  [i32] chosen{group_index(course.groups, groupId)}
   [/std/html/Writer mut] page{/std/html/Writer{}}
   layout_begin(page, "Words", "Words", true)
   open_tag(page, "div", "head")
@@ -166,6 +205,7 @@ words_page([Course] course, [Learner] learner, [i64] day, [StringView] query) {
   figures.appendString(number_string(mastered))
   figures.append(" are mastered in both directions.")
   text_tag(page, "p", "", figures.view())
+  write_group_browser(page, course, chosen)
   open_tag(page, "section", "card")
   page.attribute("aria-label", "Vocabulary")
   page.beginForm("get", "/words")
@@ -182,6 +222,9 @@ words_page([Course] course, [Learner] learner, [i64] day, [StringView] query) {
   page.attribute("value", query)
   page.attribute("lang", "zh-Hans")
   page.attribute("autocomplete", "off")
+  if(chosen >= 0) {
+    page.input("hidden", "group", groupId)
+  }
   page.button("Search")
   page.endForm()
   [StringView] wanted{trim_spaces(query)}
@@ -202,9 +245,25 @@ words_page([Course] course, [Learner] learner, [i64] day, [StringView] query) {
   page.endElement("tr")
   page.endElement("thead")
   page.beginElement("tbody")
-  // Exact matches first, then the other matches, each in vocabulary order; with no query every word is listed once.
-  for([i32 mut] pass{0}; pass < 2; ++pass) {
+  // The words to list: the chosen group's in teaching order, else every entry in vocabulary order.
+  [vector<i32> mut] order{vector<i32>()}
+  if(chosen >= 0) {
+    [String] inGroup{group_words(course.groups[chosen])}
+    for([i32 mut] k{0}; k < list_count(inGroup.view(), " "); ++k) {
+      [i32] at{vocab_index(course.vocabulary, list_piece(inGroup.view(), " ", k))}
+      if(at >= 0) {
+        order.push(at)
+      }
+    }
+  } else {
     for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+      order.push(n)
+    }
+  }
+  // Exact matches first, then the other matches, each in that order; with no query every word is listed once.
+  for([i32 mut] pass{0}; pass < 2; ++pass) {
+    for([i32 mut] k{0}; k < order.count(); ++k) {
+      [i32] n{order[k]}
       [i32] rank{if(wanted.count() == 0, then() { 1 }, else() { word_search_rank(course.vocabulary[n], wanted, hanzi, fold.view(), compact.view()) })}
       if(rank == pass) {
         write_word_row(page, learner, course.vocabulary[n], n, day)
@@ -222,6 +281,10 @@ words_page([Course] course, [Learner] learner, [i64] day, [StringView] query) {
   count.append(" words")
   if(wanted.count() > 0) {
     count.append(" match")
+  }
+  if(chosen >= 0) {
+    count.append(" in ")
+    count.appendString(course.groups[chosen].title)
   }
   count.append(".")
   open_tag(page, "p", "small")
