@@ -38,6 +38,15 @@ void recordInlinedBodySlots(IrFunction &function,
                             int32_t firstSlot,
                             int32_t endSlot);
 
+// Marks the slots in `[firstSlot, endSlot)` that no entry of `function.localDebugSlots` from index `firstEntry` on
+// covers as compiler temporaries of the caller's own statement (drop flags, the temporaries of an initializer, the
+// cleanup of a scope), so a debugger lists none of them. Slots a named local or an inlined range claims stay as
+// they are.
+void recordStatementTemporarySlots(IrFunction &function,
+                                   size_t firstEntry,
+                                   int32_t firstSlot,
+                                   int32_t endSlot);
+
 // Names the parameters of an inlined call to `calleePath` that took a slot of their own at or after `firstSlot`, as
 // `<callee name>.<parameter>`, in the type the callee declares. A parameter that aliases a slot of the caller is not
 // named again. Only a call to a program function is named: the parameters of an inlined stdlib helper stay hidden

@@ -770,12 +770,18 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
                                                                     LocalMap &localsIn) -> bool {
     const size_t firstTemporary = setupStage.statementTemporaryDrops.size();
     const size_t firstInstruction = function.instructions.size();
+    const size_t firstDebugEntry = function.localDebugSlots.size();
+    const int32_t firstStatementSlot = setupStage.nextLocal;
     ++setupStage.statementNesting;
     const bool lowered = emitStatementBody(stmt, localsIn);
     --setupStage.statementNesting;
     if (lowered && stmt.isBinding && setupStage.userSourceColumns &&
         setupStage.inlineDebugDepth == 0) {
       recordBindingDebugSlots(function, stmt, localsIn, firstInstruction, resolveStructSlotLayout);
+    }
+    if (lowered && setupStage.userSourceColumns && setupStage.inlineDebugDepth == 0) {
+      ir_lowerer::recordStatementTemporarySlots(
+          function, firstDebugEntry, firstStatementSlot, setupStage.nextLocal);
     }
     while (setupStage.statementTemporaryDrops.size() > firstTemporary) {
       const int32_t scopeEntry = setupStage.statementTemporaryDrops.back();

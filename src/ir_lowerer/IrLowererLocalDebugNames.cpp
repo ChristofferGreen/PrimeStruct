@@ -3,6 +3,7 @@
 #include "primec/ir_lowerer/IrLowererBindingTransformHelpers.h"
 #include "primec/ir_lowerer/IrLowererSetupTypeHelpers.h"
 
+#include <algorithm>
 #include <string>
 #include <utility>
 #include <vector>
@@ -166,6 +167,41 @@ void recordInlinedParameterSlots(IrFunction &function,
       continue;
     }
     recordParameterDebugSlot(function, calleeName + "." + param.name, &param, found->second);
+  }
+}
+
+void recordStatementTemporarySlots(IrFunction &function,
+                                   size_t firstEntry,
+                                   int32_t firstSlot,
+                                   int32_t endSlot) {
+  if (firstSlot < 0 || endSlot <= firstSlot) {
+    return;
+  }
+  std::vector<bool> covered(static_cast<size_t>(endSlot - firstSlot), false);
+  for (size_t i = firstEntry; i < function.localDebugSlots.size(); ++i) {
+    const IrLocalDebugSlot &slot = function.localDebugSlots[i];
+    const uint32_t count = std::max<uint32_t>(inlinedBodySlotCount(slot), 1);
+    for (uint32_t offset = 0; offset < count; ++offset) {
+      const int64_t index = static_cast<int64_t>(slot.slotIndex) + offset - firstSlot;
+      if (index >= 0 && index < static_cast<int64_t>(covered.size())) {
+        covered[static_cast<size_t>(index)] = true;
+      }
+    }
+  }
+  for (size_t i = 0; i < covered.size();) {
+    if (covered[i]) {
+      ++i;
+      continue;
+    }
+    size_t end = i;
+    while (end < covered.size() && !covered[end]) {
+      ++end;
+    }
+    addSlot(function,
+            firstSlot + static_cast<int32_t>(i),
+            "",
+            hiddenSlotType(static_cast<uint32_t>(end - i), "statement temporary"));
+    i = end;
   }
 }
 

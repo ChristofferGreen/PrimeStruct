@@ -116,7 +116,6 @@ of sync with them.
 | TODO-6390 | A snapshot run's picture costs 23 to 35 MB of the process's peak footprint | ready | editor-memory |
 | TODO-6384 | A save in the editor starts one outline run, not two | ready | dev-mode-shell |
 | TODO-6377 | The snapshot says which function and instruction allocated each heap block | ready | dev-vm-ownership |
-| TODO-6397 | The unnamed temporaries of the caller's own statements are listed as `slotN` locals in a debugger frame | ready | dev-vm-local-names |
 | TODO-6340 | The VM inspector v1 is part of development mode | ready | dev-vm-inspector |
 | TODO-6365 | `ps_ui_open_panel` shows a real panel in a snapshot run that gives no answer | ready | ui-panel-snapshot |
 | TODO-6361 | A host name lookup in `connectHost` can outlast its timeout | deferred | net-resolver |
@@ -465,19 +464,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the window of the click event; no new ABI call.
   - repro: open two document windows of a project in the editor (or the probe with two windows), click a box in the first window's box view; the event's window is the second window.
 
-- [ ] TODO-6397: The unnamed temporaries of the caller's own statements are listed as `slotN` locals in a debugger frame
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: Development mode, VM inspector (docs/VmInspectorPlan.md section 11)
-  - parallel_track: dev-vm-local-names
-  - scope: Found with TODO-6381: with the slots of inlined bodies out of the frame, the `main` of `compiled_collections` still lists 25 unnamed `slotN` locals (23 after TODO-6373) between its five named ones (`slot7` after `scores`, `slot19` (gone with TODO-6373, which hides the address slot of a struct block), `slot20` after `pairs`, `slot444`, `slot445` before `bag`, `slot453` (also gone) to `slot467` between `bag` and `total`, `slot469` to `slot471`, `slot509`, `slot547`). They are slots the caller's own statements allocate outside any inlined call: drop flags, the address slot of a struct block, the temporaries of a struct or vector initializer, and the cleanup of the scope's end. Name them (a `local.drop` or `<temporary>` name), mark them as compiler temporaries so the snapshot hides them, or have the lowerer record each allocation made by `allocTempLocal`; related to TODO-6373 (the address slot of a struct local).
-  - acceptance:
-    - the snapshot of `compiled_collections` lists exactly `first`, `scores`, `pairs`, `bag` and `total` in `main`, with no unnamed `slotN`
-    - a compile that is not for a debugger is byte-identical to before
-    - full release gate green
-  - stop_rule: the temporaries of a debugger compile's frame; no change to the allocation of slots.
-  - repro: `PRIMESTRUCT_UPDATE_SNAPSHOT_GOLDENS=1 build-release/PrimeStruct_backend_runtime_tests --test-case="vm state snapshot golden*"` and read `compiled_collections.snapshot.json`: `main` has 30 locals, 25 of them unnamed `slotN` (the vector and map records are folded under `scores` and `pairs`).
 - [ ] TODO-6340: The VM inspector v1 is part of development mode
   - owner: ai
   - status: ready
