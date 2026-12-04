@@ -1861,11 +1861,11 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-04
   - phase: HSK 1 tutor menu (docs/Hsk1NavPlan.md; found with TODO-6753)
   - parallel_track: hsk1-tutor
-  - scope: `/about`, `/ask` and the standalone `/word?w=N` read the course only and open no session (a deliberate rule), so their header passes a due count of 0 and shows no badge on Practice. Decide how they learn the count without creating a session (read the `learner` cookie and the saved state without writing), or accept the gap and document it in docs/Hsk1NavPlan.md.
+  - scope: `/about`, `/ask` and the standalone `/word?w=N` read the course only and open no session (a deliberate rule), so their header passes a due count of 0 and shows no badge on Practice. Session pages (tutor, batches, placement, assessment; `focus_begin` since TODO-6756) also pass 0, because their callers have no `day`; thread the day through or compute it in `focus_begin`. Decide how they learn the count without creating a session (read the `learner` cookie and the saved state without writing), or accept the gap and document it in docs/Hsk1NavPlan.md.
   - acceptance:
     - a learner with due reviews sees the same Practice badge on every page that shows the menu, or the plan says which pages omit it and why
-  - stop_rule: those three pages.
-  - repro: with a due review, open /words (badge shows) and then /about (no badge).
+  - stop_rule: those three pages and the session pages.
+  - repro: with a due review, open /words (badge shows) and then /about or /tutor (no badge).
 
 - [ ] TODO-6754: StepByStep Words page: Ask search and a Stories switch
   - owner: ai
