@@ -5,6 +5,7 @@
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/frontend/StringLiteral.h"
 #include "primec/support/CollectionHelperNames.h"
+#include "primec/support/BuiltinGenericTypes.h"
 #include <algorithm>
 #include <array>
 #include <cctype>
@@ -86,7 +87,16 @@ PhaseStatus SemanticsValidator::resolveCallee(ExprCallContext &cc) {
     }
   }
   cc.calleeParamsIt = paramsByDef_.find(resolved);
-  if (calleeParamsIt == paramsByDef_.end() && hasDefinitionFamilyPath(resolved)) {
+  // `File<Mode>(path)` is the builtin handle even when the program defines its own `File` struct.
+  const bool builtinFileHandleCall = !expr.isMethodCall && isSimpleCallName(expr, "File") &&
+                                     isBuiltinFileHandleCall(expr.templateArgs.size(), resolved);
+  if (builtinFileHandleCall) {
+    it = defMap_.end();
+    cc.resolvedDefinition = nullptr;
+    cc.calleeParamsIt = paramsByDef_.end();
+  }
+  if (calleeParamsIt == paramsByDef_.end() && !builtinFileHandleCall &&
+      hasDefinitionFamilyPath(resolved)) {
     auto firstMatchIt = paramsByDef_.end();
     for (auto candidateIt = paramsByDef_.begin(); candidateIt != paramsByDef_.end();
          ++candidateIt) {

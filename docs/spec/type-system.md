@@ -676,9 +676,13 @@ value predicates in one `require<...>` transform.
   builtin types. A bare `File{}` or `Buffer{}` with no such struct is still an error. The names are
   listed in one place, `include/primec/support/BuiltinGenericTypes.h`; a site that matches such a name by spelling
   asks `spellingNamesBuiltinGenericType` instead of comparing the name, so a further name is added to that list only.
-- Known limit: a program that defines its own `File` struct cannot also import `/std/file/*`, because the stdlib
-  file helpers live under the root path `/File`, which the user struct owns (`File<Read>(path)` inside the stdlib then
-  reads as the user's constructor). It is tracked in `docs/todo.md`.
+- A program that defines its own `File` struct can also import `/std/file/*`. The templated spelling is always the
+  builtin file handle: `File<Read>(path)` opens a file (inside the stdlib helpers as well), `[File<Read>]` is the
+  handle type, and only the bare `File{...}` constructs the user's struct. The stdlib helpers keep their `/File/...`
+  paths (`/File/openRead`, `/File/readByte<Mode, T>`, `/File/writeLine<Mode>`, ...) and the method sugar on the handle
+  (`file.write(...)`, `file.readByte(...)`) next to the user struct: the helpers are defined on the handle's
+  `File<Mode>` parameter, so they never apply to a value of the user's struct. A user `/File/<name>` function of the
+  same path as a stdlib helper is a duplicate definition, as for any two definitions of one path.
 
 ### Algebraic Data Types (v1.1 target)
 - `enum` introduces tagged union types.

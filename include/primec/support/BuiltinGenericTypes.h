@@ -31,4 +31,11 @@ inline bool spellingNamesBuiltinGenericType(std::string_view name,
   return isBuiltinGenericTypeName(name) && (templateArgCount > 0 || !userStructVisible);
 }
 
+// True when a call written with `templateArgCount` template arguments and resolved to the root path `resolvedPath`
+// is the construction of the builtin file handle `File<Mode>(path)`, even though the path names a program's own
+// non-generic `File` struct. The struct takes no template arguments, so only the bare `File{...}` constructs it.
+inline bool isBuiltinFileHandleCall(std::size_t templateArgCount, std::string_view resolvedPath) {
+  return templateArgCount > 0 && resolvedPath == "/File";
+}
+
 } // namespace primec

@@ -10,6 +10,7 @@
 #include "primec/ir_lowerer/IrLowererTemplateTypeParseHelpers.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/support/CollectionHelperNames.h"
+#include "primec/support/BuiltinGenericTypes.h"
 
 #include <vector>
 #include "IrLowererLowerInferenceDispatchSetupFileLocal.h"
@@ -328,7 +329,7 @@ bool runLowerInferenceExprKindDispatchSetup(const LowerInferenceExprKindDispatch
                 path.insert(path.begin(), '/');
               }
             }
-            if (path.empty()) {
+            if (path.empty() || isBuiltinFileHandleCall(candidate.templateArgs.size(), path)) {
               return nullptr;
             }
             auto defIt = defMap->find(path);

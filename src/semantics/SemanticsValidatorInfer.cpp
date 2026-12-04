@@ -1,4 +1,5 @@
 #include "SemanticsValidator.h"
+#include "primec/support/BuiltinGenericTypes.h"
 #include "primec/support/Hash.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
@@ -355,6 +356,12 @@ ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
       }
     }
     const std::string resolvedCalleePath = preferVectorStdlibHelperPath(resolveCalleePath(expr));
+    // `File<Mode>(path)` is the builtin handle even next to a user struct named `File`, so the struct's return
+    // kind does not describe it.
+    if (!expr.isMethodCall && isSimpleCallName(expr, "File") &&
+        isBuiltinFileHandleCall(expr.templateArgs.size(), resolvedCalleePath)) {
+      return ReturnKind::Unknown;
+    }
     std::string collection;
     if (defMap_.find(resolvedCalleePath) == defMap_.end() && getBuiltinCollectionName(expr, collection)) {
       if ((collection == "array" || collection == "vector" || collection == "soa") &&

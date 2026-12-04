@@ -13,6 +13,7 @@
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
+#include "primec/support/BuiltinGenericTypes.h"
 #include "SemanticsValidatorInferCollectionReturnInferenceHelpers.h"
 
 namespace primec::semantics {
@@ -23,7 +24,16 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
                                                 const std::unordered_map<std::string, BindingInfo> &locals,
                                                 std::string &typeTextOut) {
   error_.clear();
-  auto resolveBindingTypeText = [&](const std::string &name, std::string &resolvedTypeTextOut) -> bool {
+  // `File<Mode>(path)` opens a file even next to a user struct named `File`: its value is the open result, not
+  // the struct.
+  if (expr.kind == Expr::Kind::Call && !expr.isMethodCall && !expr.isBinding &&
+      isSimpleCallName(expr, "File") && expr.templateArgs.size() == 1 &&
+      isBuiltinFileHandleCall(expr.templateArgs.size(), resolveCalleePath(expr))) {
+    typeTextOut = "Result<File<" + expr.templateArgs.front() + ">, FileError>";
+    return true;
+  }
+  auto resolveBindingTypeText = [&](const std::string &name,
+                                    std::string &resolvedTypeTextOut) -> bool {
     resolvedTypeTextOut.clear();
     if (const BindingInfo *paramBinding = findParamBinding(params, name)) {
       resolvedTypeTextOut = bindingTypeText(*paramBinding);

@@ -8,6 +8,7 @@
 #include "primec/ir_lowerer/IrLowererSetupTypeCollectionHelpers.h"
 #include "primec/ir/SoaPathHelpers.h"
 #include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/support/BuiltinGenericTypes.h"
 
 namespace primec::ir_lowerer {
 
@@ -231,7 +232,8 @@ const Definition *resolveDefinitionCall(const Expr &callExpr,
   if (const Definition *resolvedDef = resolveDefinitionByPath(defMap, resolved);
       resolvedDef != nullptr) {
     if (isStructDefinition(*resolvedDef) &&
-        !isStructConstructorCallShape(callExpr)) {
+        (!isStructConstructorCallShape(callExpr) ||
+         isBuiltinFileHandleCall(callExpr.templateArgs.size(), resolved))) {
       return nullptr;
     }
     return resolvedDef;
@@ -256,7 +258,8 @@ const Definition *resolveDefinitionCall(const Expr &callExpr,
     if (const Definition *rawDef = resolveDefinitionByPath(defMap, rawPath);
         rawDef != nullptr) {
       if (isStructDefinition(*rawDef) &&
-          !isStructConstructorCallShape(callExpr)) {
+          (!isStructConstructorCallShape(callExpr) ||
+           isBuiltinFileHandleCall(callExpr.templateArgs.size(), rawPath))) {
         return nullptr;
       }
       return rawDef;

@@ -2,6 +2,7 @@
 #include "SemanticsValidator.h"
 #include "SemanticsValidatorPublicationFactTraits.h"
 #include "primec/support/CollectionHelperNames.h"
+#include "primec/support/BuiltinGenericTypes.h"
 
 #include <algorithm>
 #include <cstdint>
@@ -287,14 +288,19 @@ bool SemanticsValidator::inferCallSnapshotDataUncached(const std::vector<Paramet
       }
     }
   }
-  if (!out.resolvedPath.empty()) {
+  // `File<Mode>(path)` opens a file even next to a user struct named `File`: the struct's type does not describe
+  // it, so the call keeps no binding and its type comes from the open result.
+  const bool builtinFileHandleCall =
+      expr.kind == Expr::Kind::Call && !expr.isMethodCall && isSimpleCallName(expr, "File") &&
+      isBuiltinFileHandleCall(expr.templateArgs.size(), out.resolvedPath);
+  if (!out.resolvedPath.empty() && !builtinFileHandleCall) {
     BindingInfo resolvedBinding;
     if (inferResolvedDirectCallBindingType(out.resolvedPath, resolvedBinding) &&
         !resolvedBinding.typeName.empty()) {
       out.binding = std::move(resolvedBinding);
     }
   }
-  if (out.binding.typeName.empty()) {
+  if (out.binding.typeName.empty() && !builtinFileHandleCall) {
     withPreservedError([&]() {
       return inferBindingTypeFromInitializer(expr, defParams, activeLocals, out.binding);
     });

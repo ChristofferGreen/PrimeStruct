@@ -223,7 +223,6 @@ of sync with them.
 | TODO-5973 | SoA rewrite passes share one context and one walker | ready | reuse-soa-rewrites |
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | deferred | reuse-type-model |
 | TODO-5977 | Semantics diagnostics go through one builder | deferred | reuse-diagnostic-builder |
-| TODO-6541 | A program with its own `File` struct cannot import `/std/file/*` | ready | name-resolution |
 
 ### Ready Now
 
@@ -1587,19 +1586,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - focused tests only (the owner's machine is slow)
   - stop_rule: literals next to `u8`; no implicit conversion between typed values.
   - repro: `[bool effects(none)] f([StringView] s) { return(s.byteAt(0) == 110) }` fails with PSC1005 `u8 operands cannot be mixed with wider integers`.
-
-- [ ] TODO-6541: A program with its own `File` struct cannot import `/std/file/*`
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: name resolution (found by TODO-6535)
-  - parallel_track: name-resolution
-  - scope: The stdlib file helpers (`/File/openRead`, `/File/readByte<Mode, T>`, `/File/writeLine<Mode>`, ...) live under the root path `/File`, and the builtin handle is written `File<Mode>`. A program that defines `[struct] File()` and imports `/std/file/*` fails inside the stdlib: `file.prime:3:21: argument type mismatch for /File parameter id: expected i32` (`File<Read>(path)` resolves to the user's constructor), and after fixing the call resolution `return type mismatch: expected i64` (the call's inferred type is the user struct). TODO-6535 made the bare spelling name the user struct; this leaf makes `File<Read>(path)` and `[File<Read>]` mean the builtin handle everywhere a user `/File` exists, including inside the stdlib helpers, and decides whether the stdlib helpers keep the `/File/` path (method sugar on the handle) next to a user struct of that name.
-  - acceptance:
-    - a program with `[struct] File()` that imports `/std/file/*` writes and reads a file through `File<Write>` and `File<Read>` and also constructs its own `File{}`, on the VM and native backends
-    - a program matrix case for it (user_shadows suite); focused tests only
-  - stop_rule: `File`; not `Pointer`/`Reference` (TODO-6542) and not two imported modules (TODO-6391).
-  - repro: `[struct] File() { [i32] id{7} }`, `import /std/file/*`, `[File] own{File{[id] 1}}` in `main`; `primevm` reports `argument type mismatch for /File parameter id: expected i32` at stdlib/std/file/file.prime:3.
 
 - [ ] TODO-6421: A `string` field or literal does not convert to a `StringView` parameter
   - owner: ai

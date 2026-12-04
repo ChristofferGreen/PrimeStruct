@@ -341,6 +341,61 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+// `File<Mode>` is the builtin handle next to the user's `File` struct, including inside the /std/file helpers, so a
+// program can import /std/file/* and still construct its own `File{}`.
+TEST_CASE("a user struct named File leaves the File<Mode> handle and /std/file builtin") {
+  program_matrix::ProgramCase program;
+  program.name = "shadow_user_struct_named_file_handle";
+  program.source = R"(
+import /std/file/*
+
+[struct]
+File() {
+  [i32] id{7}
+}
+
+[effects(io_out)]
+on_file_err([FileError] err) {
+  print_line(err.status())
+}
+
+[Result<FileError> effects(file_write, io_out) on_error<FileError, /on_file_err>]
+write_lines() {
+  [File<Write>] file{File<Write>("program_matrix_shadow_file_probe.txt")?}
+  file.write("ab")?
+  file.writeLine("c")?
+  return(Result.ok())
+}
+
+[i32 effects(io_out, file_read) on_error<FileError, /on_file_err>]
+read_one([File<Read>] file) {
+  [i32 mut] byte{0}
+  file.readByte(byte)?
+  return(byte)
+}
+
+[i32 effects(io_out, file_read) on_error<FileError, /on_file_err>]
+read_back() {
+  [File<Read>] file{File<Read>("program_matrix_shadow_file_probe.txt")?}
+  print_line(read_one(file))
+  print_line(read_one(file))
+  return(read_one(file))
+}
+
+[effects(io_out, file_read, file_write)]
+main() {
+  [File] own{File{[id] 1}}
+  write_lines()
+  print_line(read_back())
+  print_line(own.id)
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "97\n98\n99\n1\n";
+  program_matrix::runProgramMatrix(program);
+}
+
 TEST_CASE("a user struct named Buffer is a struct in bindings, fields, parameters and returns") {
   program_matrix::ProgramCase program;
   program.name = "shadow_user_struct_named_buffer";
