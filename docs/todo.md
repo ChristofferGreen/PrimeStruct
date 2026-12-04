@@ -148,6 +148,21 @@ of sync with them.
 | TODO-6475 | The HSK 1 course teaches and practises the school and work words | deferred | hsk1-tutor |
 | TODO-6476 | The HSK 1 course teaches and practises the health, leisure and wants words | deferred | hsk1-tutor |
 | TODO-6477 | The HSK 1 course teaches and practises the descriptions, questions, reference and social words | deferred | hsk1-tutor |
+| TODO-6571 | Learn on the Words page keeps teaching words instead of returning to the session mix | ready | hsk1-tutor |
+| TODO-6581 | Each word has a use track: a third FSRS card for sentences | ready | hsk1-tutor |
+| TODO-6582 | Vocabulary entries carry category tags for slot grading | ready | hsk1-tutor |
+| TODO-6583 | Slot rules, attested pairs and slot grading (right, wrong, unsure) | blocked | hsk1-tutor |
+| TODO-6584 | Sentence tags and a selector that fits sentences to the learner | ready | hsk1-tutor |
+| TODO-6585 | Tile input: type or tap words, for every sentence question | ready | hsk1-tutor |
+| TODO-6586 | Distractor tiles that grow with the use level | blocked | hsk1-tutor |
+| TODO-6587 | Gap fill and build sentence questions grade the use track | blocked | hsk1-tutor |
+| TODO-6588 | Slot frames: the word given, the learner fills the words around it | blocked | hsk1-tutor |
+| TODO-6589 | Answer and transform frames | blocked | hsk1-tutor |
+| TODO-6590 | Picture frame: fill the slots to match the word's picture | blocked | hsk1-tutor |
+| TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | blocked | hsk1-tutor |
+| TODO-6592 | Due use reviews in the session mix | blocked | hsk1-tutor |
+| TODO-6593 | Sentence templates with category slots | blocked | hsk1-tutor |
+| TODO-6594 | Own sentence at the top level, never evidence | blocked | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
@@ -602,6 +617,191 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the answer page of a word run links back to /words
   - stop_rule: the word run from the Words page; the session mix is unchanged.
   - repro: on the live app, Words, Learn on 你们, answer the choice question, Next: a typed "Type the Hanzi for: I, me" (我) follows.
+
+- [ ] TODO-6581: Each word has a use track: a third FSRS card for sentences
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - parallel_track: hsk1-tutor
+  - scope: docs/Hsk1SentencePracticePlan.md sections 1 and 2. Add a third word track, use (direction 2), beside recognition and recall (engine_words.prime, engine_fsrs.prime): its FSRS-6 card, due day, passes and lapses, saved in the learner state and the export, old saves importable. It starts with the first sentence answer after the word's recall track has an answer. A word counts as mastered when all three tracks have two delayed passes; the Words page shows the third state. No questions yet: the frames that grade it are TODO-6587 onward.
+  - acceptance:
+    - engine_check: a use answer starts the use track only after recall was answered; mastery needs three tracks
+    - load_check: an old save without use tracks imports; an export with one round-trips
+  - stop_rule: the track, its record and display; no question uses it yet.
+  - repro: the learner state has no place to record whether a word can be used in a sentence.
+
+- [ ] TODO-6582: Vocabulary entries carry category tags for slot grading
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - parallel_track: hsk1-tutor
+  - scope: docs/Hsk1SentencePracticePlan.md section 4. Give every entry of course/vocabulary.json one or more category tags (person, animal, food, drink, place, time, number, measure, object, action, quality, adverb, modal, pronoun, particle, question word ...); document the list in the plan; course_check refuses an unknown tag and a content word without one. Coordinate with TODO-6555 (part of speech): both may land in the same entry, but they are separate fields.
+  - acceptance:
+    - course_check fails an entry without a tag and an unknown tag
+    - every entry of vocabulary.json is tagged
+  - stop_rule: the tags and their check.
+  - repro: the course cannot tell that 茶 is a drink and 椅子 is not, so it cannot grade 喝＿＿.
+
+- [ ] TODO-6583: Slot rules, attested pairs and slot grading (right, wrong, unsure)
+  - owner: ai
+  - status: blocked
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6582
+  - scope: docs/Hsk1SentencePracticePlan.md section 4. course/slots.json: per word, the allowed fillers before and after (categories or word lists); attested pairs derived from all checked sentences (neighbouring words); approved pairs from course/approved_pairs.json. A grading function takes a frame (given words and open slots) and the learner's fillers and returns right, wrong (with a plain-words reason and two right fillers) or unsure, plus the whole-sentence pattern checks (one verb per clause, 吗 only at the end, measure word agrees). Slot rules for the words of groups 1 to 5 first. course_check validates slots.json against the vocabulary and the tags.
+  - acceptance:
+    - engine_check: 我 喝 茶 right, 我 喝 椅子 wrong with a reason, a taught but uncovered pair unsure
+    - course_check refuses a rule naming an unknown word or tag
+  - stop_rule: the data, the check and the grading function; no page yet.
+  - repro: nothing can grade a learner's filler for ＿＿ 喝 ＿＿.
+
+- [ ] TODO-6584: Sentence tags and a selector that fits sentences to the learner
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - parallel_track: hsk1-tutor
+  - scope: docs/Hsk1SentencePracticePlan.md sections 6 and 7. Every course sentence (items with sentence answers, group examples, stories) carries target words, pattern tags, length band, difficulty, English meaning and accepted variants; course_check enforces them. A selector picks, for a word and a learner, a sentence whose other words are known (at most one new, glossed), whose patterns are unlocked by the grammar skills at level 2 or more, in the use track's length band, not among the word's last few sentences. Report per word how many sentences each band has.
+  - acceptance:
+    - engine_check: the selector never returns a sentence with two unknown words or a locked pattern, and rotates
+    - course_check fails an untagged sentence
+  - stop_rule: tags, their check and the selector.
+  - repro: the course has no way to pick a sentence that fits what the learner knows.
+
+- [ ] TODO-6585: Tile input: type or tap words, for every sentence question
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - parallel_track: hsk1-tutor
+  - scope: docs/Hsk1SentencePracticePlan.md section 5. A Type / Tap words toggle on sentence questions, remembered per learner (default tiles under 720 px). Tiles are whole words from the segmentation, buttons in the tab order, number keys pick them, tap again to remove; pinyin under tiles can be shown or hidden; without a script the tiles append to the answer field. A right tile answer is graded as after help (FSRS Hard, no delayed pass, no level 4 or 5 evidence); a switch to typing mid-question makes it a typed answer; tiles after a typed miss are the scaffold. Owner decision pending on the weighting: the plan uses Hard unless the owner says otherwise.
+  - acceptance:
+    - web_tutor_check: a tile answer and a typed answer of the same sentence are graded Hard and Good
+    - web_check: tiles are buttons with the word and pinyin, and the page works without the script
+  - stop_rule: the input and its grading weight; distractors are TODO-6586.
+  - repro: sentence questions can only be typed, which is slow on a phone and hard before a pinyin keyboard is set up.
+
+- [ ] TODO-6586: Distractor tiles that grow with the use level
+  - owner: ai
+  - status: blocked
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6585
+  - scope: docs/Hsk1SentencePracticePlan.md section 5. Tile questions add wrong tiles as the use track grows: none at first, then one to three that tempt (不/没, a wrong measure word, 吗/什么, a word of the same category that does not fit), from engine_probe_patterns.prime; slot frames show per slot the right fillers mixed with fillers of other categories. No distractor may also be right (the slot grader decides).
+  - acceptance:
+    - engine_check: no distractor completes an accepted variant; the count follows the level
+  - stop_rule: distractors only.
+  - repro: tile questions with only the needed tiles test order, not choice.
+
+- [ ] TODO-6587: Gap fill and build sentence questions grade the use track
+  - owner: ai
+  - status: blocked
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6581, TODO-6584
+  - scope: docs/Hsk1SentencePracticePlan.md section 3, frames A and H. Frame A: the selected sentence with the word missing, with its English meaning; answer by choice, tiles or typing. Frame H: an English sentence to give in Chinese, typed or tiled (TODO-6585 when it lands, typed before), graded against accepted variants including word order. Both record the use track. Feedback per section 8.
+  - acceptance:
+    - web_tutor_check: a learner gets frame A at use level new and frame H later, and both record the use track
+  - stop_rule: frames A and H.
+  - repro: no question asks the learner to use a word in a sentence.
+
+- [ ] TODO-6588: Slot frames: the word given, the learner fills the words around it
+  - owner: ai
+  - status: blocked
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6583, TODO-6587
+  - scope: docs/Hsk1SentencePracticePlan.md sections 3 and 4, frames B to E (owner's idea, 2026-12-04): slot after, slot before, both sides, and frames with grammar words (＿＿ 在 ＿＿ 喝 ＿＿, ＿＿ 不 喝 ＿＿, ＿＿ 想 喝 ＿＿ 吗？). The frames a word gets follow its part of speech. Grading by TODO-6583: right and wrong record the use track; unsure records nothing, says it cannot check, shows model sentences and offers the flag (TODO-6450). Flagged pairs appear in a review list on /flagged and the coverage page; an approved pair goes into course/approved_pairs.json by hand.
+  - acceptance:
+    - web_tutor_check: 我 喝 茶 right, 喝 椅子 wrong with a reason, an uncovered pair unsure with the flag
+    - the review list shows a flagged pair
+  - stop_rule: frames B to E and the review list.
+  - repro: the learner cannot practise what fits around a word.
+
+- [ ] TODO-6589: Answer and transform frames
+  - owner: ai
+  - status: blocked
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6587
+  - scope: docs/Hsk1SentencePracticePlan.md section 3, frames F and G: answer a question with the word (你喝什么？ → 我喝茶 / 茶), and change a sentence into a question, a negative or a done action (了). Graded against accepted variants and, for the open part of an answer, the slot grader.
+  - acceptance:
+    - web_tutor_check: an answer frame and each transform are asked and graded
+  - stop_rule: frames F and G.
+  - repro: the learner never meets the word in a new kind of sentence.
+
+- [ ] TODO-6590: Picture frame: fill the slots to match the word's picture
+  - owner: ai
+  - status: blocked
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6588
+  - scope: docs/Hsk1SentencePracticePlan.md section 3, frame I: the word's picture with ＿＿ 喝 ＿＿; each picture lists the fillers that match it (a person drinking tea: 茶, 水). Only for words with a picture.
+  - acceptance:
+    - web_tutor_check: a filler that matches the picture is right, one that fits the slot but not the picture is wrong
+  - stop_rule: frame I.
+  - repro: the pictures are shown but never used in a question.
+
+- [ ] TODO-6591: The word run: from introduction to sentences, stopping early and stepping down
+  - owner: ai
+  - status: blocked
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6571, TODO-6587, TODO-6588
+  - scope: docs/Hsk1SentencePracticePlan.md section 2. Practise this word runs: introduction if new, recognize, recall (both skipped when not due and passed), gap, slot, build, transfer; it ends after two right sentence steps in a row; a miss inserts the next easier step (typed build, tiles, slot, gap) and grades the use track Again. Builds on TODO-6571's word run (Next stays on words).
+  - acceptance:
+    - web_tutor_check: a run for a known word starts with sentences; a miss steps down; two rights end the run
+  - stop_rule: the run's sequence.
+  - repro: practising a word only asks for the word itself.
+
+- [ ] TODO-6592: Due use reviews in the session mix
+  - owner: ai
+  - status: blocked
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6587
+  - scope: docs/Hsk1SentencePracticePlan.md section 2: in the normal session mix a due use track is asked as one frame chosen by its level, with a sentence the learner has not seen recently; it shares the word slot of engine_words.prime with recognition and recall.
+  - acceptance:
+    - engine_check: a due use track is asked in the word slot with a fresh sentence
+  - stop_rule: the session mix only.
+  - repro: use tracks would never come back for review.
+
+- [ ] TODO-6593: Sentence templates with category slots
+  - owner: ai
+  - status: blocked
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6582, TODO-6583, TODO-6584
+  - scope: docs/Hsk1SentencePracticePlan.md section 7. A small curated list of templates (`[person] 喝 [drink]`, `[person] 在 [place] [action]`, `[person] 有 [number][measure][object]`) with English templates; the selector fills them with known words the slot rules allow; generated sentences are marked; each template is listed for native-speaker review. course_check fails a template whose fills can break a slot rule.
+  - acceptance:
+    - engine_check: templates never produce a sentence the slot grader calls wrong
+    - the coverage page lists templates for review
+  - stop_rule: templates and their check.
+  - repro: each word has only the few sentences written for it, so reviews repeat them.
+
+- [ ] TODO-6594: Own sentence at the top level, never evidence
+  - owner: ai
+  - status: blocked
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6588
+  - scope: docs/Hsk1SentencePracticePlan.md section 3, frame J: at use mastery, an optional "Write a sentence with 喝". The tutor checks that the word is there and every word is taught, runs the slot grader on the neighbours of the word, and otherwise uses the unsure path with model sentences and the flag. It records no evidence.
+  - acceptance:
+    - web_tutor_check: an own sentence with an untaught word is refused with a reason; one with only taught words is accepted or unsure; no track changes
+  - stop_rule: frame J.
+  - repro: a learner who knows a word has no way to try it freely.
 
 - [ ] TODO-6556: Contrast pairs for the words that cannot be drawn, and names in example lines have pinyin
   - owner: ai

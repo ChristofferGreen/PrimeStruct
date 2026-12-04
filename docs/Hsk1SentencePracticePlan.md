@@ -1,0 +1,177 @@
+# HSK 1 Tutor: Practising a Word in Sentences (plan, 2026-12-04)
+
+The owner asked that practising a word means more than writing the word: the learner should also write sentences
+with it, at a level that fits what they know, and choose between typing and tapping word tiles. This plan describes
+the whole flow. It builds on the word groups plan (docs/Hsk1WordGroupsPlan.md), the question guide
+(docs/Hsk1QuestionGuide.md) and the FSRS word tracks (engine_fsrs.prime, engine_words.prime). The leaves are listed in
+section 10 and filed in docs/todo.md.
+
+## 1. Three stages of knowing a word
+
+| Stage | Question | Track |
+|---|---|---|
+| Recognize | see 喝, pick "to drink" | recognition (exists) |
+| Recall | see "to drink", write 喝 | recall (exists) |
+| Use | produce a sentence that uses 喝 correctly | use (new) |
+
+Each stage has its own FSRS-6 card, so a word the learner can read but not use keeps coming back for use. The use
+track starts with the first sentence answer after recall was answered once. A word is mastered when all three tracks
+have two delayed passes (today: two tracks).
+
+## 2. The word run
+
+"Practise this word" (from /words, from a word's introduction page, or a due use review) runs a short sequence. It
+stops early when the learner does well, and steps down when they miss.
+
+1. Introduction page, only if the word was never introduced (TODO-6500).
+2. Recognize: a choice of four meanings.
+3. Recall: write the word.
+4. Gap fill: the sentence with the word missing (section 3, frame A).
+5. Slot frame: the word given, the learner fills the words around it (frames B to E).
+6. Build: an English sentence to say in Chinese (frame H), typed or tiled.
+7. Transfer: a second, different sentence in a new frame: a question, a negation, an answer (frames F, G).
+8. At the top level only: the learner's own sentence (frame J).
+
+Rules:
+- Steps 2 and 3 are skipped when the word's tracks are not due and have passes; a learner who knows the word goes
+  straight to sentences.
+- After two right sentence steps in a row the run ends ("Well done: 喝 is in your sentences now").
+- A miss inserts the next easier step before going on: typed build becomes tiles, tiles become a slot frame, a slot
+  frame becomes a gap fill. The use track is graded Again and comes back sooner.
+- The run stays on the word (TODO-6571): Next never drops into the session mix; the answer page offers "Next word"
+  and "Back to Words".
+- In the normal session mix a due use track is one question (one frame), not a run.
+
+## 3. Partial-sentence frames
+
+Every frame shows the English meaning of the sentence the learner should end up with, or a scene, so the task has one
+intended meaning. Frames go from most guided to most open:
+
+| Frame | Shows | Learner gives | Grading |
+|---|---|---|---|
+| A. Gap | 我＿＿茶。 "I drink tea." | the word (choice, tiles or typed) | exact |
+| B. Slot after | 我喝＿＿。 "I drink (something)." | one word after | slot rules (section 4) |
+| C. Slot before | ＿＿喝茶。 "(someone) drinks tea" | one word before | slot rules |
+| D. Both sides | ＿＿ 喝 ＿＿ | a word before and a word after | slot rules, each side and the pair |
+| E. Frame with grammar words | ＿＿ 在 ＿＿ 喝 ＿＿ / ＿＿ 不 喝 ＿＿ / ＿＿ 想 喝 ＿＿ 吗？ | the open slots | slot rules per slot |
+| F. Answer | 你喝什么？ | an answer that uses the word (我喝茶 / 茶) | accepted variants, slot rules for the open part |
+| G. Transform | 我喝茶。 → make it a question / negative / done (了) | the changed sentence | accepted variants |
+| H. Build | "I drink tea at home." | the whole sentence | accepted variants, word-order variants |
+| I. Picture | the word's picture (a person drinking) with ＿＿ 喝 ＿＿ | the slots, matching the picture | slot rules plus the picture's allowed fillers |
+| J. Own sentence | "Write a sentence with 喝." | anything | section 4, "unsure" path; never evidence |
+
+Frames B to E and I are the owner's idea: give the word and ask for the word before and after it. The target word is
+given, so the task tests what fits around the word, which is what using a word means, and the small slots make
+grading possible without a native speaker.
+
+Which frame a learner gets:
+- Level of the use track: new and Again: A; then B or C; then D and I; then E, F, G; then H typed; at mastery J is
+  offered as an optional extra.
+- The word's part of speech decides which frames make sense: a verb gets subject and object slots, a noun gets a verb
+  or measure word before it (＿＿ 杯 茶, 我 ＿＿ 茶), a measure word gets a number before and a noun after, a
+  particle (吗, 了, 的) gets only A, F and G with a contrast (TODO-6556), a time word gets a sentence-initial slot.
+- A frame appears only when every given word is known (section 6).
+
+## 4. Slot grading
+
+A slot answer is right, wrong or unsure.
+
+Data:
+- Category tags on vocabulary entries: person, animal, food, drink, place, time, number, measure, object, action,
+  quality and so on (one or more per entry; TODO-6555 adds the part of speech beside them).
+- Slot rules per word in course/slots.json: for 喝, before: person, animal, adverb (不, 也, 都, 很 not allowed),
+  modal (想, 要, 能); after: drink. For 在: before: person, animal, object; after: place. Each rule names the
+  category or a list of words.
+- Attested pairs: every pair of neighbouring words in the course's checked sentences (items, group examples, stories)
+  is accepted automatically, so 喝 + 茶 is right as soon as one sentence has it.
+- Picture fillers: a picture frame lists the fillers that match the picture (a person drinking tea: 茶, 水).
+- Approved pairs: pairs a reviewer approved from the flag queue (below), in course/approved_pairs.json.
+
+Grading:
+- Right: each slot's word fits its rule or an attested or approved pair, every word is taught, and the whole sentence
+  passes the pattern checks (one verb per clause, 吗 only at the end, measure word agrees with the noun).
+- Wrong: a word not taught yet, a filler whose category the rule excludes (喝 椅子), or a broken pattern. Feedback
+  names the problem in plain words ("喝 needs something to drink after it") and shows two right fillers.
+- Unsure: a taught word the rules do not cover (猫 喝 牛奶 if 猫 is not in the before rule). The tutor says "I can't
+  check this one", shows model sentences, and offers "I think this is right" (the flag of TODO-6450). The use track is
+  not graded for an unsure answer.
+- Flagged pairs collect in a review list (on /flagged and the coverage page). A reviewer approves or rejects a pair;
+  approved pairs become accepted for everyone in the next build. Nothing is approved automatically.
+
+## 5. Typing or tiles
+
+- Every sentence question (frames A to I) has a toggle: "Type" or "Tap words". The choice is remembered per learner;
+  the default is tiles on a narrow screen and typing otherwise.
+- Tiles are whole words as segmented in the content (我 · 在 · 家 · 喝 · 茶), not single characters. Tap a tile to
+  add it, tap it in the answer row to remove it; tiles are buttons, reachable by Tab, and number keys pick them.
+  Pinyin under the tiles can be shown or hidden.
+- Without a script the tiles are buttons that append their word to the answer field (the existing order chips).
+- Extra wrong tiles grow with the level: none at first; then one to three tiles that tempt (不 against 没, a wrong
+  measure word, 吗 against 什么, a word of the same category that does not fit the picture), from the generator of
+  engine_probe_patterns.prime; at the top only typing.
+- Evidence: a right tile answer counts as an answer after help (FSRS Hard, no delayed pass, no level 4 or 5
+  evidence). A typed answer counts in full. Switching from tiles to typing during a question makes it a typed answer;
+  switching to tiles after a typed miss is the scaffold.
+- Slot frames in tile mode show a small set of tiles per slot: the right fillers mixed with fillers of other categories.
+
+## 6. Fitting the sentence to the learner
+
+A sentence or frame is offered only when:
+- every other word in it is known: introduced and its recognition track started, or taught by a lesson the learner had;
+  at most one other word may be new, and then it is glossed;
+- the grammar patterns it needs are unlocked: the skill map's grammar skills (G1 to G4, L1 to L3, Q1 to Q4) are at
+  level 2 or more for the patterns the sentence is tagged with;
+- its length band fits the use track: short (3 to 5 words), medium (6 to 9), two clauses;
+- it was not asked in the last few reviews of this word, so the learner meets the word in new sentences and does not
+  learn one sentence by heart.
+
+Every sentence in the course carries: target words, pattern tags, length band, difficulty, English meaning, accepted
+variants (including word-order variants) and its segmentation.
+
+## 7. Where the sentences come from
+
+- Written sentences: the group examples and stories (TODO-6502 and later groups) and the course items. They are the
+  main source and are reviewed by a native speaker.
+- Templates: a curated list of patterns with category slots (`[person] 喝 [drink]`, `[person] 在 [place] [action]`,
+  `[person] 有 [number][measure][object]`) with an English template. The selector fills them with known words that the
+  slot rules allow, so templates give variety without nonsense. Template sentences are marked as generated; each
+  template is reviewed once, not each sentence.
+- A course check: every content word of a complete group has at least three sentences per length band it supports
+  (written or template), every sentence keeps the building order, and every frame of section 3 that the word's part of
+  speech allows has a sentence.
+
+## 8. Feedback
+
+- Right: the sentence with pinyin and meaning, and for slot frames one other right filler ("also: 他喝水").
+- Wrong: what was wrong in plain words, the nearest right sentence, and for tiles the place where the order broke.
+- Unsure: section 4.
+- No grammar terms in feedback (question guide section 7).
+
+## 9. Accessibility and the rest of the app
+
+- Keyboard: everything works with Tab, Enter and number keys; tiles announce their word and pinyin.
+- 390 px wide, light and dark.
+- The question text is not a label for the answer box (TODO-6570), so text can be selected.
+- Startup must not regress: slot rules and sentence tags load with the course; the template list is small.
+
+## 10. Leaves
+
+| Leaf | What |
+|---|---|
+| TODO-6581 | The use track: a third FSRS card per word, saved and exported |
+| TODO-6582 | Category tags on vocabulary entries, checked |
+| TODO-6583 | Slot rules, attested pairs and slot grading (right, wrong, unsure) |
+| TODO-6584 | Sentence tags and the sentence selector (known words, patterns, length, rotation) |
+| TODO-6585 | Tile input: the Type / Tap words toggle, tiles, pinyin, no-script fallback, evidence as Hard |
+| TODO-6586 | Distractor tiles that grow with the level |
+| TODO-6587 | Frames A (gap) and H (build) as use questions |
+| TODO-6588 | Slot frames B to E with the unsure path and the review list of flagged pairs |
+| TODO-6589 | Frames F (answer) and G (transform) |
+| TODO-6590 | Frame I (picture) |
+| TODO-6591 | The word run sequence: steps, early stop, step down on a miss |
+| TODO-6592 | Use reviews in the session mix |
+| TODO-6593 | Sentence templates with category slots |
+| TODO-6594 | Frame J (own sentence) at the top level, never evidence |
+
+Order: 6581 and 6582 first (independent), then 6583 and 6584, then 6585 and 6587, then 6588, 6586, 6589, 6590 and
+6593, then 6591 (needs TODO-6571's word run) and 6592, and 6594 last.
