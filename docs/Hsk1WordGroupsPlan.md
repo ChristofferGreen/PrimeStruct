@@ -20,11 +20,11 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
 
   | # | Group | Words | Requires groups | Requires skills | Words in teaching order |
   |---|---|---|---|---|---|
-  | 1 | Me and you (me-and-you) | 12 | - | V1 | 我 你 他 她 / 它 我们 你们 他们 / 她们 它们 们 人 |
+  | 1 | Me and you (me-and-you) | 12 | - | - | 我 你 他 她 / 它 我们 你们 他们 / 她们 它们 们 人 |
   | 2 | Greetings and manners (greetings) | 14 | me-and-you | - | 你好 好 谢谢 不客气 对不起 / 没关系 没事 再见 见 请 / 请问 喂 认识 高兴 |
   | 3 | People and who they are (people) | 14 | me-and-you | G1 | 是 不 学生 老师 朋友 / 医生 同学 先生 女士 男 / 女 您 大家 小朋友 |
   | 4 | Very, also, all and question particles (very-also-all) | 14 | people, greetings | G1, G2 | 很 太 非常 真 / 都 也 和 还 / 吗 呢 吧 / 再 一点儿 有点儿 |
-  | 5 | Numbers to ten and beyond (numbers) | 13 | - | Q1 | 零 一 二 三 四 / 五 六 七 八 / 九 十 百 千 |
+  | 5 | Numbers to ten and beyond (numbers) | 13 | - | - | 零 一 二 三 四 / 五 六 七 八 / 九 十 百 千 |
   | 6 | This and that (this-and-that) | 10 | people | L1 | 这 那 这个 那个 这些 / 那些 的 有的 有些 一些 |
   | 7 | Asking questions (questions) | 9 | numbers, this-and-that, very-also-all | G2 | 什么 谁 哪 哪个 / 哪些 怎么 怎么样 几 多少 |
   | 8 | Names and countries (names-countries) | 8 | questions | - | 叫 名字 中国 国 / 汉语 中文 说 说话 |
@@ -52,7 +52,9 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
 
 - A group is open when the groups and skills it requires are reached. Today and the Skill Map show the next group.
   Implemented (TODO-6503): a required group is reached when all its batches are finished, a required skill at level 1
-  (Familiar) or more. A group is locked, open, in progress (a batch finished or begun, whatever the requirements now say)
+  (Familiar) or more. The entry groups (me-and-you and numbers) require nothing (TODO-6565): they are how a new learner meets
+  the words of V1 and Q1, so they cannot wait for those skills, and Today offers the first open group to a new learner who has
+  read the pinyin guide. A group is locked, open, in progress (a batch finished or begun, whatever the requirements now say)
   or done. Today (for a learner who has done something) offers one group in a slim row under the Next card: the group in
   progress, else the first open one. The Skill Map has a "Word groups" section of tiles (state, size, requirements) that
   link to the rows of `/groups`, which stays as the list with goals; `/words?group=ID` browses one group's words in

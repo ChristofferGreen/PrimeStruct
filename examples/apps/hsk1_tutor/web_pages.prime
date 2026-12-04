@@ -517,6 +517,9 @@ today_page([Course] course, [Learner] learner, [i64] day) {
       write_guide_card(page)
     }
     write_starts_card(page, course, learner.guideSeen)
+    if(learner.guideSeen) {
+      write_group_offer(page, course, learner)
+    }
   } else {
     [NextTask] task{choose_task(learner, course, day)}
     write_next_card(page, course, learner, task, due.count())

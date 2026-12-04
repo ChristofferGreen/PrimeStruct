@@ -7,7 +7,7 @@
       "goal": "Say I, you, he, she, we and they",
       "batches": "我 你 他 她|它 我们 你们 他们|她们 它们 们 人",
       "requires": "",
-      "skills": "V1",
+      "skills": "",
       "reviewedBy": "",
       "reviewedOn": "",
       "sentences": [
@@ -763,7 +763,7 @@
       "goal": "Count and read numbers",
       "batches": "零 一 二 三 四|五 六 七 八|九 十 百 千",
       "requires": "",
-      "skills": "Q1",
+      "skills": "",
       "reviewedBy": "",
       "reviewedOn": "",
       "sentences": [

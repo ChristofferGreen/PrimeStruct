@@ -2862,10 +2862,11 @@ are left unarchived.
 | TODO-6536 | PrimeStruct_hsk1_course_vm_8_8 is killed by the silence watchdog in a loaded gate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6542 | A user struct named `Pointer` or `Reference` is read as the builtin wrapper | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6543 | PrimeStruct_hsk1_course_vm_5_5 needs 143 s of CPU and hits the 595 s cap in a loaded gate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6565 | A new learner is offered no word group, because group 1 requires skill V1 and V1 needs evidence | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6570 | Selecting the question text in the tutor jumps the focus to the answer box | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6571 | Learn on the Words page keeps teaching words instead of returning to the session mix | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6580 | A word with a repeated character shows its character card twice | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
-| TODO-6581 | Each word has a use track: a third FSRS card for sentences | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6581 | Each word has a use track: a third FSRS card for sentences | [2026-12.md](todo_archive/2026-12.md) | - |
 
 <!-- INDEX-END -->
 
