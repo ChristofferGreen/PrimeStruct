@@ -3,6 +3,7 @@
 
 #include "primec/frontend/StringLiteral.h"
 
+#include <algorithm>
 #include <cctype>
 
 namespace primec::text_filter {
@@ -503,6 +504,7 @@ Text maybeAppendI32(const Text &token) {
   if (isDecimal) {
     Text typed = token;
     typed.append("i32");
+    typed.push_back(ImplicitSuffixMarker);
     return typed;
   }
   if (token.size() > start + 2 && token[start] == '0' && (token[start + 1] == 'x' || token[start + 1] == 'X')) {
@@ -521,13 +523,16 @@ Text maybeAppendI32(const Text &token) {
     }
     Text typed = token;
     typed.append("i32");
+    typed.push_back(ImplicitSuffixMarker);
     return typed;
   }
   return token;
 }
 
 std::string maybeAppendI32(const std::string &token) {
-  return maybeAppendI32(Text(token));
+  std::string typed = maybeAppendI32(Text(token));
+  typed.erase(std::remove(typed.begin(), typed.end(), ImplicitSuffixMarker), typed.end());
+  return typed;
 }
 
 Text maybeAppendUtf8(const Text &token) {

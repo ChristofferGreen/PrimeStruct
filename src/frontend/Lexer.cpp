@@ -1,11 +1,16 @@
 #include "primec/frontend/Lexer.h"
 #include "primec/support/Ascii.h"
 
+#include <algorithm>
 #include <cctype>
 
 namespace primec {
 
 Lexer::Lexer(const std::string &source) : source_(source) {}
+
+Lexer::Lexer(const std::string &source, const std::vector<std::uint32_t> &implicitLiteralEnds)
+    : source_(source), implicitLiteralEnds_(&implicitLiteralEnds) {
+}
 
 std::vector<Token> Lexer::tokenize() {
   std::vector<Token> tokens;
@@ -202,7 +207,15 @@ Token Lexer::readNumber() {
     advance();
     advance();
   }
-  return {TokenKind::Number, source_.substr(start, pos_ - start), startLine, startColumn};
+  const bool implicitSuffix =
+      implicitLiteralEnds_ != nullptr && std::binary_search(implicitLiteralEnds_->begin(),
+                                                            implicitLiteralEnds_->end(),
+                                                            static_cast<std::uint32_t>(pos_));
+  return {TokenKind::Number,
+          source_.substr(start, pos_ - start),
+          startLine,
+          startColumn,
+          implicitSuffix};
 }
 
 Token Lexer::readString(char quote) {

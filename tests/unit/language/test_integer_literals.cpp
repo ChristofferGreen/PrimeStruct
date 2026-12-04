@@ -112,4 +112,14 @@ pick([i64] value) {
              .empty());
 }
 
+TEST_CASE("an explicit i32 suffix keeps its type where a wider type is expected") {
+  CHECK(diagnosticsFor("  [i64] x{5i32}\n  return(0)").find("binding initializer type mismatch") !=
+        std::string::npos);
+  CHECK(diagnosticsFor("  [u64] x{5i32}\n  return(0)").find("binding initializer type mismatch") !=
+        std::string::npos);
+  CHECK(diagnosticsFor("  [f64] x{5i32}\n  return(0)").find("binding initializer type mismatch") !=
+        std::string::npos);
+  CHECK(runMain("  [i64] x{5}\n  return(convert<i32>(x))") == 5);
+}
+
 TEST_SUITE_END();

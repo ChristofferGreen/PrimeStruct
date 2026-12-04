@@ -181,7 +181,6 @@ of sync with them.
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6414 | `String + String` needs `/std/text/view/*` imported, or it is reported as a non-numeric arithmetic operand | ready | string-concat |
 | TODO-6415 | `String + "literal"` and `"literal" + String` concatenate | ready | string-concat |
-| TODO-6645 | An explicit `i32` suffix is indistinguishable from a plain literal for expected-type retyping | ready | literal-surface |
 | TODO-6646 | A plain integer literal beyond the `i32` range is rejected where an `i64` or `u64` is expected | ready | literal-surface |
 | TODO-6421 | A `string` field or literal does not convert to a `StringView` parameter | ready | string-surface |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
@@ -1529,20 +1528,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the three leaves above exist as task blocks with their own scope, acceptance and stop_rule
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
-
-- [ ] TODO-6645: A plain integer literal and an explicit `i32` suffix are indistinguishable, so `[i64] x{5i32}` now compiles
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: literal typing (docs/spec/literals-and-composite-construction.md, Expected-type literals)
-  - parallel_track: literal-surface
-  - scope: the `implicit-i32` text filter appends `i32` to a plain literal, so the parser keeps no trace of which literals the user suffixed. `IntegerLiteralConversion` therefore also retypes a user-written `5i32` where an `i64`, `u64`, `u8` or `f64` is expected, which was a type mismatch before. Mark the literals the filter rewrote (a flag on the token and `Expr`, carried through the offset map) and retype only those.
-  - acceptance:
-    - `[i64] x{5i32}` is `binding initializer type mismatch` again while `[i64] x{5}` compiles
-    - IR and AST dumps of programs with suffixed literals do not change
-    - the "u8 binding rejects a wider initializer" case in tests/unit/language/test_u8_scalar.cpp, rewritten to use a typed `i32` value while this is open, asserts `[u8] c{5i32}` is rejected again
-  - stop_rule: telling implicit from explicit `i32` literals; no new conversions.
-  - repro: `[i32] main() { [i64] x{5i32} return(convert<i32>(x)) }` compiles with `primec --emit=vm`.
 
 - [ ] TODO-6646: A plain integer literal beyond the `i32` range is rejected even where an `i64` or `u64` is expected
   - owner: ai

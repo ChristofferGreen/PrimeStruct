@@ -114,6 +114,9 @@ struct Expr {
   // 8 (u8, unsigned only), 32 (i32), or 64 (i64, u64).
   int intWidth = 32;
   bool isUnsigned = false;
+  // The `i32` suffix of this literal was written by the `implicit-i32` text filter, not by the user, so the literal
+  // takes the type an expected type asks for. Not printed in dumps.
+  bool hasImplicitSuffix = false;
   // Canonical type name of an integer literal: i32, i64, u64 or u8.
   const char *integerTypeName() const {
     if (isUnsigned) {

@@ -567,6 +567,7 @@ bool applyPass(const Text &input,
         }
         output.append(input.substr(start, literalEnd - start));
         output.append("i32");
+        output.push_back(ImplicitSuffixMarker);
         i = literalEnd - 1;
         continue;
       }

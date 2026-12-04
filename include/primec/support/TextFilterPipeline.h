@@ -45,6 +45,15 @@ public:
                         std::vector<std::uint32_t> &origins,
                         std::string &error,
                         const TextFilterOptions &options = {}) const;
+
+  // The same filtering as `apply`, and the offsets in `output` just past every integer literal whose `i32` suffix
+  // the `implicit-i32` filter wrote (ascending). A suffix the user wrote is not listed, so the parser can tell the
+  // two apart while `output` stays the text that dumps and diagnostics show.
+  bool applyWithImplicitLiterals(const std::string &input,
+                                 std::string &output,
+                                 std::vector<std::uint32_t> &implicitLiteralEnds,
+                                 std::string &error,
+                                 const TextFilterOptions &options = {}) const;
 };
 
 } // namespace primec

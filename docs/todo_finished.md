@@ -2883,6 +2883,7 @@ are left unarchived.
 | TODO-6611 | Most words have no sentence in the medium or long band, and 151 words have none at all | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6636 | Browsers keep the old stylesheet for an hour after a deploy | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6637 | Course sentences use 再见 as "see again" and bare 见 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6645 | A plain integer literal and an explicit `i32` suffix are indistinguishable, so `[i64] x{5i32}` now compiles | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6647 | The slot rule of the measure word 个 accepts any object, so 一个衣服 grades right | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6660 | Template English reads "drink(s)" instead of agreeing with the person | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6673 | Traditional forms of the course words from OpenCC | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |

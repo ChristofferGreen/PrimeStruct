@@ -126,7 +126,7 @@ TEST_CASE("u8 cannot be mixed with other integers") {
 }
 
 TEST_CASE("u8 binding rejects a wider initializer") {
-  CHECK_FALSE(diagnosticsFor("  [i32] wide{5i32}\n  [u8] c{wide}\n  return(0i32)").empty());
+  CHECK_FALSE(diagnosticsFor("  [u8] c{5i32}\n  return(0i32)").empty());
 }
 
 TEST_CASE("u8 values cross the host boundary") {

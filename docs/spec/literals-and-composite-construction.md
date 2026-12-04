@@ -14,9 +14,9 @@
   operand's type. A value that does not fit (`== 300` against a `u8`, `-1` as a `u64`, an integer an `f64` cannot
   hold exactly) is a diagnostic (`integer literal 300 does not fit u8`). Where overloads disagree about the
   expected type the literal stays `i32`. Only literals adapt: a typed value never converts implicitly (`convert<T>`
-  is still required). Current limits: the text filter does not mark which `i32` literals it added, so a written
-  `5i32` adapts too (TODO-6645), and a plain literal beyond the `i32` range is still `integer literal out of range`
-  (TODO-6646).
+  is still required). An explicit suffix keeps its type: `[i64] x{5i32}` is a type mismatch, only a literal written
+  without a suffix adapts (the parser knows which `i32` suffixes the text filter added). Current limit: a plain
+  literal beyond the `i32` range is still `integer literal out of range` (TODO-6646).
 - Float literals accept `f32` or `f64` suffixes; when omitted in surface syntax they default to `f32`. Canonical form
   requires `f32`/`f64`. Exponent notation (`1e-3`, `1.0e6f32`) is supported.
 - `_` may appear between two digits of the integer part as a digit separator and is ignored for value (e.g.,

@@ -60,7 +60,8 @@ std::string unsignedOperandType(const Expr &operand, const ExpectedTypeScope &sc
 } // namespace
 
 bool isAdaptableIntegerLiteral(const Expr &expr) {
-  return expr.kind == Expr::Kind::Literal && !expr.isUnsigned && expr.intWidth == 32;
+  return expr.kind == Expr::Kind::Literal && expr.hasImplicitSuffix && !expr.isUnsigned &&
+         expr.intWidth == 32;
 }
 
 bool retypeIntegerLiteral(Expr &literal, const std::string &typeName, std::string &error) {

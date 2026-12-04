@@ -1,5 +1,7 @@
 #include "TextFilterUnaryRewrites.h"
 
+#include <algorithm>
+
 #include "TextFilterHelpers.h"
 
 namespace primec::text_filter {
@@ -321,6 +323,8 @@ bool rewriteStringText(const std::string &input,
   Text textOutput(output);
   const bool rewrote = rewrite(Text(input), textOutput, index);
   output = std::move(static_cast<std::string &>(textOutput));
+  // The marker is internal to the pipeline; these string entry points are what tests and tools see.
+  output.erase(std::remove(output.begin(), output.end(), ImplicitSuffixMarker), output.end());
   return rewrote;
 }
 

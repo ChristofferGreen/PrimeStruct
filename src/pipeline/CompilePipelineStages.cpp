@@ -401,10 +401,8 @@ bool runCompilePipelineTransformStage(
   textOptions.rules = options.textTransformRules;
   textOptions.allowEnvelopeTransforms = options.allowEnvelopeTextTransforms;
 
-  if (!textPipeline.apply(importStage.source,
-                          out.filteredSource,
-                          error,
-                          textOptions)) {
+  if (!textPipeline.applyWithImplicitLiterals(
+          importStage.source, out.filteredSource, out.implicitLiteralEnds, error, textOptions)) {
     diagnosticSink.setSummary(error);
     return false;
   }
@@ -424,7 +422,7 @@ bool runCompilePipelineParseStage(const Options &options,
                                   CompilePipelineParsedProgramStageState &out,
                                   std::string &error,
                                   DiagnosticSink &diagnosticSink) {
-  Lexer lexer(preParseStage.filteredSource);
+  Lexer lexer(preParseStage.filteredSource, preParseStage.implicitLiteralEnds);
   Parser parser(lexer.tokenize(), !options.requireCanonicalSyntax);
   Parser::ErrorInfo parserErrorInfo;
   std::vector<Parser::ErrorInfo> parserErrors;

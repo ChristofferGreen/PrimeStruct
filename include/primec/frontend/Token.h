@@ -36,6 +36,8 @@ struct Token {
   std::string text;
   int line = 1;
   int column = 1;
+  // A number whose `i32` suffix the `implicit-i32` text filter wrote.
+  bool implicitSuffix = false;
 };
 
 } // namespace primec

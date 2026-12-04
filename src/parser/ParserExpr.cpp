@@ -465,6 +465,7 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
       }
       out.intWidth = intWidth;
       out.isUnsigned = isUnsigned;
+      out.hasImplicitSuffix = number.implicitSuffix && intWidth == 32;
       try {
         if (isUnsigned) {
           unsigned long long value = std::stoull(digits, nullptr, base);

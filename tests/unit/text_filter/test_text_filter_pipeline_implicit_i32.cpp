@@ -14,6 +14,16 @@ TEST_CASE("adds i32 suffix to bare integer literal") {
   CHECK(pipeline.apply(source, output, error, options));
   CHECK(error.empty());
   CHECK(output.find("42i32") != std::string::npos);
+
+  // Only the suffix the filter wrote is listed; the text is the same with or without the list.
+  const std::string mixed = "main(){ return(1 + 2i32) }\n";
+  std::vector<std::uint32_t> implicitEnds;
+  std::string plain;
+  CHECK(pipeline.apply(mixed, plain, error, options));
+  CHECK(pipeline.applyWithImplicitLiterals(mixed, output, implicitEnds, error, options));
+  CHECK(output == plain);
+  REQUIRE(implicitEnds.size() == 1);
+  CHECK(output.substr(implicitEnds[0] - 4, 4) == "1i32");
 }
 
 TEST_CASE("adds i32 suffix to negative integer literal") {
