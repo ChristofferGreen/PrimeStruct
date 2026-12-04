@@ -161,13 +161,15 @@ of sync with them.
 | TODO-6615 | The word buttons of an order question do nothing without the script | ready | hsk1-tutor |
 | TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` | ready | optcpp-struct-layout |
 | TODO-6586 | Distractor tiles that grow with the use level | ready | hsk1-tutor |
-| TODO-6588 | Slot frames: the word given, the learner fills the words around it | ready | hsk1-tutor |
 | TODO-6589 | Answer and transform frames | ready | hsk1-tutor |
-| TODO-6590 | Picture frame: fill the slots to match the word's picture | blocked | hsk1-tutor |
+| TODO-6590 | Picture frame: fill the slots to match the word's picture | ready | hsk1-tutor |
 | TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | blocked | hsk1-tutor |
 | TODO-6592 | Due use reviews in the session mix | ready | hsk1-tutor |
 | TODO-6593 | Sentence templates with category slots | ready | hsk1-tutor |
-| TODO-6594 | Own sentence at the top level, never evidence | blocked | hsk1-tutor |
+| TODO-6594 | Own sentence at the top level, never evidence | ready | hsk1-tutor |
+| TODO-6650 | Slot frames for time words and for words whose neighbours are other little words | ready | hsk1-tutor |
+| TODO-6651 | Typed slot answers without spaces are split by the vocabulary | ready | hsk1-tutor |
+| TODO-6652 | Slot frame search runs again on every request; keep it per turn | ready | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
@@ -687,19 +689,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: distractors only.
   - repro: tile questions with only the needed tiles test order, not choice.
 
-- [ ] TODO-6588: Slot frames: the word given, the learner fills the words around it
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1SentencePracticePlan.md sections 3 and 4, frames B to E (owner's idea, 2026-12-04): slot after, slot before, both sides, and frames with grammar words (＿＿ 在 ＿＿ 喝 ＿＿, ＿＿ 不 喝 ＿＿, ＿＿ 想 喝 ＿＿ 吗？). The frames a word gets follow its part of speech. Grading by TODO-6583: right and wrong record the use track; unsure records nothing, says it cannot check, shows model sentences and offers the flag (TODO-6450). Flagged pairs appear in a review list on /flagged and the coverage page; an approved pair goes into course/approved_pairs.json by hand.
-  - acceptance:
-    - web_tutor_check: 我 喝 茶 right, 喝 椅子 wrong with a reason, an uncovered pair unsure with the flag
-    - the review list shows a flagged pair
-  - stop_rule: frames B to E and the review list.
-  - repro: the learner cannot practise what fits around a word.
-
 - [ ] TODO-6589: Answer and transform frames
   - owner: ai
   - status: ready
@@ -714,11 +703,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6590: Picture frame: fill the slots to match the word's picture
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6588
   - scope: docs/Hsk1SentencePracticePlan.md section 3, frame I: the word's picture with ＿＿ 喝 ＿＿; each picture lists the fillers that match it (a person drinking tea: 茶, 水). Only for words with a picture.
   - acceptance:
     - web_tutor_check: a filler that matches the picture is right, one that fits the slot but not the picture is wrong
@@ -731,7 +719,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6571, TODO-6587, TODO-6588
+  - blocked_on: TODO-6571, TODO-6587
   - scope: docs/Hsk1SentencePracticePlan.md section 2. Practise this word runs: introduction if new, recognize, recall (both skipped when not due and passed), gap, slot, build, transfer; it ends after two right sentence steps in a row; a miss inserts the next easier step (typed build, tiles, slot, gap) and grades the use track Again. Builds on TODO-6571's word run (Next stays on words).
   - acceptance:
     - web_tutor_check: a run for a known word starts with sentences; a miss steps down; two rights end the run
@@ -777,16 +765,52 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6594: Own sentence at the top level, never evidence
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6588
   - scope: docs/Hsk1SentencePracticePlan.md section 3, frame J: at use mastery, an optional "Write a sentence with 喝". The tutor checks that the word is there and every word is taught, runs the slot grader on the neighbours of the word, and otherwise uses the unsure path with model sentences and the flag. It records no evidence.
   - acceptance:
     - web_tutor_check: an own sentence with an untaught word is refused with a reason; one with only taught words is accepted or unsure; no track changes
   - stop_rule: frame J.
   - repro: a learner who knows a word has no way to try it freely.
+
+
+- [ ] TODO-6650: Slot frames for time words and for words whose neighbours are other little words
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6588)
+  - parallel_track: hsk1-tutor
+  - scope: engine_slot_frames.prime offers B to E only to actions, modals, measure words, nouns and describing words. Time words get the sentence-initial slot of plan section 3 ("今天 ＿＿ 喝 ＿＿"), and particles stay with A, F and G. Time words need slot rules (course/slots.json) for the side after them first.
+  - acceptance:
+    - engine_check: a met time word with a rule gets a frame whose trial filling grades right; a particle gets none
+  - stop_rule: time words only.
+  - repro: practise 今天 on the use track: it gets the gap and then the build, never a slot frame.
+
+- [ ] TODO-6651: Typed slot answers without spaces are split by the vocabulary
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6588)
+  - parallel_track: hsk1-tutor
+  - scope: use_slot_answer takes the typed words separated by spaces, commas or full-width spaces (slot_typed_fillers). A learner using a Chinese input method types "我 茶" with a space only when told to. When the count of words does not match the slots and the text has no separator, cut it into the longest vocabulary words (as tile_word_at cuts) and use that when it gives exactly one word for each slot.
+  - acceptance:
+    - engine_check: "我茶" for "_ 喝 _" is read as 我 and 茶 and graded; text that does not cut cleanly still asks again
+  - stop_rule: the typed splitting.
+  - repro: type 我茶 in a ＿＿ 喝 ＿＿ question: the card asks for one word per gap, separated by spaces.
+
+- [ ] TODO-6652: Slot frame search runs again on every request; keep it per turn
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6588)
+  - parallel_track: hsk1-tutor
+  - scope: slot_frame_for_stage trial-fills up to four candidate kinds against the met words, and use_tile_count, the card, the tile route and the grader each call it again. Keep the pick and the tiles in the learner state for the turn (or memoise per request) so a turn costs one search, and measure a request on a learner who has met all 309 words.
+  - acceptance:
+    - a request that shows or grades a slot question searches once; the measured time on a full vocabulary is written in the leaf's result
+  - stop_rule: the memo and the measurement.
+  - repro: a learner with every word met opens a slot question: the search runs about five times per tile tap.
 
 - [ ] TODO-6556: Contrast pairs for the words that cannot be drawn
   - owner: ai

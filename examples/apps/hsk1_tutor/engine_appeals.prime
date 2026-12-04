@@ -34,11 +34,21 @@ appeal_pos([Learner] learner, [StringView] item, [StringView] answer) {
   return(-1)
 }
 
+// Whether `itemId` is something a flag can name: an item of the course, or a slot frame (`slot:` and the frame, engine_use_slots.prime,
+// TODO-6588) whose open slots the answer fills.
+[bool effects(none)]
+appeal_item_known([Course] course, [StringView] itemId) {
+  if(item_index(course.items, itemId) >= 0) {
+    return(true)
+  }
+  return(slot_open_count(slot_flag_frame(itemId)) > 0)
+}
+
 // Flags `answer` for the item `itemId`. Returns 0 when nothing was kept (no such item, or an empty answer), 1 when it was
 // added and 2 when the same answer was already flagged. It never touches the evidence log, the levels or the schedule.
 [i32 effects(heap_alloc)]
 appeal_add([Reference<Learner> mut] learner, [Course] course, [StringView] itemId, [StringView] answer, [i64] day) {
-  if(item_index(course.items, itemId) < 0 || answer.count() == 0) {
+  if(!appeal_item_known(course, itemId) || answer.count() == 0) {
     return(0)
   }
   [StringView] kept{answer.slice(0, min_i32(answer.count(), appeal_answer_limit()))}
@@ -82,7 +92,7 @@ check_appeals([Document] doc, [i32] list, [Course] course) {
   }
   for([i32 mut] n{0}; n < doc.count(list); ++n) {
     [i32] entry{doc.at(list, n)}
-    if(!doc.isObject(entry) || item_index(course.items, doc.text(doc.get(entry, "item"))) < 0) {
+    if(!doc.isObject(entry) || !appeal_item_known(course, doc.text(doc.get(entry, "item")))) {
       return(stringFrom("A flagged answer in the state is not in this course."))
     }
     if(!int_in_range(doc, doc.get(entry, "day"), 0, 99999999)) {

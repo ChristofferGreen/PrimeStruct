@@ -126,7 +126,7 @@ write_flag_form([/std/html/Writer mut] page, [TutorTurn] turn) {
   page.beginElement("button")
   page.attribute("type", "submit")
   page.attribute("class", "quiet")
-  page.text("I think my answer is right")
+  page.text(if(turn.kind.view().equalsText("unsure"), then() { "I think this is right" }, else() { "I think my answer is right" }))
   page.endElement("button")
   page.endForm()
   text_tag(page, "p", "small", "Flagging saves your answer for review. It gives no credit.")
@@ -157,7 +157,7 @@ write_turn_notes([/std/html/Writer mut] page, [TutorTurn] turn) {
     page.text(turn.evidence.view())
     page.endElement("p")
   }
-  if(turn.outcome == 1 && turn.answeredItem.count() > 0 && turn.answeredText.count() > 0) {
+  if((turn.outcome == 1 || turn.kind.view().equalsText("unsure")) && turn.answeredItem.count() > 0 && turn.answeredText.count() > 0) {
     write_flag_form(page, turn)
   }
   page.endElement("section")

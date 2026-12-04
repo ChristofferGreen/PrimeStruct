@@ -1,0 +1,171 @@
+// Grading and feedback of the slot frames of the use track (TODO-6588, engine_slot_frames.prime): the learner fills the open
+// slots of a frame around the word, by typing words separated by spaces or by tapping tiles (each tile fills the next slot).
+// `grade_slots` (engine_slots.prime) judges the filled frame with the learner's met words as the only words allowed:
+//
+//  * right: the use track records a pass (a tile answer counts half), and the card shows the sentence, its pinyin and one other
+//    word that fits;
+//  * wrong: the use track records a miss, and the card says what was wrong in plain words and shows two words that fit;
+//  * unsure: nothing is recorded. The card says it cannot check the answer, shows model sentences, and offers the flag; the
+//    flagged answer is kept as an appeal whose item is `slot:` and the frame (engine_appeals.prime) and listed for review.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The item id a flag of a slot frame is kept under: `slot:` and the frame.
+[String effects(heap_alloc)]
+slot_flag_item([StringView] frame) {
+  [String mut] item{stringFrom("slot:")}
+  item.appendBytes(frame.data, frame.count())
+  return(item)
+}
+
+// The frame of a flag item (without `slot:`), or an empty text when `item` is not a slot item.
+[StringView effects(none)]
+slot_flag_frame([StringView] item) {
+  if(!item.startsWith(textOf("slot:")) || item.count() <= 5) {
+    return(textOf(""))
+  }
+  return(item.slice(5, item.count()))
+}
+
+// How many slots `frame` has.
+[i32 effects(none)]
+slot_open_count([StringView] frame) {
+  [i32 mut] count{0}
+  for([i32 mut] n{0}; n < list_count(frame, " "); ++n) {
+    if(list_piece(frame, " ", n).equalsText("_")) {
+      count = count + 1
+    }
+  }
+  return(count)
+}
+
+// "我喝茶 (wǒ hē chá)": the filled frame's words joined and their pinyin.
+[String effects(heap_alloc)]
+slot_sentence_summary([Course] course, [StringView] frame, [StringView] fillers) {
+  [String] words{slot_filled_words(frame, fillers)}
+  [String mut] joined{String{}}
+  for([i32 mut] n{0}; n < list_count(words.view(), " "); ++n) {
+    [StringView] token{list_piece(words.view(), " ", n)}
+    joined.appendBytes(token.data, token.count())
+  }
+  [UseSentence] sentence{UseSentence{[found] true, [words] words}}
+  joined.append(" (")
+  joined.appendString(use_sentence_pinyin(course, sentence))
+  joined.append(")")
+  return(joined)
+}
+
+// "茶 (chá): tea" for a vocabulary word, else the word as it is.
+[String effects(heap_alloc)]
+slot_word_note([Course] course, [StringView] word) {
+  [i32] at{vocab_index(course.vocabulary, word)}
+  if(at >= 0) {
+    return(word_summary(course.vocabulary[at]))
+  }
+  return(word.toOwned())
+}
+
+// The sentence the frame is filled with from the met words (a model sentence), as `slot_sentence_summary` shows it; empty when
+// the frame cannot be filled.
+[String effects(heap_alloc)]
+slot_model_sentence([Learner] learner, [Course] course, [StringView] frame, [StringView] hanzi) {
+  [vector<String>] taughtWords{slot_taught_list(learner, course)}
+  [SlotSentence] sentence{slot_trial(course, frame, taughtWords, hanzi)}
+  if(sentence.openCount == 0 || sentence.fillerCount != sentence.openCount) {
+    return(String{})
+  }
+  [String] fillers{slot_fillers_of(sentence)}
+  return(slot_sentence_summary(course, frame, fillers.view()))
+}
+
+// A turn that asks the same slot question again: nothing is graded or recorded.
+[TutorTurn effects(heap_alloc)]
+slot_again([Learner] learner, [String] message) {
+  [TutorTurn mut] again{turn_of("again", message)}
+  again.questionId = learner.itemId
+  again.outcome = 2
+  return(again)
+}
+
+// The turn for an answer the rules cannot judge: the question closes, nothing is recorded, and the flag is offered.
+[TutorTurn effects(heap_alloc)]
+slot_unsure_turn([Reference<Learner> mut] learner, [Course] course, [StringView] frame, [StringView] hanzi, [StringView] reason,
+                 [UseSentence] sentence) {
+  close_question(learner)
+  [String mut] feedback{reason.toOwned()}
+  feedback.append(" Nothing was recorded for this answer.")
+  [String] model{slot_model_sentence(learner, course, frame, hanzi)}
+  if(model.count() > 0) {
+    feedback.append(" A sentence that fits this frame: ")
+    feedback.appendString(model)
+    feedback.append(".")
+  }
+  if(sentence.found) {
+    feedback.append(" A sentence from the course: ")
+    feedback.appendString(use_summary(course, sentence))
+  }
+  [TutorTurn mut] turn{turn_of("unsure", feedback)}
+  turn.outcome = 2
+  turn.evidence = stringFrom("The word's use level did not change.")
+  return(turn)
+}
+
+// Grades the fillers for the pending use question whose frame is a slot frame. `answer` is the typed words, or the words of the
+// tapped tiles, separated by spaces; `tiles` says it came from tiles. A stale turn is handled by the caller.
+[TutorTurn effects(heap_alloc)]
+use_slot_answer([Reference<Learner> mut] learner, [Course] course, [i32] index, [UseSentence] sentence, [String] answer, [bool] tiles,
+                [i64] day) {
+  [StringView] hanzi{course.vocabulary[index].hanzi.view()}
+  [SlotFramePick] pick{slot_frame_for_stage(learner, course, hanzi, use_stage(learner, hanzi))}
+  [StringView] frame{pick.frame.view()}
+  [String] fillers{slot_typed_fillers(answer.view())}
+  [i32] slots{slot_open_count(frame)}
+  if(fillers.count() == 0) {
+    return(slot_again(learner, stringFrom("Tap the words or type them first, or press I don't know.")))
+  }
+  if(list_count(fillers.view(), " ") != slots) {
+    [String mut] message{stringFrom("Give one word for each gap: ")}
+    message.appendString(number_string(slots))
+    message.append(if(slots == 1, then() { " word, " }, else() { " words, " }))
+    message.append("separated by spaces.")
+    return(slot_again(learner, message))
+  }
+  [vector<String>] taughtWords{slot_taught_list(learner, course)}
+  [String] taught{slot_taught_text(taughtWords)}
+  [SlotGrade] grade{grade_slots(course, frame, fillers.view(), taught.view(), true)}
+  if(grade.verdict == slot_unsure()) {
+    [TutorTurn mut] turn{slot_unsure_turn(learner, course, frame, hanzi, grade.reason.view(), sentence)}
+    turn.answeredItem = slot_flag_item(frame)
+    turn.answeredText = fillers
+    return(turn)
+  }
+  [String mut] feedback{String{}}
+  if(grade.verdict == slot_right()) {
+    feedback.append("Correct. ")
+    feedback.appendString(slot_sentence_summary(course, frame, fillers.view()))
+    feedback.append(".")
+    if(grade.first.count() > 0) {
+      feedback.append(" Another word that fits the first gap: ")
+      feedback.appendString(slot_word_note(course, grade.first.view()))
+      feedback.append(".")
+    }
+    return(use_close(learner, course, index, 0, tiles, feedback, day))
+  }
+  feedback.append("Not quite. ")
+  feedback.appendString(grade.reason)
+  if(grade.first.count() > 0) {
+    feedback.append(" Words that fit: ")
+    feedback.appendString(slot_word_note(course, grade.first.view()))
+    if(grade.second.count() > 0) {
+      feedback.append("; ")
+      feedback.appendString(slot_word_note(course, grade.second.view()))
+    }
+    feedback.append(".")
+  }
+  [TutorTurn mut] turn{use_close(learner, course, index, 1, tiles, feedback, day)}
+  turn.answeredItem = slot_flag_item(frame)
+  turn.answeredText = fillers
+  return(turn)
+}

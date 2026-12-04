@@ -49,14 +49,14 @@ use_due([Learner] learner, [StringView] hanzi, [i64] day) {
   return(pos < 0 || learner.words[pos].dueDay <= day)
 }
 
-// The frame the word's use level gets: the gap while the track has no delayed pass, the build after.
+// The use stage of `hanzi`: 0 while the track has no delayed pass (the gap), then one more for each full delayed pass.
 [i32 effects(none)]
-use_frame([Learner] learner, [StringView] hanzi) {
+use_stage([Learner] learner, [StringView] hanzi) {
   [i32] pos{word_track_pos(learner, hanzi, 2)}
   if(pos < 0 || learner.words[pos].halfPasses < full_pass_halves()) {
-    return(use_frame_gap())
+    return(0)
   }
-  return(use_frame_build())
+  return(learner.words[pos].halfPasses / full_pass_halves())
 }
 
 // The sentence the selector remembered last for `hanzi`; `found` is false when the course no longer has it.
@@ -98,11 +98,20 @@ use_sentence([Learner] learner, [Course] course, [StringView] hanzi) {
   return(UseSentence{})
 }
 
-// The frame actually shown: the gap needs the word in the sentence, else the sentence is built.
-[i32 effects(none)]
-use_frame_shown([Learner] learner, [UseSentence] sentence, [StringView] hanzi) {
-  if(use_frame(learner, hanzi) == use_frame_gap() && list_has(sentence.words.view(), " ", hanzi)) {
-    return(use_frame_gap())
+// The frame actually shown: the gap while the track has no delayed pass (it needs the word in the sentence), then the slot frames
+// the word has, one per stage (engine_slot_frames.prime), then the build.
+[i32 effects(heap_alloc)]
+use_frame_shown([Learner] learner, [Course] course, [UseSentence] sentence, [StringView] hanzi) {
+  [i32] stage{use_stage(learner, hanzi)}
+  if(stage == 0) {
+    if(list_has(sentence.words.view(), " ", hanzi)) {
+      return(use_frame_gap())
+    }
+    return(use_frame_build())
+  }
+  [SlotFramePick] pick{slot_frame_for_stage(learner, course, hanzi, stage)}
+  if(pick.kind > 0) {
+    return(pick.kind)
   }
   return(use_frame_build())
 }
@@ -187,9 +196,15 @@ use_gap_tiles([Course] course, [i32] index, [i32] turn) {
 
 // The tiles of the pending use question as shown on `turn`; empty when the build frame's sentence has no tiles (it is typed).
 [vector<Tile> effects(heap_alloc)]
-use_tiles([Course] course, [i32] index, [UseSentence] sentence, [i32] frame, [i32] turn) {
+use_tiles([Learner] learner, [Course] course, [i32] index, [UseSentence] sentence, [i32] frame, [i32] turn) {
   if(frame == use_frame_gap()) {
     return(use_gap_tiles(course, index, turn))
+  }
+  if(use_frame_is_slots(frame)) {
+    [StringView] hanzi{course.vocabulary[index].hanzi.view()}
+    [SlotFramePick] pick{slot_frame_for_stage(learner, course, hanzi, use_stage(learner, hanzi))}
+    [vector<String>] taughtWords{slot_taught_list(learner, course)}
+    return(slot_tiles(course, taughtWords, pick.frame.view(), hanzi, turn))
   }
   [Item] item{use_build_item(sentence)}
   if(!item_has_tiles(item)) {
@@ -210,10 +225,11 @@ use_tile_count([Learner] learner, [Course] course) {
   }
   [StringView] hanzi{course.vocabulary[index].hanzi.view()}
   [UseSentence] sentence{use_sentence(learner, course, hanzi)}
-  if(!sentence.found) {
+  [i32] frame{use_frame_shown(learner, course, sentence, hanzi)}
+  if(!sentence.found && !use_frame_is_slots(frame)) {
     return(0)
   }
-  return(use_tiles(course, index, sentence, use_frame_shown(learner, sentence, hanzi), learner.turn).count())
+  return(use_tiles(learner, course, index, sentence, frame, learner.turn).count())
 }
 
 // A note about where a wrong build answer broke, in plain words: the words that are right from the start, and the next one.
@@ -339,24 +355,16 @@ use_record([Reference<Learner> mut] learner, [StringView] hanzi, [i32] outcome, 
   return(word_record_helped(learner, hanzi, 2, outcome, 0, day))
 }
 
-// Closes the pending use question with the graded `outcome`: records the track and builds the turn with the feedback of
-// section 8 (the sentence with pinyin and meaning, and for a wrong answer what was wrong).
+// Closes the pending use question with the graded `outcome`: records the track, closes the question and builds the turn with
+// `feedback` and what the answer did to the track.
 [TutorTurn effects(heap_alloc)]
-use_finish([Reference<Learner> mut] learner, [Course] course, [i32] index, [UseSentence] sentence, [i32] outcome, [bool] tiles,
-           [StringView] lead, [i64] day) {
+use_close([Reference<Learner> mut] learner, [Course] course, [i32] index, [i32] outcome, [bool] tiles, [String] feedback,
+          [i64] day) {
   [VocabEntry] entry{course.vocabulary[index]}
   [i32] pos{word_track_pos(learner, entry.hanzi.view(), 2)}
   [bool] sameDay{pos >= 0 && !fsrs_is_new(learner.words[pos].card) && learner.words[pos].card.lastDay == day}
   [i64] days{use_record(learner, entry.hanzi.view(), outcome, tiles, day)}
   close_question(learner)
-  [String mut] feedback{lead.toOwned()}
-  if(outcome == 0) {
-    feedback.append(" ")
-    feedback.appendString(use_summary(course, sentence))
-  } else {
-    feedback.append(" The sentence is ")
-    feedback.appendString(use_summary(course, sentence))
-  }
   [TutorTurn mut] turn{turn_of(if(outcome == 0, then() { "correct" }, else() { "wrong" }), feedback)}
   turn.outcome = outcome
   [String mut] evidence{word_effect(learner, entry.hanzi.view(), 2, days, sameDay && outcome == 0, false)}
@@ -365,6 +373,22 @@ use_finish([Reference<Learner> mut] learner, [Course] course, [i32] index, [UseS
   }
   turn.evidence = evidence
   return(turn)
+}
+
+// Closes the pending use question with the graded `outcome`: records the track and builds the turn with the feedback of
+// section 8 (the sentence with pinyin and meaning, and for a wrong answer what was wrong).
+[TutorTurn effects(heap_alloc)]
+use_finish([Reference<Learner> mut] learner, [Course] course, [i32] index, [UseSentence] sentence, [i32] outcome, [bool] tiles,
+           [StringView] lead, [i64] day) {
+  [String mut] feedback{lead.toOwned()}
+  if(outcome == 0) {
+    feedback.append(" ")
+    feedback.appendString(use_summary(course, sentence))
+  } else {
+    feedback.append(" The sentence is ")
+    feedback.appendString(use_summary(course, sentence))
+  }
+  return(use_close(learner, course, index, outcome, tiles, feedback, day))
 }
 
 // The turn that closes a use question whose sentence the course no longer has: nothing is recorded.
@@ -386,6 +410,10 @@ use_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, 
   }
   [StringView] hanzi{course.vocabulary[index].hanzi.view()}
   [UseSentence] sentence{use_sentence(learner, course, hanzi)}
+  [i32] frame{use_frame_shown(learner, course, sentence, hanzi)}
+  if(use_frame_is_slots(frame)) {
+    return(use_slot_answer(learner, course, index, sentence, answer, tiles, day))
+  }
   if(!sentence.found) {
     return(use_lost(learner))
   }
@@ -396,7 +424,7 @@ use_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, 
     again.outcome = 2
     return(again)
   }
-  if(use_frame_shown(learner, sentence, hanzi) == use_frame_gap()) {
+  if(frame == use_frame_gap()) {
     [String] wanted{normalize_text(hanzi)}
     if(folded.view().equals(wanted.view())) {
       return(use_finish(learner, course, index, sentence, 0, tiles, textOf("Correct."), day))
@@ -423,11 +451,12 @@ use_answer_tiles([Reference<Learner> mut] learner, [Course] course, [i32] turnNu
   }
   [StringView] hanzi{course.vocabulary[index].hanzi.view()}
   [UseSentence] sentence{use_sentence(learner, course, hanzi)}
-  if(!sentence.found) {
+  [i32] frame{use_frame_shown(learner, course, sentence, hanzi)}
+  if(!sentence.found && !use_frame_is_slots(frame)) {
     return(use_lost(learner))
   }
-  [vector<Tile>] tiles{use_tiles(course, index, sentence, use_frame_shown(learner, sentence, hanzi), turnNumber)}
-  [String] spelled{tiles_spelled(tiles, built)}
+  [vector<Tile>] tiles{use_tiles(learner, course, index, sentence, frame, turnNumber)}
+  [String] spelled{if(use_frame_is_slots(frame), then() { slot_tiles_fillers(tiles, built) }, else() { tiles_spelled(tiles, built) })}
   if(spelled.count() == 0) {
     [TutorTurn mut] again{turn_of("again", stringFrom("Tap the words first, or press I don't know."))}
     again.questionId = learner.itemId
@@ -445,6 +474,9 @@ use_give_up([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber,
     return(word_stale())
   }
   [UseSentence] sentence{use_sentence(learner, course, course.vocabulary[index].hanzi.view())}
+  if(use_frame_is_slots(use_frame_shown(learner, course, sentence, course.vocabulary[index].hanzi.view()))) {
+    return(use_close(learner, course, index, 1, false, stringFrom("That is fine."), day))
+  }
   if(!sentence.found) {
     return(use_lost(learner))
   }

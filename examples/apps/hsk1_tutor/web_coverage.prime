@@ -295,6 +295,7 @@ coverage_page([Course] course, [Learner] learner, [CoverageReport] report, [Asse
   write_gap_list(page, report, "character", "Recognition characters no graded item uses")
   page.endElement("section")
   write_review_list(page, course)
+  write_pair_review(page, course, learner)
   write_inventory(page, course, learner, query)
   layout_end(page)
   return(page.out)

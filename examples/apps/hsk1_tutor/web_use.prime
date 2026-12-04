@@ -7,6 +7,48 @@ import /std/collections/*
 import /std/text/*
 import /std/text/view/*
 
+// The stem of a slot frame (TODO-6588): the frame with the placed words in its gaps, the given words with their meaning, and what to
+// do. `fillers` are the words placed so far, separated by spaces.
+[effects(heap_alloc)]
+write_slot_stem([/std/html/Writer mut] page, [Course] course, [StringView] frame, [StringView] fillers) {
+  open_tag(page, "p", "word")
+  page.attribute("lang", "zh-Hans")
+  [String] shown{slot_frame_text(frame, fillers)}
+  page.text(shown.view())
+  page.endElement("p")
+  [String] notes{slot_given_notes(course, frame)}
+  if(notes.count() > 0) {
+    [String mut] given{stringFrom("Given: ")}
+    given.appendString(notes)
+    text_tag(page, "p", "muted", given.view())
+  }
+  open_tag(page, "div", "stem")
+  page.attribute("id", "stem")
+  page.text("Which words fit in the gaps? Tap one word for each gap, in order, or type the words separated by spaces.")
+  page.endElement("div")
+}
+
+// The eyebrow line of the card for `frame`.
+[string effects(none)]
+use_eyebrow([i32] frame) {
+  if(frame == use_frame_gap()) {
+    return("Sentence practice: fill the gap")
+  }
+  if(frame == use_frame_slot_after()) {
+    return("Sentence practice: what comes after")
+  }
+  if(frame == use_frame_slot_before()) {
+    return("Sentence practice: what comes before")
+  }
+  if(frame == use_frame_slot_both()) {
+    return("Sentence practice: before and after")
+  }
+  if(frame == use_frame_slot_grammar()) {
+    return("Sentence practice: fill the sentence")
+  }
+  return("Sentence practice: say it in Chinese")
+}
+
 [effects(heap_alloc)]
 write_use_stem([/std/html/Writer mut] page, [Course] course, [Learner] learner, [UseSentence] sentence, [VocabEntry] entry,
                [i32] frame) {
@@ -42,10 +84,10 @@ write_use_question([/std/html/Writer mut] page, [Course] course, [Learner] learn
   [i32] index{word_pending_index(learner, course)}
   [VocabEntry] entry{course.vocabulary[index]}
   [UseSentence] sentence{use_sentence(learner, course, entry.hanzi.view())}
-  [i32] frame{use_frame_shown(learner, sentence, entry.hanzi.view())}
+  [i32] frame{use_frame_shown(learner, course, sentence, entry.hanzi.view())}
   [vector<Tile> mut] tiles{vector<Tile>()}
-  if(sentence.found) {
-    tiles = use_tiles(course, index, sentence, frame, learner.turn)
+  if(sentence.found || use_frame_is_slots(frame)) {
+    tiles = use_tiles(learner, course, index, sentence, frame, learner.turn)
   }
   [bool] tilesAllowed{tiles.count() > 0}
   page.beginForm("post", "/tutor/answer")
@@ -63,16 +105,20 @@ write_use_question([/std/html/Writer mut] page, [Course] course, [Learner] learn
   }
   open_tag(page, "section", "card q")
   page.attribute("aria-label", "Question")
-  text_tag(page, "p", "eyebrow",
-           if(frame == use_frame_gap(), then() { "Sentence practice: fill the gap" },
-              else() { "Sentence practice: say it in Chinese" }))
-  if(!sentence.found) {
+  text_tag(page, "p", "eyebrow", use_eyebrow(frame))
+  if(!sentence.found && !use_frame_is_slots(frame)) {
     text_tag(page, "p", "muted", "This sentence is not available any more. Press I don't know to go on.")
   } else {
-    write_use_stem(page, course, learner, sentence, entry, frame)
     [String mut] built{String{}}
     if(learner.draftTurn == learner.turn) {
       built = learner.draftBuilt
+    }
+    if(use_frame_is_slots(frame)) {
+      [SlotFramePick] pick{slot_frame_for_stage(learner, course, entry.hanzi.view(), use_stage(learner, entry.hanzi.view()))}
+      [String] placed{slot_tiles_fillers(tiles, built.view())}
+      write_slot_stem(page, course, pick.frame.view(), placed.view())
+    } else {
+      write_use_stem(page, course, learner, sentence, entry, frame)
     }
     if(tilesAllowed) {
       open_tag(page, "div", "answerbox")
@@ -92,7 +138,7 @@ write_use_question([/std/html/Writer mut] page, [Course] course, [Learner] learn
   }
   page.endElement("section")
   open_tag(page, "div", "row")
-  if(sentence.found) {
+  if(sentence.found || use_frame_is_slots(frame)) {
     page.beginElement("button")
     page.attribute("type", "submit")
     page.attribute("class", "btn primary")

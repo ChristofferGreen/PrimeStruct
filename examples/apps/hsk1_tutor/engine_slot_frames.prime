@@ -1,0 +1,488 @@
+// Slot frames of the use track (TODO-6588, docs/Hsk1SentencePracticePlan.md sections 3 and 4): the word is given and the learner
+// fills the words around it.
+//
+//  * B, slot after:  我 喝 ＿＿        * C, slot before:  ＿＿ 喝 茶        * D, both sides:  ＿＿ 喝 ＿＿
+//  * E, grammar words:  ＿＿ 在 ＿＿ 喝 ＿＿ / ＿＿ 不 喝 ＿＿ / ＿＿ 想 喝 ＿＿ 吗 ？
+//
+// A frame is the words separated by spaces with `_` for a slot (engine_slots.prime). Which frames a word gets follows its slot
+// rules and categories: a word that takes something after it (a rule with an after side) gets B, an action or a measure word gets
+// C, D and E with its neighbours, a noun gets a verb or a measure word before it, a describing word gets a person before it, and
+// a particle or a time word gets none of them (it keeps A and H). A frame is only offered when
+//
+//  * every word it gives is one the learner has met (section 6), and
+//  * some filling of its slots from the met words grades right, so a frame is never a trick (`slot_trial`).
+//
+// The frame a word gets is a function of its use level, the turn and the met words, so the page, the tiles and the grader agree
+// on it without saving anything. The tiles are the right fillers plus words the rules refuse in that slot, shuffled by the word
+// and the turn; each tapped tile fills the next slot.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+[i32 effects(none)]
+use_frame_slot_after() {
+  return(2)
+}
+
+[i32 effects(none)]
+use_frame_slot_before() {
+  return(3)
+}
+
+[i32 effects(none)]
+use_frame_slot_both() {
+  return(4)
+}
+
+[i32 effects(none)]
+use_frame_slot_grammar() {
+  return(5)
+}
+
+// Whether `frame` (a use frame number) is one of the slot frames.
+[bool effects(none)]
+use_frame_is_slots([i32] frame) {
+  return(frame >= use_frame_slot_after())
+}
+
+// The most tiles a slot frame shows.
+[i32 effects(none)]
+slot_tile_limit() {
+  return(10)
+}
+
+// A slot frame chosen for a word: its use frame number (0 when the word has none) and the frame text.
+[struct]
+SlotFramePick() {
+  [i32 mut] kind{0}
+  [String mut] frame{String{}}
+}
+
+// The words the learner has met, in vocabulary order.
+[vector<String> effects(heap_alloc)]
+slot_taught_list([Learner] learner, [Course] course) {
+  [vector<String> mut] words{vector<String>()}
+  for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+    if(sentence_word_known(learner, course, course.vocabulary[n].hanzi.view())) {
+      words.push(course.vocabulary[n].hanzi.view().toOwned())
+    }
+  }
+  return(words)
+}
+
+// The met words as one text, separated by spaces (what `grade_slots` takes).
+[String effects(heap_alloc)]
+slot_taught_text([vector<String>] words) {
+  [String mut] text{String{}}
+  for([i32 mut] n{0}; n < words.count(); ++n) {
+    if(n > 0) {
+      text.append(" ")
+    }
+    text.appendString(words[n])
+  }
+  return(text)
+}
+
+// Whether `word` has one of the categories in `list` (separated by spaces).
+[bool effects(none)]
+slot_word_is([Course] course, [StringView] word, [StringView] list) {
+  return(shares_piece(list, token_categories(course, word)))
+}
+
+// Whether `word` can stand in a slot of a practice frame: a thing, a person, a place, an action, a number, a measure word or a
+// describing word. Little words (particles, adverbs, set phrases) are left to the learner to find, not offered as fillers.
+[bool effects(none)]
+slot_filler_kind([Course] course, [StringView] word) {
+  return(slot_word_is(course, word, textOf("person pronoun animal food drink place object abstract media vehicle language action number measure quality")))
+}
+
+// Whether `word` is something a verb can act on or a person can be: a noun-like word.
+[bool effects(none)]
+slot_noun_kind([Course] course, [StringView] word) {
+  return(slot_word_is(course, word, textOf("person pronoun animal food drink place object abstract media vehicle language")))
+}
+
+// The parts joined by single spaces, without the empty ones.
+[String effects(heap_alloc)]
+slot_join([StringView] a, [StringView] b, [StringView] c, [StringView] d, [StringView] e) {
+  [String mut] text{String{}}
+  if(a.count() > 0) {
+    words_append(text, a)
+  }
+  if(b.count() > 0) {
+    words_append(text, b)
+  }
+  if(c.count() > 0) {
+    words_append(text, c)
+  }
+  if(d.count() > 0) {
+    words_append(text, d)
+  }
+  if(e.count() > 0) {
+    words_append(text, e)
+  }
+  return(text)
+}
+
+// Appends `word` to `text`, after a space when `text` is not empty.
+[effects(heap_alloc)]
+words_append([Reference<String> mut] text, [StringView] word) {
+  if(text.count() > 0) {
+    text.append(" ")
+  }
+  text.appendBytes(word.data, word.count())
+}
+
+// Whether every word `frame` gives (not a slot, not punctuation) is a met word.
+[bool effects(heap_alloc)]
+slot_given_known([StringView] frame, [StringView] taught) {
+  for([i32 mut] n{0}; n < list_count(frame, " "); ++n) {
+    [StringView] token{list_piece(frame, " ", n)}
+    if(token_is_word(token) && !list_has(taught, " ", token)) {
+      return(false)
+    }
+  }
+  return(true)
+}
+
+// The frame with its slots filled from the met words as far as the rules allow, one slot at a time (a slot is filled when a
+// word fits the neighbours that are already there). `fillerCount` is how many slots got a word; the others stay empty.
+// `avoid` (the given word) is never used as a filler.
+[SlotSentence effects(heap_alloc)]
+slot_trial([Course] course, [StringView] frame, [vector<String>] taughtWords, [StringView] avoid) {
+  [SlotSentence mut] sentence{fill_frame(frame, textOf(""))}
+  sentence.fillerCount = 0
+  [i32] total{sentence.tokens.count()}
+  for([i32 mut] round{0}; round < sentence.openCount; ++round) {
+    [bool mut] placed{false}
+    for([i32 mut] pos{0}; pos < total; ++pos) {
+      if(!placed && sentence.isOpen[pos] == 1 && sentence.tokens[pos].count() == 0) {
+        for([i32 mut] n{0}; !placed && n < taughtWords.count(); ++n) {
+          [StringView] candidate{taughtWords[n].view()}
+          if(!candidate.equals(avoid) && slot_filler_kind(course, candidate) && candidate_fits(course, sentence, pos, candidate)) {
+            sentence.tokens[pos] = candidate.toOwned()
+            sentence.fillerCount = sentence.fillerCount + 1
+            placed = true
+          }
+        }
+      }
+    }
+  }
+  return(sentence)
+}
+
+// The words of the open slots of `sentence`, in order, separated by spaces.
+[String effects(heap_alloc)]
+slot_fillers_of([SlotSentence] sentence) {
+  [String mut] fillers{String{}}
+  for([i32 mut] n{0}; n < sentence.tokens.count(); ++n) {
+    if(sentence.isOpen[n] == 1) {
+      words_append(fillers, sentence.tokens[n].view())
+    }
+  }
+  return(fillers)
+}
+
+// The fillers that make `frame` grade right from the met words, separated by spaces; empty when none do (the frame is not
+// offered).
+[String effects(heap_alloc)]
+slot_valid_fillers([Course] course, [StringView] frame, [vector<String>] taughtWords, [StringView] taught, [StringView] avoid) {
+  if(!slot_given_known(frame, taught)) {
+    return(String{})
+  }
+  [SlotSentence] sentence{slot_trial(course, frame, taughtWords, avoid)}
+  if(sentence.openCount == 0 || sentence.fillerCount != sentence.openCount) {
+    return(String{})
+  }
+  [String] fillers{slot_fillers_of(sentence)}
+  [SlotGrade] grade{grade_slots(course, frame, fillers.view(), taught, true)}
+  if(grade.verdict != slot_right()) {
+    return(String{})
+  }
+  return(fillers)
+}
+
+// The first of `frames`, starting at `rotate`, that is offered; empty when none is.
+[String effects(heap_alloc)]
+slot_first_valid([Course] course, [vector<String>] frames, [vector<String>] taughtWords, [StringView] taught, [StringView] avoid,
+                 [i32] rotate) {
+  for([i32 mut] n{0}; n < frames.count(); ++n) {
+    [i32] at{remainder_i32(n + rotate, frames.count())}
+    if(slot_valid_fillers(course, frames[at].view(), taughtWords, taught, avoid).count() > 0) {
+      return(frames[at].view().toOwned())
+    }
+  }
+  return(String{})
+}
+
+// The subjects a frame may give, in the order they are tried.
+[vector<String> effects(heap_alloc)]
+slot_subjects() {
+  [vector<String> mut] subjects{vector<String>()}
+  subjects.push(stringFrom("我"))
+  subjects.push(stringFrom("他"))
+  subjects.push(stringFrom("你"))
+  return(subjects)
+}
+
+// The candidate frames of `kind` for `hanzi`, with no check that they can be filled.
+[vector<String> effects(heap_alloc)]
+slot_candidates([Course] course, [vector<String>] taughtWords, [StringView] hanzi, [i32] kind) {
+  [vector<String> mut] frames{vector<String>()}
+  [bool] verbLike{slot_word_is(course, hanzi, textOf("action modal measure"))}
+  [bool] nounLike{slot_noun_kind(course, hanzi)}
+  [bool] describing{slot_word_is(course, hanzi, textOf("quality"))}
+  [bool] takesAfter{rule_index(course, hanzi, false) >= 0 && !slot_word_is(course, hanzi, textOf("particle"))}
+  [vector<String>] subjects{slot_subjects()}
+  if(kind == use_frame_slot_after() && takesAfter) {
+    for([i32 mut] n{0}; n < subjects.count(); ++n) {
+      frames.push(slot_join(subjects[n].view(), hanzi, textOf("_"), textOf(""), textOf("")))
+    }
+    frames.push(slot_join(hanzi, textOf("_"), textOf(""), textOf(""), textOf("")))
+  }
+  if(kind == use_frame_slot_before()) {
+    if(verbLike) {
+      for([i32 mut] n{0}; n < taughtWords.count(); ++n) {
+        if(frames.count() < 6 && slot_noun_kind(course, taughtWords[n].view()) && after_side(course, hanzi, taughtWords[n].view()) == side_accept()) {
+          frames.push(slot_join(textOf("_"), hanzi, taughtWords[n].view(), textOf(""), textOf("")))
+        }
+      }
+      if(frames.count() == 0 && slot_word_is(course, hanzi, textOf("measure"))) {
+        frames.push(slot_join(textOf("_"), hanzi, textOf(""), textOf(""), textOf("")))
+      }
+    }
+    if(nounLike) {
+      for([i32 mut] n{0}; n < subjects.count(); ++n) {
+        frames.push(slot_join(subjects[n].view(), textOf("_"), hanzi, textOf(""), textOf("")))
+      }
+    }
+    if(describing) {
+      frames.push(slot_join(textOf("_"), textOf("很"), hanzi, textOf(""), textOf("")))
+    }
+  }
+  if(kind == use_frame_slot_both()) {
+    if(verbLike) {
+      frames.push(slot_join(textOf("_"), hanzi, textOf("_"), textOf(""), textOf("")))
+    }
+    if(nounLike) {
+      frames.push(slot_join(textOf("_"), textOf("_"), hanzi, textOf(""), textOf("")))
+    }
+  }
+  if(kind == use_frame_slot_grammar()) {
+    if(verbLike) {
+      frames.push(slot_join(textOf("_"), textOf("不"), hanzi, textOf("_"), textOf("")))
+      frames.push(slot_join(textOf("_"), textOf("想"), hanzi, textOf("_"), textOf("吗 ？")))
+      frames.push(slot_join(textOf("_"), textOf("在"), textOf("_"), hanzi, textOf("_")))
+      frames.push(slot_join(textOf("_"), hanzi, textOf("_"), textOf("吗 ？"), textOf("")))
+    }
+    if(nounLike) {
+      frames.push(slot_join(textOf("_"), textOf("在"), hanzi, textOf(""), textOf("")))
+      frames.push(slot_join(textOf("_"), textOf("去"), hanzi, textOf(""), textOf("")))
+      frames.push(slot_join(textOf("_"), textOf("有"), hanzi, textOf(""), textOf("")))
+      for([i32 mut] n{0}; n < taughtWords.count(); ++n) {
+        if(slot_word_is(course, taughtWords[n].view(), textOf("measure")) && after_side(course, taughtWords[n].view(), hanzi) == side_accept()) {
+          frames.push(slot_join(textOf("_"), taughtWords[n].view(), hanzi, textOf(""), textOf("")))
+        }
+      }
+    }
+    if(describing) {
+      frames.push(slot_join(textOf("_"), textOf("不"), hanzi, textOf(""), textOf("")))
+      frames.push(slot_join(textOf("_"), hanzi, textOf("吗"), textOf("？"), textOf("")))
+    }
+  }
+  return(frames)
+}
+
+// The slot frames `hanzi` gets, one for each kind that has an offered frame, easiest first: B, C, D, E. `rotate` (the turn)
+// varies which of several frames of a kind is shown.
+[vector<SlotFramePick> effects(heap_alloc)]
+slot_frame_picks([Course] course, [vector<String>] taughtWords, [StringView] hanzi, [i32] rotate) {
+  [String] taught{slot_taught_text(taughtWords)}
+  [vector<SlotFramePick> mut] picks{vector<SlotFramePick>()}
+  [i32 mut] kind{use_frame_slot_after()}
+  while(kind <= use_frame_slot_grammar()) {
+    [vector<String>] frames{slot_candidates(course, taughtWords, hanzi, kind)}
+    [String] frame{slot_first_valid(course, frames, taughtWords, taught.view(), hanzi, rotate)}
+    if(frame.count() > 0) {
+      picks.push(SlotFramePick{[kind] kind, [frame] frame})
+    }
+    kind = kind + 1
+  }
+  return(picks)
+}
+
+// The slot frame `hanzi` gets at use `stage` (1 for the first delayed pass, then 2, ...): the stage-th offered kind. `kind` is 0
+// when the word has fewer frames than that, and the build frame follows.
+[SlotFramePick effects(heap_alloc)]
+slot_frame_for_stage([Learner] learner, [Course] course, [StringView] hanzi, [i32] stage) {
+  if(stage < 1) {
+    return(SlotFramePick{})
+  }
+  [vector<String>] taughtWords{slot_taught_list(learner, course)}
+  [vector<SlotFramePick>] picks{slot_frame_picks(course, taughtWords, hanzi, learner.turn)}
+  if(stage - 1 >= picks.count()) {
+    return(SlotFramePick{})
+  }
+  return(SlotFramePick{[kind] picks[stage - 1].kind, [frame] picks[stage - 1].frame.view().toOwned()})
+}
+
+// Whether the pair (token `pos` set to `candidate`, its neighbours) is refused by a rule on some side: the candidate is a
+// clear wrong answer for the slot, not just an uncovered one.
+[bool effects(heap_alloc)]
+slot_candidate_refused([Course] course, [SlotSentence] sentence, [i32] pos, [StringView] candidate) {
+  for([i32 mut] i{pos - 1}; i <= pos; ++i) {
+    if(pair_judged(sentence, i, pos, candidate) && pair_at(course, sentence, i, pos, candidate) == side_reject()) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// Whether `bank` already has `word`.
+[bool effects(none)]
+slot_bank_has([vector<String>] bank, [StringView] word) {
+  for([i32 mut] n{0}; n < bank.count(); ++n) {
+    if(bank[n].view().equals(word)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The tiles of a slot frame as shown on `turn`: for each slot its right filler, one more right word, and up to two words the
+// rules refuse there, shuffled by the word and the turn. Empty when the frame cannot be filled (the learner types).
+[vector<Tile> effects(heap_alloc)]
+slot_tiles([Course] course, [vector<String>] taughtWords, [StringView] frame, [StringView] hanzi, [i32] turn) {
+  [SlotSentence mut] sentence{slot_trial(course, frame, taughtWords, hanzi)}
+  [vector<Tile> mut] tiles{vector<Tile>()}
+  if(sentence.openCount == 0 || sentence.fillerCount != sentence.openCount) {
+    return(tiles)
+  }
+  [vector<String> mut] bank{vector<String>()}
+  [i32] start{remainder_i32(order_seed(hanzi, turn), max_i32(taughtWords.count(), 1))}
+  for([i32 mut] pos{0}; pos < sentence.tokens.count(); ++pos) {
+    if(sentence.isOpen[pos] == 1) {
+      [String] right{sentence.tokens[pos].view().toOwned()}
+      sentence.tokens[pos] = String{}
+      if(!slot_bank_has(bank, right.view())) {
+        bank.push(right.view().toOwned())
+      }
+      [i32 mut] others{0}
+      [i32 mut] refused{0}
+      for([i32 mut] k{0}; k < taughtWords.count(); ++k) {
+        [StringView] candidate{taughtWords[remainder_i32(start + k, taughtWords.count())].view()}
+        if(!candidate.equals(hanzi) && !candidate.equals(right.view()) && !slot_bank_has(bank, candidate)) {
+          if(others < 1 && slot_filler_kind(course, candidate) && candidate_fits(course, sentence, pos, candidate)) {
+            bank.push(candidate.toOwned())
+            others = others + 1
+          } else {
+            if(refused < 2 && slot_candidate_refused(course, sentence, pos, candidate)) {
+              bank.push(candidate.toOwned())
+              refused = refused + 1
+            }
+          }
+        }
+      }
+      sentence.tokens[pos] = right
+    }
+  }
+  [i32] count{min_i32(bank.count(), slot_tile_limit())}
+  [vector<i32>] order{shuffled_order(count, order_seed(slot_join(hanzi, textOf("slots"), textOf(""), textOf(""), textOf("")).view(), turn))}
+  for([i32 mut] n{0}; n < count; ++n) {
+    [StringView] word{bank[order[n]].view()}
+    [i32] at{vocab_index(course.vocabulary, word)}
+    [String] pinyin{if(at >= 0, then() { course.vocabulary[at].pinyin.view().toOwned() }, else() { String{} })}
+    tiles.push(Tile{[hanzi] word.toOwned(), [pinyin] pinyin})
+  }
+  return(tiles)
+}
+
+// The words of `tiles` named by the built list, separated by spaces: the fillers the built tiles spell, one per slot.
+[String effects(heap_alloc)]
+slot_tiles_fillers([vector<Tile>] tiles, [StringView] built) {
+  [vector<i32>] slots{built_slots(built, tiles.count())}
+  [String mut] text{String{}}
+  for([i32 mut] n{0}; n < slots.count(); ++n) {
+    words_append(text, tiles[slots[n]].hanzi.view())
+  }
+  return(text)
+}
+
+// The typed answer as fillers: the words separated by spaces, commas or full-width spaces, with the separators folded to single
+// spaces.
+[String effects(heap_alloc)]
+slot_typed_fillers([StringView] answer) {
+  [String mut] text{String{}}
+  [bool mut] pending{false}
+  for([i32 mut] n{0}; n < answer.count(); ++n) {
+    [i32] byte{convert<i32>(answer.byteAt(n))}
+    [bool] fullSpace{byte == 227 && n + 2 < answer.count() && convert<i32>(answer.byteAt(n + 1)) == 128 && convert<i32>(answer.byteAt(n + 2)) == 128}
+    if(fullSpace) {
+      pending = true
+      n = n + 2
+    } else {
+      if(byte == 32 || byte == 44 || byte == 9 || byte == 10) {
+        pending = true
+      } else {
+        if(pending && text.count() > 0) {
+          text.append(" ")
+        }
+        pending = false
+        [StringView] one{answer.slice(n, n + 1)}
+        text.appendBytes(one.data, one.count())
+      }
+    }
+  }
+  return(text)
+}
+
+// The frame as shown: each slot is ＿＿, or the word placed in it, and the words are separated by spaces.
+[String effects(heap_alloc)]
+slot_frame_text([StringView] frame, [StringView] fillers) {
+  [String mut] text{String{}}
+  [i32 mut] used{0}
+  for([i32 mut] n{0}; n < list_count(frame, " "); ++n) {
+    [StringView] token{list_piece(frame, " ", n)}
+    if(token.equalsText("_")) {
+      if(used < list_count(fillers, " ")) {
+        words_append(text, list_piece(fillers, " ", used))
+      } else {
+        words_append(text, textOf("＿＿"))
+      }
+      used = used + 1
+    } else {
+      words_append(text, token)
+    }
+  }
+  return(text)
+}
+
+// The frame with `fillers` put in as words separated by spaces (what the pinyin is read from).
+[String effects(heap_alloc)]
+slot_filled_words([StringView] frame, [StringView] fillers) {
+  [SlotSentence] sentence{fill_frame(frame, fillers)}
+  [String mut] text{String{}}
+  for([i32 mut] n{0}; n < sentence.tokens.count(); ++n) {
+    words_append(text, sentence.tokens[n].view())
+  }
+  return(text)
+}
+
+// The words of the frame that are given, each as "喝 (hē): to drink", one per line piece, for the card's note.
+[String effects(heap_alloc)]
+slot_given_notes([Course] course, [StringView] frame) {
+  [String mut] notes{String{}}
+  for([i32 mut] n{0}; n < list_count(frame, " "); ++n) {
+    [StringView] token{list_piece(frame, " ", n)}
+    [i32] at{vocab_index(course.vocabulary, token)}
+    if(at >= 0) {
+      [String] summary{word_summary(course.vocabulary[at])}
+      if(notes.count() > 0) {
+        notes.append("; ")
+      }
+      notes.appendString(summary)
+    }
+  }
+  return(notes)
+}
