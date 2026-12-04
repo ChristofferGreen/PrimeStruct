@@ -145,7 +145,6 @@ of sync with them.
 | TODO-6736 | Slot rules refuse a number after 星期 before a pronoun, verb or 都, and a person word before 星期, 月 or 天 | ready | hsk1-tutor |
 | TODO-6743 | Region gates: a mixed skill check that opens the next region | ready | hsk1-tutor |
 | TODO-6773 | The path map on a wide screen: two stops per row with scenery at the sides, as in the mockup | ready | hsk1-tutor |
-| TODO-6774 | The path map is still sparser than the mockup: river and bridge at stop 1, the Start post, denser scenery, dots for sentences, story and questions | ready | hsk1-tutor |
 | TODO-6754 | StepByStep Words page: Ask search and a Stories switch | ready | hsk1-tutor |
 | TODO-6755 | StepByStep Progress page: skills, assessment, history | ready | hsk1-tutor |
 | TODO-6777 | Slot rules still refuse four natural pairs that the groups 16 to 20 lines were written around | ready | hsk1-tutor |
@@ -1827,20 +1826,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - at 375 px nothing changes
   - stop_rule: the wide layout only.
   - repro: open `/` at 1000 px: a narrow column in the middle of the page.
-
-- [ ] TODO-6774: The path map is still sparser than the mockup: river and bridge at stop 1, the Start post, denser scenery, dots for sentences, story and questions
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; found with TODO-6772)
-  - parallel_track: hsk1-tutor
-  - scope: what the TODO-6772 pass left out. (1) The mockup's river with the stone bridge crossing the road at stop 1 and its "Start" post: the side quest stands where they would, so they need a place that clashes with neither it nor the banner. (2) Scenery: the live art is one small part per margin; the mockup fills each band with large terraces, stalls, houses and lantern strings. (3) Step dots count word batches only, because sentences, story and questions have no per-group progress; record that progress and add their dots. (4) A "You are here" at a fork's tile is a pennant between the loop's arms, not a banner on a pole.
-  - acceptance:
-    - the first screen at 375 px shows the river, the bridge and the Start post without overlap
-    - each region's band holds about as many scenery parts as the mockup's
-    - a group whose sentences, story or questions are done shows those dots filled
-  - stop_rule: these four items.
-  - repro: compare `/` with docs/mockups/path_map.html at 375 px.
 
 - [ ] TODO-6757: The menu's Practice badge is missing on the pages that open no session
   - owner: ai

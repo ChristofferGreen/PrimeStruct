@@ -344,6 +344,7 @@ use_choose([Reference<Learner> mut] learner, [Course] course, [i32] index) {
     return(false)
   }
   sentence_remember(learner, hanzi, choice.id.view())
+  group_sentence_asked(learner, course, choice.id.view())
   return(true)
 }
 

@@ -80,11 +80,16 @@ WordSentences() {
   [String mut] ids{String{}}
 }
 
-// How many batches of a word group the learner has finished (introduced and checked), engine_groups.prime.
+// How many batches of a word group the learner has finished (introduced and checked), engine_groups.prime, and how far the
+// steps after the batches are (engine_group_steps.prime): group sentences asked, the story opened (0 or 1) and story questions
+// answered right.
 [struct]
 GroupProgress() {
   [String mut] group{String{}}
   [i32 mut] batches{0}
+  [i32 mut] sentences{0}
+  [i32 mut] story{0}
+  [i32 mut] questions{0}
 }
 
 // One word the learner tapped in a group's story on `day` (engine_story.prime). A word is recorded once per story per day.

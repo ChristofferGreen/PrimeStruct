@@ -102,7 +102,7 @@ Shown when a batch starts, and again from /words at any time:
 
 Implementation (TODO-6500): `GET /word?w=N` is this page for one entry (the Words page links it as "Introduction");
 `GET /groups` lists the groups and `GET /group?id=ID` enters one. In a group the learner's place is `groupId`,
-`groupBatch` and `groupStep` (saved and exported, with `groupProgress`, the batches finished per group): steps 0 to
+`groupBatch` and `groupStep` (saved and exported, with `groupProgress`, the batches finished per group and, since TODO-6774, three optional counts for the steps after the batches: `sentences` asked, `story` opened and `questions` answered right, engine_group_steps.prime): steps 0 to
 size-1 are the introduction pages (`POST /group/next` moves on, nothing is recorded), then 2*size check questions in
 the Tutor (every word's recognition question, then every word's recall question; they are ordinary word reviews, so
 the FSRS tracks start there and a given-up question still moves the check on), then the batch is finished and the

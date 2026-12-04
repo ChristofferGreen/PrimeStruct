@@ -307,9 +307,22 @@ write_group_state([Reference</std/json/Writer> mut] json, [Learner] learner) {
     json.stringValue(learner.groupProgress[n].group.view())
     json.key("batches")
     write_number(json, convert<i64>(learner.groupProgress[n].batches))
+    json.key("sentences")
+    write_number(json, convert<i64>(learner.groupProgress[n].sentences))
+    json.key("story")
+    write_number(json, convert<i64>(learner.groupProgress[n].story))
+    json.key("questions")
+    write_number(json, convert<i64>(learner.groupProgress[n].questions))
     json.endObject()
   }
   json.endArray()
+}
+
+// Whether the optional step count `node` of a group's progress entry is absent (a state saved before the steps) or a whole number
+// from 0 to `high`.
+[bool effects(none)]
+group_step_count_ok([Document] doc, [i32] node, [i32] high) {
+  return(!doc.isValue(node) || int_in_range(doc, node, 0, high))
 }
 
 // The problem with the optional `group` position and `groupProgress` list of a saved state, or an empty text. A state saved
@@ -341,6 +354,10 @@ check_group_state([Document] doc, [i32] position, [i32] list, [Course] course) {
     if(pos < 0 || !int_in_range(doc, doc.get(entry, "batches"), 0, group_batch_count(course.groups[pos]))) {
       return(stringFrom("A word group in the state is not in this course."))
     }
+    if(!group_step_count_ok(doc, doc.get(entry, "sentences"), group_extra_limit()) ||
+       !group_step_count_ok(doc, doc.get(entry, "story"), 1) || !group_step_count_ok(doc, doc.get(entry, "questions"), group_extra_limit())) {
+      return(stringFrom("A word group step count in the state is out of range."))
+    }
     for([i32 mut] before{0}; before < n; ++before) {
       if(doc.text(doc.get(doc.at(list, before), "group")).equals(doc.text(doc.get(entry, "group")))) {
         return(stringFrom("A word group appears twice in the state."))
@@ -363,6 +380,8 @@ load_group_state([Document] doc, [i32] position, [i32] list, [Reference<Learner>
   }
   for([i32 mut] n{0}; n < doc.count(list); ++n) {
     [i32] entry{doc.at(list, n)}
-    learner.groupProgress.push(GroupProgress{[group] string_of(doc, doc.get(entry, "group")), [batches] int_of(doc, doc.get(entry, "batches"))})
+    learner.groupProgress.push(GroupProgress{[group] string_of(doc, doc.get(entry, "group")), [batches] int_of(doc, doc.get(entry, "batches")),
+                                             [sentences] int_of(doc, doc.get(entry, "sentences")), [story] int_of(doc, doc.get(entry, "story")),
+                                             [questions] int_of(doc, doc.get(entry, "questions"))})
   }
 }

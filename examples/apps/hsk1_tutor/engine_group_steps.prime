@@ -1,0 +1,100 @@
+// The steps of a word group after its word batches (TODO-6774, docs/Hsk1PathPlan.md): its sentences, its story and its story
+// questions. The learning path map shows one step dot for each of them that the group has (web_path.prime), so each is
+// recorded per group in `GroupProgress` (engine_types.prime), saved and exported with the rest of the state:
+//
+//  * sentences: how many times a sentence of the group (`<group id>:s<n>`, the group's own example sentences) was asked in a
+//    use question (engine_use.prime, `use_choose`). The step is done after `min(3, the group's sentence count)` of them;
+//  * story: 1 once the learner opened the group's story page (`/story?group=`), 0 before;
+//  * questions: how many different story questions of the group the learner answered right (engine_story.prime,
+//    `story_answer`; a question counts the first time it is answered right, on any day). The step is done when every question
+//    of the group is.
+//
+// A group that has none of a kind (no sentences, no story, no questions yet) has no dot for it. A state saved before this has
+// no counts and imports with zeros.
+
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+// The largest count a saved step number may have.
+[i32 effects(none)]
+group_extra_limit() {
+  return(99)
+}
+
+// The position of the progress record of group `id`, made when there is none.
+[i32 effects(heap_alloc)]
+group_progress_entry([Reference<Learner> mut] learner, [StringView] id) {
+  [i32 mut] at{group_progress_pos(learner, id)}
+  if(at < 0) {
+    learner.groupProgress.push(GroupProgress{[group] id.toOwned()})
+    at = learner.groupProgress.count() - 1
+  }
+  return(at)
+}
+
+// How many asked sentences finish the sentences step of `group`.
+[i32 effects(none)]
+group_sentences_needed([WordGroup] group) {
+  return(if(group.sentences.count() < 3, then() { group.sentences.count() }, else() { 3 }))
+}
+
+// A sentence `sentenceId` was asked in a use question: when it is one of a group's own sentences, that group's count goes up.
+[effects(heap_alloc)]
+group_sentence_asked([Reference<Learner> mut] learner, [Course] course, [StringView] sentenceId) {
+  [i32] colon{sentenceId.indexOf(":s")}
+  if(colon <= 0) {
+    return()
+  }
+  [i32] pos{group_index(course.groups, sentenceId.slice(0, colon))}
+  [i32] line{sentenceId.slice(colon + 2, sentenceId.count()).parseI32Or(-1)}
+  if(pos < 0 || line < 0 || line >= course.groups[pos].sentences.count()) {
+    return()
+  }
+  [i32] at{group_progress_entry(learner, course.groups[pos].id.view())}
+  if(learner.groupProgress[at].sentences < group_extra_limit()) {
+    learner.groupProgress[at].sentences = learner.groupProgress[at].sentences + 1
+  }
+}
+
+// The learner opened the story of group `pos`. Returns whether that is new (the state changed).
+[bool effects(heap_alloc)]
+group_story_read([Reference<Learner> mut] learner, [Course] course, [i32] pos) {
+  [i32] at{group_progress_entry(learner, course.groups[pos].id.view())}
+  if(learner.groupProgress[at].story == 1) {
+    return(false)
+  }
+  learner.groupProgress[at].story = 1
+  return(true)
+}
+
+// The learner answered a story question of group `id` right for the first time.
+[effects(heap_alloc)]
+group_question_done([Reference<Learner> mut] learner, [StringView] id) {
+  [i32] at{group_progress_entry(learner, id)}
+  if(learner.groupProgress[at].questions < group_extra_limit()) {
+    learner.groupProgress[at].questions = learner.groupProgress[at].questions + 1
+  }
+}
+
+// What the path map shows for the steps of `group` after its batches, as three digits: sentences, story, questions; each 0
+// when the group has none of that kind, 1 when not done, 2 when done.
+[i32 effects(none)]
+group_extra_code([Learner] learner, [WordGroup] group) {
+  [i32] at{group_progress_pos(learner, group.id.view())}
+  [i32] sentences{if(at < 0, then() { 0 }, else() { learner.groupProgress[at].sentences })}
+  [i32] story{if(at < 0, then() { 0 }, else() { learner.groupProgress[at].story })}
+  [i32] questions{if(at < 0, then() { 0 }, else() { learner.groupProgress[at].questions })}
+  [i32 mut] code{0}
+  if(group.sentences.count() > 0) {
+    code = code + (if(sentences >= group_sentences_needed(group), then() { 2 }, else() { 1 })) * 100
+  }
+  if(group.story.count() > 0) {
+    code = code + (if(story == 1, then() { 2 }, else() { 1 })) * 10
+  }
+  if(group.questions.count() > 0) {
+    code = code + (if(questions >= group.questions.count(), then() { 2 }, else() { 1 }))
+  }
+  return(code)
+}

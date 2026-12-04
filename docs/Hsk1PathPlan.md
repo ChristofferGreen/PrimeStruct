@@ -24,7 +24,7 @@ is always the next stop.
   beginning" still go through the guide (`next=`), and the More menu keeps its "Sounds guide" entry.
 - **Stops** are the word groups, each with one big character as its icon. States: locked, ready (pulsing ring), in
   progress (ring filling), done (flag), mastered (star). Under each stop its title, always visible.
-- **Step dots** between stops show the steps inside a group, filled red as done. Today a dot is a word batch (TODO-6742); sentences, story and questions have no progress yet (TODO-6774).
+- **Step dots** between stops show the steps inside a group, filled red as done. A group has one dot per word batch, then one each for its sentences, story and questions (those it has content for), TODO-6742 and TODO-6774. The three later steps are recorded per group in `groupProgress` (engine_group_steps.prime): sentences are done after three of the group's own sentences were asked in a use question (fewer when it has fewer), the story when its page was opened, the questions when each story question was answered right once.
 - **Forks**: where a group's `requires` allow another order (numbers needs nothing), the path branches into a short side
   loop and rejoins, so the learner sees a choice. A stop is a fork when it does not require the stop before it and the next stop does
   not require it (numbers, work and leisure); its loop carries an "Any order" signpost.
@@ -42,7 +42,7 @@ is always the next stop.
 - `course/path.json` names the regions (title, landscape, groups in order, gate skills); the check validates it against
   groups.json and course.json (every group in exactly one region, order respects `requires`).
 - Layout is computed: stops placed along a curve per region, forks from `requires`, so adding a group needs no drawing.
-  Region landscapes are flat SVG scenery, one function per region in `web_path_art.prime` (parts ported from the mockup, placed in the margins the road leaves free, colours through the `--m-*` variables so dark mode follows).
+  Region landscapes are flat SVG scenery: the parts are in `web_path_art.prime` (ported from the mockup, with the mockup's sizes) and `web_path_scene.prime` places them in the margins the road leaves free, one list of two or three parts per row, mirrored on the right (colours through the `--m-*` variables so dark mode follows). The first region is the mockup's own (rice terraces, bamboo, and at stop 1 the river, the stone bridge on the road and the Start post, left of the first stop, with the "You are here" banner on its right); the second, Asking, is the mockup's market street (stalls, houses, lantern strings), so its landscape key `river-bridge` now draws that; the others are made from the same parts.
 - Dark mode follows the app's palette.
 
 ## 3. What changes

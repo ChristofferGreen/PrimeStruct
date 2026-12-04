@@ -559,6 +559,9 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
       response.redirect("/stories")
       return()
     }
+    if(group_story_read(learner, app.course, at)) {
+      save_learner(app, learner)
+    }
     response.html(story_page(app.course, learner, at, today_number(), "", ""))
   })
   app.post("/story/lookup", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {

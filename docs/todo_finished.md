@@ -2924,6 +2924,7 @@ are left unarchived.
 | TODO-6756 | StepByStep session progress bar inside the normal header | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6769 | The pinyin guide becomes a side quest off stop 1 instead of the Sounds start stop | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6772 | The path map matches the Fable mockup | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6774 | The path map is still sparser than the mockup: river and bridge at stop 1, the Start post, denser scenery,... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6775 | 开 (to open, turn on) has no group line because its objects are in groups that do not require its group | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6776 | Slot rules refused 了 or 一下 before 吗, 吧 and a person, 想 before a person, 一点儿 before a food or drink and othe... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 

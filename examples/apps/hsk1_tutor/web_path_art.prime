@@ -1,9 +1,8 @@
-// The landscape art of the learning path map (TODO-6746, docs/Hsk1PathPlan.md): flat scenery in the margins the serpentine
-// road leaves free, ported from the mockup's scenery functions (docs/mockups/gen_path_map.py: terrace, bamboo, tree, bush,
-// rock, river, bridge, house, roof, stall, crate, pot, lantern, mountain, pagoda, pine, cloud, sun) and placed along
-// our road. One function per region (`art_hello`, `art_asking`, ...) picks a motif by number; the motifs are small named
-// parts put together with `art_put`. Every part is drawn around (0, 0) as its base line and sized to fit a margin 60 units
-// wide and 90 high; web_path.prime (`write_path_scenery`) computes the margins from the stop layout and calls `art_place`.
+// The landscape art of the learning path map (TODO-6746, TODO-6774, docs/Hsk1PathPlan.md): flat scenery ported from the
+// mockup's scenery functions (docs/mockups/gen_path_map.py: terrace, bamboo, tree, bush, rock, river, bridge, house, roof,
+// stall, crate, pot, lantern, lantern_string, mountain, pagoda, pine, cloud, sun). Every part is drawn around (0, 0) as its
+// base line; the ones that take a size (`art_terrace`, `art_mountain`, `art_lantern_string`) are built at run time, the rest are
+// fixed strings put in place and scaled with `art_put`. web_path_scene.prime chooses and places the parts along the road.
 // Colours are CSS classes `a-*` over the `--m-*` custom properties, so dark mode swaps the whole palette. The art is drawn
 // before the road and the stops, so it can never cover them.
 
@@ -47,9 +46,9 @@ art_hundredths([Reference<String> mut] out, [i32] value) {
   art_num(out, value - (value / 10) * 10)
 }
 
-// Puts `shape` at (`dx`, `dy`), scaled to `percent` per cent (negative mirrors it left to right).
+// Opens a group that moves what follows to (`dx`, `dy`) and scales it to `percent` per cent (negative mirrors it left to right).
 [effects(heap_alloc)]
-art_put([Reference<String> mut] out, [string] shape, [i32] dx, [i32] dy, [i32] percent) {
+art_put_open([Reference<String> mut] out, [i32] dx, [i32] dy, [i32] percent) {
   out.append("<g transform='translate(")
   art_num(out, dx)
   out.append(" ")
@@ -67,7 +66,21 @@ art_put([Reference<String> mut] out, [string] shape, [i32] dx, [i32] dy, [i32] p
     out.append(")")
   }
   out.append("'>")
+}
+
+// Puts `shape` at (`dx`, `dy`), scaled to `percent` per cent.
+[effects(heap_alloc)]
+art_put([Reference<String> mut] out, [string] shape, [i32] dx, [i32] dy, [i32] percent) {
+  art_put_open(out, dx, dy, percent)
   out.append(shape)
+  out.append("</g>")
+}
+
+// The same for a part that is built at run time (a terrace, a mountain, a lantern string).
+[effects(heap_alloc)]
+art_put_part([Reference<String> mut] out, [String] shape, [i32] dx, [i32] dy, [i32] percent) {
+  art_put_open(out, dx, dy, percent)
+  out.appendString(shape)
   out.append("</g>")
 }
 
@@ -81,16 +94,6 @@ art_cloud() {
 [string effects(none)]
 art_sun() {
   return("<g class='sunonly'><path class='a-ray' d='M0,-38v8M0,30v8M-38,0h8M30,0h8M-27,-27l6,6M21,21l6,6M27,-27l-6,6M-21,21l-6,6'/><circle class='a-sun' r='21'/></g><g class='moononly'><circle class='a-sun' r='21'/><circle class='a-spot n' cx='-7' cy='-5' r='4'/><circle class='a-spot n' cx='6' cy='7' r='5.5'/></g>")
-}
-
-[string effects(none)]
-art_terrace3() {
-  return("<ellipse class='a-grass3' cy='-12' rx='30' ry='12'/><ellipse class='a-paddy' cy='-19' rx='30' ry='12'/><path class='a-shine' d='M-14,-19h9M6,-19h9'/><ellipse class='a-grass3' cy='-31' rx='22' ry='10'/><ellipse class='a-grass2' cy='-38' rx='22' ry='10'/><ellipse class='a-grass3' cy='-48' rx='14' ry='8'/><ellipse class='a-paddy' cy='-55' rx='14' ry='8'/>")
-}
-
-[string effects(none)]
-art_terrace2() {
-  return("<ellipse class='a-grass3' cy='-12' rx='28' ry='11'/><ellipse class='a-paddy' cy='-19' rx='28' ry='11'/><path class='a-shine' d='M-12,-19h9M6,-19h9'/><ellipse class='a-grass3' cy='-30' rx='17' ry='8'/><ellipse class='a-grass2' cy='-37' rx='17' ry='8'/>")
 }
 
 [string effects(none)]
@@ -111,17 +114,6 @@ art_bush() {
 [string effects(none)]
 art_rock() {
   return("<path class='a-stone' d='M-12,0q-3,-12 8,-14q14,-3 16,8q2,6 -4,6z'/>")
-}
-
-// A stream that runs from the top of the margin to its foot, as the mockup's `river` (outline, water, ripples).
-[string effects(none)]
-art_river() {
-  return("<path class='a-rvo' d='M-4,-92C14,-72 -14,-52 0,-30S6,-8 0,8'/><path class='a-rv' d='M-4,-92C14,-72 -14,-52 0,-30S6,-8 0,8'/><path class='a-rvs' d='M-4,-92C14,-72 -14,-52 0,-30S6,-8 0,8'/>")
-}
-
-[string effects(none)]
-art_river_short() {
-  return("<path class='a-rvo' d='M-3,-48C8,-34 -8,-20 0,4'/><path class='a-rv' d='M-3,-48C8,-34 -8,-20 0,4'/><path class='a-rvs' d='M-3,-48C8,-34 -8,-20 0,4'/>")
 }
 
 [string effects(none)]
@@ -176,22 +168,6 @@ art_lantern() {
   return("<circle class='a-glow n' cy='12' r='19'/><path class='a-thin' d='M0,0v4'/><ellipse class='a-lantern' cy='13' rx='8.5' ry='10'/><rect class='a-gold' x='-5' y='2' width='10' height='4' rx='1.5'/><rect class='a-gold' x='-5' y='20' width='10' height='4' rx='1.5'/><path class='a-tassel' d='M0,24v7'/>")
 }
 
-// Two posts joined by a sagging string of two lanterns, as the mockup's `lantern_string`.
-[string effects(none)]
-art_lantern_string() {
-  return("<path class='a-string' d='M-26,-40Q0,-24 26,-40'/><rect class='a-wood' x='-29' y='-44' width='6' height='44' rx='3'/><rect class='a-wood' x='23' y='-44' width='6' height='44' rx='3'/><g transform='translate(-9 -35) scale(0.80 0.80)'><circle class='a-glow n' cy='12' r='19'/><path class='a-thin' d='M0,0v4'/><ellipse class='a-lantern' cy='13' rx='8.5' ry='10'/><rect class='a-gold' x='-5' y='2' width='10' height='4' rx='1.5'/><rect class='a-gold' x='-5' y='20' width='10' height='4' rx='1.5'/><path class='a-tassel' d='M0,24v7'/></g><g transform='translate(9 -35) scale(0.80 0.80)'><circle class='a-glow n' cy='12' r='19'/><path class='a-thin' d='M0,0v4'/><ellipse class='a-lantern' cy='13' rx='8.5' ry='10'/><rect class='a-gold' x='-5' y='2' width='10' height='4' rx='1.5'/><rect class='a-gold' x='-5' y='20' width='10' height='4' rx='1.5'/><path class='a-tassel' d='M0,24v7'/></g>")
-}
-
-[string effects(none)]
-art_mountain_back() {
-  return("<path class='a-mtn2' d='M-14,0L8,-78q6,-7 12,0L42,0z'/><path class='a-snow' d='M8,-78q6,-7 12,0l9.5,23.4l-4.8,-7l-5.2,9l-5.7,-9l-6.7,8z'/>")
-}
-
-[string effects(none)]
-art_mountain_front() {
-  return("<path class='a-mtn' d='M-36,0L-18,-52q6,-7 12,0L12,0z'/><path class='a-snow' d='M-18,-52q6,-7 12,0l8.2,15.6l-4.1,-7l-4.5,9l-4.9,-9l-5.7,8z'/>")
-}
-
 // The mockup's pagoda: three tiers of wall and roof, a finial and a gold ball.
 [string effects(none)]
 art_pagoda() {
@@ -203,235 +179,148 @@ art_pine() {
   return("<rect class='a-wood' x='-3' y='-8' width='6' height='10' rx='2'/><path class='a-pine' d='M-15,-8h30l-15,-22z'/><path class='a-pine' d='M-11,-24h22l-11,-18z'/>")
 }
 
-// ---- one function per region ----
+// ---- parts that take a size (the mockup's terrace, mountain and lantern string, drawn around (0, 0) as the base line) ----
 
-[effects(heap_alloc)]
-art_hello([Reference<String> mut] out, [i32] variant, [bool] small) {
-  if(small) {
-    art_put(out, art_terrace2(), 0, 0, 100)
-    return()
+// `tiers` stacked rice paddies, each narrower than the one below, `width` wide at the foot, as the mockup's `terrace`.
+[String effects(heap_alloc)]
+art_terrace([i32] width, [i32] tiers) {
+  [String mut] out{String{}}
+  for([i32 mut] i{0}; i < tiers; ++i) {
+    [i32] rw{width * (100 - 24 * i) / 200}
+    [i32] level{0 - i * 15}
+    [i32] ry{15 - i}
+    out.append("<ellipse class='a-grass3' cy='")
+    art_num(out, level + 8)
+    out.append("' rx='")
+    art_num(out, rw)
+    out.append("' ry='")
+    art_num(out, ry)
+    out.append("'/><ellipse class='")
+    out.append(if(i - (i / 2) * 2 == 0, then() { "a-paddy" }, else() { "a-grass2" }))
+    out.append("' cy='")
+    art_num(out, level)
+    out.append("' rx='")
+    art_num(out, rw)
+    out.append("' ry='")
+    art_num(out, ry)
+    out.append("'/>")
+    if(rw > 26) {
+      out.append("<path class='a-shine' d='M")
+      art_num(out, 0 - rw / 2 - 5)
+      out.append(",")
+      art_num(out, level + 1)
+      out.append("h10M-5,")
+      art_num(out, level + 1)
+      out.append("h10M")
+      art_num(out, rw / 2 - 5)
+      out.append(",")
+      art_num(out, level + 1)
+      out.append("h10'/>")
+    }
   }
-  [i32] kind{variant - (variant / 5) * 5}
-  if(kind == 0) {
-    art_put(out, art_terrace3(), 0, 0, 100)
-  }
-  if(kind == 1) {
-    art_put(out, art_bamboo(), 0, 0, 100)
-  }
-  if(kind == 2) {
-    art_put(out, art_tree(), -12, 0, 85)
-    art_put(out, art_bush(), 16, 0, 100)
-    art_put(out, art_rock(), 22, 0, 70)
-  }
-  if(kind == 3) {
-    art_put(out, art_terrace2(), 4, 0, 100)
-    art_put(out, art_bush(), -20, 0, 80)
-  }
-  if(kind == 4) {
-    art_put(out, art_tree(), -14, 0, 80)
-    art_put(out, art_tree(), 16, 0, 70)
-    art_put(out, art_rock(), 0, 0, 100)
-  }
+  return(out)
 }
 
-[effects(heap_alloc)]
-art_asking([Reference<String> mut] out, [i32] variant, [bool] small) {
-  if(small) {
-    art_put(out, art_river_short(), -8, 0, 100)
-    art_put(out, art_rock(), 22, 0, 90)
-    return()
-  }
-  [i32] kind{variant - (variant / 5) * 5}
-  if(kind == 0) {
-    art_put(out, art_river(), 0, 0, 100)
-    art_put(out, art_bridge(), 0, -46, 100)
-  }
-  if(kind == 1) {
-    art_put(out, art_river(), -14, 0, 100)
-    art_put(out, art_tree(), 20, 0, 85)
-  }
-  if(kind == 2) {
-    art_put(out, art_bamboo(), 0, 0, 90)
-    art_put(out, art_rock(), -22, 0, 90)
-    art_put(out, art_bush(), 22, 0, 90)
-  }
-  if(kind == 3) {
-    art_put(out, art_river(), 6, 0, -100)
-    art_put(out, art_bridge(), 6, -30, 85)
-  }
-  if(kind == 4) {
-    art_put(out, art_tree(), -10, 0, 90)
-    art_put(out, art_bush(), 20, 0, 100)
-    art_put(out, art_rock(), 6, 0, 70)
-  }
+// A snow-capped mountain `width` wide and `height` high, as the mockup's `mountain`; `far` is the paler, further one.
+[String effects(heap_alloc)]
+art_mountain([i32] width, [i32] height, [bool] far) {
+  [i32] snow{width * 17 / 100}
+  [String mut] out{stringFrom("<path class='")}
+  out.append(if(far, then() { "a-mtn2" }, else() { "a-mtn" }))
+  out.append("' d='M")
+  art_num(out, 0 - width / 2)
+  out.append(",0L-6,")
+  art_num(out, 0 - height)
+  out.append("q6,-7 12,0L")
+  art_num(out, width / 2)
+  out.append(",0z'/><path class='a-snow' d='M-6,")
+  art_num(out, 0 - height)
+  out.append("q6,-7 12,0l")
+  art_num(out, snow)
+  out.append(",")
+  art_num(out, height * 3 / 10)
+  out.append("l")
+  art_num(out, 0 - snow / 2)
+  out.append(",-7l")
+  art_num(out, 0 - snow * 55 / 100)
+  out.append(",9l")
+  art_num(out, 0 - snow * 6 / 10)
+  out.append(",-9l")
+  art_num(out, 0 - snow * 7 / 10)
+  out.append(",8z'/>")
+  return(out)
 }
 
-[effects(heap_alloc)]
-art_time([Reference<String> mut] out, [i32] variant, [bool] small) {
-  if(small) {
-    art_put(out, art_house_teal(), 0, 0, 70)
-    art_put(out, art_clock_coin(), -19, -31, 70)
-    return()
+// Two posts `span` apart joined by a sagging string with `count` lanterns, as the mockup's `lantern_string`; the left post
+// stands at (0, 0).
+[String effects(heap_alloc)]
+art_lantern_string([i32] span, [i32] count) {
+  [i32] sag{5 + count}
+  [String mut] out{stringFrom("<path class='a-string' d='M0,0Q")}
+  art_num(out, span / 2)
+  out.append(",")
+  art_num(out, sag * 2)
+  out.append(" ")
+  art_num(out, span)
+  out.append(",0'/><rect class='a-wood' x='-3' y='-4' width='6' height='44' rx='3'/><rect class='a-wood' x='")
+  art_num(out, span - 3)
+  out.append("' y='-4' width='6' height='44' rx='3'/>")
+  for([i32 mut] i{1}; i <= count; ++i) {
+    art_put(out, art_lantern(), span * i / (count + 1), 4 * sag * i * (count + 1 - i) / ((count + 1) * (count + 1)), 80)
   }
-  [i32] kind{variant - (variant / 5) * 5}
-  if(kind == 0) {
-    art_put(out, art_clock_tower(), 0, 0, 100)
-    art_put(out, art_clock_coin(), 0, -33, 100)
-  }
-  if(kind == 3) {
-    art_put(out, art_clock_tower(), 0, 0, 85)
-    art_put(out, art_clock_coin(), 0, -28, 85)
-    art_put(out, art_bush(), 24, 0, 80)
-  }
-  if(kind == 1) {
-    art_put(out, art_house_teal(), 0, 0, 90)
-    art_put(out, art_clock_coin(), -24, -42, 100)
-  }
-  if(kind == 4) {
-    art_put(out, art_house_teal(), -4, 0, 80)
-    art_put(out, art_clock_coin(), -26, -38, 85)
-    art_put(out, art_pot(), 26, 0, 80)
-  }
-  if(kind == 2) {
-    art_put(out, art_tree(), -12, 0, 90)
-    art_put(out, art_bush(), 16, 0, 100)
-    art_put(out, art_rock(), 26, 0, 70)
-  }
+  return(out)
 }
 
-[effects(heap_alloc)]
-art_daily([Reference<String> mut] out, [i32] variant, [bool] small) {
-  if(small) {
-    art_put(out, art_crate(), -14, 0, 100)
-    art_put(out, art_pot(), 16, 0, 100)
-    return()
-  }
-  [i32] kind{variant - (variant / 5) * 5}
-  if(kind == 0) {
-    art_put(out, art_stall_red(), 0, 0, 100)
-  }
-  if(kind == 1) {
-    art_put(out, art_lantern_string(), 0, 0, 100)
-    art_put(out, art_crate(), -10, 0, 90)
-    art_put(out, art_pot(), 12, 0, 90)
-  }
-  if(kind == 2) {
-    art_put(out, art_stall_teal(), 0, 0, 100)
-  }
-  if(kind == 3) {
-    art_put(out, art_house_blue(), 0, 0, 85)
-    art_put(out, art_crate(), -18, 0, 80)
-  }
-  if(kind == 4) {
-    art_put(out, art_house_teal(), 0, 0, 85)
-    art_put(out, art_pot(), 24, 0, 80)
-  }
+// ---- the first screen: sky, sun, a welcome arch and the river (the stone bridge and the Start post come after the road) ----
+
+// The river in the grass above the first stop: it comes down from the hills right of the side quest's board, passes under the
+// bridge on the first row (`row`, at x = 122) and leaves at the left edge.
+[String effects(heap_alloc)]
+art_river_data([i32] row) {
+  [String mut] out{stringFrom("M210,96C206,150 132,152 122,")}
+  art_num(out, row)
+  out.append("C112,")
+  art_num(out, row + 40)
+  out.append(" 60,")
+  art_num(out, row + 44)
+  out.append(" -16,")
+  art_num(out, row + 60)
+  return(out)
 }
 
+// The scene drawn once around the start of the road, in map coordinates: a sun that becomes a moon at night, a cloud, a
+// terrace, the welcome arch (the mockup's roof and pagoda parts) and the river.
 [effects(heap_alloc)]
-art_town([Reference<String> mut] out, [i32] variant, [bool] small) {
-  if(small) {
-    art_put(out, art_house_blue(), 0, 0, 75)
-    return()
-  }
-  [i32] kind{variant - (variant / 5) * 5}
-  if(kind == 0) {
-    art_put(out, art_house_blue(), 0, 0, 90)
-  }
-  if(kind == 1) {
-    art_put(out, art_house_teal(), 0, 0, 90)
-    art_put(out, art_lantern(), 24, -48, 70)
-  }
-  if(kind == 2) {
-    art_put(out, art_tree(), -14, 0, 90)
-    art_put(out, art_house_teal(), 10, 0, 70)
-  }
-  if(kind == 3) {
-    art_put(out, art_house_blue(), 6, 0, 80)
-    art_put(out, art_tree(), -22, 0, 80)
-  }
-  if(kind == 4) {
-    art_put(out, art_house_teal(), 0, 0, 80)
-    art_put(out, art_pot(), -24, 0, 80)
-    art_put(out, art_crate(), 24, 0, 80)
-  }
-}
-
-[effects(heap_alloc)]
-art_school([Reference<String> mut] out, [i32] variant, [bool] small) {
-  if(small) {
-    art_put(out, art_pine(), -12, 0, 100)
-    art_put(out, art_pine(), 14, 0, 80)
-    return()
-  }
-  [i32] kind{variant - (variant / 5) * 5}
-  if(kind == 0) {
-    art_put(out, art_mountain_back(), 8, 0, 80)
-    art_put(out, art_mountain_front(), 0, 0, 80)
-  }
-  if(kind == 1) {
-    art_put(out, art_pagoda(), 0, 0, 85)
-  }
-  if(kind == 2) {
-    art_put(out, art_pine(), -16, 0, 100)
-    art_put(out, art_pine(), 14, 0, 80)
-    art_put(out, art_rock(), 0, 0, 90)
-  }
-  if(kind == 3) {
-    art_put(out, art_mountain_back(), 6, 0, 80)
-    art_put(out, art_pine(), -22, 0, 90)
-  }
-  if(kind == 4) {
-    art_put(out, art_pagoda(), 8, 0, 70)
-    art_put(out, art_pine(), -20, 0, 90)
-  }
-}
-
-// ---- placing ----
-
-// The scene drawn once around the start of the road (the first stop and the side quest): a welcome arch (the mockup's roof and pagoda parts), a sun that becomes
-// a moon at night, clouds and lanterns, in map coordinates, in the free sky around the region sign and above the road.
-[effects(heap_alloc)]
-art_header([Reference<String> mut] out, [StringView] landscape) {
+art_header([Reference<String> mut] out, [i32] row) {
   out.append("<g class='o'>")
-  art_put(out, art_sun(), 322, 46, 100)
-  art_put(out, art_cloud(), 338, 92, 70)
-  art_put(out, art_cloud(), 300, 168, 60)
+  [String] river{art_river_data(row)}
+  out.append("<path class='a-rvo' d='")
+  out.appendString(river)
+  out.append("'/><path class='a-rv' d='")
+  out.appendString(river)
+  out.append("'/><path class='a-rvs' d='")
+  out.appendString(river)
+  out.append("'/>")
+  art_put(out, art_sun(), 322, 40, 100)
+  art_put(out, art_cloud(), 268, 96, 55)
+  art_put_part(out, art_terrace(76, 3), 334, 134, 100)
   art_put(out, "<rect class='a-lantern' x='-34' y='-56' width='8' height='56' rx='2'/><rect class='a-lantern' x='26' y='-56' width='8' height='56' rx='2'/><rect class='a-lantern' x='-38' y='-62' width='76' height='9' rx='3'/><rect class='a-gold' x='-14' y='-52' width='28' height='12' rx='3'/><path class='a-roof' d='M-40,-60q11,-3 15,-17h50q4,14 15,17q-40,9 -80,0z'/>", 62, 76, 80)
   art_put(out, art_lantern(), 51, 31, 50)
   art_put(out, art_lantern(), 73, 31, 50)
   out.append("</g>")
 }
 
-// Draws the art of `landscape` in the margin whose base line is `base`, centred on `centre`; mirrored on the right half.
+// The stone bridge over the river on the first row and the Start post beside it, drawn over the road.
 [effects(heap_alloc)]
-art_place([Reference<String> mut] out, [StringView] landscape, [i32] variant, [bool] small, [i32] centre, [i32] base) {
-  out.append("<g class='o' transform='translate(")
-  art_num(out, centre)
-  out.append(" ")
-  art_num(out, base)
-  out.append(")")
-  if(centre > 187) {
-    out.append(" scale(-1 1)")
-  }
-  out.append("'>")
-  if(landscape.equals("rice-terraces")) {
-    art_hello(out, variant, small)
-  }
-  if(landscape.equals("river-bridge")) {
-    art_asking(out, variant, small)
-  }
-  if(landscape.equals("clock-tower")) {
-    art_time(out, variant, small)
-  }
-  if(landscape.equals("market-street")) {
-    art_daily(out, variant, small)
-  }
-  if(landscape.equals("old-town")) {
-    art_town(out, variant, small)
-  }
-  if(landscape.equals("mountain-pass")) {
-    art_school(out, variant, small)
-  }
-  out.append("</g>")
+art_landmarks([Reference<String> mut] out, [i32] row) {
+  out.append("<g class='o'>")
+  art_put(out, art_bridge(), 122, row, 100)
+  out.append("<path class='pole' d='M66,")
+  art_num(out, row - 24)
+  out.append("v-44'/><rect class='board' x='64' y='")
+  art_num(out, row - 66)
+  out.append("' width='50' height='22' rx='6'/><text class='pt2' x='89' y='")
+  art_num(out, row - 50)
+  out.append("'>Start</text></g>")
 }
+

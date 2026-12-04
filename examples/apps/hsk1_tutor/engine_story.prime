@@ -147,6 +147,17 @@ story_answered([Learner] learner, [StringView] group, [StringView] question, [i6
   return(false)
 }
 
+// Whether the learner ever answered the question `question` of `group` right (on any day the state still remembers).
+[bool effects(none)]
+story_answered_ever([Learner] learner, [StringView] group, [StringView] question) {
+  for([i32 mut] n{0}; n < learner.storyAnswers.count(); ++n) {
+    if(learner.storyAnswers[n].group.view().equals(group) && learner.storyAnswers[n].question.view().equals(question)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
 // Grades `answer` to the question at `questionPos` of `group` on `day`. A right answer is the positive evidence a story gives
 // (docs/Hsk1WordGroupsPlan.md section 4): it passes the recognition track of each vocabulary word the question lists (Good,
 // with delayed credit as usual), once per question per day. A wrong answer is about comprehension of the sentence, so it
@@ -166,6 +177,9 @@ story_answer([Reference<Learner> mut] learner, [Course] course, [WordGroup] grou
     if(vocab_index(course.vocabulary, word) >= 0) {
       word_record(learner, word, 0, 0, day)
     }
+  }
+  if(!story_answered_ever(learner, group.id.view(), question.id.view())) {
+    group_question_done(learner, group.id.view())
   }
   if(learner.storyAnswers.count() >= story_lookup_limit()) {
     learner.storyAnswers.remove_at(0)
