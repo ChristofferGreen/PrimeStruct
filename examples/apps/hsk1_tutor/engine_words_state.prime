@@ -1,5 +1,7 @@
 // The word review tracks in the saved state (engine_words.prime): an array `words` of one object per track. A state saved
-// before word reviews has no `words` entry and imports with no tracks; a track without memory fields is a new card.
+// before word reviews has no `words` entry and imports with no tracks; a track without memory fields is a new card. A track
+// has direction 0 (recognition), 1 (recall) or 2 (use). Its passes are saved as `halfPasses` (two per delayed pass); a state
+// saved before use tracks has `passes` (whole delayed passes) instead and imports as twice that, with no use tracks.
 
 import /std/collections/*
 import /std/json/*
@@ -21,8 +23,8 @@ write_word_track([Reference</std/json/Writer> mut] json, [WordTrack] track) {
   write_number(json, track.card.lastDay)
   json.key("due")
   write_number(json, track.dueDay)
-  json.key("passes")
-  write_number(json, convert<i64>(track.passes))
+  json.key("halfPasses")
+  write_number(json, convert<i64>(track.halfPasses))
   json.key("seen")
   write_number(json, convert<i64>(track.seen))
   json.key("lapses")
@@ -40,6 +42,24 @@ write_words([Reference</std/json/Writer> mut] json, [Learner] learner) {
   json.endArray()
 }
 
+// Whether the entry's pass count is usable: `halfPasses`, or the whole `passes` of a state saved before use tracks.
+[bool effects(none)]
+passes_in_range([Document] doc, [i32] entry) {
+  if(doc.isNumber(doc.get(entry, "halfPasses"))) {
+    return(int_in_range(doc, doc.get(entry, "halfPasses"), 0, 99999999))
+  }
+  return(int_in_range(doc, doc.get(entry, "passes"), 0, 99999999))
+}
+
+// The entry's passes in halves: `halfPasses` when saved, else twice the old whole `passes`.
+[i32 effects(none)]
+half_passes_of([Document] doc, [i32] entry) {
+  if(doc.isNumber(doc.get(entry, "halfPasses"))) {
+    return(int_of(doc, doc.get(entry, "halfPasses")))
+  }
+  return(int_of(doc, doc.get(entry, "passes")) * 2)
+}
+
 // The problem with the optional `words` array, or an empty text.
 [String effects(heap_alloc)]
 check_words([Document] doc, [i32] list, [Course] course) {
@@ -55,7 +75,7 @@ check_words([Document] doc, [i32] list, [Course] course) {
     if(!doc.isObject(entry) || vocab_index(course.vocabulary, word) < 0) {
       return(stringFrom("A word in the state is not in this course."))
     }
-    if(!int_in_range(doc, doc.get(entry, "direction"), 0, 1)) {
+    if(!int_in_range(doc, doc.get(entry, "direction"), 0, 2)) {
       return(stringFrom("A word track has a direction out of range."))
     }
     [i32] direction{int_of(doc, doc.get(entry, "direction"))}
@@ -65,7 +85,7 @@ check_words([Document] doc, [i32] list, [Course] course) {
         return(stringFrom("A word track appears twice in the state."))
       }
     }
-    if(!int_in_range(doc, doc.get(entry, "due"), -1, 99999999) || !int_in_range(doc, doc.get(entry, "passes"), 0, 99999999) ||
+    if(!int_in_range(doc, doc.get(entry, "due"), -1, 99999999) || !passes_in_range(doc, entry) ||
        !int_in_range(doc, doc.get(entry, "seen"), 0, 99999999) || !int_in_range(doc, doc.get(entry, "lapses"), 0, 99999999) ||
        !card_in_range(doc, entry)) {
       return(stringFrom("A word track has a schedule value out of range."))
@@ -88,7 +108,7 @@ load_words([Document] doc, [i32] list, [Reference<Learner> mut] learner) {
     track.card.difficulty = doc.asF64Or(doc.get(entry, "difficulty"), 0.0f64)
     track.card.lastDay = doc.asI64Or(doc.get(entry, "reviewed"), -1i64)
     track.dueDay = doc.asI64Or(doc.get(entry, "due"), -1i64)
-    track.passes = int_of(doc, doc.get(entry, "passes"))
+    track.halfPasses = half_passes_of(doc, entry)
     track.seen = int_of(doc, doc.get(entry, "seen"))
     track.lapses = int_of(doc, doc.get(entry, "lapses"))
     learner.words.push(track)

@@ -91,6 +91,7 @@ write_word_row([/std/html/Writer mut] page, [Learner] learner, [VocabEntry] entr
   text_tag(page, "td", "", entry.gloss.view())
   write_track_cell(page, learner, entry.hanzi.view(), 0, day)
   write_track_cell(page, learner, entry.hanzi.view(), 1, day)
+  write_track_cell(page, learner, entry.hanzi.view(), 2, day)
   open_tag(page, "td", "")
   [String mut] href{stringFrom("/tutor?word=")}
   href.appendString(number_string(index))
@@ -131,6 +132,9 @@ word_header([i32] column) {
   }
   if(column == 4) {
     return("Recall")
+  }
+  if(column == 5) {
+    return("Use")
   }
   return("Practise")
 }
@@ -185,7 +189,7 @@ words_group_page([Course] course, [Learner] learner, [i64] day, [StringView] que
   link_tag(page, "/stories", "btn", "Stories")
   link_tag(page, "/tutor", "btn", "Open the Tutor")
   page.endElement("div")
-  text_tag(page, "p", "muted", "Every word has two review tracks, recognition (Hanzi to meaning) and recall (meaning to Hanzi), each scheduled on its own. A track is mastered after two passes on later days; a pass on the same day does not count. The Tutor mixes one word review into every third question.")
+  text_tag(page, "p", "muted", "Every word has three review tracks, recognition (Hanzi to meaning), recall (meaning to Hanzi) and use (the word in a sentence), each scheduled on its own. The use track starts with the first sentence answer after recall. A track is mastered after two passes on later days; a pass on the same day does not count. The Tutor mixes one word review into every third question.")
   [i32 mut] asked{0}
   [i32 mut] mastered{0}
   for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
@@ -203,7 +207,7 @@ words_group_page([Course] course, [Learner] learner, [i64] day, [StringView] que
   figures.appendString(number_string(course.vocabulary.count()))
   figures.append(" words have a graded answer; ")
   figures.appendString(number_string(mastered))
-  figures.append(" are mastered in both directions.")
+  figures.append(" are mastered in all three tracks.")
   text_tag(page, "p", "", figures.view())
   write_group_browser(page, course, chosen)
   open_tag(page, "section", "card")
@@ -236,7 +240,7 @@ words_group_page([Course] course, [Learner] learner, [i64] day, [StringView] que
   open_tag(page, "table", "inventory")
   page.beginElement("thead")
   page.beginElement("tr")
-  for([i32 mut] h{0}; h < 6; ++h) {
+  for([i32 mut] h{0}; h < 7; ++h) {
     open_tag(page, "th", "")
     page.attribute("scope", "col")
     page.text(word_header(h))

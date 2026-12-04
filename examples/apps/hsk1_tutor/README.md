@@ -30,8 +30,8 @@ listens, with a message naming the file and the entry. `deploy/` has the contain
   supports level 4, answered on your own after level 4 was earned) and a met explanation: the learner writes the skill's
   explanation prompt, sees the rubric and a model answer next to their text, and marks it met or not met. No reviewer
   exists yet, so the record says `self-checked`; the Skill Map shows the basis and the export carries every explanation.
-- **Words** (`/words`): every vocabulary entry with its pinyin, meaning and the status of its two review tracks, recognition
-  (Hanzi to meaning) and recall (meaning to Hanzi), each scheduled by FSRS-6; "Practise this word" asks it now. The Tutor mixes
+- **Words** (`/words`): every vocabulary entry with its pinyin, meaning and the status of its three review tracks, recognition
+  (Hanzi to meaning), recall (meaning to Hanzi) and use (the word in a sentence; no question grades it yet), each scheduled by FSRS-6; "Practise this word" asks it now. The Tutor mixes
   one word review into every third question.
 - **Find my level**: five questions, no feedback until the end.
 - **Assessment**: the final assessment (below). **Coverage audit** (`/coverage`): syllabus figures, gaps and the

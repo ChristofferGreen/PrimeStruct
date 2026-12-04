@@ -157,7 +157,6 @@ of sync with them.
 | TODO-6476 | The HSK 1 course teaches and practises the health, leisure and wants words | deferred | hsk1-tutor |
 | TODO-6477 | The HSK 1 course teaches and practises the descriptions, questions, reference and social words | deferred | hsk1-tutor |
 | TODO-6571 | Learn on the Words page keeps teaching words instead of returning to the session mix | ready | hsk1-tutor |
-| TODO-6581 | Each word has a use track: a third FSRS card for sentences | ready | hsk1-tutor |
 | TODO-6582 | Vocabulary entries carry category tags for slot grading | ready | hsk1-tutor |
 | TODO-6583 | Slot rules, attested pairs and slot grading (right, wrong, unsure) | blocked | hsk1-tutor |
 | TODO-6584 | Sentence tags and a selector that fits sentences to the learner | ready | hsk1-tutor |
@@ -653,19 +652,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the field, its check, groups 1 to 5 and the display; the other groups are filled with their content leaves.
   - repro: open /word?w=11 (学生): the page has no part of speech.
 
-- [ ] TODO-6581: Each word has a use track: a third FSRS card for sentences
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1SentencePracticePlan.md sections 1 and 2. Add a third word track, use (direction 2), beside recognition and recall (engine_words.prime, engine_fsrs.prime): its FSRS-6 card, due day, passes and lapses, saved in the learner state and the export, old saves importable. It starts with the first sentence answer after the word's recall track has an answer. A word counts as mastered when all three tracks have two delayed passes; the Words page shows the third state. No questions yet: the frames that grade it are TODO-6587 onward.
-  - acceptance:
-    - engine_check: a use answer starts the use track only after recall was answered; mastery needs three tracks
-    - load_check: an old save without use tracks imports; an export with one round-trips
-  - stop_rule: the track, its record and display; no question uses it yet.
-  - repro: the learner state has no place to record whether a word can be used in a sentence.
-
 - [ ] TODO-6582: Vocabulary entries carry category tags for slot grading
   - owner: ai
   - status: ready
@@ -739,7 +725,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6581, TODO-6584
+  - blocked_on: TODO-6584
   - scope: docs/Hsk1SentencePracticePlan.md section 3, frames A and H. Frame A: the selected sentence with the word missing, with its English meaning; answer by choice, tiles or typing. Frame H: an English sentence to give in Chinese, typed or tiled (TODO-6585 when it lands, typed before), graded against accepted variants including word order. Both record the use track. Feedback per section 8.
   - acceptance:
     - web_tutor_check: a learner gets frame A at use level new and frame H later, and both record the use track

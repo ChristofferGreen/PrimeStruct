@@ -52,17 +52,18 @@ SkillState() {
 }
 
 // One review track of a vocabulary entry (engine_words.prime): `direction` 0 is recognition (Hanzi to meaning), 1 is recall
-// (meaning to Hanzi). A track exists once the word was asked in that direction. `card` is its FSRS-6 memory state and
-// `dueDay` the day of the next review; `passes` counts the passes on a later day than the previous review (a pass on the
-// same day earns none, a miss resets it), `seen` all graded answers and `lapses` the misses of a track that was reviewed
-// before.
+// (meaning to Hanzi), 2 is use (the word in a sentence; no question grades it yet, TODO-6587). A track exists once the word
+// was asked in that direction; the use track starts with the first sentence answer after recall has an answer. `card` is its
+// FSRS-6 memory state and `dueDay` the day of the next review; `halfPasses` counts the passes on a later day than the previous
+// review in halves (a full pass is 2, a half pass, such as a tile answer, is 1; a pass on the same day earns none, a miss
+// resets it), `seen` all graded answers and `lapses` the misses of a track that was reviewed before.
 [struct]
 WordTrack() {
   [String mut] hanzi{String{}}
   [i32 mut] direction{0}
   [FsrsCard mut] card{FsrsCard{}}
   [i64 mut] dueDay{-1i64}
-  [i32 mut] passes{0}
+  [i32 mut] halfPasses{0}
   [i32 mut] seen{0}
   [i32 mut] lapses{0}
 }

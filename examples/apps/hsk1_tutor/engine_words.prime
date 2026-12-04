@@ -1,10 +1,13 @@
-// Word reviews (TODO-6447): every vocabulary entry has two review tracks, recognition (Hanzi to meaning, a choice of four
-// meanings) and recall (meaning to Hanzi, typed), each with its own FSRS-6 card (engine_fsrs.prime). A track begins when its
+// Word reviews (TODO-6447): every vocabulary entry has review tracks, recognition (Hanzi to meaning, a choice of four
+// meanings), recall (meaning to Hanzi, typed) and use (TODO-6581, below), each with its own FSRS-6 card (engine_fsrs.prime). A track begins when its
 // word is first asked in that direction, so the learner's record only holds tracks that were asked.
 //
 //  * A pass on a later day than the previous review of the track is a delayed pass; a pass on the same day (an early repeat)
-//    earns none, and a miss resets the passes. A track with two delayed passes is mastered; a word is mastered when both
-//    of its tracks are.
+//    earns none, and a miss resets the passes. A track with two delayed passes is mastered; a word is mastered when all
+//    three of its tracks (recognition, recall, use) are. Passes are counted in halves (`halfPasses`, two per delayed pass)
+//    so a later question type can earn half a pass; a track is mastered at four halves.
+//  * The use track (direction 2) starts only after the recall track has an answer; no question grades it yet, and the
+//    pickers below never ask it.
 //  * The tutor mixes one word review into every third question (`word_slot`): a due track first, else the next word of a
 //    lesson the learner was taught, recognition before recall.
 //  * The pending question is a word question when `askKind` is "word" and `itemId` is "word:<direction>:<hanzi>"; the
@@ -13,6 +16,18 @@
 import /std/collections/*
 import /std/text/*
 import /std/text/view/*
+
+// Delayed passes of a track that make it mastered (two), counted in halves.
+[i32 effects(none)]
+mastered_half_passes() {
+  return(4)
+}
+
+// What a full delayed pass earns, in halves.
+[i32 effects(none)]
+full_pass_halves() {
+  return(2)
+}
 
 // a mod b for a >= 0 and b > 0 (the surface has no remainder operator).
 [i32 effects(none)]
@@ -25,7 +40,10 @@ word_direction_name([i32] direction) {
   if(direction == 0) {
     return("recognition")
   }
-  return("recall")
+  if(direction == 1) {
+    return("recall")
+  }
+  return("use")
 }
 
 // The position of the track of `hanzi` in `direction`, or -1 when it was never asked.
@@ -62,12 +80,12 @@ words_seen_count([Learner] learner) {
 [bool effects(none)]
 track_mastered([Learner] learner, [StringView] hanzi, [i32] direction) {
   [i32] pos{word_track_pos(learner, hanzi, direction)}
-  return(pos >= 0 && learner.words[pos].passes >= 2)
+  return(pos >= 0 && learner.words[pos].halfPasses >= mastered_half_passes())
 }
 
 [bool effects(none)]
 word_mastered([Learner] learner, [StringView] hanzi) {
-  return(track_mastered(learner, hanzi, 0) && track_mastered(learner, hanzi, 1))
+  return(track_mastered(learner, hanzi, 0) && track_mastered(learner, hanzi, 1) && track_mastered(learner, hanzi, 2))
 }
 
 // What the track's status says in words: "New", "Due now", "Next review in 3 days" or, with two delayed passes, "Mastered".
@@ -79,7 +97,7 @@ word_status_text([Learner] learner, [StringView] hanzi, [i32] direction, [i64] d
   }
   [WordTrack] track{learner.words[pos]}
   [bool] due{track.dueDay <= day}
-  if(track.passes >= 2) {
+  if(track.halfPasses >= mastered_half_passes()) {
     return(if(due, then() { stringFrom("Mastered, review due") }, else() { stringFrom("Mastered") }))
   }
   if(due) {
@@ -98,10 +116,21 @@ word_record([Reference<Learner> mut] learner, [StringView] hanzi, [i32] directio
   return(word_record_helped(learner, hanzi, direction, outcome, 0, day))
 }
 
-// The same with the `help` the answer was given with: a right answer after the choice scaffold (`help` 1) is graded Hard
-// and earns no delayed pass, since it is not independent evidence.
+// The same with the `help` the answer was given with, a full pass earning two halves.
 [i64 effects(heap_alloc)]
 word_record_helped([Reference<Learner> mut] learner, [StringView] hanzi, [i32] direction, [i32] outcome, [i32] help, [i64] day) {
+  return(word_record_weighted(learner, hanzi, direction, outcome, help, full_pass_halves(), day))
+}
+
+// The same with the `help` the answer was given with and the `passHalves` a delayed pass earns (2 a full pass, 1 half a pass).
+// A right answer after the choice scaffold (`help` 1) is graded Hard and earns no delayed pass, since it is not independent
+// evidence. A use answer (direction 2) before the word has a recall track records nothing and returns 0.
+[i64 effects(heap_alloc)]
+word_record_weighted([Reference<Learner> mut] learner, [StringView] hanzi, [i32] direction, [i32] outcome, [i32] help,
+                     [i32] passHalves, [i64] day) {
+  if(direction == 2 && word_track_pos(learner, hanzi, 1) < 0) {
+    return(0i64)
+  }
   [i32 mut] pos{word_track_pos(learner, hanzi, direction)}
   if(pos < 0) {
     learner.words.push(WordTrack{[hanzi] hanzi.toOwned(), [direction] direction})
@@ -114,10 +143,10 @@ word_record_helped([Reference<Learner> mut] learner, [StringView] hanzi, [i32] d
   learner.words[pos].seen = learner.words[pos].seen + 1
   if(outcome == 0) {
     if(delayed && help == 0) {
-      learner.words[pos].passes = learner.words[pos].passes + 1
+      learner.words[pos].halfPasses = learner.words[pos].halfPasses + passHalves
     }
   } else {
-    learner.words[pos].passes = 0
+    learner.words[pos].halfPasses = 0
     if(reviewedBefore) {
       learner.words[pos].lapses = learner.words[pos].lapses + 1
     }
@@ -140,7 +169,7 @@ pick_word_track([Learner] learner, [Course] course, [i64] day) {
   [i32 mut] best{-1}
   for([i32 mut] n{0}; n < learner.words.count(); ++n) {
     [i32] index{vocab_index(course.vocabulary, learner.words[n].hanzi.view())}
-    if(index >= 0 && learner.words[n].dueDay <= day &&
+    if(index >= 0 && learner.words[n].direction < 2 && learner.words[n].dueDay <= day &&
        (best < 0 || learner.words[n].dueDay < learner.words[best].dueDay)) {
       best = n
     }
@@ -181,7 +210,7 @@ practice_direction([Learner] learner, [Course] course, [i32] index, [i64] day) {
   if(learner.words[recognition].dueDay <= day && learner.words[recall].dueDay > day) {
     return(0)
   }
-  if(learner.words[recall].passes < learner.words[recognition].passes) {
+  if(learner.words[recall].halfPasses < learner.words[recognition].halfPasses) {
     return(1)
   }
   return(0)
@@ -380,11 +409,13 @@ word_effect([Learner] learner, [StringView] hanzi, [i32] direction, [i64] days, 
   if(sameDay) {
     text.append("A pass on the day of the last review does not count toward mastery. ")
   }
-  if(pos >= 0 && learner.words[pos].passes >= 2) {
+  if(pos >= 0 && learner.words[pos].halfPasses >= mastered_half_passes()) {
     text.append("Mastered in this direction. ")
   } else {
     if(pos >= 0) {
-      text.appendI64(convert<i64>(learner.words[pos].passes))
+      [i32] halves{learner.words[pos].halfPasses}
+      text.appendI64(convert<i64>(halves / 2))
+      text.append(if(remainder_i32(halves, 2) == 1, then() { ".5" }, else() { "" }))
       text.append("/2 delayed passes. ")
     }
   }
