@@ -73,9 +73,21 @@ load_valid_course([StringView] folder) {
   }
   [CourseLoad mut] loaded{parse_valid_course(texts)}
   if(!loaded.ok) {
-    [String mut] where{folder.toOwned()}
-    where.append(": ")
-    where.appendString(loaded.error)
+    // Every line of the error (one problem each) names the folder.
+    [String mut] where{String{}}
+    [i32 mut] start{0}
+    for([i32 mut] n{0i32}; n <= loaded.error.count(); ++n) {
+      if(n == loaded.error.count() || loaded.error.byteAt(n) == 10) {
+        if(start > 0) {
+          where.append("\n")
+        }
+        where.appendBytes(folder.data, folder.count())
+        where.append(": ")
+        [StringView] piece{loaded.error.view().slice(start, n)}
+        where.appendBytes(piece.data, piece.count())
+        start = n + 1
+      }
+    }
     loaded.error = where
   }
   return(loaded)

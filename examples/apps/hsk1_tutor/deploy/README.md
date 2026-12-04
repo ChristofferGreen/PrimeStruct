@@ -35,6 +35,21 @@ docker build -t stepbystep examples/apps/hsk1_tutor/deploy
 docker run --rm -p 8080:8080 -v stepbystep-data:/data stepbystep
 ```
 
+## Before every deploy
+
+The app refuses to start on any course problem, and `scripts/check_hsk1_course.py` mirrors only part of the course rules, so
+a deploy that passed it alone once took the site down. After `prepare.sh` and before `docker build`, run
+
+```
+python3 scripts/check_hsk1_course.py
+python3 scripts/check_hsk1_startup.py
+```
+
+The second script compiles `deploy/src/app.cpp` with `clang++ -O0`, starts the binary once on `deploy/course` (a scratch
+`DATA_DIR`, `PORT=0`, loopback) and passes only when it prints `listening on`; otherwise it prints the app's standard error
+(every problem, one per line) and fails. It stops the process it started by its PID. `--course DIR` checks another folder
+and `--build-dir DIR` keeps the binary between runs. On a failed course the app exits with code 1 right after printing.
+
 The volume must be writable by user 1000 (for a bind mount, `chown 1000:1000` the folder). A learner's progress is a
 file `/data/<learner id>.json`; a browser keeps the id in a one-year cookie called `learner`, so progress survives a
 container restart and a new session.

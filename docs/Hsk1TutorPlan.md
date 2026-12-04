@@ -59,6 +59,7 @@ answer belongs to a token, the skill graph is acyclic, and every skill has two c
 items. `course_coverage.prime` reports which entries are taught and practised and lists the gaps. The validator runs when the
 server loads the course. The VM check programs (`*_check.prime`, ctest `PrimeStruct_hsk1_course_vm`) were removed on
 2026-12-04 by the owner's decision; `scripts/check_hsk1_course.py` (ctest `PrimeStruct_hsk1_course`) checks the files.
+The script mirrors only part of the validator (the group question and choice-option rules, TODO-6798), so the step before every deploy is `scripts/check_hsk1_startup.py`: it starts the built app once on the course and passes only on "listening on" (see `examples/apps/hsk1_tutor/deploy/README.md`).
 Every entry was compared with the official syllabus text by TODO-6407 (2026-12-03, H_DG_1110, published 2025-11) and is `verified`, or `outside` when the syllabus does not list it. Content
 authoring (TODO-6407 to TODO-6410) is editing these files.
 

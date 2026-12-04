@@ -845,8 +845,8 @@ problem_file([StringView] message) {
   return(stringFrom("the course files"))
 }
 
-// Builds the course and runs the validator over it: the first problem found, naming its file and entry, comes back as
-// `error`.
+// Builds the course and runs the validator over it: every problem found, each on a line of its own naming its file and
+// entry, comes back as `error`.
 [CourseLoad effects(heap_alloc)]
 parse_valid_course([CourseTexts] texts) {
   [CourseLoad mut] loaded{parse_course(texts)}
@@ -856,12 +856,16 @@ parse_valid_course([CourseTexts] texts) {
   [Problems] problems{validate_course(loaded.course)}
   if(problems.count() > 0) {
     loaded.ok = false
-    loaded.error = problem_file(problems.messages[0].view())
-    loaded.error.append(": ")
-    loaded.error.appendString(problems.messages[0])
-    loaded.error.append(" (")
-    loaded.error.appendI64(convert<i64>(problems.count()))
-    loaded.error.append(" problem(s) in all)")
+    [String mut] lines{String{}}
+    for([i32 mut] n{0i32}; n < problems.count(); ++n) {
+      if(n > 0) {
+        lines.append("\n")
+      }
+      lines.appendString(problem_file(problems.messages[n].view()))
+      lines.append(": ")
+      lines.appendString(problems.messages[n])
+    }
+    loaded.error = lines
   }
   return(loaded)
 }

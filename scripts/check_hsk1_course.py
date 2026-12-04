@@ -39,12 +39,14 @@ The plain check is unchanged; the tables only measure.
 
 import collections
 import json
+import os
 import pathlib
 import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-COURSE = ROOT / "examples" / "apps" / "hsk1_tutor" / "course"
+# COURSE_DIR checks another folder (a scratch copy of the course), as for the app.
+COURSE = pathlib.Path(os.environ.get("COURSE_DIR") or ROOT / "examples" / "apps" / "hsk1_tutor" / "course")
 ITEM_FILES = ["items_location.json", "items_reading.json", "items_sentence.json", "items_sound.json", "placement.json"]
 ITEM_FIELDS = ["id", "skill", "role", "lesson", "modality", "format", "difficulty", "scoring", "prompt", "answers", "words"]
 SCORINGS = {"choice", "typed", "rubric", "order", "pinyin"}
@@ -960,6 +962,163 @@ def check_taiwan(notes, vocab):
         seen.add(key)
 
 
+def check_group_word_scope(where, words, group, groups, scopes, vocab, skip_names=False):
+    """course_validate_group_content.prime check_word_in_scope: a word is a vocabulary word, is in a group and that group
+    is the group's own or one it requires (directly or not). Names (~) and punctuation are skipped in lines."""
+    owners = {}
+    for other in groups:
+        for batch in other.get("batches", "").split("|"):
+            for w in batch.split():
+                owners.setdefault(w, other.get("id"))
+    for token in words.split():
+        if skip_names and token.startswith("~"):
+            continue
+        if is_punct(token):
+            continue
+        if token not in vocab:
+            problem(where, f"uses {token!r}, a token that is no vocabulary word, name or punctuation mark")
+        elif token not in owners:
+            problem(where, f"uses {token!r}, a word that is in no group")
+        elif token not in scopes[group.get("id")]:
+            problem(where, f"uses {token!r}, a word of a group it does not require")
+
+
+def story_core(vocab, line):
+    """line_core: the story text without a closing mark (the last token when it is no vocabulary word and no name)."""
+    tokens = line.get("words", "").split()
+    text = line.get("text", "")
+    if tokens:
+        last = tokens[-1]
+        if last not in vocab and not last.startswith("~") and len(text) > len(last):
+            return text[: len(text) - len(last)]
+    return text
+
+
+def check_group_question(where, group, q, groups, scopes, vocab):
+    """course_validate_group_content.prime check_group_question and check_question_copies_story."""
+    qwhere = f"{where} {q.get('id', '?')}"
+    kind = q.get("kind")
+    choice = kind == "choice"
+    if not choice and kind != "typed":
+        problem(qwhere, "has a kind that is not choice or typed")
+    if not q.get("prompt") or not q.get("answers"):
+        problem(qwhere, "has no prompt or answers")
+    answers = q.get("answers", "").split("|")
+    for line in group.get("story", []):
+        core = story_core(vocab, line)
+        if core and kind == "typed" and core in answers:
+            problem(qwhere, "is a typed question whose answer is a story line")
+        if core and choice and core in q.get("prompt", ""):
+            problem(qwhere, "is a choice question whose prompt quotes a story line")
+    if not q.get("why"):
+        problem(qwhere, "has no why")
+    options = [o for o in q.get("options", "").split(" / ") if o]
+    if choice and not 3 <= len(options) <= 4:
+        problem(qwhere, "is a choice question without three or four options")
+    if choice and answers[0] not in options:
+        problem(qwhere, "is a choice question whose answer is not an option")
+    if not choice and options:
+        problem(qwhere, "is a typed question with options")
+    text = f"{q.get('prompt', '')} {q.get('options', '')} {q.get('answers', '')}"
+    words = q.get("words", "")
+    check_group_word_scope(qwhere, words, group, groups, scopes, vocab)
+    for token in words.split():
+        if token not in text:
+            problem(qwhere, f"lists the question word {token!r}, which its text does not use")
+    listed = set(words)
+    if any("\u4e00" <= c <= "\u9fff" and c not in listed for c in text):
+        problem(qwhere, "has Chinese text that its words do not list")
+
+
+# The code points of the pinyin vowels with a tone mark (engine_text.prime pinyin_tone) and of the punctuation the app counts
+# (is_punct_cp); the choice-option rules read them.
+TONE_MARKED = {257, 275, 299, 333, 363, 470, 225, 233, 237, 243, 250, 472, 462, 283, 464, 466, 468, 474, 224, 232, 236, 242, 249, 476}
+PUNCT_CP = (set(range(33, 48)) | set(range(58, 65)) | set(range(91, 97)) | set(range(123, 127))
+            | {12290, 65292, 65281, 65311, 12289, 65307, 65306, 8220, 8221, 8216, 8217, 8230, 65288, 65289, 12298, 12299, 183})
+
+
+def has_hanzi(text):
+    return any(19968 <= ord(c) <= 40959 for c in text)
+
+
+def choice_options(prompt):
+    """course_choices.prime choice_options: the options written after the question, as "A x B y" or "x / y / z"."""
+    ascii_mark, wide_mark = prompt.rfind("?"), prompt.rfind("？")
+    if ascii_mark >= 0 and ascii_mark + 1 > wide_mark:
+        rest = prompt[ascii_mark + 1:]
+    elif wide_mark >= 0:
+        rest = prompt[wide_mark + 1:]
+    else:
+        rest = ""
+    rest = rest.lstrip(" ")
+    if rest.startswith("A ") and " B " in rest:
+        options, start, letter = [], 2, ord("A")
+        while True:
+            marker = f" {chr(letter + 1)} "
+            nxt = rest.find(marker, start)
+            options.append(rest[start: len(rest) if nxt < 0 else nxt])
+            if nxt < 0:
+                return options
+            start, letter = nxt + 3, letter + 1
+    if " / " in rest:
+        return rest.split(" / ")
+    return []
+
+
+def check_choice_item(where, item, vocab):
+    """course_validate_choices.prime and course_validate_options.prime, except the syllable table of the pinyin options."""
+    answers = str(item.get("answers", "")).split("|")
+    prompt = str(item.get("prompt", ""))
+    scoring = item.get("scoring")
+    if scoring not in ("choice", "order"):
+        for answer in answers:
+            if (has_hanzi(answer) or len(answer) >= 3) and answer in prompt:
+                problem(where, "the typed prompt contains its own answer")
+    if scoring != "choice":
+        return
+    options = choice_options(prompt)
+    answer = options.index(answers[0]) if answers[0] in options else -1
+    if len(options) >= 2 and answer < 0:
+        problem(where, "the answer is not one of the written options")
+    if len(options) == 2 and item.get("modality") != "listening":
+        problem(where, "a choice item that is not a listening item has only two options")
+    if len(options) >= 2:
+        for n, first in enumerate(options):
+            if first in options[n + 1:]:
+                problem(where, "two options are the same")
+        if prompt.startswith(("Which word", "Which character")):
+            for option in options:
+                is_part = len(option) == 1 and any(option in word for word in vocab)
+                if has_hanzi(option) and option not in vocab and not is_part:
+                    problem(where, "a word option is not a vocabulary entry")
+    if len(options) >= 3 and answer >= 0:
+        features = (has_hanzi, lambda t: any(ord(c) in TONE_MARKED for c in t), lambda t: any(ord(c) in PUNCT_CP for c in t))
+        for feature in features:
+            mine = feature(options[answer])
+            if not any(feature(o) == mine for n, o in enumerate(options) if n != answer):
+                problem(where, "the answer is the only option that differs in script, tone marking or punctuation")
+        others = [len(o) for n, o in enumerate(options) if n != answer]
+        shortest, longest, mine = min(others, default=1000), max(others, default=0), len(options[answer])
+        if (mine * 2 < shortest and shortest - mine >= 3) or (mine > longest * 2 and mine - longest >= 3):
+            problem(where, "the answer is the only option of its length class")
+
+
+def check_answer_positions(items, skills):
+    """check_answer_positions: more than half of a skill's choice answers (four or more) in one written position."""
+    for skill in skills:
+        places = [0] * 6
+        total = 0
+        for _, item in items:
+            if item.get("skill") == skill and item.get("scoring") == "choice":
+                options = choice_options(str(item.get("prompt", "")))
+                answer = str(item.get("answers", "")).split("|")[0]
+                if answer in options and options.index(answer) < 6:
+                    places[options.index(answer)] += 1
+                    total += 1
+        if total >= 4 and any(count * 2 > total for count in places):
+            problem(f"skill {skill}", "more than half of its choice answers are written in one position")
+
+
 def check_path(regions, groups, skills):
     """path.json: the learning path (docs/Hsk1PathPlan.md section 2): regions in order, each with its groups and gate skills."""
     if not isinstance(regions, list):
@@ -1306,6 +1465,10 @@ def main(report=False, gaps=False):
             check_tags(where, item, tokens, vocab, patterns, ITEM_TAGS, counts if item.get("role") == "check" else None)
 
 
+    for name, item in items:
+        check_choice_item(f"{name} {item.get('id', '?')}", item, vocab)
+    check_answer_positions(items, sorted(skills))
+
     groups = groups_doc.get("groups", [])
     group_ids = unique("groups.json", [g.get("id") for g in groups], "group")
     scopes = group_scopes(groups)
@@ -1331,22 +1494,11 @@ def main(report=False, gaps=False):
                 problem(where, f"{line.get('text', '?')!r} has no meaning")
             check_tags(f"{where} {line.get('text', '?')}", line, line.get("words", "").split(), vocab, patterns, LINE_TAGS, counts,
                        categories)
-            for token in line.get("words", "").split():
-                if token in vocab and token not in scopes[g.get("id")]:
-                    problem(f"{where} {line.get('text', '?')}", f"uses {token!r}, a word of a group it does not require")
+            check_group_word_scope(f"{where} {line.get('text', '?')}", line.get("words", ""), g, groups, scopes, vocab, True)
+            if not line.get("text") or not line.get("meaning"):
+                problem(where, "has a line without text or meaning")
         for q in g.get("questions", []):
-            check_tokens(where, q.get("words", ""), vocab)
-            # The app refuses to start on a question word outside the group's scope (TODO-6789), so check it here too.
-            for token in q.get("words", "").split():
-                if token in vocab and token not in scopes[g.get("id")]:
-                    problem(f"{where} {q.get('id', '?')}", f"uses {token!r}, a word of a group it does not require")
-            story_texts = {line.get("text", "").rstrip("。！？") for line in g.get("story", [])}
-            if q.get("kind") == "typed" and any(a.strip().rstrip("。！？") in story_texts for a in q.get("answers", "").split("|")):
-                problem(f"{where} {q.get('id', '?')}", "is a typed question whose answer is a story line")
-            if q.get("kind") == "choice":
-                options = [o.strip() for o in q.get("options", "").split("/")]
-                if q.get("answers", "").strip() not in options:
-                    problem(f"{where} {q.get('id')}", "the answer is not among the options")
+            check_group_question(where, g, q, groups, scopes, vocab)
 
     course_chars = {c.get("hanzi") for c in characters}
     forms = check_traditional(traditional, vocab, course_chars) if traditional is not None else {}
