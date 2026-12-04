@@ -53,6 +53,25 @@ void emitOwnedArrayFieldCopy(std::vector<IrInstruction> &instructions,
                              int32_t srcFieldPtrLocal,
                              int32_t elementSlots);
 
+// Initializes the mutable array local `localIndex`, which holds a pointer to the array it was bound from: with
+// `copySource` it becomes a heap copy of that array. Returns the drop flag local, set while the local owns a buffer.
+int32_t emitOwnedArrayLocalInit(std::vector<IrInstruction> &instructions,
+                                const Int32ProviderFn &allocTempLocal,
+                                int32_t localIndex,
+                                bool copySource,
+                                int32_t elementSlots);
+
+// `assign` to a mutable array local `localIndex` whose drop flag `dropFlagLocal` is set while it owns a heap buffer:
+// frees that buffer, then makes the local a heap copy of the array `srcArrayPtrLocal` points to (`copySource`, the
+// flag is set) or takes the source over as is (a temporary, the flag is cleared).
+void emitOwnedArrayAssign(std::vector<IrInstruction> &instructions,
+                          const Int32ProviderFn &allocTempLocal,
+                          int32_t localIndex,
+                          int32_t dropFlagLocal,
+                          int32_t srcArrayPtrLocal,
+                          bool copySource,
+                          int32_t elementSlots);
+
 // Frees the buffer of the field at `fieldPtrLocal` and clears the slot, so a second destroy is a no-op.
 void emitOwnedArrayFieldDestroy(std::vector<IrInstruction> &instructions,
                                 const Int32ProviderFn &allocTempLocal,

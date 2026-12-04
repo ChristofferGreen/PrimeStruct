@@ -38,6 +38,13 @@ make_bag([i32] first) {
   return(bag)
 }
 
+[i32 effects(heap_alloc)]
+bump([array<i32> mut] p) {
+  [array<i32> mut] q{p}
+  q[1] = 70
+  return(q[1] + p[1])
+}
+
 [effects(heap_alloc)]
 sum_bag([Bag] bag) {
   return(bag.values[0] + bag.values[1] + bag.values.count())
@@ -127,6 +134,73 @@ TEST_CASE("a struct with an array field is returned, passed and moved without le
     print_line(moved.values[1])
 )",
                        "10\n23\n5\n31\n");
+}
+
+// A `mut` array binding from a place owns a copy of the elements (docs/spec/value-lifecycle.md, Copies); a read-only
+// binding views the place. The programs print the heap change last, so a copy that is not freed shows.
+
+TEST_CASE("a mutable array bound from a local array is a copy") {
+  runArrayFieldProgram("array_mut_copy_local",
+                       R"(
+    [array<i32> mut] a{array<i32>{1, 2}}
+    [array<i32> mut] b{a}
+    b[0] = 9
+    a[1] = 7
+    print_line(a[0])
+    print_line(a[1])
+    print_line(b[0])
+    print_line(b[1])
+    print_line(b.count())
+)",
+                       "1\n7\n9\n2\n2\n");
+}
+
+TEST_CASE("a mutable array bound from a struct field leaves the field unchanged") {
+  runArrayFieldProgram("array_mut_copy_field",
+                       R"(
+    [Bag mut] bag{Bag{}}
+    [array<i32> mut] x{bag.values}
+    x[0] = 99
+    bag.values[2] = 60
+    print_line(bag.values[0])
+    print_line(bag.values[2])
+    print_line(x[0])
+    print_line(x[2])
+)",
+                       "4\n60\n99\n6\n");
+}
+
+TEST_CASE("a read-only array binding views its place") {
+  runArrayFieldProgram("array_read_only_view",
+                       R"(
+    [array<i32> mut] a{array<i32>{1, 2}}
+    [array<i32>] view{a}
+    a[0] = 5
+    print_line(view[0])
+    [Bag] bag{Bag{}}
+    [array<i32>] fieldView{bag.values}
+    print_line(fieldView[1])
+)",
+                       "5\n5\n");
+}
+
+TEST_CASE("assigning an array and binding a mutable array from a parameter copy") {
+  runArrayFieldProgram("array_mut_assign_and_param",
+                       R"(
+    [array<i32> mut] a{array<i32>{1, 2}}
+    [array<i32> mut] e{array<i32>{7, 8}}
+    a = e
+    e[0] = 0
+    print_line(a[0])
+    print_line(a[1])
+    a = a
+    a[1] = 3
+    print_line(a[1])
+    [array<i32> mut] other{array<i32>{4, 5}}
+    print_line(bump(other))
+    print_line(other[1])
+)",
+                       "7\n8\n3\n75\n5\n");
 }
 
 TEST_CASE("structs with array fields live in vectors and are copied with them") {

@@ -1,5 +1,6 @@
 #include "primec/ir_lowerer/IrLowererLowerReturnEmitStage.h"
 #include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
+#include "primec/ir_lowerer/IrLowererOwnedArrayLocal.h"
 #include "primec/ir_lowerer/IrLowererStringPushMarks.h"
 #include "primec/support/CollectionSpellingClassifier.h"
 

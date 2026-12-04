@@ -2941,6 +2941,7 @@ are left unarchived.
 | TODO-6782 | The VM rejects a struct with an `array<T>` field | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6787 | Slot rules still refuse natural pairs that the groups 26 to 29 lines were written around | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6789 | The Python course check skips question words, so the app refused to start on a work-leisure question | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6795 | A `mut` array binding initialized from another array aliases it instead of copying | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6797 | A startup course failure prints only its first problem and the process lingers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6798 | check_hsk1_course.py misses what the server's course validator rejects | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 

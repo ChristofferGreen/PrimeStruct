@@ -187,6 +187,58 @@ void emitOwnedArrayFieldCopy(std::vector<IrInstruction> &instructions,
   emitOwnedArrayClone(instructions, allocTempLocal, destFieldPtrLocal, srcArrayLocal, elementSlots);
 }
 
+int32_t emitOwnedArrayLocalInit(std::vector<IrInstruction> &instructions,
+                                const Int32ProviderFn &allocTempLocal,
+                                int32_t localIndex,
+                                bool copySource,
+                                int32_t elementSlots) {
+  if (copySource) {
+    const int32_t srcPtrLocal = allocTempLocal();
+    instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(localIndex)});
+    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+    const int32_t destAddressLocal = allocTempLocal();
+    instructions.push_back({IrOpcode::AddressOfLocal, static_cast<uint64_t>(localIndex)});
+    instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(destAddressLocal)});
+    emitOwnedArrayClone(instructions, allocTempLocal, destAddressLocal, srcPtrLocal, elementSlots);
+  }
+  const int32_t dropFlagLocal = allocTempLocal();
+  instructions.push_back({IrOpcode::PushI32, copySource ? 1u : 0u});
+  instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(dropFlagLocal)});
+  return dropFlagLocal;
+}
+
+void emitOwnedArrayAssign(std::vector<IrInstruction> &instructions,
+                          const Int32ProviderFn &allocTempLocal,
+                          int32_t localIndex,
+                          int32_t dropFlagLocal,
+                          int32_t srcArrayPtrLocal,
+                          bool copySource,
+                          int32_t elementSlots) {
+  auto emit = [&](IrOpcode op, uint64_t imm) { instructions.push_back({op, imm}); };
+  // The source is read before the old buffer goes: `a = a` copies, then frees the old buffer.
+  const int32_t oldBufferLocal = allocTempLocal();
+  emit(IrOpcode::LoadLocal, static_cast<uint64_t>(localIndex));
+  emit(IrOpcode::StoreLocal, static_cast<uint64_t>(oldBufferLocal));
+  if (copySource) {
+    const int32_t destAddressLocal = allocTempLocal();
+    emit(IrOpcode::AddressOfLocal, static_cast<uint64_t>(localIndex));
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(destAddressLocal));
+    emitOwnedArrayClone(
+        instructions, allocTempLocal, destAddressLocal, srcArrayPtrLocal, elementSlots);
+  } else {
+    emit(IrOpcode::LoadLocal, static_cast<uint64_t>(srcArrayPtrLocal));
+    emit(IrOpcode::StoreLocal, static_cast<uint64_t>(localIndex));
+  }
+  emit(IrOpcode::LoadLocal, static_cast<uint64_t>(dropFlagLocal));
+  const size_t skipFree = instructions.size();
+  emit(IrOpcode::JumpIfZero, 0);
+  emit(IrOpcode::LoadLocal, static_cast<uint64_t>(oldBufferLocal));
+  emit(IrOpcode::HeapFree, 0);
+  instructions[skipFree].imm = static_cast<uint64_t>(instructions.size());
+  emit(IrOpcode::PushI32, copySource ? 1 : 0);
+  emit(IrOpcode::StoreLocal, static_cast<uint64_t>(dropFlagLocal));
+}
+
 void emitOwnedArrayFieldDestroy(std::vector<IrInstruction> &instructions,
                                 const Int32ProviderFn &allocTempLocal,
                                 int32_t fieldPtrLocal) {

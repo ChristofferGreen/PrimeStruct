@@ -22,6 +22,7 @@
 #include <utility>
 #include <vector>
 #include "primec/ir/StdlibCollectionPaths.h"
+#include "primec/ir_lowerer/IrLowererFlowHelpers.h"
 #include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "IrLowererOperatorCollectionMutationHelpersFileLocal.h"
@@ -560,6 +561,34 @@ bool emitConversionsAndCallsCollectionAndMutationExpr(
                                            it->second.dropFlagLocal)) {
           return false;
         }
+        instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
+        return true;
+      }
+      if (it->second.kind == LocalInfo::Kind::Array && it->second.structTypeName.empty() &&
+          it->second.dropFlagLocal >= 0) {
+        // A mutable array local with a drop flag: it takes a copy of an array place, so a write to either leaves
+        // the other intact, and frees the buffer it owned before (docs/spec/value-lifecycle.md, Copies).
+        const Expr &rhsExpr = expr.args[1];
+        if (!emitExpr(rhsExpr, localsIn)) {
+          return false;
+        }
+        const int32_t srcPtrLocal = allocTempLocal();
+        instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(srcPtrLocal)});
+        bool copiesPlace = rhsExpr.kind == Expr::Kind::Call &&
+                           (rhsExpr.isFieldAccess || isElementAccessCopySourceExpr(rhsExpr));
+        if (rhsExpr.kind == Expr::Kind::Name) {
+          const auto sourceIt = localsIn.find(rhsExpr.name);
+          copiesPlace = sourceIt != localsIn.end() &&
+                        sourceIt->second.kind == LocalInfo::Kind::Array &&
+                        sourceIt->second.structTypeName.empty();
+        }
+        emitOwnedArrayAssign(instructions,
+                             allocTempLocal,
+                             it->second.index,
+                             it->second.dropFlagLocal,
+                             srcPtrLocal,
+                             copiesPlace,
+                             1);
         instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(it->second.index)});
         return true;
       }

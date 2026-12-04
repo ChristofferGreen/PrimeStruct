@@ -442,17 +442,10 @@
       // so a write to either leaves the other intact (docs/spec/value-lifecycle.md, Copies); a
       // temporary is taken over as is. (A static field such as `ColorFormat.Bgra8Unorm` lowers
       // to its scalar value, not to an address, so other places keep the plain store.)
-      const auto isScalarStructPlaceSource = [&]() {
-        if (init.kind == Expr::Kind::Name) {
-          const auto sourceIt = localsIn.find(init.name);
-          return sourceIt != localsIn.end() && sourceIt->second.kind == LocalInfo::Kind::Array &&
-                 sourceIt->second.structTypeName == info.structTypeName;
-        }
-        return ir_lowerer::isElementAccessCopySourceExpr(init) &&
-               !isTemporaryStructCopySource(init, localsIn);
-      };
       if (info.kind == LocalInfo::Kind::Array && info.structFieldCount > 0 &&
-          !info.structTypeName.empty() && isScalarStructPlaceSource()) {
+          !info.structTypeName.empty() &&
+          ir_lowerer::isScalarStructPlaceSource(
+              init, localsIn, info.structTypeName, isTemporaryStructCopySource(init, localsIn))) {
         StructSlotLayout layout;
         if (!resolveStructSlotLayout(info.structTypeName, layout)) {
           return false;
@@ -495,6 +488,13 @@
       }
       info.index = fileHandleStartsClosed ? info.index : nextLocal++;
       function.instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(info.index)});
+      ir_lowerer::bindOwnedArrayLocal(info,
+                                      init,
+                                      localsIn,
+                                      isTemporaryStructCopySource(init, localsIn),
+                                      function.instructions,
+                                      allocTempLocal,
+                                      setupStage);
       // The element struct of a `vector<T>` binding, when `T` is a struct.
       std::string vectorElementStructPath;
       bool vectorElementTypeFound = false;

@@ -98,6 +98,12 @@
       function.instructions[skipJump].imm = static_cast<uint64_t>(function.instructions.size());
       return emitted;
     }
+    if (entry.ownedArrayBuffer) {
+      function.instructions.push_back({IrOpcode::LoadLocal, static_cast<uint64_t>(entry.ptrLocal)});
+      function.instructions.push_back({IrOpcode::HeapFree, 0});
+      function.instructions[skipJump].imm = static_cast<uint64_t>(function.instructions.size());
+      return true;
+    }
     if (entry.builtinVectorElementSlots > 0) {
       const bool emitted = emitBuiltinVectorDrop(entry);
       function.instructions[skipJump].imm = static_cast<uint64_t>(function.instructions.size());

@@ -80,6 +80,9 @@ struct LowerSetupStageState {
     // Set for a builtin vector local whose element type is known: the path an element copy is found by (empty
     // for scalars). `assign` to such a local can give it a vector of its own.
     std::optional<std::string> builtinVectorElementCopyPath = std::nullopt;
+    // True for a mutable `array<T>` local that owns a heap copy of its elements: the buffer the local points at is
+    // freed.
+    bool ownedArrayBuffer = false;
     // Set for a sum local: its active variant's payload is destroyed.
     const Definition *sumDef = nullptr;
   };

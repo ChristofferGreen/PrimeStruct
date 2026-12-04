@@ -227,7 +227,8 @@
   - Numeric/bool array literals (`array<i32>{...}`, `array<i64>{...}`, `array<u64>{...}`, `array<bool>{...}`) lower
     through IR/VM/native.
   - `array<T>` is a fixed-size contiguous value sequence once constructed (C++ `std::array`-like behavior). Arrays
-    support read/write/index helpers but no growth helpers.
+    support read/write/index helpers but no growth helpers. A `mut` array binding from another array place owns a
+    copy of its elements, a read-only binding views the place (docs/spec/value-lifecycle.md, Copies).
   - An `array<T>` struct field (`T` a scalar or a struct of scalars and such structs) owns a heap buffer laid out like
     an array value (the count, then the elements inline): building the struct copies the array in (the constructing
     definition needs `effects(heap_alloc)`), copying the struct clones the buffer, destroying it frees the buffer, and

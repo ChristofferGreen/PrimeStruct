@@ -204,6 +204,12 @@
   vector element copy) clones the buffer so the copy and the original change independently, a move or a temporary
   hands it over, and destroying the struct frees it once (`tests/unit/program_matrix/test_program_matrix_array_fields.cpp`
   checks the live heap blocks).
+  An `array<T>` binding (`T` a scalar) follows the same rule as a vector binding: a `mut` binding initialized from a
+  place (another array, a parameter, a struct field, an element) owns a heap copy of the elements, so a write through
+  either leaves the other intact; a read-only binding is a view of the place; a temporary (a literal or a call
+  result) is taken over as is. `assign` to a `mut` array local copies an array place on the right and frees the
+  buffer the local owned. Not covered yet: arrays of structs, `assign` to a `mut` array parameter, and a `mut` array
+  copy returned from a definition (its buffer is not freed).
   Assigning to an element of a builtin vector of structs or `String`s (`items[at] = items[at - 1i32]`,
   `this.names[i] = value`) steps by the element size, copies a place on the right (the source element stays readable)
   or takes over a temporary, and destroys the element it replaces, so a shift loop over a `vector<String>` frees each

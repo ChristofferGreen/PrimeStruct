@@ -184,7 +184,9 @@ of sync with them.
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6793 | Assigning a whole `array<T>` field of a struct is rejected | ready | vm-structs |
 | TODO-6794 | A definition without a return type returning a struct fails IR validation when called from two places | ready | vm-structs |
-| TODO-6795 | A `mut` array binding initialized from another array aliases it instead of copying | ready | array-values |
+| TODO-6805 | A `mut` array copy returned from a definition leaks its heap buffer | ready | array-values |
+| TODO-6806 | `mut` bindings and `assign` of `array<Struct>` and of `mut` array parameters still alias the source | ready | array-values |
+| TODO-6807 | A `mut` array copy allocates but needs no `effects(heap_alloc)` | ready | array-values |
 | TODO-6796 | An `array<T>` field cannot hold elements that need copy or destroy code | ready | vm-structs |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6423 | /std/html `beginPage` has no `lang` and no viewport | ready | html-writer |
@@ -1602,19 +1604,44 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: struct return type inference for non-inlined calls.
   - repro: `[struct] Bag { [i32] tag{1} [i32] other{2} }`, `make_bag([i32] first) { [Bag] bag{Bag{[tag] first}} return(bag) }`, `main() { [Bag] b{make_bag(3)} [Bag] c{make_bag(4)} return(b.tag + c.tag) }` with `primec --emit=vm`.
 
-- [ ] TODO-6795: A `mut` array binding initialized from another array aliases it instead of copying
+- [ ] TODO-6805: A `mut` array copy returned from a definition leaks its heap buffer
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
-  - phase: Found while implementing TODO-6782 (array fields)
+  - phase: Found while implementing TODO-6795 (mut array copies)
   - parallel_track: array-values
-  - scope: `array<T>` is a value sequence (docs/spec/literals-and-composite-construction.md), but `[array<i32> mut] b{a}` makes `b` point at `a`'s elements, so `b[0] = 9` changes `a[0]` (the repro returns 9). The same holds for a `mut` array bound from a struct's `array<T>` field (`[array<i32> mut] x{bag.values}` changes the field's buffer). A mutable array binding from a place should copy the elements (as a mutable vector binding does), and a read-only binding may keep the view.
+  - scope: A `mut` `array<T>` local bound from a place owns a heap copy (drop flag set). `return(c)` of such a local clears its flag (a returned owner is the caller's now), but the caller's binding of a call result never owns an array, so nobody frees the buffer: each call leaks one heap block. The caller cannot tell a returned heap buffer from a returned frame array, so ownership needs to travel with the result (for example the callee returns a fresh heap copy for every array result and the caller's binding owns it, or the returned buffer is freed at the end of the caller's statement and a binding of a call result copies it).
   - acceptance:
-    - the repro returns 1 on the VM, native and optexe
-    - the field form leaves the struct's array unchanged
-    - a program-matrix case covers both forms and a read-only view
-  - stop_rule: array bindings from places; not parameter passing modes.
-  - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} b[0] = 9 return(a[0]) }` with `primec --emit=vm` (exit code 9; value semantics say 1).
+    - the repro prints 0 live heap blocks on the VM, native and optexe, and `d[0]` still reads 50
+    - a program-matrix case covers a returned copy bound `mut`, bound read-only and used inside an expression
+  - stop_rule: array results of calls that return an owned copy; arrays of structs are TODO-6806.
+  - repro: `[array<i32>] dup([array<i32>] src) { [array<i32> mut] c{src} c[0] = 50 return(c) }`, `main` with `effects(heap_alloc, io_out)` and `import /std/collections/*`: `[i32] blocks{heapLiveBlocks()}`, `[array<i32> mut] a{array<i32>{1, 2}}`, `[array<i32> mut] d{dup(a)}`, then `print_line(heapLiveBlocks() - blocks)` prints 1 with `primec --emit=vm`.
+
+- [ ] TODO-6806: `mut` bindings and `assign` of `array<Struct>` and of `mut` array parameters still alias the source
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: Found while implementing TODO-6795 (mut array copies)
+  - parallel_track: array-values
+  - scope: The copy of a `mut` array binding from a place (TODO-6795) covers arrays of scalars (the elements are one slot each). A `mut` `array<Struct>` binding from a place still shares the elements, because the element slot count is not known to the binding, and `assign` to a `mut` array parameter (no drop flag) still rebinds the pointer to the source's storage.
+  - acceptance:
+    - `[array<Item> mut] b{a}` and `b = a` for an `array<Item>` local, and `p = a` for a `mut` array parameter, leave `a` unchanged when `b` or `p` is written
+    - program-matrix cases on the VM, native and optexe check the live heap blocks
+  - stop_rule: aliasing of whole-array bindings and assignment; element lifecycle of struct elements is TODO-6796.
+  - repro: `[struct] Item { [i32] id{1} }`, `main() { [array<Item> mut] a{array<Item>{Item{}, Item{}}} [array<Item> mut] b{a} b[0].id = 9 return(a[0].id) }` with `primec --emit=vm` (exit code 9; value semantics say 1).
+
+- [ ] TODO-6807: A `mut` array copy allocates but needs no `effects(heap_alloc)`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: Found while implementing TODO-6795 (mut array copies)
+  - parallel_track: array-values
+  - scope: A `mut` array binding from a place and `assign` to a `mut` array local allocate a heap buffer, but semantics does not require `effects(heap_alloc)` for them (a `vector<T>` literal does: `collection literal requires heap_alloc effect`), so an allocation hides behind a call that declares no effect. The repro in TODO-6795 compiles on a `main` with the default effects.
+  - acceptance:
+    - a `mut` array binding from an array place, and `assign` of an array place to a `mut` array local, are rejected without `effects(heap_alloc)` with a diagnostic naming the binding
+    - the program-matrix cases and stdlib code that copy arrays declare the effect
+  - stop_rule: the effect check for array copies.
+  - repro: `main() { [array<i32> mut] a{array<i32>{1, 2}} [array<i32> mut] b{a} return(b[0]) }` with `primec --emit=vm` compiles and allocates.
 
 - [ ] TODO-6796: An `array<T>` field cannot hold elements that need copy or destroy code
   - owner: ai
