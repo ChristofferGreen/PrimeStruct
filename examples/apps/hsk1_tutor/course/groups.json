@@ -4052,36 +4052,6 @@
           "kind": "sentence"
         },
         {
-          "text": "一些学生是我朋友。",
-          "words": "一些 学生 是 我 朋友 。",
-          "meaning": "Some of the students are my friends.",
-          "targets": "一些 学生 是 我 朋友",
-          "patterns": "G-shi",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "一些人是医生。",
-          "words": "一些 人 是 医生 。",
-          "meaning": "Some people are doctors.",
-          "targets": "一些 人 是 医生",
-          "patterns": "G-shi",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "一些人是老师。",
-          "words": "一些 人 是 老师 。",
-          "meaning": "Some people are teachers.",
-          "targets": "一些 人 是 老师",
-          "patterns": "G-shi",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
           "text": "这是我的老师，王先生。",
           "words": "这 是 我 的 老师 ， ~王:wáng 先生 。",
           "meaning": "This is my teacher, Mr. Wang.",
@@ -4342,16 +4312,6 @@
           "kind": "sentence"
         },
         {
-          "text": "他是一些学生的老师。",
-          "words": "他 是 一些 学生 的 老师 。",
-          "meaning": "He is the teacher of some students.",
-          "targets": "他 是 一些 学生 老师",
-          "patterns": "G-shi G-de",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
           "text": "这是我的老师，那是我的朋友。",
           "words": "这 是 我 的 老师 ， 那 是 我 的 朋友 。",
           "meaning": "This is my teacher, and that is my friend.",
@@ -4512,30 +4472,20 @@
           "kind": "sentence"
         },
         {
-          "text": "一些人是我的朋友，一些人是我的同学。",
-          "words": "一些 人 是 我 的 朋友 ， 一些 人 是 我 的 同学 。",
-          "meaning": "A few of the people are my friends, and a few are my classmates.",
-          "targets": "一些 人 是 我 朋友 同学",
-          "patterns": "G-shi G-de",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "那些人，一些是医生，一些是老师。",
-          "words": "那些 人 ， 一些 是 医生 ， 一些 是 老师 。",
-          "meaning": "Of those people, a few are doctors and a few are teachers.",
-          "targets": "那些 人 一些 是 医生 老师",
+          "text": "那些人，有的是医生，有的是老师。",
+          "words": "那些 人 ， 有的 是 医生 ， 有的 是 老师 。",
+          "meaning": "Of those people, some are doctors and some are teachers.",
+          "targets": "那些 人 有的 是 医生 有的 是 老师",
           "patterns": "G-shi G-demonstrative",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
         },
         {
-          "text": "这些学生，一些是男同学，一些是女同学。",
-          "words": "这些 学生 ， 一些 是 男 同学 ， 一些 是 女 同学 。",
-          "meaning": "Of these students, a few are male classmates and a few are female classmates.",
-          "targets": "这些 学生 一些 是 男 同学 女",
+          "text": "这些学生，有的是男同学，有的是女同学。",
+          "words": "这些 学生 ， 有的 是 男 同学 ， 有的 是 女 同学 。",
+          "meaning": "Of these students, some are boys and some are girls.",
+          "targets": "这些 学生 有的 是 男 同学 有的 是 女 同学",
           "patterns": "G-shi G-demonstrative",
           "band": "long",
           "difficulty": 3,
@@ -7094,16 +7044,6 @@
           "kind": "sentence"
         },
         {
-          "text": "她是第二个老师。",
-          "words": "她 是 第 二 个 老师 。",
-          "meaning": "She is the second teacher.",
-          "targets": "她 是 第 二 个 老师",
-          "patterns": "G-shi G-measure",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
           "text": "他是我的第一个老师。",
           "words": "他 是 我 的 第 一 个 老师 。",
           "meaning": "He was my first teacher.",
@@ -7818,36 +7758,6 @@
           "kind": "sentence"
         },
         {
-          "text": "我有两件事。",
-          "words": "我 有 两 件 事 。",
-          "meaning": "I have two things to say.",
-          "targets": "我 有 两 件 事",
-          "patterns": "G-measure G-you",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "这件事是我的事。",
-          "words": "这 件 事 是 我 的 事 。",
-          "meaning": "This matter is my business.",
-          "targets": "这 件 事 是 我",
-          "patterns": "G-shi G-de G-demonstrative G-measure",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "那件事是他的事。",
-          "words": "那 件 事 是 他 的 事 。",
-          "meaning": "That matter is his business.",
-          "targets": "那 件 事 是 他",
-          "patterns": "G-shi G-de G-demonstrative G-measure",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
           "text": "这不是你的事。",
           "words": "这 不 是 你 的 事 。",
           "meaning": "This is not your business.",
@@ -7868,26 +7778,6 @@
           "kind": "sentence"
         },
         {
-          "text": "这件事是我们大家的事。",
-          "words": "这 件 事 是 我们 大家 的 事 。",
-          "meaning": "This matter is everyone's business.",
-          "targets": "这 件 事 是 我们 大家",
-          "patterns": "G-shi G-de G-demonstrative G-measure G-personal-pronoun",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "那件事是我朋友的事。",
-          "words": "那 件 事 是 我 朋友 的 事 。",
-          "meaning": "That matter is my friend's business.",
-          "targets": "那 件 事 是 我 朋友",
-          "patterns": "G-shi G-de G-demonstrative G-measure",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
           "text": "那件事不是我同学的事。",
           "words": "那 件 事 不 是 我 同学 的 事 。",
           "meaning": "That matter is not my classmate's business.",
@@ -7903,36 +7793,6 @@
           "meaning": "This is your business, not mine.",
           "targets": "这 是 你 事 不 我",
           "patterns": "G-shi G-bu G-de G-demonstrative",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "那件事是他们的事，不是我们的事。",
-          "words": "那 件 事 是 他们 的 事 ， 不 是 我们 的 事 。",
-          "meaning": "That matter is their business, not ours.",
-          "targets": "那 件 事 是 他们 不 我们",
-          "patterns": "G-shi G-bu G-de G-demonstrative G-measure G-personal-pronoun",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "我有一件事，他有两件事。",
-          "words": "我 有 一 件 事 ， 他 有 两 件 事 。",
-          "meaning": "I have one thing to say, and he has two.",
-          "targets": "我 有 一 件 事 他 两",
-          "patterns": "G-measure G-you",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "这件事是我们的事，不是你们的事。",
-          "words": "这 件 事 是 我们 的 事 ， 不 是 你们 的 事 。",
-          "meaning": "This matter is our business, not yours.",
-          "targets": "这 件 事 是 我们 不 你们",
-          "patterns": "G-shi G-bu G-de G-demonstrative G-measure G-personal-pronoun",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -8583,6 +8443,136 @@
           "meaning": "I have a phone, but he does not have a phone.",
           "targets": "我 有 一 个 电话 他 没有",
           "patterns": "G-measure G-you G-meiyou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一些书。",
+          "words": "我 有 一些 书 。",
+          "meaning": "I have some books.",
+          "targets": "我 有 一些 书",
+          "patterns": "G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他有一些朋友。",
+          "words": "他 有 一些 朋友 。",
+          "meaning": "He has some friends.",
+          "targets": "他 有 一些 朋友",
+          "patterns": "G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们有一些杯子。",
+          "words": "我们 有 一些 杯子 。",
+          "meaning": "We have some cups.",
+          "targets": "我们 有 一些 杯子",
+          "patterns": "G-you G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有两件事。",
+          "words": "我 有 两 件 事 。",
+          "meaning": "I have two things to deal with.",
+          "targets": "我 有 两 件 事",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是他们的事，不是我们的事。",
+          "words": "那 是 他们 的 事 ， 不 是 我们 的 事 。",
+          "meaning": "That is their business, not ours.",
+          "targets": "那 是 他们 事 不 是 我们 事",
+          "patterns": "G-shi G-bu G-de G-personal-pronoun G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这不是我的事，是我朋友的事。",
+          "words": "这 不 是 我 的 事 ， 是 我 朋友 的 事 。",
+          "meaning": "This is not my business; it is my friend's.",
+          "targets": "这 不 是 我 事 是 我 朋友 事",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友有一些猫，我没有猫。",
+          "words": "我 的 朋友 有 一些 猫 ， 我 没有 猫 。",
+          "meaning": "My friend has some cats; I have no cat.",
+          "targets": "我 朋友 有 一些 猫 我 没有 猫",
+          "patterns": "G-you G-de",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一些书，我的朋友没有书。",
+          "words": "我 有 一些 书 ， 我 的 朋友 没有 书 。",
+          "meaning": "I have some books; my friend has none.",
+          "targets": "我 有 一些 书 我 朋友 没有 书",
+          "patterns": "G-you G-de",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们有一些桌子，没有椅子。",
+          "words": "他们 有 一些 桌子 ， 没有 椅子 。",
+          "meaning": "They have some tables but no chairs.",
+          "targets": "他们 有 一些 桌子 没有 椅子",
+          "patterns": "G-you G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的老师有一些猫。",
+          "words": "我 的 老师 有 一些 猫 。",
+          "meaning": "My teacher has some cats.",
+          "targets": "我 老师 有 一些 猫",
+          "patterns": "G-you G-de",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友有一件事。",
+          "words": "我 的 朋友 有 一 件 事 。",
+          "meaning": "My friend has something to deal with.",
+          "targets": "我 朋友 有 一 件 事",
+          "patterns": "G-measure G-you G-de",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那件事不是你的事。",
+          "words": "那 件 事 不 是 你 的 事 。",
+          "meaning": "That matter is none of your business.",
+          "targets": "那 件 事 不 是 你 事",
+          "patterns": "G-shi G-bu G-de G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的书，那是我朋友的一些书。",
+          "words": "这 是 我 的 书 ， 那 是 我 朋友 的 一些 书 。",
+          "meaning": "This is my book, and those are some of my friend's books.",
+          "targets": "这 是 我 书 那 朋友 一些",
+          "patterns": "G-shi G-de G-demonstrative",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"

@@ -95,6 +95,7 @@ EXEMPT = {
     **{w: {b: NO_USE_SENTENCES for b in BANDS} for w in "零 六 七 八 九 十 百 千".split()},
     "二": {"short": NO_USE_SENTENCES},
     **{w: {b: NO_USE_SENTENCES for b in ("short", "long")} for w in "四 五".split()},
+    "件": {"long": "counts only 事 until 衣服 is taught; two clauses around 一件事 read as padding (TODO-6728)"},
     "再": {b: ONLY_IN_ZAIJIAN for b in BANDS},
     "见": {b: ONLY_IN_ZAIJIAN for b in BANDS},
     "请": {
