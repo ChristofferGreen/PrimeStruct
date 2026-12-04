@@ -149,7 +149,14 @@ the FSRS tracks start there and a given-up question still moves the check on), t
 next one begins. The examples of a word are up to two sentences of its group that use it, as `details` elements.
 Strokes come from `GET /strokes/<character>` (percent-encoded), which reads course/strokes.json when asked and answers
 one character's line, so startup does not load the 510 KB; `/static/strokes.js` is loaded by the word page only.
-Part of speech and contrast pairs wait for data (TODO-6555, TODO-6556).
+Part of speech (TODO-6555): an optional `pos` of vocabulary.json, one or two of noun, verb, modal, adjective, adverb,
+pronoun, question, number, quantity, measure, particle, affix, conjunction, preposition, locative, interjection, phrase
+(a word with two uses, 下 or 病, names both); the page shows it under the meaning, as "modal verb" or "measure word". All
+309 entries have it. Contrast pairs (TODO-6556): an optional `contrasts` array of a group in groups.json, each
+`{word, a, b}` with two segmented lines and their meanings. The word is a contrast word of that group, both lines use
+only words the group may use, the lines differ and one of them contains the word (见 and 们 sit inside 再见 and 他们).
+The page shows a Compare section with the two lines as tap-to-open details. Groups 1 to 5 have 37 pairs; the words with
+no natural pair in their scope are TODO-6809.
 
 ### 2a. How a character is built
 

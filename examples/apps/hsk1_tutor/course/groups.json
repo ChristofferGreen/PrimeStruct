@@ -223,6 +223,151 @@
           "why": "我 is I and 们 makes it plural, so 我们 is we. 你们 would be you all and 他们 they."
         }
       ],
+      "contrasts": [
+        {
+          "word": "我",
+          "a": {
+            "text": "你",
+            "words": "你",
+            "meaning": "You."
+          },
+          "b": {
+            "text": "我",
+            "words": "我",
+            "meaning": "I."
+          }
+        },
+        {
+          "word": "你",
+          "a": {
+            "text": "他",
+            "words": "他",
+            "meaning": "He."
+          },
+          "b": {
+            "text": "你",
+            "words": "你",
+            "meaning": "You."
+          }
+        },
+        {
+          "word": "他",
+          "a": {
+            "text": "她",
+            "words": "她",
+            "meaning": "She."
+          },
+          "b": {
+            "text": "他",
+            "words": "他",
+            "meaning": "He."
+          }
+        },
+        {
+          "word": "她",
+          "a": {
+            "text": "他",
+            "words": "他",
+            "meaning": "He."
+          },
+          "b": {
+            "text": "她",
+            "words": "她",
+            "meaning": "She."
+          }
+        },
+        {
+          "word": "它",
+          "a": {
+            "text": "他",
+            "words": "他",
+            "meaning": "He."
+          },
+          "b": {
+            "text": "它",
+            "words": "它",
+            "meaning": "It."
+          }
+        },
+        {
+          "word": "我们",
+          "a": {
+            "text": "我",
+            "words": "我",
+            "meaning": "I."
+          },
+          "b": {
+            "text": "我们",
+            "words": "我们",
+            "meaning": "We."
+          }
+        },
+        {
+          "word": "你们",
+          "a": {
+            "text": "你",
+            "words": "你",
+            "meaning": "You."
+          },
+          "b": {
+            "text": "你们",
+            "words": "你们",
+            "meaning": "You (more than one person)."
+          }
+        },
+        {
+          "word": "他们",
+          "a": {
+            "text": "他",
+            "words": "他",
+            "meaning": "He."
+          },
+          "b": {
+            "text": "他们",
+            "words": "他们",
+            "meaning": "They."
+          }
+        },
+        {
+          "word": "她们",
+          "a": {
+            "text": "她",
+            "words": "她",
+            "meaning": "She."
+          },
+          "b": {
+            "text": "她们",
+            "words": "她们",
+            "meaning": "They (women)."
+          }
+        },
+        {
+          "word": "它们",
+          "a": {
+            "text": "它",
+            "words": "它",
+            "meaning": "It."
+          },
+          "b": {
+            "text": "它们",
+            "words": "它们",
+            "meaning": "They (things or animals)."
+          }
+        },
+        {
+          "word": "们",
+          "a": {
+            "text": "他们",
+            "words": "他们",
+            "meaning": "They (men, or men and women)."
+          },
+          "b": {
+            "text": "她们",
+            "words": "她们",
+            "meaning": "They (women)."
+          }
+        }
+      ],
       "contentComplete": true
     },
     {
@@ -565,6 +710,86 @@
           "answers": "你们好",
           "words": "你们 好",
           "why": "你 is one person and 你们 is you all, so greeting several people is 你们好. 你好 is for one."
+        }
+      ],
+      "contrasts": [
+        {
+          "word": "不客气",
+          "a": {
+            "text": "谢谢！",
+            "words": "谢谢 ！",
+            "meaning": "Thank you!"
+          },
+          "b": {
+            "text": "不客气！",
+            "words": "不客气 ！",
+            "meaning": "You are welcome!"
+          }
+        },
+        {
+          "word": "没关系",
+          "a": {
+            "text": "对不起！",
+            "words": "对不起 ！",
+            "meaning": "Sorry!"
+          },
+          "b": {
+            "text": "没关系！",
+            "words": "没关系 ！",
+            "meaning": "It does not matter!"
+          }
+        },
+        {
+          "word": "没事",
+          "a": {
+            "text": "没关系。",
+            "words": "没关系 。",
+            "meaning": "It does not matter."
+          },
+          "b": {
+            "text": "没事。",
+            "words": "没事 。",
+            "meaning": "It is nothing."
+          }
+        },
+        {
+          "word": "见",
+          "a": {
+            "text": "你好！",
+            "words": "你好 ！",
+            "meaning": "Hello!"
+          },
+          "b": {
+            "text": "再见！",
+            "words": "再见 ！",
+            "meaning": "Goodbye! (literally: see you again)"
+          }
+        },
+        {
+          "word": "喂",
+          "a": {
+            "text": "你好！",
+            "words": "你好 ！",
+            "meaning": "Hello! (to someone you meet)"
+          },
+          "b": {
+            "text": "喂？",
+            "words": "喂 ？",
+            "meaning": "Hello? (answering the phone)"
+          }
+        },
+        {
+          "word": "认识",
+          "a": {
+            "text": "我认识他。",
+            "words": "我 认识 他 。",
+            "meaning": "I know him."
+          },
+          "b": {
+            "text": "我认识你们。",
+            "words": "我 认识 你们 。",
+            "meaning": "I know you all."
+          }
         }
       ],
       "contentComplete": true
@@ -1129,6 +1354,99 @@
           "answers": "医生",
           "words": "医生 老师 学生 朋友",
           "why": "The story says he is not a student, then 他是医生, and then that he is Mr. Wang: Mr. Wang is a doctor. The teacher is you and the student is I."
+        }
+      ],
+      "contrasts": [
+        {
+          "word": "是",
+          "a": {
+            "text": "我是学生。",
+            "words": "我 是 学生 。",
+            "meaning": "I am a student."
+          },
+          "b": {
+            "text": "我不是学生。",
+            "words": "我 不 是 学生 。",
+            "meaning": "I am not a student."
+          }
+        },
+        {
+          "word": "不",
+          "a": {
+            "text": "他是医生。",
+            "words": "他 是 医生 。",
+            "meaning": "He is a doctor."
+          },
+          "b": {
+            "text": "他不是医生。",
+            "words": "他 不 是 医生 。",
+            "meaning": "He is not a doctor."
+          }
+        },
+        {
+          "word": "先生",
+          "a": {
+            "text": "王老师",
+            "words": "~王:wáng 老师",
+            "meaning": "Teacher Wang"
+          },
+          "b": {
+            "text": "王先生",
+            "words": "~王:wáng 先生",
+            "meaning": "Mr. Wang"
+          }
+        },
+        {
+          "word": "女士",
+          "a": {
+            "text": "王先生",
+            "words": "~王:wáng 先生",
+            "meaning": "Mr. Wang"
+          },
+          "b": {
+            "text": "王女士",
+            "words": "~王:wáng 女士",
+            "meaning": "Ms. Wang"
+          }
+        },
+        {
+          "word": "男",
+          "a": {
+            "text": "女学生",
+            "words": "女 学生",
+            "meaning": "A female student"
+          },
+          "b": {
+            "text": "男学生",
+            "words": "男 学生",
+            "meaning": "A male student"
+          }
+        },
+        {
+          "word": "女",
+          "a": {
+            "text": "男老师",
+            "words": "男 老师",
+            "meaning": "A male teacher"
+          },
+          "b": {
+            "text": "女老师",
+            "words": "女 老师",
+            "meaning": "A female teacher"
+          }
+        },
+        {
+          "word": "您",
+          "a": {
+            "text": "你是老师。",
+            "words": "你 是 老师 。",
+            "meaning": "You are a teacher."
+          },
+          "b": {
+            "text": "您是老师。",
+            "words": "您 是 老师 。",
+            "meaning": "You are a teacher. (polite)"
+          }
         }
       ],
       "contentComplete": true
@@ -3545,6 +3863,138 @@
           "why": "很好 is very well and 你呢 turns the question back to you. 不好 is not well, and 他呢 asks about him."
         }
       ],
+      "contrasts": [
+        {
+          "word": "很",
+          "a": {
+            "text": "我不高兴。",
+            "words": "我 不 高兴 。",
+            "meaning": "I am not happy."
+          },
+          "b": {
+            "text": "我很高兴。",
+            "words": "我 很 高兴 。",
+            "meaning": "I am very happy."
+          }
+        },
+        {
+          "word": "非常",
+          "a": {
+            "text": "我很高兴。",
+            "words": "我 很 高兴 。",
+            "meaning": "I am very happy."
+          },
+          "b": {
+            "text": "我非常高兴。",
+            "words": "我 非常 高兴 。",
+            "meaning": "I am extremely happy."
+          }
+        },
+        {
+          "word": "真",
+          "a": {
+            "text": "我很高兴。",
+            "words": "我 很 高兴 。",
+            "meaning": "I am very happy."
+          },
+          "b": {
+            "text": "我真高兴！",
+            "words": "我 真 高兴 ！",
+            "meaning": "I am really happy!"
+          }
+        },
+        {
+          "word": "都",
+          "a": {
+            "text": "他是学生。",
+            "words": "他 是 学生 。",
+            "meaning": "He is a student."
+          },
+          "b": {
+            "text": "他们都是学生。",
+            "words": "他们 都 是 学生 。",
+            "meaning": "They are all students."
+          }
+        },
+        {
+          "word": "也",
+          "a": {
+            "text": "我是学生。",
+            "words": "我 是 学生 。",
+            "meaning": "I am a student."
+          },
+          "b": {
+            "text": "我也是学生。",
+            "words": "我 也 是 学生 。",
+            "meaning": "I am also a student."
+          }
+        },
+        {
+          "word": "和",
+          "a": {
+            "text": "他是我同学。",
+            "words": "他 是 我 同学 。",
+            "meaning": "He is my classmate."
+          },
+          "b": {
+            "text": "他和我是同学。",
+            "words": "他 和 我 是 同学 。",
+            "meaning": "He and I are classmates."
+          }
+        },
+        {
+          "word": "还",
+          "a": {
+            "text": "我是学生。",
+            "words": "我 是 学生 。",
+            "meaning": "I am a student."
+          },
+          "b": {
+            "text": "我还是学生。",
+            "words": "我 还 是 学生 。",
+            "meaning": "I am still a student."
+          }
+        },
+        {
+          "word": "吗",
+          "a": {
+            "text": "你是老师。",
+            "words": "你 是 老师 。",
+            "meaning": "You are a teacher."
+          },
+          "b": {
+            "text": "你是老师吗？",
+            "words": "你 是 老师 吗 ？",
+            "meaning": "Are you a teacher?"
+          }
+        },
+        {
+          "word": "呢",
+          "a": {
+            "text": "你好吗？",
+            "words": "你 好 吗 ？",
+            "meaning": "How are you?"
+          },
+          "b": {
+            "text": "我很好，你呢？",
+            "words": "我 很 好 ， 你 呢 ？",
+            "meaning": "I am fine, and you?"
+          }
+        },
+        {
+          "word": "吧",
+          "a": {
+            "text": "你是老师吗？",
+            "words": "你 是 老师 吗 ？",
+            "meaning": "Are you a teacher?"
+          },
+          "b": {
+            "text": "你是老师吧？",
+            "words": "你 是 老师 吧 ？",
+            "meaning": "You are a teacher, right?"
+          }
+        }
+      ],
       "contentComplete": true
     },
     {
@@ -3817,6 +4267,47 @@
           "answers": "一百零五",
           "words": "一 百 零 五",
           "why": "One hundred is 一百, then 零 for the empty tens place, then 五: 一百零五. 一百五 would mean 150."
+        }
+      ],
+      "contrasts": [
+        {
+          "word": "零",
+          "a": {
+            "text": "一百一十",
+            "words": "一 百 一 十",
+            "meaning": "One hundred and ten"
+          },
+          "b": {
+            "text": "一百零一",
+            "words": "一 百 零 一",
+            "meaning": "One hundred and one"
+          }
+        },
+        {
+          "word": "百",
+          "a": {
+            "text": "十",
+            "words": "十",
+            "meaning": "Ten"
+          },
+          "b": {
+            "text": "一百",
+            "words": "一 百",
+            "meaning": "One hundred"
+          }
+        },
+        {
+          "word": "千",
+          "a": {
+            "text": "一百",
+            "words": "一 百",
+            "meaning": "One hundred"
+          },
+          "b": {
+            "text": "一千",
+            "words": "一 千",
+            "meaning": "One thousand"
+          }
         }
       ],
       "contentComplete": true

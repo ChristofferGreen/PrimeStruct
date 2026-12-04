@@ -1,0 +1,61 @@
+// Rules for the contrast pairs of the words that cannot be drawn (TODO-6556, docs/Hsk1WordGroupsPlan.md section 2): a pair
+// belongs to a word of its own group that is marked `contrast`, both lines use only the words the group may use (the same
+// rule as a sentence: the group's words and the words of the groups it requires), each line joins back to its text, the two
+// lines differ, and the word is in at least one of them. Each rule is one small function that reports into `Problems`.
+// scripts/check_hsk1_course.py checks the same rules.
+
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./course_validate_structure.prime">
+import<"./course_validate_group_content.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The pair belongs to a vocabulary word that is marked contrast and is a word of the group that holds the pair, once.
+[effects(heap_alloc)]
+check_contrast_owner([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [WordGroup] group, [i32] groupPos,
+                     [GroupContrast] pair, [i32] at, [Reference<Problems>] problems) {
+  [i32] entry{vocab_index(vocab, pair.word.view())}
+  if(entry < 0) {
+    problems.reportWord("group", group.id.view(), "has a contrast pair for a word that is not in the vocabulary:", pair.word.view())
+    return()
+  }
+  if(!vocab[entry].illustration.view().equalsText("contrast")) {
+    problems.reportWord("group", group.id.view(), "has a contrast pair for a word that is not marked contrast:", pair.word.view())
+  }
+  if(group_of_word(groups, pair.word.view()) != groupPos) {
+    problems.reportWord("group", group.id.view(), "has a contrast pair for a word of another group:", pair.word.view())
+  }
+  for([i32 mut] before{0}; before < at; ++before) {
+    if(group.contrasts[before].word.view().equals(pair.word.view())) {
+      problems.reportWord("group", group.id.view(), "has two contrast pairs for the word:", pair.word.view())
+    }
+  }
+}
+
+// The two lines of a pair differ, and the word is in at least one of them.
+[effects(heap_alloc)]
+check_contrast_lines([WordGroup] group, [GroupContrast] pair, [Reference<Problems>] problems) {
+  if(pair.a.text.view().equals(pair.b.text.view())) {
+    problems.reportWord("group", group.id.view(), "has a contrast pair whose two lines are the same:", pair.word.view())
+  }
+  if(!pair.a.text.view().contains(pair.word.view()) && !pair.b.text.view().contains(pair.word.view())) {
+    problems.reportWord("group", group.id.view(), "has a contrast pair with no line that uses the word:", pair.word.view())
+  }
+}
+
+// Every contrast pair of every group passes the rules above, and both of its lines the rules of a sentence.
+[effects(heap_alloc)]
+check_group_contrasts([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < groups.count(); ++n) {
+    [vector<i32>] scope{group_scope(groups, n)}
+    for([i32 mut] p{0}; p < groups[n].contrasts.count(); ++p) {
+      [GroupContrast] pair{groups[n].contrasts[p]}
+      check_contrast_owner(groups, vocab, groups[n], n, pair, p, problems)
+      check_contrast_lines(groups[n], pair, problems)
+      check_group_line(groups, vocab, scope, groups[n], pair.a, problems)
+      check_group_line(groups, vocab, scope, groups[n], pair.b, problems)
+    }
+  }
+}

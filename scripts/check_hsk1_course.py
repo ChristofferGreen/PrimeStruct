@@ -57,6 +57,12 @@ CATEGORIES = set(
     "person animal food drink place time number measure object action quality adverb modal pronoun particle question "
     "expression locative conjunction preposition abstract language media vehicle quantity".split()
 )
+# Parts of speech of a vocabulary entry's `pos` (TODO-6555); keep in step with part_of_speech_tokens() in
+# course_validate_structure.prime.
+PART_OF_SPEECH = set(
+    "noun verb modal adjective adverb pronoun question number quantity measure particle affix conjunction preposition "
+    "locative interjection phrase".split()
+)
 TEMPLATE_FIELDS = {"id", "frame", "english", "excluded", "band", "patterns", "note"}
 MAX_TEMPLATE_SLOTS = 4
 MIN_RIGHT_FILLS = 3
@@ -744,6 +750,7 @@ def check_template_frame(where, entry, vocab, patterns):
             problem(where, f"the English template does not use slot {number}")
     if any(number > len(pieces) for number in used):
         problem(where, "the English template uses a slot the frame does not have")
+        return None
     lists = []
     for piece in pieces:
         words = template_candidates(piece, vocab, excluded)
@@ -1024,6 +1031,44 @@ def check_group_word_scope(where, words, group, groups, scopes, vocab, skip_name
             problem(where, f"uses {token!r}, a word that is in no group")
         elif token not in scopes[group.get("id")]:
             problem(where, f"uses {token!r}, a word of a group it does not require")
+
+
+def check_group_contrasts(g, groups, scopes, vocab, illustration):
+    """course_validate_contrast.prime (TODO-6556): a contrast pair belongs to a word of its own group that is marked contrast;
+    both lines pass the rules of a sentence (words in scope, the segmentation spells the text, a meaning), differ, and the
+    word is in at least one of them."""
+    own = {w for batch in g.get("batches", "").split("|") for w in batch.split()}
+    seen = set()
+    for pair in g.get("contrasts", []):
+        word = pair.get("word", "")
+        where = f"groups.json {g.get('id', '?')} contrast {word}"
+        if word not in vocab:
+            problem(where, "is for a word that is not in the vocabulary")
+            continue
+        if illustration.get(word) != "contrast":
+            problem(where, "is for a word that is not marked contrast")
+        if word not in own:
+            problem(where, "is for a word of another group")
+        if word in seen:
+            problem(where, "has two pairs for the same word")
+        seen.add(word)
+        lines = [pair.get("a", {}), pair.get("b", {})]
+        for line in lines:
+            if not line.get("text") or not line.get("meaning") or not line.get("words"):
+                problem(where, "has a line without text, words or meaning")
+                continue
+            check_tokens(where, line["words"], vocab)
+            joined = "".join(t[1:].split(":")[0] if t.startswith("~") else t for t in line["words"].split())
+            if joined != line["text"]:
+                problem(where, f"the words of {line['text']!r} do not spell it")
+            for token in line["words"].split():
+                if token.startswith("~") and (token.count(":") != 1 or not token.split(":")[1]):
+                    problem(where, f"name {token!r} has no pinyin (write ~王:wáng)")
+            check_group_word_scope(f"{where} {line['text']}", line["words"], g, groups, scopes, vocab, True)
+        if lines[0].get("text") == lines[1].get("text"):
+            problem(where, "has two lines that are the same")
+        if not any(word in line.get("text", "") for line in lines):
+            problem(where, "has no line that uses the word")
 
 
 def story_core(vocab, line):
@@ -1369,8 +1414,9 @@ def print_gaps(d):
     print("vocabulary.json and characters.json")
     gap_row("pictures drawn (of picture words)", sum(1 for v in pictures if v.get("image")), len(pictures))
     gap_row("words with categories", sum(1 for v in vocab if v.get("categories")), total)
-    gap_row("words with a part of speech field", sum(1 for v in vocab if v.get("partOfSpeech")), total, "TODO-6555")
-    gap_row("contrast words with a contrast pair", sum(1 for v in vocab if v.get("contrast")), total - len(pictures), "TODO-6556")
+    gap_row("words with a part of speech", sum(1 for v in vocab if v.get("pos")), total)
+    paired = {pair.get("word") for g in d["groups"] for pair in g.get("contrasts", [])}
+    gap_row("contrast words with a contrast pair", len(paired), total - len(pictures), "TODO-6556: groups 1 to 5 first")
     gap_row("words that are the target of a sentence", sum(1 for v in vocab if v["hanzi"] in counts), total)
     used = {t for _, i in d["items"] for t in i.get("words", "").split()}
     used |= {t for g in d["groups"] for line in g.get("sentences", []) + g.get("story", []) for t in line.get("words", "").split()}
@@ -1422,6 +1468,7 @@ def main(report=False, gaps=False):
 
     vocab = unique("vocabulary.json", [v.get("hanzi", "") for v in vocabulary], "hanzi")
     categories = {v.get("hanzi"): set(str(v.get("categories", "")).split()) for v in vocabulary}
+    illustration = {v.get("hanzi"): v.get("illustration") for v in vocabulary}
     for v in vocabulary:
         where = f"vocabulary.json {v.get('hanzi', '?')}"
         for field in ("hanzi", "pinyin", "gloss"):
@@ -1435,6 +1482,12 @@ def main(report=False, gaps=False):
         for tag in tags:
             if tag not in CATEGORIES:
                 problem(where, f"unknown category {tag!r}")
+        parts = str(v.get("pos", "")).split()
+        if len(parts) > 2:
+            problem(where, "pos names more than two parts of speech")
+        for part in parts:
+            if part not in PART_OF_SPEECH:
+                problem(where, f"unknown part of speech {part!r}")
         if v.get("image"):
             if not (COURSE / "images" / v["image"]).exists():
                 problem(where, f"picture {v['image']} does not exist")
@@ -1542,6 +1595,7 @@ def main(report=False, gaps=False):
                 problem(where, "has a line without text or meaning")
         for q in g.get("questions", []):
             check_group_question(where, g, q, groups, scopes, vocab)
+        check_group_contrasts(g, groups, scopes, vocab, illustration)
 
     course_chars = {c.get("hanzi") for c in characters}
     forms = check_traditional(traditional, vocab, course_chars) if traditional is not None else {}

@@ -24,7 +24,7 @@ check still reports 0 problems: every gap below is missing content, not wrong co
 | usage.json, words with a note | 60 | 80 to 120 | WordPagePlan section 2 |
 | items, skills at 2 checks, 1 remediation, 2 withheld | 24 | 24 | full |
 | placement, skills probed | 5 | 24 | five items by design (the brief's five-question placement) |
-| templates.json, grading categories with a slot | 6 | 25 | per-category variety (SentencePracticePlan section 7) |
+| templates.json, grading categories with a slot | 13 | 25 | per-category variety (SentencePracticePlan section 7) |
 | traditional.json, words / characters | 140 / 89 | 139 / 89 | full |
 | script_notes.json, patterns / merged characters | 7 / 7 | 7 / 9 | 发 and 干 are not course characters |
 | confusables.json, look-alike groups | 3 | 7 | 4 of the listed groups use characters that are not course characters |
@@ -46,8 +46,9 @@ A4 4); checks per lesson run from 2 (lesson 4) to 21 (lesson 22), none is empty.
 a rule for every word but 们; of groups 6 to 29, 223 of 242 words have none (everyday-actions has 5 of 11 covered,
 counting-things 6 of 11, names-countries 1 of 8). Usage notes: of the 119 words in a pitfall class (measure, modal,
 particle, adverb, question, preposition, conjunction, locative, pronoun and the plan's named cases) 74 have no note; the
-class is a rule of thumb for the report and says nothing about whether a word needs one. Templates: 14 templates,
-slots by category person 14, number 4, drink 4, food 2, place 2, animal 1.
+class is a rule of thumb for the report and says nothing about whether a word needs one. Templates: 23 templates,
+slots by category person 21, number 5, place 4, drink 4, quality 3, time 3, food 2, action 2, animal 1, measure 1, modal 1,
+object 1, vehicle 1.
 
 ## 2. What "full" means, and the leaves
 

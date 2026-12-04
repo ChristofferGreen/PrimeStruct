@@ -119,7 +119,7 @@ stylesheet_text() {
   css(out, "[hidden]{display:none!important}")
   css(out, ":root{--tone1:#B42318;--tone2:#1E6B2F;--tone3:#1D4ED8;--tone4:#7E22CE;--tone5:#5B6170}@media (prefers-color-scheme:dark){:root{--tone1:#FF9B8D;--tone2:#7FD58F;--tone3:#8AB4FF;--tone4:#D8A6FF;--tone5:#A9AEBB}}")
   css(out, ".tone1{color:var(--tone1)}.tone2{color:var(--tone2)}.tone3{color:var(--tone3)}.tone4{color:var(--tone4)}.tone5{color:var(--tone5)}")
-  css(out, ".wordintro h1.bigword{font-size:72px;line-height:1.1;font-weight:700;overflow-wrap:anywhere}.wordintro .pinyin{font-size:30px;font-weight:600}.wordintro .meaning{font-size:20px;color:var(--text2)}")
+  css(out, ".wordintro h1.bigword{font-size:72px;line-height:1.1;font-weight:700;overflow-wrap:anywhere}.wordintro .pinyin{font-size:30px;font-weight:600}.wordintro .meaning{font-size:20px;color:var(--text2)}.wordintro .pos{font-size:15px;font-style:italic;color:var(--text2);margin-top:0}")
   css(out, "figure.picture{margin:0}img.wordpic{display:block;width:160px;height:160px;max-width:100%;border-radius:14px}")
   css(out, "section.build,section.examples{display:flex;flex-direction:column;gap:16px}")
   css(out, "article.char{display:grid;grid-template-columns:minmax(0,1fr) 172px;gap:16px;align-items:start;padding-top:16px;border-top:1px solid var(--line)}.chardesc{display:flex;flex-direction:column;gap:8px}")

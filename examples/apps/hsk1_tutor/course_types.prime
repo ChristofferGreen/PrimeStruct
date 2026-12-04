@@ -24,7 +24,9 @@ Syllabus() {
 // word has `image` (the file name under course/images/, served at /images/<file>) and `imageAlt` (its alt text) once it is
 // drawn. `categories` are the slot-grading categories (docs/Hsk1SentencePracticePlan.md section 4): one or more words
 // separated by spaces, each one of `vocabulary_categories()` in course_validate_structure.prime; kept apart from the part of
-// speech (TODO-6555).
+// speech. `pos` (TODO-6555) is the part of speech the word page shows under the meaning: one or two words separated by
+// spaces (a word with two uses, such as 下 or 病, names both), each one of `part_of_speech_tokens()` in
+// course_validate_structure.prime; empty when not yet filled.
 [struct]
 VocabEntry() {
   [String mut] hanzi{String{}}
@@ -32,6 +34,7 @@ VocabEntry() {
   [String mut] gloss{String{}}
   [String mut] topic{String{}}
   [String mut] categories{String{}}
+  [String mut] pos{String{}}
   [String mut] status{String{}}
   [String mut] illustration{String{}}
   [String mut] image{String{}}
@@ -152,6 +155,17 @@ GroupLine() {
   [String mut] kind{String{}}
 }
 
+// A contrast pair of a word that cannot be drawn (TODO-6556, docs/Hsk1WordGroupsPlan.md section 2): two short lines of
+// the word's own group, `a` and `b`, that differ in what the word adds (我是学生 / 我也是学生), each segmented like a
+// sentence with its meaning. `word` is the vocabulary entry the pair belongs to; it is marked `contrast`, belongs to the
+// group that holds the pair, and appears in `a.text` or `b.text`.
+[struct]
+GroupContrast() {
+  [String mut] word{String{}}
+  [GroupLine mut] a{GroupLine{}}
+  [GroupLine mut] b{GroupLine{}}
+}
+
 // A comprehension question of a group. `kind` is "choice" (`options` separated by ` / `) or "typed"; `answers` are the
 // accepted variants separated by `|`. `words` lists the Chinese words the prompt, options and answers use, each once,
 // separated by spaces; a right answer passes their recognition tracks (engine_story.prime). `why` is the feedback: one or two
@@ -188,6 +202,8 @@ WordGroup() {
   [vector<GroupLine> mut] sentences{vector<GroupLine>()}
   [vector<GroupLine> mut] story{vector<GroupLine>()}
   [vector<GroupQuestion> mut] questions{vector<GroupQuestion>()}
+  // The contrast pairs of the group's contrast words (TODO-6556); optional, a group may have none.
+  [vector<GroupContrast> mut] contrasts{vector<GroupContrast>()}
 }
 
 // How one character of the vocabulary is built (docs/Hsk1WordGroupsPlan.md section 2a), from characters.json. `kind` is

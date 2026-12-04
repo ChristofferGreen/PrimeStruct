@@ -66,6 +66,66 @@ valid_category([StringView] category) {
   return(false)
 }
 
+// The parts of speech an entry's `pos` may name, separated by spaces (TODO-6555). Keep scripts/check_hsk1_course.py
+// PART_OF_SPEECH in step. `question` is a question word, `quantity` a word such as 一点儿 or 一些, `affix` a prefix or
+// suffix (第, 们, 边) and `phrase` a fixed expression (你好, 再见).
+[return<string> effects(none)]
+part_of_speech_tokens() {
+  return("noun verb modal adjective adverb pronoun question number quantity measure particle affix conjunction preposition locative interjection phrase")
+}
+
+// Whether `token` is one of `part_of_speech_tokens()`.
+[return<bool> effects(none)]
+valid_part_of_speech([StringView] token) {
+  [StringView] all{textOf(part_of_speech_tokens())}
+  [i32] total{list_count(all, " ")}
+  for([i32 mut] n{0i32}; n < total; ++n) {
+    if(list_piece(all, " ", n).equals(token)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The name the word page shows for a part-of-speech token; any other token is returned as it is.
+[String effects(heap_alloc)]
+part_of_speech_label([StringView] token) {
+  if(token.equalsText("modal")) {
+    return(stringFrom("modal verb"))
+  }
+  if(token.equalsText("question")) {
+    return(stringFrom("question word"))
+  }
+  if(token.equalsText("quantity")) {
+    return(stringFrom("quantity word"))
+  }
+  if(token.equalsText("measure")) {
+    return(stringFrom("measure word"))
+  }
+  if(token.equalsText("locative")) {
+    return(stringFrom("locative word"))
+  }
+  if(token.equalsText("affix")) {
+    return(stringFrom("prefix or suffix"))
+  }
+  return(token.toOwned())
+}
+
+// The line the word page shows under the meaning: the labels of the entry's parts of speech, separated by commas, or an
+// empty text for an entry with none.
+[String effects(heap_alloc)]
+part_of_speech_text([StringView] pos) {
+  [String mut] text{String{}}
+  [i32] total{list_count(pos, " ")}
+  for([i32 mut] n{0i32}; pos.count() > 0i32 && n < total; ++n) {
+    if(n > 0i32) {
+      text.append(", ")
+    }
+    text.appendString(part_of_speech_label(list_piece(pos, " ", n)))
+  }
+  return(text)
+}
+
 // A vocabulary entry has a status, a gloss, tone-marked pinyin (no tone digits) and a hanzi no other entry has.
 [effects(heap_alloc)]
 check_vocabulary([vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
@@ -88,6 +148,16 @@ check_vocabulary([vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
       [StringView] tag{list_piece(entry.categories.view(), " ", c)}
       if(!valid_category(tag)) {
         problems.reportWord("vocabulary", entry.hanzi.view(), "unknown category:", tag)
+      }
+    }
+    [i32] posCount{list_count(entry.pos.view(), " ")}
+    if(entry.pos.count() > 0i32 && posCount > 2i32) {
+      problems.report("vocabulary", entry.hanzi.view(), "pos names more than two parts of speech")
+    }
+    for([i32 mut] p{0i32}; entry.pos.count() > 0i32 && p < posCount; ++p) {
+      [StringView] token{list_piece(entry.pos.view(), " ", p)}
+      if(!valid_part_of_speech(token)) {
+        problems.reportWord("vocabulary", entry.hanzi.view(), "unknown part of speech:", token)
       }
     }
     [StringView] pinyin{entry.pinyin.view()}

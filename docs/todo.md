@@ -145,11 +145,10 @@ of sync with them.
 | TODO-6803 | The last region has no gate on the map, so its check cannot be taken | ready | hsk1-tutor |
 | TODO-6808 | The syllabus owner decides whether 外国 and 国外 become vocabulary entries | deferred | hsk1-tutor |
 | TODO-6788 | The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line | ready | hsk1-tutor |
-| TODO-6715 | Sentence templates for time, quality, measure, place and modal slots | deferred | hsk1-tutor |
+| TODO-6809 | Six contrast words of groups 1 to 5 have no contrast pair | ready | hsk1-tutor |
+| TODO-6811 | A template's `{s}` ending writes "studys" for a verb ending in a consonant and y | ready | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
-| TODO-6555 | Vocabulary entries carry a part of speech and the introduction page shows it | ready | hsk1-tutor |
-| TODO-6556 | Contrast pairs for the words that cannot be drawn | ready | hsk1-tutor |
 | TODO-6557 | `f(course, g(course)).count()` on a String call result fails VM lowering with "cannot resolve struct layout: Course" | ready | vm-lowering |
 | TODO-6558 | `primec --emit=optcpp` cannot resolve struct layout: Course for a struct field passed as an argument or a call result used as an argument | ready | vm-lowering |
 | TODO-6526 | `f(course, x).field.count()` on a call result fails VM lowering with "cannot resolve struct layout: Course" | ready | vm-lowering |
@@ -615,19 +614,30 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: these two words; no other word-list change.
   - repro: `grep -n "外 国" examples/apps/hsk1_tutor/course/groups.json` lists the cut lines.
 
-- [ ] TODO-6715: Sentence templates for time, quality, measure, place and modal slots
+- [ ] TODO-6809: Six contrast words of groups 1 to 5 have no contrast pair
   - owner: ai
-  - status: deferred
-  - deferred_reason: the slot rules it needed are done (TODO-6710 to TODO-6712); queued behind the ready leaves
+  - status: ready
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor content gaps (docs/Hsk1SentencePracticePlan.md section 7; docs/Hsk1ContentGaps.md)
+  - phase: HSK 1 tutor word groups (follow-up of TODO-6556)
   - parallel_track: hsk1-tutor
-  - scope: course/templates.json has 14 templates whose slots use only person, drink, food, number, place and animal; 19 of the 25 grading categories (time, quality, measure, object, locative, modal, question, quantity and others) fill no template slot, so a word of those categories gets a written sentence or none. Add about 10 templates (for example `[person] [time] 去 [place]`, `[person] 很 [quality]`, `[person] 想 [action]`, `[person] 在 [place]`, `[number][measure][object]`) with English, a band and the patterns, each passing the template check of scripts/check_hsk1_course.py (at least three right fills, none refused by a slot rule).
+  - scope: TODO-6556 wrote 37 contrast pairs for groups 1 to 5. Six contrast words have none because no natural pair uses only the words of their group and the groups it requires: 请 and 请问 (greetings: 请 needs a verb such as 请坐 or 请进, 请问 a question), 太 (very-also-all: 太好了 needs 了, group 6 or later), 再 (needs a verb, 再说, or only stands in 再见), 一点儿 and 有点儿 (a negative adjective, 有点儿贵 or 有点儿累, is in a later group). Decide for each: a pair built from a later group's words shown with a note, or no pair (the page keeps its examples). Do not loosen the scope rule of course_validate_contrast.prime without deciding it here.
   - acceptance:
-    - `--gaps` shows at most 12 grading categories with no template slot
-    - the template check reports 0 problems
-  - stop_rule: about 10 templates; each is reviewed once.
-  - repro: `python3 scripts/check_hsk1_course.py --gaps`, templates.json: slots by category lists 6 categories and "grading categories no template slot uses" 19 of 25.
+    - each of the six words has a pair that passes the contrast check, or the decision not to give it one is written in docs/Hsk1WordGroupsPlan.md
+  - stop_rule: these six words; the pairs of groups 6 to 29 are separate leaves.
+  - repro: `python3 scripts/check_hsk1_course.py --gaps`: "contrast words with a contrast pair" is 37 of 185, and 请 shows no Compare section.
+
+- [ ] TODO-6811: A template's `{s}` ending writes "studys" for a verb ending in a consonant and y
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence templates (found doing TODO-6715)
+  - parallel_track: hsk1-tutor
+  - scope: engine_template_english.prime and its mirror in scripts/check_hsk1_course.py add `s` after the short gloss of a verb fill, so 学习 gives "The doctor studys in the evening." The two `{s}` and `{es}` markers cannot spell study to studies, carry to carries, or try to tries. T-part-of-day leaves 学习 out for now. Teach the marker the y rule in both places (and keep the check's English test), then allow 学习 in T-part-of-day and T-want-do again where it reads naturally.
+  - acceptance:
+    - the English of a template with 学习 as the verb reads "studies" in the app and in `check_hsk1_course.py --sentences`
+    - the two implementations agree
+  - stop_rule: the verb ending of `{s}` and `{es}`.
+  - repro: put 学习 back into T-part-of-day's action list (templates.json) and run `python3 scripts/check_hsk1_course.py --sentences`: the sample reads "studys".
 
 - [ ] TODO-6716: A native speaker reads word groups 6 to 29 and fills reviewed_by
   - owner: human
@@ -641,19 +651,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - reviewedBy and reviewedOn are set for groups 6 to 29, or each correction is made
   - stop_rule: groups 6 to 29; do not start before their content is complete.
   - repro: `python3 scripts/check_hsk1_course.py --gaps`: "groups read by a native speaker" is 0 of 29.
-
-- [ ] TODO-6555: Vocabulary entries carry a part of speech and the introduction page shows it
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor word groups (found implementing TODO-6500)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordGroupsPlan.md section 2 asks the word page for the part of speech beside the meaning, but course/vocabulary.json has no such field, so the page of TODO-6500 shows the meaning only. Add an optional `pos` field (noun, verb, adjective, adverb, pronoun, measure word, particle, number, conjunction, ... a small checked set) to `VocabEntry`, load it, validate it in course_check, fill it for the entries of groups 1 to 5 (the rest when their group's content is written) and show it on the introduction page under the meaning.
-  - acceptance:
-    - course_check refuses an unknown `pos` value
-    - web_check: the page of 学生 says noun, and a word without `pos` shows none
-  - stop_rule: the field, its check, groups 1 to 5 and the display; the other groups are filled with their content leaves.
-  - repro: open /word?w=11 (学生): the page has no part of speech.
 
 - [ ] TODO-6615: The word buttons of an order question do nothing without the script
   - owner: ai
@@ -764,19 +761,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a request that shows or grades a slot question searches once; the measured time on a full vocabulary is written in the leaf's result
   - stop_rule: the memo and the measurement.
   - repro: a learner with every word met opens a slot question: the search runs about five times per tile tap.
-
-- [ ] TODO-6556: Contrast pairs for the words that cannot be drawn
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor word groups (found implementing TODO-6500)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordGroupsPlan.md section 2: a word marked `contrast` (的, 了, 也, 很, 都, 吗 ... 185 entries) gets a contrast pair on its page instead of a picture (我是学生 / 我也是学生), but the course data has no field for the pair, so TODO-6500 shows only the examples for those words. Add `contrast` to the entry or the group (two lines, each segmented like a sentence, with meanings), validate it against the building order, show it on the page for contrast words, and write the pairs of groups 1 to 5. (The name-token half is done in TODO-6502: a name is written `~王:wáng`, the course check requires its pinyin and the word page shows it.) The pairs of groups 1 to 5 stay open here.
-  - acceptance:
-    - web_check: the page of 也 shows a pair with pinyin and meaning on tap; a picture word shows none
-    - course_check refuses a pair that uses a word outside the building order
-  - stop_rule: the data field, the check, the display and groups 1 to 5; later groups with their content.
-  - repro: open /word?w=N for 也: no contrast pair is shown, only the group's examples (none yet).
 
 - [ ] TODO-6557: `f(course, g(course)).count()` on a String call result fails VM lowering with "cannot resolve struct layout: Course"
   - owner: ai

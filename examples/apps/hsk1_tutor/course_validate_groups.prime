@@ -7,6 +7,7 @@ import<"./course_types.prime">
 import<"./course_lookup.prime">
 import<"./course_validate_structure.prime">
 import<"./course_validate_group_content.prime">
+import<"./course_validate_contrast.prime">
 import /std/collections/*
 import /std/text/*
 import /std/text/view/*
@@ -128,4 +129,5 @@ validate_groups([vector<WordGroup>] groups, [vector<SkillNode>] skills, [vector<
     check_all_words_grouped(groups, vocab, problems)
   }
   check_group_content(groups, vocab, problems)
+  check_group_contrasts(groups, vocab, problems)
 }

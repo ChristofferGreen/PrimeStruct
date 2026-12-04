@@ -2869,6 +2869,8 @@ are left unarchived.
 | TODO-6541 | A program with its own `File` struct cannot import `/std/file/*` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6542 | A user struct named `Pointer` or `Reference` is read as the builtin wrapper | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6543 | PrimeStruct_hsk1_course_vm_5_5 needs 143 s of CPU and hits the 595 s cap in a loaded gate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6555 | Vocabulary entries carry a part of speech and the introduction page shows it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6556 | Contrast pairs for the words that cannot be drawn | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6561 | Write word groups 6 to 10: examples, story, questions and pictures | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6562 | Write word groups 11 to 29: examples, story, questions and pictures | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6565 | A new learner is offered no word group, because group 1 requires skill V1 and V1 needs evidence | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -2917,6 +2919,7 @@ are left unarchived.
 | TODO-6712 | Slot rules for the words of groups 23 to 29 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6713 | Usage notes for the measure, quantity, place and preposition words that have none | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6714 | Usage notes for the adverbs, particles and question words that have none | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6715 | Sentence templates for time, quality, measure, place and modal slots | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6726 | Measure words and question words of groups 7 and 9 have no noun or verb to stand with in their own group | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6727 | Slot rules refuse 认识 followed by 吗 and 不 followed by 和 (with) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6728 | Slot rules refused 有些 before a noun and 是, and 怎么样 sentences were counted as phrases | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -2954,6 +2957,7 @@ are left unarchived.
 | TODO-6795 | A `mut` array binding initialized from another array aliases it instead of copying | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6797 | A startup course failure prints only its first problem and the process lingers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6798 | check_hsk1_course.py misses what the server's course validator rejects | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6810 | check_hsk1_course.py crashes with an IndexError on a template whose English names a slot the frame lacks | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->
 

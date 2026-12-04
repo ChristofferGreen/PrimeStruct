@@ -222,6 +222,7 @@ read_vocabulary([Document] doc, [i32] list, [StringView] file, [Reference<String
     read_text(doc, entry, "gloss", file, n, word.gloss, error)
     read_text(doc, entry, "topic", file, n, word.topic, error)
     read_optional_text(doc, entry, "categories", word.categories)
+    read_optional_text(doc, entry, "pos", word.pos)
     read_text(doc, entry, "status", file, n, word.status, error)
     read_optional_text(doc, entry, "illustration", word.illustration)
     read_optional_text(doc, entry, "image", word.image)
@@ -326,6 +327,21 @@ need_field_list([Document] doc, [i32] entry, [string] name, [StringView] file, [
   return(need_list(doc, doc.get(entry, textOf(name)), file, error))
 }
 
+// One sentence, story line or contrast line: the object `node`, the `index`-th entry of the array described by `where`.
+[GroupLine effects(heap_alloc)]
+read_group_line([Document] doc, [i32] node, [StringView] where, [i32] index, [Reference<String> mut] error) {
+  [GroupLine mut] line{GroupLine{}}
+  read_text(doc, node, "text", where, index, line.text, error)
+  read_text(doc, node, "words", where, index, line.words, error)
+  read_text(doc, node, "meaning", where, index, line.meaning, error)
+  read_optional_text(doc, node, "targets", line.targets)
+  read_optional_text(doc, node, "patterns", line.patterns)
+  read_optional_text(doc, node, "band", line.band)
+  read_optional_text(doc, node, "kind", line.kind)
+  line.difficulty = convert<i32>(doc.asI64Or(doc.get(node, textOf("difficulty")), 0i64))
+  return(line)
+}
+
 // The sentences or story lines in the array field `name` of the group `entry`.
 [vector<GroupLine> effects(heap_alloc)]
 read_group_lines([Document] doc, [i32] entry, [string] name, [StringView] file, [i32] index, [Reference<String> mut] error) {
@@ -339,19 +355,33 @@ read_group_lines([Document] doc, [i32] entry, [string] name, [StringView] file, 
   where.append(name)
   where.append(")")
   for([i32 mut] n{0}; n < doc.count(list); ++n) {
-    [GroupLine mut] line{GroupLine{}}
-    read_text(doc, doc.at(list, n), "text", where.view(), n, line.text, error)
-    read_text(doc, doc.at(list, n), "words", where.view(), n, line.words, error)
-    read_text(doc, doc.at(list, n), "meaning", where.view(), n, line.meaning, error)
-    read_optional_text(doc, doc.at(list, n), "targets", line.targets)
-    read_optional_text(doc, doc.at(list, n), "patterns", line.patterns)
-    read_optional_text(doc, doc.at(list, n), "band", line.band)
-    read_optional_text(doc, doc.at(list, n), "kind", line.kind)
-    [i32] difficulty{convert<i32>(doc.asI64Or(doc.get(doc.at(list, n), textOf("difficulty")), 0i64))}
-    line.difficulty = difficulty
-    lines.push(line)
+    lines.push(read_group_line(doc, doc.at(list, n), where.view(), n, error))
   }
   return(lines)
+}
+
+// The contrast pairs in the optional array field "contrasts" of the group `entry`: objects {word, a, b} whose `a` and `b`
+// are lines (TODO-6556). A group without the field has none.
+[vector<GroupContrast> effects(heap_alloc)]
+read_group_contrasts([Document] doc, [i32] entry, [StringView] file, [i32] index, [Reference<String> mut] error) {
+  [vector<GroupContrast> mut] pairs{vector<GroupContrast>()}
+  if(!doc.isArray(doc.get(entry, textOf("contrasts")))) {
+    return(pairs)
+  }
+  if(!need_field_list(doc, entry, "contrasts", file, index, error)) {
+    return(pairs)
+  }
+  [i32] list{doc.get(entry, textOf("contrasts"))}
+  [String mut] where{file.toOwned()}
+  where.append(" (contrasts)")
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [GroupContrast mut] pair{GroupContrast{}}
+    read_text(doc, doc.at(list, n), "word", where.view(), n, pair.word, error)
+    pair.a = read_group_line(doc, doc.get(doc.at(list, n), textOf("a")), where.view(), n, error)
+    pair.b = read_group_line(doc, doc.get(doc.at(list, n), textOf("b")), where.view(), n, error)
+    pairs.push(pair)
+  }
+  return(pairs)
 }
 
 // The comprehension questions in the array field "questions" of the group `entry`.
@@ -400,6 +430,7 @@ read_groups([Document] doc, [i32] list, [StringView] file, [Reference<String> mu
     group.sentences = read_group_lines(doc, entry, "sentences", file, n, error)
     group.story = read_group_lines(doc, entry, "story", file, n, error)
     group.questions = read_group_questions(doc, entry, file, n, error)
+    group.contrasts = read_group_contrasts(doc, entry, file, n, error)
     groups.push(group)
   }
   return(groups)

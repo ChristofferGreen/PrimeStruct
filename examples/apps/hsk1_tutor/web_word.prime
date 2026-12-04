@@ -8,8 +8,9 @@
 // shows its pinyin and meaning. Nothing on the page is graded. The page works without the script: only the stroke animation
 // needs it (web_strokes.prime), and its place shows the character itself until the script has drawn it.
 //
-// Part of speech and the contrast pairs of words that cannot be drawn (的, 了, 也 ...) are not in the course data yet
-// (docs/todo.md), so the page shows neither.
+// The part of speech of a word (`pos` of vocabulary.json, TODO-6555) is shown under the meaning when the entry has one. A
+// word that cannot be drawn (的, 了, 也 ...) shows a "Compare" section with its contrast pair (TODO-6556, `contrasts` of its
+// group in groups.json) in the place of a picture.
 
 import<"./web_pages.prime">
 import<"./web_word_script.prime">
@@ -381,6 +382,53 @@ write_examples([/std/html/Writer mut] page, [Course] course, [StringView] word) 
   page.endElement("section")
 }
 
+// One line of a contrast pair as a `details` element: the line is what shows, opening it shows its pinyin and meaning.
+[effects(heap_alloc)]
+write_contrast_line([/std/html/Writer mut] page, [Course] course, [GroupLine] line) {
+  open_tag(page, "details", "example")
+  open_tag(page, "summary", "")
+  open_tag(page, "span", "sentence")
+  page.attribute("lang", "zh-Hans")
+  page.text(line.text.view())
+  page.endElement("span")
+  page.endElement("summary")
+  [String] pinyin{line_pinyin(course, line)}
+  open_tag(page, "p", "pinyin small")
+  page.attribute("lang", "zh-Latn-pinyin")
+  page.text(pinyin.view())
+  page.endElement("p")
+  open_tag(page, "p", "")
+  page.attribute("lang", "en")
+  page.text(line.meaning.view())
+  page.endElement("p")
+  page.endElement("details")
+}
+
+// The contrast pair of `word` (TODO-6556) as a "Compare" section of two lines, or nothing when the word has none: a word
+// that cannot be drawn (也, 了, 吗 ...) shows what it adds instead of a picture. The pair is in the word's own group.
+[effects(heap_alloc)]
+write_contrast_section([/std/html/Writer mut] page, [Course] course, [StringView] word) {
+  [i32] groupPos{group_of_word(course.groups, word)}
+  if(groupPos < 0) {
+    return()
+  }
+  for([i32 mut] n{0}; n < course.groups[groupPos].contrasts.count(); ++n) {
+    if(course.groups[groupPos].contrasts[n].word.view().equals(word)) {
+      open_tag(page, "section", "examples contrast")
+      page.attribute("aria-labelledby", "contrast-h")
+      open_tag(page, "h2", "")
+      page.attribute("id", "contrast-h")
+      page.text("Compare")
+      page.endElement("h2")
+      text_tag(page, "p", "small", "Two lines that differ in what this word adds. Tap one to see its pinyin and meaning.")
+      write_contrast_line(page, course, course.groups[groupPos].contrasts[n].a)
+      write_contrast_line(page, course, course.groups[groupPos].contrasts[n].b)
+      page.endElement("section")
+      return()
+    }
+  }
+}
+
 // How many course words a "Goes with" list shows at most.
 [i32 effects(none)]
 goes_with_limit() {
@@ -604,6 +652,12 @@ word_intro_page([Course] course, [i32] index, [StringView] eyebrow, [bool] inBat
   page.attribute("lang", "en")
   page.text(entry.gloss.view())
   page.endElement("p")
+  if(entry.pos.count() > 0) {
+    open_tag(page, "p", "pos")
+    page.attribute("lang", "en")
+    page.text(part_of_speech_text(entry.pos.view()).view())
+    page.endElement("p")
+  }
   if(entry.image.count() > 0) {
     open_tag(page, "figure", "picture")
     [String mut] src{stringFrom("/images/")}
@@ -618,6 +672,7 @@ word_intro_page([Course] course, [i32] index, [StringView] eyebrow, [bool] inBat
   }
   write_usage_section(page, course, entry)
   write_goes_with_section(page, course, entry)
+  write_contrast_section(page, course, entry.hanzi.view())
   write_examples(page, course, entry.hanzi.view())
   write_build_section(page, course, entry.hanzi.view())
   write_advanced_section(page, course, entry)
