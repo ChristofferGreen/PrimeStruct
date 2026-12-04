@@ -200,7 +200,6 @@ of sync with them.
 | TODO-5977 | Semantics diagnostics go through one builder | deferred | reuse-diagnostic-builder |
 | TODO-6541 | A program with its own `File` struct cannot import `/std/file/*` | ready | name-resolution |
 | TODO-6542 | A user struct named `Pointer` or `Reference` is read as the builtin wrapper | ready | name-resolution |
-| TODO-6543 | PrimeStruct_hsk1_course_vm_5_5 needs 143 s of CPU and hits the 595 s cap in a loaded gate | ready | test-reliability |
 
 ### Ready Now
 
@@ -1344,19 +1343,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - program matrix cases in the user_shadows suite; focused tests only
   - stop_rule: `Pointer` and `Reference`.
   - repro: `[struct] Pointer() { [i32] id{7} }` then `[Pointer] p{Pointer{}}` in `main`; `primevm` reports `Pointer requires a template argument`.
-
-- [ ] TODO-6543: PrimeStruct_hsk1_course_vm_5_5 needs 143 s of CPU and hits the 595 s cap in a loaded gate
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: test reliability (found by the TODO-6535 gate; follows TODO-6536)
-  - parallel_track: test-reliability
-  - scope: In two full `./scripts/compile.sh --release` gates of 2026-12-04 `PrimeStruct_hsk1_course_vm_5_5` hit the hard cap (the first time at 601.96 s with no output, the second time killed by the watchdog at 595 s) while the rest of the gate passed (3402 of 3403). The second log shows the cause: `primevm examples/apps/hsk1_tutor/engine_check.prime` had used 150 s of CPU, at 25 percent of one core under a load average of 117, with beats arriving until the kill. Run alone the shard passes in 143.32 s. The shard is one `engine_check.prime` run that costs about 150 s of CPU, so any loaded gate misses the cap; the beat added by TODO-6536 keeps the silence watchdog quiet but does not shorten the run. Make `engine_check.prime` cheaper or split its checks across shards so each needs well under a minute of CPU. Do not raise a timeout.
-  - acceptance:
-    - each HSK 1 course shard needs under 60 s of CPU when run alone, and `PrimeStruct_hsk1_course_vm_5_5` passes in a gate with a load average above 100
-    - focused tests only (the owner's machine is slow)
-  - stop_rule: the `engine_check.prime` shard split or speedup; not the other HSK 1 leaves.
-  - repro: `./scripts/compile.sh --release` while other builds run (load average above 100): `PrimeStruct_hsk1_course_vm_5_5` is killed at the hard cap; `ctest -R 'PrimeStruct_hsk1_course_vm_5_5$'` alone passes in 143.32 s.
 
 - [ ] TODO-6421: A `string` field or literal does not convert to a `StringView` parameter
   - owner: ai

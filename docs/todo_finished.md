@@ -2857,6 +2857,7 @@ are left unarchived.
 | TODO-6530 | PrimeStruct_hsk1_course_vm hits its 595 s hard cap in a loaded gate and takes 99 s alone | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6535 | A user struct named `File` or `Buffer` is read as the builtin generic type | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6536 | PrimeStruct_hsk1_course_vm_8_8 is killed by the silence watchdog in a loaded gate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6543 | PrimeStruct_hsk1_course_vm_5_5 needs 143 s of CPU and hits the 595 s cap in a loaded gate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->
 

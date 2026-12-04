@@ -6,7 +6,9 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <functional>
 #include <limits>
+#include <queue>
 #include <sstream>
 #include <unordered_set>
 #include <vector>
@@ -634,6 +636,35 @@ private:
   size_t size_ = 0;
 };
 
+// The blocks a forward dataflow analysis still has to visit, lowest index first. Blocks are numbered in code order, so
+// a forward edge goes to a higher index: visiting the lowest pending block first lets every predecessor merge into a
+// block before the block runs, and a block is revisited only when a loop edge changes its entry. A LIFO stack revisits
+// blocks once per change that travels along each path, which is quadratic in a long function with many joins.
+class BlockWorklist {
+public:
+  explicit BlockWorklist(size_t blockCount) : queued_(blockCount, false) {
+  }
+  bool empty() const {
+    return pending_.empty();
+  }
+  void push(size_t block) {
+    if (!queued_[block]) {
+      queued_[block] = true;
+      pending_.push(block);
+    }
+  }
+  size_t pop() {
+    const size_t block = pending_.top();
+    pending_.pop();
+    queued_[block] = false;
+    return block;
+  }
+
+private:
+  std::priority_queue<size_t, std::vector<size_t>, std::greater<size_t>> pending_;
+  std::vector<bool> queued_;
+};
+
 bool validateStackBalance(const IrModule &module,
                           size_t functionIndex,
                           const IrFunction &function,
@@ -707,10 +738,10 @@ bool validateNoOwnFrameAddressReturn(const IrModule &module,
   entry[0].locals.assign(static_cast<size_t>(frameSlots));
   entry[0].stack.assign(function.parameterCount, false);
   seen[0] = true;
-  std::vector<size_t> worklist = {0};
+  BlockWorklist worklist(cfg.blocks.size());
+  worklist.push(0);
   while (!worklist.empty()) {
-    const size_t b = worklist.back();
-    worklist.pop_back();
+    const size_t b = worklist.pop();
     State state = entry[b];
     const IrCfgBlock &block = cfg.blocks[b];
     for (size_t i = block.start; i < block.end; ++i) {
@@ -763,7 +794,7 @@ bool validateNoOwnFrameAddressReturn(const IrModule &module,
       if (!seen[successor]) {
         entry[successor] = state;
         seen[successor] = true;
-        worklist.push_back(successor);
+        worklist.push(successor);
         continue;
       }
       State &into = entry[successor];
@@ -776,7 +807,7 @@ bool validateNoOwnFrameAddressReturn(const IrModule &module,
         }
       }
       if (changed) {
-        worklist.push_back(successor);
+        worklist.push(successor);
       }
     }
   }
@@ -816,10 +847,10 @@ bool validateTaskWaitOperands(const IrModule &module,
   entry[0].locals.assign(static_cast<size_t>(frameSlots));
   entry[0].stack.assign(function.parameterCount, false);
   seen[0] = true;
-  std::vector<size_t> worklist = {0};
+  BlockWorklist worklist(cfg.blocks.size());
+  worklist.push(0);
   while (!worklist.empty()) {
-    const size_t b = worklist.back();
-    worklist.pop_back();
+    const size_t b = worklist.pop();
     State state = entry[b];
     const IrCfgBlock &block = cfg.blocks[b];
     for (size_t i = block.start; i < block.end; ++i) {
@@ -857,7 +888,7 @@ bool validateTaskWaitOperands(const IrModule &module,
       if (!seen[successor]) {
         entry[successor] = state;
         seen[successor] = true;
-        worklist.push_back(successor);
+        worklist.push(successor);
         continue;
       }
       // A value is a handle at a join only when it is one on every path into it.
@@ -871,7 +902,7 @@ bool validateTaskWaitOperands(const IrModule &module,
         }
       }
       if (changed) {
-        worklist.push_back(successor);
+        worklist.push(successor);
       }
     }
   }
