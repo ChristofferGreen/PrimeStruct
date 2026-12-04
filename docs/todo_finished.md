@@ -2887,6 +2887,7 @@ are left unarchived.
 | TODO-6593 | Sentence templates with category slots | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6610 | List-like and fragment course lines are tagged as sentences, so the selector can offer them for use practice | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6611 | Most words have no sentence in the medium or long band, and 151 words have none at all | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6620 | Slot rules for the words of groups 6 to 29 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6636 | Browsers keep the old stylesheet for an hour after a deploy | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6637 | Course sentences use 再见 as "see again" and bare 见 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6645 | A plain integer literal and an explicit `i32` suffix are indistinguishable, so `[i64] x{5i32}` now compiles | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -2911,8 +2912,12 @@ are left unarchived.
 | TODO-6707 | Write word groups 16 to 20: routine, food, meals, wants, shopping | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6708 | Write word groups 21 to 25: towns, locations, getting around, school years | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6709 | Write word groups 26 to 29: class, work and leisure, describing, weather and health | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6710 | Slot rules for the words of groups 6 to 14 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6711 | Slot rules for the words of groups 15 to 22 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6712 | Slot rules for the words of groups 23 to 29 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6713 | Usage notes for the measure, quantity, place and preposition words that have none | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6714 | Usage notes for the adverbs, particles and question words that have none | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6726 | Measure words and question words of groups 7 and 9 have no noun or verb to stand with in their own group | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6727 | Slot rules refuse 认识 followed by 吗 and 不 followed by 和 (with) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6728 | Slot rules refused 有些 before a noun and 是, and 怎么样 sentences were counted as phrases | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6734 | Groups 6 to 10 had padded and unnatural sentences | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -2938,7 +2943,9 @@ are left unarchived.
 | TODO-6777 | Slot rules still refuse four natural pairs that the groups 16 to 20 lines were written around | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6779 | The course-line slot check ignores the phrase flag, so the verbs 买, 吃, 喝, 看, 做 and 要 no longer refuse a pla... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6780 | 上 meaning "attend" (上大学, 上中学, 上小学) is no verb to the course check | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6781 | 外 has no use of its own at HSK 1: its group 22 lines cut 外国 and 国外 into 外 and 国 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6782 | The VM rejects a struct with an `array<T>` field | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6786 | 多, 少, 病 and 下 carry a sentence in the lines (人很多, 我病了, 下雪了) but the vocabulary does not call them verbs or... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6787 | Slot rules still refuse natural pairs that the groups 26 to 29 lines were written around | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6789 | The Python course check skips question words, so the app refused to start on a work-leisure question | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6795 | A `mut` array binding initialized from another array aliases it instead of copying | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |

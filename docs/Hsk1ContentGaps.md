@@ -20,7 +20,7 @@ check still reports 0 problems: every gap below is missing content, not wrong co
 | groups.json, words in complete groups | 273 | 309 | 309 |
 | groups.json, native review | 0 | 29 | TODO-6563 |
 | band shortfalls of complete groups | 0 missing | 23 exempt | the EXEMPT reasons stand |
-| slots.json, words with a rule | 85 | 309 | content words of complete groups (TODO-6620) |
+| slots.json, words with a rule | 309 | 309 | every word of a complete group (TODO-6620, done) |
 | usage.json, words with a note | 60 | 80 to 120 | WordPagePlan section 2 |
 | items, skills at 2 checks, 1 remediation, 2 withheld | 24 | 24 | full |
 | placement, skills probed | 5 | 24 | five items by design (the brief's five-question placement) |
@@ -59,9 +59,9 @@ slots by category person 14, number 4, drink 4, food 2, place 2, animal 1.
 | Groups 16 to 20 | same | 5 groups, 55 words, 29 pictures | TODO-6707 (done) |
 | Groups 21 to 25 | same | 5 groups, 48 words, 23 pictures | TODO-6708 (done) |
 | Groups 26 to 29 | same | 4 groups, 36 words, 21 pictures | TODO-6709 (done) |
-| Slot rules, groups 6 to 14 | a rule for each word the grader would call unsure | 83 of 92 words | TODO-6710 (under TODO-6620) |
-| Slot rules, groups 15 to 22 | same | 76 of 86 words | TODO-6711 |
-| Slot rules, groups 23 to 29 | same | 64 of 64 words | TODO-6712 |
+| Slot rules, groups 6 to 14 | a rule for each word the grader would call unsure | 92 of 92 words | TODO-6710 (done) |
+| Slot rules, groups 15 to 22 | same | 86 of 86 words | TODO-6711 (done) |
+| Slot rules, groups 23 to 29 | same | 64 of 64 words | TODO-6712 (done) |
 | Usage notes, measure, time-measure and place words | a note for each word with a real learner mistake | 34 words, perhaps 15 notes | TODO-6713 |
 | Usage notes, adverbs, particles, question words | same | 15 words, perhaps 10 notes | TODO-6714 |
 | Templates for the other categories | each category a learner practises fills a template slot | about 10 templates | TODO-6715 |
@@ -83,3 +83,12 @@ a reviewer has read flagged slot pairs (TODO-6620).
 Order: the content slices run in sequence, since each follows the format of the one before (TODO-6561, then TODO-6706 to
 TODO-6709). The slot-rule leaves follow the content of their groups. The two usage-note leaves and the part-of-speech leaf
 are independent and can run now.
+
+Decisions of 2026-12-04 (TODO-6786, 6781, 6726, 6710 to 6712, 6620):
+
+- 多 and 少 are `quality quantity` (人很多, 水太少了), 病 is `abstract action` (我病了) and 下 is `locative action` (下雪了), with
+  the glosses "illness; to be ill" and "under, below; to fall (rain, snow)". They were already in groups with three
+  sentences per band; the sentence check no longer needs its `SENTENCE_CARRIER_WORDS` workaround for them.
+- Every word of every group now has a slot rule (309 of 309). The rules were written to accept the natural pairs and to
+  refuse the odd ones (听 苹果, 说 水, 穿 手机, 一 口 苹果), and the course check fails a rule that refuses a pair the
+  course's own lines use. SLOT_ACCEPT and SLOT_REFUSE list the new frames. `approved_pairs.json` is unchanged.

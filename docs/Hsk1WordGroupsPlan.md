@@ -72,6 +72,28 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
   不 高兴 is judged as 星期 我 (三 我 and 老师 个 stay refused). No pair of the list is left refused. The frames that must
   stay accepted or refused are SLOT_ACCEPT and SLOT_REFUSE in scripts/check_hsk1_course.py.
 
+- 外 (TODO-6781): at this level 外 is never a word of its own. It stands only inside 外国 and 国外, which are not entries
+  (the word list is the syllabus owner's), and inside 外边 and 外面 (words of group 23). Decision: keep the compound cut in
+  the group 22 lines and make the rule narrow instead of adding entries. 外 may follow 国, 是, 有, 的, 去, 在, 来, 回 or 到
+  and may be followed by 国, a verb, 人 or a particle, and every other neighbour is refused (我 外, 他 很 外, 外 书); 是 and
+  去 and 在 keep 外 in their `after` lists because they stand before 外国 (他是外国人, 我想去外国), which no other rule
+  would let through. Entries for 外国 and 国外 stay a possible change for the syllabus owner. 外 keeps its three sentences
+  per band from those lines.
+
+- Measure and question words without a thing in their own group (TODO-6726): counting-things requires only numbers and
+  this-and-that, so its only nouns are people, and questions requires no measure word, so 几 has no sentence there. Adding
+  `questions` to the requirements would not help (本 needs 书, a word of group 10, and 几's page is the page of group 7).
+  Decision: the word page shows examples of the first later group that has one when the word's own group has none
+  (`example_group_of` in web_word.prime) and says which group they come from, so 本, 件, 只, 杯 and 几 show a line of the
+  group that has books, clothes, animals, drinks and months. Lines still use only the words of their own group. 口 keeps its
+  own line (我们三口人) and 些 and 遍 stay exempt.
+
+- Slot rules for every word (TODO-6710 to 6712, 6620): the rules of groups 6 to 29 are in course/slots.json (110 rules, 309
+  of 309 words). Rules are lists of what may stand right before and right after a word, by category or by word: words
+  whose neighbour is a clear mistake refuse it by category (a measure word does not follow a place, a verb of speaking
+  does not take food) and name the exceptions as words. A question word (哪个) now links a `phrase` word and its place
+  (在 哪个 公司 工作), in `engine_slots.prime` and in the check alike.
+
 - A group is open when the groups and skills it requires are reached. Today and the Skill Map show the next group.
   Implemented (TODO-6503): a required group is reached when all its batches are finished, a required skill at level 1
   (Familiar) or more. The entry groups (me-and-you and numbers) require nothing (TODO-6565): they are how a new learner meets

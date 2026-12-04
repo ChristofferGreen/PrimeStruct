@@ -291,7 +291,8 @@ phrase_link_word([Course] course, [StringView] word) {
   return(list_has(categories, " ", textOf("place")) || list_has(categories, " ", textOf("locative")) ||
          list_has(categories, " ", textOf("pronoun")) || list_has(categories, " ", textOf("person")) ||
          list_has(categories, " ", textOf("object")) || list_has(categories, " ", textOf("number")) ||
-         list_has(categories, " ", textOf("measure")) || list_has(categories, " ", textOf("quality")))
+         list_has(categories, " ", textOf("measure")) || list_has(categories, " ", textOf("quality")) ||
+         list_has(categories, " ", textOf("question")))
 }
 
 // Whether token `i` ends a place that a `phrase` word (去, 在, 回) takes, so the word after it is not judged against it: the

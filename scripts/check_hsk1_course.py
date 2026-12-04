@@ -78,9 +78,8 @@ LINE_KINDS = {"sentence", "phrase", "list"}
 SENTENCE_CARRIERS = {"action", "quality", "expression"}
 # Words that carry a sentence although their category is not one of those: 怎么样 is a predicate (他怎么样？).
 # 想 (我想你), 要 (我要这个), 不要 (我不要这个) and 可以 (可以！) are the main verb or the whole answer when no other verb follows.
-# 多 and 少 are predicates (人很多, 水太少了), 病 is the verb of 我病了 and 下 the verb of 下雪了; the vocabulary lists them as
-# quantity, abstract and locative (TODO-6786).
-SENTENCE_CARRIER_WORDS = {"怎么样", "想", "要", "不要", "可以", "多", "少", "病", "下"}
+# (多 and 少 are qualities and 病 and 下 actions in vocabulary.json since TODO-6786, so they need no entry here.)
+SENTENCE_CARRIER_WORDS = {"怎么样", "想", "要", "不要", "可以"}
 # Words the sentence-count check leaves out: the grammar particles are practised as contrasts (TODO-6556), not by counting
 # sentences (docs/Hsk1SentencePracticePlan.md section 7).
 PARTICLES = set("的 了 吗 呢 吧 们".split())
@@ -456,7 +455,7 @@ def check_slots(slots, approved, vocabulary, groups, items):
                 problem("slots.json", f"the course sentence pair {left} {right} is refused by a slot rule")
 
 
-PHRASE_LINK_CATEGORIES = {"place", "locative", "pronoun", "person", "object", "number", "measure", "quality"}
+PHRASE_LINK_CATEGORIES = {"place", "locative", "pronoun", "person", "object", "number", "measure", "quality", "question"}
 
 
 def phrase_absorbs(slots, vocab, before, current):
@@ -569,7 +568,7 @@ def fill_state(slots, vocab, tokens, is_open):
     return "unsure" if unsure else "right"
 
 
-# Regression lists of the slot rules (TODO-6727, 6736, 6777, 6779, 6780, 6787): frames written as the segmented words of a
+# Regression lists of the slot rules (TODO-6727, 6736, 6777, 6779, 6780, 6787, 6710 to 6712): frames written as the segmented words of a
 # sentence, every word judged as if it were an open slot. A frame in SLOT_ACCEPT must not be refused by a slot rule (unsure is
 # fine: a pair no rule covers); a frame in SLOT_REFUSE must stay refused. Each natural pair a group line once avoided is in
 # the first list, each odd pair a rule refused before in the second.
@@ -622,6 +621,29 @@ SLOT_ACCEPT = [
     "这些 水果 要 二 十 块",
     "手机 要 五 千 块",
     "我们 回 学校 吃 饭",
+    "我 在 哪个 公司 工作",
+    "我 坐 出租车 上学",
+    "我 买 了 新 衣服",
+    "苹果 卖 五 块",
+    "你 看见 他 了 吗",
+    "我 哥哥 二 十 岁",
+    "外边 下雨 了",
+    "今天 晚上 外边 很 冷",
+    "那 天 我 很 高兴",
+    "我 觉得 外边 很 冷",
+    "你 觉得 呢",
+    "星期 一 下午 做 什么",
+    "我 要 茶",
+    "我们 大家 都 不 太 说话",
+    "六 点 半 起床",
+    "他 是 外 国 人",
+    "我 姐姐 在 国 外 工作",
+    "我 想 去 外 国",
+    "你 吃 了 饭 吗",
+    "我 要 多 休息",
+    "我 喜欢 吃 苹果",
+    "你 会 说 汉语",
+    "我 家 有 三 口 人",
 ]
 
 SLOT_REFUSE = [
@@ -645,6 +667,27 @@ SLOT_REFUSE = [
     "水 要 喝",
     "三 去",
     "他 上 个",
+    "我 听 苹果",
+    "我 说 水",
+    "我 唱 苹果",
+    "我 穿 手机",
+    "我 写 苹果",
+    "他 住 苹果",
+    "他 坐 苹果",
+    "我 给 苹果",
+    "我 会 苹果",
+    "一 口 苹果",
+    "我 爸爸 苹果",
+    "苹果 起床",
+    "第 苹果",
+    "一些 去",
+    "哪 书",
+    "这 书",
+    "我 很 这里",
+    "我 外",
+    "他 很 外",
+    "外 书",
+    "她 苹果 工作",
 ]
 
 

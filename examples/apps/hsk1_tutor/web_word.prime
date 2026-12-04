@@ -314,12 +314,30 @@ example_count([WordGroup] group, [StringView] word) {
   return(total)
 }
 
-// At most two sentences of the word's own group that use the word, each as a `details` element: the sentence is what shows,
-// opening it shows its pinyin and meaning. A word whose group has no sentence for it shows none.
+// The group whose lines the examples of `word` come from: the word's own group when it has a line with the word, else the
+// first later group that has one (a measure word has no thing to count in its own group, 本 shows 我有一本书。 of the group
+// that has books, TODO-6726), else -1.
+[i32 effects(heap_alloc)]
+example_group_of([Course] course, [StringView] word) {
+  [i32] own{group_of_word(course.groups, word)}
+  if(own < 0) {
+    return(-1)
+  }
+  for([i32 mut] n{own}; n < course.groups.count(); ++n) {
+    if(example_count(course.groups[n], word) > 0) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// At most two sentences that use the word, each as a `details` element: the sentence is what shows, opening it shows its
+// pinyin and meaning. They come from the word's own group, or from the first later group that has one when its own has none
+// (the page then says which group); a word no group has a sentence for shows none.
 [effects(heap_alloc)]
 write_examples([/std/html/Writer mut] page, [Course] course, [StringView] word) {
-  [i32] groupPos{group_of_word(course.groups, word)}
-  if(groupPos < 0 || example_count(course.groups[groupPos], word) == 0) {
+  [i32] groupPos{example_group_of(course, word)}
+  if(groupPos < 0) {
     return()
   }
   [WordGroup] group{course.groups[groupPos]}
@@ -330,6 +348,13 @@ write_examples([/std/html/Writer mut] page, [Course] course, [StringView] word) 
   page.text("Examples")
   page.endElement("h2")
   text_tag(page, "p", "small", "Tap a sentence to see its pinyin and meaning.")
+  if(groupPos != group_of_word(course.groups, word)) {
+    [String mut] where{String{}}
+    where.append("Its own group has no sentence with it, so these come from a later group: ")
+    where.appendString(group.title)
+    where.append(".")
+    text_tag(page, "p", "small", where.view())
+  }
   [i32 mut] shown{0}
   for([i32 mut] n{0}; n < group.sentences.count() && shown < 2; ++n) {
     if(list_has(group.sentences[n].words.view(), " ", word)) {
