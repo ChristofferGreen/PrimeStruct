@@ -20,6 +20,12 @@ ITEM_FILES = ["items_location.json", "items_reading.json", "items_sentence.json"
 ITEM_FIELDS = ["id", "skill", "role", "lesson", "modality", "format", "difficulty", "scoring", "prompt", "answers", "words"]
 SCORINGS = {"choice", "typed", "rubric", "order", "pinyin"}
 ROLES = {"check", "withheld", "remediation", "placement"}
+# Slot-grading categories (docs/Hsk1SentencePracticePlan.md section 4); keep in step with vocabulary_categories() in
+# course_validate_structure.prime.
+CATEGORIES = set(
+    "person animal food drink place time number measure object action quality adverb modal pronoun particle question "
+    "expression locative conjunction preposition abstract language media vehicle quantity".split()
+)
 KINDS = {"origin_lost", "pictograph", "meaning_sound", "idea_compound"}
 PUNCT = set("。，、？！：；“”‘’（）《》…—,.?!:;\"'()-")
 
@@ -78,6 +84,12 @@ def main():
                 problem(where, f"has no {field}")
         if v.get("illustration") not in ("picture", "contrast"):
             problem(where, "illustration must be picture or contrast")
+        tags = str(v.get("categories", "")).split()
+        if not tags:
+            problem(where, "needs at least one category")
+        for tag in tags:
+            if tag not in CATEGORIES:
+                problem(where, f"unknown category {tag!r}")
         if v.get("image"):
             if not (COURSE / "images" / v["image"]).exists():
                 problem(where, f"picture {v['image']} does not exist")

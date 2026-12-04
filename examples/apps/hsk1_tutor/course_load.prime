@@ -210,6 +210,7 @@ read_vocabulary([Document] doc, [i32] list, [StringView] file, [Reference<String
     read_text(doc, entry, "pinyin", file, n, word.pinyin, error)
     read_text(doc, entry, "gloss", file, n, word.gloss, error)
     read_text(doc, entry, "topic", file, n, word.topic, error)
+    read_optional_text(doc, entry, "categories", word.categories)
     read_text(doc, entry, "status", file, n, word.status, error)
     read_optional_text(doc, entry, "illustration", word.illustration)
     read_optional_text(doc, entry, "image", word.image)

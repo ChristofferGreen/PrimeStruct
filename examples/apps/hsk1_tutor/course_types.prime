@@ -22,13 +22,16 @@ Syllabus() {
 // the word is taught in. `illustration` (docs/Hsk1WordGroupsPlan.md section 3) is "picture" for a concrete word that gets a
 // drawn picture, "contrast" for a word that gets a contrast pair on its page instead, or empty while unmarked. A picture
 // word has `image` (the file name under course/images/, served at /images/<file>) and `imageAlt` (its alt text) once it is
-// drawn.
+// drawn. `categories` are the slot-grading categories (docs/Hsk1SentencePracticePlan.md section 4): one or more words
+// separated by spaces, each one of `vocabulary_categories()` in course_validate_structure.prime; kept apart from the part of
+// speech (TODO-6555).
 [struct]
 VocabEntry() {
   [String mut] hanzi{String{}}
   [String mut] pinyin{String{}}
   [String mut] gloss{String{}}
   [String mut] topic{String{}}
+  [String mut] categories{String{}}
   [String mut] status{String{}}
   [String mut] illustration{String{}}
   [String mut] image{String{}}

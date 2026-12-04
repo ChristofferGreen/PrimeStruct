@@ -77,8 +77,36 @@ Which frame a learner gets:
 A slot answer is right, wrong or unsure.
 
 Data:
-- Category tags on vocabulary entries: person, animal, food, drink, place, time, number, measure, object, action,
-  quality and so on (one or more per entry; TODO-6555 adds the part of speech beside them).
+- Category tags on vocabulary entries: the `categories` field of course/vocabulary.json, one or more words separated by
+  spaces (TODO-6582; TODO-6555 adds the part of speech beside them as a separate field). Every entry has at least one,
+  and course_check (course_validate_structure.prime, scripts/check_hsk1_course.py) refuses an unknown tag. The list, with
+  what each must mean for slot grading (entry counts in parentheses):
+  - person (35): can be a subject or an object of a person verb (老师, 朋友, 妈妈, 医生); the pronouns 我 你 他 她 are
+    pronoun and person.
+  - animal (2): 猫, 狗.
+  - food (13): can follow 吃 (米饭, 苹果, 饺子, 早饭).
+  - drink (3): can follow 喝 (水, 茶, 牛奶).
+  - place (24): can follow 在, 去, 到, 回 (学校, 家, 商店, 这里).
+  - time (29): a moment or period that can start a sentence (今天, 现在, 晚上); a unit that takes a number (点, 月, 小时)
+    is time and measure.
+  - number (17): a number word that can stand before a measure word (一, 两, 十, 百).
+  - measure (23): a measure word or unit that follows a number (个, 本, 杯, 块, 岁, 点, 月).
+  - object (15): a thing that can be bought, held or owned (书, 杯子, 钱, 手机, 车).
+  - media (4), vehicle (4), language (4): things that can follow 看 or 听 (电影, 歌, 书), 坐 (车, 飞机) and 学 or 说 (汉语, 字).
+  - abstract (8): a thing that is not a physical object (名字, 天气, 问题, 事).
+  - action (57): a verb; the slot rules of the verb itself say which categories fit before and after it.
+  - modal (6): 想, 要, 会, 能, 可以, 不要; goes before a verb.
+  - adverb (14): goes before a verb or adjective (很, 不, 也, 都, 没).
+  - quality (21): an adjective or state word (好, 大, 冷, 高兴, 贵).
+  - quantity (10): an amount word (一些, 一点儿, 多, 少, 半).
+  - locative (13): a position or direction word (上, 里, 前面, 外边).
+  - pronoun (24): replaces a noun (我, 这个, 它, 这里); combined with person or place where it can stand for one.
+  - question (11): a question word (谁, 什么, 哪儿, 几, 怎么); combined with person, place or number for what it asks.
+  - particle (6): a grammar particle (吗, 呢, 吧, 了, 的, 们).
+  - conjunction (1), preposition (2): 和; 给, 对.
+  - expression (10): a set phrase or greeting (你好, 谢谢, 对不起, 请问).
+  A word may have several tags (请 is action and expression, 晚 is quality and time). A tag means "can fill a slot of
+  that kind"; it is not a claim about grammar beyond that.
 - Slot rules per word in course/slots.json: for 喝, before: person, animal, adverb (不, 也, 都, 很 not allowed),
   modal (想, 要, 能); after: drink. For 在: before: person, animal, object; after: place. Each rule names the
   category or a list of words.
