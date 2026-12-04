@@ -134,7 +134,6 @@ of sync with them.
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
 | TODO-6462 | Quick question accepts pinyin with tone numbers | ready | hsk1-tutor |
 | TODO-6465 | Words search matches inside topic names | ready | hsk1-tutor |
-| TODO-6467 | Assign all 309 vocabulary entries to ordered word groups | ready | hsk1-tutor |
 | TODO-6468 | Character data: how each HSK 1 character is built and its stroke order | ready | hsk1-tutor |
 | TODO-6469 | Illustration pipeline: generated pictures with a style guide, prompts and alt text | ready | hsk1-tutor |
 | TODO-6500 | Word introduction page and the batch flow | blocked | hsk1-tutor |
@@ -220,7 +219,6 @@ of sync with them.
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6467 (hsk1-tutor): assign all 309 vocabulary entries to ordered word groups
 - TODO-6501 (hsk1-tutor): story reader with tap-to-translate and lookup scoring
 - TODO-6468 (hsk1-tutor): character data, how each HSK 1 character is built and its stroke order
 - TODO-6479 (hsk1-tutor): an item is offered before the lesson that introduces its words
@@ -616,18 +614,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 
 
-- [ ] TODO-6467: Assign all 309 vocabulary entries to ordered word groups
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordGroupsPlan.md section 1 has a draft sequence of 25 groups. Settle it: every entry of course/vocabulary.json in exactly one group, the teaching order inside each group, batches, required groups and required grammar skills, so that each group can be written with its own and earlier words. Words that only make sense with a grammar skill (了, 呢, 过) go in the group that follows that skill. No sentences or stories yet; titles and goals only.
-  - acceptance:
-    - course_check: all 309 entries grouped once, the group graph acyclic, every required skill exists
-    - the plan's draft list is replaced by the final list (group, words) in docs/Hsk1WordGroupsPlan.md
-  - stop_rule: the assignment and order only.
-  - repro: open course/vocabulary.json: entries carry topic tags but no teaching order.
 
 - [ ] TODO-6468: Character data: how each HSK 1 character is built and its stroke order
   - owner: ai
@@ -688,11 +674,11 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 - [ ] TODO-6502: Write word groups 1 to 5: introductions, examples, story and questions
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-6467, TODO-6500, TODO-6501, TODO-6469
+  - blocked_on: TODO-6500, TODO-6501, TODO-6469
   - created_at: 2026-12-03
   - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
   - parallel_track: hsk1-tutor
-  - depends_on: TODO-6467, TODO-6500, TODO-6501, TODO-6469
+  - depends_on: TODO-6500, TODO-6501, TODO-6469
   - scope: docs/Hsk1WordGroupsPlan.md sections 1, 4 and 5. For the first five groups of the final sequence: example sentences for each word, the group story (5 to 10 sentences, about 95 percent known words), 2 or 3 comprehension questions, all segmented and checked against the building order. Natural Mandarin within the limits; nothing copied from the official syllabus. Mark the groups ready for native-speaker review (reviewed_by empty until a reviewer reads them) and list them for review on the coverage page.
   - acceptance:
     - course_check passes with the five groups complete (words, pictures, examples, story, questions)

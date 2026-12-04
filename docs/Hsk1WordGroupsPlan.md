@@ -11,36 +11,46 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
 
 ## 1. Word groups
 
-- About 25 groups of 8 to 14 words covering the 309 vocabulary entries (course/vocabulary.json). Each group has an
+- 29 groups of 8 to 14 words covering the 309 vocabulary entries (course/vocabulary.json). Each group has an
   id, a title, a short goal ("talk about your family"), its words in teaching order, the groups it requires, and the
-  grammar skills it requires (a location group needs the 在 skill L1).
-- The order goes from the words everything else needs to topic words. Draft sequence (TODO-6467 settles it):
-  1. me and you (我 你 他 她 们 是 不 吗)
-  2. numbers 0 to 10
-  3. this and that, having (这 那 有 没 的 个)
-  4. family (爸爸 妈妈 儿子 女儿 家 ...)
-  5. people and jobs (老师 学生 医生 朋友 人 ...)
-  6. names and countries (叫 名字 中国 ...)
-  7. numbers to 99, age, how many (几 多少 岁)
-  8. days and dates (今天 明天 星期 号 月 年)
-  9. clock time (点 分 现在 上午 下午)
-  10. daily actions (吃 喝 看 听 说 读 写 做)
-  11. food and drink (米饭 茶 水 苹果 菜)
-  12. shopping and money (买 卖 钱 块 东西 贵)
-  13. places in town (学校 医院 商店 饭馆 ...)
-  14. where things are (在 上 下 里 前 后 边 ...)
-  15. getting around (去 来 回 坐 开 车 飞机 出租车)
-  16. home and things (桌子 椅子 杯子 电脑 电视 ...)
-  17. school and study (学习 汉语 字 书 课 ...)
-  18. likes and wants (喜欢 想 要 爱 会 能)
-  19. weather (天气 冷 热 下雨 ...)
-  20. describing (大 小 多 少 好 漂亮 高兴 ...)
-  21. asking questions (什么 谁 哪 哪儿 怎么 怎么样)
-  22. greetings and social phrases (你好 谢谢 不客气 对不起 没关系 再见 请)
-  23. work and leisure
-  24. health and the body
-  25. the rest (particles and words that fit no topic: 了 呢 也 都 很 太 和 ...), placed where the
-      grammar skills teach them
+  grammar skills it requires (a location group needs the 在 skill L2).
+- The final sequence (TODO-6467; course/groups.json is the authority, the course check keeps it consistent). Words are
+  listed in teaching order, ` / ` ends a batch; particles and grammar words sit in the group after the skill that teaches
+  them (不 with 是 after G1, 吗 呢 吧 after G2, 有 没有 没 after L3 and G3, 了 after G3, 想 要 会 能 after G4,
+  在 after L2, 很 太 都 也 after A2).
+
+  | # | Group | Words | Requires groups | Requires skills | Words in teaching order |
+  |---|---|---|---|---|---|
+  | 1 | Me and you (me-and-you) | 12 | - | V1 | 我 你 他 她 / 它 我们 你们 他们 / 她们 它们 们 人 |
+  | 2 | Greetings and manners (greetings) | 14 | me-and-you | - | 你好 好 谢谢 不客气 对不起 / 没关系 没事 再见 见 请 / 请问 喂 认识 高兴 |
+  | 3 | People and who they are (people) | 14 | me-and-you | G1 | 是 不 学生 老师 朋友 / 医生 同学 先生 女士 男 / 女 您 大家 小朋友 |
+  | 4 | Numbers to ten and beyond (numbers) | 13 | - | Q1 | 零 一 二 三 四 / 五 六 七 八 / 九 十 百 千 |
+  | 5 | This and that (this-and-that) | 10 | people | L1 | 这 那 这个 那个 这些 / 那些 的 有的 有些 一些 |
+  | 6 | Asking questions (questions) | 12 | numbers, this-and-that | G2 | 吗 呢 吧 什么 / 谁 哪 哪个 哪些 / 怎么 怎么样 几 多少 |
+  | 7 | Names and countries (names-countries) | 8 | questions | - | 叫 名字 中国 国 / 汉语 中文 说 说话 |
+  | 8 | Counting things (counting-things) | 11 | numbers, this-and-that | Q2 | 两 个 本 件 / 口 只 杯 些 / 第 一半 遍 |
+  | 9 | Having and not having (having) | 11 | counting-things | L3, G3 | 有 没有 没 事 / 书 猫 狗 杯子 / 桌子 椅子 电话 |
+  | 10 | Family (family) | 13 | people, having | - | 爸爸 妈妈 哥哥 弟弟 姐姐 / 妹妹 儿子 女儿 孩子 / 家人 男朋友 女朋友 岁 |
+  | 11 | Days and dates (days-dates) | 14 | numbers, questions | Q3 | 今天 明天 昨天 星期 星期日 / 星期天 月 号 日 年 / 今年 明年 去年 天 |
+  | 12 | Clock time (clock-time) | 8 | days-dates | Q3 | 点 分 分钟 小时 / 现在 时候 时间 半 |
+  | 13 | Parts of the day (parts-of-day) | 8 | clock-time | - | 上午 下午 中午 早上 / 早 晚上 晚 白天 |
+  | 14 | Everyday actions (everyday-actions) | 10 | people, names-countries, parts-of-day | G1 | 吃 喝 看 听 去 / 来 做 住 工作 学习 |
+  | 15 | Daily routine (daily-routine) | 14 | everyday-actions | G3 | 了 起床 睡 睡觉 休息 / 穿 开 正在 一下 找 / 给 打电话 看见 听见 |
+  | 16 | Food and drink (food-drink) | 12 | everyday-actions | - | 水 茶 牛奶 水果 / 苹果 面包 鸡蛋 包子 / 饺子 面条儿 米饭 菜 |
+  | 17 | Meals and liking (meals-liking) | 8 | food-drink | - | 饭 早饭 午饭 晚饭 / 做饭 好吃 喜欢 爱 |
+  | 18 | Wants and abilities (wants-abilities) | 10 | everyday-actions, meals-liking | G4 | 想 要 不要 会 能 / 可以 觉得 知道 问 对 |
+  | 19 | Shopping and money (shopping) | 12 | wants-abilities, food-drink | Q4 | 买 卖 钱 块 / 元 贵 便宜 东西 / 衣服 手机 电脑 电视 |
+  | 20 | Places in town (places-town) | 10 | everyday-actions, family | - | 学校 商店 医院 超市 电影院 / 店 饭店 书店 家 房间 |
+  | 21 | Where things are (where-things-are) | 10 | places-town | L2 | 在 上 下 里 前 / 后 外 边 哪儿 哪里 |
+  | 22 | Here, there and sides (here-there) | 12 | where-things-are | L3 | 这里 这儿 那里 那儿 / 这边 那边 外边 上面 / 下面 里面 前面 后面 |
+  | 23 | Getting around (getting-around) | 8 | here-there | - | 车 出租车 到 飞机 / 回 火车 开车 坐 |
+  | 24 | Schools and school years (school-years) | 8 | everyday-actions, family | - | 大学 大学生 小学 小学生 / 中学 中学生 上学 学 |
+  | 25 | Class, reading and writing (class-writing) | 9 | school-years | - | 课 上课 下课 读 读书 / 写 汉字 字 问题 |
+  | 26 | Work and leisure (work-leisure) | 8 | everyday-actions, places-town | - | 公司 上班 下班 唱 / 歌 电影 玩 好玩儿 |
+  | 27 | Describing (describing) | 10 | everyday-actions | - | 大 小 多 少 好看 / 好听 忙 漂亮 新 慢 |
+  | 28 | Very, also, all (very-also-all) | 11 | describing | A2 | 很 太 非常 真 / 都 也 和 还 / 再 一点儿 有点儿 |
+  | 29 | Weather and health (weather-health) | 9 | very-also-all, days-dates | - | 天气 冷 热 下雨 雪 / 雨 病 看病 生病 |
+
 - A group is open when the groups and skills it requires are reached. Today and the Skill Map show the next group.
 - Inside a group words are introduced in batches of 3 to 5; each batch ends with a short check (recognition, then
   recall) before the next batch. A word's FSRS tracks start at that check, not at the introduction page.
@@ -121,7 +131,7 @@ text.
 ## 5a. Data format (course/groups.json, TODO-6466)
 
 `groups.json` is an object `{"complete": false, "groups": [...]}`. `complete` stays false while only some groups are
-listed (a word may then be in at most one group) and turns true when TODO-6467 has placed every vocabulary entry; from
+listed (a word may then be in at most one group) and is true since TODO-6467 placed every vocabulary entry (29 groups); from
 then on the course check requires every entry in exactly one group and 8 to 14 words per group. A group has:
 
 - `id`, `title`, `goal`;

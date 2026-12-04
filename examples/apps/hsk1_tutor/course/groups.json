@@ -1,29 +1,431 @@
 {
-  "complete": false,
+  "complete": true,
   "groups": [
+    {
+      "id": "me-and-you",
+      "title": "Me and you",
+      "goal": "Say I, you, he, she, we and they",
+      "batches": "我 你 他 她|它 我们 你们 他们|她们 它们 们 人",
+      "requires": "",
+      "skills": "V1",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "greetings",
+      "title": "Greetings and manners",
+      "goal": "Greet, thank, apologise and part politely",
+      "batches": "你好 好 谢谢 不客气 对不起|没关系 没事 再见 见 请|请问 喂 认识 高兴",
+      "requires": "me-and-you",
+      "skills": "",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
     {
       "id": "people",
       "title": "People and who they are",
       "goal": "Say who someone is",
-      "batches": "我 你 他 是|不 学生 老师",
-      "requires": "",
+      "batches": "是 不 学生 老师 朋友|医生 同学 先生 女士 男|女 您 大家 小朋友",
+      "requires": "me-and-you",
       "skills": "G1",
       "reviewedBy": "",
       "reviewedOn": "",
       "sentences": [
-        {"text": "我是学生。", "words": "我 是 学生 。", "meaning": "I am a student."},
-        {"text": "你不是老师。", "words": "你 不 是 老师 。", "meaning": "You are not a teacher."}
+        {
+          "text": "我是学生。",
+          "words": "我 是 学生 。",
+          "meaning": "I am a student."
+        },
+        {
+          "text": "你不是老师。",
+          "words": "你 不 是 老师 。",
+          "meaning": "You are not a teacher."
+        }
       ],
       "story": [
-        {"text": "我是学生。", "words": "我 是 学生 。", "meaning": "I am a student."},
-        {"text": "你是老师。", "words": "你 是 老师 。", "meaning": "You are a teacher."},
-        {"text": "他不是学生。", "words": "他 不 是 学生 。", "meaning": "He is not a student."},
-        {"text": "他是老师。", "words": "他 是 老师 。", "meaning": "He is a teacher."}
+        {
+          "text": "我是学生。",
+          "words": "我 是 学生 。",
+          "meaning": "I am a student."
+        },
+        {
+          "text": "你是老师。",
+          "words": "你 是 老师 。",
+          "meaning": "You are a teacher."
+        },
+        {
+          "text": "他不是学生。",
+          "words": "他 不 是 学生 。",
+          "meaning": "He is not a student."
+        },
+        {
+          "text": "他是老师。",
+          "words": "他 是 老师 。",
+          "meaning": "He is a teacher."
+        }
       ],
       "questions": [
-        {"id": "people-q1", "kind": "choice", "prompt": "他是老师。 Who is the teacher?", "options": "he / I / you", "answers": "he", "words": "他 是 老师"},
-        {"id": "people-q2", "kind": "typed", "prompt": "Write in characters: I am a student.", "options": "", "answers": "我是学生", "words": "我 是 学生"}
+        {
+          "id": "people-q1",
+          "kind": "choice",
+          "prompt": "他是老师。 Who is the teacher?",
+          "options": "he / I / you",
+          "answers": "he",
+          "words": "他 是 老师"
+        },
+        {
+          "id": "people-q2",
+          "kind": "typed",
+          "prompt": "Write in characters: I am a student.",
+          "options": "",
+          "answers": "我是学生",
+          "words": "我 是 学生"
+        }
       ]
+    },
+    {
+      "id": "numbers",
+      "title": "Numbers to ten and beyond",
+      "goal": "Count and read numbers",
+      "batches": "零 一 二 三 四|五 六 七 八|九 十 百 千",
+      "requires": "",
+      "skills": "Q1",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "this-and-that",
+      "title": "This and that",
+      "goal": "Point at things and say whose they are",
+      "batches": "这 那 这个 那个 这些|那些 的 有的 有些 一些",
+      "requires": "people",
+      "skills": "L1",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "questions",
+      "title": "Asking questions",
+      "goal": "Ask who, what, which, how many and yes or no",
+      "batches": "吗 呢 吧 什么|谁 哪 哪个 哪些|怎么 怎么样 几 多少",
+      "requires": "numbers this-and-that",
+      "skills": "G2",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "names-countries",
+      "title": "Names and countries",
+      "goal": "Say your name, your country and your language",
+      "batches": "叫 名字 中国 国|汉语 中文 说 说话",
+      "requires": "questions",
+      "skills": "",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "counting-things",
+      "title": "Counting things",
+      "goal": "Count things with measure words",
+      "batches": "两 个 本 件|口 只 杯 些|第 一半 遍",
+      "requires": "numbers this-and-that",
+      "skills": "Q2",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "having",
+      "title": "Having and not having",
+      "goal": "Say what you have and what you do not have",
+      "batches": "有 没有 没 事|书 猫 狗 杯子|桌子 椅子 电话",
+      "requires": "counting-things",
+      "skills": "L3 G3",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "family",
+      "title": "Family",
+      "goal": "Talk about your family and how old people are",
+      "batches": "爸爸 妈妈 哥哥 弟弟 姐姐|妹妹 儿子 女儿 孩子|家人 男朋友 女朋友 岁",
+      "requires": "people having",
+      "skills": "",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "days-dates",
+      "title": "Days and dates",
+      "goal": "Say the day, the date and the year",
+      "batches": "今天 明天 昨天 星期 星期日|星期天 月 号 日 年|今年 明年 去年 天",
+      "requires": "numbers questions",
+      "skills": "Q3",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "clock-time",
+      "title": "Clock time",
+      "goal": "Say the time and how long something takes",
+      "batches": "点 分 分钟 小时|现在 时候 时间 半",
+      "requires": "days-dates",
+      "skills": "Q3",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "parts-of-day",
+      "title": "Parts of the day",
+      "goal": "Say morning, noon, afternoon and night",
+      "batches": "上午 下午 中午 早上|早 晚上 晚 白天",
+      "requires": "clock-time",
+      "skills": "",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "everyday-actions",
+      "title": "Everyday actions",
+      "goal": "Say what people do every day",
+      "batches": "吃 喝 看 听 去|来 做 住 工作 学习",
+      "requires": "people names-countries parts-of-day",
+      "skills": "G1",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "daily-routine",
+      "title": "Daily routine",
+      "goal": "Tell what you did and what you are doing now",
+      "batches": "了 起床 睡 睡觉 休息|穿 开 正在 一下 找|给 打电话 看见 听见",
+      "requires": "everyday-actions",
+      "skills": "G3",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "food-drink",
+      "title": "Food and drink",
+      "goal": "Name food and drink",
+      "batches": "水 茶 牛奶 水果|苹果 面包 鸡蛋 包子|饺子 面条儿 米饭 菜",
+      "requires": "everyday-actions",
+      "skills": "",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "meals-liking",
+      "title": "Meals and liking",
+      "goal": "Talk about meals and what you like",
+      "batches": "饭 早饭 午饭 晚饭|做饭 好吃 喜欢 爱",
+      "requires": "food-drink",
+      "skills": "",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "wants-abilities",
+      "title": "Wants and abilities",
+      "goal": "Say what you want, can and may do",
+      "batches": "想 要 不要 会 能|可以 觉得 知道 问 对",
+      "requires": "everyday-actions meals-liking",
+      "skills": "G4",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "shopping",
+      "title": "Shopping and money",
+      "goal": "Buy things and ask the price",
+      "batches": "买 卖 钱 块|元 贵 便宜 东西|衣服 手机 电脑 电视",
+      "requires": "wants-abilities food-drink",
+      "skills": "Q4",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "places-town",
+      "title": "Places in town",
+      "goal": "Name places and say where you live",
+      "batches": "学校 商店 医院 超市 电影院|店 饭店 书店 家 房间",
+      "requires": "everyday-actions family",
+      "skills": "",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "where-things-are",
+      "title": "Where things are",
+      "goal": "Say where something is",
+      "batches": "在 上 下 里 前|后 外 边 哪儿 哪里",
+      "requires": "places-town",
+      "skills": "L2",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "here-there",
+      "title": "Here, there and sides",
+      "goal": "Point out places and sides",
+      "batches": "这里 这儿 那里 那儿|这边 那边 外边 上面|下面 里面 前面 后面",
+      "requires": "where-things-are",
+      "skills": "L3",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "getting-around",
+      "title": "Getting around",
+      "goal": "Say how you travel and where you go",
+      "batches": "车 出租车 到 飞机|回 火车 开车 坐",
+      "requires": "here-there",
+      "skills": "",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "school-years",
+      "title": "Schools and school years",
+      "goal": "Say what school you or a child attends",
+      "batches": "大学 大学生 小学 小学生|中学 中学生 上学 学",
+      "requires": "everyday-actions family",
+      "skills": "",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "class-writing",
+      "title": "Class, reading and writing",
+      "goal": "Talk about lessons, reading and writing",
+      "batches": "课 上课 下课 读 读书|写 汉字 字 问题",
+      "requires": "school-years",
+      "skills": "",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "work-leisure",
+      "title": "Work and leisure",
+      "goal": "Talk about work and what you do for fun",
+      "batches": "公司 上班 下班 唱|歌 电影 玩 好玩儿",
+      "requires": "everyday-actions places-town",
+      "skills": "",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "describing",
+      "title": "Describing",
+      "goal": "Describe size, looks and speed",
+      "batches": "大 小 多 少 好看|好听 忙 漂亮 新 慢",
+      "requires": "everyday-actions",
+      "skills": "",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "very-also-all",
+      "title": "Very, also, all",
+      "goal": "Say very, also, all, still and again",
+      "batches": "很 太 非常 真|都 也 和 还|再 一点儿 有点儿",
+      "requires": "describing",
+      "skills": "A2",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
+    },
+    {
+      "id": "weather-health",
+      "title": "Weather and health",
+      "goal": "Talk about the weather and being ill",
+      "batches": "天气 冷 热 下雨 雪|雨 病 看病 生病",
+      "requires": "very-also-all days-dates",
+      "skills": "",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [],
+      "story": [],
+      "questions": []
     }
   ]
 }
