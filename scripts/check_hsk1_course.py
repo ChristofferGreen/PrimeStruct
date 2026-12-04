@@ -29,8 +29,15 @@ right. A fill the rules do not cover is "unsure" at run time and is never offere
 The English of a template (TODO-6660) is built from `{...}` markers by engine_template_english.prime; `template_english` below
 mirrors it, and the check fails a fill whose English keeps a marker, a "(s)" or "/" alternative, a bracket, a comma or a
 double space. `--sentences` prints the English of one fill per template.
+
+    python3 scripts/check_hsk1_course.py --gaps
+
+adds the content-gap tables (docs/Hsk1ContentGaps.md): what each file holds against what the plans promise (pictures,
+character origins, groups, sentence bands, slot rules, usage notes, items per skill, templates, traditional and Taiwan data).
+The plain check is unchanged; the tables only measure.
 """
 
+import collections
 import json
 import pathlib
 import re
@@ -91,6 +98,17 @@ EXEMPT = {
         "long": INVITATION_ONLY.format("a sentence of two clauses"),
     },
 }
+
+# Words that usually carry a pitfall a learner meets (docs/Hsk1WordPagePlan.md section 2); the gap report counts the ones
+# with no usage note. Categories whose words are small grammar words, plus the plan's named cases.
+PITFALL_CATEGORIES = {"measure", "modal", "particle", "adverb", "question", "preposition", "conjunction", "locative", "pronoun"}
+PITFALL_NAMED = set(
+    "不 一 没 二 两 想 要 认识 知道 会 能 可以 看 看见 再 您 喂 请 请问 你好 谢谢 不客气 对不起 没关系 再见 是 有 在 了".split()
+)
+# What the word page plan lists for the Advanced section (sections 3 and 5).
+PLAN_PATTERN_IDS = "yan jin shi bei men che jian".split()
+PLAN_MERGED = "后 发 面 系 只 几 里 钟 干".split()
+PLAN_LOOKALIKES = ["人入八", "大太犬", "天夫", "土士", "日曰", "买卖", "己已"]
 
 problems = []
 
@@ -863,7 +881,115 @@ def check_usage(usage, vocab):
     return ids
 
 
-def main(report=False):
+def gap_row(label, have, need, note=""):
+    print(f"  {label:<46}{have:>4} of {need:<4} {note}")
+
+
+def gap_groups(d, words_of, pictures):
+    """The per-group table: words, sentences per band, story, questions, pictures, review."""
+    print("groups.json: words, sentences short/medium/long, story lines, questions, pictures drawn/needed, state")
+    for g in d["groups"]:
+        ws = words_of[g["id"]]
+        bands = [0, 0, 0]
+        for line in g.get("sentences", []):
+            if line.get("kind") == "sentence" and line.get("band") in BANDS:
+                bands[BANDS.index(line["band"])] += 1
+        pic = [v for v in pictures if v["hanzi"] in ws]
+        state = ("complete" if g.get("contentComplete") else "-") + ("/reviewed" if g.get("reviewedBy") else "")
+        print(f"  {g['id']:<18}{len(ws):>3}w {bands[0]:>3}/{bands[1]:>3}/{bands[2]:>3} story {len(g.get('story', [])):>2} "
+              f"q {len(g.get('questions', [])):>2} pics {sum(1 for v in pic if v.get('image'))}/{len(pic)} {state}")
+
+
+def gap_usage(d, vocab):
+    usage = d["usage"]
+    noted = {n.get("word") for n in usage.get("notes", [])} | {w for c in usage.get("compare", []) for w in c.get("words", "").split()}
+    classes = {}
+    for v in vocab:
+        for c in set(str(v.get("categories", "")).split()) & PITFALL_CATEGORIES:
+            classes.setdefault(c, []).append(v["hanzi"])
+        if v["hanzi"] in PITFALL_NAMED:
+            classes.setdefault("named", []).append(v["hanzi"])
+    print(f"usage.json: {len(noted)} words have a note or comparison (plan: 80 to 120); pitfall-class words with none:")
+    for c, ws in sorted(classes.items()):
+        print(f"  {c:<14}{sum(1 for w in ws if w not in noted):>3} of {len(ws):<3}")
+    pit = {w for ws in classes.values() for w in ws}
+    gap_row("pitfall-class words with a note", len(pit & noted), len(pit))
+
+
+def gap_items(d):
+    by = {}
+    for _, item in d["items"]:
+        by.setdefault(item.get("skill"), collections.Counter())[item.get("role")] += 1
+    thin = [s for s, c in sorted(by.items()) if c["check"] < 2 or c["remediation"] < 1 or c["withheld"] < 2]
+    print("items per skill as checks/remediation/withheld (the guide wants 2/1/2 at least):")
+    print("  " + " ".join(f"{s}:{c['check']}/{c['remediation']}/{c['withheld']}" for s, c in sorted(by.items())))
+    gap_row("skills with items", len(by), d["skill_count"], f"below the minimum: {' '.join(thin) or 'none'}")
+    per = collections.Counter(item.get("lesson") for _, item in d["items"] if item.get("role") == "check")
+    print("  checks per lesson: " + " ".join(f"{n}:{per[n]}" for n in range(1, len(d["lessons"]) + 1)))
+    place = [item for _, item in d["items"] if item.get("role") == "placement"]
+    gap_row("placement: skills probed", len({i["skill"] for i in place}), d["skill_count"], f"{len(place)} items")
+
+
+def gap_script(d, t, pictures):
+    ids = {n.get("id") for n in d["script_notes"]}
+    merged = {c for n in d["script_notes"] if n.get("kind") == "merged" for c in n.get("chars", "").split()}
+    look = [c.get("chars", "").replace(" ", "") for c in d["confusables"] if c.get("kind") == "look"]
+    gap_row("traditional words (plan 139) / characters (89)", len(t.get("words", [])), 139, f"{len(t.get('characters', []))} chars")
+    miss = [i for i in PLAN_PATTERN_IDS if i not in ids]
+    gap_row("planned simplification patterns present", len(PLAN_PATTERN_IDS) - len(miss), len(PLAN_PATTERN_IDS), f"missing: {' '.join(miss) or 'none'}")
+    miss = [c for c in PLAN_MERGED if c not in merged]
+    gap_row("planned merged characters present", len(PLAN_MERGED) - len(miss), len(PLAN_MERGED), f"missing: {' '.join(miss) or 'none'}")
+    found = [g for g in PLAN_LOOKALIKES if any(sum(ch in l for ch in g) >= 2 for l in look)]
+    gap_row("planned look-alike groups present", len(found), len(PLAN_LOOKALIKES), f"missing: {' '.join(g for g in PLAN_LOOKALIKES if g not in found) or 'none'}")
+    gap_row("sound-alike notes (他她它, 在再, 是事试)", len([c for c in d["confusables"] if c.get("kind") == "sound"]), 3)
+    gap_row("Taiwan notes (course words that differ)", len(d["taiwan"]), len(t.get("words", [])), "only certain ones are wanted")
+    gap_row("picture files in images/", len(list((COURSE / "images").glob("*.svg"))), len(pictures))
+
+
+def print_gaps(d):
+    """Measures what is filled against what the plans promise (docs/Hsk1ContentGaps.md); one table per file family."""
+    vocab, counts = d["vocabulary"], d["counts"]
+    total = len(vocab)
+    words_of = {g["id"]: [w for b in g.get("batches", "").split("|") for w in b.split()] for g in d["groups"]}
+    pictures = [v for v in vocab if v.get("illustration") == "picture"]
+    chars = d["characters"]
+    lost = sum(1 for c in chars if c.get("kind") == "origin_lost")
+    print("vocabulary.json and characters.json")
+    gap_row("pictures drawn (of picture words)", sum(1 for v in pictures if v.get("image")), len(pictures))
+    gap_row("words with categories", sum(1 for v in vocab if v.get("categories")), total)
+    gap_row("words with a part of speech field", sum(1 for v in vocab if v.get("partOfSpeech")), total, "TODO-6555")
+    gap_row("contrast words with a contrast pair", sum(1 for v in vocab if v.get("contrast")), total - len(pictures), "TODO-6556")
+    gap_row("words that are the target of a sentence", sum(1 for v in vocab if v["hanzi"] in counts), total)
+    used = {t for _, i in d["items"] for t in i.get("words", "").split()}
+    used |= {t for g in d["groups"] for line in g.get("sentences", []) + g.get("story", []) for t in line.get("words", "").split()}
+    gap_row("words in no item and in no group line", len([v for v in vocab if v["hanzi"] not in used]), total, "TODO-6408, TODO-6409")
+    gap_row("characters with a told origin", len(chars) - lost, len(chars), f"{lost} say origin lost")
+    gap_groups(d, words_of, pictures)
+    groups = d["groups"]
+    gap_row("groups contentComplete", sum(1 for g in groups if g.get("contentComplete")), len(groups))
+    gap_row("words in groups with content", sum(len(words_of[g["id"]]) for g in groups if g.get("contentComplete")), total)
+    gap_row("groups read by a native speaker", sum(1 for g in groups if g.get("reviewedBy")), len(groups), "TODO-6563")
+    short = d["shortfalls"]
+    gap_row("band shortfalls of complete groups (not exempt)", len([s for s in short if not s[3]]), len(short), "the rest are exempt")
+    ruled = {w for rule in d["slots"] for w in str(rule.get("words", "")).split()}
+    print("slots.json: words with no rule, by group")
+    for g in groups:
+        bare = [w for w in words_of[g["id"]] if w not in ruled]
+        print(f"  {g['id']:<18}{len(bare):>3} of {len(words_of[g['id']]):<3}" + (" ".join(bare) if 0 < len(bare) < 8 else ""))
+    gap_row("words with a slot rule", len(ruled & set(vocab_words(vocab))), total, f"{len(d['slots'])} rules, {len(d['approved'])} approved pairs")
+    gap_usage(d, vocab)
+    gap_items(d)
+    cats = collections.Counter(c for t in d["templates"] for c in re.findall(r"\[([a-z]+)\]", t["frame"]))
+    print(f"templates.json: {len(d['templates'])} templates; slots by category: " + " ".join(f"{c}:{cats[c]}" for c in sorted(cats)))
+    gap_row("grading categories no template slot uses", len([c for c in CATEGORIES if not cats[c]]), len(CATEGORIES), " ".join(sorted(c for c in CATEGORIES if not cats[c])))
+    gap_script(d, d["traditional"], pictures)
+
+
+def vocab_words(vocab):
+    return [v["hanzi"] for v in vocab]
+
+
+def main(report=False, gaps=False):
     course = load("course.json")
     vocabulary = load("vocabulary.json") or []
     characters = load("characters.json") or []
@@ -1024,8 +1150,13 @@ def main(report=False):
         for template_id, words, english in TEMPLATE_SAMPLES:
             print(f"  {template_id:<16}{words:<14}{english}")
     print(f"{len(items)} items, {len(vocabulary)} words, {len(groups)} groups checked, {len(problems)} problems")
+    if gaps:
+        print_gaps(dict(vocabulary=vocabulary, characters=characters, groups=groups, counts=counts, shortfalls=shortfalls,
+                        slots=slots or [], approved=approved or [], usage=usage or {}, items=items, skill_count=len(skills),
+                        lessons=lessons, templates=templates or [], traditional=traditional or {},
+                        script_notes=script_notes or [], confusables=confusables or [], taiwan=taiwan or []))
     return 1 if problems else 0
 
 
 if __name__ == "__main__":
-    sys.exit(main("--sentences" in sys.argv[1:]))
+    sys.exit(main("--sentences" in sys.argv[1:], "--gaps" in sys.argv[1:]))

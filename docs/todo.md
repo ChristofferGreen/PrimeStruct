@@ -141,6 +141,17 @@ of sync with them.
 | TODO-6561 | Write word groups 6 to 10: examples, story, questions and pictures | ready | hsk1-tutor |
 | TODO-6562 | Write word groups 11 to 29: examples, story, questions and pictures | deferred | hsk1-tutor |
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
+| TODO-6706 | Write word groups 11 to 15: family, days, clock, parts of the day, everyday actions | deferred | hsk1-tutor |
+| TODO-6707 | Write word groups 16 to 20: routine, food, meals, wants, shopping | deferred | hsk1-tutor |
+| TODO-6708 | Write word groups 21 to 25: towns, locations, getting around, school years | deferred | hsk1-tutor |
+| TODO-6709 | Write word groups 26 to 29: class, work and leisure, describing, weather and health | deferred | hsk1-tutor |
+| TODO-6710 | Slot rules for the words of groups 6 to 14 | deferred | hsk1-tutor |
+| TODO-6711 | Slot rules for the words of groups 15 to 22 | deferred | hsk1-tutor |
+| TODO-6712 | Slot rules for the words of groups 23 to 29 | deferred | hsk1-tutor |
+| TODO-6713 | Usage notes for the measure, quantity, place and preposition words that have none | ready | hsk1-tutor |
+| TODO-6714 | Usage notes for the adverbs, particles and question words that have none | ready | hsk1-tutor |
+| TODO-6715 | Sentence templates for time, quality, measure, place and modal slots | deferred | hsk1-tutor |
+| TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6555 | Vocabulary entries carry a part of speech and the introduction page shows it | ready | hsk1-tutor |
 | TODO-6556 | Contrast pairs for the words that cannot be drawn | ready | hsk1-tutor |
@@ -604,7 +615,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - scope: The same work as TODO-6561 for the groups from family (11) to weather-health (29), in slices of five groups, one slice per leaf filed when the one before lands; the contrast pairs wait for TODO-6556.
   - acceptance:
     - each slice passes the course check with its groups complete
-  - stop_rule: file the next slice of five groups when TODO-6561 lands; do not write more than five groups per commit.
+  - stop_rule: the slices are filed as TODO-6706 to TODO-6709 (docs/Hsk1ContentGaps.md); do not write more than five groups per commit. Closes when they are done.
   - repro: groups 11 to 29 have no content.
 
 - [ ] TODO-6563: A native speaker reads word groups 1 to 5 and fills reviewed_by
@@ -620,6 +631,165 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the coverage page's review list no longer names them
   - stop_rule: the five groups; later groups get their own review leaf.
   - repro: open /coverage: the five groups are listed as waiting for a native-speaker review.
+
+- [ ] TODO-6706: Write word groups 11 to 15: family, days, clock, parts of the day, everyday actions
+  - owner: ai
+  - status: deferred
+  - deferred_reason: waits for TODO-6561 to show the slice size works
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6562)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6561
+  - scope: The work of TODO-6561 for family, days-dates, clock-time, parts-of-day and everyday-actions (54 words, 18 of them picture words): sentences in all three length bands so that each content word reaches 3 per band (TODO-6611), a story of 5 to 10 lines, 2 or 3 questions that meet docs/Hsk1QuestionGuide.md, the 18 pictures, then `contentComplete: true`. reviewedBy stays empty.
+  - acceptance:
+    - the five groups are `contentComplete` and `python3 scripts/check_hsk1_course.py` reports 0 problems
+    - `--gaps` shows 18 of 18 pictures drawn for these groups
+  - stop_rule: these five groups; the next five are TODO-6707.
+  - repro: `python3 scripts/check_hsk1_course.py --gaps` lists family to everyday-actions with 0/0/0 sentences, story 0, q 0 and `-` as state.
+
+- [ ] TODO-6707: Write word groups 16 to 20: routine, food, meals, wants, shopping
+  - owner: ai
+  - status: deferred
+  - deferred_reason: waits for TODO-6706
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6562)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6706
+  - scope: The work of TODO-6561 for daily-routine, food-drink, meals-liking, wants-abilities and shopping (55 words, 29 picture words): sentences in all three bands, a story, 2 or 3 questions, the 29 pictures, `contentComplete: true`.
+  - acceptance:
+    - the five groups are `contentComplete` and the course check reports 0 problems
+    - `--gaps` shows every picture of these groups drawn
+  - stop_rule: these five groups, at most one commit per group when the pictures make a commit large; next is TODO-6708.
+  - repro: `python3 scripts/check_hsk1_course.py --gaps` lists daily-routine to shopping with 0/0/0 sentences and no story.
+
+- [ ] TODO-6708: Write word groups 21 to 25: towns, locations, getting around, school years
+  - owner: ai
+  - status: deferred
+  - deferred_reason: waits for TODO-6707
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6562)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6707
+  - scope: The work of TODO-6561 for places-town, where-things-are, here-there, getting-around and school-years (48 words, 23 picture words): sentences in all three bands, a story, 2 or 3 questions, the 23 pictures, `contentComplete: true`.
+  - acceptance:
+    - the five groups are `contentComplete` and the course check reports 0 problems
+  - stop_rule: these five groups; next is TODO-6709.
+  - repro: `python3 scripts/check_hsk1_course.py --gaps` lists places-town to school-years with 0/0/0 sentences and no story.
+
+- [ ] TODO-6709: Write word groups 26 to 29: class, work and leisure, describing, weather and health
+  - owner: ai
+  - status: deferred
+  - deferred_reason: waits for TODO-6708
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6562)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6708
+  - scope: The work of TODO-6561 for class-writing, work-leisure, describing and weather-health (36 words, 21 picture words): sentences in all three bands, a story, 2 or 3 questions, the 21 pictures, `contentComplete: true`. With this the groups are 29 of 29 complete and TODO-6562 closes.
+  - acceptance:
+    - all 29 groups are `contentComplete` and the course check reports 0 problems
+    - `--gaps` shows 124 of 124 pictures drawn
+  - stop_rule: these four groups.
+  - repro: `python3 scripts/check_hsk1_course.py --gaps` lists class-writing to weather-health with 0/0/0 sentences and no story.
+
+- [ ] TODO-6710: Slot rules for the words of groups 6 to 14
+  - owner: ai
+  - status: deferred
+  - deferred_reason: waits for the content of these groups (TODO-6561, TODO-6706) and for TODO-6588
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6620)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6706
+  - scope: course/slots.json has no rule for 83 of the 92 words of groups 6 to 14 (this-and-that to clock-time; counting-things lacks 口 些 第 一半 遍). Write rules for the words the grader would otherwise call unsure: demonstratives, question words, 的, measure words and the nouns that take them, names and languages, family words, time and date words. Follow TODO-6620's scope and keep every rule passing the course check.
+  - acceptance:
+    - `--gaps` shows at most the words that are only ever given words in frames as having no rule, for these groups
+    - `python3 scripts/check_hsk1_course.py` reports 0 problems
+  - stop_rule: groups 6 to 14.
+  - repro: `python3 scripts/check_hsk1_course.py --gaps`, the slots.json table: this-and-that 10 of 10, questions 9 of 9, family 12 of 13, days-dates 14 of 14.
+
+- [ ] TODO-6711: Slot rules for the words of groups 15 to 22
+  - owner: ai
+  - status: deferred
+  - deferred_reason: waits for the content of these groups (TODO-6706 to TODO-6708) and TODO-6710
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6620)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6710
+  - scope: 76 of the 86 words of groups 15 to 22 (everyday-actions to where-things-are) have no rule: 听 来 住 工作 学习 了, the routine verbs, the food and drink nouns, 喜欢 爱, 想 要 会 能 可以, shopping words and prices, place nouns and 在 上 下 里 前 后 外 边. Write them as in TODO-6620.
+  - acceptance:
+    - `--gaps` shows at most the words that are only ever given words in frames as having no rule, for these groups
+    - `python3 scripts/check_hsk1_course.py` reports 0 problems
+  - stop_rule: groups 15 to 22.
+  - repro: `python3 scripts/check_hsk1_course.py --gaps`, the slots.json table: daily-routine 13 of 13, food-drink 12 of 12, places-town 10 of 10.
+
+- [ ] TODO-6712: Slot rules for the words of groups 23 to 29
+  - owner: ai
+  - status: deferred
+  - deferred_reason: waits for the content of these groups (TODO-6708, TODO-6709) and TODO-6711
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6620)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6711
+  - scope: none of the 64 words of groups 23 to 29 (here-there to weather-health) has a rule: 这里 那儿 and the side words, 车 到 回 坐, school and class words, 公司 上班 唱 玩, the describing words 大 小 多 少 慢 新, weather and illness words. Write them as in TODO-6620.
+  - acceptance:
+    - `--gaps` shows at most the words that are only ever given words in frames as having no rule, for these groups
+    - `python3 scripts/check_hsk1_course.py` reports 0 problems
+  - stop_rule: groups 23 to 29; closes TODO-6620 together with TODO-6710 and TODO-6711.
+  - repro: `python3 scripts/check_hsk1_course.py --gaps`, the slots.json table: here-there 12 of 12 to weather-health 9 of 9.
+
+- [ ] TODO-6713: Usage notes for the measure, quantity, place and preposition words that have none
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor content gaps (docs/Hsk1WordPagePlan.md section 2; docs/Hsk1ContentGaps.md)
+  - parallel_track: hsk1-tutor
+  - scope: course/usage.json holds notes for 60 words; the word page plan expects 80 to 120. These measure, time-measure and place words have no note: 块 岁 件 口 些 只 杯 遍 元 分 分钟 年 月 号 日 天 星期 星期日 星期天 小时 有些 上 下 里 前 后 外 边 外边 上面 下面 里面 前面 后面 给 对. Write a note (wrong and right sentence, a one-line reason without grammar terms, or a shared `compare` note such as 里 and 里面, 块 and 元, 星期天 and 星期日) for each word that has a real learner mistake, using only course words and the building order, and skip words with none. Read-only report of the pitfall classes is in `--gaps`; whether a word needs a note is a content decision, so say in the commit which words were skipped and why. The notes join the native-review list (TODO-6612).
+  - acceptance:
+    - `python3 scripts/check_hsk1_course.py` reports 0 problems
+    - `--gaps` shows the pitfall-class words without a note falling by the number written
+  - stop_rule: these words only; the adverbs, particles and question words are TODO-6714.
+  - repro: `python3 scripts/check_hsk1_course.py --gaps`, usage.json: measure 20 of 23, locative 13 of 13 and preposition 2 of 2 have none.
+
+- [ ] TODO-6714: Usage notes for the adverbs, particles and question words that have none
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor content gaps (docs/Hsk1WordPagePlan.md section 2; docs/Hsk1ContentGaps.md)
+  - parallel_track: hsk1-tutor
+  - scope: these small grammar words have no usage note: 哪 哪个 哪里 哪些 怎么 怎么样 呢 吧 太 非常 真 还 再 有点儿 正在. Write notes where a learner makes a real mistake (太 needs a reason to say too; 还 and 再; 呢 for the same question back; 怎么 and 怎么样; 吧 for a soft suggestion; 有点儿 before a describing word), with wrong and right sentences from course words only, reasons in plain words and no grammar terms. Words whose group has no content yet (哪 in questions) may use only words their group may use. State in the commit which words were skipped and why; the notes join TODO-6612.
+  - acceptance:
+    - `python3 scripts/check_hsk1_course.py` reports 0 problems
+    - `--gaps` shows adverb, particle and question words without a note falling by the number written
+  - stop_rule: these words only.
+  - repro: `python3 scripts/check_hsk1_course.py --gaps`, usage.json: adverb 8 of 14, particle 2 of 6 and question 6 of 11 have none.
+
+- [ ] TODO-6715: Sentence templates for time, quality, measure, place and modal slots
+  - owner: ai
+  - status: deferred
+  - deferred_reason: needs the slot rules of TODO-6710 to TODO-6712 for the words these templates use
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor content gaps (docs/Hsk1SentencePracticePlan.md section 7; docs/Hsk1ContentGaps.md)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6710
+  - scope: course/templates.json has 14 templates whose slots use only person, drink, food, number, place and animal; 19 of the 25 grading categories (time, quality, measure, object, locative, modal, question, quantity and others) fill no template slot, so a word of those categories gets a written sentence or none. Add about 10 templates (for example `[person] [time] 去 [place]`, `[person] 很 [quality]`, `[person] 想 [action]`, `[person] 在 [place]`, `[number][measure][object]`) with English, a band and the patterns, each passing the template check of scripts/check_hsk1_course.py (at least three right fills, none refused by a slot rule).
+  - acceptance:
+    - `--gaps` shows at most 12 grading categories with no template slot
+    - the template check reports 0 problems
+  - stop_rule: about 10 templates; each is reviewed once.
+  - repro: `python3 scripts/check_hsk1_course.py --gaps`, templates.json: slots by category lists 6 categories and "grading categories no template slot uses" 19 of 25.
+
+- [ ] TODO-6716: A native speaker reads word groups 6 to 29 and fills reviewed_by
+  - owner: human
+  - status: deferred
+  - deferred_reason: needs a native speaker of Mandarin, and the groups' content (TODO-6561, TODO-6706 to TODO-6709)
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor content gaps (docs/Hsk1WordGroupsPlan.md section 5; follow-up of TODO-6563)
+  - parallel_track: hsk1-tutor
+  - blocked_on: TODO-6709
+  - scope: TODO-6563 says later groups get their own review leaf. When groups 6 to 29 are written, a native speaker reads their sentences, stories and questions, the usage notes of TODO-6713 and TODO-6714 and the sentence tags (TODO-6612), corrects what sounds wrong and sets reviewedBy and reviewedOn on each group.
+  - acceptance:
+    - reviewedBy and reviewedOn are set for groups 6 to 29, or each correction is made
+  - stop_rule: groups 6 to 29; do not start before their content is complete.
+  - repro: `python3 scripts/check_hsk1_course.py --gaps`: "groups read by a native speaker" is 0 of 29.
 
 - [ ] TODO-6555: Vocabulary entries carry a part of speech and the introduction page shows it
   - owner: ai
