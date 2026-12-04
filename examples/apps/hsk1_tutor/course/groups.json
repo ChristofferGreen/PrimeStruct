@@ -11300,31 +11300,31 @@
           "kind": "sentence"
         },
         {
-          "text": "星期一的时间很好。",
-          "words": "星期 一 的 时间 很 好 。",
-          "meaning": "Monday is a good time.",
-          "targets": "星期 一 时间 很 好",
-          "patterns": "G-date G-de G-hen G-time",
+          "text": "三点，这个时间好吗？",
+          "words": "三 点 ， 这个 时间 好 吗 ？",
+          "meaning": "Three o'clock: is this time good?",
+          "targets": "三 点 这个 时间 好 吗",
+          "patterns": "G-clock G-demonstrative G-ma G-time",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
         },
         {
-          "text": "星期二的时间好吗？",
-          "words": "星期 二 的 时间 好 吗 ？",
-          "meaning": "Is Tuesday a good time?",
-          "targets": "星期 二 时间 好",
-          "patterns": "G-date G-de G-ma G-time",
+          "text": "四点，这个时间不好。",
+          "words": "四 点 ， 这个 时间 不 好 。",
+          "meaning": "Four o'clock: this time is not good.",
+          "targets": "四 点 这个 时间 不 好",
+          "patterns": "G-bu G-clock G-demonstrative G-time",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
         },
         {
-          "text": "星期日的时间也很好。",
-          "words": "星期日 的 时间 也 很 好 。",
-          "meaning": "Sunday is a good time too.",
-          "targets": "星期日 时间 也 很 好",
-          "patterns": "G-date G-de G-hen G-time G-ye-dou",
+          "text": "八点，这个时间很好。",
+          "words": "八 点 ， 这个 时间 很 好 。",
+          "meaning": "Eight o'clock: this time is very good.",
+          "targets": "八 点 这个 时间 很 好",
+          "patterns": "G-clock G-demonstrative G-hen G-time",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -13520,11 +13520,11 @@
           "kind": "sentence"
         },
         {
-          "text": "晚上请吃，请喝！",
-          "words": "晚上 请 吃 ， 请 喝 ！",
-          "meaning": "In the evening, please eat and please drink!",
-          "targets": "晚上 请 吃 喝",
-          "patterns": "G-time",
+          "text": "朋友，请喝！",
+          "words": "朋友 ， 请 喝 ！",
+          "meaning": "Friend, please have a drink!",
+          "targets": "朋友 请 喝",
+          "patterns": "",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
