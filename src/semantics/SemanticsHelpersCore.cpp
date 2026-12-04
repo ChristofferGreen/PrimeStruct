@@ -1,5 +1,7 @@
 #include "SemanticsHelpers.h"
 
+#include "primec/support/BuiltinGenericTypes.h"
+
 #include <cctype>
 #include <functional>
 #include <limits>
@@ -341,7 +343,13 @@ bool parseBindingInfo(const Expr &expr,
         return false;
       }
     }
-    if (transformName == "Pointer" || transformName == "Reference") {
+    // A bare `Pointer` or `Reference` names the program's own struct of that name when one is visible; only the
+    // templated spelling is the builtin wrapper (docs/spec/type-system.md, "User Types Named Like Builtin Types").
+    const bool wrapperSpelling = spellingNamesBuiltinGenericType(
+        transformName,
+        transformTemplateArgs.size(),
+        !resolveStructTypePath(transformName, namespacePrefix, structTypes).empty());
+    if ((transformName == "Pointer" || transformName == "Reference") && wrapperSpelling) {
       // TODO-5249: an optional second template argument names a capability
       // marker (Read/Write/ReadWrite) - Reference<T, Capability>/
       // Pointer<T, Capability>. It is validated and recorded separately in
@@ -440,6 +448,14 @@ bool parseBindingInfo(const Expr &expr,
       return false;
     }
     typeName = transformName;
+    if (transformName == "Pointer" || transformName == "Reference") {
+      // The struct's full path keeps the `typeName == "Pointer"` wrapper checks from reading it as the builtin.
+      const std::string userStructPath =
+          resolveStructTypePath(transformName, namespacePrefix, structTypes);
+      if (!userStructPath.empty()) {
+        typeName = userStructPath;
+      }
+    }
   }
   if (typeName.empty()) {
     typeName = "int";

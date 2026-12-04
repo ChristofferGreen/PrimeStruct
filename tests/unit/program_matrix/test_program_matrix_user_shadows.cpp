@@ -407,4 +407,123 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+TEST_CASE("a user struct named Pointer is a struct in bindings, fields, parameters and returns") {
+  program_matrix::ProgramCase program;
+  program.name = "shadow_user_struct_named_pointer";
+  program.source = R"(
+[struct]
+Pointer() {
+  [i32] id{7}
+  [i32] size{2}
+}
+
+[struct]
+Ring() {
+  [Pointer] head{Pointer{[id] 4}}
+}
+
+[Pointer]
+make_pointer([i32] id) {
+  return(Pointer{[id] id, [size] 5})
+}
+
+[i32]
+weigh([Pointer] item) {
+  return(item.id * item.size)
+}
+
+[effects(io_out)]
+main() {
+  [Pointer mut] plain{Pointer{}}
+  [Pointer] made{make_pointer(3)}
+  [Ring] ring{Ring{}}
+  plain.id = 9
+  print_line(plain.id)
+  print_line(weigh(made))
+  print_line(ring.head.id)
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "9\n15\n4\n";
+  program_matrix::runProgramMatrix(program);
+}
+
+TEST_CASE("a user struct named Reference is a struct in bindings, fields, parameters and returns") {
+  program_matrix::ProgramCase program;
+  program.name = "shadow_user_struct_named_reference";
+  program.source = R"(
+[struct]
+Reference() {
+  [i32] id{7}
+  [i32] size{2}
+}
+
+[struct]
+Ring() {
+  [Reference] head{Reference{[id] 4}}
+}
+
+[Reference]
+make_reference([i32] id) {
+  return(Reference{[id] id, [size] 5})
+}
+
+[i32]
+weigh([Reference] item) {
+  return(item.id * item.size)
+}
+
+[effects(io_out)]
+main() {
+  [Reference mut] plain{Reference{}}
+  [Reference] made{make_reference(3)}
+  [Ring] ring{Ring{}}
+  plain.id = 9
+  print_line(plain.id)
+  print_line(weigh(made))
+  print_line(ring.head.id)
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "9\n15\n4\n";
+  program_matrix::runProgramMatrix(program);
+}
+
+TEST_CASE("user structs named Pointer and Reference leave Pointer<T> and Reference<T> builtin") {
+  program_matrix::ProgramCase program;
+  program.name = "shadow_user_struct_named_pointer_reference_builtin";
+  program.source = R"(
+[struct]
+Pointer() {
+  [i32] id{7}
+}
+
+[struct]
+Reference() {
+  [i32] id{8}
+}
+
+[i32]
+read_through([Reference<i32>] value) {
+  return(value + 1)
+}
+
+[effects(io_out)]
+main() {
+  [i32 mut] value{5}
+  [Pointer<i32>] ptr{location(value)}
+  [Pointer] own_pointer{Pointer{[id] 1}}
+  [Reference] own_reference{Reference{[id] 2}}
+  print_line(read_through(location(value)))
+  print_line(own_pointer.id + own_reference.id)
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "6\n3\n";
+  program_matrix::runProgramMatrix(program);
+}
+
 TEST_SUITE_END();

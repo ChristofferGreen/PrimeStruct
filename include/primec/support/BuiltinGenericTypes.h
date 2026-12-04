@@ -6,11 +6,12 @@
 
 namespace primec {
 
-// Builtin generic types that need template arguments (`Task<T>`, `File<Mode>`, `Buffer<T>`). A program may define its
-// own struct of one of these names: the bare spelling then names that struct and the templated spelling stays the
+// Builtin generic types that need template arguments (`Task<T>`, `File<Mode>`, `Buffer<T>`, `Pointer<T>`,
+// `Reference<T>`). A program may define its own struct of one of these names: the bare spelling then names that struct and the templated spelling stays the
 // builtin (docs/spec/type-system.md, "User Types Named Like Builtin Types"). Every site that matches one of these
 // names by spelling alone goes through the helpers below, so a further name is added here and nowhere else.
-inline constexpr std::array<std::string_view, 3> BuiltinGenericTypeNames = {"Task", "File", "Buffer"};
+inline constexpr std::array<std::string_view, 5> BuiltinGenericTypeNames = {
+    "Task", "File", "Buffer", "Pointer", "Reference"};
 
 inline bool isBuiltinGenericTypeName(std::string_view name) {
   for (const std::string_view candidate : BuiltinGenericTypeNames) {

@@ -202,7 +202,6 @@ of sync with them.
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | deferred | reuse-type-model |
 | TODO-5977 | Semantics diagnostics go through one builder | deferred | reuse-diagnostic-builder |
 | TODO-6541 | A program with its own `File` struct cannot import `/std/file/*` | ready | name-resolution |
-| TODO-6542 | A user struct named `Pointer` or `Reference` is read as the builtin wrapper | ready | name-resolution |
 
 ### Ready Now
 
@@ -1382,19 +1381,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a program matrix case for it (user_shadows suite); focused tests only
   - stop_rule: `File`; not `Pointer`/`Reference` (TODO-6542) and not two imported modules (TODO-6391).
   - repro: `[struct] File() { [i32] id{7} }`, `import /std/file/*`, `[File] own{File{[id] 1}}` in `main`; `primevm` reports `argument type mismatch for /File parameter id: expected i32` at stdlib/std/file/file.prime:3.
-
-- [ ] TODO-6542: A user struct named `Pointer` or `Reference` is read as the builtin wrapper
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: name resolution (found by TODO-6535)
-  - parallel_track: name-resolution
-  - scope: `[struct] Pointer() { [i32] id{7} }` then `[Pointer] p{Pointer{}}` fails with `Semantic error: Pointer requires a template argument` (same for `Reference`). `Result`, `Maybe`, `Vector`, `Map`, `Array` and `Soa` as user struct names already work. Apply the TODO-6535 rule (bare spelling names the user struct, `Pointer<T>`/`Reference<T>` stay the builtin) and add the two names to `include/primec/support/BuiltinGenericTypes.h`.
-  - acceptance:
-    - a user struct named `Pointer` or `Reference` constructs, binds and passes as a parameter on the VM and native backends while `Pointer<T>` and `Reference<T>` keep their builtin meaning
-    - program matrix cases in the user_shadows suite; focused tests only
-  - stop_rule: `Pointer` and `Reference`.
-  - repro: `[struct] Pointer() { [i32] id{7} }` then `[Pointer] p{Pointer{}}` in `main`; `primevm` reports `Pointer requires a template argument`.
 
 - [ ] TODO-6421: A `string` field or literal does not convert to a `StringView` parameter
   - owner: ai
