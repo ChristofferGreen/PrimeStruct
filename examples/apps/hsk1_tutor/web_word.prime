@@ -408,6 +408,7 @@ word_intro_page([Course] course, [i32] index, [StringView] eyebrow, [bool] inBat
   } else {
     [String mut] practise{stringFrom("/tutor?word=")}
     practise.appendString(number_string(index))
+    practise.append("&intro=1")
     link_tag(page, practise.view(), "btn primary", "Practise this word")
     link_tag(page, "/words", "btn", "Back to Words")
   }

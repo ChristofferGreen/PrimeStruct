@@ -187,6 +187,63 @@ practice_direction([Learner] learner, [Course] course, [i32] index, [i64] day) {
   return(0)
 }
 
+// Whether the word was never shown to the learner: no recognition answer and no lesson taught it. Its introduction page
+// (/word?w=N) comes before its first question in a word run.
+[bool effects(heap_alloc)]
+word_unintroduced([Learner] learner, [Course] course, [i32] index) {
+  [StringView] hanzi{course.vocabulary[index].hanzi.view()}
+  return(word_track_pos(learner, hanzi, 0) < 0 && word_track_pos(learner, hanzi, 1) < 0 && !word_taught(learner, course, hanzi))
+}
+
+// The track of word `index` a word run asks now, or -1 when the word needs nothing: recognition (a choice question) first
+// when it has no answer yet or is due, recall only after a recognition answer exists, when it has no answer yet or is due.
+[i32 effects(none)]
+word_run_direction([Learner] learner, [Course] course, [i32] index, [i64] day) {
+  [StringView] hanzi{course.vocabulary[index].hanzi.view()}
+  [i32] recognition{word_track_pos(learner, hanzi, 0)}
+  [i32] recall{word_track_pos(learner, hanzi, 1)}
+  if(recognition < 0 || learner.words[recognition].dueDay <= day) {
+    return(0)
+  }
+  if(recall < 0 || learner.words[recall].dueDay <= day) {
+    return(1)
+  }
+  return(-1)
+}
+
+// The next word of a word run: the word after `wordRunAt` in the Words list (wrapping round, never the same word) that needs
+// work. An "intro" turn (its `questionId` is the vocabulary index) says the word was never shown and its introduction page
+// comes first; an "end" turn (`questionId` "words") says no word needs work, and ends the run.
+[TutorTurn effects(heap_alloc)]
+word_run_next([Reference<Learner> mut] learner, [Course] course, [i64] day) {
+  [i32] total{course.vocabulary.count()}
+  for([i32 mut] step{1}; step < total; ++step) {
+    [i32] index{remainder_i32(learner.wordRunAt + step + total, total)}
+    if(word_unintroduced(learner, course, index)) {
+      [TutorTurn mut] intro{turn_of("intro", String{})}
+      intro.questionId = stringFrom("")
+      intro.questionId.appendI64(convert<i64>(index))
+      learner.wordRunAt = index
+      learner.phase = stringFrom("idle")
+      learner.askKind = String{}
+      learner.itemId = String{}
+      return(intro)
+    }
+    [i32] direction{word_run_direction(learner, course, index, day)}
+    if(direction >= 0) {
+      learner.wordRunAt = index
+      return(word_ask(learner, course, index, direction))
+    }
+  }
+  learner.wordRun = false
+  learner.phase = stringFrom("idle")
+  learner.askKind = String{}
+  learner.itemId = String{}
+  [TutorTurn mut] finished{turn_of("end", stringFrom("Every word in the list is up to date for now."))}
+  finished.questionId = stringFrom("words")
+  return(finished)
+}
+
 // Whether the next question of the session is a word review: the third, sixth, ninth and so on.
 [bool effects(none)]
 word_slot([Learner] learner) {

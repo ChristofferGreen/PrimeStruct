@@ -148,6 +148,11 @@ Learner() {
   [vector<Exposure> mut] exposure{vector<Exposure>()}
   // The word review tracks asked so far, in the order they began (engine_words.prime).
   [vector<WordTrack> mut] words{vector<WordTrack>()}
+  // A word run (TODO-6571): practice started from the Words page keeps asking the next word of the Words list that needs
+  // work, and `wordRunAt` is the vocabulary index of the word asked last. Not exported: a run lasts while the app keeps the
+  // session, and a restored or restarted learner is back in the normal session mix.
+  [bool mut] wordRun{false}
+  [i32 mut] wordRunAt{-1}
   // The word group being learned: its id (empty when none), the batch within it and the step in that batch (engine_groups.prime):
   // steps 0 to size-1 are the introduction pages, then 2*size check questions (recognition, then recall).
   [String mut] groupId{String{}}

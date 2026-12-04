@@ -167,6 +167,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
   app.get("/", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
     prepare(app, learner, request, response)
+    learner.wordRun = false
     response.html(today_page(app.course, learner, today_number()))
   })
   // A quick question reads the course only: no session is opened, so nothing about the learner can change.
@@ -209,6 +210,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
   app.get("/map", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
     prepare(app, learner, request, response)
+    learner.wordRun = false
     [String] selected{request.queryParam("skill")}
     response.html(map_page(app.course, learner, today_number(), selected.view(), app.wordsPractised, app.wordsTotal))
   })
@@ -222,13 +224,33 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     [i64] day{today_number()}
     [TutorTurn mut] turn{TutorTurn{}}
     [i32] wordIndex{request.queryParam("word").view().parseI32Or(-1)}
-    if(wordIndex >= 0 && wordIndex < app.course.vocabulary.count()) {
-      // Practise this word: any open question is set aside and the word is asked in the direction that needs it most.
+    [bool] wordChosen{wordIndex >= 0 && wordIndex < app.course.vocabulary.count()}
+    [String] introParam{request.queryParam("intro")}
+    [bool mut] unmet{false}
+    if(wordChosen && introParam.count() == 0) {
+      unmet = word_unintroduced(learner, app.course, wordIndex)
+    }
+    if(unmet) {
+      // A word never shown gets its introduction page first; its Practise link comes back here with `intro`.
+      [String mut] intro{stringFrom("/word?w=")}
+      intro.appendI64(convert<i64>(wordIndex))
+      response.redirect(intro.view())
+      return()
+    }
+    if(wordChosen) {
+      // Practise this word: any open question is set aside and the word is asked in the direction that needs it most. This
+      // starts a word run: Next goes on with the following words of the Words list (engine_words.prime).
       tutor_park(learner)
+      learner.wordRun = true
+      learner.wordRunAt = wordIndex
       turn = word_ask(learner, app.course, wordIndex, practice_direction(learner, app.course, wordIndex, day))
     }
     [String] skill{request.queryParam("skill")}
     [bool] chosen{skill_pos(learner, skill.view()) >= 0}
+    // Opening the Tutor for a skill or for a session (not a reload of the open word question) ends a word run.
+    if(chosen || (!wordChosen && !(learner.wordRun && word_pending(learner)))) {
+      learner.wordRun = false
+    }
     // A chosen skill takes effect at once: an open question of another skill is set aside, a finished one is not continued.
     if(chosen && tutor_open(learner) && !pending_skill(learner, app.course).equals(skill.view())) {
       tutor_park(learner)
@@ -712,6 +734,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
       response.redirect("/groups")
       return()
     }
+    learner.wordRun = false
     group_start(learner, app.course, pos)
     save_learner(app, learner)
     if(group_check_active(learner, app.course)) {

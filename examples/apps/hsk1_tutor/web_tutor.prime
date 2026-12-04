@@ -516,6 +516,11 @@ tutor_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] se
       write_word_question(page, course, learner)
     }
   }
+  if(learner.wordRun) {
+    open_tag(page, "div", "row quiet-row")
+    link_tag(page, "/words", "btn", "Back to Words")
+    page.endElement("div")
+  }
   focus_end(page)
   return(page.out)
 }
@@ -542,7 +547,10 @@ tutor_end_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn
     text_tag(page, "p", "muted", last.feedback.view())
   }
   open_tag(page, "div", "row")
-  link_tag(page, "/tutor", "btn primary", "Another session")
+  if(last.questionId.view().equalsText("words")) {
+    link_tag(page, "/words", "btn primary", "Back to Words")
+  }
+  link_tag(page, "/tutor", if(last.questionId.view().equalsText("words"), then() { "btn" }, else() { "btn primary" }), "Another session")
   link_tag(page, "/", "btn", "Back to Today")
   link_tag(page, "/map", "btn", "Skill Map")
   page.endElement("div")
@@ -661,10 +669,35 @@ tutor_view([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] se
   if(second.kind.view().equalsText("batch")) {
     return(group_batch_page(course, learner, first, second))
   }
+  if(second.kind.view().equalsText("intro")) {
+    return(word_run_intro_page(course, first, second))
+  }
   if(pending_index(learner, course) < 0 && word_pending_index(learner, course) < 0) {
     return(tutor_end_page(course, learner, first, second))
   }
   return(tutor_page(course, learner, first, second))
+}
+
+// The page between two words of a word run when the next word was never shown: the last answer's notes and a link to the
+// word's introduction page, whose Practise link asks the word. `second.questionId` is the vocabulary index.
+[String effects(heap_alloc)]
+word_run_intro_page([Course] course, [TutorTurn] first, [TutorTurn] second) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  focus_begin(page, "Next word", "Back to Today", "Word progress", 0)
+  write_turn_notes(page, first)
+  open_tag(page, "section", "card")
+  text_tag(page, "p", "eyebrow", "Next word")
+  text_tag(page, "h1", "", "A new word")
+  text_tag(page, "p", "muted", "You have not met the next word yet. Read it first, then practise it.")
+  open_tag(page, "div", "row")
+  [String mut] href{stringFrom("/word?w=")}
+  href.appendString(second.questionId)
+  link_tag(page, href.view(), "btn primary", "Meet the word")
+  link_tag(page, "/words", "btn", "Back to Words")
+  page.endElement("div")
+  page.endElement("section")
+  focus_end(page)
+  return(page.out)
 }
 
 // The page after Practise now: `skillId` is the skill the learner chose (empty for the recommendation). A chosen skill with

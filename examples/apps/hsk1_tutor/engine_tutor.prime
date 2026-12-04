@@ -219,6 +219,10 @@ tutor_next([Reference<Learner> mut] learner, [Course] course, [i64] day) {
   if(group_check_active(learner, course)) {
     return(group_check_next(learner, course))
   }
+  // A word run (started from the Words page) goes on with the next word of the Words list, whatever the session's length.
+  if(learner.wordRun) {
+    return(word_run_next(learner, course, day))
+  }
   if(learner.sessionDone >= session_limit(learner.minutes)) {
     // A missed skill is retested with a new example before the session ends (one attempt, right or wrong).
     [i32] open{unresolved_skill(learner, course)}
