@@ -208,6 +208,7 @@ export_state([Learner] learner, [Course] course) {
   }
   json.endArray()
   write_words(json, learner)
+  write_story_lookups(json, learner)
   json.key("evidence")
   json.beginArray()
   for([i32 mut] n{0}; n < learner.log.count(); ++n) {
@@ -546,6 +547,10 @@ import_state([StringView] text, [Course] course) {
   if(words.count() > 0) {
     return(import_failed(words))
   }
+  [String] lookups{check_story_lookups(doc, doc.get(root, "lookups"), course)}
+  if(lookups.count() > 0) {
+    return(import_failed(lookups))
+  }
   [String] history{check_history(doc, doc.get(root, "history"))}
   if(history.count() > 0) {
     return(import_failed(history))
@@ -585,6 +590,7 @@ import_state([StringView] text, [Course] course) {
   learner.sessionAssisted = int_of(doc, doc.get(tutor, "assisted"))
   load_skills(doc, doc.get(root, "skills"), learner)
   load_words(doc, doc.get(root, "words"), learner)
+  load_story_lookups(doc, doc.get(root, "lookups"), learner)
   load_log(doc, root, learner)
   load_history(doc, doc.get(root, "history"), learner)
   return(ImportResult{[ok] true, [learner] learner})

@@ -2822,6 +2822,7 @@ are left unarchived.
 | TODO-6470 | The HSK 1 course teaches and practises the family and people words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6471 | The HSK 1 course teaches and practises the daily action verbs and everyday things | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6472 | The HSK 1 course teaches and practises the places, here and there, and travel words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6501 | Story reader with tap-to-translate and lookup scoring | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6504 | Choice options are shown in authored order, so the answer is usually first | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6505 | Audit every question for learning value and rewrite or delete the weak ones | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6509 | Typed answers reject correct variants that use words not yet taught | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |

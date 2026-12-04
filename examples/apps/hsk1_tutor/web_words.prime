@@ -89,6 +89,7 @@ words_page([Course] course, [Learner] learner, [i64] day, [StringView] query) {
   layout_begin(page, "Words", "Words", true)
   open_tag(page, "div", "head")
   text_tag(page, "h1", "big", "Words")
+  link_tag(page, "/stories", "btn", "Stories")
   link_tag(page, "/tutor", "btn", "Open the Tutor")
   page.endElement("div")
   text_tag(page, "p", "muted", "Every word has two review tracks, recognition (Hanzi to meaning) and recall (meaning to Hanzi), each scheduled on its own. A track is mastered after two passes on later days; a pass on the same day does not count. The Tutor mixes one word review into every third question.")

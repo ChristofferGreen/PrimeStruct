@@ -67,6 +67,14 @@ WordTrack() {
   [i32 mut] lapses{0}
 }
 
+// One word the learner tapped in a group's story on `day` (engine_story.prime). A word is recorded once per story per day.
+[struct]
+StoryLookup() {
+  [String mut] group{String{}}
+  [String mut] word{String{}}
+  [i64 mut] day{0i64}
+}
+
 // One line of the practice history: what happened on `day`. `kind` is "answer" (a tutor answer), "placement" (a Find my
 // level answer), "assessment" (an assessment answer) or "level" (a skill reached a new level). `subject` is the item id,
 // or the skill id for a level change; `text` is the learner's typed answer when it was kept (placement) and `outcome`
@@ -103,6 +111,8 @@ Learner() {
   [vector<Exposure> mut] exposure{vector<Exposure>()}
   // The word review tracks asked so far, in the order they began (engine_words.prime).
   [vector<WordTrack> mut] words{vector<WordTrack>()}
+  // The story words the learner tapped for a translation, oldest first, at most `story_lookup_limit()` (engine_story.prime).
+  [vector<StoryLookup> mut] lookups{vector<StoryLookup>()}
   // The latest practice events, oldest first, at most `history_limit()` (engine_history.prime).
   [vector<HistoryEvent> mut] history{vector<HistoryEvent>()}
   [i32 mut] seq{1}

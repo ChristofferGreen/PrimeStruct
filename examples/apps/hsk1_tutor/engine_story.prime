@@ -1,0 +1,175 @@
+// Story lookups (TODO-6501, docs/Hsk1WordGroupsPlan.md section 4): a learner who taps a word of a group's story to see its
+// pinyin and meaning has shown the word is not yet fluent in reading. The tap is scored on the word's recognition track only
+// (Hanzi to meaning; recall is another skill):
+//
+//  * a word already on review (its recognition track exists) is an Again;
+//  * a word not on review yet, which is the case for a word met in this group, is a Hard;
+//  * a word counts once per story per day: tapping it again, or rereading the story, records nothing new;
+//  * a word that is not tapped is not evidence, and a lookup is never a pass.
+//
+// The lookups are kept in the learner state (`lookups`, saved and exported) so the page can show today's open glosses and
+// a reread the same day finds them. A state saved before stories has no `lookups` entry and imports with none.
+
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+// The most lookups the state keeps; the oldest are dropped first.
+[i32 effects(none)]
+story_lookup_limit() {
+  return(2000)
+}
+
+// The token number `at` of line `line` of the story of `group`: a vocabulary word, a punctuation mark or a `~name`. An empty
+// view when there is no such token.
+[StringView effects(none)]
+story_token([WordGroup] group, [i32] line, [i32] at) {
+  if(line < 0 || line >= group.story.count()) {
+    return(textOf(""))
+  }
+  return(list_piece(group.story[line].words.view(), " ", at))
+}
+
+// Whether `word` is a vocabulary word that appears in the story of `group` (a name or a punctuation mark is not).
+[bool effects(none)]
+story_has_word([Course] course, [WordGroup] group, [StringView] word) {
+  if(vocab_index(course.vocabulary, word) < 0) {
+    return(false)
+  }
+  for([i32 mut] n{0}; n < group.story.count(); ++n) {
+    if(list_has(group.story[n].words.view(), " ", word)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// Whether the learner already tapped `word` in the story of `group` on `day`.
+[bool effects(none)]
+story_looked_up([Learner] learner, [StringView] group, [StringView] word, [i64] day) {
+  for([i32 mut] n{0}; n < learner.lookups.count(); ++n) {
+    if(learner.lookups[n].day == day && learner.lookups[n].group.view().equals(group) &&
+       learner.lookups[n].word.view().equals(word)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// How many different words the learner tapped in the story of `group` on `day`.
+[i32 effects(none)]
+story_lookups_today([Learner] learner, [StringView] group, [i64] day) {
+  [i32 mut] total{0}
+  for([i32 mut] n{0}; n < learner.lookups.count(); ++n) {
+    if(learner.lookups[n].day == day && learner.lookups[n].group.view().equals(group)) {
+      total = total + 1
+    }
+  }
+  return(total)
+}
+
+// Records a tap on `word` in the story of `group` on `day`. Returns 0 when nothing was recorded (the word is not a word of
+// that story, or it was already tapped today), 1 when the lookup counted as Again and 2 when it counted as Hard.
+[i32 effects(heap_alloc)]
+story_lookup([Reference<Learner> mut] learner, [Course] course, [WordGroup] group, [StringView] word, [i64] day) {
+  if(!story_has_word(course, group, word) || story_looked_up(learner, group.id.view(), word, day)) {
+    return(0)
+  }
+  [i32 mut] result{2}
+  if(word_track_pos(learner, word, 0) >= 0) {
+    word_record_helped(learner, word, 0, 1, 0, day)
+    result = 1
+  } else {
+    // Right but helped: Hard, no delayed pass, and the recall track is not touched.
+    word_record_helped(learner, word, 0, 0, 1, day)
+  }
+  if(learner.lookups.count() >= story_lookup_limit()) {
+    learner.lookups.remove_at(0)
+  }
+  learner.lookups.push(StoryLookup{[group] group.id.view().toOwned(), [word] word.toOwned(), [day] day})
+  return(result)
+}
+
+[effects(heap_alloc)]
+write_story_lookups([Reference</std/json/Writer> mut] json, [Learner] learner) {
+  json.key("lookups")
+  json.beginArray()
+  for([i32 mut] n{0}; n < learner.lookups.count(); ++n) {
+    json.beginObject()
+    json.key("group")
+    json.stringValue(learner.lookups[n].group.view())
+    json.key("word")
+    json.stringValue(learner.lookups[n].word.view())
+    json.key("day")
+    write_number(json, learner.lookups[n].day)
+    json.endObject()
+  }
+  json.endArray()
+}
+
+// The position of the question `id` in `group`, or -1.
+[i32 effects(none)]
+story_question_pos([WordGroup] group, [StringView] id) {
+  for([i32 mut] n{0}; n < group.questions.count(); ++n) {
+    if(group.questions[n].id.view().equals(id)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// Whether `answer` is one of the accepted variants of the question: a whole-answer match after normalising (spaces,
+// punctuation, full-width forms and case), never "contains" (docs/Hsk1QuestionGuide.md section 5).
+[bool effects(heap_alloc)]
+story_answer_right([GroupQuestion] question, [StringView] answer) {
+  [String] wanted{normalize_text(answer)}
+  if(wanted.count() == 0) {
+    return(false)
+  }
+  for([i32 mut] v{0}; v < list_count(question.answers.view(), "|"); ++v) {
+    if(normalize_text(list_piece(question.answers.view(), "|", v)).view().equals(wanted.view())) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The problem with the optional `lookups` array, or an empty text.
+[String effects(heap_alloc)]
+check_story_lookups([Document] doc, [i32] list, [Course] course) {
+  if(!doc.isValue(list)) {
+    return(String{})
+  }
+  if(!doc.isArray(list)) {
+    return(stringFrom("The lookups entry is not a list."))
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    if(!doc.isObject(entry) || group_index(course.groups, doc.text(doc.get(entry, "group"))) < 0 ||
+       vocab_index(course.vocabulary, doc.text(doc.get(entry, "word"))) < 0) {
+      return(stringFrom("A lookup in the state is not in this course."))
+    }
+    if(!int_in_range(doc, doc.get(entry, "day"), 0, 99999999)) {
+      return(stringFrom("A lookup has a day out of range."))
+    }
+  }
+  return(String{})
+}
+
+// Copies the validated lookups into `learner`, keeping the newest `story_lookup_limit()`.
+[effects(heap_alloc)]
+load_story_lookups([Document] doc, [i32] list, [Reference<Learner> mut] learner) {
+  if(!doc.isArray(list)) {
+    return()
+  }
+  [i32 mut] from{0}
+  if(doc.count(list) > story_lookup_limit()) {
+    from = doc.count(list) - story_lookup_limit()
+  }
+  for([i32 mut] n{from}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    learner.lookups.push(StoryLookup{[group] string_of(doc, doc.get(entry, "group")), [word] string_of(doc, doc.get(entry, "word")),
+                                     [day] doc.asI64Or(doc.get(entry, "day"), 0i64)})
+  }
+}

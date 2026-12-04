@@ -7,6 +7,7 @@ import<"./check_support.prime">
 import<"./web_script.prime">
 import<"./web_tutor.prime">
 import<"./web_words.prime">
+import<"./web_story.prime">
 import<"./web_coverage.prime">
 import /std/collections/*
 import /std/file/*
@@ -383,7 +384,7 @@ check_script([Reference<Checks> mut] c) {
   c.expect(has(script, "compositionstart") && has(script, "compositionend") && has(script, "isComposing"), "Enter waits for the input method")
   c.expect(has(script, "localStorage"), "a copy of the state is kept in localStorage")
   c.expect(has(script, "form.ask #answer") && has(script, "first.focus()"), "the answer box takes focus when a question opens")
-  c.expect(script.count() < 4000, "the script stays small")
+  c.expect(script.count() < 6000, "the script stays small")
 }
 
 [effects(heap_alloc)]
@@ -466,6 +467,48 @@ check_probe_pages([Reference<Checks> mut] c, [Course] course) {
            "a word recall probe offers four Hanzi")
 }
 
+// The story pages (TODO-6501): characters only, word buttons, glosses only after a tap, then the questions.
+[effects(heap_alloc)]
+check_story_pages([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  [i32] at{group_index(course.groups, textOf("people"))}
+  c.expect(at >= 0, "the people group exists")
+  if(at < 0) {
+    return()
+  }
+  [String] list{stories_page(course, learner, 5i64)}
+  c.expect(has(list, "href=\"/story?group=people\"") && has(list, "<h1>Stories</h1>"), "the stories list links the story of a group")
+  [String] page{story_page(course, learner, at, 5i64, textOf(""), textOf(""))}
+  c.expect(has(page, "action=\"/story/lookup\"") && has(page, "name=\"tap\"") && has(page, "value=\"1-2\"") && has(page, "id=\"w1-2\""),
+           "a story word is a submit button with its position")
+  c.expect(has(page, "aria-expanded=\"false\"") && !has(page, "aria-expanded=\"true\"") && !has(page, "class=\"gloss\""),
+           "no gloss is open before a tap")
+  c.expect(!has(page, "xuéshēng") && !has(page, "lǎoshī") && !has(page, "He is a teacher"),
+           "the story shows no pinyin and no translation")
+  [String] punct{page}
+  c.expect(has(punct, "<span class=\"punct\">") && punct.view().splitCount(textOf("class=\"wordtap\"")) == 14,
+           "punctuation is not a button")
+  c.expect(has(page, "action=\"/story/answer#people-q1\"") && has(page, "type=\"radio\"") && has(page, "name=\"answer\"") &&
+           has(page, "Who is the teacher?") && !has(page, "Not quite") && !has(page, "Correct."), "the questions follow the story")
+  c.expect(page.view().indexOf("class=\"storyq\"") > page.view().indexOf("id=\"story\""), "the questions come after the story")
+  // A tap opens the gloss in place and says how many words were looked up.
+  [i32] scored{story_lookup(learner, course, course.groups[at], textOf("学生"), 5i64)}
+  [String] opened{story_page(course, learner, at, 5i64, textOf(""), textOf(""))}
+  c.expect(scored == 2 && has(opened, "aria-expanded=\"true\"") && has(opened, "class=\"gloss\"") && has(opened, "1 word looked up"),
+           "a tapped word shows its pinyin and meaning in place")
+  [String] later{story_page(course, learner, at, 6i64, textOf(""), textOf(""))}
+  c.expect(!has(later, "class=\"gloss\"") && has(later, "0 words looked up"), "the gloss is closed again the next day")
+  // A graded question shows feedback.
+  [String] right{story_page(course, learner, at, 5i64, textOf("people-q1"), textOf("he"))}
+  c.expect(has(right, "Correct.") && has(right, "checked"), "a right choice gets feedback and stays selected")
+  [String] wrong{story_page(course, learner, at, 5i64, textOf("people-q2"), textOf("我是老师"))}
+  c.expect(has(wrong, "Not quite. A good answer is: 我是学生") && has(wrong, "value=\"我是老师\""), "a wrong typed answer shows the model answer")
+  [String] unknown{stories_page(Course{}, learner, 5i64)}
+  c.expect(has(unknown, "No story has been written yet."), "no stories says so")
+  c.expect(has(words_page(course, learner, 5i64, textOf("")), "href=\"/stories\""), "the Words page links the stories")
+  c.expect(has(script_text(), "button.wordtap") && has(script_text(), "/story/lookup"), "the script posts a tap in the background")
+}
+
 [int effects(heap_alloc, file_read, file_write)]
 main() {
   [CourseLoad] loaded{load_shipped_course()}
@@ -486,6 +529,7 @@ main() {
   check_tutor_page(checks, course)
   check_word_pages(checks, course)
   check_probe_pages(checks, course)
+  check_story_pages(checks, course)
   check_placement(checks, course)
   check_placement_advice(checks, course)
   check_script(checks)

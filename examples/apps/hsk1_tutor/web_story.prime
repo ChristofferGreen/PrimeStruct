@@ -1,0 +1,244 @@
+// The story pages (TODO-6501, docs/Hsk1WordGroupsPlan.md section 4): /stories lists the word groups that have a story and
+// /story?group=ID shows one in characters only, every word a button, then the group's comprehension questions.
+//
+// A tap is a form post (`tap` is "line-position"; engine_story.prime scores it) and the route redirects back to the page, which
+// shows the pinyin and meaning of every word the learner tapped today in place, so the page works without the script; with the
+// script the post is made in the background and only the story is swapped. Names and punctuation are not buttons. The page
+// builds from the course and the learner and changes neither; the English meaning of a line is never shown.
+
+import<"./web_pages.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// The id of the word button at line `line`, position `at` ("w1-2"), and of its gloss ("g1-2").
+[String effects(heap_alloc)]
+story_slot([StringView] prefix, [i32] line, [i32] at) {
+  [String mut] id{prefix.toOwned()}
+  id.appendString(number_string(line))
+  id.append("-")
+  id.appendString(number_string(at))
+  return(id)
+}
+
+// One token of a story line: a tappable word, a name, or punctuation.
+[effects(heap_alloc)]
+write_story_token([/std/html/Writer mut] page, [Course] course, [Learner] learner, [WordGroup] group, [i32] line, [i32] at,
+                  [StringView] token, [i64] day) {
+  [i32] entry{vocab_index(course.vocabulary, token)}
+  if(entry < 0) {
+    if(token.startsWith("~")) {
+      text_tag(page, "span", "name", token.slice(1, token.count()))
+    } else {
+      text_tag(page, "span", "punct", token)
+    }
+    return()
+  }
+  [bool] open{story_looked_up(learner, group.id.view(), token, day)}
+  [String] position{story_slot("", line, at)}
+  [String] slot{story_slot("w", line, at)}
+  [String] glossId{story_slot("g", line, at)}
+  open_tag(page, "span", "tok")
+  open_tag(page, "button", "wordtap")
+  page.attribute("type", "submit")
+  page.attribute("name", "tap")
+  page.attribute("value", position.view())
+  page.attribute("id", slot.view())
+  page.attribute("aria-expanded", if(open, then() { "true" }, else() { "false" }))
+  if(open) {
+    page.attribute("aria-describedby", glossId.view())
+  }
+  page.text(token)
+  page.endElement("button")
+  if(open) {
+    [String mut] gloss{course.vocabulary[entry].pinyin.view().toOwned()}
+    gloss.append(": ")
+    gloss.appendString(course.vocabulary[entry].gloss)
+    open_tag(page, "span", "gloss")
+    page.attribute("id", glossId.view())
+    page.attribute("lang", "en")
+    page.text(gloss.view())
+    page.endElement("span")
+  }
+  page.endElement("span")
+}
+
+// The story itself: one paragraph per line inside the form that posts the taps.
+[effects(heap_alloc)]
+write_story_text([/std/html/Writer mut] page, [Course] course, [Learner] learner, [WordGroup] group, [i64] day) {
+  open_tag(page, "div", "story")
+  page.attribute("id", "story")
+  page.beginForm("post", "/story/lookup")
+  page.input("hidden", "group", group.id.view())
+  for([i32 mut] line{0}; line < group.story.count(); ++line) {
+    open_tag(page, "p", "story-line")
+    page.attribute("lang", "zh-Hans")
+    for([i32 mut] at{0}; at < list_count(group.story[line].words.view(), " "); ++at) {
+      write_story_token(page, course, learner, group, line, at, story_token(group, line, at), day)
+    }
+    page.endElement("p")
+  }
+  page.endForm()
+  [i32] looked{story_lookups_today(learner, group.id.view(), day)}
+  [String mut] note{String{}}
+  note.appendString(number_string(looked))
+  note.append(if(looked == 1, then() { " word looked up in this story today." }, else() { " words looked up in this story today." }))
+  open_tag(page, "p", "small")
+  page.attribute("role", "status")
+  page.text(note.view())
+  page.endElement("p")
+  page.endElement("div")
+}
+
+// One comprehension question as its own form; `given` is the learner's answer when this question was just graded
+// (`graded`), shown with its feedback.
+[effects(heap_alloc)]
+write_story_question([/std/html/Writer mut] page, [WordGroup] group, [GroupQuestion] question, [bool] graded, [StringView] given) {
+  open_tag(page, "form", "storyq")
+  page.attribute("method", "post")
+  [String mut] action{stringFrom("/story/answer#")}
+  action.appendString(question.id)
+  page.attribute("action", action.view())
+  page.attribute("id", question.id.view())
+  page.input("hidden", "group", group.id.view())
+  page.input("hidden", "question", question.id.view())
+  open_tag(page, "section", "card q")
+  page.attribute("aria-label", "Question")
+  if(question.kind.view().equalsText("choice") && list_count(question.options.view(), " / ") >= 2) {
+    [i32] total{list_count(question.options.view(), " / ")}
+    [vector<i32>] order{shuffled_order(total, order_seed(question.id.view(), 0))}
+    open_tag(page, "fieldset", "options")
+    text_tag(page, "legend", "stem", question.prompt.view())
+    for([i32 mut] n{0}; n < order.count(); ++n) {
+      [StringView] option{list_piece(question.options.view(), " / ", order[n])}
+      open_tag(page, "label", "option")
+      page.voidElement("input")
+      page.attribute("type", "radio")
+      page.attribute("name", "answer")
+      page.attribute("value", option)
+      page.booleanAttribute("required")
+      if(graded && option.equals(given)) {
+        page.booleanAttribute("checked")
+      }
+      open_tag(page, "span", "")
+      if(has_hanzi(option)) {
+        page.attribute("lang", "zh-Hans")
+      }
+      page.text(option)
+      page.endElement("span")
+      page.endElement("label")
+    }
+    page.endElement("fieldset")
+  } else {
+    [String mut] inputId{stringFrom("a-")}
+    inputId.appendString(question.id)
+    open_tag(page, "label", "stem")
+    page.attribute("for", inputId.view())
+    page.text(question.prompt.view())
+    page.endElement("label")
+    page.voidElement("input")
+    page.attribute("type", "text")
+    page.attribute("id", inputId.view())
+    page.attribute("name", "answer")
+    page.attribute("class", "storyanswer")
+    page.attribute("lang", "zh-Hans")
+    page.attribute("autocomplete", "off")
+    page.attribute("autocapitalize", "off")
+    page.attribute("spellcheck", "false")
+    page.attribute("data-ime", "1")
+    if(graded) {
+      page.attribute("value", given)
+    }
+  }
+  page.endElement("section")
+  if(graded) {
+    [bool] right{story_answer_right(question, given)}
+    [String mut] feedback{stringFrom("Correct.")}
+    if(!right) {
+      feedback = stringFrom("Not quite. A good answer is: ")
+      [StringView] model{list_piece(question.answers.view(), "|", 0)}
+      feedback.appendBytes(model.data, model.count())
+    }
+    open_tag(page, "section", "notes")
+    page.attribute("role", "status")
+    page.attribute("aria-label", "About your answer")
+    text_tag(page, "p", "feedback", feedback.view())
+    page.endElement("section")
+  }
+  open_tag(page, "div", "row")
+  page.beginElement("button")
+  page.attribute("type", "submit")
+  page.attribute("class", "btn primary")
+  page.text(if(graded, then() { "Check again" }, else() { "Check" }))
+  page.endElement("button")
+  page.endElement("div")
+  page.endForm()
+}
+
+// The story page of the group at `groupPos`. `gradedId` names the question just answered with `given` (empty when none).
+[String effects(heap_alloc)]
+story_page([Course] course, [Learner] learner, [i32] groupPos, [i64] day, [StringView] gradedId, [StringView] given) {
+  [WordGroup] group{course.groups[groupPos]}
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, group.title.view(), "Words", false)
+  open_tag(page, "section", "card")
+  text_tag(page, "p", "eyebrow", "Story")
+  text_tag(page, "h1", "", group.title.view())
+  text_tag(page, "p", "muted", "Read the story. Tap a word you do not know to see its pinyin and meaning. A tapped word counts as a look-up for that word's review, once per story each day: Hard for a word you have not reviewed yet, Again for one you already review. Words you do not tap record nothing.")
+  write_story_text(page, course, learner, group, day)
+  page.endElement("section")
+  if(group.questions.count() > 0) {
+    open_tag(page, "section", "")
+    page.attribute("aria-label", "Questions about the story")
+    text_tag(page, "h2", "", "Questions about the story")
+    for([i32 mut] n{0}; n < group.questions.count(); ++n) {
+      [bool] graded{group.questions[n].id.view().equals(gradedId)}
+      write_story_question(page, group, group.questions[n], graded, given)
+    }
+    page.endElement("section")
+  }
+  open_tag(page, "div", "row")
+  link_tag(page, "/stories", "btn", "All stories")
+  link_tag(page, "/words", "btn", "Words")
+  page.endElement("div")
+  layout_end(page)
+  return(page.out)
+}
+
+// /stories: the groups that have a story, each with a link to read it.
+[String effects(heap_alloc)]
+stories_page([Course] course, [Learner] learner, [i64] day) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Stories", "Words", false)
+  open_tag(page, "section", "card")
+  text_tag(page, "p", "eyebrow", "Reading")
+  text_tag(page, "h1", "", "Stories")
+  text_tag(page, "p", "muted", "Each word group ends with a short story in characters only. Tap any word to see it; the story's questions check that you understood it.")
+  [i32 mut] listed{0}
+  open_tag(page, "ul", "plain checklist")
+  for([i32 mut] n{0}; n < course.groups.count(); ++n) {
+    if(course.groups[n].story.count() > 0) {
+      [String mut] href{stringFrom("/story?group=")}
+      href.appendString(course.groups[n].id)
+      open_tag(page, "li", "")
+      link_tag(page, href.view(), "", course.groups[n].title.view())
+      [String mut] line{String{}}
+      line.appendString(number_string(course.groups[n].story.count()))
+      line.append(" sentences, ")
+      line.appendString(number_string(course.groups[n].questions.count()))
+      line.append(" questions. ")
+      line.appendString(course.groups[n].goal)
+      text_tag(page, "p", "small", line.view())
+      page.endElement("li")
+      listed = listed + 1
+    }
+  }
+  page.endElement("ul")
+  if(listed == 0) {
+    text_tag(page, "p", "muted", "No story has been written yet.")
+  }
+  page.endElement("section")
+  layout_end(page)
+  return(page.out)
+}

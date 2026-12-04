@@ -137,7 +137,6 @@ of sync with them.
 | TODO-6468 | Character data: how each HSK 1 character is built and its stroke order | ready | hsk1-tutor |
 | TODO-6469 | Illustration pipeline: generated pictures with a style guide, prompts and alt text | ready | hsk1-tutor |
 | TODO-6500 | Word introduction page and the batch flow | blocked | hsk1-tutor |
-| TODO-6501 | Story reader with tap-to-translate and lookup scoring | ready | hsk1-tutor |
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
 | TODO-6506 | 8 choice items still have two options; the question guide asks for three or four | ready | hsk1-tutor |
@@ -219,7 +218,6 @@ of sync with them.
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6501 (hsk1-tutor): story reader with tap-to-translate and lookup scoring
 - TODO-6468 (hsk1-tutor): character data, how each HSK 1 character is built and its stroke order
 - TODO-6479 (hsk1-tutor): an item is offered before the lesson that introduces its words
 - TODO-6478 (hsk1-tutor): engine_check's tutor-flow test depends on which L2 item the chooser picks first
@@ -658,27 +656,14 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the page and the batch flow; stories are TODO-6501.
   - repro: a new word appears first inside a graded question, with no introduction.
 
-- [ ] TODO-6501: Story reader with tap-to-translate and lookup scoring
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordGroupsPlan.md section 4. A group's story is shown in characters only, each word a tap target (a focusable element); a tap shows pinyin and meaning in place and posts a lookup. Scoring: a lookup counts against the word's recognition track only, as Again if the word was already on review and Hard if it was introduced in this group; at most once per word per story; a reread on the same day records nothing new. Untapped words are not evidence; 2 or 3 comprehension questions after the story are graded as usual. Lookups are in the learner state and the export, and older exports import without them.
-  - acceptance:
-    - engine_check: a lookup lowers only the recognition track, once per story, and a same-day reread changes nothing
-    - web_tutor_check: the story renders as word targets with no pinyin, and the questions follow it
-  - stop_rule: reader, scoring and questions; story content is TODO-6502.
-  - repro: there are no stories.
-
 - [ ] TODO-6502: Write word groups 1 to 5: introductions, examples, story and questions
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-6500, TODO-6501, TODO-6469
+  - blocked_on: TODO-6500, TODO-6469
   - created_at: 2026-12-03
   - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
   - parallel_track: hsk1-tutor
-  - depends_on: TODO-6500, TODO-6501, TODO-6469
+  - depends_on: TODO-6500, TODO-6469
   - scope: docs/Hsk1WordGroupsPlan.md sections 1, 4 and 5. For the first five groups of the final sequence: example sentences for each word, the group story (5 to 10 sentences, about 95 percent known words), 2 or 3 comprehension questions, all segmented and checked against the building order. Natural Mandarin within the limits; nothing copied from the official syllabus. Mark the groups ready for native-speaker review (reviewed_by empty until a reviewer reads them) and list them for review on the coverage page.
   - acceptance:
     - course_check passes with the five groups complete (words, pictures, examples, story, questions)

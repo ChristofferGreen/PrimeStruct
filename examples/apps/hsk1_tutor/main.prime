@@ -21,6 +21,9 @@
 //   GET  /start/pinyin      the first-step guide to pinyin, tones and typing (?next=placement or beginning picks where Done goes)
 //   POST /start/pinyin/check  grades one of its three warm-up questions (not recorded)   POST /start/pinyin/seen  marks the guide seen or skipped
 //   GET  /words             every vocabulary entry with its recognition and recall status (?q=); /tutor?word=N practises one
+//   GET  /stories           the word groups that have a story    GET /story?group=ID  one story: every word a button, then its questions
+//   POST /story/lookup      a tap (group, tap="line-position"): scores the lookup, redirects back with the gloss open
+//   POST /story/answer      grades one story question (group, question, answer) and shows the page with the feedback
 //   GET  /coverage          the coverage audit and the searchable vocabulary inventory (?q=)
 //   GET  /export            the state as JSON and a form to paste it back    GET /export.json  the same as a file
 //   POST /import            checks the pasted state, then replaces the learner's
@@ -39,6 +42,7 @@ import<"./web_assessment.prime">
 import<"./web_coverage.prime">
 import<"./web_words.prime">
 import<"./web_ask.prime">
+import<"./web_story.prime">
 import<"./web_pinyin.prime">
 import /std/collections/*
 import /std/file/*
@@ -430,6 +434,65 @@ hsk_app([String copy] dataDir, [Course copy] course) {
     prepare(app, learner, request, response)
     [String] query{request.queryParam("q")}
     response.html(words_page(app.course, learner, today_number(), query.view()))
+  })
+  app.get("/stories", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    response.html(stories_page(app.course, learner, today_number()))
+  })
+  app.get("/story", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] id{request.queryParam("group")}
+    [i32] at{group_index(app.course.groups, id.view())}
+    if(at < 0 || app.course.groups[at].story.count() == 0) {
+      response.redirect("/stories")
+      return()
+    }
+    response.html(story_page(app.course, learner, at, today_number(), "", ""))
+  })
+  app.post("/story/lookup", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] id{request.formParam("group")}
+    [i32] at{group_index(app.course.groups, id.view())}
+    if(at < 0 || app.course.groups[at].story.count() == 0) {
+      response.redirect("/stories")
+      return()
+    }
+    [String] tap{request.formParam("tap")}
+    [i32] dash{tap.view().indexOf("-")}
+    [String mut] back{stringFrom("/story?group=")}
+    back.appendString(app.course.groups[at].id)
+    if(dash > 0) {
+      [i32] line{tap.view().slice(0, dash).parseI32Or(-1)}
+      [i32] position{tap.view().slice(dash + 1, tap.count()).parseI32Or(-1)}
+      [StringView] word{story_token(app.course.groups[at], line, position)}
+      if(story_lookup(learner, app.course, app.course.groups[at], word, today_number()) > 0) {
+        save_learner(app, learner)
+      }
+      back.append("#w")
+      back.appendString(tap)
+    }
+    response.redirect(back.view())
+  })
+  app.post("/story/answer", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] id{request.formParam("group")}
+    [i32] at{group_index(app.course.groups, id.view())}
+    if(at < 0 || app.course.groups[at].story.count() == 0) {
+      response.redirect("/stories")
+      return()
+    }
+    [String] question{request.formParam("question")}
+    [String] answer{request.formParam("answer")}
+    [i32] graded{story_question_pos(app.course.groups[at], question.view())}
+    if(graded < 0) {
+      response.redirect("/stories")
+      return()
+    }
+    response.html(story_page(app.course, learner, at, today_number(), question.view(), answer.view()))
   })
   app.get("/coverage", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

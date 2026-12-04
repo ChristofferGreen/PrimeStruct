@@ -98,6 +98,9 @@ stylesheet_text() {
   css(out, "svg.contour{display:block;max-width:100%;height:auto;background:#fff;border:1px solid #D3D0C8;border-radius:10px}svg.contour .grid{stroke:#E4E2DC;stroke-width:1}svg.contour .axis{fill:#5B6170;font-size:11px}svg.contour .line{fill:none;stroke:#B42318;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}svg.contour .line.light{stroke:#5B6170;stroke-dasharray:2 7}svg.contour .dot{fill:#B42318}")
   css(out, "section.warmup{display:flex;flex-direction:column;gap:12px;padding:16px 0;border-top:1px solid #D3D0C8}section.warmup input.answer{width:100%;min-height:52px;padding:0 14px;border:2px solid #16181D;border-radius:12px;background:#fff;font:inherit;font-size:20px;color:#16181D}")
   css(out, "@media (max-width:420px){section.tone{grid-template-columns:minmax(0,1fr)}svg.contour{width:120px}}")
+  css(out, ".story{display:flex;flex-direction:column;gap:12px}.story-line{margin:0;font-size:28px;line-height:1.5}.tok{display:inline-flex;flex-direction:column;align-items:center;vertical-align:top;margin:2px 1px}.name,.punct{display:inline-block;padding:10px 0}")
+  css(out, "main button.wordtap{min-width:44px;min-height:44px;padding:0 4px;border:0;border-bottom:2px dotted #5B6170;border-radius:6px 6px 0 0;background:transparent;color:#16181D;font:inherit;cursor:pointer}main button.wordtap:hover,main button.wordtap[aria-expanded='true']{background:#E3F1EF}")
+  css(out, "form.storyq{display:flex;flex-direction:column;gap:16px;margin-top:16px}.gloss{max-width:160px;padding:2px 8px;border-radius:6px;background:#E3F1EF;color:#0A514D;font-size:13px;line-height:1.3;text-align:center}input.storyanswer{width:100%;min-height:52px;padding:0 14px;border:2px solid #16181D;border-radius:12px;background:#fff;font:inherit;font-size:20px;color:#16181D}")
   css(out, "@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}")
   return(out)
 }
