@@ -824,6 +824,42 @@ def check_taiwan(notes, vocab):
         seen.add(key)
 
 
+def check_path(regions, groups, skills):
+    """path.json: the learning path (docs/Hsk1PathPlan.md section 2): regions in order, each with its groups and gate skills."""
+    if not isinstance(regions, list):
+        problem("path.json", "must be a JSON array")
+        return
+    group_ids = [g.get("id") for g in groups]
+    position = {}
+    seen_regions = set()
+    for r in regions:
+        where = f"path.json {r.get('id', '?')}"
+        if not r.get("id") or not r.get("title") or not r.get("landscape"):
+            problem(where, "needs an id, a title and a landscape")
+        if r.get("id") in seen_regions:
+            problem(where, "appears twice")
+        seen_regions.add(r.get("id"))
+        if not r.get("groups", "").split() and not r.get("link"):
+            problem(where, "has neither groups nor a link")
+        for skill in r.get("gates", "").split():
+            if skill not in skills:
+                problem(where, f"gate skill {skill} does not exist")
+        for gid in r.get("groups", "").split():
+            if gid not in group_ids:
+                problem(where, f"lists unknown group {gid}")
+            elif gid in position:
+                problem(where, f"group {gid} is in more than one region")
+            else:
+                position[gid] = len(position)
+    for gid in group_ids:
+        if gid not in position:
+            problem("path.json", f"group {gid} is in no region")
+    for g in groups:
+        for req in g.get("requires", "").split():
+            if g.get("id") in position and req in position and position[req] > position[g["id"]]:
+                problem(f"path.json {g['id']}", f"comes before {req}, which it requires")
+
+
 def check_confusables(groups, characters):
     """confusables.json: groups of two or more course characters, each with one line on telling them apart."""
     if not isinstance(groups, list):
@@ -1032,6 +1068,7 @@ def main(report=False, gaps=False):
     traditional = load("traditional.json")
     script_notes = load("script_notes.json")
     confusables = load("confusables.json")
+    path = load("path.json")
     taiwan = load("taiwan.json")
     usage = load("usage.json")
     load("strokes.json")
@@ -1164,6 +1201,7 @@ def main(report=False, gaps=False):
     forms = check_traditional(traditional, vocab, course_chars) if traditional is not None else {}
     check_script_notes(script_notes if script_notes is not None else [], forms, course_chars)
     check_confusables(confusables if confusables is not None else [], course_chars)
+    check_path(path if path is not None else [], groups, skills)
     check_taiwan(taiwan if taiwan is not None else [], vocab)
     if usage is not None:
         check_usage(usage, vocab)

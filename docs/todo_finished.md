@@ -2905,6 +2905,7 @@ are left unarchived.
 | TODO-6714 | Usage notes for the adverbs, particles and question words that have none | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6728 | Slot rules refused 有些 before a noun and 是, and 怎么样 sentences were counted as phrases | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6734 | Groups 6 to 10 had padded and unnatural sentences | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6740 | Learning path data: regions, order and gate skills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->
 

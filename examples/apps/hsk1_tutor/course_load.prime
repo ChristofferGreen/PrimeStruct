@@ -23,8 +23,8 @@ CourseLoad() {
   [Course mut] course{Course{}}
 }
 
-// The text of the nineteen files of a course folder (`slots`, `approved`, `templates`, `traditional`, `scriptNotes`,
-// `confusables`, `taiwan` and `usage` may stay empty: no rules, no templates, no traditional forms, no notes).
+// The text of the twenty files of a course folder (`slots`, `approved`, `templates`, `traditional`, `scriptNotes`,
+// `confusables`, `path`, `taiwan` and `usage` may stay empty: no rules, no templates, no traditional forms, no notes).
 [struct]
 CourseTexts() {
   [String mut] course{String{}}
@@ -44,6 +44,7 @@ CourseTexts() {
   [String mut] traditional{String{}}
   [String mut] scriptNotes{String{}}
   [String mut] confusables{String{}}
+  [String mut] path{String{}}
   [String mut] taiwan{String{}}
   [String mut] usage{String{}}
 }
@@ -603,6 +604,27 @@ read_confusables([String] text, [Reference<Course> mut] course, [Reference<Strin
   }
 }
 
+// Reads path.json, an array of {id, title, landscape, link, groups, gates}, into `course`; `link` may be missing.
+[effects(heap_alloc)]
+read_path([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("path.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(!need_list(doc, doc.root(), file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(doc.root()); ++n) {
+    [i32] entry{doc.at(doc.root(), n)}
+    [PathRegion mut] row{PathRegion{}}
+    read_text(doc, entry, "id", file, n, row.id, error)
+    read_text(doc, entry, "title", file, n, row.title, error)
+    read_text(doc, entry, "landscape", file, n, row.landscape, error)
+    read_optional_text(doc, entry, "link", row.link)
+    read_text(doc, entry, "groups", file, n, row.groups, error)
+    read_text(doc, entry, "gates", file, n, row.gates, error)
+    course.pathRegions.push(row)
+  }
+}
+
 // The pairs of wrong and right sentences in the array field "mistakes" of the usage note `entry` (the field may be missing).
 [vector<UsageMistake> effects(heap_alloc)]
 read_usage_mistakes([Document] doc, [i32] entry, [StringView] file, [i32] index, [Reference<String> mut] error) {
@@ -747,6 +769,9 @@ parse_course([CourseTexts] texts) {
   if(error.count() == 0 && texts.confusables.count() > 0) {
     read_confusables(texts.confusables, loaded.course, error)
   }
+  if(error.count() == 0 && texts.path.count() > 0) {
+    read_path(texts.path, loaded.course, error)
+  }
   if(error.count() == 0 && texts.usage.count() > 0) {
     read_usage(texts.usage, loaded.course, error)
   }
@@ -797,6 +822,9 @@ problem_file([StringView] message) {
   }
   if(message.startsWith(textOf("confusable "))) {
     return(stringFrom("confusables.json"))
+  }
+  if(message.startsWith(textOf("path region "))) {
+    return(stringFrom("path.json"))
   }
   if(message.startsWith(textOf("usage "))) {
     return(stringFrom("usage.json"))

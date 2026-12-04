@@ -1,0 +1,122 @@
+// Rules for the learning path (path.json, docs/Hsk1PathPlan.md section 2): a region has an id no other region has, a title,
+// a landscape, and either groups or a link; its groups exist and its gate skills exist; every group is in exactly one
+// region; and walking the regions in order, then each region's groups in order, never reaches a group before the groups it
+// requires. Each rule is one small function that reports into `Problems`; `validate_path` runs them.
+// scripts/check_hsk1_course.py checks the same things.
+
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./course_validate_structure.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The position of the group `id` when the regions are walked in order (the groups of the first region first), or -1.
+[i32 effects(none)]
+path_position([vector<PathRegion>] regions, [StringView] id) {
+  [i32 mut] position{0}
+  for([i32 mut] n{0}; n < regions.count(); ++n) {
+    for([i32 mut] p{0}; p < list_count(regions[n].groups.view(), " "); ++p) {
+      if(list_piece(regions[n].groups.view(), " ", p).equals(id)) {
+        return(position)
+      }
+      position = position + 1
+    }
+  }
+  return(-1)
+}
+
+// How many times the regions list the group `id`.
+[i32 effects(none)]
+path_mentions([vector<PathRegion>] regions, [StringView] id) {
+  [i32 mut] found{0}
+  for([i32 mut] n{0}; n < regions.count(); ++n) {
+    for([i32 mut] p{0}; p < list_count(regions[n].groups.view(), " "); ++p) {
+      if(list_piece(regions[n].groups.view(), " ", p).equals(id)) {
+        found = found + 1
+      }
+    }
+  }
+  return(found)
+}
+
+// A region has an id no earlier region has, a title, a landscape, and groups or a link.
+[effects(heap_alloc)]
+check_path_regions([vector<PathRegion>] regions, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < regions.count(); ++n) {
+    [StringView] id{regions[n].id.view()}
+    if(id.count() == 0 || regions[n].title.count() == 0 || regions[n].landscape.count() == 0) {
+      problems.report("path region", id, "needs an id, a title and a landscape")
+    }
+    if(regions[n].groups.count() == 0 && regions[n].link.count() == 0) {
+      problems.report("path region", id, "has neither groups nor a link")
+    }
+    for([i32 mut] k{0}; k < n; ++k) {
+      if(regions[k].id.view().equals(id)) {
+        problems.report("path region", id, "appears twice")
+      }
+    }
+  }
+}
+
+// A region's groups and gate skills exist.
+[effects(heap_alloc)]
+check_path_references([vector<PathRegion>] regions, [vector<WordGroup>] groups, [vector<SkillNode>] skills,
+                      [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < regions.count(); ++n) {
+    [StringView] id{regions[n].id.view()}
+    for([i32 mut] p{0}; p < list_count(regions[n].groups.view(), " "); ++p) {
+      [StringView] group{list_piece(regions[n].groups.view(), " ", p)}
+      if(group_index(groups, group) < 0) {
+        problems.reportWord("path region", id, "lists a group that does not exist:", group)
+      }
+    }
+    for([i32 mut] p{0}; p < list_count(regions[n].gates.view(), " "); ++p) {
+      [StringView] skill{list_piece(regions[n].gates.view(), " ", p)}
+      if(skill_index(skills, skill) < 0) {
+        problems.reportWord("path region", id, "has a gate skill that does not exist:", skill)
+      }
+    }
+  }
+}
+
+// Every group is in exactly one region (a course without a path file has no regions and is not checked).
+[effects(heap_alloc)]
+check_path_covers_groups([vector<PathRegion>] regions, [vector<WordGroup>] groups, [Reference<Problems>] problems) {
+  if(regions.count() == 0) {
+    return()
+  }
+  for([i32 mut] n{0}; n < groups.count(); ++n) {
+    [i32] found{path_mentions(regions, groups[n].id.view())}
+    if(found == 0) {
+      problems.report("path group", groups[n].id.view(), "is in no region")
+    }
+    if(found > 1) {
+      problems.report("path group", groups[n].id.view(), "is in more than one region")
+    }
+  }
+}
+
+// Walking the path, a group comes after every group it requires.
+[effects(heap_alloc)]
+check_path_order([vector<PathRegion>] regions, [vector<WordGroup>] groups, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < groups.count(); ++n) {
+    [i32] here{path_position(regions, groups[n].id.view())}
+    for([i32 mut] p{0}; here >= 0 && p < list_count(groups[n].requires.view(), " "); ++p) {
+      [StringView] other{list_piece(groups[n].requires.view(), " ", p)}
+      [i32] before{path_position(regions, other)}
+      if(before > here) {
+        problems.reportWord("path group", groups[n].id.view(), "comes before a group it requires:", other)
+      }
+    }
+  }
+}
+
+[effects(heap_alloc)]
+validate_path([vector<PathRegion>] regions, [vector<WordGroup>] groups, [vector<SkillNode>] skills,
+              [Reference<Problems>] problems) {
+  check_path_regions(regions, problems)
+  check_path_references(regions, groups, skills, problems)
+  check_path_covers_groups(regions, groups, problems)
+  check_path_order(regions, groups, problems)
+}

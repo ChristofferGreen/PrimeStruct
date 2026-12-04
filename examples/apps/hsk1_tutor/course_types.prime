@@ -313,6 +313,19 @@ Confusable() {
   [String mut] note{String{}}
 }
 
+// A region of the learning path (course/path.json, docs/Hsk1PathPlan.md section 2): a themed band of the road. `groups` are
+// group ids separated by spaces, in walking order; `gates` are the skill ids its closing checkpoint tests, separated by
+// spaces; `landscape` names its fixed art; `link` is the page a region without groups opens (the Sounds start).
+[struct]
+PathRegion() {
+  [String mut] id{String{}}
+  [String mut] title{String{}}
+  [String mut] landscape{String{}}
+  [String mut] link{String{}}
+  [String mut] groups{String{}}
+  [String mut] gates{String{}}
+}
+
 // A pair of sentences in a usage note (course/usage.json, docs/Hsk1WordPagePlan.md section 2): what learners often say
 // (`wrong`) and what to say (`right`), each as text and as its words separated by spaces (`wrongWords`, `rightWords`: every
 // word is a vocabulary word), with one plain reason in `why`.
@@ -365,6 +378,7 @@ Course() {
   [vector<TaiwanNote> mut] taiwanNotes{vector<TaiwanNote>()}
   [vector<ScriptNote> mut] scriptNotes{vector<ScriptNote>()}
   [vector<Confusable> mut] confusables{vector<Confusable>()}
+  [vector<PathRegion> mut] pathRegions{vector<PathRegion>()}
   [vector<UsageNote> mut] usageNotes{vector<UsageNote>()}
   [vector<UsageCompare> mut] usageCompare{vector<UsageCompare>()}
   // Every pair of neighbouring words in the course's checked sentences and the approved pairs, as `|left right|left right|`

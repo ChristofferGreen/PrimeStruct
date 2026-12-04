@@ -143,8 +143,7 @@ of sync with them.
 | TODO-6726 | Measure words and question words of groups 7 and 9 have no noun or verb to stand with in their own group | ready | hsk1-tutor |
 | TODO-6727 | Slot rules refuse 认识 followed by 吗 and 不 followed by 和 (with) | ready | hsk1-tutor |
 | TODO-6706 | Write word groups 11 to 15: family, days, clock, parts of the day, everyday actions | ready | hsk1-tutor |
-| TODO-6740 | Learning path data: regions, order and gate skills | ready | hsk1-tutor |
-| TODO-6741 | The learning path map page | blocked | hsk1-tutor |
+| TODO-6741 | The learning path map page | ready | hsk1-tutor |
 | TODO-6742 | Step dots between stops and forks in the path | blocked | hsk1-tutor |
 | TODO-6743 | Region gates: a mixed skill check that opens the next region | blocked | hsk1-tutor |
 | TODO-6744 | Review camp and the Continue bar on the map | blocked | hsk1-tutor |
@@ -1837,25 +1836,12 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: nouns only.
   - repro: practise 茶 on the use track: it gets the gap, the slot frames and the build, never an answer question.
 
-- [ ] TODO-6740: Learning path data: regions, order and gate skills
+- [ ] TODO-6741: The learning path map page
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1PathPlan.md sections 1 and 2. course/path.json lists the regions (id, title, landscape, groups in order, gate skills), starting with the Sounds stop (the pinyin guide). Load it; validate it in Prime and in check_hsk1_course.py: every group in exactly one region, an order that respects each group's `requires`, gate skills that exist.
-  - acceptance:
-    - check_hsk1_course.py fails a group missing from path.json and an order that breaks `requires`
-  - stop_rule: the data and its check.
-  - repro: the course has no order of regions to draw.
-
-- [ ] TODO-6741: The learning path map page
-  - owner: ai
-  - status: blocked
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6740
   - scope: docs/Hsk1PathPlan.md sections 1 and 2, in the look of docs/mockups/path_map.html: a server-rendered SVG path, top to bottom, with one stop per group (big character icon, title under it, state locked/ready/in progress/done/mastered from the learner's progress), a you-are-here marker, links on every stop, and an ordered list of the same stops after the map. Works at 375 px without sideways scrolling, without script, in dark mode. Regions are plain bands until TODO-6746.
   - acceptance:
     - the map shows every group in path.json order with the right state for a fresh and a progressed learner
