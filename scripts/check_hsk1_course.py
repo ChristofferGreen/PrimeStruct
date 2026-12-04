@@ -1336,6 +1336,13 @@ def main(report=False, gaps=False):
                     problem(f"{where} {line.get('text', '?')}", f"uses {token!r}, a word of a group it does not require")
         for q in g.get("questions", []):
             check_tokens(where, q.get("words", ""), vocab)
+            # The app refuses to start on a question word outside the group's scope (TODO-6789), so check it here too.
+            for token in q.get("words", "").split():
+                if token in vocab and token not in scopes[g.get("id")]:
+                    problem(f"{where} {q.get('id', '?')}", f"uses {token!r}, a word of a group it does not require")
+            story_texts = {line.get("text", "").rstrip("。！？") for line in g.get("story", [])}
+            if q.get("kind") == "typed" and any(a.strip().rstrip("。！？") in story_texts for a in q.get("answers", "").split("|")):
+                problem(f"{where} {q.get('id', '?')}", "is a typed question whose answer is a story line")
             if q.get("kind") == "choice":
                 options = [o.strip() for o in q.get("options", "").split("/")]
                 if q.get("answers", "").strip() not in options:

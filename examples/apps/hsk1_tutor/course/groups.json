@@ -27133,10 +27133,10 @@
           "id": "work-leisure-q1",
           "kind": "choice",
           "prompt": "In the story, what does the father do at home on Sunday?",
-          "options": "听歌 / 做饭 / 玩电脑 / 写字",
+          "options": "听歌 / 做饭 / 玩电脑 / 睡觉",
           "answers": "听歌",
-          "words": "听 歌 做饭 玩 电脑 写 字",
-          "why": "The fourth line says 爸爸在家听歌，也唱歌. Nothing is said about cooking, the computer or writing."
+          "words": "听 歌 做饭 玩 电脑 睡觉",
+          "why": "The fourth line says 爸爸在家听歌，也唱歌. Nothing is said about cooking, the computer or sleeping."
         },
         {
           "id": "work-leisure-q2",
@@ -27150,11 +27150,11 @@
         {
           "id": "work-leisure-q3",
           "kind": "typed",
-          "prompt": "Write in characters: My father works at a company.",
+          "prompt": "Write in characters: Dad sings at home.",
           "options": "",
-          "answers": "我爸爸在公司上班|我爸爸在公司工作|爸爸在公司上班",
-          "words": "我 爸爸 在 公司 上班 工作",
-          "why": "The first line says 我爸爸在公司上班. 在 gives the place, 公司, before the verb."
+          "answers": "爸爸在家唱歌|我爸爸在家唱歌",
+          "words": "我 爸爸 在 家 唱 歌",
+          "why": "The fourth line says 爸爸在家听歌，也唱歌. 在家 gives the place before the verb."
         }
       ],
       "contentComplete": true
@@ -29228,11 +29228,11 @@
         {
           "id": "weather-health-q3",
           "kind": "typed",
-          "prompt": "Write in characters: My younger brother is ill.",
+          "prompt": "Write in characters: It is raining today.",
           "options": "",
-          "answers": "我弟弟生病了|我弟弟病了",
-          "words": "我 弟弟 生病 了 病",
-          "why": "The third line says 我弟弟生病了. 了 shows that he has become ill."
+          "answers": "今天下雨了|今天在下雨",
+          "words": "今天 下雨 了 在",
+          "why": "The first line says 今天下雨了. 了 shows the rain has started."
         }
       ],
       "contentComplete": true
