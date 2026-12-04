@@ -144,7 +144,7 @@ of sync with them.
 | TODO-6743 | Region gates: a mixed skill check that opens the next region | ready | hsk1-tutor |
 | TODO-6790 | The list version of the path overflows a 375 px screen for the current stop | ready | hsk1-tutor |
 | TODO-6791 | The phone map road is wider than the mockup's | ready | hsk1-tutor |
-| TODO-6805 | The syllabus owner decides whether 外国 and 国外 become vocabulary entries | deferred | hsk1-tutor |
+| TODO-6808 | The syllabus owner decides whether 外国 and 国外 become vocabulary entries | deferred | hsk1-tutor |
 | TODO-6788 | The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line | ready | hsk1-tutor |
 | TODO-6715 | Sentence templates for time, quality, measure, place and modal slots | deferred | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
@@ -613,7 +613,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: these three words; no other word-list change.
   - repro: `grep -c "得" examples/apps/hsk1_tutor/course/vocabulary.json` finds no 得 entry; a line 他写得很好。 is refused as a word of no group.
 
-- [ ] TODO-6805: The syllabus owner decides whether 外国 and 国外 become vocabulary entries
+- [ ] TODO-6808: The syllabus owner decides whether 外国 and 国外 become vocabulary entries
   - owner: human
   - status: deferred
   - deferred_reason: a word-list change the syllabus owner must agree to
