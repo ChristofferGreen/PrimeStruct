@@ -32,3 +32,16 @@ item_of([string] id, [string] skill, [string] role, [i32] lesson, [string] modal
               [words] stringFrom(words), [grammar] stringFrom(grammar), [tasks] stringFrom(tasks),
               [rationales] stringFrom(rationales)})
 }
+
+// A word group with the given batches and requirements and a title and goal; sentences are added by the caller.
+[WordGroup effects(heap_alloc)]
+group_of([string] id, [string] batches, [string] requires) {
+  return(WordGroup{[id] stringFrom(id), [title] stringFrom("title"), [goal] stringFrom("goal"), [batches] stringFrom(batches),
+                   [requires] stringFrom(requires)})
+}
+
+// A sentence cut into tokens.
+[GroupLine effects(heap_alloc)]
+line_of([string] text, [string] words) {
+  return(GroupLine{[text] stringFrom(text), [words] stringFrom(words), [meaning] stringFrom("meaning")})
+}

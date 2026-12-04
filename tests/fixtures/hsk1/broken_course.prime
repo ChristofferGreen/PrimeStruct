@@ -5,6 +5,7 @@ import<"../../../examples/apps/hsk1_tutor/course_make.prime">
 import<"../../../examples/apps/hsk1_tutor/course_lookup.prime">
 import<"../../../examples/apps/hsk1_tutor/course_validate_structure.prime">
 import<"../../../examples/apps/hsk1_tutor/course_validate_items.prime">
+import<"../../../examples/apps/hsk1_tutor/course_validate_groups.prime">
 import<"../../../examples/apps/hsk1_tutor/course_load.prime">
 import<"../../../examples/apps/hsk1_tutor/check_support.prime">
 import /std/collections/*
@@ -78,6 +79,57 @@ main() {
   }
   if(!flagged) {
     return(7i32)
+  }
+  // 8: a sentence that uses a word of a group it does not require (B requires A, not the other way round).
+  [vector<WordGroup> mut] later{vector<WordGroup>()}
+  [WordGroup mut] first{group_of("a", "我 你 他|是 不 学生", "")}
+  first.sentences.push(line_of("我是老师。", "我 是 老师 。"))
+  later.push(first)
+  later.push(group_of("b", "老师 朋友 医生|同学 先生 女士", "a"))
+  [Problems mut] outside{Problems{}}
+  check_group_content(later, course.vocabulary, outside)
+  [bool mut] ordered{false}
+  for([i32 mut] n{0}; n < outside.count(); ++n) {
+    if(outside.messages[n].view().contains(textOf("a group it does not require"))) {
+      ordered = true
+    }
+  }
+  if(!ordered) {
+    return(8)
+  }
+  // 9: groups that require each other.
+  [vector<WordGroup> mut] circle{vector<WordGroup>()}
+  circle.push(group_of("a", "我 你 他|是 不 学生", "b"))
+  circle.push(group_of("b", "老师 朋友 医生|同学 先生 女士", "a"))
+  [Problems mut] looped{Problems{}}
+  check_group_graph_acyclic(circle, looped)
+  if(looped.count() == 0) {
+    return(9)
+  }
+  // 10: a segmentation that does not join back to its sentence.
+  [vector<WordGroup> mut] cut{vector<WordGroup>()}
+  [WordGroup mut] torn{group_of("a", "我 你 他|是 不 学生", "")}
+  torn.sentences.push(line_of("我是学生。", "我 是 学生"))
+  cut.push(torn)
+  [Problems mut] joined{Problems{}}
+  check_group_content(cut, course.vocabulary, joined)
+  if(joined.count() == 0) {
+    return(10)
+  }
+  // 11: a batch of two words, and a word that two groups list.
+  [vector<WordGroup> mut] sized{vector<WordGroup>()}
+  sized.push(group_of("a", "我 你|他 是 不 学生", ""))
+  sized.push(group_of("b", "他 老师 朋友|医生 同学 先生", ""))
+  [Problems mut] batches{Problems{}}
+  check_group_words(sized, course.vocabulary, false, batches)
+  if(batches.count() != 2) {
+    return(11)
+  }
+  // 12: a group list that claims to be complete but leaves vocabulary entries out.
+  [Problems mut] partial{Problems{}}
+  check_all_words_grouped(sized, course.vocabulary, partial)
+  if(partial.count() == 0) {
+    return(12)
   }
   return(0i32)
 }

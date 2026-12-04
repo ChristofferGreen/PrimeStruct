@@ -1,7 +1,7 @@
 # Deploying StepByStep
 
 StepByStep is one static executable that serves HTTP on `PORT` (default 8080). The stylesheet and the page script are compiled
-in; the course is data: nine JSON files that the program reads and validates at startup from `COURSE_DIR` (`/course` in the
+in; the course is data: ten JSON files that the program reads and validates at startup from `COURSE_DIR` (`/course` in the
 image). The learners' state files are written to `DATA_DIR`.
 
 ## Build inputs
@@ -45,11 +45,11 @@ container restart and a new session.
 | `BIND` | `loopback` listens on 127.0.0.1 only | all addresses |
 | `WORKERS` | worker threads, `0` is one per processor | `0` |
 | `DATA_DIR` | folder for the state files, created if missing | `state` (`/data` in the image) |
-| `COURSE_DIR` | folder of the nine course JSON files | `examples/apps/hsk1_tutor/course` (`/course` in the image) |
+| `COURSE_DIR` | folder of the ten course JSON files | `examples/apps/hsk1_tutor/course` (`/course` in the image) |
 
 Editing the course is editing those files and restarting. At startup the program reads `course.json`, `vocabulary.json`,
-`lessons.json`, `points.json`, `items_sound.json`, `items_sentence.json`, `items_location.json`, `items_reading.json` and
-`placement.json`, checks the shape of every entry and then the course rules (`primevm examples/apps/hsk1_tutor/course_check.prime`
+`lessons.json`, `points.json`, `items_sound.json`, `items_sentence.json`, `items_location.json`, `items_reading.json`,
+`placement.json` and `groups.json` (the word groups), then checks the shape of every entry and then the course rules (`primevm examples/apps/hsk1_tutor/course_check.prime`
 runs the same rules and prints the coverage report). A file that is missing, is not JSON, has an entry of the wrong shape or
 breaks a rule stops the server before it listens, with one line on standard error such as
 `/course: items_location.json: entry 2 (L1-c2): field "prompt" is missing or not a string`.

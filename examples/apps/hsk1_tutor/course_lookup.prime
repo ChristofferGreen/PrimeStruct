@@ -97,3 +97,32 @@ point_index([vector<SyllabusPoint>] points, [StringView] id) {
   }
   return(-1i32)
 }
+
+// The index of the word group `id`, or -1.
+[return<i32> effects(none)]
+group_index([vector<WordGroup>] groups, [StringView] id) {
+  for([i32 mut] n{0}; n < groups.count(); ++n) {
+    if(groups[n].id.view().equals(id)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// The words of `group` in teaching order as one space-separated list (the batches without their `|` marks).
+[String effects(heap_alloc)]
+group_words([WordGroup] group) {
+  return(group.batches.view().replaceAll(textOf("|"), textOf(" ")))
+}
+
+// The index of the first group that lists `word`, or -1 when none does.
+[i32 effects(heap_alloc)]
+group_of_word([vector<WordGroup>] groups, [StringView] word) {
+  for([i32 mut] n{0}; n < groups.count(); ++n) {
+    [String] words{group_words(groups[n])}
+    if(list_has(words.view(), " ", word)) {
+      return(n)
+    }
+  }
+  return(-1)
+}

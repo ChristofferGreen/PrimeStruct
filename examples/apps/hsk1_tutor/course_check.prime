@@ -45,6 +45,25 @@ add_coverage([Reference<String>] out, [Reference<CoverageReport>] report) {
   }
 }
 
+// The word groups line of the report: how many groups, how many vocabulary entries they list, and whether groups.json is
+// marked complete (every entry grouped once).
+[effects(heap_alloc)]
+add_groups([Reference<String> mut] out, [Course] course) {
+  [i32 mut] listed{0}
+  for([i32 mut] n{0i32}; n < course.groups.count(); ++n) {
+    [String] words{group_words(course.groups[n])}
+    listed = listed + list_count(words.view(), " ")
+  }
+  add_count(out, "word groups: ", course.groups.count())
+  add_count(out, "vocabulary entries in word groups: ", listed)
+  if(course.groupsComplete) {
+    out.append("word groups complete: yes")
+  } else {
+    out.append("word groups complete: no")
+  }
+  out.pushByte(10u8)
+}
+
 [return<int> effects(heap_alloc, file_read, file_write)]
 main() {
   [CourseLoad] loaded{parse_course(read_shipped_course_texts())}
@@ -64,6 +83,7 @@ main() {
   }
   [CoverageReport] report{course_coverage(course)}
   add_coverage(out, report)
+  add_groups(out, course)
   [Result<FileError>] written{write_stdout(out)}
   if(Result.error(written)) {
     return(101i32)

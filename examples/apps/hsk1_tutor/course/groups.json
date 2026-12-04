@@ -1,0 +1,29 @@
+{
+  "complete": false,
+  "groups": [
+    {
+      "id": "people",
+      "title": "People and who they are",
+      "goal": "Say who someone is",
+      "batches": "我 你 他 是|不 学生 老师",
+      "requires": "",
+      "skills": "G1",
+      "reviewedBy": "",
+      "reviewedOn": "",
+      "sentences": [
+        {"text": "我是学生。", "words": "我 是 学生 。", "meaning": "I am a student."},
+        {"text": "你不是老师。", "words": "你 不 是 老师 。", "meaning": "You are not a teacher."}
+      ],
+      "story": [
+        {"text": "我是学生。", "words": "我 是 学生 。", "meaning": "I am a student."},
+        {"text": "你是老师。", "words": "你 是 老师 。", "meaning": "You are a teacher."},
+        {"text": "他不是学生。", "words": "他 不 是 学生 。", "meaning": "He is not a student."},
+        {"text": "他是老师。", "words": "他 是 老师 。", "meaning": "He is a teacher."}
+      ],
+      "questions": [
+        {"id": "people-q1", "kind": "choice", "prompt": "他是老师。 Who is the teacher?", "options": "he / I / you", "answers": "he", "words": "他 是 老师"},
+        {"id": "people-q2", "kind": "typed", "prompt": "Write in characters: I am a student.", "options": "", "answers": "我是学生", "words": "我 是 学生"}
+      ]
+    }
+  ]
+}

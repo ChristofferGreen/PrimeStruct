@@ -118,6 +118,27 @@ content is marked reviewed only after a native speaker has read it (the group re
 date; unreviewed groups still ship but are listed on the coverage page). Nothing is copied from the official syllabus
 text.
 
+## 5a. Data format (course/groups.json, TODO-6466)
+
+`groups.json` is an object `{"complete": false, "groups": [...]}`. `complete` stays false while only some groups are
+listed (a word may then be in at most one group) and turns true when TODO-6467 has placed every vocabulary entry; from
+then on the course check requires every entry in exactly one group and 8 to 14 words per group. A group has:
+
+- `id`, `title`, `goal`;
+- `batches`: its words in teaching order, words separated by spaces and batches of 3 to 5 words separated by `|`;
+- `requires`: group ids, and `skills`: skill ids (both space separated, empty when none);
+- `reviewedBy`, `reviewedOn`: empty until a native speaker has read the group's content;
+- `sentences` and `story`: lines `{text, words, meaning}`. `words` is the line cut into tokens separated by single spaces:
+  a vocabulary word, a punctuation mark, or a name with a leading `~` (a name needs no entry). The tokens joined without
+  the `~` marks must equal `text`;
+- `questions`: `{id, kind, prompt, options, answers, words}`, kind `choice` (three or four options separated by ` / `, the
+  first answer is one of them) or `typed` (no options); `words` lists the Chinese words of the prompt, options and
+  answers, each once, and must cover every Chinese character of that text.
+
+The course check enforces: the requirement graph is acyclic, required groups and skills exist, batches have 3 to 5 words,
+no word is in two groups, and every word in a line or question is a word of its group or of a group it requires
+directly or through other groups (a word of no group, or of a group it does not require, is refused).
+
 ## 6. Leaves
 
 | Leaf | What |

@@ -45,7 +45,7 @@ read_literal_file([string] path, [Reference<String> mut] out) {
   return(Result.ok())
 }
 
-// The nine files of the shipped course folder.
+// The ten files of the shipped course folder.
 [CourseTexts effects(heap_alloc, file_read)]
 read_shipped_course_texts() {
   [CourseTexts mut] texts{CourseTexts{}}
@@ -58,6 +58,7 @@ read_shipped_course_texts() {
   read_literal_file("examples/apps/hsk1_tutor/course/items_location.json", texts.location)
   read_literal_file("examples/apps/hsk1_tutor/course/items_reading.json", texts.reading)
   read_literal_file("examples/apps/hsk1_tutor/course/placement.json", texts.placement)
+  read_literal_file("examples/apps/hsk1_tutor/course/groups.json", texts.groups)
   return(texts)
 }
 

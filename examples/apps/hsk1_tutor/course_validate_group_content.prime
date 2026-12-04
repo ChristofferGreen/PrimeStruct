@@ -1,0 +1,171 @@
+// Rules for the content of a word group (docs/Hsk1WordGroupsPlan.md sections 1 and 4): every sentence, story line and
+// question uses only words of its own group or of a group it requires, directly or through other groups, and a
+// segmented line joins back to its text. Each rule is one small function that reports into `Problems`.
+
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./course_validate_structure.prime">
+import<"./engine_text.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// For each group, 1 when it is group `start` or a group `start` requires, directly or through other groups; else 0.
+[vector<i32> effects(heap_alloc)]
+group_scope([vector<WordGroup>] groups, [i32] start) {
+  [vector<i32> mut] flags{vector<i32>()}
+  for([i32 mut] n{0}; n < groups.count(); ++n) {
+    flags.push(0)
+  }
+  flags[start] = 1
+  [bool mut] changed{true}
+  while(changed) {
+    changed = false
+    for([i32 mut] n{0}; n < groups.count(); ++n) {
+      if(flags[n] == 1) {
+        for([i32 mut] p{0}; p < list_count(groups[n].requires.view(), " "); ++p) {
+          [i32] other{group_index(groups, list_piece(groups[n].requires.view(), " ", p))}
+          if(other >= 0 && flags[other] == 0) {
+            flags[other] = 1
+            changed = true
+          }
+        }
+      }
+    }
+  }
+  return(flags)
+}
+
+// Whether `token` is only punctuation or spaces.
+[bool effects(heap_alloc)]
+token_is_punctuation([StringView] token) {
+  [vector<i32>] points{code_points(token)}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    if(!is_punct_cp(points[n]) && !is_space_cp(points[n])) {
+      return(false)
+    }
+  }
+  return(points.count() > 0)
+}
+
+// Reports `word` unless it is a vocabulary entry of group `scope` (a group the content may use).
+[effects(heap_alloc)]
+check_word_in_scope([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vector<i32>] scope, [WordGroup] group,
+                    [StringView] word, [Reference<Problems>] problems) {
+  if(vocab_index(vocab, word) < 0) {
+    problems.reportWord("group", group.id.view(), "uses a token that is no vocabulary word, name or punctuation mark:", word)
+    return()
+  }
+  [i32] owner{group_of_word(groups, word)}
+  if(owner < 0) {
+    problems.reportWord("group", group.id.view(), "uses a word that is in no group:", word)
+    return()
+  }
+  if(scope[owner] == 0) {
+    problems.reportWord("group", group.id.view(), "uses a word of a group it does not require:", word)
+  }
+}
+
+// A sentence or story line has text and a meaning, its tokens are vocabulary words of the group or the groups it requires
+// (or punctuation, or a `~` name), and the tokens joined without the `~` marks are the text.
+[effects(heap_alloc)]
+check_group_line([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vector<i32>] scope, [WordGroup] group,
+                 [GroupLine] line, [Reference<Problems>] problems) {
+  if(line.text.count() == 0 || line.meaning.count() == 0) {
+    problems.reportWord("group", group.id.view(), "has a line without text or meaning:", line.text.view())
+    return()
+  }
+  [String mut] joined{String{}}
+  for([i32 mut] n{0}; n < list_count(line.words.view(), " "); ++n) {
+    [StringView] token{list_piece(line.words.view(), " ", n)}
+    if(token.startsWith(textOf("~"))) {
+      [StringView] name{token.slice(1, token.count())}
+      joined.appendBytes(name.data, name.count())
+    } else {
+      joined.appendBytes(token.data, token.count())
+      if(!token_is_punctuation(token)) {
+        check_word_in_scope(groups, vocab, scope, group, token, problems)
+      }
+    }
+  }
+  if(!joined.view().equals(line.text.view())) {
+    problems.reportWord("group", group.id.view(), "has a segmentation that does not join back to its text:", line.text.view())
+  }
+}
+
+// Whether every Chinese character of `text` is part of some word in the list `words`.
+[bool effects(heap_alloc)]
+characters_covered([StringView] text, [StringView] words) {
+  [vector<i32>] points{code_points(text)}
+  [vector<i32>] covered{code_points(words)}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    if(points[n] >= 19968 && points[n] <= 40959) {
+      [bool mut] found{false}
+      for([i32 mut] c{0}; c < covered.count(); ++c) {
+        if(covered[c] == points[n]) {
+          found = true
+        }
+      }
+      if(!found) {
+        return(false)
+      }
+    }
+  }
+  return(true)
+}
+
+// A question has a prompt and answers, a kind with the options it needs, and the Chinese words it lists are in scope, are
+// used by its text, and cover every Chinese character of its text.
+[effects(heap_alloc)]
+check_group_question([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vector<i32>] scope, [WordGroup] group,
+                     [GroupQuestion] question, [Reference<Problems>] problems) {
+  [bool] choice{question.kind.view().equalsText("choice")}
+  if(!choice && !question.kind.view().equalsText("typed")) {
+    problems.reportWord("group", group.id.view(), "has a question whose kind is not choice or typed:", question.id.view())
+  }
+  if(question.prompt.count() == 0 || question.answers.count() == 0) {
+    problems.reportWord("group", group.id.view(), "has a question without prompt or answers:", question.id.view())
+  }
+  [i32] options{list_count(question.options.view(), " / ")}
+  if(choice && (options < 3 || options > 4)) {
+    problems.reportWord("group", group.id.view(), "has a choice question without three or four options:", question.id.view())
+  }
+  if(choice && !list_has(question.options.view(), " / ", list_piece(question.answers.view(), "|", 0))) {
+    problems.reportWord("group", group.id.view(), "has a choice question whose answer is not an option:", question.id.view())
+  }
+  if(!choice && options > 0) {
+    problems.reportWord("group", group.id.view(), "has a typed question with options:", question.id.view())
+  }
+  [String mut] text{question.prompt.view().toOwned()}
+  text.append(" ")
+  text.appendString(question.options)
+  text.append(" ")
+  text.appendString(question.answers)
+  for([i32 mut] n{0}; n < list_count(question.words.view(), " "); ++n) {
+    [StringView] word{list_piece(question.words.view(), " ", n)}
+    check_word_in_scope(groups, vocab, scope, group, word, problems)
+    if(!text.view().contains(word)) {
+      problems.reportWord("group", group.id.view(), "lists a question word its text does not use:", word)
+    }
+  }
+  if(!characters_covered(text.view(), question.words.view())) {
+    problems.reportWord("group", group.id.view(), "has a question with Chinese text that its words do not list:", question.id.view())
+  }
+}
+
+// The sentences, story lines and questions of every group stay inside the vocabulary the group may use.
+[effects(heap_alloc)]
+check_group_content([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < groups.count(); ++n) {
+    [vector<i32>] scope{group_scope(groups, n)}
+    for([i32 mut] s{0}; s < groups[n].sentences.count(); ++s) {
+      check_group_line(groups, vocab, scope, groups[n], groups[n].sentences[s], problems)
+    }
+    for([i32 mut] s{0}; s < groups[n].story.count(); ++s) {
+      check_group_line(groups, vocab, scope, groups[n], groups[n].story[s], problems)
+    }
+    for([i32 mut] q{0}; q < groups[n].questions.count(); ++q) {
+      check_group_question(groups, vocab, scope, groups[n], groups[n].questions[q], problems)
+    }
+  }
+}

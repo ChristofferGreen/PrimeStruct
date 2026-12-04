@@ -1,0 +1,131 @@
+// Structural rules for the word groups (docs/Hsk1WordGroupsPlan.md section 1): records, batches, membership of the
+// vocabulary and the requirement graph. The rules about content are in course_validate_group_content.prime. While
+// groups.json is marked incomplete a word may be in at most one group; once it is marked complete every vocabulary
+// entry is in exactly one group and a group has 8 to 14 words.
+
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./course_validate_structure.prime">
+import<"./course_validate_group_content.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// A group has an id no other group has, a title and a goal, requires only other existing groups and existing skills.
+[effects(heap_alloc)]
+check_group_records([vector<WordGroup>] groups, [vector<SkillNode>] skills, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < groups.count(); ++n) {
+    [WordGroup] group{groups[n]}
+    if(group.id.count() == 0 || group_index(groups, group.id.view()) != n) {
+      problems.report("group", group.id.view(), "id is empty or not unique")
+    }
+    if(group.title.count() == 0 || group.goal.count() == 0) {
+      problems.report("group", group.id.view(), "title and goal are required")
+    }
+    for([i32 mut] p{0}; p < list_count(group.requires.view(), " "); ++p) {
+      [StringView] other{list_piece(group.requires.view(), " ", p)}
+      if(group_index(groups, other) < 0) {
+        problems.reportWord("group", group.id.view(), "requires a group that does not exist:", other)
+      }
+      if(other.equals(group.id.view())) {
+        problems.report("group", group.id.view(), "requires itself")
+      }
+    }
+    for([i32 mut] p{0}; p < list_count(group.skills.view(), " "); ++p) {
+      [StringView] skill{list_piece(group.skills.view(), " ", p)}
+      if(skill_index(skills, skill) < 0) {
+        problems.reportWord("group", group.id.view(), "requires a skill that does not exist:", skill)
+      }
+    }
+  }
+}
+
+// The requirement graph has no cycle: groups whose requirements are all settled are settled in turn until none is left or
+// none can be.
+[effects(heap_alloc)]
+check_group_graph_acyclic([vector<WordGroup>] groups, [Reference<Problems>] problems) {
+  [vector<i32> mut] settled{vector<i32>()}
+  for([i32 mut] n{0}; n < groups.count(); ++n) {
+    settled.push(0)
+  }
+  [bool mut] progress{true}
+  while(progress) {
+    progress = false
+    for([i32 mut] n{0}; n < groups.count(); ++n) {
+      if(settled[n] == 0) {
+        [bool mut] ready{true}
+        for([i32 mut] p{0}; p < list_count(groups[n].requires.view(), " "); ++p) {
+          [i32] other{group_index(groups, list_piece(groups[n].requires.view(), " ", p))}
+          if(other >= 0 && settled[other] == 0) {
+            ready = false
+          }
+        }
+        if(ready) {
+          settled[n] = 1
+          progress = true
+        }
+      }
+    }
+  }
+  for([i32 mut] n{0}; n < groups.count(); ++n) {
+    if(settled[n] == 0) {
+      problems.report("group", groups[n].id.view(), "is on or behind a requirement cycle")
+    }
+  }
+}
+
+// The batches of a group are of 3 to 5 words, its words are vocabulary entries no earlier group lists, and (once the
+// grouping is complete) the group has 8 to 14 words.
+[effects(heap_alloc)]
+check_group_words([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [bool] complete, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < groups.count(); ++n) {
+    [WordGroup] group{groups[n]}
+    [i32] batches{list_count(group.batches.view(), "|")}
+    if(batches == 0) {
+      problems.report("group", group.id.view(), "has no words")
+    }
+    for([i32 mut] b{0}; b < batches; ++b) {
+      [i32] size{list_count(list_piece(group.batches.view(), "|", b), " ")}
+      if(size < 3 || size > 5) {
+        problems.report("group", group.id.view(), "has a batch that does not have 3 to 5 words")
+      }
+    }
+    [String] words{group_words(group)}
+    [i32] total{list_count(words.view(), " ")}
+    if(complete && (total < 8 || total > 14)) {
+      problems.report("group", group.id.view(), "does not have 8 to 14 words")
+    }
+    for([i32 mut] w{0}; w < total; ++w) {
+      [StringView] word{list_piece(words.view(), " ", w)}
+      if(vocab_index(vocab, word) < 0) {
+        problems.reportWord("group", group.id.view(), "lists a word the inventory lacks:", word)
+      }
+      if(group_of_word(groups, word) != n) {
+        problems.reportWord("group", group.id.view(), "lists a word that an earlier group lists too:", word)
+      }
+    }
+  }
+}
+
+// Once the grouping is complete, every vocabulary entry is in a group.
+[effects(heap_alloc)]
+check_all_words_grouped([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < vocab.count(); ++n) {
+    if(group_of_word(groups, vocab[n].hanzi.view()) < 0) {
+      problems.reportWord("group", textOf("all"), "has a vocabulary entry that is in no group:", vocab[n].hanzi.view())
+    }
+  }
+}
+
+// Runs every word-group rule over the course's groups.
+[effects(heap_alloc)]
+validate_groups([vector<WordGroup>] groups, [vector<SkillNode>] skills, [vector<VocabEntry>] vocab, [bool] complete,
+                [Reference<Problems>] problems) {
+  check_group_records(groups, skills, problems)
+  check_group_graph_acyclic(groups, problems)
+  check_group_words(groups, vocab, complete, problems)
+  if(complete) {
+    check_all_words_grouped(groups, vocab, problems)
+  }
+  check_group_content(groups, vocab, problems)
+}

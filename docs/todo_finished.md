@@ -2817,6 +2817,7 @@ are left unarchived.
 | TODO-6459 | Quick lessons of most skills show the exact answer of the check that follows | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6460 | Practising a skill whose checks all need audio ends at once with "Nice work" | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6461 | Reviews are scheduled with FSRS-6 instead of a fixed ladder | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6466 | Word groups load from course data and the course check enforces their building order | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6470 | The HSK 1 course teaches and practises the family and people words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6471 | The HSK 1 course teaches and practises the daily action verbs and everyday things | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6472 | The HSK 1 course teaches and practises the places, here and there, and travel words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |

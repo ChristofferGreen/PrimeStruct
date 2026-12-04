@@ -134,12 +134,11 @@ of sync with them.
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
 | TODO-6462 | Quick question accepts pinyin with tone numbers | ready | hsk1-tutor |
 | TODO-6465 | Words search matches inside topic names | ready | hsk1-tutor |
-| TODO-6466 | Word groups load from course data and the course check enforces their building order | ready | hsk1-tutor |
-| TODO-6467 | Assign all 309 vocabulary entries to ordered word groups | blocked | hsk1-tutor |
+| TODO-6467 | Assign all 309 vocabulary entries to ordered word groups | ready | hsk1-tutor |
 | TODO-6468 | Character data: how each HSK 1 character is built and its stroke order | ready | hsk1-tutor |
 | TODO-6469 | Illustration pipeline: generated pictures with a style guide, prompts and alt text | ready | hsk1-tutor |
 | TODO-6500 | Word introduction page and the batch flow | blocked | hsk1-tutor |
-| TODO-6501 | Story reader with tap-to-translate and lookup scoring | blocked | hsk1-tutor |
+| TODO-6501 | Story reader with tap-to-translate and lookup scoring | ready | hsk1-tutor |
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
 | TODO-6506 | 8 choice items still have two options; the question guide asks for three or four | ready | hsk1-tutor |
@@ -221,7 +220,8 @@ of sync with them.
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6466 (hsk1-tutor): word groups load from course data and the course check enforces their building order
+- TODO-6467 (hsk1-tutor): assign all 309 vocabulary entries to ordered word groups
+- TODO-6501 (hsk1-tutor): story reader with tap-to-translate and lookup scoring
 - TODO-6468 (hsk1-tutor): character data, how each HSK 1 character is built and its stroke order
 - TODO-6479 (hsk1-tutor): an item is offered before the lesson that introduces its words
 - TODO-6478 (hsk1-tutor): engine_check's tutor-flow test depends on which L2 item the chooser picks first
@@ -615,27 +615,13 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: an option `shik` is refused today only because no word contains those letters; `ihu` would pass inside xǐhuan.
 
 
-- [ ] TODO-6466: Word groups load from course data and the course check enforces their building order
+
+- [ ] TODO-6467: Assign all 309 vocabulary entries to ordered word groups
   - owner: ai
   - status: ready
   - created_at: 2026-12-03
   - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordGroupsPlan.md sections 1 and 4. Add course/groups.json (id, title, goal, words in teaching order split into batches of 3 to 5, required groups, required skills, example sentences, story, comprehension questions, reviewed_by/reviewed_on) with sentences stored segmented into words linked to vocabulary entries (punctuation and names marked). Load it in course_load.prime and validate it in course_check.prime: group graph acyclic, every vocabulary entry in exactly one group, every word used in a group's sentences, story and questions belongs to the group or a group it requires (transitively), segmentation joins back to the sentence text, batches of 3 to 5. One small sample group in the shipped data to prove the format; real content is TODO-6502.
-  - acceptance:
-    - course_check passes with the sample group and fails (fixture in tests/fixtures/hsk1/) a group that uses a word from a later group, a cyclic requirement, and a segmentation that does not match its sentence
-    - load_check reads the sample group back field by field
-  - stop_rule: data, loading and checks; no pages.
-  - repro: there is no group data: words are taught only inside skill lessons (course/lessons.json).
-
-- [ ] TODO-6467: Assign all 309 vocabulary entries to ordered word groups
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6466
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6466
   - scope: docs/Hsk1WordGroupsPlan.md section 1 has a draft sequence of 25 groups. Settle it: every entry of course/vocabulary.json in exactly one group, the teaching order inside each group, batches, required groups and required grammar skills, so that each group can be written with its own and earlier words. Words that only make sense with a grammar skill (了, 呢, 过) go in the group that follows that skill. No sentences or stories yet; titles and goals only.
   - acceptance:
     - course_check: all 309 entries grouped once, the group graph acyclic, every required skill exists
@@ -674,11 +660,11 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 - [ ] TODO-6500: Word introduction page and the batch flow
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-6466, TODO-6468, TODO-6469
+  - blocked_on: TODO-6468, TODO-6469
   - created_at: 2026-12-03
   - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
   - parallel_track: hsk1-tutor
-  - depends_on: TODO-6466, TODO-6468, TODO-6469
+  - depends_on: TODO-6468, TODO-6469
   - scope: docs/Hsk1WordGroupsPlan.md section 2. A page per word: large characters, pinyin with each syllable's tone coloured, part of speech and meaning, the illustration or the contrast pair, each character's build and an animated stroke order, one or two example sentences that show pinyin and meaning when tapped, Next. In the tutor, an open group runs its batches: introduce 3 to 5 words, then a short check (recognition, then recall) that starts each word's FSRS tracks (TODO-6447); the introduction itself is not graded. Reachable again from /words. Keyboard usable, 390 px wide, works without the script except the stroke animation.
   - acceptance:
     - web_tutor_check: a learner entering a group sees the batch's introductions, then the check; the word tracks start only after the check
@@ -688,12 +674,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6501: Story reader with tap-to-translate and lookup scoring
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6466
+  - status: ready
   - created_at: 2026-12-03
   - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
   - parallel_track: hsk1-tutor
-  - depends_on: TODO-6466
   - scope: docs/Hsk1WordGroupsPlan.md section 4. A group's story is shown in characters only, each word a tap target (a focusable element); a tap shows pinyin and meaning in place and posts a lookup. Scoring: a lookup counts against the word's recognition track only, as Again if the word was already on review and Hard if it was introduced in this group; at most once per word per story; a reread on the same day records nothing new. Untapped words are not evidence; 2 or 3 comprehension questions after the story are graded as usual. Lookups are in the learner state and the export, and older exports import without them.
   - acceptance:
     - engine_check: a lookup lowers only the recognition track, once per story, and a same-day reread changes nothing

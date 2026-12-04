@@ -106,6 +106,50 @@ CoverageGap() {
   [String mut] id{String{}}
 }
 
+// One sentence or story line of a word group (docs/Hsk1WordGroupsPlan.md section 4). `text` is the line as written;
+// `words` is the same line cut into tokens separated by single spaces: a token is a vocabulary entry, a punctuation
+// mark, or a name marked with a leading `~` (names need no entry). Joining the tokens without the `~` marks gives `text`
+// back. `meaning` is the English translation.
+[struct]
+GroupLine() {
+  [String mut] text{String{}}
+  [String mut] words{String{}}
+  [String mut] meaning{String{}}
+}
+
+// A comprehension question of a group. `kind` is "choice" (`options` separated by ` / `) or "typed"; `answers` are the
+// accepted variants separated by `|`. `words` lists the Chinese words the prompt, options and answers use, each once,
+// separated by spaces.
+[struct]
+GroupQuestion() {
+  [String mut] id{String{}}
+  [String mut] kind{String{}}
+  [String mut] prompt{String{}}
+  [String mut] options{String{}}
+  [String mut] answers{String{}}
+  [String mut] words{String{}}
+}
+
+// A word group: a topic set of vocabulary taught together. `batches` is the teaching order: words separated by spaces,
+// batches of 3 to 5 words separated by `|`. `requires` are group ids and `skills` are skill ids, both separated by
+// spaces: the group opens when they are reached, and its sentences, story and questions may use the words of the group
+// and of the groups it requires (directly or through other groups). `reviewedBy` and `reviewedOn` stay empty until a
+// native speaker has read the group's content.
+[struct]
+WordGroup() {
+  [String mut] id{String{}}
+  [String mut] title{String{}}
+  [String mut] goal{String{}}
+  [String mut] batches{String{}}
+  [String mut] requires{String{}}
+  [String mut] skills{String{}}
+  [String mut] reviewedBy{String{}}
+  [String mut] reviewedOn{String{}}
+  [vector<GroupLine> mut] sentences{vector<GroupLine>()}
+  [vector<GroupLine> mut] story{vector<GroupLine>()}
+  [vector<GroupQuestion> mut] questions{vector<GroupQuestion>()}
+}
+
 // The whole course as the engine and the web app read it.
 [struct]
 Course() {
@@ -116,4 +160,8 @@ Course() {
   [vector<Lesson> mut] lessons{vector<Lesson>()}
   [vector<SyllabusPoint> mut] points{vector<SyllabusPoint>()}
   [vector<Item> mut] items{vector<Item>()}
+  [vector<WordGroup> mut] groups{vector<WordGroup>()}
+  // False while groups.json lists only some groups: then each entry may be in at most one group; once true, every
+  // vocabulary entry is in exactly one.
+  [bool mut] groupsComplete{false}
 }

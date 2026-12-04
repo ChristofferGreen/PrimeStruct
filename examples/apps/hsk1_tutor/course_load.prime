@@ -5,7 +5,8 @@
 // I/O, so the VM runs its checks: course_read_os.prime reads the files for the server, the checks read them with /std/file.
 //
 // Files (all in the folder): course.json {syllabus, branches, skills}, vocabulary.json, lessons.json, points.json, the
-// item banks items_sound.json, items_sentence.json, items_location.json, items_reading.json, and placement.json. Each of
+// item banks items_sound.json, items_sentence.json, items_location.json, items_reading.json, placement.json, and groups.json (an
+// object {complete, groups}, see course_types.prime WordGroup). Each of
 // the others is one array of objects whose fields are strings (and, for lesson, difficulty and number, integers).
 
 import /std/collections/*
@@ -21,7 +22,7 @@ CourseLoad() {
   [Course mut] course{Course{}}
 }
 
-// The text of the nine files of a course folder.
+// The text of the ten files of a course folder.
 [struct]
 CourseTexts() {
   [String mut] course{String{}}
@@ -33,6 +34,7 @@ CourseTexts() {
   [String mut] location{String{}}
   [String mut] reading{String{}}
   [String mut] placement{String{}}
+  [String mut] groups{String{}}
 }
 
 // "<file>: entry N (id): <problem>" (the id is the entry's "id", "hanzi" or "number" when it has one).
@@ -282,6 +284,115 @@ read_items([String] text, [string] name, [Reference<vector<Item>> mut] items, [R
   }
 }
 
+// The array field `name` of `entry` as a list of objects; sets `error` when it is missing or not an array of objects.
+[bool effects(heap_alloc)]
+need_field_list([Document] doc, [i32] entry, [string] name, [StringView] file, [i32] index, [Reference<String> mut] error) {
+  if(error.count() > 0) {
+    return(false)
+  }
+  if(!doc.isArray(doc.get(entry, textOf(name)))) {
+    [String mut] problem{stringFrom("field \"")}
+    problem.append(name)
+    problem.append("\" is missing or not an array")
+    error = entry_problem(doc, entry, file, index, problem.view())
+    return(false)
+  }
+  return(need_list(doc, doc.get(entry, textOf(name)), file, error))
+}
+
+// The sentences or story lines in the array field `name` of the group `entry`.
+[vector<GroupLine> effects(heap_alloc)]
+read_group_lines([Document] doc, [i32] entry, [string] name, [StringView] file, [i32] index, [Reference<String> mut] error) {
+  [vector<GroupLine> mut] lines{vector<GroupLine>()}
+  if(!need_field_list(doc, entry, name, file, index, error)) {
+    return(lines)
+  }
+  [i32] list{doc.get(entry, textOf(name))}
+  [String mut] where{file.toOwned()}
+  where.append(" (")
+  where.append(name)
+  where.append(")")
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [GroupLine mut] line{GroupLine{}}
+    read_text(doc, doc.at(list, n), "text", where.view(), n, line.text, error)
+    read_text(doc, doc.at(list, n), "words", where.view(), n, line.words, error)
+    read_text(doc, doc.at(list, n), "meaning", where.view(), n, line.meaning, error)
+    lines.push(line)
+  }
+  return(lines)
+}
+
+// The comprehension questions in the array field "questions" of the group `entry`.
+[vector<GroupQuestion> effects(heap_alloc)]
+read_group_questions([Document] doc, [i32] entry, [StringView] file, [i32] index, [Reference<String> mut] error) {
+  [vector<GroupQuestion> mut] questions{vector<GroupQuestion>()}
+  if(!need_field_list(doc, entry, "questions", file, index, error)) {
+    return(questions)
+  }
+  [i32] list{doc.get(entry, textOf("questions"))}
+  [String mut] where{file.toOwned()}
+  where.append(" (questions)")
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [GroupQuestion mut] question{GroupQuestion{}}
+    read_text(doc, doc.at(list, n), "id", where.view(), n, question.id, error)
+    read_text(doc, doc.at(list, n), "kind", where.view(), n, question.kind, error)
+    read_text(doc, doc.at(list, n), "prompt", where.view(), n, question.prompt, error)
+    read_text(doc, doc.at(list, n), "options", where.view(), n, question.options, error)
+    read_text(doc, doc.at(list, n), "answers", where.view(), n, question.answers, error)
+    read_text(doc, doc.at(list, n), "words", where.view(), n, question.words, error)
+    questions.push(question)
+  }
+  return(questions)
+}
+
+[vector<WordGroup> effects(heap_alloc)]
+read_groups([Document] doc, [i32] list, [StringView] file, [Reference<String> mut] error) {
+  [vector<WordGroup> mut] groups{vector<WordGroup>()}
+  if(!need_list(doc, list, file, error)) {
+    return(groups)
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    [WordGroup mut] group{WordGroup{}}
+    read_text(doc, entry, "id", file, n, group.id, error)
+    read_text(doc, entry, "title", file, n, group.title, error)
+    read_text(doc, entry, "goal", file, n, group.goal, error)
+    read_text(doc, entry, "batches", file, n, group.batches, error)
+    read_text(doc, entry, "requires", file, n, group.requires, error)
+    read_text(doc, entry, "skills", file, n, group.skills, error)
+    read_text(doc, entry, "reviewedBy", file, n, group.reviewedBy, error)
+    read_text(doc, entry, "reviewedOn", file, n, group.reviewedOn, error)
+    group.sentences = read_group_lines(doc, entry, "sentences", file, n, error)
+    group.story = read_group_lines(doc, entry, "story", file, n, error)
+    group.questions = read_group_questions(doc, entry, file, n, error)
+    groups.push(group)
+  }
+  return(groups)
+}
+
+// Reads groups.json, an object {"complete": true or false, "groups": [...]}, into `course`.
+[effects(heap_alloc)]
+read_group_file([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("groups.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(error.count() > 0) {
+    return()
+  }
+  if(!doc.isObject(doc.root())) {
+    error = file.toOwned()
+    error.append(": must be a JSON object with \"complete\" and \"groups\"")
+    return()
+  }
+  [i32] complete{doc.get(doc.root(), "complete")}
+  if(!doc.isBool(complete)) {
+    error = file.toOwned()
+    error.append(": field \"complete\" is missing or not true or false")
+    return()
+  }
+  course.groupsComplete = doc.boolValue(complete)
+  course.groups = read_groups(doc, doc.get(doc.root(), "groups"), file, error)
+}
+
 // Builds the course from the text of its files. Stops at the first problem: `ok` is false and `error` names the file and
 // the entry.
 [CourseLoad effects(heap_alloc)]
@@ -321,6 +432,9 @@ parse_course([CourseTexts] texts) {
   if(error.count() == 0) {
     read_items(texts.placement, "placement.json", loaded.course.items, error)
   }
+  if(error.count() == 0) {
+    read_group_file(texts.groups, loaded.course, error)
+  }
   loaded.error = error
   loaded.ok = error.count() == 0
   return(loaded)
@@ -338,6 +452,9 @@ problem_file([StringView] message) {
   }
   if(message.startsWith(textOf("lesson "))) {
     return(stringFrom("lessons.json"))
+  }
+  if(message.startsWith(textOf("group "))) {
+    return(stringFrom("groups.json"))
   }
   if(message.startsWith(textOf("item ")) || message.startsWith(textOf("placement "))) {
     return(stringFrom("items_*.json or placement.json"))

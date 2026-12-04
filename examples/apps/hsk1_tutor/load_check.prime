@@ -145,6 +145,62 @@ check_leak_rules([Reference<Checks> mut] c) {
   c.expect(fails_with(parse_valid_course(texts), "item L1-c2", "not introduced yet", ""), "the first answer may not use a word before its lesson")
 }
 
+// groups.json reads back field by field (the sample group of TODO-6466).
+[effects(heap_alloc, file_read)]
+check_groups_loaded([Reference<Checks> mut] c) {
+  [CourseLoad] loaded{load_shipped_course()}
+  [Course] course{loaded.course}
+  c.expect(!course.groupsComplete && course.groups.count() == 1, "groups.json is marked incomplete and lists one group")
+  [i32] at{group_index(course.groups, textOf("people"))}
+  c.expect(at == 0, "the sample group is people")
+  if(at < 0) {
+    return()
+  }
+  [WordGroup] group{course.groups[at]}
+  c.expect(group.title.view().equalsText("People and who they are") && group.goal.view().equalsText("Say who someone is"), "group title and goal")
+  c.expect(group.batches.view().equalsText("我 你 他 是|不 学生 老师"), "group batches")
+  c.expect(group.requires.count() == 0 && group.skills.view().equalsText("G1"), "group requirements")
+  c.expect(group.reviewedBy.count() == 0 && group.reviewedOn.count() == 0, "the sample group is unreviewed")
+  c.expect(group.sentences.count() == 2 && group.story.count() == 4 && group.questions.count() == 2, "sentence, story and question counts")
+  c.expect(group.sentences[1].text.view().equalsText("你不是老师。") && group.sentences[1].words.view().equalsText("你 不 是 老师 。") &&
+           group.sentences[1].meaning.view().equalsText("You are not a teacher."), "a sentence with its words and meaning")
+  c.expect(group.story[3].text.view().equalsText("他是老师。"), "the last story line")
+  c.expect(group.questions[0].kind.view().equalsText("choice") && group.questions[0].options.view().equalsText("he / I / you") &&
+           group.questions[0].answers.view().equalsText("he") && group.questions[0].words.view().equalsText("他 是 老师"), "a choice question")
+  c.expect(group.questions[1].id.view().equalsText("people-q2") && group.questions[1].kind.view().equalsText("typed") &&
+           group.questions[1].answers.view().equalsText("我是学生"), "a typed question")
+}
+
+// groups.json that is malformed or breaks a group rule is refused with the file and the group named.
+[effects(heap_alloc, file_read)]
+check_group_rules([Reference<Checks> mut] c) {
+  [CourseTexts mut] texts{read_shipped_course_texts()}
+  texts.groups = texts.groups.view().replaceAll(textOf("\"complete\": false"), textOf("\"complete\": true"))
+  c.expect(fails_with(parse_valid_course(texts), "groups.json", "group people", "does not have 8 to 14 words"),
+           "a complete grouping with a group of seven words is refused")
+  texts = read_shipped_course_texts()
+  texts.groups = texts.groups.view().replaceAll(textOf("\"words\": \"我 是 学生 。\""), textOf("\"words\": \"我 是 学生\""))
+  c.expect(fails_with(parse_valid_course(texts), "groups.json", "group people", "does not join back"), "a segmentation that is not the text is refused")
+  texts = read_shipped_course_texts()
+  texts.groups = texts.groups.view().replaceAll(textOf("\"words\": \"你 是 老师 。\""), textOf("\"words\": \"你 是 桌子 。\""))
+  c.expect(fails_with(parse_valid_course(texts), "groups.json", "group people", "in no group"), "a story word that no group lists is refused")
+  texts = read_shipped_course_texts()
+  texts.groups = texts.groups.view().replaceAll(textOf("\"batches\": \"我 你 他 是|不 学生 老师\""), textOf("\"batches\": \"我 你 他 是 不 学生|老师\""))
+  c.expect(fails_with(parse_valid_course(texts), "groups.json", "group people", "3 to 5 words"), "a batch of six or one words is refused")
+  texts = read_shipped_course_texts()
+  texts.groups = texts.groups.view().replaceAll(textOf("\"skills\": \"G1\""), textOf("\"skills\": \"G9\""))
+  c.expect(fails_with(parse_valid_course(texts), "groups.json", "group people", "G9"), "a required skill that does not exist is refused")
+  texts = read_shipped_course_texts()
+  texts.groups = texts.groups.view().replaceAll(textOf("\"complete\": false,"), textOf(""))
+  c.expect(fails_with(parse_course(texts), "groups.json", "\"complete\"", ""), "groups.json without complete is refused")
+  texts = read_shipped_course_texts()
+  texts.groups = texts.groups.view().replaceAll(textOf("\"goal\": \"Say who someone is\","), textOf(""))
+  c.expect(fails_with(parse_course(texts), "groups.json", "entry 1 (people)", "\"goal\""), "a group without a goal names the file and the group")
+  texts = read_shipped_course_texts()
+  texts.groups = texts.groups.view().replaceAll(textOf("\"meaning\": \"He is a teacher.\""), textOf("\"mean\": \"He is a teacher.\""))
+  c.expect(fails_with(parse_course(texts), "groups.json (story)", "\"meaning\"", ""), "a story line without a meaning names the field")
+}
+
 // While the app has no audio a quick lesson does not tell the learner to hear or listen (TODO-6512); a gloss such as
 // "to hear" is a meaning, not an instruction.
 [effects(heap_alloc, file_read)]
@@ -168,6 +224,8 @@ main() {
   check_option_rules(checks)
   check_leak_rules(checks)
   check_lesson_wording_rule(checks)
+  check_groups_loaded(checks)
+  check_group_rules(checks)
   [String mut] out{String{}}
   for([i32 mut] n{0}; n < checks.failures.count(); ++n) {
     out.append("FAIL ")
