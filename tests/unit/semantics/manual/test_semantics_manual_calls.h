@@ -97,7 +97,7 @@ main() {
   CHECK(mainIt->statements.front().args.empty());
 }
 
-TEST_CASE("local binding conflicts with bare zero-arg expression") {
+TEST_CASE("local binding shadows bare zero-arg expression") {
   const std::string source = R"(
 [return<int>]
 answer() {
@@ -111,10 +111,8 @@ main() {
 }
 )";
   std::string error;
-  CHECK_FALSE(validateSourceProgram(source, "/main", error));
-  CHECK(error.find("ambiguous bare name: answer") != std::string::npos);
-  CHECK(error.find("local value") != std::string::npos);
-  CHECK(error.find("/answer") != std::string::npos);
+  CHECK(validateSourceProgram(source, "/main", error));
+  CHECK(error.empty());
 }
 
 TEST_CASE("unique local binding still reads as value") {
@@ -174,7 +172,7 @@ main() {
   CHECK(alphaPos < betaPos);
 }
 
-TEST_CASE("bare zero-arg statement conflicts with local binding") {
+TEST_CASE("bare zero-arg statement reads the shadowing local binding") {
   const std::string source = R"(
 [return<void>]
 tick() {
@@ -188,10 +186,8 @@ main() {
 }
 )";
   std::string error;
-  CHECK_FALSE(validateSourceProgram(source, "/main", error));
-  CHECK(error.find("ambiguous bare name: tick") != std::string::npos);
-  CHECK(error.find("local value") != std::string::npos);
-  CHECK(error.find("/tick") != std::string::npos);
+  CHECK(validateSourceProgram(source, "/main", error));
+  CHECK(error.empty());
 }
 
 TEST_CASE("non-zero-arg callable bare name stays diagnostic") {
@@ -712,7 +708,7 @@ main() {
         std::string::npos);
 }
 
-TEST_CASE("typeof symbol rejects unsupported callable and ambiguity") {
+TEST_CASE("typeof symbol rejects callable and prefers a shadowing local") {
   const std::string callable = R"(
 [return<int>]
 answer() {
@@ -737,18 +733,20 @@ answer() {
 }
 
 [return<int>]
-main([i32] answer) {
+shadowed([i32] answer) {
   [type] ValueT { typeof<answer> }
   return(1i32)
 }
+
+[return<int>]
+main() {
+  return(shadowed(2i32))
+}
 )";
   std::string ambiguousError;
-  CHECK_FALSE(validateSourceProgram(ambiguous, "/main", ambiguousError));
+  CHECK(validateSourceProgram(ambiguous, "/main", ambiguousError));
   INFO(ambiguousError);
-  CHECK(ambiguousError.find("ambiguous typeof symbol: answer") !=
-        std::string::npos);
-  CHECK(ambiguousError.find("local value") != std::string::npos);
-  CHECK(ambiguousError.find("/answer") != std::string::npos);
+  CHECK(ambiguousError.empty());
 }
 
 TEST_CASE("type local is not a runtime value") {

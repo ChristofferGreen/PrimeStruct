@@ -927,8 +927,9 @@ Procedural compile-time genericity contract:
   and local generated type definitions must all reuse ordinary name resolution
   and produce deterministic ambiguity diagnostics instead of inventing a second
   lookup model.
-- Compile-time locals, runtime locals, and visible definitions share the same
-  local namespace for bare names; duplicate or ambiguous names are errors.
+- Compile-time locals, runtime locals, and visible definitions share one namespace for bare names; a local or
+  parameter shadows a definition of the same name, and duplicate locals or several visible zero-argument
+  definitions of one name are errors.
 - `[type]` locals are semantic compile-time facts. They may be bound from a
   concrete type name or from `typeof<symbol>`, and later local binding or
   struct-field type envelopes may consume earlier type locals as concrete

@@ -198,7 +198,6 @@ of sync with them.
 | TODO-6433 | `/std/file` opens a path that is not a literal and reads a whole file | ready | file-surface |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
 | TODO-6435 | A vector element can be borrowed without copying it (`[Reference<Item>] item{...}`) | ready | element-references |
-| TODO-6436 | A local named like a root definition (`[Document] main{...}`) is reported as an ambiguous bare name | ready | name-resolution |
 | TODO-5821 | The first toolbar of a launch does not hold up the first frame | deferred | startup-toolbar |
 | TODO-5603 | The real-launch baseline, measured by a person | ready | startup |
 | TODO-6256 | A named key of a menu shortcut reaches AppKit as its name, not as a key | deferred | native-ui-shortcuts |
@@ -1791,19 +1790,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - focused tests only (the owner's machine is slow)
   - stop_rule: read-only and mutable references to vector elements; no iterator type.
   - repro: `[return<int> effects(none)] first([vector<Item>] items) { [Reference<Item>] item{location(items[0])} return(item.lesson) }`: PSC1005 `location requires a local binding`.
-
-- [ ] TODO-6436: A local named like a root definition is reported as an ambiguous bare name
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
-  - parallel_track: name-resolution
-  - scope: `[Document] main{parse(text)}` inside a function of a program that also defines `main` is rejected with `Semantic error: ambiguous bare name: main could refer to a local value or /main`, at a use that is plainly the local. A local that shadows a definition name should win in expression position, or the diagnostic should point at the declaration and say to rename it.
-  - acceptance:
-    - the repro compiles and returns the local, or the diagnostic names the declaration and the rule
-    - focused tests only (the owner's machine is slow)
-  - stop_rule: bare names that match a root definition; no change to call resolution.
-  - repro: `[return<int> effects(none)] helper() { [i32] main{3} return(main) }` and `[return<int> effects(none)] main() { return(helper()) }`; `primevm` reports the ambiguity.
 
 - [ ] TODO-6655: Answer frame for a noun: the question names the verb, the learner answers with the noun
   - owner: ai

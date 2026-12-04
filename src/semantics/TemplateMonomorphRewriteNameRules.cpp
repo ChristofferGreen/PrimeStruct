@@ -174,10 +174,9 @@ PhaseStatus rewriteNameAndTransforms(ExprRewriteContext &rc) {
     };
     std::vector<std::string> zeroArgPaths = visibleZeroArgDefinitionPaths();
     const bool hasLocalValue = isRuntimeParameter() || locals.count(expr.name) > 0;
-    if (hasLocalValue && !zeroArgPaths.empty()) {
-      error = "ambiguous bare name: " + expr.name + " could refer to a local value or ";
-      appendPathList(error, zeroArgPaths);
-      return rc.done(false);
+    if (hasLocalValue) {
+      // Lexical scope: a local value or parameter shadows definitions of the same name.
+      zeroArgPaths.clear();
     }
     if (zeroArgPaths.size() > 1) {
       error = "ambiguous bare name: " + expr.name + " could refer to ";

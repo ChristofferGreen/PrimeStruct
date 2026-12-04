@@ -178,16 +178,12 @@ PhaseStatus SemanticsValidator::checkBindingForm(BindingContext &ctx) {
       const BindingInfo *paramBinding = findParamBinding(params, symbol);
       const auto localIt = locals.find(symbol);
       const auto typeLocalIt = currentValidationState_.compileTimeTypeLocals.find(symbol);
-      const std::vector<std::string> zeroArgPaths = visibleZeroArgCallablePaths(symbol);
       const bool hasValueOrTypeFact =
           paramBinding != nullptr || localIt != locals.end() ||
           typeLocalIt != currentValidationState_.compileTimeTypeLocals.end();
-      if (hasValueOrTypeFact && !zeroArgPaths.empty()) {
-        return failBindingDiagnostic(ctx,
-                                     "ambiguous typeof symbol: " + symbol +
-                                         " could refer to a local value or " +
-                                         formatPathListForTypeof(zeroArgPaths));
-      }
+      // A local value or type local shadows definitions of the same name.
+      const std::vector<std::string> zeroArgPaths =
+          hasValueOrTypeFact ? std::vector<std::string>{} : visibleZeroArgCallablePaths(symbol);
       if (zeroArgPaths.size() > 1) {
         return failBindingDiagnostic(ctx,
                                      "ambiguous typeof symbol: " + symbol + " could refer to " +

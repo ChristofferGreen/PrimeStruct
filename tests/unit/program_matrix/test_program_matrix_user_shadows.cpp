@@ -581,4 +581,40 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+// A local value or parameter shadows a definition of the same name in value position; call syntax still reaches the
+// definition (docs/spec/language-core.md, Bare zero-argument execution).
+TEST_CASE("a local named like a definition wins as a bare name, calls keep the definition") {
+  program_matrix::ProgramCase program;
+  program.name = "shadow_local_named_like_definition";
+  program.extraConfigs = {"wasm-wasi"};
+  program.source = R"(
+[i32 effects(none)]
+answer() {
+  return(40)
+}
+
+[i32 effects(none)]
+helper() {
+  [i32] answer{3}
+  return(answer + answer())
+}
+
+[i32 effects(none)]
+with_parameter([i32] answer) {
+  return(answer + 1)
+}
+
+[effects(io_out)]
+main() {
+  print_line(helper())
+  print_line(with_parameter(6))
+  print_line(answer)
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "43\n7\n40\n";
+  program_matrix::runProgramMatrix(program);
+}
+
 TEST_SUITE_END();
