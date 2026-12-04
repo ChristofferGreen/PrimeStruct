@@ -1,0 +1,56 @@
+# StepByStep: the learning path
+
+Status: plan (owner's direction, 2026-12-04). Leaves TODO-6740 to TODO-6746. The look comes from the mockup in
+`docs/mockups/path_map.html` (made with Fable 5.2 at the owner's request: fun, bright and Nintendo-like in spirit, with
+only original art).
+
+The course becomes one road. The home page is a map of that road, and the app is, in essence, walking it: the next step
+is always the next stop.
+
+## 1. The map
+
+- One vertical winding path, top to bottom, that reads on a phone (375 px) without sideways scrolling and breathes on a
+  desktop. No character walks it; a "you are here" marker (a banner or lantern, not a figure) stands at the learner's
+  current stop.
+- **Regions** are themed bands with their own flat landscape (rice terraces, a river with a bridge, a market street, a
+  mountain pass with a pagoda, and so on). Proposed split of the 29 groups: Hello (groups 1 to 5), Asking (6 to 10),
+  Time (11 to 15), Daily life (16 to 20), Town (21 to 24), School and work (25 to 29). The first stop of all is
+  "Sounds": the pinyin guide.
+- **Stops** are the word groups, each with one big character as its icon. States: locked, ready (pulsing ring), in
+  progress (ring filling), done (flag), mastered (star). Under each stop its title, always visible.
+- **Step dots** between stops show the steps inside a group (word batches, sentences, story, questions), filled as done.
+- **Forks**: where a group's `requires` allow another order (numbers needs nothing), the path branches into a short side
+  loop and rejoins, so the learner sees a choice.
+- **Gates** close each region: a checkpoint tied to the region's skills (G1, L1, Q2 ...), a short mixed check that gives
+  skill evidence. Passing it opens the next region. Each gate links to the Skill Map, which stays as the detail view.
+- **Review camp**: when reviews are due, a camp stands beside the current stop with the count. One tap away; it never
+  blocks the path.
+- A **Continue** bar (bottom on a phone, top on a desktop) opens the next thing to do: due reviews first if many, else the
+  next step of the current stop.
+
+## 2. Build
+
+- Server-rendered SVG plus CSS, no script needed; links on every stop. An ordered list of the same stops follows the map
+  for screen readers and keyboards.
+- `course/path.json` names the regions (title, landscape, groups in order, gate skills); the check validates it against
+  groups.json and course.json (every group in exactly one region, order respects `requires`).
+- Layout is computed: stops placed along a curve per region, forks from `requires`, so adding a group needs no drawing.
+  Region landscapes are fixed SVG art, one per region, drawn by hand like the word pictures.
+- Dark mode follows the app's palette.
+
+## 3. What changes
+
+- `/` becomes the map; the current Today content (reviews due, next step) moves into the Continue bar and the review camp.
+- A group's page and the Tutor remain where the stops lead; finishing a step returns to the map with the new dot filled.
+
+## Leaves
+
+| Leaf | Part |
+| --- | --- |
+| TODO-6740 | path.json: regions, order and gate skills, with its check |
+| TODO-6741 | The map page: SVG path, stops, labels, states, the list version |
+| TODO-6742 | Step dots and forks |
+| TODO-6743 | Region gates: the mixed check and unlocking |
+| TODO-6744 | Review camp and the Continue bar |
+| TODO-6745 | The map becomes the home page |
+| TODO-6746 | Region landscape art in the mockup's style |
