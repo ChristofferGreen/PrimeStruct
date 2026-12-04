@@ -2812,6 +2812,7 @@ are left unarchived.
 | TODO-6448 | A first miss offers a choice scaffold before the learner recalls again | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6450 | A learner can flag an answer they think is right | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6451 | StepByStep follows the system's dark mode | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6452 | The final assessment samples vocabulary and a failed real attempt lowers the failed skills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6453 | A new learner's Today page offers the brief's three starts and shows progress at a glance | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6454 | Every tutor result says whether it counted and what the next level needs | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6455 | The Find my level result lists each answer and explains the recommendation | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |

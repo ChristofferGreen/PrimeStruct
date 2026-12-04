@@ -45,6 +45,7 @@ Played() {
   [i32 mut] answered{0}
   [i32 mut] leaks{0}
   [i32 mut] skipped{0}
+  [i32 mut] vocabulary{0}
 }
 
 // Answers the pending questions of the attempt: the model answer for every item, "zzz" for the skill `weak` and for the
@@ -58,18 +59,35 @@ play([Reference<Learner> mut] learner, [Course] course, [StringView] weak, [i64]
     if(has(page, "The answer was") || has(page, "Correct") || has(page, "Not yet") || has(page, "Passed")) {
       played.leaks = played.leaks + 1
     }
-    [i32] index{assessment_pending_index(learner, course)}
-    [Item] item{course.items[index]}
     [i32] turn{learner.assessTurn}
-    [bool] scenarioWeak{weak.equalsText("SC") && is_scenario_item(item)}
-    if(needs_audio(item) && !learner.audio) {
-      assessment_cant_listen(learner, course, turn, day)
-      played.skipped = played.skipped + 1
-    } else {
-      if(item.skill.view().equals(weak) || scenarioWeak) {
-        assessment_answer(learner, course, turn, stringFrom("zzz"), day)
+    [i32] vocab{assessment_pending_vocab(learner)}
+    if(vocab >= 0) {
+      // A vocabulary question: the model answer, or a wrong one when `weak` is "V".
+      [StringView] token{assessment_pending_token(learner)}
+      [String mut] given{String{}}
+      if(vocab_token_direction(token) == 1) {
+        given.appendString(course.vocabulary[vocab].hanzi)
       } else {
-        assessment_answer(learner, course, turn, model_answer(item), day)
+        given.appendI64(convert<i64>(vocab))
+      }
+      if(weak.equalsText("V")) {
+        given = stringFrom("zzz")
+      }
+      assessment_answer(learner, course, turn, given, day)
+      played.vocabulary = played.vocabulary + 1
+    } else {
+      [i32] index{assessment_pending_index(learner, course)}
+      [Item] item{course.items[index]}
+      [bool] scenarioWeak{weak.equalsText("SC") && is_scenario_item(item)}
+      if(needs_audio(item) && !learner.audio) {
+        assessment_cant_listen(learner, course, turn, day)
+        played.skipped = played.skipped + 1
+      } else {
+        if(item.skill.view().equals(weak) || scenarioWeak) {
+          assessment_answer(learner, course, turn, stringFrom("zzz"), day)
+        } else {
+          assessment_answer(learner, course, turn, model_answer(item), day)
+        }
       }
     }
     played.answered = played.answered + 1
@@ -244,6 +262,167 @@ check_weak_skill([Reference<Checks> mut] c, [Course] course) {
   c.expect(assessment_result(scenario, course).scenario == Verdict.failed && assessment_result(scenario, course).failedCount == 0, "the scenario fails on its own")
 }
 
+// A learner who has been taught every lesson, so every vocabulary word is askable.
+[Learner effects(heap_alloc)]
+taught_learner([Course] course) {
+  [Learner mut] learner{fresh_learner(course, true)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(learner, course.lessons[n].number)
+  }
+  return(learner)
+}
+
+// The vocabulary section (TODO-6452): twelve taught words, both directions, the least recently seen first.
+[effects(heap_alloc)]
+check_vocabulary_section([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{taught_learner(course)}
+  c.expect(assessment_begin(learner, course, false), "an attempt begins for a taught learner")
+  c.expect(assessment_total(learner) == course.skills.count() + 3 + 12, "an attempt has twelve vocabulary questions after the skills and the scenario")
+  [i32 mut] recognition{0}
+  [i32 mut] recall{0}
+  [i32 mut] taught{0}
+  [vector<i32> mut] words{vector<i32>()}
+  [i32 mut] repeats{0}
+  for([i32 mut] n{0}; n < assessment_total(learner); ++n) {
+    [StringView] token{list_piece(learner.assessItems.view(), " ", n)}
+    if(is_vocab_token(token)) {
+      [i32] index{vocab_token_index(token)}
+      if(vocab_token_direction(token) == 0) {
+        recognition = recognition + 1
+      } else {
+        recall = recall + 1
+      }
+      if(word_taught(learner, course, course.vocabulary[index].hanzi.view())) {
+        taught = taught + 1
+      }
+      if(vocab_picked(words, index)) {
+        repeats = repeats + 1
+      }
+      words.push(index * 2)
+    }
+  }
+  c.expect(recognition == 6 && recall == 6, "half the words are asked from Hanzi to meaning and half the other way")
+  c.expect(taught == 12 && repeats == 0, "the twelve are distinct words the course has taught")
+  [String] last{list_piece(learner.assessItems.view(), " ", assessment_total(learner) - 1).toOwned()}
+  c.expect(is_vocab_token(last.view()), "the vocabulary section comes after the scenario")
+  // Words answered lately are not asked again while enough unseen taught words remain.
+  [Learner mut] seen{taught_learner(course)}
+  assessment_begin(seen, course, false)
+  for([i32 mut] n{0}; n < words.count(); ++n) {
+    word_record(seen, course.vocabulary[words[n] / 2].hanzi.view(), 0, 0, 9i64)
+    word_record(seen, course.vocabulary[words[n] / 2].hanzi.view(), 1, 0, 9i64)
+  }
+  assessment_begin(seen, course, false)
+  [i32 mut] asked{0}
+  [i32 mut] again{0}
+  for([i32 mut] n{0}; n < assessment_total(seen); ++n) {
+    [StringView] token{list_piece(seen.assessItems.view(), " ", n)}
+    if(is_vocab_token(token)) {
+      asked = asked + 1
+      if(vocab_picked(words, vocab_token_index(token))) {
+        again = again + 1
+      }
+    }
+  }
+  c.expect(asked == 12 && again == 0, "the next attempt asks words seen less recently")
+  // The question pages: a choice of four meanings, a typed Hanzi, no feedback.
+  [Learner mut] paged{taught_learner(course)}
+  assessment_begin(paged, course, false)
+  [i32 mut] guard{0}
+  while(assessment_pending_vocab(paged) < 0 && guard < 100) {
+    [i32] index{assessment_pending_index(paged, course)}
+    assessment_answer(paged, course, paged.assessTurn, model_answer(course.items[index]), 5i64)
+    guard = guard + 1
+  }
+  [StringView] token{assessment_pending_token(paged)}
+  [String] page{assessment_page(course, paged)}
+  c.expect(has(page, "Vocabulary") && has(page, "action=\"/assessment/answer\"") && has(page, "formaction=\"/assessment/dont-know\"") &&
+           !has(page, "Correct") && !has(page, "The answer was"), "a vocabulary question page asks without feedback")
+  c.expect(vocab_token_direction(token) == 0 && has(page, "type=\"radio\"") && has(page, "What does this word mean?"), "the first word is a choice of meanings")
+  [Learner mut] typed{taught_learner(course)}
+  assessment_begin(typed, course, false)
+  [i32 mut] at{0}
+  while(at < assessment_total(typed) && !(is_vocab_token(list_piece(typed.assessItems.view(), " ", at)) && vocab_token_direction(list_piece(typed.assessItems.view(), " ", at)) == 1)) {
+    at = at + 1
+  }
+  typed.assessPos = at
+  c.expect(has(assessment_page(course, typed), "Type the Hanzi for:") && has(assessment_page(course, typed), "name=\"answer\""), "the other direction types the Hanzi")
+}
+
+// A real attempt records the vocabulary on the word tracks and scores it without letting it decide the verdict; a preview
+// attempt records nothing.
+[effects(heap_alloc)]
+check_vocabulary_results([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{taught_learner(course)}
+  assessment_begin(learner, course, false)
+  [Played] played{play(learner, course, "", 5)}
+  c.expect(played.vocabulary == 12 && played.leaks == 0, "twelve vocabulary questions are answered without early feedback")
+  c.expect(learner.assessment.view().equalsText("passed") && learner.words.count() == 12, "a real attempt records each word on its track")
+  [CoverageReport] report{course_coverage(course)}
+  [AssessmentGate] gate{assessment_gate(learner, course, report)}
+  [String] page{assessment_result_page(course, learner, gate, 5)}
+  c.expect(has(page, "12 of 12 words right"), "the result shows the vocabulary score")
+  [Learner mut] missed{taught_learner(course)}
+  assessment_begin(missed, course, false)
+  play(missed, course, "V", 5)
+  c.expect(missed.assessment.view().equalsText("passed") && vocab_score(missed).right == 0 && vocab_score(missed).asked == 12,
+           "missed words do not decide the verdict")
+  [String] missedPage{assessment_result_page(course, missed, gate, 5)}
+  c.expect(has(missedPage, "0 of 12 words right") && has(missedPage, "comes back soon"), "the result lists the missed words")
+  [Learner mut] preview{taught_learner(course)}
+  [String] before{export_state(preview, course)}
+  assessment_begin(preview, course, true)
+  play(preview, course, "V", 5)
+  c.expect(preview.words.count() == 0 && preview.log.count() == 0 && vocab_score(preview).asked == 12, "a preview attempt asks the vocabulary and records nothing")
+  [String] previewPage{assessment_result_page(course, preview, gate, 5)}
+  c.expect(has(previewPage, "does not change your word reviews"), "a preview result says the word reviews are untouched")
+  [String] saved{export_state(missed, course)}
+  [ImportResult] loaded{import_state(saved.view(), course)}
+  c.expect(loaded.ok && loaded.learner.assessItems.view().equals(missed.assessItems.view()), "an attempt with vocabulary tokens exports and imports")
+  [String] bad{saved.view().replaceAll(list_piece(missed.assessItems.view(), " ", assessment_total(missed) - 1), textOf("vocab:9999:0"))}
+  c.expect(!import_state(bad.view(), course).ok, "a vocabulary token outside the course is refused")
+}
+
+// A failed qualifying attempt lowers each failed skill by one level and schedules it; a preview attempt changes nothing.
+[effects(heap_alloc)]
+check_failure_lowers([Reference<Checks> mut] c, [Course] course) {
+  [i32] skill{skill_pos(taught_learner(course), textOf("L2"))}
+  for([i32 mut] round{0}; round < 2; ++round) {
+    [Learner mut] learner{taught_learner(course)}
+    for([i32 mut] m{0}; m < 4; ++m) {
+      learner.levels[skill * 4 + m] = 3
+    }
+    assessment_begin(learner, course, round == 1)
+    play(learner, course, "L2", 7)
+    c.expect(learner.assessment.view().equalsText("failed"), "an attempt with a missed skill fails")
+    [AssessmentResult] result{assessment_result(learner, course)}
+    [i32 mut] lowered{0}
+    for([i32 mut] m{0}; m < 4; ++m) {
+      if(learner.levels[skill * 4 + m] == 2) {
+        lowered = lowered + 1
+      }
+    }
+    if(round == 0) {
+      c.expect(result.failedCount == 1 && lowered == 1, "a failed real attempt lowers the failed skill's modality by one level")
+      c.expect(learner.skills[skill].retry && learner.skills[skill].dueDay >= 7i64, "the failed skill is scheduled with a retry")
+      c.expect(learner.focus.view().equalsText("L2"), "the failed skill is the practice focus")
+    } else {
+      c.expect(lowered == 0 && !learner.skills[skill].retry && learner.skills[skill].dueDay == -1i64, "a preview attempt lowers and schedules nothing")
+    }
+  }
+  // Only the failed skill drops: every other skill keeps what a pass of its question left.
+  [Learner mut] other{taught_learner(course)}
+  assessment_begin(other, course, false)
+  play(other, course, "L2", 7)
+  [i32 mut] retries{0}
+  for([i32 mut] n{0}; n < other.skills.count(); ++n) {
+    if(other.skills[n].retry) {
+      retries = retries + 1
+    }
+  }
+  c.expect(retries == 1, "only the failed skill gets a retry")
+}
+
 [effects(heap_alloc)]
 check_resume([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{fresh_learner(course, true)}
@@ -309,6 +488,9 @@ main() {
   check_preview_and_pending(checks, course)
   check_preview_isolated(checks, course)
   check_weak_skill(checks, course)
+  check_vocabulary_section(checks, course)
+  check_vocabulary_results(checks, course)
+  check_failure_lowers(checks, course)
   check_resume(checks, course)
   check_coverage_page(checks, course)
   [String mut] out{String{}}

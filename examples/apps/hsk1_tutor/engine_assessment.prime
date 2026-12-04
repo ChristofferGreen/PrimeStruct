@@ -206,6 +206,11 @@ assessment_begin([Reference<Learner> mut] learner, [Course] course, [bool] previ
   for([i32 mut] n{0}; n < order.count(); ++n) {
     words_add(ids, course.items[order[n]].id.view())
   }
+  [vector<i32>] vocabulary{vocab_pick(learner, course)}
+  for([i32 mut] n{0}; n < vocabulary.count(); ++n) {
+    [String] token{vocab_token(vocabulary[n] / 2, remainder_i32(vocabulary[n], 2))}
+    words_add(ids, token.view())
+  }
   learner.assessItems = ids
   learner.assessResults = String{}
   learner.assessPos = 0
@@ -318,10 +323,20 @@ assessment_finish([Reference<Learner> mut] learner, [Course] course, [i64] day) 
   if(learner.assessPreview) {
     return()
   }
+  // A failed qualifying attempt is a failed review of every failed skill (TODO-6452): the modality of the missed item drops one
+  // level and a retry is scheduled, unless a failed due review during the attempt already did that (fail_review lowers once).
+  [bool mut] focused{false}
   for([i32 mut] n{0}; n < result.skills.count(); ++n) {
     if(result.skills[n].verdict == Verdict.failed) {
-      learner.focus = result.skills[n].skill
-      return()
+      if(!focused) {
+        learner.focus = result.skills[n].skill
+        focused = true
+      }
+      [i32] skill{skill_pos(learner, result.skills[n].skill.view())}
+      [i32] itemPos{item_index(course.items, result.skills[n].item.view())}
+      if(skill >= 0 && itemPos >= 0) {
+        fail_review(learner, skill, max_i32(0, modality_code(course.items[itemPos].modality.view())), learner.seq, day)
+      }
     }
   }
 }
@@ -349,6 +364,10 @@ assessment_take([Reference<Learner> mut] learner, [Course] course, [i32] index, 
 // nothing; an empty answer is asked again without a record.
 [AssessmentStep effects(heap_alloc)]
 assessment_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [String] answer, [i64] day) {
+  [i32] vocab{assessment_pending_vocab(learner)}
+  if(vocab >= 0) {
+    return(vocab_answer(learner, course, turnNumber, answer, day))
+  }
   [i32] index{assessment_pending_index(learner, course)}
   if(index < 0 || turnNumber != learner.assessTurn) {
     return(AssessmentStep.stale)
@@ -373,6 +392,9 @@ assessment_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnN
 // "I don't know" is a wrong answer.
 [AssessmentStep effects(heap_alloc)]
 assessment_dont_know([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i64] day) {
+  if(assessment_pending_vocab(learner) >= 0) {
+    return(vocab_give_up(learner, course, turnNumber, day))
+  }
   [i32] index{assessment_pending_index(learner, course)}
   if(index < 0 || turnNumber != learner.assessTurn) {
     return(AssessmentStep.stale)
@@ -384,6 +406,9 @@ assessment_dont_know([Reference<Learner> mut] learner, [Course] course, [i32] tu
 // "Can't listen now": the item is skipped and its skill stays pending for this attempt.
 [AssessmentStep effects(heap_alloc)]
 assessment_cant_listen([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i64] day) {
+  if(assessment_pending_vocab(learner) >= 0) {
+    return(AssessmentStep.stale)
+  }
   [i32] index{assessment_pending_index(learner, course)}
   if(index < 0 || turnNumber != learner.assessTurn) {
     return(AssessmentStep.stale)

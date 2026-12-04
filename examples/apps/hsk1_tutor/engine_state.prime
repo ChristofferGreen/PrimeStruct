@@ -401,7 +401,7 @@ check_assessment([Document] doc, [i32] root, [Course] course) {
   }
   [StringView] items{doc.text(doc.get(assess, "items"))}
   for([i32 mut] n{0}; n < list_count(items, " "); ++n) {
-    if(item_index(course.items, list_piece(items, " ", n)) < 0) {
+    if(item_index(course.items, list_piece(items, " ", n)) < 0 && !vocab_token_valid(course, list_piece(items, " ", n))) {
       return(stringFrom("An assessment question is not in this course."))
     }
   }

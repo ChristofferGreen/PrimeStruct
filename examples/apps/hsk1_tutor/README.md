@@ -41,9 +41,12 @@ listens, with a message naming the file and the entry. `deploy/` has the contain
 
 It unlocks when every skill is at your target level in every modality it needs and the syllabus coverage audit is
 complete and checked against the official text. One new withheld question per skill, mixed across the seven branches,
-then a three-step scenario (read a message with a changed time, ask where to meet, reply with time and place). Nothing
+then a three-step scenario (read a message with a changed time, ask where to meet, reply with time and place), then
+twelve vocabulary questions: words the course has taught, the ones seen least recently first, half Hanzi to meaning and
+half meaning to Hanzi (a real attempt records them on the word reviews; they are scored but do not decide the verdict). Nothing
 is marked until the last question; you can stop (Save and stop) and continue later, also after a reload or an
-export and import, without any answer counting twice. Every skill and the scenario must pass. After a failure the
+export and import, without any answer counting twice. Every skill and the scenario must pass. After a failure (a real attempt, not a preview) each failed skill drops one level in the modality of the missed question
+and gets a retry scheduled, and the
 result lists the skills to practise (the tutor starts them with narrower questions) and the next attempt uses fresh
 questions where the course has them. After a pass it shows the final map, the weakest areas by evidence and the first
 maintenance review.

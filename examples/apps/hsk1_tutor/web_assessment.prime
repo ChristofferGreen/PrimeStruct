@@ -85,7 +85,7 @@ assessment_intro_page([Course] course, [Learner] learner, [AssessmentGate] gate)
   open_tag(page, "section", "card")
   text_tag(page, "p", "eyebrow", "Final assessment")
   text_tag(page, "h1", "", "Show what you can do")
-  text_tag(page, "p", "muted", "One new question for every skill, mixed across the course, then a short scenario: read a message with a changed time, ask where to meet and reply with the time and the place. You see nothing about right or wrong until the end, and you can stop and continue later. To pass, every skill and the scenario must pass.")
+  text_tag(page, "p", "muted", "One new question for every skill, mixed across the course, a short scenario (read a message with a changed time, ask where to meet and reply with the time and the place) and twelve words you have been taught, half from Hanzi to meaning and half the other way. You see nothing about right or wrong until the end, and you can stop and continue later. To pass, every skill and the scenario must pass.")
   [bool] available{assessment_available(learner, gate)}
   [bool] open{gate_open(gate)}
   if(available) {
@@ -101,6 +101,69 @@ assessment_intro_page([Course] course, [Learner] learner, [AssessmentGate] gate)
   write_preview_card(page, learner)
   layout_end(page)
   return(page.out)
+}
+
+// A vocabulary question of the attempt: Hanzi to meaning is a choice of four meanings, meaning to Hanzi is typed. It posts to the
+// assessment routes like a skill question and shows no feedback.
+[effects(heap_alloc)]
+write_vocab_question([/std/html/Writer mut] page, [Course] course, [Learner] learner, [StringView] token) {
+  [i32] index{vocab_token_index(token)}
+  [i32] direction{vocab_token_direction(token)}
+  [VocabEntry] entry{course.vocabulary[index]}
+  page.beginForm("post", "/assessment/answer")
+  page.attribute("class", "ask")
+  page.input("hidden", "turn", number_string(learner.assessTurn).view())
+  open_tag(page, "section", "card q")
+  page.attribute("aria-label", "Question")
+  text_tag(page, "p", "eyebrow", "Vocabulary")
+  if(direction == 0) {
+    open_tag(page, "p", "word")
+    page.attribute("lang", "zh-Hans")
+    page.text(entry.hanzi.view())
+    page.endElement("p")
+    [vector<i32>] options{word_options(course, index, learner.assessTurn)}
+    open_tag(page, "fieldset", "options")
+    text_tag(page, "legend", "stem", "What does this word mean?")
+    for([i32 mut] n{0}; n < options.count(); ++n) {
+      open_tag(page, "label", "option")
+      page.voidElement("input")
+      page.attribute("type", "radio")
+      page.attribute("name", "answer")
+      page.attribute("value", number_string(options[n]).view())
+      page.booleanAttribute("required")
+      text_tag(page, "span", "", course.vocabulary[options[n]].gloss.view())
+      page.endElement("label")
+    }
+    page.endElement("fieldset")
+  } else {
+    [String mut] stem{stringFrom("Type the Hanzi for: ")}
+    stem.appendString(entry.gloss)
+    open_tag(page, "label", "stem")
+    page.attribute("for", "answer")
+    page.text(stem.view())
+    page.endElement("label")
+    page.voidElement("input")
+    page.attribute("type", "text")
+    page.attribute("id", "answer")
+    page.attribute("name", "answer")
+    page.attribute("lang", "zh-Hans")
+    page.attribute("autocomplete", "off")
+    page.attribute("autocapitalize", "off")
+    page.attribute("spellcheck", "false")
+    page.attribute("data-ime", "1")
+    page.attribute("aria-label", "Your answer")
+    page.booleanAttribute("autofocus")
+  }
+  page.endElement("section")
+  open_tag(page, "div", "row")
+  page.beginElement("button")
+  page.attribute("type", "submit")
+  page.attribute("class", "btn primary")
+  page.text("Next")
+  page.endElement("button")
+  secondary_button(page, "/assessment/dont-know", "I don't know")
+  page.endElement("div")
+  page.endForm()
 }
 
 // One question of the attempt: "Final assessment · Question 3 of 27", no feedback.
@@ -120,6 +183,9 @@ assessment_page([Course] course, [Learner] learner) {
   text_tag(page, "p", "placement-step", where.view())
   text_tag(page, "p", "muted", "Results come at the end. You can stop and continue later.")
   [i32] index{assessment_pending_index(learner, course)}
+  if(assessment_pending_vocab(learner) >= 0) {
+    write_vocab_question(page, course, learner, assessment_pending_token(learner))
+  }
   if(index >= 0) {
     if(is_scenario_item(course.items[index])) {
       text_tag(page, "p", "eyebrow", "Integrative scenario")
@@ -198,6 +264,34 @@ write_scenario_result([/std/html/Writer mut] page, [Course] course, [Learner] le
     }
   }
   page.endElement("li")
+}
+
+// The vocabulary section of the result: how many words were right and the words that were missed.
+[effects(heap_alloc)]
+write_vocab_result([/std/html/Writer mut] page, [Course] course, [Learner] learner) {
+  [VocabScore] score{vocab_score(learner)}
+  if(score.asked == 0) {
+    return()
+  }
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "Vocabulary")
+  [String mut] line{String{}}
+  line.appendString(number_string(score.right))
+  line.append(" of ")
+  line.appendString(number_string(score.asked))
+  line.append(" words right, from the words you have been taught and have seen least recently.")
+  text_tag(page, "p", "", line.view())
+  text_tag(page, "p", "small", if(learner.assessPreview, then() { "A preview attempt does not change your word reviews." }, else() { "Each answer was added to the word's review, so a missed word comes back soon. The vocabulary does not decide whether the attempt passes." }))
+  open_tag(page, "ul", "plain")
+  for([i32 mut] n{0}; n < list_count(learner.assessItems.view(), " "); ++n) {
+    [StringView] token{list_piece(learner.assessItems.view(), " ", n)}
+    if(is_vocab_token(token) && assessment_outcome(learner, token) != 0) {
+      [String] summary{word_summary(course.vocabulary[vocab_token_index(token)])}
+      text_tag(page, "li", "", summary.view())
+    }
+  }
+  page.endElement("ul")
+  page.endElement("section")
 }
 
 // The headline card of the result, by outcome.
@@ -336,6 +430,7 @@ assessment_result_page([Course] course, [Learner] learner, [AssessmentGate] gate
   }
   page.endElement("ol")
   page.endElement("section")
+  write_vocab_result(page, course, learner)
   if(result.overall == Verdict.passed) {
     write_pass_sections(page, course, learner, day)
   }

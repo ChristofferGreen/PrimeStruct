@@ -23,6 +23,7 @@ import<"./engine_probe_options.prime">
 import<"./engine_tutor.prime">
 import<"./engine_placement.prime">
 import<"./engine_assessment.prime">
+import<"./engine_assessment_vocab.prime">
 import<"./engine_words_state.prime">
 import<"./engine_story.prime">
 import<"./engine_appeals.prime">

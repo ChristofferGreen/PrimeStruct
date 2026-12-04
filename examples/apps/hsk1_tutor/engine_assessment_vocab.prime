@@ -1,0 +1,214 @@
+// The vocabulary section of the final assessment (TODO-6452). After the skill items and the scenario an attempt asks twelve
+// words the course has taught, half as Hanzi to meaning (a choice of four meanings) and half as meaning to Hanzi (typed).
+// The words are the ones seen least recently: a word never asked comes first, then the one whose latest graded answer is
+// oldest, so each attempt samples words the learner has not met lately.
+//
+// A vocabulary question is a token "vocab:<vocabulary index>:<direction>" in `assessItems`, answered like any other question
+// (the same routes, the same turn rule). A real attempt records the answer on the word's review track like a tutor word
+// review; a preview attempt records nothing. The section is scored and shown on the result page, but it does not decide the
+// verdict: the skills and the scenario do, and a missed word comes back sooner through its track.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The number of vocabulary questions in an attempt.
+[i32 effects(none)]
+vocab_question_count() {
+  return(12)
+}
+
+[bool effects(none)]
+is_vocab_token([StringView] token) {
+  return(token.startsWith("vocab:"))
+}
+
+// "vocab:12:0" for the word at vocabulary index 12 asked from Hanzi to meaning (direction 0), 1 for meaning to Hanzi.
+[String effects(heap_alloc)]
+vocab_token([i32] index, [i32] direction) {
+  [String mut] token{stringFrom("vocab:")}
+  token.appendI64(convert<i64>(index))
+  token.append(":")
+  token.appendI64(convert<i64>(direction))
+  return(token)
+}
+
+// The vocabulary index a token names, or -1.
+[i32 effects(none)]
+vocab_token_index([StringView] token) {
+  if(!is_vocab_token(token)) {
+    return(-1)
+  }
+  return(list_piece(token, ":", 1).parseI32Or(-1))
+}
+
+[i32 effects(none)]
+vocab_token_direction([StringView] token) {
+  return(if(list_piece(token, ":", 2).equalsText("1"), then() { 1 }, else() { 0 }))
+}
+
+// The token of the pending question, or an empty view when no attempt is under way.
+[StringView effects(none)]
+assessment_pending_token([Learner] learner) {
+  if(!learner.assessment.view().equalsText("active") || learner.assessPos >= list_count(learner.assessItems.view(), " ")) {
+    return(textOf(""))
+  }
+  return(list_piece(learner.assessItems.view(), " ", learner.assessPos))
+}
+
+// The vocabulary index of the pending question when it is a vocabulary question, else -1.
+[i32 effects(none)]
+assessment_pending_vocab([Learner] learner) {
+  return(vocab_token_index(assessment_pending_token(learner)))
+}
+
+// The day of the latest graded answer of either track of `hanzi`, or -1 when it was never asked.
+[i64 effects(none)]
+vocab_last_seen([Learner] learner, [StringView] hanzi) {
+  [i64 mut] last{-1i64}
+  for([i32 mut] d{0}; d < 2; ++d) {
+    [i32] pos{word_track_pos(learner, hanzi, d)}
+    if(pos >= 0 && learner.words[pos].card.lastDay > last) {
+      last = learner.words[pos].card.lastDay
+    }
+  }
+  return(last)
+}
+
+// Whether the vocabulary index is already among `picked` (the picks are index * 2 + direction).
+[bool effects(none)]
+vocab_picked([vector<i32>] picked, [i32] index) {
+  for([i32 mut] n{0}; n < picked.count(); ++n) {
+    if(picked[n] / 2 == index) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The taught word least recently seen that is not picked yet, or -1. Ties go by a number that changes with the attempt, so
+// untouched words rotate between attempts.
+[i32 effects(heap_alloc)]
+vocab_next([Learner] learner, [Course] course, [vector<i32>] picked) {
+  [i32 mut] best{-1}
+  [i64 mut] bestSeen{0i64}
+  [i32 mut] bestTie{0}
+  for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+    if(!vocab_picked(picked, n) && word_taught(learner, course, course.vocabulary[n].hanzi.view())) {
+      [i64] seen{vocab_last_seen(learner, course.vocabulary[n].hanzi.view())}
+      [i32] tie{remainder_i32(n * 7 + learner.assessAttempts * 13, 997)}
+      if(best < 0 || seen < bestSeen || (seen == bestSeen && tie < bestTie)) {
+        best = n
+        bestSeen = seen
+        bestTie = tie
+      }
+    }
+  }
+  return(best)
+}
+
+// The questions of the section as index * 2 + direction: up to `vocab_question_count()` distinct taught words, directions
+// alternating so half are each. With fewer taught words than that, the first words are asked again in the other direction.
+[vector<i32> effects(heap_alloc)]
+vocab_pick([Learner] learner, [Course] course) {
+  [vector<i32> mut] picked{vector<i32>()}
+  for([i32 mut] n{0}; n < vocab_question_count(); ++n) {
+    [i32] next{vocab_next(learner, course, picked)}
+    if(next >= 0) {
+      picked.push(next * 2 + remainder_i32(n, 2))
+    }
+  }
+  [i32 mut] again{0}
+  while(picked.count() < vocab_question_count() && again < picked.count()) {
+    [i32] base{picked[again]}
+    picked.push((base / 2) * 2 + 1 - remainder_i32(base, 2))
+    again = again + 1
+  }
+  return(picked)
+}
+
+// Whether `answer` is right for the question: recognition takes the vocabulary index of the chosen meaning, recall the typed
+// Hanzi (spaces and punctuation ignored).
+[bool effects(heap_alloc)]
+vocab_answer_right([Course] course, [i32] index, [i32] direction, [StringView] answer) {
+  if(direction == 0) {
+    [String mut] wanted{String{}}
+    wanted.appendI64(convert<i64>(index))
+    return(answer.equals(wanted.view()))
+  }
+  return(normalize_text(answer).view().equals(normalize_text(course.vocabulary[index].hanzi.view()).view()))
+}
+
+// The tokens of the attempt that are vocabulary questions, and how many of those were answered right.
+[struct]
+VocabScore() {
+  [i32 mut] asked{0}
+  [i32 mut] right{0}
+}
+
+[VocabScore effects(none)]
+vocab_score([Learner] learner) {
+  [VocabScore mut] score{VocabScore{}}
+  for([i32 mut] n{0}; n < list_count(learner.assessItems.view(), " "); ++n) {
+    [StringView] token{list_piece(learner.assessItems.view(), " ", n)}
+    if(is_vocab_token(token)) {
+      score.asked = score.asked + 1
+      if(assessment_outcome(learner, token) == 0) {
+        score.right = score.right + 1
+      }
+    }
+  }
+  return(score)
+}
+
+// Whether `token` names a vocabulary question of the course.
+[bool effects(none)]
+vocab_token_valid([Course] course, [StringView] token) {
+  [i32] index{vocab_token_index(token)}
+  [StringView] direction{list_piece(token, ":", 2)}
+  return(index >= 0 && index < course.vocabulary.count() && list_count(token, ":") == 3 &&
+         (direction.equalsText("0") || direction.equalsText("1")))
+}
+
+// Records the answer to the pending vocabulary question (`result` 0 right, 1 wrong) and moves on, or finishes the attempt after
+// the last question. A real attempt records it on the word's review track; a preview attempt only in the attempt record.
+[effects(heap_alloc)]
+assessment_take_vocab([Reference<Learner> mut] learner, [Course] course, [i32] result, [i64] day) {
+  [String] token{assessment_pending_token(learner).toOwned()}
+  [i32] index{vocab_token_index(token.view())}
+  if(!learner.assessPreview) {
+    word_record(learner, course.vocabulary[index].hanzi.view(), vocab_token_direction(token.view()), result, day)
+  }
+  [String] entry{result_entry(token.view(), result)}
+  words_add(learner.assessResults, entry.view())
+  learner.assessPos = learner.assessPos + 1
+  learner.assessTurn = learner.assessTurn + 1
+  if(learner.assessPos >= assessment_total(learner)) {
+    assessment_finish(learner, course, day)
+  }
+}
+
+// Grades `answer` for the pending vocabulary question. Another turn is stale; an empty answer is asked again.
+[AssessmentStep effects(heap_alloc)]
+vocab_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [String] answer, [i64] day) {
+  if(turnNumber != learner.assessTurn) {
+    return(AssessmentStep.stale)
+  }
+  if(answer.count() == 0) {
+    return(AssessmentStep.again)
+  }
+  [StringView] token{assessment_pending_token(learner)}
+  [bool] right{vocab_answer_right(course, vocab_token_index(token), vocab_token_direction(token), answer.view())}
+  assessment_take_vocab(learner, course, if(right, then() { 0 }, else() { 1 }), day)
+  return(AssessmentStep.taken)
+}
+
+// "I don't know" on a vocabulary question is a wrong answer.
+[AssessmentStep effects(heap_alloc)]
+vocab_give_up([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i64] day) {
+  if(turnNumber != learner.assessTurn) {
+    return(AssessmentStep.stale)
+  }
+  assessment_take_vocab(learner, course, 1, day)
+  return(AssessmentStep.taken)
+}

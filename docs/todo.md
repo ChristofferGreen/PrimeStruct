@@ -139,7 +139,6 @@ of sync with them.
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
 | TODO-6507 | Typed items without a location or existence pattern have no scaffold probe | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
-| TODO-6452 | The final assessment samples vocabulary and a failed real attempt lowers the failed skills | ready | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6464 | A plain float literal stays `f32` in an `f64` context and silently loses digits | ready | literal-inference |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
@@ -648,19 +647,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the explanation and its basis appear in the skill's detail and in the export
   - stop_rule: the level-5 rule and the explanation step; no external services.
   - repro: read engine_grade.prime: `format: explain` returns outcome 3, so an explanation never counts.
-
-- [ ] TODO-6452: The final assessment samples vocabulary and a failed real attempt lowers the failed skills
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - scope: the alternate app's final assessment adds twelve sampled syllabus words (half Hanzi to meaning, half meaning to Hanzi) to the one question per skill and the integrative tasks, and a failed qualifying attempt lowers each failed skill by one level and schedules a retry. Ours has one question per skill plus a scenario, so the 300 words are not sampled; check what a failed non-preview attempt does to levels (the brief, section 6: a failed review lowers the skill and creates a retry) and make it lower and reschedule the failed skills. Add a vocabulary section of twelve words drawn from words the course teaches, weighted to those least recently seen.
-  - acceptance:
-    - assessment_check: a non-preview attempt with one failed skill lowers that skill by one level and schedules it; a preview attempt changes nothing (TODO-6442)
-    - an attempt includes twelve vocabulary questions, both directions
-  - stop_rule: the vocabulary section and the failure rule.
-  - repro: run a preview attempt at /assessment: no vocabulary question appears.
 
 - [ ] TODO-6463: The VM's `pow` and `exp` are far off for ordinary arguments
   - owner: ai
