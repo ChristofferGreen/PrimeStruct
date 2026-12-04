@@ -199,35 +199,50 @@ use_build_item([UseSentence] sentence) {
               [format] stringFrom("typed"), [scoring] stringFrom("typed"), [answers] sentence.answers, [words] sentence.words})
 }
 
-// The four tiles of the gap frame: the word and three others, shuffled by the word and the turn.
+// The tiles of the gap frame: the word and up to three others that tempt but do not fit the sentence (engine_distractors.prime),
+// shuffled by the word and the turn. Empty when no other word is wrong in the gap, so the question is typed.
 [vector<Tile> effects(heap_alloc)]
-use_gap_tiles([Course] course, [i32] index, [i32] turn) {
-  [vector<i32>] options{word_options(course, index, turn)}
+use_gap_tiles([Course] course, [vector<String>] taught, [UseSentence] sentence, [i32] index, [i32] turn) {
+  [vector<String> mut] words{vector<String>()}
+  words.push(course.vocabulary[index].hanzi.view().toOwned())
+  [vector<String>] others{gap_distractors(course, taught, sentence, index, turn)}
+  if(others.count() == 0) {
+    return(vector<Tile>())
+  }
+  for([i32 mut] n{0}; n < others.count(); ++n) {
+    words.push(others[n].view().toOwned())
+  }
+  [vector<i32>] order{shuffled_order(words.count(), order_seed(course.vocabulary[index].hanzi.view(), turn))}
   [vector<Tile> mut] tiles{vector<Tile>()}
-  for([i32 mut] n{0}; n < options.count(); ++n) {
-    tiles.push(Tile{[hanzi] course.vocabulary[options[n]].hanzi.view().toOwned(),
-                    [pinyin] course.vocabulary[options[n]].pinyin.view().toOwned()})
+  for([i32 mut] n{0}; n < order.count(); ++n) {
+    [String] hanzi{words[order[n]].view().toOwned()}
+    [i32] at{vocab_index(course.vocabulary, hanzi.view())}
+    [String] pinyin{if(at >= 0, then() { course.vocabulary[at].pinyin.view().toOwned() }, else() { String{} })}
+    tiles.push(Tile{[hanzi] hanzi, [pinyin] pinyin})
   }
   return(tiles)
 }
 
-// The tiles of the pending use question as shown on `turn`; empty when the build frame's sentence has no tiles (it is typed).
+// The tiles of the pending use question as shown on `turn`; empty when the question has no tiles (it is typed). The build frame
+// shows the sentence's words and distractors that grow with the use stage.
 [vector<Tile> effects(heap_alloc)]
 use_tiles([Learner] learner, [Course] course, [i32] index, [UseSentence] sentence, [i32] frame, [i32] turn) {
+  [vector<String>] taughtWords{slot_taught_list(learner, course)}
+  [StringView] hanzi{course.vocabulary[index].hanzi.view()}
   if(frame == use_frame_gap()) {
-    return(use_gap_tiles(course, index, turn))
+    return(use_gap_tiles(course, taughtWords, sentence, index, turn))
   }
+  [i32] stage{use_stage(learner, hanzi)}
   if(use_frame_is_slots(frame)) {
-    [StringView] hanzi{course.vocabulary[index].hanzi.view()}
-    [SlotFramePick] pick{slot_frame_for_stage(learner, course, hanzi, use_stage(learner, hanzi))}
-    [vector<String>] taughtWords{slot_taught_list(learner, course)}
-    return(slot_tiles(course, taughtWords, pick.frame.view(), hanzi, turn))
+    [SlotFramePick] pick{slot_frame_for_stage(learner, course, hanzi, stage)}
+    return(slot_tiles(course, taughtWords, pick.frame.view(), hanzi, turn, stage))
   }
   [Item] item{use_build_item(sentence)}
   if(!item_has_tiles(item)) {
     return(vector<Tile>())
   }
-  return(item_tiles(course, item, turn))
+  [vector<String>] extras{item_distractors(course, taughtWords, item, stage + 1, turn)}
+  return(item_tiles(course, item, extras, turn))
 }
 
 // How many tiles the pending use question shows, or 0 when none is pending or it is typed only.

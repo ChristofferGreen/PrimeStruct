@@ -296,7 +296,8 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     // A sentence built from tiles (the mode field says so) is graded like a typed one but counts half as much.
     [TutorTurn mut] turn{TutorTurn{}}
     if(request.formParam("mode").view().equalsText("tiles")) {
-      turn = tutor_answer_tiles(learner, app.course, turnNumber, request.formParam("built").view(), day)
+      [String] builtText{request.formParam("built")}
+      turn = tutor_answer_tiles(learner, app.course, turnNumber, builtText.view(), day)
     } else {
       turn = tutor_answer(learner, app.course, turnNumber, request.formParam("answer"), day)
     }
@@ -328,14 +329,13 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     }
     [bool] picking{action.view().startsWith("pick ")}
     [bool] removing{action.view().startsWith("remove ")}
-    [i32] useCount{use_tile_count(learner, app.course)}
-    [bool] itemTiles{index >= 0 && item_has_tiles(app.course.items[index])}
-    if((itemTiles || useCount > 0) && turnNumber == learner.turn && (picking || removing)) {
-      [i32] count{if(itemTiles, then() { tile_words(app.course.items[index]).count() }, else() { useCount })}
+    [i32] count{pending_tile_count(learner, app.course)}
+    if(count > 0 && turnNumber == learner.turn && (picking || removing)) {
       [i32] number{list_piece(action.view(), " ", 1).parseI32Or(-1)}
       [i32] pick{if(picking, then() { number }, else() { -1 })}
       [i32] remove{if(removing, then() { number }, else() { -1 })}
-      learner.draftBuilt = built_after_tap(request.formParam("built").view(), count, pick, remove)
+      [String] builtText{request.formParam("built")}
+      learner.draftBuilt = built_after_tap(builtText.view(), count, pick, remove)
       learner.draftTurn = learner.turn
       learner.inputMode = stringFrom("tiles")
     }

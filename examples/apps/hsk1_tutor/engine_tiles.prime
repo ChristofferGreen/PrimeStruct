@@ -115,10 +115,14 @@ tile_order([Item] item, [i32] count, [i32] turn) {
   return(order)
 }
 
-// The tiles of the item as shown on `turn`, with their pinyin from the vocabulary.
+// The tiles of the item as shown on `turn`, with their pinyin from the vocabulary: the words of the answer and then the
+// distractor words `extras` (engine_distractors.prime), all in one shuffled order.
 [vector<Tile> effects(heap_alloc)]
-item_tiles([Course] course, [Item] item, [i32] turn) {
-  [vector<String>] words{tile_words(item)}
+item_tiles([Course] course, [Item] item, [vector<String>] extras, [i32] turn) {
+  [vector<String> mut] words{tile_words(item)}
+  for([i32 mut] n{0}; n < extras.count(); ++n) {
+    words.push(extras[n].view().toOwned())
+  }
   [vector<i32>] order{tile_order(item, words.count(), turn)}
   [vector<Tile> mut] tiles{vector<Tile>()}
   for([i32 mut] n{0}; n < order.count(); ++n) {
@@ -187,11 +191,11 @@ tiles_spelled([vector<Tile>] tiles, [StringView] built) {
 
 // The sentence the built tiles spell: their words joined without spaces. Empty when the item has no tiles or nothing is built.
 [String effects(heap_alloc)]
-tiles_answer([Course] course, [Item] item, [i32] turn, [StringView] built) {
+tiles_answer([Course] course, [Item] item, [vector<String>] extras, [i32] turn, [StringView] built) {
   if(!item_has_tiles(item)) {
     return(String{})
   }
-  return(tiles_spelled(item_tiles(course, item, turn), built))
+  return(tiles_spelled(item_tiles(course, item, extras, turn), built))
 }
 
 // The built list after the tile at `slot` is tapped in the bank (added at the end) or `remove` is the position in the built

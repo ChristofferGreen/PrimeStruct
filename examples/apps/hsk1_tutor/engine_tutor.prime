@@ -417,7 +417,9 @@ tutor_answer_tiles([Reference<Learner> mut] learner, [Course] course, [i32] turn
   if(word_pending(learner) || index < 0 || turnNumber != learner.turn) {
     return(tutor_answer(learner, course, turnNumber, String{}, day))
   }
-  [String] spelled{tiles_answer(course, course.items[index], turnNumber, built)}
+  [Item] item{course.items[index]}
+  [vector<String>] extras{skill_item_distractors(learner, course, item, turnNumber)}
+  [String] spelled{tiles_answer(course, item, extras, turnNumber, built)}
   if(spelled.count() == 0) {
     [TutorTurn mut] again{turn_of("again", stringFrom("Tap the words to build your sentence first, or press I don't know."))}
     again.questionId = course.items[index].id.view().toOwned()

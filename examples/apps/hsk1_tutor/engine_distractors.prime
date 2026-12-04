@@ -1,0 +1,235 @@
+// Distractor tiles (TODO-6586, docs/Hsk1SentencePracticePlan.md section 5). A tile question that shows only the words of the
+// answer tests order, not choice, so the tiles also hold words that tempt: a partner a learner mixes the word up with (不 and 没,
+// 吗 and 什么), a word that looks like it (it shares a character), or a word of the same category. They grow with the level:
+// none at first, then one, two and three.
+//
+// A distractor is never an answer. It is picked from the words the learner has met and dropped when
+//
+//  * putting it in place of any one word of the answer builds an accepted variant (the item's own grader), or
+//  * the slot grader (engine_slots.prime) calls that substitution right.
+//
+// The gap frame of the use track (a choice of four words) is held to the stricter rule that the slot grader calls the sentence
+// wrong with the distractor in the gap, because the gap is graded on the one word and a sentence that is merely not judged could
+// still be a right one. When no distractor passes, the question has no tiles and is typed.
+//
+// Everything here is a function of the item, the turn and the met words, so the page and the grader agree on the tiles without
+// saving them.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The most distractors a question shows.
+[i32 effects(none)]
+distractor_limit() {
+  return(3)
+}
+
+// How many distractors a level adds: none below level 2, then one more for each level up to `distractor_limit()`.
+[i32 effects(none)]
+distractor_count([i32] level) {
+  if(level < 2) {
+    return(0)
+  }
+  return(min_i32(level - 1, distractor_limit()))
+}
+
+// The word a learner tends to mix `word` up with (不 against 没, 吗 against 什么), or an empty text.
+[StringView effects(none)]
+confusable_partner([StringView] word) {
+  if(word.equalsText("不")) {
+    return(textOf("没"))
+  }
+  if(word.equalsText("没")) {
+    return(textOf("不"))
+  }
+  if(word.equalsText("吗")) {
+    return(textOf("什么"))
+  }
+  if(word.equalsText("什么")) {
+    return(textOf("吗"))
+  }
+  return(textOf(""))
+}
+
+// Whether two words have a character in common (他 and 她 do not, 学生 and 学校 do).
+[bool effects(heap_alloc)]
+shares_character([StringView] a, [StringView] b) {
+  [vector<i32>] left{code_points(a)}
+  [vector<i32>] right{code_points(b)}
+  for([i32 mut] i{0}; i < left.count(); ++i) {
+    for([i32 mut] k{0}; k < right.count(); ++k) {
+      if(left[i] == right[k]) {
+        return(true)
+      }
+    }
+  }
+  return(false)
+}
+
+// Whether `candidate` resembles `given` in the way of `tier`: 1 looks like it, 2 is of the same category.
+[bool effects(heap_alloc)]
+tier_match([Course] course, [i32] tier, [StringView] given, [StringView] candidate) {
+  if(tier == 1) {
+    return(shares_character(given, candidate))
+  }
+  return(shares_piece(token_categories(course, given), token_categories(course, candidate)))
+}
+
+// The words that could tempt a learner away from `given`, most tempting first: partners, then words that look alike, then words of
+// the same category. Only met words (`taught`) that have a vocabulary entry and are not `given`; the order of a tier starts at a
+// place that depends on `seed`, so a turn shows other words.
+[vector<String> effects(heap_alloc)]
+tempting_pool([Course] course, [vector<String>] taught, [vector<String>] given, [i32] seed) {
+  [vector<String> mut] pool{vector<String>()}
+  for([i32 mut] n{0}; n < given.count(); ++n) {
+    [StringView] partner{confusable_partner(given[n].view())}
+    if(partner.count() > 0 && !slot_bank_has(given, partner) && slot_bank_has(taught, partner) && !slot_bank_has(pool, partner)) {
+      pool.push(partner.toOwned())
+    }
+  }
+  [i32] start{remainder_i32(seed, max_i32(taught.count(), 1))}
+  for([i32 mut] tier{1}; tier <= 2; ++tier) {
+    for([i32 mut] k{0}; k < taught.count(); ++k) {
+      [StringView] candidate{taught[remainder_i32(start + k, taught.count())].view()}
+      if(!slot_bank_has(given, candidate) && !slot_bank_has(pool, candidate) && vocab_index(course.vocabulary, candidate) >= 0) {
+        [bool mut] alike{false}
+        for([i32 mut] n{0}; n < given.count(); ++n) {
+          if(tier_match(course, tier, given[n].view(), candidate)) {
+            alike = true
+          }
+        }
+        if(alike) {
+          pool.push(candidate.toOwned())
+        }
+      }
+    }
+  }
+  return(pool)
+}
+
+// Whether `candidate` in place of any one word of `given` makes an answer: an accepted variant of `item`, or a sentence the slot
+// grader calls right. Such a tile would be wrong to show, because tapping it could be a right answer.
+[bool effects(heap_alloc)]
+distractor_completes_answer([Course] course, [Item] item, [vector<String>] given, [StringView] candidate) {
+  for([i32 mut] pos{0}; pos < given.count(); ++pos) {
+    [String mut] text{String{}}
+    [String mut] frame{String{}}
+    for([i32 mut] n{0}; n < given.count(); ++n) {
+      if(n == pos) {
+        text.appendBytes(candidate.data, candidate.count())
+        words_append(frame, textOf("_"))
+      } else {
+        text.appendString(given[n])
+        words_append(frame, given[n].view())
+      }
+    }
+    [Grade] graded{grade_answer(item, text)}
+    if(graded.outcome == 0) {
+      return(true)
+    }
+    if(slots_verdict(course, frame.view(), candidate) == slot_right()) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The distractor words of the tile question `item` at `level` on `turn`: up to `distractor_count(level)` tempting words, none of
+// which completes an answer. Empty when the level adds none or the item has no tiles.
+[vector<String> effects(heap_alloc)]
+item_distractors([Course] course, [vector<String>] taught, [Item] item, [i32] level, [i32] turn) {
+  [vector<String> mut] chosen{vector<String>()}
+  [i32] want{distractor_count(level)}
+  if(want == 0) {
+    return(chosen)
+  }
+  [vector<String>] given{tile_words(item)}
+  if(given.count() == 0) {
+    return(chosen)
+  }
+  [vector<String>] pool{tempting_pool(course, taught, given, order_seed(item.id.view(), turn))}
+  for([i32 mut] n{0}; n < pool.count() && chosen.count() < want; ++n) {
+    if(!distractor_completes_answer(course, item, given, pool[n].view())) {
+      chosen.push(pool[n].view().toOwned())
+    }
+  }
+  return(chosen)
+}
+
+// The distractors of a Tutor question: the level is the learner's level of the item's skill.
+[vector<String> effects(heap_alloc)]
+skill_item_distractors([Learner] learner, [Course] course, [Item] item, [i32] turn) {
+  [i32] pos{skill_pos(learner, item.skill.view())}
+  [i32] level{if(pos >= 0, then() { skill_level(learner, pos) }, else() { 0 })}
+  if(distractor_count(level) == 0) {
+    return(vector<String>())
+  }
+  return(item_distractors(course, slot_taught_list(learner, course), item, level, turn))
+}
+
+// How many tiles a Tutor question shows: the words of the answer and its distractors.
+[i32 effects(heap_alloc)]
+skill_item_tile_count([Learner] learner, [Course] course, [Item] item) {
+  return(tile_words(item).count() + skill_item_distractors(learner, course, item, learner.turn).count())
+}
+
+// How many tiles the pending question shows: those of a Tutor sentence question (its words and distractors) or of a use question;
+// 0 when none is pending or it is typed only.
+[i32 effects(heap_alloc)]
+pending_tile_count([Learner] learner, [Course] course) {
+  [i32] index{pending_index(learner, course)}
+  if(index >= 0 && item_has_tiles(course.items[index])) {
+    [Item] item{course.items[index]}
+    return(skill_item_tile_count(learner, course, item))
+  }
+  return(use_tile_count(learner, course))
+}
+
+// The frame of the gap question: the sentence's words with every copy of `hanzi` as a slot, and the filler text that puts
+// `word` in each of them.
+[String effects(heap_alloc)]
+gap_frame([UseSentence] sentence, [StringView] hanzi) {
+  [String mut] frame{String{}}
+  for([i32 mut] n{0}; n < list_count(sentence.words.view(), " "); ++n) {
+    [StringView] token{list_piece(sentence.words.view(), " ", n)}
+    words_append(frame, if(token.equals(hanzi), then() { textOf("_") }, else() { token }))
+  }
+  return(frame)
+}
+
+// `word` repeated once for each slot of `frame`, separated by spaces.
+[String effects(heap_alloc)]
+gap_fillers([StringView] frame, [StringView] word) {
+  [String mut] fillers{String{}}
+  for([i32 mut] n{0}; n < slot_open_count(frame); ++n) {
+    words_append(fillers, word)
+  }
+  return(fillers)
+}
+
+// The words offered next to `hanzi` in the gap question: up to three that tempt (partners, look-alikes, the same category), then
+// the words the recall question offers, each only when the slot grader calls the sentence wrong with it in the gap.
+[vector<String> effects(heap_alloc)]
+gap_distractors([Course] course, [vector<String>] taught, [UseSentence] sentence, [i32] index, [i32] turn) {
+  [StringView] hanzi{course.vocabulary[index].hanzi.view()}
+  [vector<String> mut] given{vector<String>()}
+  given.push(hanzi.toOwned())
+  [vector<String> mut] pool{tempting_pool(course, taught, given, order_seed(hanzi, turn))}
+  [vector<i32>] options{word_options(course, index, turn)}
+  for([i32 mut] n{0}; n < options.count(); ++n) {
+    [StringView] other{course.vocabulary[options[n]].hanzi.view()}
+    if(!other.equals(hanzi) && !slot_bank_has(pool, other)) {
+      pool.push(other.toOwned())
+    }
+  }
+  [String] frame{gap_frame(sentence, hanzi)}
+  [vector<String> mut] chosen{vector<String>()}
+  for([i32 mut] n{0}; n < pool.count() && chosen.count() < distractor_limit(); ++n) {
+    [String] fillers{gap_fillers(frame.view(), pool[n].view())}
+    if(slots_verdict(course, frame.view(), fillers.view()) == slot_wrong()) {
+      chosen.push(pool[n].view().toOwned())
+    }
+  }
+  return(chosen)
+}

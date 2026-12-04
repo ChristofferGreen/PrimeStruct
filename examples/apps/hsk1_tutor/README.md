@@ -37,6 +37,12 @@ listens, with a message naming the file and the entry. `deploy/` has the contain
   as much as a typed one: graded Hard instead of Good, half a check toward a level (`Evidence.halves`), half a delayed pass for
   a word track (`word_record_tiles`). A wrong tile answer is a full miss. The toggle says "Tiles count half" and the first-step
   guide explains it.
+- **Distractor tiles** (TODO-6586, `engine_distractors.prime`): tile questions also show words that tempt (a partner such as
+  不 and 没 or 吗 and 什么, a word that shares a character, a word of the same category), from the words the learner has met:
+  none below skill level 2 for a Tutor question, then one, two, three; the build frame follows the use stage and the slot frames
+  show up to three words the rules refuse per slot. A distractor is dropped when it in place of one answer word makes an
+  accepted variant or a sentence the slot grader calls right. The gap frame offers only words the slot grader calls wrong in
+  the gap and is typed when there are none.
 - **Level 5** (Skill Map detail, `/explain?skill=`): level 4 rises to 5 only with a transfer item (a new harder item, one that
   supports level 4, answered on your own after level 4 was earned) and a met explanation: the learner writes the skill's
   explanation prompt, sees the rubric and a model answer next to their text, and marks it met or not met. No reviewer

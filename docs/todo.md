@@ -160,8 +160,9 @@ of sync with them.
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6648 | Question pages do not say a sentence was made from a template | ready | hsk1-tutor |
 | TODO-6615 | The word buttons of an order question do nothing without the script | ready | hsk1-tutor |
+| TODO-6670 | optcpp "cannot resolve struct layout: Course" appears on call-result method calls that compiled before an unrelated call was added | ready | optcpp-struct-layout |
 | TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` | ready | optcpp-struct-layout |
-| TODO-6586 | Distractor tiles that grow with the use level | ready | hsk1-tutor |
+| TODO-6669 | Tutor sentence questions at the top level are typed only, with no tiles | ready | hsk1-tutor |
 | TODO-6590 | Picture frame: fill the slots to match the word's picture | ready | hsk1-tutor |
 | TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | blocked | hsk1-tutor |
 | TODO-6594 | Own sentence at the top level, never evidence | ready | hsk1-tutor |
@@ -680,17 +681,29 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this one pattern; the other layout bugs have their own leaves.
   - repro: in the pre-fix tree of the commit that added engine_tiles.prime, `cd examples/apps/hsk1_tutor && primec --emit=optcpp main.prime -o x.cpp` with the local binding replaced by the inline `built_text(slots).view()` argument.
 
-- [ ] TODO-6586: Distractor tiles that grow with the use level
+- [ ] TODO-6670: optcpp "cannot resolve struct layout: Course" appears on call-result method calls that compiled before an unrelated call was added
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1SentencePracticePlan.md section 5. Tile questions add wrong tiles as the use track grows: none at first, then one to three that tempt (不/没, a wrong measure word, 吗/什么, a word of the same category that does not fit), from engine_probe_patterns.prime; slot frames show per slot the right fillers mixed with fillers of other categories. No distractor may also be right (the slot grader decides).
+  - phase: Compiler bug found while doing TODO-6586 (same family as TODO-6616)
+  - parallel_track: optcpp-struct-layout
+  - scope: adding a call that passes a Course (`item_tile_count_at(learner, app.course, index)`) to the `/tutor/tile` lambda of examples/apps/hsk1_tutor/main.prime made `primec --emit=optcpp main.prime` fail at `request.formParam("built").view()` and then, one fix at a time, at `request.formParam("quiet").count()` (main.prime) and `slot_join(...).view()` in `slot_tiles` (engine_slot_frames.prime), all of which compiled before the change. Each was cleared by binding the temporary to a local. The error depends on what else is compiled, so the rule that triggers it is not the one TODO-6616 names. Find the rule, fix it or give the real diagnostic.
   - acceptance:
-    - engine_check: no distractor completes an accepted variant; the count follows the level
-  - stop_rule: distractors only.
-  - repro: tile questions with only the needed tiles test order, not choice.
+    - the pre-fix tree of the commit that added engine_distractors.prime compiles with optcpp without the local bindings
+  - stop_rule: this family of temporary-receiver calls; no app changes.
+  - repro: in that commit, undo the `builtText`, `shuffleKey` bindings and the `pending_tile_count` helper in main.prime and engine_slot_frames.prime, then `cd examples/apps/hsk1_tutor && primec --emit=optcpp main.prime -o x.cpp`.
+
+- [ ] TODO-6669: Tutor sentence questions at the top level are typed only, with no tiles
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (left open by TODO-6586; docs/Hsk1SentencePracticePlan.md section 5)
+  - parallel_track: hsk1-tutor
+  - scope: engine_tiles.prime `item_has_tiles` and the tile callers (web_tutor.prime, main.prime /tutor/tile, engine_tutor.prime): a Tutor sentence question of a skill at level 5 offers no tiles and no Type / Tap toggle, only the typed field. The use track follows its own stages and is not changed.
+  - acceptance:
+    - web_tutor_check: a level 5 skill's sentence question has no tiles; level 4 still has them with three distractors
+  - stop_rule: the level gate for Tutor questions.
+  - repro: a skill at level 5 still shows tiles on its sentence question, so the top level can be passed by tapping.
 
 - [ ] TODO-6590: Picture frame: fill the slots to match the word's picture
   - owner: ai

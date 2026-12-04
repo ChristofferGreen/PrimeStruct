@@ -419,7 +419,9 @@ write_answer_controls([/std/html/Writer mut] page, [Course] course, [Learner] le
     }
     open_tag(page, "div", "answerbox")
     page.attribute("data-answer", if(learner.inputMode.count() > 0, then() { "chosen" }, else() { "default" }))
-    write_tiles_input(page, learner, item_tiles(course, item, turn), built.view())
+    [vector<String>] extras{skill_item_distractors(learner, course, item, turn)}
+    [vector<Tile>] shown{item_tiles(course, item, extras, turn)}
+    write_tiles_input(page, learner, shown, built.view())
     open_tag(page, "div", "typing")
     page.attribute("data-typing", "1")
     if(learner.inputMode.view().equalsText("tiles")) {
