@@ -349,6 +349,7 @@ check_guide_page([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{new_learner(course)}
   [String] page{pinyin_guide_page(learner, 0, textOf(""), Grade{}, textOf(""))}
   c.expect(has(page, "<title>Guide to pinyin - StepByStep</title>") && has(page, "What pinyin is") && has(page, "initial") && has(page, "mā") && has(page, "mà"), "the page says what pinyin is")
+  c.expect(has(page, "hao3") && has(page, "press Space") && has(page, "class=\"imedemo\"") && has(page, "Adding the pinyin keyboard"), "the guide shows the keys for pinyin and for characters")
   c.expect(has(page, "First tone: <span class=\"mark\">ā") && has(page, "Second tone: <span class=\"mark\">á") && has(page, "Third tone: <span class=\"mark\">ǎ") &&
            has(page, "Fourth tone: <span class=\"mark\">à") && has(page, "Neutral tone: <span class=\"mark\">a"), "five tone sections with their marks")
   c.expect(has(page, "points=\"30,20 110,20\"") && has(page, "points=\"30,48 110,20\"") && has(page, "points=\"30,62 70,76 110,34\"") && has(page, "points=\"30,20 110,76\""), "the contours are 5-5, 3-5, 2-1-4 and 5-1 on the 1 to 5 scale")
@@ -360,7 +361,7 @@ check_guide_page([Reference<Checks> mut] c, [Course] course) {
   c.expect(has(page, "no audio yet") && has(page, "Listening comes later"), "the page says there is no audio yet")
   c.expect(has(page, "liù, guì") && has(page, "nǚ") && has(page, "qù") && has(page, "gǒu"), "the mark placement rules")
   c.expect(has(page, "ní hǎo and written nǐ hǎo") && has(page, "bú shì") && has(page, "yí gè") && has(page, "dictionary"), "tone changes in speech but not in writing")
-  c.expect(has(page, "ni3 hao3") && has(page, "ma5") && has(page, "nv3") && has(page, "Each question says whether the tones are needed"), "the typing rules for pinyin answers")
+  c.expect(has(page, "ni3 hao3") && has(page, "ma5") && has(page, "nv3") && has(page, "Each question says whether it needs the tones"), "the typing rules for pinyin answers")
   c.expect(has(page, "Text Input") && has(page, "Pinyin - Simplified") && has(page, "Control-Space") && has(page, "Microsoft Pinyin") && has(page, "Windows key and Space") &&
            has(page, "Add New Keyboard") && has(page, "Gboard") && has(page, "nihao"), "the keyboard steps for Mac, Windows, iPhone and iPad and Android")
   c.expect(has(page, "Three warm-up questions") && has(page, "Which tone does 是 shì have?") && has(page, "Type the pinyin of 好") && has(page, "your pinyin keyboard"), "three warm-up questions")
