@@ -83,6 +83,16 @@ StoryAnswer() {
   [i64 mut] day{0i64}
 }
 
+// An answer the learner flagged as right although the question marked it wrong (engine_appeals.prime): the item, the typed
+// answer, the day and the learner's sequence number at that moment. A flag is never credit.
+[struct]
+Appeal() {
+  [String mut] item{String{}}
+  [String mut] answer{String{}}
+  [i64 mut] day{0i64}
+  [i32 mut] seq{0}
+}
+
 // One line of the practice history: what happened on `day`. `kind` is "answer" (a tutor answer), "placement" (a Find my
 // level answer), "assessment" (an assessment answer) or "level" (a skill reached a new level). `subject` is the item id,
 // or the skill id for a level change; `text` is the learner's typed answer when it was kept (placement) and `outcome`
@@ -123,6 +133,8 @@ Learner() {
   [vector<StoryLookup> mut] lookups{vector<StoryLookup>()}
   // The story questions answered right, oldest first, at most `story_lookup_limit()` (engine_story.prime).
   [vector<StoryAnswer> mut] storyAnswers{vector<StoryAnswer>()}
+  // The answers flagged as right, oldest first, at most `appeal_limit()` (engine_appeals.prime).
+  [vector<Appeal> mut] appeals{vector<Appeal>()}
   // The latest practice events, oldest first, at most `history_limit()` (engine_history.prime).
   [vector<HistoryEvent> mut] history{vector<HistoryEvent>()}
   [i32 mut] seq{1}
@@ -187,6 +199,9 @@ TutorTurn() {
   [String mut] questionId{String{}}
   [i32 mut] outcome{3}
   [bool mut] stale{false}
+  // After a wrong typed answer: the item that was answered and the answer, so the page can offer to flag it.
+  [String mut] answeredItem{String{}}
+  [String mut] answeredText{String{}}
 }
 
 // The result of reading saved state: `ok` and a learner, or an error a person can read.

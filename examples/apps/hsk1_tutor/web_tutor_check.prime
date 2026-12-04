@@ -9,6 +9,7 @@ import<"./web_tutor.prime">
 import<"./web_words.prime">
 import<"./web_story.prime">
 import<"./web_coverage.prime">
+import<"./web_flagged.prime">
 import /std/collections/*
 import /std/file/*
 import /std/text/*
@@ -85,6 +86,35 @@ check_result_evidence([Reference<Checks> mut] c, [Course] course) {
            "a right answer inside a correction says it did not count and why")
   [TutorTurn] told{tutor_just_tell_me(looped, course, looped.turn, 0i64)}
   c.expect(has(tutor_page(course, looped, told, TutorTurn{}), "shown the answer"), "Just tell me says it is not evidence")
+}
+
+// A wrong typed answer offers "I think my answer is right"; flagging lists the answer and gives no credit (TODO-6450).
+[effects(heap_alloc)]
+check_flag_answer([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(learner, course.lessons[n].number)
+  }
+  ask_check(learner, course, "L2-c2")
+  [TutorTurn] missed{tutor_answer(learner, course, learner.turn, stringFrom("我在学校学习上午"), 3i64)}
+  [String] page{tutor_page(course, learner, missed, TutorTurn{})}
+  c.expect(has(page, "I think my answer is right") && has(page, "action=\"/tutor/flag\"") && has(page, "It gives no credit"),
+           "a wrong answer offers to flag it")
+  [i32] logAfterMiss{learner.log.count()}
+  [i32] flagged{appeal_add(learner, course, missed.answeredItem.view(), missed.answeredText.view(), 3i64)}
+  c.expect(flagged == 1 && learner.appeals.count() == 1 && learner.log.count() == logAfterMiss, "flagging adds a flag and no evidence")
+  [String] list{flagged_page(course, learner, textOf("Flagged."))}
+  c.expect(has(list, "我在学校学习上午") && has(list, "L2-c2") && has(list, "The course expected") && has(list, "no credit"),
+           "the Flagged answers page lists the answer and what the course expected")
+  c.expect(has(flagged_page(course, new_learner(course), textOf("")), "Nothing flagged yet"), "an empty list says so")
+  [Learner mut] right{new_learner(course)}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    mark_taught(right, course.lessons[n].number)
+  }
+  ask_check(right, course, "L2-c2")
+  [Item] item{course.items[pending_index(right, course)]}
+  [TutorTurn] fine{tutor_answer(right, course, right.turn, model_answer(item), 3i64)}
+  c.expect(!has(tutor_page(course, right, fine, TutorTurn{}), "I think my answer is right"), "a right answer offers no flag")
 }
 
 // No quick lesson shows the exact answer of a typed check of its skill (the check would be copying; TODO-6459).
@@ -530,6 +560,7 @@ main() {
   check_option_order(checks, course)
   check_result_evidence(checks, course)
   check_lesson_example(checks, course)
+  check_flag_answer(checks, course)
   check_pinyin_guide_link(checks, course)
   check_practise_every_skill(checks, course)
   check_practise_nothing(checks, course)

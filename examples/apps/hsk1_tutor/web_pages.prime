@@ -115,6 +115,7 @@ layout_end([/std/html/Writer mut] page) {
   page.beginElement("footer")
   page.attribute("class", "foot")
   link_tag(page, "/start/pinyin", "", "Guide to pinyin")
+  link_tag(page, "/flagged", "", "Flagged answers")
   link_tag(page, "/export", "", "Save and restore")
   link_tag(page, "/map/text", "", "Progress as text")
   page.endElement("footer")

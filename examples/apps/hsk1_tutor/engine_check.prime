@@ -529,6 +529,53 @@ right_word_answer([Learner] learner, [Course] course) {
   return(word_model_answer(learner, course))
 }
 
+// Flagged answers (TODO-6450): a flag is kept, listed and exported, and it is never credit.
+[effects(heap_alloc)]
+check_flagged_answers([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  [i32] logBefore{learner.log.count()}
+  [i32] historyBefore{learner.history.count()}
+  [i32] exposureBefore{learner.exposure.count()}
+  [i32] seqBefore{learner.seq}
+  [String] stateBefore{export_state(learner, course)}
+  c.expect(appeal_add(learner, course, textOf("L2-c2"), textOf("他在哪里"), 7i64) == 1 && learner.appeals.count() == 1 &&
+           learner.appeals[0].item.view().equalsText("L2-c2") && learner.appeals[0].answer.view().equalsText("他在哪里") &&
+           learner.appeals[0].day == 7i64, "a flag keeps the item, the answer and the day")
+  c.expect(learner.log.count() == logBefore && learner.history.count() == historyBefore && learner.exposure.count() == exposureBefore &&
+           learner.seq == seqBefore, "a flag records no evidence, history or exposure")
+  [bool mut] levelsSame{true}
+  for([i32 mut] n{0}; n < learner.levels.count(); ++n) {
+    if(learner.levels[n] != 0) {
+      levelsSame = false
+    }
+  }
+  for([i32 mut] n{0}; n < learner.skills.count(); ++n) {
+    if(learner.skills[n].dueDay != -1i64 || learner.skills[n].step != 0 || learner.skills[n].retry) {
+      levelsSame = false
+    }
+  }
+  c.expect(levelsSame, "a flag gives no credit: no level rises and nothing is scheduled")
+  c.expect(appeal_add(learner, course, textOf("L2-c2"), textOf("他在哪里"), 8i64) == 2 && learner.appeals.count() == 1,
+           "the same answer is flagged once")
+  c.expect(appeal_add(learner, course, textOf("L2-c2"), textOf("他在哪儿"), 8i64) == 1 && learner.appeals.count() == 2,
+           "another answer to the same item is a second flag")
+  c.expect(appeal_add(learner, course, textOf("no-such-item"), textOf("x"), 8i64) == 0 &&
+           appeal_add(learner, course, textOf("L2-c2"), textOf(""), 8i64) == 0 && learner.appeals.count() == 2,
+           "an unknown item or an empty answer is not flagged")
+  // The flags are in the export; an older export imports without them.
+  [String] saved{export_state(learner, course)}
+  [ImportResult] restored{import_state(saved.view(), course)}
+  [Learner] back{restored.learner}
+  [String] again{export_state(back, course)}
+  c.expect(restored.ok && back.appeals.count() == 2 && again.view().equals(saved.view()) && !saved.view().equals(stateBefore.view()) &&
+           saved.view().contains(textOf("他在哪儿")), "flags round-trip through export and import")
+  [String] old{saved.view().replaceAll(textOf("\"appeals\":"), textOf("\"zappeals\":"))}
+  [ImportResult] oldLoaded{import_state(old.view(), course)}
+  c.expect(oldLoaded.ok && oldLoaded.learner.appeals.count() == 0, "a state without flags imports with none")
+  [String] unknown{saved.view().replaceAll(textOf("\"item\":\"L2-c2\""), textOf("\"item\":\"nowhere\""))}
+  c.expect(!import_state(unknown.view(), course).ok, "a flag of an unknown item is refused")
+}
+
 // Story lookups (TODO-6501): a tap is scored on the recognition track only, once per word per story per day.
 [effects(heap_alloc)]
 check_story_lookups([Reference<Checks> mut] c, [Course] course) {
@@ -1120,6 +1167,7 @@ main() {
   check_session_length(checks, course)
   check_word_tracks(checks, course)
   check_story_lookups(checks, course)
+  check_flagged_answers(checks, course)
   check_scaffold_skill(checks, course)
   check_scaffold_words(checks, course)
   check_scaffold_state(checks, course)

@@ -1,0 +1,85 @@
+// The Flagged answers page (TODO-6450): the answers the learner said are right although the course marked them wrong,
+// newest first, with what the course expected, so the course owner can add the variant to the item in the course files.
+// A flag gives no credit and the page changes nothing (engine_appeals.prime).
+
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// The accepted answers of an item as one line: "a / b / c".
+[String effects(heap_alloc)]
+accepted_line([Item] item) {
+  [String mut] line{String{}}
+  for([i32 mut] n{0}; n < list_count(item.answers.view(), "|"); ++n) {
+    if(n > 0) {
+      line.append(" / ")
+    }
+    line.appendString(list_piece(item.answers.view(), "|", n).toOwned())
+  }
+  return(line)
+}
+
+[effects(heap_alloc)]
+write_appeal([/std/html/Writer mut] page, [Course] course, [Appeal] appeal) {
+  [i32] pos{item_index(course.items, appeal.item.view())}
+  if(pos < 0) {
+    return()
+  }
+  [Item] item{course.items[pos]}
+  open_tag(page, "li", "appeal")
+  [String mut] head{date_text(appeal.day)}
+  head.append(": ")
+  head.appendString(item.id)
+  text_tag(page, "h3", "", head.view())
+  text_tag(page, "p", "", item.prompt.view())
+  [String mut] given{stringFrom("You wrote: ")}
+  open_tag(page, "p", "")
+  page.text(given.view())
+  open_tag(page, "strong", "")
+  page.attribute("lang", "zh-Hans")
+  page.text(appeal.answer.view())
+  page.endElement("strong")
+  page.endElement("p")
+  [String mut] expected{stringFrom("The course expected: ")}
+  expected.appendString(accepted_line(item))
+  text_tag(page, "p", "small", expected.view())
+  page.endElement("li")
+}
+
+// `message` is shown first (empty for none).
+[String effects(heap_alloc)]
+flagged_page([Course] course, [Learner] learner, [StringView] message) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Flagged answers", "", false)
+  text_tag(page, "h1", "", "Flagged answers")
+  text_tag(page, "p", "muted", "Answers you said are right although the question marked them wrong. A flag gives no credit and changes no level: the course owner can add your answer as an accepted variant of the question in the course files, and the question counts when it is answered again.")
+  if(message.count() > 0) {
+    open_tag(page, "p", "ok")
+    page.attribute("role", "status")
+    page.text(message)
+    page.endElement("p")
+  }
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "Your flags")
+  if(learner.appeals.count() == 0) {
+    text_tag(page, "p", "muted", "Nothing flagged yet. After a wrong answer, \"I think my answer is right\" adds it here.")
+  } else {
+    [String mut] intro{stringFrom("The latest ")}
+    intro.appendString(number_string(appeal_limit()))
+    intro.append(" flags, newest first; the export includes this list.")
+    text_tag(page, "p", "small", intro.view())
+    open_tag(page, "ol", "plain")
+    for([i32 mut] n{learner.appeals.count() - 1}; n >= 0; --n) {
+      write_appeal(page, course, learner.appeals[n])
+    }
+    page.endElement("ol")
+  }
+  page.endElement("section")
+  open_tag(page, "div", "row")
+  link_tag(page, "/tutor", "btn primary", "Back to the Tutor")
+  link_tag(page, "/", "btn", "Today")
+  page.endElement("div")
+  layout_end(page)
+  return(page.out)
+}

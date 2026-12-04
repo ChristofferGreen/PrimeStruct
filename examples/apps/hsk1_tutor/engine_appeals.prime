@@ -1,0 +1,110 @@
+// Flagged answers (TODO-6450). Typed Mandarin has many right forms, so the checker can mark a right answer wrong. On a wrong
+// result the learner can say "I think my answer is right": the item id, the typed answer and the time are kept in the learner
+// state (`appeals`, saved and exported) and listed on the Flagged answers page, where the course owner can see what the
+// course expected and add the variant to the item by hand in the course files.
+//
+// A flag is never credit: it records no evidence, changes no level and schedules nothing. The item counts only when a variant
+// has been added and the item is answered again. A state saved before flags has no `appeals` entry and imports with none.
+
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+// The most flags the state keeps; the oldest are dropped first.
+[i32 effects(none)]
+appeal_limit() {
+  return(200)
+}
+
+// The longest answer kept, in bytes.
+[i32 effects(none)]
+appeal_answer_limit() {
+  return(200)
+}
+
+// The position of the flag for `item` with exactly this `answer`, or -1.
+[i32 effects(none)]
+appeal_pos([Learner] learner, [StringView] item, [StringView] answer) {
+  for([i32 mut] n{0}; n < learner.appeals.count(); ++n) {
+    if(learner.appeals[n].item.view().equals(item) && learner.appeals[n].answer.view().equals(answer)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// Flags `answer` for the item `itemId`. Returns 0 when nothing was kept (no such item, or an empty answer), 1 when it was
+// added and 2 when the same answer was already flagged. It never touches the evidence log, the levels or the schedule.
+[i32 effects(heap_alloc)]
+appeal_add([Reference<Learner> mut] learner, [Course] course, [StringView] itemId, [StringView] answer, [i64] day) {
+  if(item_index(course.items, itemId) < 0 || answer.count() == 0) {
+    return(0)
+  }
+  [StringView] kept{answer.slice(0, min_i32(answer.count(), appeal_answer_limit()))}
+  if(appeal_pos(learner, itemId, kept) >= 0) {
+    return(2)
+  }
+  if(learner.appeals.count() >= appeal_limit()) {
+    learner.appeals.remove_at(0)
+  }
+  learner.appeals.push(Appeal{[item] itemId.toOwned(), [answer] kept.toOwned(), [day] day, [seq] learner.seq})
+  return(1)
+}
+
+[effects(heap_alloc)]
+write_appeals([Reference</std/json/Writer> mut] json, [Learner] learner) {
+  json.key("appeals")
+  json.beginArray()
+  for([i32 mut] n{0}; n < learner.appeals.count(); ++n) {
+    json.beginObject()
+    json.key("item")
+    json.stringValue(learner.appeals[n].item.view())
+    json.key("answer")
+    json.stringValue(learner.appeals[n].answer.view())
+    json.key("day")
+    write_number(json, learner.appeals[n].day)
+    json.key("seq")
+    write_number(json, convert<i64>(learner.appeals[n].seq))
+    json.endObject()
+  }
+  json.endArray()
+}
+
+// The problem with the optional `appeals` array, or an empty text.
+[String effects(heap_alloc)]
+check_appeals([Document] doc, [i32] list, [Course] course) {
+  if(!doc.isValue(list)) {
+    return(String{})
+  }
+  if(!doc.isArray(list)) {
+    return(stringFrom("The appeals entry is not a list."))
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    if(!doc.isObject(entry) || item_index(course.items, doc.text(doc.get(entry, "item"))) < 0) {
+      return(stringFrom("A flagged answer in the state is not in this course."))
+    }
+    if(!int_in_range(doc, doc.get(entry, "day"), 0, 99999999)) {
+      return(stringFrom("A flagged answer has a day out of range."))
+    }
+  }
+  return(String{})
+}
+
+// Copies the validated flags into `learner`, keeping the newest `appeal_limit()`.
+[effects(heap_alloc)]
+load_appeals([Document] doc, [i32] list, [Reference<Learner> mut] learner) {
+  if(!doc.isArray(list)) {
+    return()
+  }
+  [i32 mut] from{0}
+  if(doc.count(list) > appeal_limit()) {
+    from = doc.count(list) - appeal_limit()
+  }
+  for([i32 mut] n{from}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    learner.appeals.push(Appeal{[item] string_of(doc, doc.get(entry, "item")), [answer] string_of(doc, doc.get(entry, "answer")),
+                                [day] doc.asI64Or(doc.get(entry, "day"), 0i64), [seq] int_of(doc, doc.get(entry, "seq"))})
+  }
+}

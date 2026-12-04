@@ -25,6 +25,7 @@ import<"./engine_placement.prime">
 import<"./engine_assessment.prime">
 import<"./engine_words_state.prime">
 import<"./engine_story.prime">
+import<"./engine_appeals.prime">
 import<"./engine_state.prime">
 import<"./engine_lookup.prime">
 import /std/collections/*

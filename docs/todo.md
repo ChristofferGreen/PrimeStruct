@@ -139,7 +139,6 @@ of sync with them.
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
 | TODO-6507 | Typed items without a location or existence pattern have no scaffold probe | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
-| TODO-6450 | A learner can flag an answer they think is right | ready | hsk1-tutor |
 | TODO-6452 | The final assessment samples vocabulary and a failed real attempt lowers the failed skills | ready | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6464 | A plain float literal stays `f32` in an `f64` context and silently loses digits | ready | literal-inference |
@@ -649,19 +648,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the explanation and its basis appear in the skill's detail and in the export
   - stop_rule: the level-5 rule and the explanation step; no external services.
   - repro: read engine_grade.prime: `format: explain` returns outcome 3, so an explanation never counts.
-
-- [ ] TODO-6450: A learner can flag an answer they think is right
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - scope: typed Mandarin has many correct forms (他在哪儿学习 / 他在哪里学习 / 他现在在哪学习). The alternate app has an "appeal" button on a wrong result that prepares a strict check of the learner's answer against the expected one, without automatic credit. Add "I think my answer is right" on a wrong result: store the item id, the answer and the time in the learner state, list flagged answers on a review page (and in the export), and let the course owner add an accepted variant to the item from that list in the course files. No credit is given until a variant is added and the item is answered again.
-  - acceptance:
-    - a flagged answer appears on the review list and in the export
-    - web_tutor_check covers flagging and that it gives no credit
-  - stop_rule: flagging and the list; editing course files stays manual.
-  - repro: on the live site, answer `我在学校学习上午` to a time-order item: a wrong result has no way to report the answer.
 
 - [ ] TODO-6452: The final assessment samples vocabulary and a failed real attempt lowers the failed skills
   - owner: ai

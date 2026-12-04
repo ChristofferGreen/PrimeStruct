@@ -44,6 +44,7 @@ import<"./web_words.prime">
 import<"./web_ask.prime">
 import<"./web_story.prime">
 import<"./web_pinyin.prime">
+import<"./web_flagged.prime">
 import /std/collections/*
 import /std/file/*
 import /std/http/*
@@ -496,6 +497,37 @@ hsk_app([String copy] dataDir, [Course copy] course) {
       save_learner(app, learner)
     }
     response.html(story_page(app.course, learner, at, today_number(), question.view(), answer.view()))
+  })
+  app.post("/tutor/flag", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] item{request.formParam("item")}
+    [String] answer{request.formParam("answer")}
+    [i32] added{appeal_add(learner, app.course, item.view(), answer.view(), today_number())}
+    save_learner(app, learner)
+    [String mut] target{stringFrom("/flagged")}
+    if(added == 1) {
+      target = stringFrom("/flagged?added=1")
+    }
+    if(added == 2) {
+      target = stringFrom("/flagged?added=2")
+    }
+    response.redirect(target.view())
+  })
+  app.get("/flagged", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] added{request.queryParam("added")}
+    [bool] first{added.view().equalsText("1")}
+    [bool] again{added.view().equalsText("2")}
+    [String mut] message{String{}}
+    if(first) {
+      message = stringFrom("Flagged. Your answer is saved below for review; it gave no credit.")
+    }
+    if(again) {
+      message = stringFrom("That answer was already flagged.")
+    }
+    response.html(flagged_page(app.course, learner, message.view()))
   })
   app.get("/coverage", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

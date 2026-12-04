@@ -32,6 +32,9 @@ listens, with a message naming the file and the entry. `deploy/` has the contain
 - **Find my level**: five questions, no feedback until the end.
 - **Assessment**: the final assessment (below). **Coverage audit** (`/coverage`): syllabus figures, gaps and the
   searchable vocabulary inventory.
+- **Flagged answers** (`/flagged`): a wrong typed answer offers "I think my answer is right"; the item, the answer and the
+  day are kept and listed with what the course expected (and exported). A flag gives no credit and changes no level; the
+  course owner adds the variant to the item's answers in the course files, and the item counts when it is answered again.
 - **Save and restore** (`/export`): copy or download the state as versioned JSON; a pasted state is validated first.
 
 ## The final assessment

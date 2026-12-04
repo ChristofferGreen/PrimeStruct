@@ -411,6 +411,8 @@ tutor_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber
     [TutorTurn mut] wrong{tutor_wrong(learner, course, item, grade.reason, day)}
     wrong.outcome = 1
     wrong.evidence = evidence_effect(learner, item, 1, help, before)
+    wrong.answeredItem = item.id.view().toOwned()
+    wrong.answeredText = answer.view().toOwned()
     return(wrong)
   }
   record_evidence(learner, item, item.skill.view(), modality, 0, help, true, day)

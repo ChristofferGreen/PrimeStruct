@@ -116,6 +116,22 @@ focus_end([/std/html/Writer mut] page) {
   page.endPage()
 }
 
+// "I think my answer is right" after a wrong typed answer (TODO-6450): a form that sends the item and the answer to the
+// Flagged answers list. It gives no credit.
+[effects(heap_alloc)]
+write_flag_form([/std/html/Writer mut] page, [TutorTurn] turn) {
+  page.beginForm("post", "/tutor/flag")
+  page.input("hidden", "item", turn.answeredItem.view())
+  page.input("hidden", "answer", turn.answeredText.view())
+  page.beginElement("button")
+  page.attribute("type", "submit")
+  page.attribute("class", "quiet")
+  page.text("I think my answer is right")
+  page.endElement("button")
+  page.endForm()
+  text_tag(page, "p", "small", "Flagging saves your answer for review. It gives no credit.")
+}
+
 // The feedback and explanation of the last turn, before the next question.
 [effects(heap_alloc)]
 write_turn_notes([/std/html/Writer mut] page, [TutorTurn] turn) {
@@ -140,6 +156,9 @@ write_turn_notes([/std/html/Writer mut] page, [TutorTurn] turn) {
     open_tag(page, "p", "evidence small")
     page.text(turn.evidence.view())
     page.endElement("p")
+  }
+  if(turn.outcome == 1 && turn.answeredItem.count() > 0 && turn.answeredText.count() > 0) {
+    write_flag_form(page, turn)
   }
   page.endElement("section")
 }
