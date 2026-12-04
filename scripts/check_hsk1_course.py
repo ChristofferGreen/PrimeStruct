@@ -90,7 +90,6 @@ INVITATION_ONLY = "in groups 1 to 5 请 is only an invitation (请！ 请您！)
 # Words that cannot reach the minimum in a band yet, by the plan's rule: a content word of a complete group needs three
 # sentences of every band, except where the building order leaves no natural sentence. Every entry is {word: {band: reason}};
 # the check reports an exemption that is no longer needed, so the list shrinks as later groups complete.
-NO_NOUN_FOR_MEASURE = "counts a drink (一杯水), and no drink is among the words of the groups that have this measure word"
 EXEMPT = {
     "零": {"short": "stands only inside a year (二零二六年) or a minute (九点零五分), and both need six words or more"},
     "件": {"long": "counts only 事 until 衣服 is taught; two clauses around 一件事 read as padding (TODO-6728)"},
@@ -100,14 +99,9 @@ EXEMPT = {
         "long": INVITATION_ONLY.format("a sentence of two clauses"),
     },
     "口": {
-        b: "before group 11 it is only 三口人, the size of a family, which has no verb and so is a phrase; a sentence needs 家 "
-        "(group 11)" for b in BANDS
+        "short": "counts only the people of a family (三口人), and a sentence with it has six words or more (我家有四口人); "
+        "三口人 alone has no verb and so is a phrase"
     },
-    "开": {
-        b: "takes a television or a car (电视, 车; there is no word for a door or a light), and those are in groups 20 and 24, "
-        "which do not require this group, so no natural line fits yet (TODO-6775)" for b in BANDS
-    },
-    "杯": {b: NO_NOUN_FOR_MEASURE for b in ("medium", "long")},
     "些": {
         b: "does not stand alone at this level: it appears only inside 一些, 这些, 那些, 有些 and 哪些, which are words of "
         "their own" for b in BANDS
@@ -134,10 +128,6 @@ EXEMPT = {
     },
     "分": {
         "short": "a time with minutes (三点十分) needs 现在是 in front of it, which makes six words, and 分 alone is not a time"
-    },
-    "住": {
-        b: "needs a place to live (住在学校, 住在这儿), and 在 and the places come in groups 21 and 22; before that only 中国 is "
-        "left, and 我住中国 is stiff where 住在中国 is said" for b in BANDS
     },
 }
 

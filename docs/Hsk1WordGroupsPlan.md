@@ -40,15 +40,19 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
   | 18 | Meals and liking (meals-liking) | 8 | food-drink | - | 饭 早饭 午饭 晚饭 / 做饭 好吃 喜欢 爱 |
   | 19 | Wants and abilities (wants-abilities) | 10 | everyday-actions, meals-liking | G4 | 想 要 不要 会 能 / 可以 觉得 知道 问 对 |
   | 20 | Shopping and money (shopping) | 12 | wants-abilities, food-drink | Q4 | 买 卖 钱 块 / 元 贵 便宜 东西 / 衣服 手机 电脑 电视 |
-  | 21 | Places in town (places-town) | 10 | everyday-actions, family | - | 学校 商店 医院 超市 电影院 / 店 饭店 书店 家 房间 |
+  | 21 | Places in town (places-town) | 10 | everyday-actions, family, daily-routine, shopping | - | 学校 商店 医院 超市 电影院 / 店 饭店 书店 家 房间 |
   | 22 | Where things are (where-things-are) | 10 | places-town | L2 | 在 上 下 里 前 / 后 外 边 哪儿 哪里 |
   | 23 | Here, there and sides (here-there) | 12 | where-things-are | L3 | 这里 这儿 那里 那儿 / 这边 那边 外边 上面 / 下面 里面 前面 后面 |
   | 24 | Getting around (getting-around) | 8 | here-there | - | 车 出租车 到 飞机 / 回 火车 开车 坐 |
-  | 25 | Schools and school years (school-years) | 8 | everyday-actions, family | - | 大学 大学生 小学 小学生 / 中学 中学生 上学 学 |
+  | 25 | Schools and school years (school-years) | 8 | everyday-actions, family, getting-around | - | 大学 大学生 小学 小学生 / 中学 中学生 上学 学 |
   | 26 | Class, reading and writing (class-writing) | 9 | school-years | - | 课 上课 下课 读 读书 / 写 汉字 字 问题 |
   | 27 | Work and leisure (work-leisure) | 8 | everyday-actions, places-town | - | 公司 上班 下班 唱 / 歌 电影 玩 好玩儿 |
   | 28 | Describing (describing) | 10 | everyday-actions, very-also-all | - | 大 小 多 少 好看 / 好听 忙 漂亮 新 慢 |
   | 29 | Weather and health (weather-health) | 9 | very-also-all, describing, days-dates | - | 天气 冷 热 下雨 雪 / 雨 病 看病 生病 |
+
+- Requirements added while writing groups 21 to 25 (TODO-6708): places-town also requires daily-routine and shopping, and
+  school-years also requires getting-around. Without them a place has no natural line (去商店买东西, 想去电影院, 开车去学校
+  need 买, 想 and 开, which sit in groups 16 to 20), and 开 had no object (出租车, 店 come in groups 21 and 24).
 
 - A group is open when the groups and skills it requires are reached. Today and the Skill Map show the next group.
   Implemented (TODO-6503): a required group is reached when all its batches are finished, a required skill at level 1
@@ -158,7 +162,7 @@ files are the source).
 - A drawn picture is named on the entry: `"image": "ren.svg"` (a file name of lower-case letters, digits, - and _, unique, in
   course/images/) and `"imageAlt": "A person standing and smiling"` (what the picture shows, in a sentence of at most 140
   bytes, no "picture of"). An entry has both or neither, and only picture entries have them. Words not drawn yet stay marked
-  `picture` without an image: groups 1 to 20 are drawn (80 pictures, see below); later groups are drawn with their
+  `picture` without an image: groups 1 to 25 are drawn (103 pictures, see below); later groups are drawn with their
   content leaves.
 - The style guide, for all pictures:
   - square, `viewBox="0 0 120 120"`, no width or height; each picture is its own rounded card (a 120 by 120 rounded
@@ -200,6 +204,12 @@ files are the source).
   three meals, 做饭, and 买, 钱, 衣服, 手机, 电脑 and 电视. 睡 is a face on a pillow and 睡觉 a person in bed under a night
   window; 饭 is a laid table, and 早饭, 午饭 and 晚饭 reuse the sky panel (sunrise, high sun, night with a candle) above the
   food, which is how a meal is told from the time of day.
+  Groups 21 to 25 add 23 (103 in all): the ten places of the town (学校, 商店, 医院, 超市, 电影院, 店, 饭店, 书店, 家, 房间), the
+  six travel words (车, 出租车, 飞机, 火车, 开车, 坐) and the seven school words (大学, 大学生, 小学, 小学生, 中学, 中学生, 上学).
+  A building is one front view with its tell (the red cross of 医院, the bowl sign of 饭店, the columns of 大学, the slide
+  of 小学, the hoop of 中学), a person is the kind of student the word names (a cap and gown for 大学生, a big backpack for
+  小学生, a school jacket for 中学生), and 开车 shows the driver through the window where 车 is the car alone. 在 and the
+  place words that follow it (groups 22 and 23) are contrast words, so they have no picture.
 
 ## 4. Stories
 

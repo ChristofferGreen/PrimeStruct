@@ -148,10 +148,11 @@ of sync with them.
 | TODO-6774 | The path map is still sparser than the mockup: river and bridge at stop 1, the Start post, denser scenery, dots for sentences, story and questions | ready | hsk1-tutor |
 | TODO-6754 | StepByStep Words page: Ask search and a Stories switch | ready | hsk1-tutor |
 | TODO-6755 | StepByStep Progress page: skills, assessment, history | ready | hsk1-tutor |
-| TODO-6775 | 开 (to open, turn on) has no group line because its objects are in groups that do not require its group | ready | hsk1-tutor |
 | TODO-6777 | Slot rules still refuse four natural pairs that the groups 16 to 20 lines were written around | ready | hsk1-tutor |
-| TODO-6708 | Write word groups 21 to 25: towns, locations, getting around, school years | ready | hsk1-tutor |
-| TODO-6709 | Write word groups 26 to 29: class, work and leisure, describing, weather and health | deferred | hsk1-tutor |
+| TODO-6779 | The course-line slot check ignores the phrase flag, so the verbs 买, 吃, 喝, 看, 做 and 要 no longer refuse a place or locative before them | ready | hsk1-tutor |
+| TODO-6780 | 上 meaning "attend" (上大学, 上中学, 上小学) is no verb to the course check | ready | hsk1-tutor |
+| TODO-6781 | 外 has no use of its own at HSK 1: its group 22 lines cut 外国 and 国外 into 外 and 国 | ready | hsk1-tutor |
+| TODO-6709 | Write word groups 26 to 29: class, work and leisure, describing, weather and health | ready | hsk1-tutor |
 | TODO-6710 | Slot rules for the words of groups 6 to 14 | ready | hsk1-tutor |
 | TODO-6711 | Slot rules for the words of groups 15 to 22 | deferred | hsk1-tutor |
 | TODO-6712 | Slot rules for the words of groups 23 to 29 | deferred | hsk1-tutor |
@@ -659,19 +660,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the five groups; later groups get their own review leaf.
   - repro: open /coverage: the five groups are listed as waiting for a native-speaker review.
 
-- [ ] TODO-6775: 开 (to open, turn on) has no group line because its objects are in groups that do not require its group
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor content gaps (found by TODO-6707)
-  - parallel_track: hsk1-tutor
-  - scope: 开 is a word of daily-routine (16), but it takes 电视 (group 20) or 车 (group 24), and neither of those groups requires daily-routine, so no natural line fits the words 16 may use (there is no word for a door or a light). scripts/check_hsk1_course.py lists 开 in EXEMPT for all three bands with a pointer to this leaf. Let a group that has 电视 see 开: either add daily-routine to the requires of shopping (and update the table in docs/Hsk1WordGroupsPlan.md) or write the lines in a later group whose scope holds both. Then write 3 lines per band (我开电视, 开电视吧, ...), and remove the EXEMPT entry.
-  - acceptance:
-    - 开 has 3 sentences in each band and EXEMPT has no 开 entry
-    - the course check reports 0 problems
-  - stop_rule: the word 开 only.
-  - repro: `python3 scripts/check_hsk1_course.py --gaps` and read the EXEMPT entry for 开 in scripts/check_hsk1_course.py; remove it and the check reports 开 with 1 short, 0 medium and 0 long sentences.
-
 - [ ] TODO-6777: Slot rules still refuse four natural pairs that the groups 16 to 20 lines were written around
   - owner: ai
   - status: ready
@@ -685,26 +673,51 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: these four pairs.
   - repro: add the line 这个电脑要五千块。 to shopping and run `python3 scripts/check_hsk1_course.py`: it reports the pair 电脑 要. 来吃我做的饺子 gives 吃 我, 饭做好了 gives 饭 做 and 做 好.
 
-- [ ] TODO-6708: Write word groups 21 to 25: towns, locations, getting around, school years
+- [ ] TODO-6779: The course-line slot check ignores the phrase flag, so the verbs 买, 吃, 喝, 看, 做 and 要 no longer refuse a place or locative before them
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (found by TODO-6708)
+  - parallel_track: hsk1-tutor
+  - scope: 去商店买东西, 去饭店吃饭, 去医院看朋友, 在外边吃饭 and 去学校要十分钟 put a place or locative right before a verb, and the rules of 买, 吃, 喝, 看, 做 and 要 refused that (`beforeNot` held `place` and `locative`), because the course-line check in scripts/check_hsk1_course.py (and the checker mirrors of engine_slots.prime) judge neighbours only and do not apply the `phrase` flag of 在 and 去 that grade_slots uses (the place does not consult the next verb). TODO-6708 took `place` and `locative` out of those `beforeNot` lists, so 学校买 and 桌子上吃 are now unsure instead of refused. Make the course-line check absorb the place after a verb that takes one, then put the refusals back.
+  - acceptance:
+    - the `beforeNot` of 买, 吃, 喝, 看, 做 and 要 refuses `place` and `locative` again and the groups 21 to 25 lines 去商店买东西, 在外边吃饭 and 去学校要十分钟 still pass the course check
+    - the templates check stays green and the VM grader (engine_slots.prime) agrees with the Python mirror
+  - stop_rule: the line check and the six rules; no new engine feature beyond sharing the phrase rule.
+  - repro: put `place` back into the `beforeNot` of 买 in course/slots.json and run `python3 scripts/check_hsk1_course.py`: it reports the pair 商店 买 of places-town.
+
+- [ ] TODO-6780: 上 meaning "attend" (上大学, 上中学, 上小学) is no verb to the course check
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (found by TODO-6708)
+  - parallel_track: hsk1-tutor
+  - scope: course/vocabulary.json marks 上 only as `locative`, so 我哥哥上大学。 is refused twice: the sentence check finds no verb, and the slot rules refuse 他 上 and 想 上 (a person before a locative). 上大学, 上中学 and 上小学 are the natural way to say a person is at a school level (上学 is its own word), and the school-years lines use 在大学学习 instead. Decide whether 上 gets `action` as a second category, with the slot rules telling 上 + school word from 桌子 + 上, or whether the lines stay as they are and this is closed with the reason.
+  - acceptance:
+    - 我哥哥上大学。 and 你想上大学吗？ (segmented 我 哥哥 上 大学 and 你 想 上 大学 吗) pass the course check, or the leaf is closed with the reason they stay out
+    - 桌子上 and 在椅子上 are still read as locative uses and the templates check stays green
+  - stop_rule: the word 上 and its rules.
+  - repro: add 我哥哥上大学。 (我 哥哥 上 大学) to school-years and run `python3 scripts/check_hsk1_course.py`: it reports a sentence with no verb and the pair 他 上.
+
+- [ ] TODO-6781: 外 has no use of its own at HSK 1: its group 22 lines cut 外国 and 国外 into 外 and 国
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor content gaps (found by TODO-6708)
+  - parallel_track: hsk1-tutor
+  - scope: 外 is a word of where-things-are, but at this level it stands only inside 外边 and 外面 (words of group 23) and inside 外国 and 国外, which are not vocabulary entries. The group 22 lines (他是外国人。, 我姐姐在国外工作。) are cut into the tokens 外 and 国, and course/slots.json lets 是 take 外 for them (TODO-6708). A learner meets 外 as a word of its own that it is not. Decide: list 外国 and 国外 as entries (a word-list change the syllabus owner must agree to), keep the compound cut, or move 外 to the 外边 lines of group 23 and exempt it in group 22.
+  - acceptance:
+    - the decision is written in docs/Hsk1WordGroupsPlan.md and the slot rule for 是 外 is removed or justified
+    - 外 has 3 sentences per band, or an EXEMPT entry with the reason
+  - stop_rule: the word 外 only.
+  - repro: `grep -n "外 国" examples/apps/hsk1_tutor/course/groups.json` lists the lines; remove 外 from the `after` of 是 in course/slots.json and the course check reports 是 外.
+
+- [ ] TODO-6709: Write word groups 26 to 29: class, work and leisure, describing, weather and health
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6562)
   - parallel_track: hsk1-tutor
-  - scope: The work of TODO-6561 for places-town, where-things-are, here-there, getting-around and school-years (48 words, 23 picture words): sentences in all three bands, a story, 2 or 3 questions, the 23 pictures, `contentComplete: true`.
-  - acceptance:
-    - the five groups are `contentComplete` and the course check reports 0 problems
-  - stop_rule: these five groups; next is TODO-6709.
-  - repro: `python3 scripts/check_hsk1_course.py --gaps` lists places-town to school-years with 0/0/0 sentences and no story.
-
-- [ ] TODO-6709: Write word groups 26 to 29: class, work and leisure, describing, weather and health
-  - owner: ai
-  - status: deferred
-  - deferred_reason: waits for TODO-6708
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6562)
-  - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6708
   - scope: The work of TODO-6561 for class-writing, work-leisure, describing and weather-health (36 words, 21 picture words): sentences in all three bands, a story, 2 or 3 questions, the 21 pictures, `contentComplete: true`. With this the groups are 29 of 29 complete and TODO-6562 closes.
   - acceptance:
     - all 29 groups are `contentComplete` and the course check reports 0 problems
