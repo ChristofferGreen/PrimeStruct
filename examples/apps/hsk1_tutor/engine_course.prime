@@ -29,6 +29,7 @@ import<"./engine_assessment.prime">
 import<"./engine_assessment_vocab.prime">
 import<"./engine_words_state.prime">
 import<"./engine_slots.prime">
+import<"./engine_template_english.prime">
 import<"./engine_templates.prime">
 import<"./engine_sentences.prime">
 import<"./engine_sentences_state.prime">

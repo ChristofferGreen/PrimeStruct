@@ -1,0 +1,250 @@
+// The English meaning of a sentence made from a template (TODO-6660, engine_templates.prime). The `english` field of a
+// template of course/templates.json is plain text with `{...}` markers, each replaced from the words that fill the slots:
+//
+//   {n}          the short gloss of the n-th slot's fill: the gloss up to a comma, semicolon or bracket, without a leading
+//                "to " (a literal gloss, not a translation)
+//   {who n}      the n-th fill as the subject of the sentence: I, you, he, we, everyone, "my mother" for a family word,
+//                "the teacher" for any other person word
+//   {a n}        the n-th fill with its article: "an apple", "a book", but none for a word that takes none (tea, home)
+//   {the n}      the same with "the": "the cinema", but "school" and "home" take none
+//   {num n m}    the number fill n with the noun of fill m (or a noun written out, as in `{num 2 book}`), the noun in the
+//                plural unless the number is 一: "three friends", "one cup"
+//   {s} {es}     the verb ending of the sentence's subject (the first slot): "s" or "es" after he, she, a name or a single
+//                person noun, nothing after I, you, we, they and a plural
+//   {do} {have} {be}   do/does, have/has and am/are/is for that subject
+//
+// The first letter of the sentence is made a capital. scripts/check_hsk1_course.py mirrors every rule here and checks the
+// English of every fill of every template.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The short gloss of `hanzi` for the English template.
+[String effects(heap_alloc)]
+short_gloss([Course] course, [StringView] hanzi) {
+  [i32] at{vocab_index(course.vocabulary, hanzi)}
+  if(at < 0) {
+    return(hanzi.toOwned())
+  }
+  [StringView] whole{course.vocabulary[at].gloss.view()}
+  [i32] cut{whole.findFirstOf(textOf(",;("))}
+  [StringView mut] head{whole.trim()}
+  if(cut >= 0) {
+    head = whole.slice(0, cut).trim()
+  }
+  if(head.startsWith(textOf("to "))) {
+    return(head.slice(3, head.count()).trim().toOwned())
+  }
+  return(head.toOwned())
+}
+
+// Appends the bytes of `piece` to `out`.
+[effects(heap_alloc)]
+text_add([Reference<String> mut] out, [StringView] piece) {
+  out.appendBytes(piece.data, piece.count())
+}
+
+// The English of a person word that is a pronoun; empty for any other word.
+[StringView effects(none)]
+pronoun_english([StringView] hanzi) {
+  if(hanzi.equals(textOf("我"))) {
+    return(textOf("I"))
+  }
+  if(hanzi.equals(textOf("他"))) {
+    return(textOf("he"))
+  }
+  if(hanzi.equals(textOf("她"))) {
+    return(textOf("she"))
+  }
+  if(hanzi.equals(textOf("我们"))) {
+    return(textOf("we"))
+  }
+  if(hanzi.equals(textOf("他们")) || hanzi.equals(textOf("她们"))) {
+    return(textOf("they"))
+  }
+  if(list_has(textOf("你 你们 您"), " ", hanzi)) {
+    return(textOf("you"))
+  }
+  if(hanzi.equals(textOf("大家"))) {
+    return(textOf("everyone"))
+  }
+  return(textOf(""))
+}
+
+// The person of a subject word for the verb: 0 is I, 1 is you, we, they and plurals, 2 is he, she, a name or a single noun.
+[i32 effects(none)]
+subject_kind([StringView] hanzi) {
+  if(hanzi.equals(textOf("我"))) {
+    return(0)
+  }
+  if(list_has(textOf("你 你们 您 我们 他们 她们 家人"), " ", hanzi)) {
+    return(1)
+  }
+  return(2)
+}
+
+// The subject `hanzi` as English: a pronoun, "my" and a family word, or "the" and any other person word.
+[String effects(heap_alloc)]
+subject_phrase([Course] course, [StringView] hanzi) {
+  [StringView] pronoun{pronoun_english(hanzi)}
+  if(pronoun.count() > 0) {
+    return(pronoun.toOwned())
+  }
+  [String mut] phrase{String{}}
+  if(list_has(textOf("爸爸 妈妈 哥哥 姐姐 弟弟 妹妹 儿子 女儿 男朋友 女朋友 家人"), " ", hanzi)) {
+    phrase.append("my ")
+  } else {
+    phrase.append("the ")
+  }
+  [String] gloss{short_gloss(course, hanzi)}
+  text_add(phrase, gloss.view())
+  return(phrase)
+}
+
+// `gloss` with "the" or an indefinite article before it; a gloss that takes no article (tea, school, China) stays bare.
+[String effects(heap_alloc)]
+noun_phrase([StringView] gloss, [bool] definite) {
+  [String mut] phrase{String{}}
+  if(!list_has(textOf("cooked rice|bread|noodles|fruit|dinner|lunch|breakfast|water|tea|milk|clothes|money|home|school|university|primary school|secondary school|China"), "|", gloss)) {
+    if(definite) {
+      phrase.append("the ")
+    } else {
+      if(list_has(textOf("a e i o u"), " ", gloss.slice(0, 1))) {
+        phrase.append("an ")
+      } else {
+        phrase.append("a ")
+      }
+    }
+  }
+  text_add(phrase, gloss)
+  return(phrase)
+}
+
+// The plural of the noun `gloss`.
+[String effects(heap_alloc)]
+plural_noun([StringView] gloss) {
+  if(gloss.equals(textOf("child"))) {
+    return(stringFrom("children"))
+  }
+  [String mut] plural{String{}}
+  text_add(plural, gloss)
+  plural.append("s")
+  return(plural)
+}
+
+// Whether `token` names a slot: one digit, counting from 1.
+[bool effects(none)]
+is_slot_number([StringView] token) {
+  return(token.count() == 1 && convert<i32>(token.byteAt(0)) >= 49 && convert<i32>(token.byteAt(0)) <= 57)
+}
+
+// The fill that the slot token `token` (a digit, counting from 1) names.
+[StringView effects(none)]
+fill_named([StringView] fills, [StringView] token) {
+  return(list_piece(fills, " ", convert<i32>(token.byteAt(0)) - 49))
+}
+
+// The number fill with its noun for `{num n m}`: "three friends", "one cup".
+[String effects(heap_alloc)]
+counted_phrase([Course] course, [StringView] marker, [StringView] fills) {
+  [StringView] number{fill_named(fills, list_piece(marker, " ", 1))}
+  [StringView] noun{list_piece(marker, " ", 2)}
+  [String mut] phrase{short_gloss(course, number)}
+  phrase.append(" ")
+  [String mut] word{noun.toOwned()}
+  if(is_slot_number(noun)) {
+    word = short_gloss(course, fill_named(fills, noun))
+  }
+  if(number.equals(textOf("一"))) {
+    text_add(phrase, word.view())
+  } else {
+    [String] many{plural_noun(word.view())}
+    text_add(phrase, many.view())
+  }
+  return(phrase)
+}
+
+// The verb word of marker `head` for a subject of person `kind`.
+[String effects(heap_alloc)]
+verb_marker([StringView] head, [i32] kind) {
+  if(head.equals(textOf("s"))) {
+    return(stringFrom(if(kind == 2, then() { "s" }, else() { "" })))
+  }
+  if(head.equals(textOf("es"))) {
+    return(stringFrom(if(kind == 2, then() { "es" }, else() { "" })))
+  }
+  if(head.equals(textOf("do"))) {
+    return(stringFrom(if(kind == 2, then() { "does" }, else() { "do" })))
+  }
+  if(head.equals(textOf("have"))) {
+    return(stringFrom(if(kind == 2, then() { "has" }, else() { "have" })))
+  }
+  if(head.equals(textOf("be"))) {
+    if(kind == 0) {
+      return(stringFrom("am"))
+    }
+    return(stringFrom(if(kind == 1, then() { "are" }, else() { "is" })))
+  }
+  return(head.toOwned())
+}
+
+// The words the marker `marker` (the text between the braces) stands for.
+[String effects(heap_alloc)]
+expand_marker([Course] course, [StringView] marker, [StringView] fills) {
+  [StringView] head{list_piece(marker, " ", 0)}
+  if(is_slot_number(head)) {
+    return(short_gloss(course, fill_named(fills, head)))
+  }
+  if(head.equals(textOf("who"))) {
+    return(subject_phrase(course, fill_named(fills, list_piece(marker, " ", 1))))
+  }
+  if(head.equals(textOf("a")) || head.equals(textOf("the"))) {
+    [String] gloss{short_gloss(course, fill_named(fills, list_piece(marker, " ", 1)))}
+    return(noun_phrase(gloss.view(), head.equals(textOf("the"))))
+  }
+  if(head.equals(textOf("num"))) {
+    return(counted_phrase(course, marker, fills))
+  }
+  return(verb_marker(head, subject_kind(list_piece(fills, " ", 0))))
+}
+
+// `text` with its first letter made a capital.
+[String effects(heap_alloc)]
+capitalized([StringView] text) {
+  [String mut] out{String{}}
+  if(text.count() == 0) {
+    return(out)
+  }
+  [i32] lead{convert<i32>(text.byteAt(0))}
+  if(lead >= 97 && lead <= 122) {
+    out.pushByte(convert<u8>(lead - 32))
+  } else {
+    out.pushByte(convert<u8>(lead))
+  }
+  text_add(out, text.slice(1, text.count()))
+  return(out)
+}
+
+// The English meaning of template `entry` with `fills` (one word per slot, separated by spaces).
+[String effects(heap_alloc)]
+template_meaning([Course] course, [SentenceTemplate] entry, [StringView] fills) {
+  [StringView] pattern{entry.english.view()}
+  [String mut] meaning{String{}}
+  [i32 mut] at{0}
+  while(at < pattern.count()) {
+    [StringView] rest{pattern.slice(at, pattern.count())}
+    [i32] open{rest.findFirstOf(textOf("{"))}
+    [i32] close{rest.findFirstOf(textOf("}"))}
+    if(open < 0 || close < open) {
+      text_add(meaning, rest)
+      at = pattern.count()
+    } else {
+      text_add(meaning, rest.slice(0, open))
+      [String] piece{expand_marker(course, rest.slice(open + 1, close), fills)}
+      text_add(meaning, piece.view())
+      at = at + close + 1
+    }
+  }
+  return(capitalized(meaning.view()))
+}

@@ -158,9 +158,7 @@ of sync with them.
 | TODO-6571 | Learn on the Words page keeps teaching words instead of returning to the session mix | ready | hsk1-tutor |
 | TODO-6620 | Slot rules for the words of groups 6 to 29 | deferred | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
-| TODO-6647 | The slot rule of the measure word 个 accepts any object, so 一个衣服 grades right | ready | hsk1-tutor |
 | TODO-6648 | Question pages do not say a sentence was made from a template | ready | hsk1-tutor |
-| TODO-6660 | Template English reads "drink(s)" instead of agreeing with the person | ready | hsk1-tutor |
 | TODO-6615 | The word buttons of an order question do nothing without the script | ready | hsk1-tutor |
 | TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` | ready | optcpp-struct-layout |
 | TODO-6586 | Distractor tiles that grow with the use level | ready | hsk1-tutor |
@@ -715,19 +713,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the run's sequence.
   - repro: practising a word only asks for the word itself.
 
-- [ ] TODO-6647: The slot rule of the measure word 个 accepts any object, so 一个衣服 grades right
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (found implementing TODO-6593)
-  - parallel_track: hsk1-tutor
-  - scope: course/slots.json rule of 个: `after` lists the categories person, object, abstract, food, animal and place, so 我 有 一 个 衣服 grades right though 衣服 takes 件 (and 一 个 椅子 or 一 个 手机 would need a native read). The templates avoid it by listing the person words that follow 个 by hand (T-have-people). Narrow the rule to the nouns that really take 个 (a word list or a measure category per noun) and keep scripts/check_hsk1_course.py at 0 problems, including the course sentences that use 个.
-  - acceptance:
-    - `python3 scripts/check_hsk1_course.py` reports 0 problems with 个 refusing 衣服 and the other nouns that take a different measure word
-    - grade_slots calls 我 有 一 个 衣服 wrong or unsure
-  - stop_rule: the 个 rule.
-  - repro: `python3 -c` over course/slots.json: the `after` of the rule whose words are 个 contains `object`, and 衣服 has the category object.
-
 - [ ] TODO-6648: Question pages do not say a sentence was made from a template
   - owner: ai
   - status: ready
@@ -739,19 +724,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a generated sentence shows the note on the question page and its meaning is the filled English
   - stop_rule: the note and the flag's template id.
   - repro: `grep generated examples/apps/hsk1_tutor/web_use.prime` finds nothing.
-
-- [ ] TODO-6660: Template English reads "drink(s)" instead of agreeing with the person
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - scope: course/templates.json English templates write the verb as "drink(s)", so a generated meaning reads "mother drink(s) tea". Pick the verb form from the person word (I/you/we/they and plurals: base form; he/she/it, a name or a single person noun: +s), and use "my mother" style articles where English needs them.
-  - acceptance:
-    - no generated meaning contains "(s)"
-    - check_hsk1_course.py prints and checks the English of every fill
-  - stop_rule: the English of template sentences only.
-  - repro: templates.json at b68467c1e, `[person] 喝 [drink]` with 妈妈 and 茶 gives "mother drink(s) tea".
 
 - [ ] TODO-6612: The sentence tags were derived by rules and have not been read by a person
   - owner: human

@@ -25,10 +25,15 @@ are `[category]` or `[word/word]`. The check enumerates every fill the slots all
 mirrors the grader of engine_slots.prime without attested pairs: it fails a template when some fill has a pair a slot rule
 refuses or a broken pattern (two actions, 吗 not last, a measure word its noun refuses), and when fewer than three fills are
 right. A fill the rules do not cover is "unsure" at run time and is never offered, so it is not an error.
+
+The English of a template (TODO-6660) is built from `{...}` markers by engine_template_english.prime; `template_english` below
+mirrors it, and the check fails a fill whose English keeps a marker, a "(s)" or "/" alternative, a bracket, a comma or a
+double space. `--sentences` prints the English of one fill per template.
 """
 
 import json
 import pathlib
+import re
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -504,10 +509,11 @@ def check_template_frame(where, entry, vocab, patterns):
         problem(where, f"needs 1 to {MAX_TEMPLATE_SLOTS} slots")
         return None
     english = str(entry.get("english", ""))
+    used = {int(token) for marker in re.findall(r"\{([^}]*)\}", english) for token in marker.split() if token.isdigit()}
     for number in range(1, len(pieces) + 1):
-        if "{" + str(number) + "}" not in english:
-            problem(where, f"the English template does not use {{{number}}}")
-    if "{" + str(len(pieces) + 1) + "}" in english:
+        if number not in used:
+            problem(where, f"the English template does not use slot {number}")
+    if any(number > len(pieces) for number in used):
         problem(where, "the English template uses a slot the frame does not have")
     lists = []
     for piece in pieces:
@@ -525,12 +531,95 @@ def check_template_frame(where, entry, vocab, patterns):
     return fixed, lists
 
 
+# English of template sentences: a mirror of engine_template_english.prime (keep the two in step).
+PRONOUNS = {"我": "I", "他": "he", "她": "she", "我们": "we", "他们": "they", "她们": "they", "你": "you", "你们": "you",
+            "您": "you", "大家": "everyone"}
+KIN = set("爸爸 妈妈 哥哥 姐姐 弟弟 妹妹 儿子 女儿 男朋友 女朋友 家人".split())
+NO_ARTICLE = set(("cooked rice|bread|noodles|fruit|dinner|lunch|breakfast|water|tea|milk|clothes|money|home|school|university|"
+                  "primary school|secondary school|China").split("|"))
+BASE_VERB_SUBJECTS = set("你 你们 您 我们 他们 她们 家人".split())
+TEMPLATE_SAMPLES = []
+
+
+def short_gloss(gloss, hanzi):
+    text = gloss.get(hanzi)
+    if text is None:
+        return hanzi
+    head = re.split(r"[,;(]", text, maxsplit=1)[0].strip()
+    return head[3:].strip() if head.startswith("to ") else head
+
+
+def subject_kind(hanzi):
+    """0 is I, 1 is you, we, they and plurals, 2 is he, she, a name or a single noun."""
+    if hanzi == "我":
+        return 0
+    return 1 if hanzi in BASE_VERB_SUBJECTS else 2
+
+
+def noun_phrase(word, definite):
+    if word in NO_ARTICLE:
+        return word
+    if definite:
+        return "the " + word
+    return ("an " if word[:1] in "aeiou" else "a ") + word
+
+
+def expand_marker(gloss, marker, fills):
+    parts = marker.split()
+    head = parts[0] if parts else ""
+
+    def fill(token):
+        return fills[int(token) - 1]
+
+    if head.isdigit():
+        return short_gloss(gloss, fill(head))
+    if head == "who":
+        word = fill(parts[1])
+        if word in PRONOUNS:
+            return PRONOUNS[word]
+        return ("my " if word in KIN else "the ") + short_gloss(gloss, word)
+    if head in ("a", "the"):
+        return noun_phrase(short_gloss(gloss, fill(parts[1])), head == "the")
+    if head == "num":
+        number = fill(parts[1])
+        noun = short_gloss(gloss, fill(parts[2])) if parts[2].isdigit() else parts[2]
+        if number != "一":
+            noun = "children" if noun == "child" else noun + "s"
+        return short_gloss(gloss, number) + " " + noun
+    kind = subject_kind(fills[0])
+    verbs = {"s": ("s", ""), "es": ("es", ""), "do": ("does", "do"), "have": ("has", "have")}
+    if head in verbs:
+        return verbs[head][0 if kind == 2 else 1]
+    if head == "be":
+        return ("am", "are", "is")[kind]
+    return "{" + marker + "}"
+
+
+def template_english(gloss, english, fills):
+    text = re.sub(r"\{([^}]*)\}", lambda m: expand_marker(gloss, m.group(1), fills), english)
+    return text[:1].upper() + text[1:]
+
+
+def english_problem(text):
+    """What is wrong with the English of one fill, or None."""
+    if "{" in text or "}" in text:
+        return "keeps a marker"
+    if "(" in text or ")" in text or "/" in text or "," in text:
+        return "keeps a bracket, a slash or a comma"
+    if "  " in text or text != text.strip() or not text.endswith("."):
+        return "has stray spaces or no full stop"
+    if not text[:1].isupper():
+        return "does not start with a capital"
+    return None
+
+
 def check_templates(templates, slots, vocabulary, patterns):
     """templates.json: well-formed, and no fill of any template breaks a slot rule (see the module docstring)."""
     if not isinstance(templates, list):
         problem("templates.json", "must be a JSON array")
         return
     vocab = {v["hanzi"]: str(v.get("categories", "")).split() for v in vocabulary}
+    gloss = {v["hanzi"]: str(v.get("gloss", "")) for v in vocabulary}
     seen = set()
     for i, entry in enumerate(templates):
         where = f"templates.json {entry.get('id', '#' + str(i + 1))}"
@@ -553,17 +642,25 @@ def check_templates(templates, slots, vocabulary, patterns):
         picks = [[]]
         for words in lists:
             picks = [pick + [w] for pick in picks for w in words]
-        right, wrong = 0, []
+        right, wrong, bad_english = 0, [], []
         for pick in picks:
             iterator = iter(pick)
             tokens = [next(iterator) if f is None else f for f in fixed]
             state = fill_state(slots, vocab, tokens, is_open)
             if state == "right":
                 right += 1
+                english = template_english(gloss, str(entry.get("english", "")), pick)
+                if right == 1:
+                    TEMPLATE_SAMPLES.append((entry.get("id"), " ".join(tokens), english))
+                why = english_problem(english)
+                if why:
+                    bad_english.append(f"{' '.join(tokens)} -> {english!r} ({why})")
             elif state != "unsure":
                 wrong.append(f"{' '.join(tokens)} ({state})")
         if wrong:
             problem(where, f"{len(wrong)} fills break a slot rule, e.g. {'; '.join(wrong[:3])}")
+        if bad_english:
+            problem(where, f"{len(bad_english)} fills have bad English, e.g. {'; '.join(bad_english[:3])}")
         if right < MIN_RIGHT_FILLS:
             problem(where, f"only {right} fills are right; at least {MIN_RIGHT_FILLS} are needed")
 
@@ -713,6 +810,8 @@ def main(report=False):
     if report:
         print_shortfalls(shortfalls)
         print_sentence_report(counts, vocabulary)
+        for template_id, words, english in TEMPLATE_SAMPLES:
+            print(f"  {template_id:<16}{words:<14}{english}")
     print(f"{len(items)} items, {len(vocabulary)} words, {len(groups)} groups checked, {len(problems)} problems")
     return 1 if problems else 0
 

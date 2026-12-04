@@ -11,9 +11,9 @@
 //
 // A template is offered only when every pattern it carries is unlocked and its band is the one asked for. The generated
 // sentence has the id `<template id>:<fills joined by ->` (the same shape of id the selector remembers for written ones) and
-// is marked `generated`: the page can say it was made from a template. The English meaning is the template's English with each
-// `{n}` replaced by the short gloss of the n-th slot's fill (the gloss up to a comma, semicolon or bracket, without a leading
-// "to "), which is a literal gloss, not a translation. The fills are tried in vocabulary order, the last slot changing fastest,
+// is marked `generated`: the page can say it was made from a template. The English meaning is the template's English with its
+// markers filled in (engine_template_english.prime: the verb agrees with the person word, articles where English needs
+// them). The fills are tried in vocabulary order, the last slot changing fastest,
 // at most `template_try_limit()` of them, and the first one that was not asked recently wins, so the choice is deterministic.
 
 import /std/collections/*
@@ -141,25 +141,6 @@ slot_fills([Learner] learner, [Course] course, [SentenceTemplate] entry, [String
   return(found)
 }
 
-// The short gloss of `hanzi` for the English template.
-[String effects(heap_alloc)]
-short_gloss([Course] course, [StringView] hanzi) {
-  [i32] at{vocab_index(course.vocabulary, hanzi)}
-  if(at < 0) {
-    return(hanzi.toOwned())
-  }
-  [StringView] whole{course.vocabulary[at].gloss.view()}
-  [i32] cut{whole.findFirstOf(textOf(",;("))}
-  [StringView mut] head{whole.trim()}
-  if(cut >= 0) {
-    head = whole.slice(0, cut).trim()
-  }
-  if(head.startsWith(textOf("to "))) {
-    return(head.slice(3, head.count()).trim().toOwned())
-  }
-  return(head.toOwned())
-}
-
 // Whether a sentence id of `recentIds` (separated by spaces) starts with `prefix`.
 [bool effects(none)]
 recent_has_prefix([StringView] recentIds, [StringView] prefix) {
@@ -195,20 +176,6 @@ template_usable([Learner] learner, [Course] course, [i32] at, [StringView] word,
     }
   }
   return(true)
-}
-
-// The English meaning of template `entry` with `fills` (one word per slot, separated by spaces).
-[String effects(heap_alloc)]
-template_meaning([Course] course, [SentenceTemplate] entry, [StringView] fills) {
-  [String mut] meaning{entry.english.view().toOwned()}
-  for([i32 mut] n{0}; n < list_count(fills, " "); ++n) {
-    [String mut] key{stringFrom("{")}
-    key.appendI64(convert<i64>(n + 1))
-    key.append("}")
-    [String] gloss{short_gloss(course, list_piece(fills, " ", n))}
-    meaning = meaning.view().replaceAll(key.view(), gloss.view())
-  }
-  return(meaning)
 }
 
 // The words of the sentence: the frame with each slot replaced by its fill; `grade` true puts `_` in the slots instead.
