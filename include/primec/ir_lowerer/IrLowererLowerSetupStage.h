@@ -40,6 +40,13 @@ struct LowerSetupStageInput {
   bool userSourceColumns = false;
 };
 
+// What the last finished inline expansion of a definition handed back (IrLowererReturnedArray.h): the definition and
+// the flag local that is set when its array result is an owned heap buffer (negative: no array result).
+struct ReturnedArrayResult {
+  std::string defPath;
+  int32_t ownedFlagLocal = -1;
+};
+
 struct LowerSetupStageState {
   // Lowering for the VM target: string accesses may use LoadStringByteDynamic.
   bool allowDynamicStrings = false;
@@ -90,6 +97,7 @@ struct LowerSetupStageState {
   // Drop entries (as stored in `fileScopeStack`) of hidden locals that live to the end of the statement
   // being lowered, and how many statements are being lowered around the current expression.
   std::vector<int32_t> statementTemporaryDrops;
+  ReturnedArrayResult returnedArrayResult;
   int32_t statementNesting = 0;
   std::optional<OnErrorHandler> currentOnError;
   std::optional<ResultReturnInfo> currentReturnResult;

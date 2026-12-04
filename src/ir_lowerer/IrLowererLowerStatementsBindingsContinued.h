@@ -492,6 +492,7 @@
                                       init,
                                       localsIn,
                                       isTemporaryStructCopySource(init, localsIn),
+                                      resolveDefinitionCall,
                                       function.instructions,
                                       allocTempLocal,
                                       setupStage);

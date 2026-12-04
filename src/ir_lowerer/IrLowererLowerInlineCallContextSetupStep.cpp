@@ -1,5 +1,7 @@
 #include "primec/ir_lowerer/IrLowererLowerInlineCallContextSetupStep.h"
 
+#include "primec/ir_lowerer/IrLowererReturnedArray.h"
+
 namespace primec::ir_lowerer {
 
 bool runLowerInlineCallContextSetupStep(const LowerInlineCallContextSetupStepInput &input,
@@ -38,6 +40,10 @@ bool runLowerInlineCallContextSetupStep(const LowerInlineCallContextSetupStepInp
     }
     input.function->instructions.push_back({zeroOp, 0});
     input.function->instructions.push_back({IrOpcode::StoreLocal, static_cast<uint64_t>(output.returnLocal)});
+    if (output.returnsArray && input.allocateOwnedResultFlag) {
+      output.ownedResultFlagLocal =
+          emitReturnedArrayFlagInit(input.function->instructions, input.allocTempLocal);
+    }
   }
   return true;
 }

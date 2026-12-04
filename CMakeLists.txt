@@ -567,6 +567,7 @@ set(PRIMESTRUCT_IR_SOURCES
   src/ir_lowerer/IrLowererFlowControlHelpers.cpp
   src/ir_lowerer/IrLowererOwnedArrayField.cpp
   src/ir_lowerer/IrLowererOwnedArrayLocal.cpp
+  src/ir_lowerer/IrLowererReturnedArray.cpp
   src/ir_lowerer/IrLowererSumFieldLayout.cpp
   src/ir_lowerer/IrLowererFreshVectorExpr.cpp
   src/ir_lowerer/IrLowererStructCopyHelpers.cpp
@@ -4867,7 +4868,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
   # in loaded gates (load 40 to 140). Each suite is shards of one case (primestructAddDoctestShards); the number
   # after the suite is its case count, which ctest PrimeStruct_test_registration checks.
   set(PrimeStructProgramMatrixCaseCounts
-    float_text=5 array_fields=9 atomics=5 channels=11 closures=13 closures_callables=11 closures_references=10 closures_fields=18 closures_routers=11 container_copies=22
+    float_text=5 array_fields=12 atomics=5 channels=11 closures=13 closures_callables=11 closures_references=10 closures_fields=18 closures_routers=11 container_copies=22
     control=38 conversions=8 early_returns=10 error_handlers=8 element_assign=6 element_copies=17 element_receivers=18 indirect_calls=16 frontend_accept=11 lifecycle=29 math=4 runtime_faults=5 mutexes=12 uninitialized_slots=8 rwlocks=5 optimizer=16 pack_owners=5 parameter_modes=11 pick_returns=8 pick_value_arms=6 pick_subjects=21 pick_values=24 recursion=6 results=27 shared_programs=17
     shared_strings=5 string_arenas=12 struct_methods=13 sum_owners=12 tasks=34 text_views=8 user_at_sources=7 user_shadows=16 integer_literals=2 variadic_packs=5 vector_owners=52 vm_threads=4 vm_sync_replay=2)
   foreach(suite IN LISTS PrimeStructProgramMatrixTestSuites)

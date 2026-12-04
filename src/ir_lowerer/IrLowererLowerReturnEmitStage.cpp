@@ -1,6 +1,7 @@
 #include "primec/ir_lowerer/IrLowererLowerReturnEmitStage.h"
 #include "primec/ir_lowerer/IrLowererOwnedArrayField.h"
 #include "primec/ir_lowerer/IrLowererOwnedArrayLocal.h"
+#include "primec/ir_lowerer/IrLowererReturnedArray.h"
 #include "primec/ir_lowerer/IrLowererStringPushMarks.h"
 #include "primec/support/CollectionSpellingClassifier.h"
 
@@ -774,9 +775,31 @@ bool runLowerReturnEmitStage(const LowerReturnEmitStageInput &input,
     const size_t firstInstruction = function.instructions.size();
     const size_t firstDebugEntry = function.localDebugSlots.size();
     const int32_t firstStatementSlot = setupStage.nextLocal;
+    // `return(c)` of an array local that owns a heap buffer, or of a call that returns one, passes the ownership on
+    // to the caller (IrLowererReturnedArray.h).
+    const bool returnsOwnedArray = isReturnCall(stmt) && stmt.args.size() == 1 &&
+                                   activeInlineContext != nullptr &&
+                                   activeInlineContext->ownedResultFlagLocal >= 0;
+    if (returnsOwnedArray) {
+      const Expr &returned = stmt.args.front();
+      const auto returnedIt =
+          returned.kind == Expr::Kind::Name ? localsIn.find(returned.name) : localsIn.end();
+      if (returnedIt != localsIn.end()) {
+        ir_lowerer::emitReturnedArrayHandoff(
+            function.instructions, returnedIt->second, activeInlineContext->ownedResultFlagLocal);
+      } else if (returned.kind == Expr::Kind::Call && !returned.isBinding &&
+                 !returned.isMethodCall) {
+        const Definition *returnedCallee = resolveDefinitionCall(returned);
+        activeInlineContext->forwardDefPath =
+            returnedCallee != nullptr ? returnedCallee->fullPath : std::string{};
+      }
+    }
     ++setupStage.statementNesting;
     const bool lowered = emitStatementBody(stmt, localsIn);
     --setupStage.statementNesting;
+    if (returnsOwnedArray && activeInlineContext != nullptr) {
+      activeInlineContext->forwardDefPath.clear();
+    }
     if (lowered && stmt.isBinding && setupStage.userSourceColumns &&
         setupStage.inlineDebugDepth == 0) {
       recordBindingDebugSlots(function, stmt, localsIn, firstInstruction, resolveStructSlotLayout);

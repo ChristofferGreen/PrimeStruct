@@ -208,8 +208,14 @@
   place (another array, a parameter, a struct field, an element) owns a heap copy of the elements, so a write through
   either leaves the other intact; a read-only binding is a view of the place; a temporary (a literal or a call
   result) is taken over as is. `assign` to a `mut` array local copies an array place on the right and frees the
-  buffer the local owned. Not covered yet: arrays of structs, `assign` to a `mut` array parameter, and a `mut` array
-  copy returned from a definition (its buffer is not freed).
+  buffer the local owned. A definition that returns an array is expanded inline, and returning a `mut` array copy
+  (`return(c)`) hands its heap buffer to the caller instead of freeing it: the expansion records whether its result is
+  such a buffer (a frame array or a view of a parameter is not). A binding of the call result, `mut` or not, owns the
+  buffer and frees it at scope end; `assign` takes a copy of it and frees the temporary; a result that is only read
+  (`make()[0]`, `make().count()`, an argument of a call that returns a scalar) is freed at
+  the end of the statement. Not covered yet: arrays of structs, `assign` to a `mut` array parameter, a returned array
+  passed to a struct constructor or to a call that returns an array, and a definition whose array result type is inferred (only a declared
+  `array<T>` result hands over its buffer).
   Assigning to an element of a builtin vector of structs or `String`s (`items[at] = items[at - 1i32]`,
   `this.names[i] = value`) steps by the element size, copies a place on the right (the source element stays readable)
   or takes over a temporary, and destroys the element it replaces, so a shift loop over a `vector<String>` frees each

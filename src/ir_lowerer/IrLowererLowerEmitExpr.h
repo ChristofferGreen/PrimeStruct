@@ -67,10 +67,87 @@
     return false;
   };
 
+  // An array a definition returns that is a heap buffer (IrLowererReturnedArray.h) and is only read or copied by
+  // the call it is an argument of (`make()[0]`, `make().count()`, a call that returns a scalar, `assign`) is bound
+  // to a hidden local that lives to the end of the statement and frees the buffer there.
+  auto hoistReturnedArrayArguments = [&](const Expr &expr,
+                                         const LocalMap &localsIn,
+                                         Expr &rewrittenOut,
+                                         LocalMap &hoistedLocals) -> bool {
+    if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isFieldAccess ||
+        expr.args.empty() || fileScopeStack.empty() || setupStage.statementNesting <= 0) {
+      return false;
+    }
+    const auto returnedArrayCallee = [&](const Expr &arg) -> const Definition * {
+      if (arg.kind != Expr::Kind::Call || arg.isBinding || arg.isMethodCall || arg.isFieldAccess ||
+          arg.isBraceConstructor) {
+        return nullptr;
+      }
+      const Definition *argCallee = resolveDefinitionCall(arg);
+      return argCallee != nullptr &&
+                     ir_lowerer::declaresScalarArrayResult(*argCallee, valueKindFromTypeName)
+                 ? argCallee
+                 : nullptr;
+    };
+    if (std::none_of(expr.args.begin(), expr.args.end(), [&](const Expr &arg) {
+          return returnedArrayCallee(arg) != nullptr;
+        })) {
+      return false;
+    }
+    const bool readsOnly = ir_lowerer::callReadsReturnedArrays(
+        expr, localsIn, resolveDefinitionCall, getReturnInfo, inferStructExprPath);
+    if (!readsOnly) {
+      return false;
+    }
+    bool hoisted = false;
+    for (size_t i = 0; i < expr.args.size(); ++i) {
+      const Expr &arg = expr.args[i];
+      if (returnedArrayCallee(arg) == nullptr) {
+        continue;
+      }
+      if (!hoisted) {
+        rewrittenOut = expr;
+        hoistedLocals = localsIn;
+        hoisted = true;
+      }
+      Expr hiddenBinding;
+      hiddenBinding.kind = Expr::Kind::Call;
+      hiddenBinding.isBinding = true;
+      hiddenBinding.name = "__returned_array_" + std::to_string(allocTempLocal());
+      hiddenBinding.namespacePrefix = arg.namespacePrefix;
+      hiddenBinding.sourceLine = arg.sourceLine;
+      hiddenBinding.sourceColumn = arg.sourceColumn;
+      hiddenBinding.args.push_back(arg);
+      const size_t scopeDepth = fileScopeStack.size() - 1;
+      const size_t entriesBefore = fileScopeStack[scopeDepth].size();
+      if (!emitStatement(hiddenBinding, hoistedLocals)) {
+        return true;
+      }
+      for (size_t entry = entriesBefore; entry < fileScopeStack[scopeDepth].size(); ++entry) {
+        if (fileScopeStack[scopeDepth][entry] < 0) {
+          setupStage.statementTemporaryDrops.push_back(fileScopeStack[scopeDepth][entry]);
+        }
+      }
+      Expr nameExpr;
+      nameExpr.kind = Expr::Kind::Name;
+      nameExpr.name = hiddenBinding.name;
+      nameExpr.namespacePrefix = arg.namespacePrefix;
+      rewrittenOut.args[i] = std::move(nameExpr);
+    }
+    return hoisted;
+  };
+
   emitExpr = [&, semanticProgram](const Expr &expr, const LocalMap &localsIn) -> bool {
     if (expr.isLambda) {
       error = "IR backends do not support lambdas";
       return false;
+    }
+    {
+      Expr hoistedExpr;
+      LocalMap hoistedLocals;
+      if (hoistReturnedArrayArguments(expr, localsIn, hoistedExpr, hoistedLocals)) {
+        return error.empty() && emitExpr(hoistedExpr, hoistedLocals);
+      }
     }
     // A fresh builtin vector that is only read (`make_values().count()`, `make_rows()[1i32].id`) is a hidden
     // local of a scope that spans the read: it is lowered like any named vector and destroyed once the scalar

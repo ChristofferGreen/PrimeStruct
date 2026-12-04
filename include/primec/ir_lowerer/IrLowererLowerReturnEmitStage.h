@@ -28,6 +28,10 @@ struct LowerReturnEmitInlineContext {
   bool returnsArray = false;
   LocalInfo::ValueKind returnKind = LocalInfo::ValueKind::Unknown;
   int32_t returnLocal = -1;
+  // Set while the expansion returns an array: whether the result is an owned heap buffer (IrLowererReturnedArray.h),
+  // and the definition whose call result a `return` hands on as it is.
+  int32_t ownedResultFlagLocal = -1;
+  std::string forwardDefPath;
   std::vector<size_t> returnJumps;
   // Depth of the cleanup scope stack with the callee body's scope on top; a return from a
   // nested block cleans the scopes above it before jumping to the call's exit.

@@ -109,7 +109,6 @@ bool emitInlineDefinitionCallImpl(
     auto &resolveStructTypeName = structTypeResolutionAdapters.resolveStructTypeName;
     auto &emitStructCopySlots = stateOut.emitStructCopySlots;
     auto &emitFileScopeCleanup = stateOut.emitFileScopeCleanup;
-
     // TODO-4747 Phase 1: definitions statically identified as safe for real
     // (non-inlined) Call/CallVoid emission - see
     // computeRealCallEligibleDefinitionPaths - are redirected here instead of
@@ -778,7 +777,6 @@ bool emitInlineDefinitionCallImpl(
       popInlineStack();
       return false;
     }
-
     if (!ir_lowerer::emitRequirementContractChecks(
             callee,
             function,
@@ -1126,6 +1124,7 @@ bool emitInlineDefinitionCallImpl(
                 .function = &function,
                 .returnInfo = &returnInfo,
                 .allocTempLocal = [&]() { return allocTempLocal(); },
+                .allocateOwnedResultFlag = mayReturnOwnedArray(callee),
             },
             contextSetup,
             error)) {
@@ -1136,6 +1135,7 @@ bool emitInlineDefinitionCallImpl(
     context.returnsArray = contextSetup.returnsArray;
     context.returnKind = contextSetup.returnKind;
     context.returnLocal = contextSetup.returnLocal;
+    context.ownedResultFlagLocal = contextSetup.ownedResultFlagLocal;
     context.bodyScopeDepth = fileScopeStack.size();
 
     InlineContext *prevContext = activeInlineContext;
@@ -1176,7 +1176,6 @@ bool emitInlineDefinitionCallImpl(
       popInlineStack();
       return false;
     }
-
     if (!ir_lowerer::runLowerInlineCallReturnValueStep(
             {
                 .function = &function,
@@ -1192,7 +1191,8 @@ bool emitInlineDefinitionCallImpl(
     if (requireValue && context.returnsVoid && !structDef && isGeneratedMapInsertHelper) {
       function.instructions.push_back({IrOpcode::PushI32, 0});
     }
-
+    publishReturnedArrayResult(
+        function.instructions, setupStage.returnedArrayResult, context, prevContext);
     popInlineStack();
     return true;
 }

@@ -45,6 +45,39 @@ bump([array<i32> mut] p) {
   return(q[1] + p[1])
 }
 
+[array<i32>]
+dup_array([array<i32>] src) {
+  [array<i32> mut] c{src}
+  c[0] = 50
+  return(c)
+}
+
+[array<i32>]
+pick_array([array<i32>] src, [bool] first) {
+  [array<i32> mut] c{src}
+  if(first) {
+    c[0] = 11
+    return(c)
+  }
+  c[0] = 22
+  return(c)
+}
+
+[array<i32>]
+forward_array([array<i32>] src) {
+  return(dup_array(src))
+}
+
+[array<i32>]
+literal_array([i32] first) {
+  return(array<i32>{first, first + 1})
+}
+
+[i32]
+total_array([array<i32>] values) {
+  return(values[0] + values.count())
+}
+
 [effects(heap_alloc)]
 sum_bag([Bag] bag) {
   return(bag.values[0] + bag.values[1] + bag.values.count())
@@ -201,6 +234,61 @@ TEST_CASE("assigning an array and binding a mutable array from a parameter copy"
     print_line(other[1])
 )",
                        "7\n8\n3\n75\n5\n");
+}
+
+// A definition that returns a `mut` array copy hands the caller a heap buffer: a binding of the call result (`mut` or
+// not) owns it, `assign` frees the buffer it replaces, and a call result that is only read is freed at the end of
+// the statement. The programs print the heap change last.
+
+TEST_CASE("a returned mutable array copy is owned by the binding of the call") {
+  runArrayFieldProgram("array_returned_copy_bindings",
+                       R"(
+    [array<i32> mut] a{array<i32>{1, 2}}
+    [array<i32> mut] d{dup_array(a)}
+    [array<i32>] e{pick_array(a, true)}
+    [array<i32>] g{pick_array(a, false)}
+    [array<i32> mut] l{literal_array(3)}
+    print_line(d[0])
+    print_line(e[0] + g[0])
+    print_line(a[0])
+    l = dup_array(l)
+    print_line(l[0] + l[1])
+    [array<i32>] f{forward_array(a)}
+    print_line(f[0])
+)",
+                       "50\n33\n1\n54\n50\n");
+}
+
+TEST_CASE("a returned array copy that is only read inside an expression is freed") {
+  runArrayFieldProgram("array_returned_copy_expressions",
+                       R"(
+    [array<i32> mut] a{array<i32>{1, 2}}
+    [array<i32> mut] d{dup_array(a)}
+    print_line(dup_array(a)[1])
+    print_line(dup_array(a).count())
+    print_line(total_array(dup_array(a)) + total_array(d))
+    d = dup_array(d)
+    [i32 mut] i{0}
+    while(i < 3) {
+      [array<i32>] h{dup_array(a)}
+      print_line(h[0] + dup_array(a)[0])
+      i = i + 1
+    }
+)",
+                       "2\n2\n104\n100\n100\n100\n");
+}
+
+TEST_CASE("a returned array copy is not freed twice when the callee returns it") {
+  runArrayFieldProgram("array_returned_copy_forwarded",
+                       R"(
+    [array<i32> mut] a{array<i32>{1, 2}}
+    [array<i32>] f{forward_array(a)}
+    [array<i32> mut] g{forward_array(f)}
+    g[1] = 9
+    print_line(f[0] + f[1] + g[1])
+    print_line(forward_array(g)[1])
+)",
+                       "61\n9\n");
 }
 
 TEST_CASE("structs with array fields live in vectors and are copied with them") {

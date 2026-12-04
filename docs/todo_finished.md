@@ -2965,6 +2965,7 @@ are left unarchived.
 | TODO-6797 | A startup course failure prints only its first problem and the process lingers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6798 | check_hsk1_course.py misses what the server's course validator rejects | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6799 | check_hsk1_course.py does not yet mirror the leak, level, wording, picture and pinyin-option rules of the c... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
+| TODO-6805 | A `mut` array copy returned from a definition leaks its heap buffer | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6809 | Six contrast words of groups 1 to 5 have no contrast pair | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6810 | check_hsk1_course.py crashes with an IndexError on a template whose English names a slot the frame lacks | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6811 | A template's `{s}` ending writes "studys" for a verb ending in a consonant and y | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
