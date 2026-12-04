@@ -109,9 +109,11 @@ Grading:
 - Extra wrong tiles grow with the level: none at first; then one to three tiles that tempt (不 against 没, a wrong
   measure word, 吗 against 什么, a word of the same category that does not fit the picture), from the generator of
   engine_probe_patterns.prime; at the top only typing.
-- Evidence: a right tile answer counts as an answer after help (FSRS Hard, no delayed pass, no level 4 or 5
-  evidence). A typed answer counts in full. Switching from tiles to typing during a question makes it a typed answer;
-  switching to tiles after a typed miss is the scaffold.
+- Evidence (owner's decision, 2026-12-04): a right tile answer counts half as much as typing the characters. In
+  practice: it is graded FSRS Hard (a shorter next interval than Good); a delayed pass by tiles adds half a pass, so
+  two tile passes equal one typed pass toward mastery; and wherever a skill level counts evidence, a tile answer
+  counts 0.5 of a typed answer. A wrong tile answer counts as a full miss. Switching from tiles to typing during a
+  question makes it a typed answer; switching to tiles after a typed miss is the scaffold, which counts as tiles.
 - Slot frames in tile mode show a small set of tiles per slot: the right fillers mixed with fillers of other categories.
 
 ## 6. Fitting the sentence to the learner
