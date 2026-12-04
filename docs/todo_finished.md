@@ -2910,6 +2910,7 @@ are left unarchived.
 | TODO-6740 | Learning path data: regions, order and gate skills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6741 | The learning path map page | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6744 | Review camp and the Continue bar on the map | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6745 | The learning path map becomes the home page | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6753 | StepByStep menu: Path, Practice, Words, Progress, More | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->

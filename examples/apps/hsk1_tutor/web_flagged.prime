@@ -207,7 +207,7 @@ flagged_page([Course] course, [Learner] learner, [i64] day, [StringView] message
   write_pair_review(page, course, learner)
   open_tag(page, "div", "row")
   link_tag(page, "/tutor", "btn primary", "Back to the Tutor")
-  link_tag(page, "/", "btn", "Today")
+  link_tag(page, "/#here", "btn", "The map")
   page.endElement("div")
   layout_end(page)
   return(page.out)

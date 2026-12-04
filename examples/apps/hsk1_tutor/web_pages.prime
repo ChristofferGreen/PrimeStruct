@@ -141,7 +141,7 @@ layout_begin([/std/html/Writer mut] page, [StringView] title, [Place] current, [
   page.beginElement("nav")
   page.attribute("class", "main")
   page.attribute("aria-label", "Main")
-  nav_item(page, "/path", "Path", Place.path, current, 0)
+  nav_item(page, "/", "Path", Place.path, current, 0)
   nav_item(page, "/tutor", "Practice", Place.practice, current, dueCount)
   nav_item(page, "/words", "Words", Place.words, current, 0)
   nav_item(page, "/progress", "Progress", Place.progress, current, 0)
@@ -188,49 +188,6 @@ task_title([Course] course, [Learner] learner, [NextTask] task) {
 }
 
 [effects(heap_alloc)]
-write_next_card([/std/html/Writer mut] page, [Course] course, [Learner] learner, [NextTask] task, [i32] dueCount) {
-  page.beginElement("section")
-  page.attribute("class", "card")
-  page.attribute("aria-labelledby", "next-h")
-  open_tag(page, "div", "")
-  text_tag(page, "p", "eyebrow", "Next")
-  page.beginElement("h1")
-  page.attribute("id", "next-h")
-  page.text(task_title(course, learner, task).view())
-  page.endElement("h1")
-  [String mut] why{String{}}
-  if(!task.kind.view().equalsText("none")) {
-    why.appendString(task.reason)
-    why.append(". ")
-  }
-  if(dueCount == 1) {
-    why.append("Today's session also covers your 1 due review.")
-  }
-  if(dueCount > 1) {
-    why.append("Today's session also covers your ")
-    why.appendString(number_string(dueCount))
-    why.append(" due reviews.")
-  }
-  text_tag(page, "p", "muted", why.view())
-  page.endElement("div")
-  open_tag(page, "div", "row")
-  link_tag(page, "/tutor", "btn primary", if(learner.phase.view().equalsText("asking"), then() { "Resume" }, else() { "Start" }))
-  open_tag(page, "div", "group")
-  page.attribute("role", "group")
-  page.attribute("aria-label", "Session length")
-  choice_form(page, "/session", "minutes", "5", "5 min", learner.minutes == 5)
-  choice_form(page, "/session", "minutes", "10", "10 min", learner.minutes == 10)
-  choice_form(page, "/session", "minutes", "20", "20 min", learner.minutes == 20)
-  page.endElement("div")
-  link_tag(page, "/progress", "", "Pick something else")
-  if(!placement_taken(learner)) {
-    link_tag(page, "/placement", "", "Find my level")
-  }
-  page.endElement("div")
-  page.endElement("section")
-}
-
-[effects(heap_alloc)]
 write_due_list([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i64] day, [vector<i32>] due) {
   page.beginElement("section")
   page.attribute("aria-labelledby", "due-h")
@@ -240,7 +197,7 @@ write_due_list([/std/html/Writer mut] page, [Course] course, [Learner] learner, 
   page.endElement("h2")
   open_tag(page, "ul", "plain due")
   if(due.count() == 0) {
-    text_tag(page, "li", "", "Nothing is due. New work comes from the recommendation above.")
+    text_tag(page, "li", "", "Nothing is due. New work comes from Continue above.")
   }
   for([i32 mut] n{0}; n < due.count(); ++n) {
     open_tag(page, "li", "")
@@ -311,69 +268,6 @@ learner_is_new([Learner] learner, [i64] day) {
   [vector<i32>] due{due_skills(learner, day)}
   return(learner.log.count() == 0 && learner.history.count() == 0 && learner.taught.count() == 0 &&
          !placement_taken(learner) && !learner.phase.view().equalsText("asking") && due.count() == 0)
-}
-
-// Step one for a new learner (TODO-6521): the guide to pinyin, tones and typing, with a skip.
-[effects(heap_alloc)]
-write_guide_card([/std/html/Writer mut] page) {
-  page.beginElement("section")
-  page.attribute("class", "card")
-  page.attribute("aria-labelledby", "guide-h")
-  text_tag(page, "p", "eyebrow", "Step 1")
-  page.beginElement("h1")
-  page.attribute("id", "guide-h")
-  page.text("Start with a short guide to pinyin and typing")
-  page.endElement("h1")
-  text_tag(page, "p", "muted", "What the tone marks mean, how to type your answers and Chinese characters, and three warm-up questions that are not counted. About five minutes.")
-  open_tag(page, "div", "row")
-  link_tag(page, "/start/pinyin", "btn primary", "Read the guide")
-  page.beginForm("post", "/start/pinyin/seen")
-  page.button("I already know this")
-  page.endForm()
-  page.endElement("div")
-  page.endElement("section")
-}
-
-// What a learner with no evidence is offered (brief section 4): Find my level, Start from the beginning, Ask a quick question.
-// Until the guide is seen, the first two go through it and then continue.
-[effects(heap_alloc)]
-write_starts_card([/std/html/Writer mut] page, [Course] course, [bool] guideSeen) {
-  page.beginElement("section")
-  page.attribute("class", "card")
-  page.attribute("aria-labelledby", "starts-h")
-  text_tag(page, "p", "eyebrow", "Start here")
-  page.beginElement("h1")
-  page.attribute("id", "starts-h")
-  page.text("Where would you like to begin?")
-  page.endElement("h1")
-  text_tag(page, "p", "muted", "Pick one. You can change your mind later and nothing is graded until you answer.")
-  open_tag(page, "ul", "plain starts")
-  open_tag(page, "li", "")
-  link_tag(page, if(guideSeen, then() { "/placement" }, else() { "/start/pinyin?next=placement" }), "btn primary", "Find my level")
-  text_tag(page, "p", "small", "Five questions, no feedback until the end. The tutor then starts at your level.")
-  page.endElement("li")
-  open_tag(page, "li", "")
-  [String mut] first{stringFrom("/tutor?skill=")}
-  [String mut] beginning{String{}}
-  if(course.skills.count() > 0) {
-    first.appendString(course.skills[0].id)
-    beginning.append("Begin with ")
-    beginning.appendString(course.skills[0].name)
-    beginning.append(" and work up the Skill Map.")
-  }
-  if(!guideSeen) {
-    first.clear()
-    first.append("/start/pinyin?next=beginning")
-  }
-  link_tag(page, first.view(), "btn", "Start from the beginning")
-  text_tag(page, "p", "small", beginning.view())
-  page.endElement("li")
-  open_tag(page, "li", "")
-  write_ask_form(page, "", "Ask a quick question")
-  text_tag(page, "p", "small", "The answer comes from the course data and your session stays as it is.")
-  page.endElement("li")
-  page.endElement("ul")
-  page.endElement("section")
 }
 
 // One figure of the progress strip: a big number and what it counts.
@@ -459,43 +353,6 @@ write_group_state_tag([/std/html/Writer mut] page, [i32] state) {
   text_tag(page, "span", tone, group_state_text(state))
 }
 
-// Today's offer of a word group, beside the next skill: one slim row with the group's title, goal and a button. Nothing when no
-// group is open or in progress.
-[effects(heap_alloc)]
-write_group_offer([/std/html/Writer mut] page, [Course] course, [Learner] learner) {
-  [i32] pos{group_next_offer(learner, course)}
-  if(pos < 0) {
-    return()
-  }
-  [WordGroup] group{course.groups[pos]}
-  [i32] state{group_state(learner, course, pos)}
-  open_tag(page, "section", "offer")
-  page.attribute("aria-labelledby", "offer-h")
-  open_tag(page, "div", "")
-  open_tag(page, "p", "eyebrow")
-  page.attribute("id", "offer-h")
-  page.text(if(state == 2, then() { "Word group in progress" }, else() { "New word group" }))
-  page.endElement("p")
-  open_tag(page, "p", "")
-  text_tag(page, "strong", "", group.title.view())
-  page.text(": ")
-  page.text(group.goal.view())
-  page.endElement("p")
-  [String] figures{group_figures_text(course, learner, pos)}
-  text_tag(page, "p", "small", figures.view())
-  page.endElement("div")
-  [String mut] href{stringFrom("/group?id=")}
-  href.appendString(group.id)
-  [String mut] label{stringFrom(if(state == 2, then() { "Continue: " }, else() { "Start: " }))}
-  label.appendString(group.title)
-  open_tag(page, "a", "btn")
-  page.attribute("href", href.view())
-  page.attribute("aria-label", label.view())
-  page.text(if(state == 2, then() { "Continue" }, else() { "Start" }))
-  page.endElement("a")
-  page.endElement("section")
-}
-
 // The word groups on the Skill Map: one tile per group with its state, size and requirements; a tile links to the group's
 // place on the groups list.
 [effects(heap_alloc)]
@@ -548,38 +405,6 @@ write_map_groups([/std/html/Writer mut] page, [Course] course, [Learner] learner
   }
   page.endElement("ul")
   page.endElement("section")
-}
-
-// The Today screen: for a new learner the three starts, otherwise the one recommended action; then the three figures, what
-// is due (or how the tutor works) and the course mastery.
-[String effects(heap_alloc)]
-today_page([Course] course, [Learner] learner, [i64] day) {
-  [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Today", Place.path, due_count(learner, day), false)
-  [vector<i32>] due{due_skills(learner, day)}
-  [bool] fresh{learner_is_new(learner, day)}
-  if(fresh) {
-    if(!learner.guideSeen) {
-      write_guide_card(page)
-    }
-    write_starts_card(page, course, learner.guideSeen)
-    if(learner.guideSeen) {
-      write_group_offer(page, course, learner)
-    }
-  } else {
-    [NextTask] task{choose_task(learner, course, day)}
-    write_next_card(page, course, learner, task, due.count())
-    write_group_offer(page, course, learner)
-  }
-  write_figures(page, course, learner, due.count())
-  if(fresh) {
-    write_how_it_works(page)
-  } else {
-    write_due_list(page, course, learner, day, due)
-  }
-  write_mastery(page, learner)
-  layout_end(page)
-  return(page.out)
 }
 
 [String effects(heap_alloc)]

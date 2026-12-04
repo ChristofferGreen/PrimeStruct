@@ -201,6 +201,7 @@ story_page([Course] course, [Learner] learner, [i32] groupPos, [i64] day, [Strin
     page.endElement("section")
   }
   open_tag(page, "div", "row")
+  link_tag(page, "/#here", "btn primary", "Back to the map")
   link_tag(page, "/stories", "btn", "All stories")
   link_tag(page, "/words", "btn", "Words")
   page.endElement("div")

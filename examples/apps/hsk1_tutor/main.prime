@@ -9,8 +9,9 @@
 // the file and the entry (course_load.prime). Deployed, `primec --emit=optcpp` makes src/app.cpp and deploy/Dockerfile
 // compiles it statically (deploy/README.md).
 // Routes:
-//   GET  /                  Today          GET  /progress      Skill Map (?skill=P1 selects a skill); /map redirects here
-//   GET  /path              the learning path map: a serpentine SVG road, a stop per word group, the review camp and the Continue bar, then the same as a list
+//   GET  /                  the learning path map (the home page)   GET  /progress      Skill Map (?skill=P1 selects a skill); /map redirects here
+//                           a serpentine SVG road, a stop per word group, the review camp and the Continue bar, what Today used to show, then the same as a list
+//   GET  /path              redirects to /
 //   GET  /tutor             the Tutor: resumes the pending question, else starts a session (?skill=P1 practises one skill)
 //   POST /tutor/tile        a tile tap, the Type / Tap words toggle or the pinyin switch of a sentence question
 //   POST /tutor/answer /tutor/dont-know /tutor/cant-listen /tutor/just-tell-me /tutor/easier /tutor/harder   one answer or action
@@ -176,13 +177,11 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
     prepare(app, learner, request, response)
     learner.wordRun = false
-    response.html(today_page(app.course, learner, today_number()))
-  })
-  // The learning path map (TODO-6741): the course as one road, a stop per word group, from the learner's progress.
-  app.get("/path", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
-    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
-    prepare(app, learner, request, response)
     response.html(path_page(app.course, learner, today_number()))
+  })
+  // The old address of the learning path map: the map is the home page now (TODO-6745).
+  app.get("/path", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    response.redirect("/")
   })
   // A quick question reads the course only: no session is opened, so nothing about the learner can change.
   app.get("/ask", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
@@ -836,7 +835,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
       response.redirect(back.view())
       return()
     }
-    response.redirect("/groups")
+    response.redirect("/#here")
   })
   app.get("/healthz",[]([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     response.text("ok", "text/plain; charset=utf-8")

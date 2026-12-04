@@ -381,7 +381,7 @@ write_pass_sections([/std/html/Writer mut] page, [Course] course, [Learner] lear
     when.append(". Later reviews are spaced by FSRS-6 from how well you remember each skill, and a missed review lowers a skill by one level.")
   }
   text_tag(page, "p", "muted", when.view())
-  link_tag(page, "/", "btn", "Open Today")
+  link_tag(page, "/#here", "btn", "Open the map")
   page.endElement("section")
 }
 

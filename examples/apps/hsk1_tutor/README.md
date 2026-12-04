@@ -20,8 +20,9 @@ listens, with a message naming the file and the entry. `deploy/` has the contain
 
 ## Screens
 
-- **Today**: a new learner is offered Find my level, Start from the beginning and Ask a quick question; after that the one
-  recommended next action, 5/10/20 minute sessions, three progress figures, what is due, course mastery.
+- **Path** (`/`, the home page; `/path` redirects here): the learning path map with the Continue bar and the review camp,
+  then three progress figures, what is due (or how the tutor works), 5/10/20 minute sessions, Find my level, Ask a quick
+  question and course mastery.
 - **Ask a quick question** (`/ask?q=`): a word (Hanzi, pinyin or English) or a grammar point answered from the course data with
   its lesson example; it opens no session, so the learner's state is unchanged.
 - **Skill Map**: the 24 skills in seven branches, levels 0 to 5, the target (Independent or Full mastery), focus.

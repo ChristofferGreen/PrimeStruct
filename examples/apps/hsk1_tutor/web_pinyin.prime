@@ -316,7 +316,7 @@ write_warmups([/std/html/Writer mut] page, [i32] checked, [StringView] answer, [
   page.endElement("section")
 }
 
-// Where "Continue" goes after the guide: "placement" to Find my level, "beginning" to the first skill, anything else Today.
+// Where "Continue" goes after the guide: "placement" to Find my level, "beginning" to the first skill, anything else the map.
 [String effects(heap_alloc)]
 guide_target([Course] course, [StringView] next) {
   if(next.equalsText("placement")) {
@@ -327,7 +327,7 @@ guide_target([Course] course, [StringView] next) {
     target.appendString(course.skills[0].id)
     return(target)
   }
-  return(stringFrom("/"))
+  return(stringFrom("/#here"))
 }
 
 [String effects(heap_alloc)]
@@ -338,14 +338,14 @@ continue_label([StringView] next) {
   if(next.equalsText("beginning")) {
     return(stringFrom("Done: on to the first lesson"))
   }
-  return(stringFrom("Done: back to Today"))
+  return(stringFrom("Done: back to the map"))
 }
 
 [effects(heap_alloc)]
 write_guide_actions([/std/html/Writer mut] page, [Learner] learner, [StringView] next) {
   open_tag(page, "div", "row")
   if(learner.guideSeen) {
-    link_tag(page, "/", "btn primary", "Back to Today")
+    link_tag(page, "/#here", "btn primary", "Back to the map")
   } else {
     page.beginForm("post", "/start/pinyin/seen")
     page.input("hidden", "next", next)

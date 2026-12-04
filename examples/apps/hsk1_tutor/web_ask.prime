@@ -1,6 +1,6 @@
 // The quick-question page (/ask?q=): the words and grammar points that answer a one-off question, with the lesson example
 // that teaches each. It is built from the course alone (no learner goes in), so asking never changes a session; the page
-// links back to Today, where the learner's own place is.
+// links back to the map, where the learner's own place is.
 
 import<"./web_pages.prime">
 import /std/collections/*
@@ -133,7 +133,7 @@ ask_page([Course] course, [StringView] query) {
   }
   text_tag(page, "p", "small", "This answers from the course data only and records nothing: your session and your levels stay as they were.")
   open_tag(page, "div", "row")
-  link_tag(page, "/", "btn primary", "Back to Today")
+  link_tag(page, "/#here", "btn primary", "Back to the map")
   link_tag(page, "/progress", "btn", "Skill Map")
   page.endElement("div")
   page.endElement("section")

@@ -25,7 +25,7 @@ Everything else goes in a **More** menu at the end (a `<details>` dropdown, no s
 Save and restore, About, Coverage (for course authors).
 
 - The brand (步步 StepByStep) also links to `/`.
-- "Today" is gone: nothing it showed is lost; it moves into the Continue bar and camp (TODO-6744, TODO-6745).
+- "Today" is gone: nothing it showed is lost; it moves into the Continue bar and camp (TODO-6744, TODO-6745; done: `/` is the map and `/path` redirects to it).
 - "Tutor" is renamed **Practice**; Practice shows the count of due reviews as a small badge.
 - The Skill Map moves from `/map` to `/progress` (with `/map` redirecting), so "map" means the path only.
 - The current item is the place the page belongs to: a group page lights Path, a word page opened from the list lights

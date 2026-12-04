@@ -145,7 +145,6 @@ of sync with them.
 | TODO-6736 | Slot rules refuse a number after 星期 before a pronoun, verb or 都, and a person word before 星期, 月 or 天 | ready | hsk1-tutor |
 | TODO-6742 | Step dots between stops and forks in the path | ready | hsk1-tutor |
 | TODO-6743 | Region gates: a mixed skill check that opens the next region | ready | hsk1-tutor |
-| TODO-6745 | The learning path map becomes the home page | ready | hsk1-tutor |
 | TODO-6746 | Region landscape art for the learning path | ready | hsk1-tutor |
 | TODO-6754 | StepByStep Words page: Ask search and a Stories switch | ready | hsk1-tutor |
 | TODO-6755 | StepByStep Progress page: skills, assessment, history | ready | hsk1-tutor |
@@ -1857,18 +1856,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a learner who passes the Hello gate sees the Asking stops unlocked
   - stop_rule: gates and their check.
   - repro: regions have no checkpoint.
-
-- [ ] TODO-6745: The learning path map becomes the home page
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1PathPlan.md section 3: `/` shows the map; Today's content moves into the Continue bar and the camp; the nav's Today becomes the map; finishing a step returns to the map with the new dot filled.
-  - acceptance:
-    - `/` is the map; nothing Today showed is lost
-  - stop_rule: the home page switch.
-  - repro: the home page is a list, not the road.
 
 - [ ] TODO-6746: Region landscape art for the learning path
   - owner: ai
