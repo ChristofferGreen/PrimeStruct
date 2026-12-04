@@ -148,7 +148,6 @@ of sync with them.
 | TODO-6746 | Region landscape art for the learning path | ready | hsk1-tutor |
 | TODO-6754 | StepByStep Words page: Ask search and a Stories switch | ready | hsk1-tutor |
 | TODO-6755 | StepByStep Progress page: skills, assessment, history | ready | hsk1-tutor |
-| TODO-6756 | StepByStep focused header inside sessions | ready | hsk1-tutor |
 | TODO-6707 | Write word groups 16 to 20: routine, food, meals, wants, shopping | ready | hsk1-tutor |
 | TODO-6708 | Write word groups 21 to 25: towns, locations, getting around, school years | deferred | hsk1-tutor |
 | TODO-6709 | Write word groups 26 to 29: class, work and leisure, describing, weather and health | deferred | hsk1-tutor |
@@ -1892,14 +1891,3 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the one page.
   - repro: progress is spread over Skill Map and Assessment.
 
-- [ ] TODO-6756: StepByStep focused header inside sessions
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor menu (docs/Hsk1NavPlan.md; owner's request, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1NavPlan.md "Inside a session": in the tutor, placement, assessment and a region gate the header shows the mark, a short progress line and one Back to the path link instead of the full menu.
-  - acceptance:
-    - each session page has one way out, back to the path
-  - stop_rule: the session header.
-  - repro: a session shows the whole menu.

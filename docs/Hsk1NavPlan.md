@@ -39,9 +39,13 @@ Save and restore, About, Coverage (for course authors).
 
 ## Inside a session
 
-The tutor, a placement run, the assessment and a region gate are focused: the menu shrinks to the mark, a short
-progress line and one **Back to the path** link, so a session has one way out and no distractions. Finishing returns to
-the map with the new dot filled.
+The tutor, batches, a placement run, the assessment and a region gate keep the normal header and menu (decision
+2026-12-04). The tutor and batches light Practice, placement lights Practice and the assessment lights Progress. The
+session's progress bar sits in a header slot after the menu, with the close link ("End the session and go back to the
+map") at its start: at wide widths the slot grows into the free space to the right of the nav, and at narrow widths
+(phone) it wraps to its own full-width row directly under the menu. It is CSS only, with no script; the bar keeps its
+`progressbar` role and label, and the group is named by the session title. The More menu is the normal one. Finishing
+returns to the map with the new dot filled.
 
 ## Leaves
 
@@ -50,4 +54,4 @@ the map with the new dot filled.
 | TODO-6753 | The new menu: Path · Practice · Words · Progress · More, current-item mapping, `/progress` with `/map` redirect |
 | TODO-6754 | Words page: Ask search on top, a Words / Stories switch |
 | TODO-6755 | Progress page: Skill Map, Assessment entry and practice history together |
-| TODO-6756 | Focused session header for tutor, placement, assessment and gates |
+| TODO-6756 | Session progress bar inside the normal header for tutor, placement, assessment and gates |

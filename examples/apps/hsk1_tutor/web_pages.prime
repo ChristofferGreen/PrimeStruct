@@ -114,10 +114,39 @@ nav_more([/std/html/Writer mut] page, [Place] current) {
   page.endElement("details")
 }
 
-// The start of every page: head, header with the brand and the menu, and `<main>` left open. `dueCount` is the Practice
-// badge (0 shows none).
+// The session slot of the header: a close link and a progress bar that grows into the free space beside the menu, or
+// fills its own row under the menu on a narrow screen (CSS only).
 [effects(heap_alloc)]
-layout_begin([/std/html/Writer mut] page, [StringView] title, [Place] current, [i32] dueCount, [bool] wide) {
+session_slot([/std/html/Writer mut] page, [StringView] title, [StringView] closeLabel, [StringView] what, [i32] percent) {
+  open_tag(page, "div", "session")
+  page.attribute("role", "group")
+  page.attribute("aria-label", title)
+  open_tag(page, "a", "close")
+  page.attribute("href", "/")
+  page.attribute("aria-label", closeLabel)
+  page.attribute("title", closeLabel)
+  page.text("✕")
+  page.endElement("a")
+  open_tag(page, "div", "track")
+  page.attribute("role", "progressbar")
+  page.attribute("aria-label", what)
+  page.attribute("aria-valuemin", "0")
+  page.attribute("aria-valuemax", "100")
+  page.attribute("aria-valuenow", number_string(percent).view())
+  [String mut] width{stringFrom("width:")}
+  width.appendString(number_string(percent))
+  width.append("%")
+  open_tag(page, "span", "")
+  page.attribute("style", width.view())
+  page.endElement("span")
+  page.endElement("div")
+  page.endElement("div")
+}
+
+// The head and header of every page, up to `</header>`: the brand, the menu and, for a session, the session slot.
+// `dueCount` is the Practice badge (0 shows none).
+[effects(heap_alloc)]
+header_begin([/std/html/Writer mut] page, [StringView] title, [Place] current, [i32] dueCount, [bool] session, [StringView] closeLabel, [StringView] what, [i32] percent) {
   [String mut] full{String{}}
   full.appendBytes(title.data, title.count())
   full.append(" - StepByStep")
@@ -127,7 +156,11 @@ layout_begin([/std/html/Writer mut] page, [StringView] title, [Place] current, [
   page.beginBody()
   link_tag(page, "#content", "skip", "Skip to content")
   page.beginElement("header")
-  page.attribute("class", "top")
+  if(session) {
+    page.attribute("class", "top has-session")
+  } else {
+    page.attribute("class", "top")
+  }
   page.beginElement("a")
   page.attribute("class", "brand")
   page.attribute("href", "/")
@@ -147,7 +180,16 @@ layout_begin([/std/html/Writer mut] page, [StringView] title, [Place] current, [
   nav_item(page, "/progress", "Progress", Place.progress, current, 0)
   nav_more(page, current)
   page.endElement("nav")
+  if(session) {
+    session_slot(page, title, closeLabel, what, percent)
+  }
   page.endElement("header")
+}
+
+// The start of every page: the header and `<main>` left open.
+[effects(heap_alloc)]
+layout_begin([/std/html/Writer mut] page, [StringView] title, [Place] current, [i32] dueCount, [bool] wide) {
+  header_begin(page, title, current, dueCount, false, "", "", 0)
   page.beginElement("main")
   page.attribute("id", "content")
   if(wide) {

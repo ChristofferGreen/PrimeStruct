@@ -56,54 +56,12 @@ question_text([Item] item) {
   return(prompt.toOwned())
 }
 
+// The start of a session screen (a question, a batch, Find my level, the assessment): the normal header and menu with the
+// session's close link and progress bar in the header, and `<main>` left open. `percent` fills the bar and `what` names it for
+// a screen reader; `current` lights the menu item the session belongs to. The Practice badge is not shown in a session.
 [effects(heap_alloc)]
-focus_menu_link([/std/html/Writer mut] page, [StringView] href, [StringView] label) {
-  link_tag(page, href, "", label)
-}
-
-// The start of a question screen: a close link, the progress bar and a More menu, with `<main>` left open. `percent` fills
-// the bar and `what` names it for a screen reader.
-[effects(heap_alloc)]
-focus_begin([/std/html/Writer mut] page, [StringView] title, [StringView] closeLabel, [StringView] what, [i32] percent) {
-  [String mut] full{title.toOwned()}
-  full.append(" - StepByStep")
-  page.beginPage(full.view())
-  page.raw("<meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">")
-  page.stylesheet("/static/style.css")
-  page.beginBody()
-  link_tag(page, "#content", "skip", "Skip to content")
-  page.beginElement("header")
-  page.attribute("class", "focus-top")
-  open_tag(page, "a", "close")
-  page.attribute("href", "/")
-  page.attribute("aria-label", closeLabel)
-  page.text("✕")
-  page.endElement("a")
-  open_tag(page, "div", "track")
-  page.attribute("role", "progressbar")
-  page.attribute("aria-label", what)
-  page.attribute("aria-valuemin", "0")
-  page.attribute("aria-valuemax", "100")
-  page.attribute("aria-valuenow", number_string(percent).view())
-  [String mut] width{stringFrom("width:")}
-  width.appendString(number_string(percent))
-  width.append("%")
-  open_tag(page, "span", "")
-  page.attribute("style", width.view())
-  page.endElement("span")
-  page.endElement("div")
-  open_tag(page, "details", "more")
-  page.beginElement("summary")
-  page.attribute("aria-label", "More: progress, save and restore")
-  page.text("⋯")
-  page.endElement("summary")
-  open_tag(page, "div", "menu")
-  focus_menu_link(page, "/", "Path")
-  focus_menu_link(page, "/progress", "Progress")
-  focus_menu_link(page, "/export", "Save and restore")
-  page.endElement("div")
-  page.endElement("details")
-  page.endElement("header")
+focus_begin([/std/html/Writer mut] page, [StringView] title, [StringView] closeLabel, [StringView] what, [i32] percent, [Place] current) {
+  header_begin(page, title, current, 0, true, closeLabel, what, percent)
   page.beginElement("main")
   page.attribute("id", "content")
   page.attribute("class", "focus")
@@ -722,7 +680,7 @@ write_pinyin_guide_link([/std/html/Writer mut] page) {
 tutor_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] second) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
   [i32] percent{session_percent(learner)}
-  focus_begin(page, "Tutor", "End the session and go back to the map", "Session progress", percent)
+  focus_begin(page, "Tutor", "End the session and go back to the map", "Session progress", percent, Place.practice)
   write_turn_notes(page, first)
   write_lesson_words(page, course, first)
   write_turn_notes(page, second)
@@ -762,7 +720,7 @@ tutor_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] se
 [String effects(heap_alloc)]
 tutor_end_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] last) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  focus_begin(page, "Session finished", "Back to the map", "Session progress", 100)
+  focus_begin(page, "Session finished", "Back to the map", "Session progress", 100, Place.practice)
   write_turn_notes(page, first)
   open_tag(page, "section", "card")
   text_tag(page, "p", "eyebrow", "Session finished")
@@ -815,7 +773,7 @@ related_askable_skill([Learner] learner, [Course] course, [i32] skill) {
 tutor_nothing_page([Course] course, [Learner] learner, [StringView] skillId) {
   [i32] skill{skill_index(course.skills, skillId)}
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  focus_begin(page, "Nothing to practise yet", "Back to the map", "Session progress", 0)
+  focus_begin(page, "Nothing to practise yet", "Back to the map", "Session progress", 0, Place.practice)
   open_tag(page, "section", "card")
   text_tag(page, "p", "eyebrow", "Practise now")
   [String mut] heading{String{}}
@@ -860,7 +818,7 @@ tutor_nothing_page([Course] course, [Learner] learner, [StringView] skillId) {
 group_batch_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] batch) {
   [i32] pos{group_index(course.groups, batch.questionId.view())}
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  focus_begin(page, "Batch finished", "Back to the map", "Session progress", 100)
+  focus_begin(page, "Batch finished", "Back to the map", "Session progress", 100, Place.practice)
   write_turn_notes(page, first)
   open_tag(page, "section", "card")
   text_tag(page, "p", "eyebrow", "Batch finished")
@@ -916,7 +874,7 @@ tutor_view([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] se
 [String effects(heap_alloc)]
 word_run_intro_page([Course] course, [TutorTurn] first, [TutorTurn] second) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  focus_begin(page, "Next word", "Back to the map", "Word progress", 0)
+  focus_begin(page, "Next word", "Back to the map", "Word progress", 0, Place.practice)
   write_turn_notes(page, first)
   open_tag(page, "section", "card")
   text_tag(page, "p", "eyebrow", "Next word")
@@ -947,7 +905,7 @@ tutor_start_view([Course] course, [Learner] learner, [TutorTurn] turn, [StringVi
 [String effects(heap_alloc)]
 placement_intro_page() {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  focus_begin(page, "Find my level", "Stop and go back to the map", "Placement progress", 0)
+  focus_begin(page, "Find my level", "Stop and go back to the map", "Placement progress", 0, Place.practice)
   open_tag(page, "section", "card")
   text_tag(page, "p", "eyebrow", "Find my level")
   text_tag(page, "h1", "", "Five quick questions")
@@ -969,7 +927,7 @@ placement_page([Course] course, [Learner] learner) {
   [i32] total{placement_positions(course).count()}
   [i32] number{learner.sessionDone + 1}
   [i32] percent{if(total > 0, then() { (learner.sessionDone * 100) / total }, else() { 0 })}
-  focus_begin(page, "Find my level", "Stop and save for later", "Placement progress", percent)
+  focus_begin(page, "Find my level", "Stop and save for later", "Placement progress", percent, Place.practice)
   [String mut] where{stringFrom("Find my level · ")}
   where.appendString(number_string(number))
   where.append(" of ")
@@ -1038,7 +996,7 @@ write_placement_row([/std/html/Writer mut] page, [Course] course, [Learner] lear
 [String effects(heap_alloc)]
 placement_result_page([Course] course, [Learner] learner, [i64] day) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  focus_begin(page, "Your level", "Back to the map", "Placement progress", 100)
+  focus_begin(page, "Your level", "Back to the map", "Placement progress", 100, Place.practice)
   open_tag(page, "section", "card")
   text_tag(page, "p", "eyebrow", "Find my level")
   text_tag(page, "h1", "", "Here is where you stand")
