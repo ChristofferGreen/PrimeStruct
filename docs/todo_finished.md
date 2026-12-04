@@ -2915,12 +2915,14 @@ are left unarchived.
 | TODO-6735 | Slot rules refused 的 before a number, 天 and 小时 before 是, and particles after 去, 吃 and 喝 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6740 | Learning path data: regions, order and gate skills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6741 | The learning path map page | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6742 | Step dots between stops and forks in the path | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6744 | Review camp and the Continue bar on the map | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6745 | The learning path map becomes the home page | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6746 | Region landscape art for the learning path | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6753 | StepByStep menu: Path, Practice, Words, Progress, More | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6756 | StepByStep session progress bar inside the normal header | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6769 | The pinyin guide becomes a side quest off stop 1 instead of the Sounds start stop | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6772 | The path map matches the Fable mockup | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6776 | Slot rules refused 了 or 一下 before 吗, 吧 and a person, 想 before a person, 一点儿 before a food or drink and othe... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->

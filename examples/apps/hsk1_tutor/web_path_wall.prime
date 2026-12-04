@@ -1,0 +1,128 @@
+// The garden wall and its moon gate at a region border of the learning path map (TODO-6772, docs/Hsk1PathPlan.md), ported
+// from the mockup's `wall_band` and `gate` (docs/mockups/gen_path_map.py): a tiled wall across the map with a round gate
+// where the road crosses it, and a plaque on the wall with the skill chips of the region it closes. The gate shows the
+// state of those skills only (open when every chip is met); it opens or closes nothing, which is TODO-6743.
+// The colours are CSS classes over the `--m-*` custom properties of web_path_style.prime and web_path_art.prime.
+
+import<"./engine_groups.prime">
+import<"./web_path_art.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// The wall, a band 54 units high across the 375 wide map with a tiled roof along its top, centred on y = `wy`.
+[String effects(heap_alloc)]
+wall_band_text([i32] wy) {
+  [String mut] out{String{}}
+  out.append("<rect class='a-wall' x='-8' y='")
+  art_num(out, wy - 30)
+  out.append("' width='391' height='54'/><path class='a-thin wl' d='M-8,")
+  art_num(out, wy + 10)
+  out.append("H383'/><rect class='a-roof' x='-8' y='")
+  art_num(out, wy - 44)
+  out.append("' width='391' height='16' rx='5'/><path class='a-tiles' d='M4,")
+  art_num(out, wy - 36)
+  out.append("H375'/>")
+  return(out)
+}
+
+// The gate around (0, 0): the wall piece with its roof, the stone ring and the door (`open` shows the road through it).
+[string effects(none)]
+gate_shape([bool] open) {
+  if(open) {
+    return("<rect class='a-wall' x='-50' y='-56' width='100' height='82' rx='6'/><path class='a-roof' d='M-57,-52q11,-3 15,-17h84q4,14 15,17q-57,9 -114,0z'/><circle class='a-stone2' cy='-8' r='31'/><circle class='a-roadfill' cy='-8' r='25'/><path class='a-arch' d='M-22,-20a25,25 0 0 1 44,0'/>")
+  }
+  return("<rect class='a-wall' x='-50' y='-56' width='100' height='82' rx='6'/><path class='a-roof' d='M-57,-52q11,-3 15,-17h84q4,14 15,17q-57,9 -114,0z'/><circle class='a-stone2' cy='-8' r='31'/><circle class='a-door' cy='-8' r='25'/><path class='a-thin' d='M0,-33v50'/><circle class='a-gold' cx='-6' cy='-6' r='3.2'/><circle class='a-gold' cx='6' cy='-6' r='3.2'/>")
+}
+
+// How many of the skills in `skills` (ids separated by spaces) the learner reached.
+[i32 effects(none)]
+gate_met([Learner] learner, [StringView] skills) {
+  [i32 mut] met{0}
+  for([i32 mut] n{0}; n < list_count(skills, " "); ++n) {
+    if(skill_reached(learner, list_piece(skills, " ", n))) {
+      met = met + 1
+    }
+  }
+  return(met)
+}
+
+// The plaque on the wall face: a title and one chip per skill, filled with a tick when reached.
+[effects(heap_alloc)]
+write_gate_plaque([Reference<String> mut] out, [Learner] learner, [StringView] skills, [i32] centre, [i32] wy) {
+  [i32] count{list_count(skills, " ")}
+  [i32] met{gate_met(learner, skills)}
+  [String mut] title{stringFrom("Skill gate · ")}
+  art_num(title, met)
+  title.append(" of ")
+  art_num(title, count)
+  [i32 mut] chipsWidth{6 * (count - 1)}
+  for([i32 mut] n{0}; n < count; ++n) {
+    chipsWidth = chipsWidth + list_piece(skills, " ", n).count() * 7 + 30
+  }
+  [i32] titleWidth{title.count() * 64 / 10}
+  [i32] width{(if(chipsWidth > titleWidth, then() { chipsWidth }, else() { titleWidth })) + 20}
+  out.append("<rect class='labelbg' x='")
+  art_num(out, centre - width / 2)
+  out.append("' y='")
+  art_num(out, wy - 31)
+  out.append("' width='")
+  art_num(out, width)
+  out.append("' height='52' rx='10'/><text class='gt' text-anchor='middle' x='")
+  art_num(out, centre)
+  out.append("' y='")
+  art_num(out, wy - 15)
+  out.append("'>")
+  out.appendString(title)
+  out.append("</text>")
+  [i32 mut] left{centre - chipsWidth / 2}
+  for([i32 mut] n{0}; n < count; ++n) {
+    [StringView] id{list_piece(skills, " ", n)}
+    [i32] chip{id.count() * 7 + 30}
+    [bool] reached{skill_reached(learner, id)}
+    out.append(if(reached, then() { "<rect class='chipon' x='" }, else() { "<rect class='chipoff' x='" }))
+    art_num(out, left)
+    out.append("' y='")
+    art_num(out, wy - 7)
+    out.append("' width='")
+    art_num(out, chip)
+    out.append("' height='22' rx='11'/><text class='")
+    out.append(if(reached, then() { "gc gcon" }, else() { "gc" }))
+    out.append("' text-anchor='middle' x='")
+    art_num(out, left + chip / 2)
+    out.append("' y='")
+    art_num(out, wy + 8)
+    out.append("'>")
+    out.appendBytes(id.data, id.count())
+    out.append(if(reached, then() { " ✓" }, else() { " ○" }))
+    out.append("</text>")
+    left = left + chip + 6
+  }
+}
+
+// One wall with its gate across the map at y = `wy`; the road crosses at x = `roadX` (345 or 30), the gate stands on it (kept
+// inside the map) and the plaque on the other side of the wall. `skills` are the gate skills of the region the wall closes.
+[effects(heap_alloc)]
+write_path_wall([/std/html/Writer mut] page, [Learner] learner, [StringView] skills, [i32] roadX, [i32] wy) {
+  [bool] right{roadX > 187}
+  [i32] gateX{if(right, then() { 337 }, else() { 38 })}
+  [i32] count{list_count(skills, " ")}
+  [bool] open{count > 0 && gate_met(learner, skills) == count}
+  [String mut] out{stringFrom("<g class='o'>")}
+  out.appendString(wall_band_text(wy))
+  out.append("<g transform='translate(")
+  art_num(out, gateX)
+  out.append(" ")
+  art_num(out, wy)
+  out.append(") scale(.8)'>")
+  out.append(gate_shape(open))
+  out.append("</g>")
+  art_put(out, art_lantern(), gateX - 32, wy - 30, 70)
+  art_put(out, art_lantern(), gateX + 32, wy - 30, 70)
+  if(count > 0) {
+    write_gate_plaque(out, learner, skills, if(right, then() { 150 }, else() { 225 }), wy)
+  }
+  out.append("</g>")
+  page.raw(out.view())
+}

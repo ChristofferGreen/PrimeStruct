@@ -24,9 +24,10 @@ is always the next stop.
   beginning" still go through the guide (`next=`), and the More menu keeps its "Sounds guide" entry.
 - **Stops** are the word groups, each with one big character as its icon. States: locked, ready (pulsing ring), in
   progress (ring filling), done (flag), mastered (star). Under each stop its title, always visible.
-- **Step dots** between stops show the steps inside a group (word batches, sentences, story, questions), filled as done.
+- **Step dots** between stops show the steps inside a group, filled red as done. Today a dot is a word batch (TODO-6742); sentences, story and questions have no progress yet (TODO-6774).
 - **Forks**: where a group's `requires` allow another order (numbers needs nothing), the path branches into a short side
-  loop and rejoins, so the learner sees a choice.
+  loop and rejoins, so the learner sees a choice. A stop is a fork when it does not require the stop before it and the next stop does
+  not require it (numbers, work and leisure); its loop carries an "Any order" signpost.
 - **Gates** close each region: a checkpoint tied to the region's skills (G1, L1, Q2 ...), a short mixed check that gives
   skill evidence. Passing it opens the next region. Each gate links to the Skill Map, which stays as the detail view.
 - **Review camp**: when reviews are due, a camp stands beside the current stop with the count. One tap away; it never

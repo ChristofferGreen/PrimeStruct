@@ -237,7 +237,7 @@ path_page([Course] course, [Learner] learner, [i64] day) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
   [vector<i32>] due{due_skills(learner, day)}
   layout_begin(page, "Learning path", Place.path, due.count(), false)
-  text_tag(page, "h1", "big", "Your path")
+  text_tag(page, "h1", "srh", "Your path")
   [vector<PathStop>] stops{path_stops(course, learner)}
   if(stops.count() == 0) {
     text_tag(page, "p", "muted", "The course has no learning path yet.")
@@ -245,16 +245,16 @@ path_page([Course] course, [Learner] learner, [i64] day) {
     [i32] here{path_here(stops, course, learner)}
     [bool] fresh{learner_is_new(learner, day)}
     write_path_bar(page, course, learner, day, stops, here, due.count())
-    text_tag(page, "p", "muted", "Follow the road from the first word group to the last. A bright road is walked, a lock means a group asks for another one first.")
     if(path_has_side(course) && !learner.guideSeen) {
       open_tag(page, "p", "sidehint")
       page.text("New to pinyin? ")
       link_tag(page, course.pathRegions[0].sideLink.view(), "", "Read the Sounds guide first")
-      page.text(". It is a side quest off the first stop and never locks anything.")
+      page.text(" (a side quest, never required).")
       page.endElement("p")
     }
-    link_tag(page, "#pathlist", "skiplist", "Skip the map to the list")
+    link_tag(page, "#pathlist", "skip", "Skip the map to the list")
     write_path_map(page, course, learner, stops, here, due.count())
+    text_tag(page, "p", "muted pathhelp", "Follow the road from the first word group to the last. A bright road is walked, a lock means a group asks for another one first. The dots after a group are its word batches, filled when finished; a group on a side loop marked Any order can be done at any time.")
     open_tag(page, "div", "gobarpad")
     page.endElement("div")
     write_path_day(page, course, learner, day, fresh, due)
