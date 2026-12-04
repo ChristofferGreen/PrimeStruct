@@ -632,3 +632,37 @@ Notes that apply to the whole batch:
 | L3-c17 | L3 reading | Complete: 杯子里___水。 (there is) | 有 | 1 to 10 pass (10 n/a) |
 | L3-c18 | L3 reading | Complete the question: 桌子上有___？ (what) | 什么 | 1 to 10 pass (10 n/a) |
 | L3-c19 | L3 reading | Read: 杯子里有水，桌子上有书。 What is in the cup? Type one English word. | water | 1 to 10 pass (10 n/a) |
+
+## Explanation prompts (TODO-6449 review, 2026-12-04)
+
+The explanation prompt, rubric criteria and model answer that TODO-6449 added to `course/course.json` (one per skill) were
+read against `docs/Hsk1QuestionGuide.md`: a prompt must ask the learner to use Chinese (write or contrast real
+sentences or words), not recite terminology, and the model must be correct Chinese made of words the course teaches.
+Seventeen skills changed; all models were checked for correct Chinese and pinyin.
+
+| Skill | Verdict | First failing point | New ask |
+|---|---|---|---|
+| P1 | rewrite | asked why tone matters, a rule recited in English | Give two real words that differ only in tone (mā, mǎ) with their meanings and say how to find out which one a friend means |
+| P2 | rewrite | asked what to look at in the pinyin, about notation only | Say how to tell 是 and 四 apart in pinyin and write a sentence with each |
+| P3 | keep | contrasts how the real word 你好 is said and written; the model is correct (nǐ hǎo is said ní hǎo) |  |
+| V1 | keep | about real characters and real confusions (他 and 她, 大 and 太); the model is correct |  |
+| V2 | keep | about the parts of real words (手机, 电脑); the model is correct |  |
+| V3 | rewrite | a strategy in English with no Chinese | Say what to do and write a Chinese sentence that gets the idea across with known words |
+| G1 | rewrite | did not ask for a sentence | Write one sentence about what you are and one about how you are, and say why only one has 是 |
+| G2 | rewrite | did not ask for the questions | Write "Are you a student?" and "Who is he?" in Chinese |
+| G3 | rewrite | asked for a difference between two given sentences | Say "I am not a student" and "I do not have a book" and why the negatives differ |
+| G4 | keep | asks for a real sentence and a contrast of 想 and 要; the model is correct |  |
+| L1 | rewrite | handed over both sentences | Say "my book" and "my mother" in Chinese and why only one needs 的 |
+| L2 | rewrite | handed over both sentences | Tell where a book is and what is on a table, and say why the sentences start differently |
+| L3 | keep | asks for two real questions and their difference; the model is correct |  |
+| Q1 | rewrite | asked for 12, 20 and 21, which no lesson teaches (the numbers stop at 十) | Write 2 when counting and "two people" and say when 二 and when 两 |
+| Q2 | rewrite | said "not 三人", which is acceptable in formal Chinese | Write "three people", "one book" and "one cup of water" and say what goes between the number and the noun |
+| Q3 | rewrite | the model used 上课 and 半, which no lesson teaches | Say "On Friday at three in the afternoon I go to the shop" and where the time goes |
+| Q4 | keep | asks for a real question and an order; the model is correct |  |
+| C1 | rewrite | a listening strategy in English | Pick out the time and the place of 明天下午三点我去商店，你来吗？ in Chinese and say what is asked |
+| C2 | rewrite | a reading strategy in English | Find the time and the place in 我昨天去了医院，今天在家。 and write them in Chinese |
+| C3 | rewrite | a general strategy in English | Write where the writer is in the morning and in the afternoon of a two-part message, in Chinese |
+| A1 | fix model | the model used 美国人 and 四口人, words no lesson teaches | Model: 我是中国人 and 我家有四个人 |
+| A2 | fix model | the model used 每天, which no lesson teaches | Model: 我上午八点去学校 |
+| A3 | keep | asks for real requests; the model is correct |  |
+| A4 | fix criteria and model | the criteria and model used 我不明白 and an untaught phrase | Criteria and model now use 请再说一遍, 请说慢一点 and 你呢 |
