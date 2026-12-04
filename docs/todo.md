@@ -199,7 +199,9 @@ of sync with them.
 | TODO-5973 | SoA rewrite passes share one context and one walker | ready | reuse-soa-rewrites |
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | deferred | reuse-type-model |
 | TODO-5977 | Semantics diagnostics go through one builder | deferred | reuse-diagnostic-builder |
-| TODO-6535 | A user struct named `File` or `Buffer` is read as the builtin generic type | ready | name-resolution |
+| TODO-6541 | A program with its own `File` struct cannot import `/std/file/*` | ready | name-resolution |
+| TODO-6542 | A user struct named `Pointer` or `Reference` is read as the builtin wrapper | ready | name-resolution |
+| TODO-6543 | PrimeStruct_hsk1_course_vm_5_5 needs 143 s of CPU and hits the 595 s cap in a loaded gate | ready | test-reliability |
 
 ### Ready Now
 
@@ -1333,18 +1335,44 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: literals next to `u8`; no implicit conversion between typed values.
   - repro: `[bool effects(none)] f([StringView] s) { return(s.byteAt(0) == 110) }` fails with PSC1005 `u8 operands cannot be mixed with wider integers`.
 
-- [ ] TODO-6535: A user struct named `File` or `Buffer` is read as the builtin generic type
+- [ ] TODO-6541: A program with its own `File` struct cannot import `/std/file/*`
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
-  - phase: name resolution (follow-up of TODO-6420)
+  - phase: name resolution (found by TODO-6535)
   - parallel_track: name-resolution
-  - scope: TODO-6420 made a bare `Task` name the program's own struct and kept `Task<T>` the builtin handle (docs/spec/type-system.md, "User Types Named Like Builtin Types"). The same clash remains for the other builtin generic type names: a program that defines `[struct] File() { [i32] id{7} }` and writes `[File] f{File{}}` fails with `VM lowering error: File requires exactly one template argument`, and a user `Buffer` fails with `buffer requires exactly one template argument`. Apply the same rule (the bare spelling names the user's struct, `File<T>` and `Buffer<T>` stay builtin) in the semantic and lowerer sites that match these names.
+  - scope: The stdlib file helpers (`/File/openRead`, `/File/readByte<Mode, T>`, `/File/writeLine<Mode>`, ...) live under the root path `/File`, and the builtin handle is written `File<Mode>`. A program that defines `[struct] File()` and imports `/std/file/*` fails inside the stdlib: `file.prime:3:21: argument type mismatch for /File parameter id: expected i32` (`File<Read>(path)` resolves to the user's constructor), and after fixing the call resolution `return type mismatch: expected i64` (the call's inferred type is the user struct). TODO-6535 made the bare spelling name the user struct; this leaf makes `File<Read>(path)` and `[File<Read>]` mean the builtin handle everywhere a user `/File` exists, including inside the stdlib helpers, and decides whether the stdlib helpers keep the `/File/` path (method sugar on the handle) next to a user struct of that name.
   - acceptance:
-    - a user struct named `File` or `Buffer` constructs, binds, and passes as a parameter on the VM and native backends, while `File<T>` and `Buffer<T>` keep their builtin meaning
-    - focused tests only
-  - stop_rule: the bare-spelling rule for `File` and `Buffer`; not TODO-6391 (two imported modules) or TODO-6436 (locals named like root definitions).
-  - repro: `[struct] File() { [i32] id{7} }` then `[File] f{File{}}` in `main`; `primevm` reports `File requires exactly one template argument`. Same with `Buffer`.
+    - a program with `[struct] File()` that imports `/std/file/*` writes and reads a file through `File<Write>` and `File<Read>` and also constructs its own `File{}`, on the VM and native backends
+    - a program matrix case for it (user_shadows suite); focused tests only
+  - stop_rule: `File`; not `Pointer`/`Reference` (TODO-6542) and not two imported modules (TODO-6391).
+  - repro: `[struct] File() { [i32] id{7} }`, `import /std/file/*`, `[File] own{File{[id] 1}}` in `main`; `primevm` reports `argument type mismatch for /File parameter id: expected i32` at stdlib/std/file/file.prime:3.
+
+- [ ] TODO-6542: A user struct named `Pointer` or `Reference` is read as the builtin wrapper
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: name resolution (found by TODO-6535)
+  - parallel_track: name-resolution
+  - scope: `[struct] Pointer() { [i32] id{7} }` then `[Pointer] p{Pointer{}}` fails with `Semantic error: Pointer requires a template argument` (same for `Reference`). `Result`, `Maybe`, `Vector`, `Map`, `Array` and `Soa` as user struct names already work. Apply the TODO-6535 rule (bare spelling names the user struct, `Pointer<T>`/`Reference<T>` stay the builtin) and add the two names to `include/primec/support/BuiltinGenericTypes.h`.
+  - acceptance:
+    - a user struct named `Pointer` or `Reference` constructs, binds and passes as a parameter on the VM and native backends while `Pointer<T>` and `Reference<T>` keep their builtin meaning
+    - program matrix cases in the user_shadows suite; focused tests only
+  - stop_rule: `Pointer` and `Reference`.
+  - repro: `[struct] Pointer() { [i32] id{7} }` then `[Pointer] p{Pointer{}}` in `main`; `primevm` reports `Pointer requires a template argument`.
+
+- [ ] TODO-6543: PrimeStruct_hsk1_course_vm_5_5 needs 143 s of CPU and hits the 595 s cap in a loaded gate
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: test reliability (found by the TODO-6535 gate; follows TODO-6536)
+  - parallel_track: test-reliability
+  - scope: In two full `./scripts/compile.sh --release` gates of 2026-12-04 `PrimeStruct_hsk1_course_vm_5_5` hit the hard cap (the first time at 601.96 s with no output, the second time killed by the watchdog at 595 s) while the rest of the gate passed (3402 of 3403). The second log shows the cause: `primevm examples/apps/hsk1_tutor/engine_check.prime` had used 150 s of CPU, at 25 percent of one core under a load average of 117, with beats arriving until the kill. Run alone the shard passes in 143.32 s. The shard is one `engine_check.prime` run that costs about 150 s of CPU, so any loaded gate misses the cap; the beat added by TODO-6536 keeps the silence watchdog quiet but does not shorten the run. Make `engine_check.prime` cheaper or split its checks across shards so each needs well under a minute of CPU. Do not raise a timeout.
+  - acceptance:
+    - each HSK 1 course shard needs under 60 s of CPU when run alone, and `PrimeStruct_hsk1_course_vm_5_5` passes in a gate with a load average above 100
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: the `engine_check.prime` shard split or speedup; not the other HSK 1 leaves.
+  - repro: `./scripts/compile.sh --release` while other builds run (load average above 100): `PrimeStruct_hsk1_course_vm_5_5` is killed at the hard cap; `ctest -R 'PrimeStruct_hsk1_course_vm_5_5$'` alone passes in 143.32 s.
 
 - [ ] TODO-6421: A `string` field or literal does not convert to a `StringView` parameter
   - owner: ai

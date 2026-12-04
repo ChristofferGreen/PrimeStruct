@@ -1416,4 +1416,50 @@ main() {
   CHECK(error.find("Task requires exactly one template argument") != std::string::npos);
 }
 
+TEST_CASE("a bare File and Buffer need a user struct and are otherwise rejected") {
+  const std::string fileWithoutStruct = R"(
+[return<i32>]
+main() {
+  own{File{}}
+  return(0i32)
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(fileWithoutStruct, "/main", error));
+  CHECK(error.find("File requires exactly one template argument") != std::string::npos);
+
+  const std::string bufferWithoutStruct = R"(
+[return<i32>]
+main() {
+  own{Buffer{}}
+  return(0i32)
+}
+)";
+  error.clear();
+  CHECK_FALSE(validateProgram(bufferWithoutStruct, "/main", error));
+  CHECK(error.find("unknown call target: Buffer") != std::string::npos);
+
+  const std::string withStructs = R"(
+[struct]
+File() {
+  [i32] id{7i32}
+}
+
+[struct]
+Buffer() {
+  [i32] id{8i32}
+}
+
+[return<i32>]
+main() {
+  [File] file{File{}}
+  [Buffer] buffer{Buffer{}}
+  return(plus(file.id, buffer.id))
+}
+)";
+  error.clear();
+  CHECK(validateProgram(withStructs, "/main", error));
+  CHECK(error.empty());
+}
+
 TEST_SUITE_END();

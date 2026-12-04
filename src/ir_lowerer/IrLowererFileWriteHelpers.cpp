@@ -1,5 +1,6 @@
 #include "primec/ir_lowerer/IrLowererFileWriteHelpers.h"
 #include "primec/ir_lowerer/IrLowererHelpers.h"
+#include "primec/support/BuiltinGenericTypes.h"
 
 namespace primec::ir_lowerer {
 
@@ -89,6 +90,10 @@ FileConstructorCallEmitResult tryEmitFileConstructorCall(
     std::string &error) {
   const std::string directPath = resolveScopedExprPath(expr);
   if (expr.isMethodCall || !(directPath == "File" || directPath == "/std/file/File")) {
+    return FileConstructorCallEmitResult::NotMatched;
+  }
+  // A bare `File{...}` names the program's own struct of that name; only `File<Mode>(path)` opens a file.
+  if (!spellingNamesBuiltinGenericType("File", expr.templateArgs.size(), true)) {
     return FileConstructorCallEmitResult::NotMatched;
   }
   if (expr.templateArgs.size() != 1) {

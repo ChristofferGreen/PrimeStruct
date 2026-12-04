@@ -2,6 +2,7 @@
 
 #include "SemanticsHelpers.h"
 #include "SemanticsValidateExperimentalGfxConstructorsInternal.h"
+#include "primec/support/BuiltinGenericTypes.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 
 #include <cstddef>
@@ -600,7 +601,12 @@ bool rewriteExperimentalGfxConstructors(Program &program, std::string &error) {
       return true;
     }
     std::string resolved = resolveImportedStructPath(expr.name, expr.namespacePrefix);
-    if (isGfxBufferSurfacePath(resolved) && expr.args.size() == 1 &&
+    // A bare `Buffer` names the program's own struct of that name when one is defined; only `Buffer<T>` is the
+    // builtin buffer (docs/spec/type-system.md, "User Types Named Like Builtin Types").
+    const bool bareNamesUserStruct =
+        !spellingNamesBuiltinGenericType("Buffer", expr.templateArgs.size(),
+                                         structNames.count(resolved) > 0 && resolved.rfind("/std/", 0) != 0);
+    if (isGfxBufferSurfacePath(resolved) && !bareNamesUserStruct && expr.args.size() == 1 &&
         !expr.hasBodyArguments && expr.bodyArguments.empty() && !hasNamedArguments(expr.argNames)) {
       expr.name = "buffer";
       expr.namespacePrefix.clear();

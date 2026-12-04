@@ -131,6 +131,8 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
             error) == Result::NotMatched);
   CHECK(instructions.empty());
 
+  // A bare `File{...}` is the program's own struct, not the file handle (type-system.md, "User Types Named Like
+  // Builtin Types"); the lowerer leaves it to the ordinary struct construction.
   primec::Expr badTemplateExpr = fileCallExpr;
   badTemplateExpr.templateArgs.clear();
   error.clear();
@@ -141,8 +143,8 @@ TEST_CASE("ir lowerer file write helpers dispatch File constructor calls") {
               return true;
             },
             emitInstruction,
-            error) == Result::Error);
-  CHECK(error == "File requires exactly one template argument");
+            error) == Result::NotMatched);
+  CHECK(error.empty());
 
   primec::Expr badArityExpr = fileCallExpr;
   badArityExpr.args.push_back(pathArg);

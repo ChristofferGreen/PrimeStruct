@@ -2,6 +2,7 @@
 
 #include "SemanticsSendable.h"
 #include "SemanticsValidateLambdaClosures.h"
+#include "primec/support/BuiltinGenericTypes.h"
 
 #include <algorithm>
 #include <string_view>
@@ -152,11 +153,9 @@ bool SemanticsValidator::isTaskTypeCarrierExpr(const Expr &expr) const {
   // The handle carrier is always written `Task<T>`. A bare `Task` names the
   // program's own struct of that name when one is visible (type-system.md,
   // "User types named like builtin types").
-  if (expr.templateArgs.empty() &&
-      !resolveStructTypePath("Task", expr.namespacePrefix, structNames_).empty()) {
-    return false;
-  }
-  return true;
+  return spellingNamesBuiltinGenericType(
+      "Task", expr.templateArgs.size(),
+      !resolveStructTypePath("Task", expr.namespacePrefix, structNames_).empty());
 }
 
 bool SemanticsValidator::isTaskBinding(const BindingInfo &binding,

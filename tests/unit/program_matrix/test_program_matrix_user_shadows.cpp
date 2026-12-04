@@ -297,4 +297,114 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+// The same rule holds for the other builtin generic type names (`File<Mode>`, `Buffer<T>`): the bare spelling names
+// the program's own struct and the templated spelling stays the builtin.
+TEST_CASE("a user struct named File is a struct in bindings, fields, parameters and returns") {
+  program_matrix::ProgramCase program;
+  program.name = "shadow_user_struct_named_file";
+  program.source = R"(
+[struct]
+File() {
+  [i32] id{7}
+  [i32] size{2}
+}
+
+[struct]
+Folder() {
+  [File] first{File{[id] 4}}
+}
+
+[File]
+make_file([i32] id) {
+  return(File{[id] id, [size] 5})
+}
+
+[i32]
+weigh([File] file) {
+  return(file.id * file.size)
+}
+
+[effects(io_out)]
+main() {
+  [File mut] plain{File{}}
+  [File] made{make_file(3)}
+  [Folder] folder{Folder{}}
+  plain.id = 9
+  print_line(plain.id)
+  print_line(weigh(made))
+  print_line(folder.first.id)
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "9\n15\n4\n";
+  program_matrix::runProgramMatrix(program);
+}
+
+TEST_CASE("a user struct named Buffer is a struct in bindings, fields, parameters and returns") {
+  program_matrix::ProgramCase program;
+  program.name = "shadow_user_struct_named_buffer";
+  program.source = R"(
+[struct]
+Buffer() {
+  [i32] id{7}
+  [i32] size{2}
+}
+
+[struct]
+Ring() {
+  [Buffer] head{Buffer{[id] 4}}
+}
+
+[Buffer]
+make_buffer([i32] id) {
+  return(Buffer{[id] id, [size] 5})
+}
+
+[i32]
+weigh([Buffer] buffer) {
+  return(buffer.id * buffer.size)
+}
+
+[effects(io_out)]
+main() {
+  [Buffer mut] plain{Buffer{}}
+  [Buffer] made{make_buffer(3)}
+  [Ring] ring{Ring{}}
+  plain.id = 9
+  print_line(plain.id)
+  print_line(weigh(made))
+  print_line(ring.head.id)
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "9\n15\n4\n";
+  program_matrix::runProgramMatrix(program);
+}
+
+TEST_CASE("a user struct named Buffer leaves the Buffer<T> type builtin") {
+  program_matrix::ProgramCase program;
+  program.name = "shadow_user_struct_named_buffer_builtin";
+  program.source = R"(
+import /std/gfx/*
+
+[struct]
+Buffer() {
+  [i32] id{7}
+}
+
+[effects(gpu_dispatch, io_out)]
+main() {
+  [Buffer<i32>] gpu{/std/gfx/Buffer/upload(array<i32>(1, 2, 3))}
+  [Buffer] own{Buffer{[id] 1}}
+  print_line(own.id)
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "1\n";
+  program_matrix::runProgramMatrix(program);
+}
+
 TEST_SUITE_END();

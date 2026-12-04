@@ -670,8 +670,15 @@ value predicates in one `require<...>` transform.
 - A bare `Task` with no user struct in scope remains an error (`Task requires exactly one template argument` for
   `Task{}`). This is the same rule as for user functions named like constructors (see the Vector/Map Bridge Contract):
   the user definition wins for the spelling it can accept.
-- The rule is implemented for `Task`. A user struct named `File` or `Buffer` still reads as the builtin
-  (`File requires exactly one template argument`); it is tracked in `docs/todo.md`.
+- The rule holds for the builtin generic type names `Task<T>`, `File<Mode>` and `Buffer<T>`: a struct named `File` or
+  `Buffer` is constructed, bound, passed and returned by its bare name, and `Buffer<i32>` next to a user `Buffer`
+  stays the builtin gpu buffer. A bare `File{}` or `Buffer{}` with no such struct is still an error. The names are
+  listed in one place, `include/primec/support/BuiltinGenericTypes.h`; a site that matches such a name by spelling
+  asks `spellingNamesBuiltinGenericType` instead of comparing the name, so a further name is added to that list only.
+- Known limit: a program that defines its own `File` struct cannot also import `/std/file/*`, because the stdlib
+  file helpers live under the root path `/File`, which the user struct owns (`File<Read>(path)` inside the stdlib then
+  reads as the user's constructor). Likewise `Pointer` and `Reference` still read as the builtin wrappers. Both are
+  tracked in `docs/todo.md`.
 
 ### Algebraic Data Types (v1.1 target)
 - `enum` introduces tagged union types.
