@@ -151,6 +151,18 @@ tutor_start_task([Reference<Learner> mut] learner, [Course] course, [NextTask] t
     }
     mark_taught(learner, task.lesson)
     current = task_for_skill(learner, course, task.skill.view(), false, "", textOf(""))
+    // An item may still wait for the lesson of a word it uses (TODO-6479): teach those lessons too, in one page, so the
+    // lesson is followed by a question.
+    for([i32 mut] guard{0}; guard < 8 && current.kind.view().equalsText("lesson"); ++guard) {
+      for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+        if(course.lessons[n].number == current.lesson) {
+          turn.explanation.append("\n\n")
+          turn.explanation.appendString(lesson_model(course, course.lessons[n].skill.view(), current.lesson))
+        }
+      }
+      mark_taught(learner, current.lesson)
+      current = task_for_skill(learner, course, task.skill.view(), false, "", textOf(""))
+    }
   }
   [i32] index{item_index(course.items, current.itemId.view())}
   if(current.itemId.count() == 0 || index < 0) {

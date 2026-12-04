@@ -6,9 +6,29 @@ import /std/collections/*
 import /std/text/*
 import /std/text/view/*
 
-// Whether the lessons of the item's skill up to the lesson it follows have been taught.
+// Whether the lesson that introduces every word of the item has been taught. A word no lesson introduces gates nothing, and a
+// word the item supplies itself (`glossed` in the prompt, or `probed` by a placement item) needs no lesson.
+// A skill without lessons of its own (V3, the sound skills) still asks only words the learner has been taught, whatever
+// skill's lesson teaches them (TODO-6479).
+[bool effects(heap_alloc)]
+item_words_taught([Learner] learner, [Course] course, [Item] item) {
+  for([i32 mut] w{0}; w < list_count(item.words.view(), " "); ++w) {
+    [StringView] word{list_piece(item.words.view(), " ", w)}
+    [i32] lesson{introduced_in(course.lessons, word)}
+    if(lesson > 0 && !list_has(item.glossed.view(), " ", word) && !list_has(item.probed.view(), " ", word) && !is_taught(learner, lesson)) {
+      return(false)
+    }
+  }
+  return(true)
+}
+
+// Whether the lessons of the item's skill up to the lesson it follows have been taught, and so have the lessons that
+// introduce its words.
 [bool effects(heap_alloc)]
 item_unlocked([Learner] learner, [Course] course, [Item] item) {
+  if(!item_words_taught(learner, course, item)) {
+    return(false)
+  }
   for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
     [Lesson] lesson{course.lessons[n]}
     if(lesson.skill.view().equals(item.skill.view()) && lesson.number <= item.lesson && !is_taught(learner, lesson.number)) {
@@ -65,6 +85,27 @@ next_lesson([Learner] learner, [Course] course, [StringView] skill) {
   return(0)
 }
 
+// The number of the lowest untaught lesson, of any skill, that introduces a word one of the skill's playable checks needs, or 0. A skill
+// without lessons of its own (V3, the sound skills) offers it before its items, which item_unlocked holds back until then.
+[i32 effects(heap_alloc)]
+words_lesson([Learner] learner, [Course] course, [StringView] skill) {
+  [i32 mut] best{0}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    [Item] item{course.items[n]}
+    if(item.skill.view().equals(skill) && item.role.view().equalsText("check") && item_playable(learner, item)) {
+      for([i32 mut] w{0}; w < list_count(item.words.view(), " "); ++w) {
+        [StringView] word{list_piece(item.words.view(), " ", w)}
+        [i32] lesson{introduced_in(course.lessons, word)}
+        if(lesson > 0 && !list_has(item.glossed.view(), " ", word) && !list_has(item.probed.view(), " ", word) &&
+           !is_taught(learner, lesson) && (best == 0 || lesson < best)) {
+          best = lesson
+        }
+      }
+    }
+  }
+  return(best)
+}
+
 // Whether every prerequisite of the skill is at level 3 or above (the gate for recommended new work).
 [bool effects(none)]
 prerequisites_ready([Learner] learner, [Course] course, [i32] skill) {
@@ -98,7 +139,11 @@ task_for_skill([Learner] learner, [Course] course, [StringView] skill, [bool] re
     task.itemId = course.items[index].id.view().toOwned()
     return(task)
   }
-  [i32] lesson{next_lesson(learner, course, skill)}
+  [i32 mut] lesson{next_lesson(learner, course, skill)}
+  [i32] needed{words_lesson(learner, course, skill)}
+  if(needed > 0 && (lesson == 0 || needed < lesson)) {
+    lesson = needed
+  }
   if(lesson > 0) {
     task.kind = stringFrom("lesson")
     task.lesson = lesson

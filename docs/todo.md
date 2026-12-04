@@ -157,7 +157,6 @@ of sync with them.
 | TODO-6476 | The HSK 1 course teaches and practises the health, leisure and wants words | deferred | hsk1-tutor |
 | TODO-6477 | The HSK 1 course teaches and practises the descriptions, questions, reference and social words | deferred | hsk1-tutor |
 | TODO-6478 | engine_check's tutor-flow test depends on which L2 item the chooser picks first | ready | hsk1-tutor |
-| TODO-6479 | An item is offered before the lesson that introduces its words when its skill has no lesson of its own | ready | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
@@ -219,7 +218,6 @@ of sync with them.
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6468 (hsk1-tutor): character data, how each HSK 1 character is built and its stroke order
-- TODO-6479 (hsk1-tutor): an item is offered before the lesson that introduces its words
 - TODO-6478 (hsk1-tutor): engine_check's tutor-flow test depends on which L2 item the chooser picks first
 
 ### Immediate Next 10
@@ -816,18 +814,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - engine_check passes whatever difficulty-1 choice items L2 gains; the test names the item it misses
   - repro: set `"difficulty": 1` on L2-c5 in course/items_location.json and run `primevm examples/apps/hsk1_tutor/engine_check.prime`: `FAIL the first miss offers a choice of the same question`.
   - stop_rule: this one test; no engine behaviour change.
-
-- [ ] TODO-6479: An item is offered before the lesson that introduces its words when its skill has no lesson of its own
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (found by TODO-6470..6472)
-  - parallel_track: hsk1-tutor
-  - scope: `item_unlocked` in engine_choose.prime only requires the lessons of the item's own skill up to `item.lesson`. An item of a skill with no lesson of its own (V1 to V3, P1 to P3 words) or whose words a lesson of another skill introduces (the validator checks the order by lesson number, the chooser does not) can be asked before the learner has been taught those words. Gate an item also on the lessons that introduce its `words`.
-  - acceptance:
-    - a new learner is never asked an item whose word a not-yet-taught lesson introduces; a test in engine_check covers it
-  - repro: a new learner at V3 is asked V3-c2 (杯子, introduced by lesson 6 of skill L1) with lesson 6 untaught.
-  - stop_rule: the chooser's unlock rule; no course content change.
 
 - [ ] TODO-6409: The HSK 1 course teaches and practises the syllabus entries the inventory adds
   - owner: ai

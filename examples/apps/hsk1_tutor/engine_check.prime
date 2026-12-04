@@ -988,6 +988,35 @@ check_chooser([Reference<Checks> mut] c, [Course] course) {
   c.expect(focus.skill.view().equalsText("Q4") || focus.skill.count() > 0, "a chosen focus is honoured")
 }
 
+// An item is not offered before the lesson that introduces its words, even when its own skill has no lesson of that number
+// (TODO-6479).
+[effects(heap_alloc)]
+check_item_gate([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] fresh{new_learner(course)}
+  [i32] cup{item_index(course.items, textOf("V3-c2"))}
+  c.expect(cup >= 0 && introduced_in(course.lessons, textOf("杯子")) == 6, "V3-c2 asks 杯子, which lesson 6 introduces")
+  c.expect(!item_unlocked(fresh, course, course.items[cup]), "V3-c2 is not offered before lesson 6 is taught")
+  mark_taught(fresh, 6)
+  c.expect(item_unlocked(fresh, course, course.items[cup]), "V3-c2 is offered once lesson 6 is taught")
+  // With nothing taught, no item that has a word some lesson introduces is offered.
+  [Learner] none{new_learner(course)}
+  [i32 mut] leaks{0}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    [bool mut] gated{false}
+    for([i32 mut] w{0}; w < list_count(course.items[n].words.view(), " "); ++w) {
+      [StringView] word{list_piece(course.items[n].words.view(), " ", w)}
+      if(introduced_in(course.lessons, word) > 0 && !list_has(course.items[n].glossed.view(), " ", word) &&
+         !list_has(course.items[n].probed.view(), " ", word)) {
+        gated = true
+      }
+    }
+    if(gated && item_unlocked(none, course, course.items[n])) {
+      leaks = leaks + 1
+    }
+  }
+  c.expect(leaks == 0, "a new learner is offered no item whose word a lesson introduces")
+}
+
 [effects(heap_alloc)]
 check_progress([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{new_learner(course)}
@@ -1092,6 +1121,7 @@ main() {
   check_scaffold_words(checks, course)
   check_scaffold_state(checks, course)
   check_chooser(checks, course)
+  check_item_gate(checks, course)
   check_progress(checks, course)
   check_state(checks, course)
   [String mut] out{String{}}
