@@ -164,9 +164,6 @@ check_progress_pages([Reference<Checks> mut] c, [Course] course) {
   [Learner mut] learner{new_learner(course)}
   learner.levels[skill_pos(learner, textOf("V1")) * 4 + 1] = 5
   learner.flags[skill_pos(learner, textOf("V1")) * 4 + 1] = 1
-  [String] text{text_map_page(course, learner)}
-  c.expect(has(text, "██████████") && has(text, "░░░░░░░░░░"), "the text map has ten-block bars")
-  c.expect(has(text, "Recognize Hanzi") && has(text, "5/5"), "the text map names the skills and their levels")
   [String] export{export_page(course, learner, textOf(""), false)}
   c.expect(has(export, "primestruct-hsk1-tutor") && has(export, "<textarea") && has(export, "action=\"/import\""), "the export page has the JSON and an import form")
   [String] failed{export_page(course, learner, textOf("Bad <state>"), true)}
@@ -322,7 +319,7 @@ check_guide_today([Reference<Checks> mut] c, [Course] course) {
   c.expect(has(first, "I already know this") && has(first, "action=\"/start/pinyin/seen\""), "the guide can be skipped from Today")
   c.expect(first.view().indexOf(textOf("Step 1")) < first.view().indexOf(textOf("Where would you like to begin?")), "the guide comes before the three starts")
   c.expect(has(first, "href=\"/start/pinyin?next=placement\"") && has(first, "href=\"/start/pinyin?next=beginning\"") && !has(first, "href=\"/placement\""), "Find my level and Start from the beginning go through the guide until it is seen")
-  c.expect(has(first, "Ask a quick question") && has(first, "Guide to pinyin"), "the quick question stays and the footer links the guide")
+  c.expect(has(first, "Ask a quick question") && !has(first, "href=\"/map/text\""), "the quick question stays and the text map is gone")
   c.expect(has(first, "href=\"/about\""), "the footer links the About and credits page")
   [String] about{about_page()}
   c.expect(has(about, "Make Me a Hanzi") && has(about, "Lesser General Public License") && has(about, "Arphic Public License"),
@@ -331,12 +328,13 @@ check_guide_today([Reference<Checks> mut] c, [Course] course) {
   [String] seen{today_page(course, learner, 20000i64)}
   c.expect(!has(seen, "Step 1") && !has(seen, "Read the guide"), "once seen the guide step is gone from Today")
   c.expect(has(seen, "href=\"/placement\"") && has(seen, "href=\"/tutor?skill=P1\"") && has(seen, "Where would you like to begin?"), "once seen Today shows the three starts")
-  c.expect(has(seen, "href=\"/start/pinyin\""), "the footer still links the guide")
+  c.expect(!has(seen, "Guide to pinyin</a>") && has(seen, "class=\"foot\""), "the footer no longer links the guide")
   [Learner mut] known{new_learner(course)}
   mark_taught(known, 1)
   c.expect(!has(today_page(course, known, 20000i64), "Step 1"), "a learner with evidence is not sent to the guide")
   [String] map{map_page(course, learner, 20000i64, textOf("P1"), 0, 300)}
   c.expect(has(map, "Guide to pinyin, tones and typing"), "the P1 lesson links the guide")
+  c.expect(has(map_page(course, learner, 20000i64, textOf("P2"), 0, 300), ">Guide to pinyin</a>"), "the Skill Map links the guide on every skill")
   c.expect(!has(map_page(course, learner, 20000i64, textOf("P2"), 0, 300), "Guide to pinyin, tones and typing"), "other lessons do not")
   c.expect(guide_target(course, textOf("placement")).view().equalsText("/placement") && guide_target(course, textOf("beginning")).view().equalsText("/tutor?skill=P1") &&
            guide_target(course, textOf("x")).view().equalsText("/"), "Done goes where the learner was headed")

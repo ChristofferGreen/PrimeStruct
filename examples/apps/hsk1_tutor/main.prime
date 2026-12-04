@@ -10,7 +10,6 @@
 // compiles it statically (deploy/README.md).
 // Routes:
 //   GET  /                  Today          GET  /map           Skill Map (?skill=P1 selects a skill)
-//   GET  /map/text          the Unicode text map
 //   GET  /tutor             the Tutor: resumes the pending question, else starts a session (?skill=P1 practises one skill)
 //   POST /tutor/answer /tutor/dont-know /tutor/cant-listen /tutor/just-tell-me /tutor/easier /tutor/harder   one answer or action
 //   GET  /placement         Find my level: the introduction, or the pending question    GET /placement/result  the end page
@@ -205,11 +204,6 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     prepare(app, learner, request, response)
     [String] selected{request.queryParam("skill")}
     response.html(map_page(app.course, learner, today_number(), selected.view(), app.wordsPractised, app.wordsTotal))
-  })
-  app.get("/map/text", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
-    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
-    prepare(app, learner, request, response)
-    response.html(text_map_page(app.course, learner))
   })
   app.get("/tutor", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

@@ -114,10 +114,8 @@ layout_end([/std/html/Writer mut] page) {
   page.endElement("main")
   page.beginElement("footer")
   page.attribute("class", "foot")
-  link_tag(page, "/start/pinyin", "", "Guide to pinyin")
   link_tag(page, "/flagged", "", "Flagged answers")
   link_tag(page, "/export", "", "Save and restore")
-  link_tag(page, "/map/text", "", "Progress as text")
   link_tag(page, "/about", "", "About and credits")
   page.endElement("footer")
   page.endPage()
@@ -864,25 +862,8 @@ map_page([Course] course, [Learner] learner, [i64] day, [StringView] selected, [
   text_tag(page, "span", "muted", words.view())
   text_tag(page, "span", "grow", "")
   link_tag(page, "/coverage", "btn", "Coverage audit")
-  link_tag(page, "/map/text", "btn", "Copy as text")
+  link_tag(page, "/start/pinyin", "btn", "Guide to pinyin")
   page.endElement("section")
-  layout_end(page)
-  return(page.out)
-}
-
-// The copyable Unicode text map.
-[String effects(heap_alloc)]
-text_map_page([Course] course, [Learner] learner) {
-  [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Progress as text", "Skill Map", false)
-  text_tag(page, "h1", "", "Progress as text")
-  text_tag(page, "p", "muted", "Select the text and copy it.")
-  open_tag(page, "pre", "map")
-  page.attribute("tabindex", "0")
-  page.attribute("aria-label", "Progress map")
-  page.text(progress_map(learner, course).view())
-  page.endElement("pre")
-  link_tag(page, "/map", "btn", "Back to the Skill Map")
   layout_end(page)
   return(page.out)
 }
