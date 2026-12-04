@@ -138,7 +138,6 @@ of sync with them.
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
 | TODO-6560 | Groups 1 and 5 can only hold lists of pronouns and numbers, not sentences or a story | ready | hsk1-tutor |
-| TODO-6562 | Write word groups 11 to 29: examples, story, questions and pictures | deferred | hsk1-tutor |
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6726 | Measure words and question words of groups 7 and 9 have no noun or verb to stand with in their own group | ready | hsk1-tutor |
 | TODO-6727 | Slot rules refuse 认识 followed by 吗 and 不 followed by 和 (with) | ready | hsk1-tutor |
@@ -151,7 +150,9 @@ of sync with them.
 | TODO-6779 | The course-line slot check ignores the phrase flag, so the verbs 买, 吃, 喝, 看, 做 and 要 no longer refuse a place or locative before them | ready | hsk1-tutor |
 | TODO-6780 | 上 meaning "attend" (上大学, 上中学, 上小学) is no verb to the course check | ready | hsk1-tutor |
 | TODO-6781 | 外 has no use of its own at HSK 1: its group 22 lines cut 外国 and 国外 into 外 and 国 | ready | hsk1-tutor |
-| TODO-6709 | Write word groups 26 to 29: class, work and leisure, describing, weather and health | ready | hsk1-tutor |
+| TODO-6786 | 多, 少, 病 and 下 carry a sentence in the lines (人很多, 我病了, 下雪了) but the vocabulary does not call them verbs or qualities | ready | hsk1-tutor |
+| TODO-6787 | Slot rules still refuse natural pairs that the groups 26 to 29 lines were written around (外边在下雨, 在一个饭店, 买那件吧 ...) | ready | hsk1-tutor |
+| TODO-6788 | The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line | ready | hsk1-tutor |
 | TODO-6710 | Slot rules for the words of groups 6 to 14 | ready | hsk1-tutor |
 | TODO-6711 | Slot rules for the words of groups 15 to 22 | deferred | hsk1-tutor |
 | TODO-6712 | Slot rules for the words of groups 23 to 29 | deferred | hsk1-tutor |
@@ -632,19 +633,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the rules of numbers and person words and the checker mirror of engine_slots.prime; no new engine feature.
   - repro: put the sentence 星期一我不高兴。 (segmented 星期 一 我 不 高兴) into the days-dates group without a comma and run `python3 scripts/check_hsk1_course.py`: it reports the pair 一 我.
 
-- [ ] TODO-6562: Write word groups 11 to 29: examples, story, questions and pictures
-  - owner: ai
-  - status: deferred
-  - deferred_reason: waits for TODO-6561 to show the slice size works
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor word groups (follow-up of TODO-6561)
-  - parallel_track: hsk1-tutor
-  - scope: The same work as TODO-6561 for the groups from family (11) to weather-health (29), in slices of five groups, one slice per leaf filed when the one before lands; the contrast pairs wait for TODO-6556.
-  - acceptance:
-    - each slice passes the course check with its groups complete
-  - stop_rule: the slices are filed as TODO-6706 to TODO-6709 (docs/Hsk1ContentGaps.md); do not write more than five groups per commit. Closes when they are done.
-  - repro: groups 11 to 29 have no content.
-
 - [ ] TODO-6563: A native speaker reads word groups 1 to 5 and fills reviewed_by
   - owner: human
   - status: deferred
@@ -711,18 +699,43 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the word 外 only.
   - repro: `grep -n "外 国" examples/apps/hsk1_tutor/course/groups.json` lists the lines; remove 外 from the `after` of 是 in course/slots.json and the course check reports 是 外.
 
-- [ ] TODO-6709: Write word groups 26 to 29: class, work and leisure, describing, weather and health
+- [ ] TODO-6786: 多, 少, 病 and 下 carry a sentence in the lines (人很多, 我病了, 下雪了) but the vocabulary does not call them verbs or qualities
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6562)
+  - phase: HSK 1 tutor content gaps (found by TODO-6709)
   - parallel_track: hsk1-tutor
-  - scope: The work of TODO-6561 for class-writing, work-leisure, describing and weather-health (36 words, 21 picture words): sentences in all three bands, a story, 2 or 3 questions, the 21 pictures, `contentComplete: true`. With this the groups are 29 of 29 complete and TODO-6562 closes.
+  - scope: course/vocabulary.json marks 多 and 少 `quantity`, 病 `abstract` and 下 `locative`, so the sentence check (a sentence needs an `action`, `quality` or `expression`) called 人很多。, 水太少了。, 我病了。 and 下雪了。 no sentences. TODO-6709 let them through by adding the four words to SENTENCE_CARRIER_WORDS in scripts/check_hsk1_course.py. Decide the honest fix: a second category for each (多 and 少 `quality`, 病 and 下 `action`, as TODO-6780 asks for 上), with the slot rules telling the uses apart, and then take the four words out of the set.
   - acceptance:
-    - all 29 groups are `contentComplete` and the course check reports 0 problems
-    - `--gaps` shows 124 of 124 pictures drawn
-  - stop_rule: these four groups.
-  - repro: `python3 scripts/check_hsk1_course.py --gaps` lists class-writing to weather-health with 0/0/0 sentences and no story.
+    - the four words are no longer listed in SENTENCE_CARRIER_WORDS and the lines 人很多。, 水太少了。, 我病了。 and 下雪了。 still pass the course check
+    - the templates check stays green and the VM grader (engine_slots.prime) agrees with the Python mirror
+  - stop_rule: these four words; 上 stays with TODO-6780.
+  - repro: take 多 out of SENTENCE_CARRIER_WORDS and run `python3 scripts/check_hsk1_course.py`: it reports 人很多。 of describing as a sentence with no verb, adjective or expression.
+
+- [ ] TODO-6787: Slot rules still refuse natural pairs that the groups 26 to 29 lines were written around
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor content gaps (found by TODO-6709)
+  - parallel_track: hsk1-tutor
+  - scope: These natural pairs are refused by course/slots.json, and the groups 26 to 29 lines avoid them: 外边 在 (外边在下雨。), 喜欢 在 (她喜欢在家唱歌。), 老师 一 (我想问老师一个问题。), 在 一 (我姐姐在一个饭店上班。), 后 去 (下班后去看电影。), 有 很 and 买 很 (我家有很多书。, 我想买很多水果。), 里 人 (商店里人很多。), 的 也 and 的 很 (那件小的也很好看。), 去 太 (坐火车去太慢了。), 想 要 (我想要小的。), 件 吧 (我们买那件吧。), 衣服 去 (穿新衣服去看电影。), 能 和 (你能和我去吗？), 了 一点儿 (病好了一点儿。), 看 吗 (你想看吗？) and 有点儿 after 外边. TODO-6709 added eight narrow rules (listed in its result); decide for each pair whether to accept it or keep refusing it, with the reason in the rule, and write the lines that use them.
+  - acceptance:
+    - each pair is accepted by a rule, or stays refused with the reason written in docs/Hsk1WordGroupsPlan.md
+    - the course check and the templates check report 0 problems
+  - stop_rule: these pairs.
+  - repro: put 我姐姐在一个饭店上班。 (我 姐姐 在 一 个 饭店 上班) into work-leisure and run `python3 scripts/check_hsk1_course.py`: it reports the pair 在 一.
+
+- [ ] TODO-6788: The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor content gaps (found by TODO-6709)
+  - parallel_track: hsk1-tutor
+  - scope: The most natural ways to praise or describe class work and singing are 他写得很好, 你唱得很好听 and 他说得很慢, and a timetable says 两节课; contrast reads 我会读，可是不会写. None of 得 (complement), 节 and 可是 is one of the 309 words, so the groups 26 to 29 lines say 你写的字很好, 我们两点上课 and 这个字我会读，不会写 instead, which are natural but narrower, and 说得慢 cannot be taught. Decide with the syllabus owner whether the three belong to the word list (a word-list change) or to a later level, and write the decision in docs/Hsk1ContentGaps.md.
+  - acceptance:
+    - the decision is written in docs/Hsk1ContentGaps.md, and if the words are added, each has a group, a slot rule and three sentences per band
+  - stop_rule: these three words; no other word-list change.
+  - repro: `grep -c "得" examples/apps/hsk1_tutor/course/vocabulary.json` finds no 得 entry; a line 他写得很好。 is refused as a word of no group.
 
 - [ ] TODO-6710: Slot rules for the words of groups 6 to 14
   - owner: ai
@@ -755,7 +768,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 - [ ] TODO-6712: Slot rules for the words of groups 23 to 29
   - owner: ai
   - status: deferred
-  - deferred_reason: waits for the content of these groups (TODO-6708, TODO-6709) and TODO-6711
+  - deferred_reason: waits for TODO-6711
   - created_at: 2026-12-04
   - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6620)
   - parallel_track: hsk1-tutor
@@ -786,11 +799,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 - [ ] TODO-6716: A native speaker reads word groups 6 to 29 and fills reviewed_by
   - owner: human
   - status: deferred
-  - deferred_reason: needs a native speaker of Mandarin, and the groups' content (TODO-6561, TODO-6706 to TODO-6709)
+  - deferred_reason: needs a native speaker of Mandarin; the groups' content is written (TODO-6561, TODO-6706 to TODO-6709)
   - created_at: 2026-12-04
   - phase: HSK 1 tutor content gaps (docs/Hsk1WordGroupsPlan.md section 5; follow-up of TODO-6563)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6709
   - scope: TODO-6563 says later groups get their own review leaf. When groups 6 to 29 are written, a native speaker reads their sentences, stories and questions, the usage notes of TODO-6713 and TODO-6714 and the sentence tags (TODO-6612), corrects what sounds wrong and sets reviewedBy and reviewedOn on each group.
   - acceptance:
     - reviewedBy and reviewedOn are set for groups 6 to 29, or each correction is made

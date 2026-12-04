@@ -46,13 +46,18 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
   | 24 | Getting around (getting-around) | 8 | here-there | - | 车 出租车 到 飞机 / 回 火车 开车 坐 |
   | 25 | Schools and school years (school-years) | 8 | everyday-actions, family, getting-around | - | 大学 大学生 小学 小学生 / 中学 中学生 上学 学 |
   | 26 | Class, reading and writing (class-writing) | 9 | school-years | - | 课 上课 下课 读 读书 / 写 汉字 字 问题 |
-  | 27 | Work and leisure (work-leisure) | 8 | everyday-actions, places-town | - | 公司 上班 下班 唱 / 歌 电影 玩 好玩儿 |
-  | 28 | Describing (describing) | 10 | everyday-actions, very-also-all | - | 大 小 多 少 好看 / 好听 忙 漂亮 新 慢 |
-  | 29 | Weather and health (weather-health) | 9 | very-also-all, describing, days-dates | - | 天气 冷 热 下雨 雪 / 雨 病 看病 生病 |
+  | 27 | Work and leisure (work-leisure) | 8 | everyday-actions, places-town, getting-around | - | 公司 上班 下班 唱 / 歌 电影 玩 好玩儿 |
+  | 28 | Describing (describing) | 10 | everyday-actions, very-also-all, work-leisure | - | 大 小 多 少 好看 / 好听 忙 漂亮 新 慢 |
+  | 29 | Weather and health (weather-health) | 9 | very-also-all, describing, days-dates | A2 | 天气 冷 热 下雨 雪 / 雨 病 看病 生病 |
 
 - Requirements added while writing groups 21 to 25 (TODO-6708): places-town also requires daily-routine and shopping, and
   school-years also requires getting-around. Without them a place has no natural line (去商店买东西, 想去电影院, 开车去学校
   need 买, 想 and 开, which sit in groups 16 to 20), and 开 had no object (出租车, 店 come in groups 21 and 24).
+
+- Requirements added while writing groups 26 to 29 (TODO-6709): work-leisure also requires getting-around (下班回家, 在公司
+  and 看电影 need 回 and 在, which sit in groups 22 and 24), describing also requires work-leisure (大超市 and 火车很慢 need the
+  places and the vehicles; it brings everything below it except the two school groups) and weather-health requires the
+  skill A2 (routine, preference and weather), which is also the gate of the region School and work in course/path.json.
 
 - A group is open when the groups and skills it requires are reached. Today and the Skill Map show the next group.
   Implemented (TODO-6503): a required group is reached when all its batches are finished, a required skill at level 1
@@ -162,8 +167,7 @@ files are the source).
 - A drawn picture is named on the entry: `"image": "ren.svg"` (a file name of lower-case letters, digits, - and _, unique, in
   course/images/) and `"imageAlt": "A person standing and smiling"` (what the picture shows, in a sentence of at most 140
   bytes, no "picture of"). An entry has both or neither, and only picture entries have them. Words not drawn yet stay marked
-  `picture` without an image: groups 1 to 25 are drawn (103 pictures, see below); later groups are drawn with their
-  content leaves.
+  `picture` without an image: all 29 groups are drawn (124 pictures, see below).
 - The style guide, for all pictures:
   - square, `viewBox="0 0 120 120"`, no width or height; each picture is its own rounded card (a 120 by 120 rounded
     rectangle, #F7F4ED, radius 14), so it looks the same on the app's light and dark pages and no stroke sits on a
@@ -210,6 +214,11 @@ files are the source).
   of 小学, the hoop of 中学), a person is the kind of student the word names (a cap and gown for 大学生, a big backpack for
   小学生, a school jacket for 中学生), and 开车 shows the driver through the window where 车 is the car alone. 在 and the
   place words that follow it (groups 22 and 23) are contrast words, so they have no picture.
+  Groups 26 to 29 add 21 (124 in all, every picture word): the school and work words (上课, 下课, 读, 读书, 写, 公司, 上班,
+  下班), the leisure words (唱, 歌, 电影, 玩), 慢 (a snail) and the weather and health words (冷, 热, 下雨, 雪, 雨, 病, 看病,
+  生病). Opposites are told apart by the scene: 上班 walks to the office tower in morning sun and 下班 leaves it at dusk, 读
+  has an open mouth and sound waves where 读书 is a quiet reader at a desk, 下雨 is a person under an umbrella and 雨 is
+  drops on a window, 病 is the thermometer, medicine and water, 生病 a person in bed and 看病 a doctor with a stethoscope.
 
 ## 4. Stories
 

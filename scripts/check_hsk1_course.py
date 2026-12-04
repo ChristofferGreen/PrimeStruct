@@ -76,7 +76,9 @@ LINE_KINDS = {"sentence", "phrase", "list"}
 SENTENCE_CARRIERS = {"action", "quality", "expression"}
 # Words that carry a sentence although their category is not one of those: 怎么样 is a predicate (他怎么样？).
 # 想 (我想你), 要 (我要这个), 不要 (我不要这个) and 可以 (可以！) are the main verb or the whole answer when no other verb follows.
-SENTENCE_CARRIER_WORDS = {"怎么样", "想", "要", "不要", "可以"}
+# 多 and 少 are predicates (人很多, 水太少了), 病 is the verb of 我病了 and 下 the verb of 下雪了; the vocabulary lists them as
+# quantity, abstract and locative (TODO-6786).
+SENTENCE_CARRIER_WORDS = {"怎么样", "想", "要", "不要", "可以", "多", "少", "病", "下"}
 # Words the sentence-count check leaves out: the grammar particles are practised as contrasts (TODO-6556), not by counting
 # sentences (docs/Hsk1SentencePracticePlan.md section 7).
 PARTICLES = set("的 了 吗 呢 吧 们".split())
@@ -86,18 +88,13 @@ ONLY_IN_ZAIJIAN = (
     "stands alone only with a verb (再说, 再来, 见面) of a later group; in groups 1 to 5 it is natural only inside 再见, "
     "and 再见 is a farewell, not a verb (TODO-6637)"
 )
-INVITATION_ONLY = "in groups 1 to 5 请 is only an invitation (请！ 请您！); {} around it needs a verb of a later group"
 # Words that cannot reach the minimum in a band yet, by the plan's rule: a content word of a complete group needs three
 # sentences of every band, except where the building order leaves no natural sentence. Every entry is {word: {band: reason}};
 # the check reports an exemption that is no longer needed, so the list shrinks as later groups complete.
 EXEMPT = {
     "零": {"short": "stands only inside a year (二零二六年) or a minute (九点零五分), and both need six words or more"},
-    "件": {"long": "counts only 事 until 衣服 is taught; two clauses around 一件事 read as padding (TODO-6728)"},
-    "再": {b: ONLY_IN_ZAIJIAN for b in BANDS},
+    "再": {b: ONLY_IN_ZAIJIAN for b in ("short", "medium")},
     "见": {b: ONLY_IN_ZAIJIAN for b in BANDS},
-    "请": {
-        "long": INVITATION_ONLY.format("a sentence of two clauses"),
-    },
     "口": {
         "short": "counts only the people of a family (三口人), and a sentence with it has six words or more (我家有四口人); "
         "三口人 alone has no verb and so is a phrase"

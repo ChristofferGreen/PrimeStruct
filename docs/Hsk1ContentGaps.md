@@ -33,13 +33,13 @@ check still reports 0 problems: every gap below is missing content, not wrong co
 
 Group table (words, written sentences per band, story lines, questions, pictures): me-and-you, greetings, people,
 very-also-all, numbers, this-and-that, questions, names-countries, counting-things, having, family, days-dates,
-clock-time, parts-of-day, everyday-actions, daily-routine, food-drink, meals-liking, wants-abilities, shopping, places-town, where-things-are, here-there, getting-around and school-years are complete (273 words, 3 questions and a story each; 103 pictures). Sentences per band, from the report: me-and-you and numbers hold only lists
+clock-time, parts-of-day, everyday-actions, daily-routine, food-drink, meals-liking, wants-abilities, shopping, places-town, where-things-are, here-there, getting-around, school-years, class-writing, work-leisure, describing and weather-health are complete (309 words, 3 questions and a story each; 124 pictures). Sentences per band, from the report: me-and-you and numbers hold only lists
 (0 sentences, TODO-6560), greetings 21/0/0, people 29/0/15, very-also-all 76/85/67, this-and-that 26/26/19, questions
 36/26/20, names-countries 52/24/23, counting-things 18/19/13, having 47/39/34, family 36/30/32, days-dates 39/30/27,
 clock-time 26/14/17, parts-of-day 31/20/18, everyday-actions 42/32/25, daily-routine 46/37/31, food-drink 49/33/35,
 meals-liking 44/27/24, wants-abilities 64/29/29, shopping 69/35/37, places-town 36/35/32, where-things-are 40/31/24, here-there 42/36/28,
-getting-around 40/23/23, school-years 32/27/21. Groups 26 to 29 have no sentence, no story,
-no question and no picture: 36 words.
+getting-around 40/23/23, school-years 32/27/21, class-writing 33/28/22, work-leisure 32/23/21, describing 38/30/27 and
+weather-health 39/27/25.
 
 Items: every skill has at least 2 checks, 1 remediation item and 2 withheld items (A1 19 checks, G1 26, L2 17, A2 5,
 A4 4); checks per lesson run from 2 (lesson 4) to 21 (lesson 22), none is empty. Slot rules by group: groups 1 to 5 have
@@ -58,7 +58,7 @@ slots by category person 14, number 4, drink 4, food 2, place 2, animal 1.
 | Groups 11 to 15 | same | 5 groups, 54 words, 18 pictures | TODO-6706 (done) |
 | Groups 16 to 20 | same | 5 groups, 55 words, 29 pictures | TODO-6707 (done) |
 | Groups 21 to 25 | same | 5 groups, 48 words, 23 pictures | TODO-6708 (done) |
-| Groups 26 to 29 | same | 4 groups, 36 words, 21 pictures | TODO-6709 |
+| Groups 26 to 29 | same | 4 groups, 36 words, 21 pictures | TODO-6709 (done) |
 | Slot rules, groups 6 to 14 | a rule for each word the grader would call unsure | 83 of 92 words | TODO-6710 (under TODO-6620) |
 | Slot rules, groups 15 to 22 | same | 76 of 86 words | TODO-6711 |
 | Slot rules, groups 23 to 29 | same | 64 of 64 words | TODO-6712 |
@@ -73,7 +73,7 @@ slots by category person 14, number 4, drink 4, food 2, place 2, animal 1.
 | Audio for listening items | a played sound | all listening items | TODO-6438, TODO-6446 (deferred) |
 
 Not gaps. Characters with "origin lost" (124 of 250): the plan keeps these on purpose (the licence note: the source has none,
-or it is not reliable for the simplified shape). The 23 EXEMPT band entries (零 short, 件 long, 再, 见, 请 long, 口 short, 些, 遍, 没, 岁, 日, 年 and 分 short) are explained in
+or it is not reliable for the simplified shape). The 20 EXEMPT band entries (零 short, 再 short and medium, 见, 口 short, 些, 遍, 没, 岁, 日, 年 and 分 short) are explained in
 the check and shrink as the groups that hold their verbs complete. Placement stays five items. The missing merged characters
 (发, 干) and look-alike groups (天夫, 土士, 己已, plus 日曰 where 曰 is not a course character) are listed in the word page
 plan but are not characters of the 309 words, so no note is wanted until they are. The usage plan's 再/又 comparison cannot be

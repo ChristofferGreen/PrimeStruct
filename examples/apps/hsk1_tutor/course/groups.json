@@ -25330,35 +25330,2888 @@
       "skills": "",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "我明天有课。",
+          "words": "我 明天 有 课 。",
+          "meaning": "I have class tomorrow.",
+          "targets": "我 明天 有 课",
+          "patterns": "G-time G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们今天有课吗？",
+          "words": "你们 今天 有 课 吗 ？",
+          "meaning": "Do you have class today?",
+          "targets": "你们 今天 有 课",
+          "patterns": "G-ma G-time G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天没有课。",
+          "words": "今天 没有 课 。",
+          "meaning": "There is no class today.",
+          "targets": "今天 没有 课",
+          "patterns": "G-meiyou G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我喜欢汉语课。",
+          "words": "我 喜欢 汉语 课 。",
+          "meaning": "I like Chinese class.",
+          "targets": "我 喜欢 汉语 课",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们今天下午有汉语课。",
+          "words": "我们 今天 下午 有 汉语 课 。",
+          "meaning": "We have Chinese class this afternoon.",
+          "targets": "我们 今天 下午 有 汉语 课",
+          "patterns": "G-time G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我明天上午没有汉语课。",
+          "words": "我 明天 上午 没有 汉语 课 。",
+          "meaning": "I have no Chinese class tomorrow morning.",
+          "targets": "我 明天 上午 没有 汉语 课",
+          "patterns": "G-meiyou G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你喜欢老师的课吗？",
+          "words": "你 喜欢 老师 的 课 吗 ？",
+          "meaning": "Do you like the teacher's class?",
+          "targets": "你 喜欢 老师 课",
+          "patterns": "G-de G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天下午我没有课，我想去书店买书。",
+          "words": "今天 下午 我 没有 课 ， 我 想 去 书店 买 书 。",
+          "meaning": "I have no class this afternoon; I want to go to the bookshop to buy a book.",
+          "targets": "今天 下午 我 没有 课 想 去 书店 买 书",
+          "patterns": "G-meiyou G-time G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我喜欢汉语课，我们的老师很好。",
+          "words": "我 喜欢 汉语 课 ， 我们 的 老师 很 好 。",
+          "meaning": "I like Chinese class; our teacher is very good.",
+          "targets": "我 喜欢 汉语 课 我们 老师 很 好",
+          "patterns": "G-de G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天没有课，我想在家看电视。",
+          "words": "明天 没有 课 ， 我 想 在 家 看 电视 。",
+          "meaning": "There is no class tomorrow; I want to watch television at home.",
+          "targets": "明天 没有 课 我 想 在 家 看 电视",
+          "patterns": "G-meiyou G-time G-xiang-yao G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们八点上课。",
+          "words": "我们 八 点 上课 。",
+          "meaning": "We start class at eight.",
+          "targets": "我们 八 点 上课",
+          "patterns": "G-clock",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在上课。",
+          "words": "现在 上课 。",
+          "meaning": "Class starts now.",
+          "targets": "现在 上课",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你几点上课？",
+          "words": "你 几 点 上课 ？",
+          "meaning": "What time do you have class?",
+          "targets": "你 几 点 上课",
+          "patterns": "G-clock G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师在上课。",
+          "words": "老师 在 上课 。",
+          "meaning": "The teacher is teaching a class.",
+          "targets": "老师 在 上课",
+          "patterns": "G-progressive",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们早上八点半上课。",
+          "words": "我们 早上 八 点 半 上课 。",
+          "meaning": "We start class at half past eight in the morning.",
+          "targets": "我们 早上 八 点 半 上课",
+          "patterns": "G-clock G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天早上你们几点上课？",
+          "words": "明天 早上 你们 几 点 上课 ？",
+          "meaning": "What time does your class start tomorrow morning?",
+          "targets": "明天 早上 你们 几 点 上课",
+          "patterns": "G-clock G-question-word G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们星期一上午九点上课。",
+          "words": "我们 星期 一 上午 九 点 上课 。",
+          "meaning": "We have class at nine on Monday morning.",
+          "targets": "我们 星期 一 上午 九 点 上课",
+          "patterns": "G-clock G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "八点上课，我七点起床。",
+          "words": "八 点 上课 ， 我 七 点 起床 。",
+          "meaning": "Class is at eight, so I get up at seven.",
+          "targets": "八 点 上课 我 七 起床",
+          "patterns": "G-clock",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是八点，我们在学校上课。",
+          "words": "现在 是 八 点 ， 我们 在 学校 上课 。",
+          "meaning": "It is eight o'clock now and we are in class at school.",
+          "targets": "现在 是 八 点 我们 在 学校 上课",
+          "patterns": "G-clock G-shi G-time G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们下午两点上课，三点半下课。",
+          "words": "我们 下午 两 点 上课 ， 三 点 半 下课 。",
+          "meaning": "We start class at two in the afternoon and finish at half past three.",
+          "targets": "我们 下午 两 点 上课 三 半 下课",
+          "patterns": "G-clock G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "下课了。",
+          "words": "下课 了 。",
+          "meaning": "Class is over.",
+          "targets": "下课",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们四点下课。",
+          "words": "我们 四 点 下课 。",
+          "meaning": "We finish class at four.",
+          "targets": "我们 四 点 下课",
+          "patterns": "G-clock",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们几点下课？",
+          "words": "你们 几 点 下课 ？",
+          "meaning": "What time does your class finish?",
+          "targets": "你们 几 点 下课",
+          "patterns": "G-clock G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们下午四点半下课。",
+          "words": "我们 下午 四 点 半 下课 。",
+          "meaning": "We finish class at half past four in the afternoon.",
+          "targets": "我们 下午 四 点 半 下课",
+          "patterns": "G-clock G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们明天下午几点下课？",
+          "words": "你们 明天 下午 几 点 下课 ？",
+          "meaning": "What time does your class finish tomorrow afternoon?",
+          "targets": "你们 明天 下午 几 点 下课",
+          "patterns": "G-clock G-question-word G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "下课了，我们去吃饭吧。",
+          "words": "下课 了 ， 我们 去 吃 饭 吧 。",
+          "meaning": "Class is over; let us go and eat.",
+          "targets": "下课 我们 去 吃 饭",
+          "patterns": "G-ba G-le",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们四点下课，下课后我想去书店。",
+          "words": "我们 四 点 下课 ， 下课 后 我 想 去 书店 。",
+          "meaning": "We finish class at four; after class I want to go to the bookshop.",
+          "targets": "我们 四 点 下课 后 我 想 去 书店",
+          "patterns": "G-clock G-locative-noun G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "下课了，我们去学校前面的商店买水。",
+          "words": "下课 了 ， 我们 去 学校 前面 的 商店 买 水 。",
+          "meaning": "Class is over; we go to the shop in front of the school to buy water.",
+          "targets": "下课 我们 去 学校 前面 商店 买 水",
+          "patterns": "G-de G-le G-locative-noun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "请读这个字。",
+          "words": "请 读 这个 字 。",
+          "meaning": "Please read this character aloud.",
+          "targets": "请 读 这个 字",
+          "patterns": "G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我会读这个字。",
+          "words": "我 会 读 这个 字 。",
+          "meaning": "I can read this character.",
+          "targets": "我 会 读 这个 字",
+          "patterns": "G-demonstrative G-hui-neng",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他会读汉字。",
+          "words": "他 会 读 汉字 。",
+          "meaning": "He can read Chinese characters.",
+          "targets": "他 会 读 汉字",
+          "patterns": "G-hui-neng",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请你再读一遍。",
+          "words": "请 你 再 读 一 遍 。",
+          "meaning": "Please read it once more.",
+          "targets": "请 你 再 读 一 遍",
+          "patterns": "",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你会读这个汉字吗？",
+          "words": "你 会 读 这个 汉字 吗 ？",
+          "meaning": "Can you read this character?",
+          "targets": "你 会 读 这个 汉字",
+          "patterns": "G-demonstrative G-hui-neng G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师请我读这个字。",
+          "words": "老师 请 我 读 这个 字 。",
+          "meaning": "The teacher asks me to read this character.",
+          "targets": "老师 请 我 读 这个 字",
+          "patterns": "G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师读一遍，我们再读一遍。",
+          "words": "老师 读 一 遍 ， 我们 再 读 一 遍 。",
+          "meaning": "The teacher reads it once and then we read it once.",
+          "targets": "老师 读 一 遍 我们 再",
+          "patterns": "",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个字我会读，不会写。",
+          "words": "这个 字 我 会 读 ， 不 会 写 。",
+          "meaning": "I can read this character but cannot write it.",
+          "targets": "这个 字 我 会 读 不 写",
+          "patterns": "G-bu G-demonstrative G-hui-neng",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我女儿三岁，她会读一些汉字。",
+          "words": "我 女儿 三 岁 ， 她 会 读 一些 汉字 。",
+          "meaning": "My daughter is three and can read a few characters.",
+          "targets": "我 女儿 三 岁 她 会 读 一些 汉字",
+          "patterns": "G-hui-neng",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我喜欢读书。",
+          "words": "我 喜欢 读书 。",
+          "meaning": "I like reading.",
+          "targets": "我 喜欢 读书",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他在读书。",
+          "words": "他 在 读书 。",
+          "meaning": "He is reading.",
+          "targets": "他 在 读书",
+          "patterns": "G-progressive",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你喜欢读书吗？",
+          "words": "你 喜欢 读书 吗 ？",
+          "meaning": "Do you like reading?",
+          "targets": "你 喜欢 读书",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "孩子们正在读书。",
+          "words": "孩子 们 正在 读书 。",
+          "meaning": "The children are reading.",
+          "targets": "孩子 正在 读书",
+          "patterns": "G-progressive",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我姐姐在中国读书。",
+          "words": "我 姐姐 在 中国 读书 。",
+          "meaning": "My older sister is studying in China.",
+          "targets": "我 姐姐 在 中国 读书",
+          "patterns": "G-zai",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我弟弟晚上在家读书。",
+          "words": "我 弟弟 晚上 在 家 读书 。",
+          "meaning": "My younger brother reads at home in the evening.",
+          "targets": "我 弟弟 晚上 在 家 读书",
+          "patterns": "G-time G-zai",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妈妈今天想在家读书。",
+          "words": "我 妈妈 今天 想 在 家 读书 。",
+          "meaning": "My mother wants to read at home today.",
+          "targets": "我 妈妈 今天 想 在 家 读书",
+          "patterns": "G-time G-xiang-yao G-zai",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你想在大学读书吗？",
+          "words": "你 想 在 大学 读书 吗 ？",
+          "meaning": "Do you want to study at a university?",
+          "targets": "你 想 在 大学 读书",
+          "patterns": "G-ma G-xiang-yao G-zai",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我喜欢读书，我女儿也喜欢读书。",
+          "words": "我 喜欢 读书 ， 我 女儿 也 喜欢 读书 。",
+          "meaning": "I like reading and my daughter likes it too.",
+          "targets": "我 喜欢 读书 女儿 也",
+          "patterns": "G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我喜欢读书，我也喜欢写字。",
+          "words": "我 喜欢 读书 ， 我 也 喜欢 写 字 。",
+          "meaning": "I like reading and I like writing characters too.",
+          "targets": "我 喜欢 读书 也 写 字",
+          "patterns": "G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "晚上我在家读书，我弟弟看电视。",
+          "words": "晚上 我 在 家 读书 ， 我 弟弟 看 电视 。",
+          "meaning": "In the evening I read at home and my younger brother watches television.",
+          "targets": "晚上 我 在 家 读书 弟弟 看 电视",
+          "patterns": "G-time G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我会写汉字。",
+          "words": "我 会 写 汉字 。",
+          "meaning": "I can write Chinese characters.",
+          "targets": "我 会 写 汉字",
+          "patterns": "G-hui-neng",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你会写字吗？",
+          "words": "你 会 写 字 吗 ？",
+          "meaning": "Can you write characters?",
+          "targets": "你 会 写 字",
+          "patterns": "G-hui-neng G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请写你的名字。",
+          "words": "请 写 你 的 名字 。",
+          "meaning": "Please write your name.",
+          "targets": "请 写 你 名字",
+          "patterns": "G-de",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师在写字。",
+          "words": "老师 在 写 字 。",
+          "meaning": "The teacher is writing characters.",
+          "targets": "老师 在 写 字",
+          "patterns": "G-progressive",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个字怎么写？",
+          "words": "这个 字 怎么 写 ？",
+          "meaning": "How do you write this character?",
+          "targets": "这个 字 怎么 写",
+          "patterns": "G-demonstrative G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你可以在这里写你的名字。",
+          "words": "你 可以 在 这里 写 你 的 名字 。",
+          "meaning": "You can write your name here.",
+          "targets": "你 可以 在 这里 写 名字",
+          "patterns": "G-de G-hui-neng G-zai",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你会写你的名字吗？",
+          "words": "你 会 写 你 的 名字 吗 ？",
+          "meaning": "Can you write your name?",
+          "targets": "你 会 写 名字",
+          "patterns": "G-de G-hui-neng G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个汉字你会写吗？",
+          "words": "这个 汉字 你 会 写 吗 ？",
+          "meaning": "Can you write this character?",
+          "targets": "这个 汉字 你 会 写",
+          "patterns": "G-demonstrative G-hui-neng G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我弟弟会写他的名字。",
+          "words": "我 弟弟 会 写 他 的 名字 。",
+          "meaning": "My younger brother can write his name.",
+          "targets": "我 弟弟 会 写 他 名字",
+          "patterns": "G-de G-hui-neng",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师在写字，我们在看。",
+          "words": "老师 在 写 字 ， 我们 在 看 。",
+          "meaning": "The teacher is writing characters and we are watching.",
+          "targets": "老师 在 写 字 我们 看",
+          "patterns": "G-progressive",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我不会写这个字，你会吗？",
+          "words": "我 不 会 写 这个 字 ， 你 会 吗 ？",
+          "meaning": "I cannot write this character; can you?",
+          "targets": "我 不 会 写 这个 字 你",
+          "patterns": "G-bu G-demonstrative G-hui-neng G-ma",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我会写我的名字，我弟弟不会。",
+          "words": "我 会 写 我 的 名字 ， 我 弟弟 不 会 。",
+          "meaning": "I can write my name; my younger brother cannot.",
+          "targets": "我 会 写 名字 弟弟 不",
+          "patterns": "G-bu G-de G-hui-neng",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他在学汉字。",
+          "words": "他 在 学 汉字 。",
+          "meaning": "He is learning Chinese characters.",
+          "targets": "他 在 学 汉字",
+          "patterns": "G-progressive",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我喜欢汉字。",
+          "words": "我 喜欢 汉字 。",
+          "meaning": "I like Chinese characters.",
+          "targets": "我 喜欢 汉字",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你会写多少个汉字？",
+          "words": "你 会 写 多少 个 汉字 ？",
+          "meaning": "How many characters can you write?",
+          "targets": "你 会 写 多少 个 汉字",
+          "patterns": "G-hui-neng G-measure G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我会写一百个汉字。",
+          "words": "我 会 写 一 百 个 汉字 。",
+          "meaning": "I can write a hundred characters.",
+          "targets": "我 会 写 一 百 个 汉字",
+          "patterns": "G-hui-neng G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我喜欢汉字，我想学汉语。",
+          "words": "我 喜欢 汉字 ， 我 想 学 汉语 。",
+          "meaning": "I like Chinese characters and I want to learn Chinese.",
+          "targets": "我 喜欢 汉字 想 学 汉语",
+          "patterns": "G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我在学汉字，我会写一百个。",
+          "words": "我 在 学 汉字 ， 我 会 写 一 百 个 。",
+          "meaning": "I am learning characters; I can write a hundred.",
+          "targets": "我 在 学 汉字 会 写 一 百 个",
+          "patterns": "G-hui-neng G-measure G-progressive",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是什么字？",
+          "words": "这 是 什么 字 ？",
+          "meaning": "What character is this?",
+          "targets": "这 是 什么 字",
+          "patterns": "G-demonstrative G-question-word G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个字怎么读？",
+          "words": "这个 字 怎么 读 ？",
+          "meaning": "How do you read this character?",
+          "targets": "这个 字 怎么 读",
+          "patterns": "G-demonstrative G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我会写这个字。",
+          "words": "我 会 写 这个 字 。",
+          "meaning": "I can write this character.",
+          "targets": "我 会 写 这个 字",
+          "patterns": "G-demonstrative G-hui-neng",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个字我不会写。",
+          "words": "这个 字 我 不 会 写 。",
+          "meaning": "I cannot write this character.",
+          "targets": "这个 字 我 不 会 写",
+          "patterns": "G-bu G-demonstrative G-hui-neng",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你会读这个字吗？",
+          "words": "你 会 读 这个 字 吗 ？",
+          "meaning": "Can you read this character?",
+          "targets": "你 会 读 这个 字",
+          "patterns": "G-demonstrative G-hui-neng G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你写的字很好。",
+          "words": "你 写 的 字 很 好 。",
+          "meaning": "The characters you write are very good.",
+          "targets": "你 写 字 很 好",
+          "patterns": "G-de G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师写了一个字，我们都不会读。",
+          "words": "老师 写 了 一 个 字 ， 我们 都 不 会 读 。",
+          "meaning": "The teacher wrote a character and none of us can read it.",
+          "targets": "老师 写 一 个 字 我们 都 不 会 读",
+          "patterns": "G-bu G-hui-neng G-le G-measure G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个问题。",
+          "words": "我 有 一 个 问题 。",
+          "meaning": "I have a question.",
+          "targets": "我 有 一 个 问题",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你有问题吗？",
+          "words": "你 有 问题 吗 ？",
+          "meaning": "Do you have a question?",
+          "targets": "你 有 问题",
+          "patterns": "G-ma G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我没有问题。",
+          "words": "我 没有 问题 。",
+          "meaning": "I have no questions.",
+          "targets": "我 没有 问题",
+          "patterns": "G-meiyou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个问题很好。",
+          "words": "这个 问题 很 好 。",
+          "meaning": "That is a good question.",
+          "targets": "这个 问题 很 好",
+          "patterns": "G-demonstrative G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师，我有一个问题。",
+          "words": "老师 ， 我 有 一 个 问题 。",
+          "meaning": "Teacher, I have a question.",
+          "targets": "老师 我 有 一 个 问题",
+          "patterns": "G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "请问，我可以问一个问题吗？",
+          "words": "请问 ， 我 可以 问 一 个 问题 吗 ？",
+          "meaning": "Excuse me, may I ask a question?",
+          "targets": "请问 我 可以 问 一 个 问题",
+          "patterns": "G-hui-neng G-ma G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我想问一个问题。",
+          "words": "我 想 问 一 个 问题 。",
+          "meaning": "I would like to ask a question.",
+          "targets": "我 想 问 一 个 问题",
+          "patterns": "G-measure G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个问题我不知道，你呢？",
+          "words": "这个 问题 我 不 知道 ， 你 呢 ？",
+          "meaning": "I do not know this one; what about you?",
+          "targets": "这个 问题 我 不 知道 你",
+          "patterns": "G-bu G-demonstrative G-ne",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师问我们一个问题，我不知道。",
+          "words": "老师 问 我们 一 个 问题 ， 我 不 知道 。",
+          "meaning": "The teacher asked us a question and I do not know the answer.",
+          "targets": "老师 问 我们 一 个 问题 我 不 知道",
+          "patterns": "G-bu G-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你有什么问题，可以问老师。",
+          "words": "你 有 什么 问题 ， 可以 问 老师 。",
+          "meaning": "If you have any questions you can ask the teacher.",
+          "targets": "你 有 什么 问题 可以 问 老师",
+          "patterns": "G-hui-neng G-question-word G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        }
+      ],
+      "story": [
+        {
+          "text": "我在大学学汉语。",
+          "words": "我 在 大学 学 汉语 。",
+          "meaning": "I study Chinese at university.",
+          "targets": "我 在 大学 学 汉语",
+          "patterns": "G-zai",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期一上午九点，我们上课。",
+          "words": "星期 一 上午 九 点 ， 我们 上课 。",
+          "meaning": "On Monday morning at nine we have class.",
+          "targets": "星期 一 上午 九 点 我们 上课",
+          "patterns": "G-clock G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师在写汉字，我们看。",
+          "words": "老师 在 写 汉字 ， 我们 看 。",
+          "meaning": "The teacher is writing characters and we watch.",
+          "targets": "老师 在 写 汉字 我们 看",
+          "patterns": "G-progressive",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师问我：“这个字怎么读？”",
+          "words": "老师 问 我 ： “ 这个 字 怎么 读 ？ ”",
+          "meaning": "The teacher asks me: How do you read this character?",
+          "targets": "老师 问 我 这个 字 怎么 读",
+          "patterns": "G-demonstrative G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我会读，也会写。",
+          "words": "我 会 读 ， 也 会 写 。",
+          "meaning": "I can read it and I can write it too.",
+          "targets": "我 会 读 也 写",
+          "patterns": "G-hui-neng G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "十点半下课，我有一个问题。",
+          "words": "十 点 半 下课 ， 我 有 一 个 问题 。",
+          "meaning": "Class ends at half past ten and I have a question.",
+          "targets": "十 点 半 下课 我 有 一 个 问题",
+          "patterns": "G-clock G-measure G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师说：“你问吧。”",
+          "words": "老师 说 ： “ 你 问 吧 。 ”",
+          "meaning": "The teacher says: Go ahead and ask.",
+          "targets": "老师 说 你 问",
+          "patterns": "G-ba",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "下课后，我在家读书，写汉字。",
+          "words": "下课 后 ， 我 在 家 读书 ， 写 汉字 。",
+          "meaning": "After class I read and write characters at home.",
+          "targets": "下课 后 我 在 家 读书 写 汉字",
+          "patterns": "G-locative-noun G-zai",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        }
+      ],
+      "questions": [
+        {
+          "id": "class-writing-q1",
+          "kind": "choice",
+          "prompt": "In the story, what time does the class start?",
+          "options": "九点 / 八点 / 十点半 / 十二点",
+          "answers": "九点",
+          "words": "九 点 八 十 半 二",
+          "why": "The second line says 九点，我们上课. 十点半 is when the class ends (下课)."
+        },
+        {
+          "id": "class-writing-q2",
+          "kind": "choice",
+          "prompt": "In the story, what does the teacher write?",
+          "options": "汉字 / 名字 / 问题 / 书",
+          "answers": "汉字",
+          "words": "汉字 名字 问题 书",
+          "why": "The third line says 老师在写汉字. The question is something the teacher asks, not writes."
+        },
+        {
+          "id": "class-writing-q3",
+          "kind": "typed",
+          "prompt": "Write in characters: I have a question.",
+          "options": "",
+          "answers": "我有一个问题|我有问题",
+          "words": "我 有 一 个 问题",
+          "why": "The sixth line says 我有一个问题. 有 takes the thing you have: 一个问题."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "work-leisure",
       "title": "Work and leisure",
       "goal": "Talk about work and what you do for fun",
       "batches": "公司 上班 下班 唱|歌 电影 玩 好玩儿",
-      "requires": "everyday-actions places-town",
+      "requires": "everyday-actions places-town getting-around",
       "skills": "",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "我在公司工作。",
+          "words": "我 在 公司 工作 。",
+          "meaning": "I work at a company.",
+          "targets": "我 在 公司 工作",
+          "patterns": "G-zai",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的公司在哪儿？",
+          "words": "你 的 公司 在 哪儿 ？",
+          "meaning": "Where is your company?",
+          "targets": "你 公司 在 哪儿",
+          "patterns": "G-de G-question-word G-zai",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的公司。",
+          "words": "这 是 我 的 公司 。",
+          "meaning": "This is my company.",
+          "targets": "这 是 我 公司",
+          "patterns": "G-de G-demonstrative G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我去公司。",
+          "words": "我 去 公司 。",
+          "meaning": "I am going to the office.",
+          "targets": "我 去 公司",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我爸爸在这个公司工作。",
+          "words": "我 爸爸 在 这个 公司 工作 。",
+          "meaning": "My father works at this company.",
+          "targets": "我 爸爸 在 这个 公司 工作",
+          "patterns": "G-demonstrative G-zai",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的公司在学校后面。",
+          "words": "我 的 公司 在 学校 后面 。",
+          "meaning": "My company is behind the school.",
+          "targets": "我 公司 在 学校 后面",
+          "patterns": "G-de G-locative-noun G-zai",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "公司前面有一个饭店。",
+          "words": "公司 前面 有 一 个 饭店 。",
+          "meaning": "There is a restaurant in front of the company.",
+          "targets": "公司 前面 有 一 个 饭店",
+          "patterns": "G-locative-noun G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你在哪个公司工作？",
+          "words": "你 在 哪个 公司 工作 ？",
+          "meaning": "Which company do you work for?",
+          "targets": "你 在 哪个 公司 工作",
+          "patterns": "G-question-word G-zai",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我爸爸在公司上班，我妈妈在医院工作。",
+          "words": "我 爸爸 在 公司 上班 ， 我 妈妈 在 医院 工作 。",
+          "meaning": "My father works at a company and my mother works at a hospital.",
+          "targets": "我 爸爸 在 公司 上班 妈妈 医院 工作",
+          "patterns": "G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天公司没有事，我想在家休息。",
+          "words": "今天 公司 没有 事 ， 我 想 在 家 休息 。",
+          "meaning": "There is nothing on at the company today, so I want to rest at home.",
+          "targets": "今天 公司 没有 事 我 想 在 家 休息",
+          "patterns": "G-meiyou G-time G-xiang-yao G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我爸爸的公司，他在这里工作。",
+          "words": "这 是 我 爸爸 的 公司 ， 他 在 这里 工作 。",
+          "meaning": "This is my father's company; he works here.",
+          "targets": "这 是 我 爸爸 公司 他 在 这里 工作",
+          "patterns": "G-de G-demonstrative G-shi G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我八点上班。",
+          "words": "我 八 点 上班 。",
+          "meaning": "I start work at eight.",
+          "targets": "我 八 点 上班",
+          "patterns": "G-clock",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你几点上班？",
+          "words": "你 几 点 上班 ？",
+          "meaning": "What time do you start work?",
+          "targets": "你 几 点 上班",
+          "patterns": "G-clock G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我明天不上班。",
+          "words": "我 明天 不 上班 。",
+          "meaning": "I am not working tomorrow.",
+          "targets": "我 明天 不 上班",
+          "patterns": "G-bu G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他在公司上班。",
+          "words": "他 在 公司 上班 。",
+          "meaning": "He works at a company.",
+          "targets": "他 在 公司 上班",
+          "patterns": "G-zai",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我爸爸早上八点半上班。",
+          "words": "我 爸爸 早上 八 点 半 上班 。",
+          "meaning": "My father starts work at half past eight in the morning.",
+          "targets": "我 爸爸 早上 八 点 半 上班",
+          "patterns": "G-clock G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你明天上午上班吗？",
+          "words": "你 明天 上午 上班 吗 ？",
+          "meaning": "Are you working tomorrow morning?",
+          "targets": "你 明天 上午 上班",
+          "patterns": "G-ma G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我姐姐在这个饭店上班。",
+          "words": "我 姐姐 在 这个 饭店 上班 。",
+          "meaning": "My older sister works at this restaurant.",
+          "targets": "我 姐姐 在 这个 饭店 上班",
+          "patterns": "G-demonstrative G-zai",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我爸爸星期日也不上班。",
+          "words": "我 爸爸 星期日 也 不 上班 。",
+          "meaning": "My father does not work on Sunday either.",
+          "targets": "我 爸爸 星期日 也 不 上班",
+          "patterns": "G-bu G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我八点上班，六点下班。",
+          "words": "我 八 点 上班 ， 六 点 下班 。",
+          "meaning": "I start work at eight and finish at six.",
+          "targets": "我 八 点 上班 六 下班",
+          "patterns": "G-clock",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天星期日，我不上班，我想在家休息。",
+          "words": "今天 星期日 ， 我 不 上班 ， 我 想 在 家 休息 。",
+          "meaning": "It is Sunday, I am not working and I want to rest at home.",
+          "targets": "今天 星期日 我 不 上班 想 在 家 休息",
+          "patterns": "G-bu G-time G-xiang-yao G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我六点下班。",
+          "words": "我 六 点 下班 。",
+          "meaning": "I finish work at six.",
+          "targets": "我 六 点 下班",
+          "patterns": "G-clock",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你几点下班？",
+          "words": "你 几 点 下班 ？",
+          "meaning": "What time do you finish work?",
+          "targets": "你 几 点 下班",
+          "patterns": "G-clock G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我爸爸下班了。",
+          "words": "我 爸爸 下班 了 。",
+          "meaning": "My father has finished work.",
+          "targets": "我 爸爸 下班",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们五点半下班。",
+          "words": "我们 五 点 半 下班 。",
+          "meaning": "We finish work at half past five.",
+          "targets": "我们 五 点 半 下班",
+          "patterns": "G-clock",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我爸爸晚上七点下班。",
+          "words": "我 爸爸 晚上 七 点 下班 。",
+          "meaning": "My father finishes work at seven in the evening.",
+          "targets": "我 爸爸 晚上 七 点 下班",
+          "patterns": "G-clock G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你今天下午几点下班？",
+          "words": "你 今天 下午 几 点 下班 ？",
+          "meaning": "What time do you finish work this afternoon?",
+          "targets": "你 今天 下午 几 点 下班",
+          "patterns": "G-clock G-question-word G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "下班后，我想去商店。",
+          "words": "下班 后 ， 我 想 去 商店 。",
+          "meaning": "After work I want to go to the shop.",
+          "targets": "下班 后 我 想 去 商店",
+          "patterns": "G-locative-noun G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我六点下班，七点回家。",
+          "words": "我 六 点 下班 ， 七 点 回 家 。",
+          "meaning": "I finish work at six and get home at seven.",
+          "targets": "我 六 点 下班 七 回 家",
+          "patterns": "G-clock",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我六点下班，下班后我想去看电影。",
+          "words": "我 六 点 下班 ， 下班 后 我 想 去 看 电影 。",
+          "meaning": "I finish work at six, and after work I want to go to a film.",
+          "targets": "我 六 点 下班 后 想 去 看 电影",
+          "patterns": "G-clock G-locative-noun G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我喜欢唱歌。",
+          "words": "我 喜欢 唱 歌 。",
+          "meaning": "I like singing.",
+          "targets": "我 喜欢 唱 歌",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你会唱歌吗？",
+          "words": "你 会 唱 歌 吗 ？",
+          "meaning": "Can you sing?",
+          "targets": "你 会 唱 歌",
+          "patterns": "G-hui-neng G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她在唱歌。",
+          "words": "她 在 唱 歌 。",
+          "meaning": "She is singing.",
+          "targets": "她 在 唱 歌",
+          "patterns": "G-progressive",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我会唱中文歌。",
+          "words": "我 会 唱 中文 歌 。",
+          "meaning": "I can sing Chinese songs.",
+          "targets": "我 会 唱 中文 歌",
+          "patterns": "G-hui-neng",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你会唱中文歌吗？",
+          "words": "你 会 唱 中文 歌 吗 ？",
+          "meaning": "Can you sing Chinese songs?",
+          "targets": "你 会 唱 中文 歌",
+          "patterns": "G-hui-neng G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我女儿晚上喜欢唱歌。",
+          "words": "我 女儿 晚上 喜欢 唱 歌 。",
+          "meaning": "My daughter likes singing in the evening.",
+          "targets": "我 女儿 晚上 喜欢 唱 歌",
+          "patterns": "G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "晚上我们去唱歌吧。",
+          "words": "晚上 我们 去 唱 歌 吧 。",
+          "meaning": "Let us go and sing this evening.",
+          "targets": "晚上 我们 去 唱 歌",
+          "patterns": "G-ba G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我喜欢唱歌，我朋友也喜欢。",
+          "words": "我 喜欢 唱 歌 ， 我 朋友 也 喜欢 。",
+          "meaning": "I like singing and my friend does too.",
+          "targets": "我 喜欢 唱 歌 朋友 也",
+          "patterns": "G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天晚上我们去唱歌，你想去吗？",
+          "words": "明天 晚上 我们 去 唱 歌 ， 你 想 去 吗 ？",
+          "meaning": "We are going to sing tomorrow evening; do you want to come?",
+          "targets": "明天 晚上 我们 去 唱 歌 你 想",
+          "patterns": "G-ma G-time G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妈妈喜欢唱歌，我爸爸喜欢看电视。",
+          "words": "我 妈妈 喜欢 唱 歌 ， 我 爸爸 喜欢 看 电视 。",
+          "meaning": "My mother likes singing and my father likes watching television.",
+          "targets": "我 妈妈 喜欢 唱 歌 爸爸 看 电视",
+          "patterns": "",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你喜欢什么歌？",
+          "words": "你 喜欢 什么 歌 ？",
+          "meaning": "What songs do you like?",
+          "targets": "你 喜欢 什么 歌",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我爱听中文歌。",
+          "words": "我 爱 听 中文 歌 。",
+          "meaning": "I love listening to Chinese songs.",
+          "targets": "我 爱 听 中文 歌",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我在听歌。",
+          "words": "我 在 听 歌 。",
+          "meaning": "I am listening to music.",
+          "targets": "我 在 听 歌",
+          "patterns": "G-progressive",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我喜欢的歌。",
+          "words": "这 是 我 喜欢 的 歌 。",
+          "meaning": "This is a song I like.",
+          "targets": "这 是 我 喜欢 歌",
+          "patterns": "G-de G-demonstrative G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你想听中文歌吗？",
+          "words": "你 想 听 中文 歌 吗 ？",
+          "meaning": "Do you want to listen to Chinese songs?",
+          "targets": "你 想 听 中文 歌",
+          "patterns": "G-ma G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我女儿喜欢听中文歌。",
+          "words": "我 女儿 喜欢 听 中文 歌 。",
+          "meaning": "My daughter likes listening to Chinese songs.",
+          "targets": "我 女儿 喜欢 听 中文 歌",
+          "patterns": "",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我喜欢听歌，也喜欢唱歌。",
+          "words": "我 喜欢 听 歌 ， 也 喜欢 唱 歌 。",
+          "meaning": "I like listening to songs and singing them too.",
+          "targets": "我 喜欢 听 歌 也 唱",
+          "patterns": "G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我在家听歌，我弟弟在看电视。",
+          "words": "我 在 家 听 歌 ， 我 弟弟 在 看 电视 。",
+          "meaning": "I am listening to music at home and my younger brother is watching television.",
+          "targets": "我 在 家 听 歌 弟弟 看 电视",
+          "patterns": "G-progressive G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的手机里面有中文歌，你想听吗？",
+          "words": "我 的 手机 里面 有 中文 歌 ， 你 想 听 吗 ？",
+          "meaning": "There are Chinese songs on my phone; do you want to listen?",
+          "targets": "我 手机 里面 有 中文 歌 你 想 听",
+          "patterns": "G-de G-locative-noun G-ma G-xiang-yao G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我喜欢看电影。",
+          "words": "我 喜欢 看 电影 。",
+          "meaning": "I like watching films.",
+          "targets": "我 喜欢 看 电影",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你想看电影吗？",
+          "words": "你 想 看 电影 吗 ？",
+          "meaning": "Do you want to watch a film?",
+          "targets": "你 想 看 电影",
+          "patterns": "G-ma G-xiang-yao",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们去看电影。",
+          "words": "我们 去 看 电影 。",
+          "meaning": "We are going to see a film.",
+          "targets": "我们 去 看 电影",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天晚上我们去看电影。",
+          "words": "明天 晚上 我们 去 看 电影 。",
+          "meaning": "We are going to see a film tomorrow evening.",
+          "targets": "明天 晚上 我们 去 看 电影",
+          "patterns": "G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你喜欢看中文电影吗？",
+          "words": "你 喜欢 看 中文 电影 吗 ？",
+          "meaning": "Do you like watching Chinese films?",
+          "targets": "你 喜欢 看 中文 电影",
+          "patterns": "G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和朋友去电影院看电影。",
+          "words": "我 和 朋友 去 电影院 看 电影 。",
+          "meaning": "My friend and I are going to the cinema to see a film.",
+          "targets": "我 和 朋友 去 电影院 看 电影",
+          "patterns": "G-conj-he",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天晚上我想看电影，你想去吗？",
+          "words": "今天 晚上 我 想 看 电影 ， 你 想 去 吗 ？",
+          "meaning": "I want to see a film this evening; do you want to come?",
+          "targets": "今天 晚上 我 想 看 电影 你 去",
+          "patterns": "G-ma G-time G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "下班后，我去看电影，我朋友也去。",
+          "words": "下班 后 ， 我 去 看 电影 ， 我 朋友 也 去 。",
+          "meaning": "After work I am going to a film, and my friend is going too.",
+          "targets": "下班 后 我 去 看 电影 朋友 也",
+          "patterns": "G-locative-noun G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我想玩手机。",
+          "words": "我 想 玩 手机 。",
+          "meaning": "I want to play on my phone.",
+          "targets": "我 想 玩 手机",
+          "patterns": "G-xiang-yao",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你想去哪儿玩？",
+          "words": "你 想 去 哪儿 玩 ？",
+          "meaning": "Where do you want to go?",
+          "targets": "你 想 去 哪儿 玩",
+          "patterns": "G-question-word G-xiang-yao",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我在玩电脑。",
+          "words": "我 在 玩 电脑 。",
+          "meaning": "I am playing on the computer.",
+          "targets": "我 在 玩 电脑",
+          "patterns": "G-progressive",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你在玩什么？",
+          "words": "你 在 玩 什么 ？",
+          "meaning": "What are you playing?",
+          "targets": "你 在 玩 什么",
+          "patterns": "G-progressive G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我儿子晚上在家玩电脑。",
+          "words": "我 儿子 晚上 在 家 玩 电脑 。",
+          "meaning": "My son plays on the computer at home in the evening.",
+          "targets": "我 儿子 晚上 在 家 玩 电脑",
+          "patterns": "G-time G-zai",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期日我们去哪儿玩？",
+          "words": "星期日 我们 去 哪儿 玩 ？",
+          "meaning": "Where shall we go on Sunday?",
+          "targets": "星期日 我们 去 哪儿 玩",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "孩子们在学校前面玩。",
+          "words": "孩子 们 在 学校 前面 玩 。",
+          "meaning": "The children are playing in front of the school.",
+          "targets": "孩子 在 学校 前面 玩",
+          "patterns": "G-locative-noun G-zai",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天我没有事，我想在家玩电脑。",
+          "words": "今天 我 没有 事 ， 我 想 在 家 玩 电脑 。",
+          "meaning": "I have nothing on today and want to play on the computer at home.",
+          "targets": "今天 我 没有 事 想 在 家 玩 电脑",
+          "patterns": "G-meiyou G-time G-xiang-yao G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "孩子们在玩，我在做饭。",
+          "words": "孩子 们 在 玩 ， 我 在 做饭 。",
+          "meaning": "The children are playing and I am cooking.",
+          "targets": "孩子 在 玩 我 做饭",
+          "patterns": "G-progressive",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你在玩电脑，我在看电视。",
+          "words": "你 在 玩 电脑 ， 我 在 看 电视 。",
+          "meaning": "You are playing on the computer and I am watching television.",
+          "targets": "你 在 玩 电脑 我 看 电视",
+          "patterns": "G-progressive",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这里很好玩儿。",
+          "words": "这里 很 好玩儿 。",
+          "meaning": "It is fun here.",
+          "targets": "这里 很 好玩儿",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你觉得这里好玩儿吗？",
+          "words": "你 觉得 这里 好玩儿 吗 ？",
+          "meaning": "Do you think it is fun here?",
+          "targets": "你 觉得 这里 好玩儿",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这里太好玩儿了。",
+          "words": "这里 太 好玩儿 了 。",
+          "meaning": "It is so much fun here.",
+          "targets": "这里 太 好玩儿",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "孩子们都觉得这里很好玩儿。",
+          "words": "孩子 们 都 觉得 这里 很 好玩儿 。",
+          "meaning": "The children all think it is a lot of fun here.",
+          "targets": "孩子 都 觉得 这里 很 好玩儿",
+          "patterns": "G-hen G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我觉得说汉语很好玩儿。",
+          "words": "我 觉得 说 汉语 很 好玩儿 。",
+          "meaning": "I think speaking Chinese is fun.",
+          "targets": "我 觉得 说 汉语 很 好玩儿",
+          "patterns": "G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你觉得说中文好玩儿吗？",
+          "words": "你 觉得 说 中文 好玩儿 吗 ？",
+          "meaning": "Do you think speaking Chinese is fun?",
+          "targets": "你 觉得 说 中文 好玩儿",
+          "patterns": "G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这里很好玩儿，我想再来。",
+          "words": "这里 很 好玩儿 ， 我 想 再 来 。",
+          "meaning": "It is fun here and I want to come again.",
+          "targets": "这里 很 好玩儿 我 想 再 来",
+          "patterns": "G-hen G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我觉得这里很好玩儿，你觉得呢？",
+          "words": "我 觉得 这里 很 好玩儿 ， 你 觉得 呢 ？",
+          "meaning": "I think it is fun here; what do you think?",
+          "targets": "我 觉得 这里 很 好玩儿 你",
+          "patterns": "G-hen G-ne",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们明天再来，这里真好玩儿。",
+          "words": "我们 明天 再 来 ， 这里 真 好玩儿 。",
+          "meaning": "We will come again tomorrow; it is really fun here.",
+          "targets": "我们 明天 再 来 这里 真 好玩儿",
+          "patterns": "G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        }
+      ],
+      "story": [
+        {
+          "text": "我爸爸在公司上班。",
+          "words": "我 爸爸 在 公司 上班 。",
+          "meaning": "My father works at a company.",
+          "targets": "我 爸爸 在 公司 上班",
+          "patterns": "G-zai",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他八点上班，六点下班。",
+          "words": "他 八 点 上班 ， 六 点 下班 。",
+          "meaning": "He starts work at eight and finishes at six.",
+          "targets": "他 八 点 上班 六 下班",
+          "patterns": "G-clock",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是星期日，他不上班。",
+          "words": "今天 是 星期日 ， 他 不 上班 。",
+          "meaning": "Today is Sunday and he is not working.",
+          "targets": "今天 是 星期日 他 不 上班",
+          "patterns": "G-bu G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "爸爸在家听歌，也唱歌。",
+          "words": "爸爸 在 家 听 歌 ， 也 唱 歌 。",
+          "meaning": "Father listens to songs at home and sings too.",
+          "targets": "爸爸 在 家 听 歌 也 唱",
+          "patterns": "G-ye-dou G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "下午，爸爸问我：“你想看电影吗？”",
+          "words": "下午 ， 爸爸 问 我 ： “ 你 想 看 电影 吗 ？ ”",
+          "meaning": "In the afternoon Father asks me: Do you want to see a film?",
+          "targets": "下午 爸爸 问 我 你 想 看 电影",
+          "patterns": "G-ma G-time G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我说：“想！”",
+          "words": "我 说 ： “ 想 ！ ”",
+          "meaning": "I say: Yes!",
+          "targets": "我 说 想",
+          "patterns": "G-xiang-yao",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们下午看电影，晚上在饭店吃饭。",
+          "words": "我们 下午 看 电影 ， 晚上 在 饭店 吃 饭 。",
+          "meaning": "We see a film in the afternoon and eat at a restaurant in the evening.",
+          "targets": "我们 下午 看 电影 晚上 在 饭店 吃 饭",
+          "patterns": "G-time G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我觉得今天很好玩儿。",
+          "words": "我 觉得 今天 很 好玩儿 。",
+          "meaning": "I think today was great fun.",
+          "targets": "我 觉得 今天 很 好玩儿",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        }
+      ],
+      "questions": [
+        {
+          "id": "work-leisure-q1",
+          "kind": "choice",
+          "prompt": "In the story, what does the father do at home on Sunday?",
+          "options": "听歌 / 做饭 / 玩电脑 / 写字",
+          "answers": "听歌",
+          "words": "听 歌 做饭 玩 电脑 写 字",
+          "why": "The fourth line says 爸爸在家听歌，也唱歌. Nothing is said about cooking, the computer or writing."
+        },
+        {
+          "id": "work-leisure-q2",
+          "kind": "choice",
+          "prompt": "In the story, where do they eat in the evening?",
+          "options": "饭店 / 公司 / 电影院 / 家",
+          "answers": "饭店",
+          "words": "饭店 公司 电影院 家",
+          "why": "The seventh line says 晚上在饭店吃饭. The film is in the afternoon."
+        },
+        {
+          "id": "work-leisure-q3",
+          "kind": "typed",
+          "prompt": "Write in characters: My father works at a company.",
+          "options": "",
+          "answers": "我爸爸在公司上班|我爸爸在公司工作|爸爸在公司上班",
+          "words": "我 爸爸 在 公司 上班 工作",
+          "why": "The first line says 我爸爸在公司上班. 在 gives the place, 公司, before the verb."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "describing",
       "title": "Describing",
       "goal": "Describe size, looks and speed",
       "batches": "大 小 多 少 好看|好听 忙 漂亮 新 慢",
-      "requires": "everyday-actions very-also-all",
+      "requires": "everyday-actions very-also-all work-leisure",
       "skills": "",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "这个苹果很大。",
+          "words": "这个 苹果 很 大 。",
+          "meaning": "This apple is very big.",
+          "targets": "这个 苹果 很 大",
+          "patterns": "G-demonstrative G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的房间很大。",
+          "words": "我 的 房间 很 大 。",
+          "meaning": "My room is very big.",
+          "targets": "我 房间 很 大",
+          "patterns": "G-de G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个电视太大了。",
+          "words": "这个 电视 太 大 了 。",
+          "meaning": "This television is too big.",
+          "targets": "这个 电视 太 大",
+          "patterns": "G-demonstrative G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他的手机很大。",
+          "words": "他 的 手机 很 大 。",
+          "meaning": "His phone is very big.",
+          "targets": "他 手机 很 大",
+          "patterns": "G-de G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "学校前面的超市很大。",
+          "words": "学校 前面 的 超市 很 大 。",
+          "meaning": "The supermarket in front of the school is very big.",
+          "targets": "学校 前面 超市 很 大",
+          "patterns": "G-de G-hen G-locative-noun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我想买一个大电视。",
+          "words": "我 想 买 一 个 大 电视 。",
+          "meaning": "I want to buy a big television.",
+          "targets": "我 想 买 一 个 大 电视",
+          "patterns": "G-measure G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我家前面有一个大超市。",
+          "words": "我 家 前面 有 一 个 大 超市 。",
+          "meaning": "There is a big supermarket in front of my home.",
+          "targets": "我 家 前面 有 一 个 大 超市",
+          "patterns": "G-locative-noun G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个房间很大，我很喜欢。",
+          "words": "这个 房间 很 大 ， 我 很 喜欢 。",
+          "meaning": "This room is very big and I like it a lot.",
+          "targets": "这个 房间 很 大 我 喜欢",
+          "patterns": "G-demonstrative G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的房间很大，里面有桌子，也有椅子。",
+          "words": "我 的 房间 很 大 ， 里面 有 桌子 ， 也 有 椅子 。",
+          "meaning": "My room is big; there is a table and chairs in it.",
+          "targets": "我 房间 很 大 里面 有 桌子 也 椅子",
+          "patterns": "G-de G-hen G-locative-noun G-ye-dou G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的手机太大了，我想买一个小的。",
+          "words": "我 的 手机 太 大 了 ， 我 想 买 一 个 小 的 。",
+          "meaning": "My phone is too big; I want to buy a small one.",
+          "targets": "我 手机 太 大 想 买 一 个 小",
+          "patterns": "G-de G-le G-measure G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个房间太小了。",
+          "words": "这个 房间 太 小 了 。",
+          "meaning": "This room is too small.",
+          "targets": "这个 房间 太 小",
+          "patterns": "G-demonstrative G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的手机很小。",
+          "words": "我 的 手机 很 小 。",
+          "meaning": "My phone is very small.",
+          "targets": "我 手机 很 小",
+          "patterns": "G-de G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我家很小。",
+          "words": "我 家 很 小 。",
+          "meaning": "My home is very small.",
+          "targets": "我 家 很 小",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这只猫很小。",
+          "words": "这 只 猫 很 小 。",
+          "meaning": "This cat is very small.",
+          "targets": "这 只 猫 很 小",
+          "patterns": "G-demonstrative G-hen G-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一只小猫。",
+          "words": "我 有 一 只 小 猫 。",
+          "meaning": "I have a small cat.",
+          "targets": "我 有 一 只 小 猫",
+          "patterns": "G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我想买一个小电脑。",
+          "words": "我 想 买 一 个 小 电脑 。",
+          "meaning": "I want to buy a small computer.",
+          "targets": "我 想 买 一 个 小 电脑",
+          "patterns": "G-measure G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我家的猫很小。",
+          "words": "我 家 的 猫 很 小 。",
+          "meaning": "Our cat is very small.",
+          "targets": "我 家 猫 很 小",
+          "patterns": "G-de G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个房间太小了，我想住大的。",
+          "words": "这个 房间 太 小 了 ， 我 想 住 大 的 。",
+          "meaning": "This room is too small; I want to live in a bigger one.",
+          "targets": "这个 房间 太 小 我 想 住 大",
+          "patterns": "G-de G-demonstrative G-le G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一只小猫，它很漂亮。",
+          "words": "我 有 一 只 小 猫 ， 它 很 漂亮 。",
+          "meaning": "I have a small cat and it is very pretty.",
+          "targets": "我 有 一 只 小 猫 它 很 漂亮",
+          "patterns": "G-hen G-measure G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "人很多。",
+          "words": "人 很 多 。",
+          "meaning": "There are a lot of people.",
+          "targets": "人 很 多",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友很多。",
+          "words": "我 的 朋友 很 多 。",
+          "meaning": "I have a lot of friends.",
+          "targets": "我 朋友 很 多",
+          "patterns": "G-de G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这里人太多了。",
+          "words": "这里 人 太 多 了 。",
+          "meaning": "There are too many people here.",
+          "targets": "这里 人 太 多",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "超市里的人很多。",
+          "words": "超市 里 的 人 很 多 。",
+          "meaning": "There are a lot of people in the supermarket.",
+          "targets": "超市 里 人 很 多",
+          "patterns": "G-de G-hen G-locative-noun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我家的书很多。",
+          "words": "我 家 的 书 很 多 。",
+          "meaning": "We have a lot of books at home.",
+          "targets": "我 家 书 很 多",
+          "patterns": "G-de G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是星期日，商店里的人很多。",
+          "words": "今天 是 星期日 ， 商店 里 的 人 很 多 。",
+          "meaning": "Today is Sunday and the shop is full of people.",
+          "targets": "今天 是 星期日 商店 里 人 很 多",
+          "patterns": "G-de G-hen G-locative-noun G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "超市里的东西很多，我想买水果。",
+          "words": "超市 里 的 东西 很 多 ， 我 想 买 水果 。",
+          "meaning": "There is a lot in the supermarket; I want to buy some fruit.",
+          "targets": "超市 里 东西 很 多 我 想 买 水果",
+          "patterns": "G-de G-hen G-locative-noun G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期日商店里的人很多，星期一人很少。",
+          "words": "星期日 商店 里 的 人 很 多 ， 星期 一 人 很 少 。",
+          "meaning": "On Sunday the shop is full of people; on Monday there are few.",
+          "targets": "星期日 商店 里 人 很 多 星期 一 少",
+          "patterns": "G-de G-hen G-locative-noun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这里人很少。",
+          "words": "这里 人 很 少 。",
+          "meaning": "There are few people here.",
+          "targets": "这里 人 很 少",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友很少。",
+          "words": "我 的 朋友 很 少 。",
+          "meaning": "I have few friends.",
+          "targets": "我 朋友 很 少",
+          "patterns": "G-de G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天来的人很少。",
+          "words": "今天 来 的 人 很 少 。",
+          "meaning": "Few people came today.",
+          "targets": "今天 来 人 很 少",
+          "patterns": "G-de G-hen G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天人很少。",
+          "words": "今天 人 很 少 。",
+          "meaning": "There are few people today.",
+          "targets": "今天 人 很 少",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "水太少了。",
+          "words": "水 太 少 了 。",
+          "meaning": "There is too little water.",
+          "targets": "水 太 少",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "晚上超市里的人很少。",
+          "words": "晚上 超市 里 的 人 很 少 。",
+          "meaning": "There are few people in the supermarket in the evening.",
+          "targets": "晚上 超市 里 人 很 少",
+          "patterns": "G-de G-hen G-locative-noun G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个饭店的人很少。",
+          "words": "这个 饭店 的 人 很 少 。",
+          "meaning": "There are few people in this restaurant.",
+          "targets": "这个 饭店 人 很 少",
+          "patterns": "G-de G-demonstrative G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你要少喝茶。",
+          "words": "你 要 少 喝 茶 。",
+          "meaning": "You should drink less tea.",
+          "targets": "你 要 少 喝 茶",
+          "patterns": "G-xiang-yao",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的钱太少了，不能买这个手机。",
+          "words": "我 的 钱 太 少 了 ， 不 能 买 这个 手机 。",
+          "meaning": "I have too little money and cannot buy this phone.",
+          "targets": "我 钱 太 少 不 能 买 这个 手机",
+          "patterns": "G-bu G-de G-demonstrative G-hui-neng G-le",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友很少，我想认识你。",
+          "words": "我 的 朋友 很 少 ， 我 想 认识 你 。",
+          "meaning": "I have few friends and I would like to get to know you.",
+          "targets": "我 朋友 很 少 想 认识 你",
+          "patterns": "G-de G-hen G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的衣服很好看。",
+          "words": "你 的 衣服 很 好看 。",
+          "meaning": "Your clothes look very nice.",
+          "targets": "你 衣服 很 好看",
+          "patterns": "G-de G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这件衣服好看吗？",
+          "words": "这 件 衣服 好看 吗 ？",
+          "meaning": "Does this piece of clothing look nice?",
+          "targets": "这 件 衣服 好看",
+          "patterns": "G-demonstrative G-ma G-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这本书很好看。",
+          "words": "这 本 书 很 好看 。",
+          "meaning": "This book is very good.",
+          "targets": "这 本 书 很 好看",
+          "patterns": "G-demonstrative G-hen G-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的新衣服很好看。",
+          "words": "你 的 新 衣服 很 好看 。",
+          "meaning": "Your new clothes look very nice.",
+          "targets": "你 新 衣服 很 好看",
+          "patterns": "G-de G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我觉得这件衣服很好看。",
+          "words": "我 觉得 这 件 衣服 很 好看 。",
+          "meaning": "I think this piece of clothing looks very nice.",
+          "targets": "我 觉得 这 件 衣服 很 好看",
+          "patterns": "G-demonstrative G-hen G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你觉得这个电影好看吗？",
+          "words": "你 觉得 这个 电影 好看 吗 ？",
+          "meaning": "Do you think this film is good?",
+          "targets": "你 觉得 这个 电影 好看",
+          "patterns": "G-demonstrative G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这件衣服很好看，我想买。",
+          "words": "这 件 衣服 很 好看 ， 我 想 买 。",
+          "meaning": "This piece of clothing looks nice and I want to buy it.",
+          "targets": "这 件 衣服 很 好看 我 想 买",
+          "patterns": "G-demonstrative G-hen G-measure G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这本书很好看，你想看一下吗？",
+          "words": "这 本 书 很 好看 ， 你 想 看 一下 吗 ？",
+          "meaning": "This book is very good; do you want to have a look?",
+          "targets": "这 本 书 很 好看 你 想 看 一下",
+          "patterns": "G-demonstrative G-hen G-ma G-measure G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我喜欢这件衣服，我觉得它很好看。",
+          "words": "我 喜欢 这 件 衣服 ， 我 觉得 它 很 好看 。",
+          "meaning": "I like this piece of clothing; I think it looks very nice.",
+          "targets": "我 喜欢 这 件 衣服 觉得 它 很 好看",
+          "patterns": "G-demonstrative G-hen G-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的歌很好听。",
+          "words": "你 的 歌 很 好听 。",
+          "meaning": "Your song is very nice.",
+          "targets": "你 歌 很 好听",
+          "patterns": "G-de G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她的名字很好听。",
+          "words": "她 的 名字 很 好听 。",
+          "meaning": "Her name sounds very nice.",
+          "targets": "她 名字 很 好听",
+          "patterns": "G-de G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "中文歌很好听。",
+          "words": "中文 歌 很 好听 。",
+          "meaning": "Chinese songs sound very nice.",
+          "targets": "中文 歌 很 好听",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你唱的歌很好听。",
+          "words": "你 唱 的 歌 很 好听 。",
+          "meaning": "The song you sing is very nice.",
+          "targets": "你 唱 歌 很 好听",
+          "patterns": "G-de G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我觉得中文歌很好听。",
+          "words": "我 觉得 中文 歌 很 好听 。",
+          "meaning": "I think Chinese songs sound very nice.",
+          "targets": "我 觉得 中文 歌 很 好听",
+          "patterns": "G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的中文名字很好听。",
+          "words": "你 的 中文 名字 很 好听 。",
+          "meaning": "Your Chinese name sounds very nice.",
+          "targets": "你 中文 名字 很 好听",
+          "patterns": "G-de G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你唱的歌很好听，我想再听一遍。",
+          "words": "你 唱 的 歌 很 好听 ， 我 想 再 听 一 遍 。",
+          "meaning": "The song you sang is lovely; I want to hear it once more.",
+          "targets": "你 唱 歌 很 好听 我 想 再 听 一 遍",
+          "patterns": "G-de G-hen G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我觉得中文歌很好听，我也想唱中文歌。",
+          "words": "我 觉得 中文 歌 很 好听 ， 我 也 想 唱 中文 歌 。",
+          "meaning": "I think Chinese songs sound lovely and I want to sing some too.",
+          "targets": "我 觉得 中文 歌 很 好听 也 想 唱",
+          "patterns": "G-hen G-xiang-yao G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "她的名字很好听，人也很漂亮。",
+          "words": "她 的 名字 很 好听 ， 人 也 很 漂亮 。",
+          "meaning": "Her name sounds lovely and she is very pretty too.",
+          "targets": "她 名字 很 好听 人 也 漂亮",
+          "patterns": "G-de G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我很忙。",
+          "words": "我 很 忙 。",
+          "meaning": "I am very busy.",
+          "targets": "我 很 忙",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你忙吗？",
+          "words": "你 忙 吗 ？",
+          "meaning": "Are you busy?",
+          "targets": "你 忙",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我爸爸很忙。",
+          "words": "我 爸爸 很 忙 。",
+          "meaning": "My father is very busy.",
+          "targets": "我 爸爸 很 忙",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我今天不忙。",
+          "words": "我 今天 不 忙 。",
+          "meaning": "I am not busy today.",
+          "targets": "我 今天 不 忙",
+          "patterns": "G-bu G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我爸爸在公司很忙。",
+          "words": "我 爸爸 在 公司 很 忙 。",
+          "meaning": "My father is very busy at the company.",
+          "targets": "我 爸爸 在 公司 很 忙",
+          "patterns": "G-hen G-zai",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你明天下午忙吗？",
+          "words": "你 明天 下午 忙 吗 ？",
+          "meaning": "Are you busy tomorrow afternoon?",
+          "targets": "你 明天 下午 忙",
+          "patterns": "G-ma G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妈妈今天也很忙。",
+          "words": "我 妈妈 今天 也 很 忙 。",
+          "meaning": "My mother is busy today too.",
+          "targets": "我 妈妈 今天 也 很 忙",
+          "patterns": "G-hen G-time G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个星期我很忙。",
+          "words": "这 个 星期 我 很 忙 。",
+          "meaning": "I am very busy this week.",
+          "targets": "这 个 星期 我 很 忙",
+          "patterns": "G-demonstrative G-hen G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天我很忙，没有时间吃饭。",
+          "words": "今天 我 很 忙 ， 没有 时间 吃 饭 。",
+          "meaning": "I am very busy today and have no time to eat.",
+          "targets": "今天 我 很 忙 没有 时间 吃 饭",
+          "patterns": "G-hen G-meiyou G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我明天不忙，我们去看电影吧。",
+          "words": "我 明天 不 忙 ， 我们 去 看 电影 吧 。",
+          "meaning": "I am not busy tomorrow; let us go and see a film.",
+          "targets": "我 明天 不 忙 我们 去 看 电影",
+          "patterns": "G-ba G-bu G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妈妈在医院工作，她很忙。",
+          "words": "我 妈妈 在 医院 工作 ， 她 很 忙 。",
+          "meaning": "My mother works at a hospital and is very busy.",
+          "targets": "我 妈妈 在 医院 工作 她 很 忙",
+          "patterns": "G-hen G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你今天很漂亮。",
+          "words": "你 今天 很 漂亮 。",
+          "meaning": "You look lovely today.",
+          "targets": "你 今天 很 漂亮",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她的衣服很漂亮。",
+          "words": "她 的 衣服 很 漂亮 。",
+          "meaning": "Her clothes are very pretty.",
+          "targets": "她 衣服 很 漂亮",
+          "patterns": "G-de G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个房间很漂亮。",
+          "words": "这个 房间 很 漂亮 。",
+          "meaning": "This room is very pretty.",
+          "targets": "这个 房间 很 漂亮",
+          "patterns": "G-demonstrative G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你女儿真漂亮。",
+          "words": "你 女儿 真 漂亮 。",
+          "meaning": "Your daughter is really pretty.",
+          "targets": "你 女儿 真 漂亮",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你今天穿的衣服很漂亮。",
+          "words": "你 今天 穿 的 衣服 很 漂亮 。",
+          "meaning": "The clothes you are wearing today are very pretty.",
+          "targets": "你 今天 穿 衣服 很 漂亮",
+          "patterns": "G-de G-hen G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这件新衣服真漂亮。",
+          "words": "这 件 新 衣服 真 漂亮 。",
+          "meaning": "This new piece of clothing is really pretty.",
+          "targets": "这 件 新 衣服 真 漂亮",
+          "patterns": "G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我觉得你的房间很漂亮。",
+          "words": "我 觉得 你 的 房间 很 漂亮 。",
+          "meaning": "I think your room is very pretty.",
+          "targets": "我 觉得 你 房间 很 漂亮",
+          "patterns": "G-de G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这件衣服很漂亮，也很便宜。",
+          "words": "这 件 衣服 很 漂亮 ， 也 很 便宜 。",
+          "meaning": "This piece of clothing is pretty and cheap too.",
+          "targets": "这 件 衣服 很 漂亮 也 便宜",
+          "patterns": "G-demonstrative G-hen G-measure G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的房间很漂亮，我很喜欢。",
+          "words": "你 的 房间 很 漂亮 ， 我 很 喜欢 。",
+          "meaning": "Your room is very pretty and I like it a lot.",
+          "targets": "你 房间 很 漂亮 我 喜欢",
+          "patterns": "G-de G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我觉得这只猫很漂亮，我想买。",
+          "words": "我 觉得 这 只 猫 很 漂亮 ， 我 想 买 。",
+          "meaning": "I think this cat is very pretty and I want to buy it.",
+          "targets": "我 觉得 这 只 猫 很 漂亮 想 买",
+          "patterns": "G-demonstrative G-hen G-measure G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的电脑很新。",
+          "words": "我 的 电脑 很 新 。",
+          "meaning": "My computer is very new.",
+          "targets": "我 电脑 很 新",
+          "patterns": "G-de G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我买了新衣服。",
+          "words": "我 买 了 新 衣服 。",
+          "meaning": "I bought new clothes.",
+          "targets": "我 买 新 衣服",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有新手机。",
+          "words": "我 有 新 手机 。",
+          "meaning": "I have a new phone.",
+          "targets": "我 有 新 手机",
+          "patterns": "G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的新家。",
+          "words": "这 是 我 的 新 家 。",
+          "meaning": "This is my new home.",
+          "targets": "这 是 我 新 家",
+          "patterns": "G-de G-demonstrative G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的手机是新的。",
+          "words": "我 的 手机 是 新 的 。",
+          "meaning": "My phone is new.",
+          "targets": "我 手机 是 新",
+          "patterns": "G-de G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我想买一个新电脑。",
+          "words": "我 想 买 一 个 新 电脑 。",
+          "meaning": "I want to buy a new computer.",
+          "targets": "我 想 买 一 个 新 电脑",
+          "patterns": "G-measure G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的新老师是谁？",
+          "words": "你 的 新 老师 是 谁 ？",
+          "meaning": "Who is your new teacher?",
+          "targets": "你 新 老师 是 谁",
+          "patterns": "G-de G-question-word G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的新家，里面有两个房间。",
+          "words": "这 是 我 的 新 家 ， 里面 有 两 个 房间 。",
+          "meaning": "This is my new home; it has two rooms.",
+          "targets": "这 是 我 新 家 里面 有 两 个 房间",
+          "patterns": "G-de G-demonstrative G-locative-noun G-measure G-shi G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的电脑太慢了，我想买一个新的。",
+          "words": "我 的 电脑 太 慢 了 ， 我 想 买 一 个 新 的 。",
+          "meaning": "My computer is too slow and I want to buy a new one.",
+          "targets": "我 电脑 太 慢 想 买 一 个 新",
+          "patterns": "G-de G-le G-measure G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个新朋友，他是中国人。",
+          "words": "我 有 一 个 新 朋友 ， 他 是 中国 人 。",
+          "meaning": "I have a new friend; he is Chinese.",
+          "targets": "我 有 一 个 新 朋友 他 是 中国 人",
+          "patterns": "G-measure G-shi G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "火车很慢。",
+          "words": "火车 很 慢 。",
+          "meaning": "The train is slow.",
+          "targets": "火车 很 慢",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的手机很慢。",
+          "words": "我 的 手机 很 慢 。",
+          "meaning": "My phone is slow.",
+          "targets": "我 手机 很 慢",
+          "patterns": "G-de G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "出租车太慢了。",
+          "words": "出租车 太 慢 了 。",
+          "meaning": "The taxi is too slow.",
+          "targets": "出租车 太 慢",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请说慢一点儿。",
+          "words": "请 说 慢 一点儿 。",
+          "meaning": "Please speak a little more slowly.",
+          "targets": "请 说 慢 一点儿",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的电脑太慢了。",
+          "words": "我 的 电脑 太 慢 了 。",
+          "meaning": "My computer is too slow.",
+          "targets": "我 电脑 太 慢",
+          "patterns": "G-de G-le",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "请你说慢一点儿，好吗？",
+          "words": "请 你 说 慢 一点儿 ， 好 吗 ？",
+          "meaning": "Please speak a little more slowly, all right?",
+          "targets": "请 你 说 慢 一点儿 好",
+          "patterns": "G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我觉得火车太慢了。",
+          "words": "我 觉得 火车 太 慢 了 。",
+          "meaning": "I think the train is too slow.",
+          "targets": "我 觉得 火车 太 慢",
+          "patterns": "G-le",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "坐火车太慢了，我们坐飞机吧。",
+          "words": "坐 火车 太 慢 了 ， 我们 坐 飞机 吧 。",
+          "meaning": "Going by train is too slow; let us go by plane.",
+          "targets": "坐 火车 太 慢 我们 飞机",
+          "patterns": "G-ba G-le",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我不会说汉语，请你说慢一点儿。",
+          "words": "我 不 会 说 汉语 ， 请 你 说 慢 一点儿 。",
+          "meaning": "I cannot speak Chinese, so please speak more slowly.",
+          "targets": "我 不 会 说 汉语 请 你 慢 一点儿",
+          "patterns": "G-bu G-hui-neng",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        }
+      ],
+      "story": [
+        {
+          "text": "今天是星期日，商店里的人很多。",
+          "words": "今天 是 星期日 ， 商店 里 的 人 很 多 。",
+          "meaning": "Today is Sunday and the shop is full of people.",
+          "targets": "今天 是 星期日 商店 里 人 很 多",
+          "patterns": "G-de G-hen G-locative-noun G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和妈妈去买衣服。",
+          "words": "我 和 妈妈 去 买 衣服 。",
+          "meaning": "My mother and I go to buy clothes.",
+          "targets": "我 和 妈妈 去 买 衣服",
+          "patterns": "G-conj-he",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这件衣服很漂亮，太大了，我要小的。",
+          "words": "这 件 衣服 很 漂亮 ， 太 大 了 ， 我 要 小 的 。",
+          "meaning": "This one is pretty but too big; I want a smaller one.",
+          "targets": "这 件 衣服 很 漂亮 太 大 我 要 小",
+          "patterns": "G-de G-demonstrative G-hen G-le G-measure G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那件小的，也很好看，还很便宜。",
+          "words": "那 件 小 的 ， 也 很 好看 ， 还 很 便宜 。",
+          "meaning": "That small one looks nice too, and it is cheap as well.",
+          "targets": "那 件 小 也 很 好看 还 便宜",
+          "patterns": "G-de G-demonstrative G-hai G-hen G-measure G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "妈妈说：“我们买那件衣服吧。”",
+          "words": "妈妈 说 ： “ 我们 买 那 件 衣服 吧 。 ”",
+          "meaning": "Mother says: Let us buy that one.",
+          "targets": "妈妈 说 我们 买 那 件 衣服",
+          "patterns": "G-ba G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我很高兴，晚上我想穿新衣服。",
+          "words": "我 很 高兴 ， 晚上 我 想 穿 新 衣服 。",
+          "meaning": "I am happy; I want to wear the new clothes this evening.",
+          "targets": "我 很 高兴 晚上 想 穿 新 衣服",
+          "patterns": "G-hen G-time G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        }
+      ],
+      "questions": [
+        {
+          "id": "describing-q1",
+          "kind": "choice",
+          "prompt": "In the story, why does the speaker not take the first piece of clothing?",
+          "options": "太大了 / 太小了 / 太贵了 / 太慢了",
+          "answers": "太大了",
+          "words": "太 大 了 小 贵 慢",
+          "why": "The third line says 太大了，我要小的. The small one is the one they buy."
+        },
+        {
+          "id": "describing-q2",
+          "kind": "choice",
+          "prompt": "In the story, how many people are in the shop?",
+          "options": "很多 / 很少 / 不多 / 没有",
+          "answers": "很多",
+          "words": "很 多 少 不 没有",
+          "why": "The first line says 商店里的人很多."
+        },
+        {
+          "id": "describing-q3",
+          "kind": "typed",
+          "prompt": "Write in characters: This piece of clothing is very pretty.",
+          "options": "",
+          "answers": "这件衣服很漂亮",
+          "words": "这 件 衣服 很 漂亮",
+          "why": "The third line says 这件衣服很漂亮. Use 件 for clothes and 很 before the describing word."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "weather-health",
@@ -25366,12 +28219,1023 @@
       "goal": "Talk about the weather and being ill",
       "batches": "天气 冷 热 下雨 雪|雨 病 看病 生病",
       "requires": "very-also-all describing days-dates",
-      "skills": "",
+      "skills": "A2",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "今天天气很好。",
+          "words": "今天 天气 很 好 。",
+          "meaning": "The weather is very nice today.",
+          "targets": "今天 天气 很 好",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天天气怎么样？",
+          "words": "今天 天气 怎么样 ？",
+          "meaning": "What is the weather like today?",
+          "targets": "今天 天气 怎么样",
+          "patterns": "G-question-word G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天天气好吗？",
+          "words": "明天 天气 好 吗 ？",
+          "meaning": "Will the weather be good tomorrow?",
+          "targets": "明天 天气 好",
+          "patterns": "G-ma G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你觉得今天的天气怎么样？",
+          "words": "你 觉得 今天 的 天气 怎么样 ？",
+          "meaning": "What do you think of the weather today?",
+          "targets": "你 觉得 今天 天气 怎么样",
+          "patterns": "G-de G-question-word G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个星期的天气很好。",
+          "words": "这 个 星期 的 天气 很 好 。",
+          "meaning": "The weather has been nice this week.",
+          "targets": "这 个 星期 天气 很 好",
+          "patterns": "G-de G-demonstrative G-hen G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天的天气太热了。",
+          "words": "今天 的 天气 太 热 了 。",
+          "meaning": "The weather is too hot today.",
+          "targets": "今天 天气 太 热",
+          "patterns": "G-de G-le G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你觉得今天天气怎么样？",
+          "words": "你 觉得 今天 天气 怎么样 ？",
+          "meaning": "What do you think of the weather today?",
+          "targets": "你 觉得 今天 天气 怎么样",
+          "patterns": "G-question-word G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天下午的天气怎么样？",
+          "words": "明天 下午 的 天气 怎么样 ？",
+          "meaning": "What will the weather be like tomorrow afternoon?",
+          "targets": "明天 下午 天气 怎么样",
+          "patterns": "G-de G-question-word G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天天气很好，我们去超市买水果吧。",
+          "words": "今天 天气 很 好 ， 我们 去 超市 买 水果 吧 。",
+          "meaning": "The weather is nice today; let us go to the supermarket to buy fruit.",
+          "targets": "今天 天气 很 好 我们 去 超市 买 水果",
+          "patterns": "G-ba G-hen G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天天气太热了，我想喝冷水。",
+          "words": "今天 天气 太 热 了 ， 我 想 喝 冷 水 。",
+          "meaning": "It is too hot today and I want some cold water.",
+          "targets": "今天 天气 太 热 我 想 喝 冷 水",
+          "patterns": "G-le G-time G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天天气不好，我们在家看电影吧。",
+          "words": "明天 天气 不 好 ， 我们 在 家 看 电影 吧 。",
+          "meaning": "The weather will be bad tomorrow; let us watch a film at home.",
+          "targets": "明天 天气 不 好 我们 在 家 看 电影",
+          "patterns": "G-ba G-bu G-time G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天很冷。",
+          "words": "今天 很 冷 。",
+          "meaning": "It is cold today.",
+          "targets": "今天 很 冷",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你冷吗？",
+          "words": "你 冷 吗 ？",
+          "meaning": "Are you cold?",
+          "targets": "你 冷",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有点儿冷。",
+          "words": "我 有点儿 冷 。",
+          "meaning": "I am a little cold.",
+          "targets": "我 有点儿 冷",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "外边很冷。",
+          "words": "外边 很 冷 。",
+          "meaning": "It is cold outside.",
+          "targets": "外边 很 冷",
+          "patterns": "G-hen G-locative-noun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我觉得外边很冷，你呢？",
+          "words": "我 觉得 外边 很 冷 ， 你 呢 ？",
+          "meaning": "I think it is cold outside; what about you?",
+          "targets": "我 觉得 外边 很 冷 你",
+          "patterns": "G-hen G-locative-noun G-ne",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天晚上外边很冷。",
+          "words": "今天 晚上 外边 很 冷 。",
+          "meaning": "It is cold outside this evening.",
+          "targets": "今天 晚上 外边 很 冷",
+          "patterns": "G-hen G-locative-noun G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你觉得房间里冷吗？",
+          "words": "你 觉得 房间 里 冷 吗 ？",
+          "meaning": "Do you think it is cold in the room?",
+          "targets": "你 觉得 房间 里 冷",
+          "patterns": "G-locative-noun G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你想喝冷水吗？",
+          "words": "你 想 喝 冷 水 吗 ？",
+          "meaning": "Do you want some cold water?",
+          "targets": "你 想 喝 冷 水",
+          "patterns": "G-ma G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "晚上很冷，你要多穿衣服。",
+          "words": "晚上 很 冷 ， 你 要 多 穿 衣服 。",
+          "meaning": "It is cold at night, so wear more clothes.",
+          "targets": "晚上 很 冷 你 要 多 穿 衣服",
+          "patterns": "G-hen G-time G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有点儿冷，你冷吗？",
+          "words": "我 有点儿 冷 ， 你 冷 吗 ？",
+          "meaning": "I am a little cold; are you?",
+          "targets": "我 有点儿 冷 你",
+          "patterns": "G-ma",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "外边很冷，我们在家看电视吧。",
+          "words": "外边 很 冷 ， 我们 在 家 看 电视 吧 。",
+          "meaning": "It is cold outside; let us watch television at home.",
+          "targets": "外边 很 冷 我们 在 家 看 电视",
+          "patterns": "G-ba G-hen G-locative-noun G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天很热。",
+          "words": "今天 很 热 。",
+          "meaning": "It is hot today.",
+          "targets": "今天 很 热",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你热吗？",
+          "words": "你 热 吗 ？",
+          "meaning": "Are you hot?",
+          "targets": "你 热",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "太热了。",
+          "words": "太 热 了 。",
+          "meaning": "It is too hot.",
+          "targets": "太 热",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你想喝热水吗？",
+          "words": "你 想 喝 热 水 吗 ？",
+          "meaning": "Do you want some hot water?",
+          "targets": "你 想 喝 热 水",
+          "patterns": "G-ma G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我想喝一杯热茶。",
+          "words": "我 想 喝 一 杯 热 茶 。",
+          "meaning": "I would like a cup of hot tea.",
+          "targets": "我 想 喝 一 杯 热 茶",
+          "patterns": "G-measure G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天太热了，我想喝一杯冷水。",
+          "words": "今天 太 热 了 ， 我 想 喝 一 杯 冷 水 。",
+          "meaning": "It is too hot today and I want a glass of cold water.",
+          "targets": "今天 太 热 我 想 喝 一 杯 冷 水",
+          "patterns": "G-le G-measure G-time G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "晚上房间里很热，我睡不好。",
+          "words": "晚上 房间 里 很 热 ， 我 睡 不 好 。",
+          "meaning": "It is hot in the room at night and I cannot sleep well.",
+          "targets": "晚上 房间 里 很 热 我 睡 不 好",
+          "patterns": "G-bu G-hen G-locative-noun G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "下雨了。",
+          "words": "下雨 了 。",
+          "meaning": "It is raining.",
+          "targets": "下雨",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天下雨。",
+          "words": "今天 下雨 。",
+          "meaning": "It is raining today.",
+          "targets": "今天 下雨",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天下雨吗？",
+          "words": "明天 下雨 吗 ？",
+          "meaning": "Will it rain tomorrow?",
+          "targets": "明天 下雨",
+          "patterns": "G-ma G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "外边下雨了。",
+          "words": "外边 下雨 了 。",
+          "meaning": "It has started to rain outside.",
+          "targets": "外边 下雨",
+          "patterns": "G-le G-locative-noun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天下午会下雨吗？",
+          "words": "明天 下午 会 下雨 吗 ？",
+          "meaning": "Will it rain tomorrow afternoon?",
+          "targets": "明天 下午 会 下雨",
+          "patterns": "G-hui-neng G-ma G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你觉得星期日会下雨吗？",
+          "words": "你 觉得 星期日 会 下雨 吗 ？",
+          "meaning": "Do you think it will rain on Sunday?",
+          "targets": "你 觉得 星期日 会 下雨",
+          "patterns": "G-hui-neng G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我觉得今天下午会下雨。",
+          "words": "我 觉得 今天 下午 会 下雨 。",
+          "meaning": "I think it will rain this afternoon.",
+          "targets": "我 觉得 今天 下午 会 下雨",
+          "patterns": "G-hui-neng G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你觉得明天会下雨吗？",
+          "words": "你 觉得 明天 会 下雨 吗 ？",
+          "meaning": "Do you think it will rain tomorrow?",
+          "targets": "你 觉得 明天 会 下雨",
+          "patterns": "G-hui-neng G-ma G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期日下午会下雨。",
+          "words": "星期日 下午 会 下雨 。",
+          "meaning": "It will rain on Sunday afternoon.",
+          "targets": "星期日 下午 会 下雨",
+          "patterns": "G-hui-neng G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "外边下雨了，我们在家看电影吧。",
+          "words": "外边 下雨 了 ， 我们 在 家 看 电影 吧 。",
+          "meaning": "It has started to rain outside; let us watch a film at home.",
+          "targets": "外边 下雨 我们 在 家 看 电影",
+          "patterns": "G-ba G-le G-locative-noun G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天晚上下雨，今天早上很冷。",
+          "words": "昨天 晚上 下雨 ， 今天 早上 很 冷 。",
+          "meaning": "It rained last night and it is cold this morning.",
+          "targets": "昨天 晚上 下雨 今天 早上 很 冷",
+          "patterns": "G-hen G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我觉得明天会下雨，我们不去玩了。",
+          "words": "我 觉得 明天 会 下雨 ， 我们 不 去 玩 了 。",
+          "meaning": "I think it will rain tomorrow, so we are not going out.",
+          "targets": "我 觉得 明天 会 下雨 我们 不 去 玩",
+          "patterns": "G-bu G-hui-neng G-le G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "下雪了。",
+          "words": "下 雪 了 。",
+          "meaning": "It is snowing.",
+          "targets": "下 雪",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你喜欢雪吗？",
+          "words": "你 喜欢 雪 吗 ？",
+          "meaning": "Do you like snow?",
+          "targets": "你 喜欢 雪",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我想看雪。",
+          "words": "我 想 看 雪 。",
+          "meaning": "I want to see snow.",
+          "targets": "我 想 看 雪",
+          "patterns": "G-xiang-yao",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今年雪很大。",
+          "words": "今年 雪 很 大 。",
+          "meaning": "There is a lot of snow this year.",
+          "targets": "今年 雪 很 大",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你觉得明天会下雪吗？",
+          "words": "你 觉得 明天 会 下 雪 吗 ？",
+          "meaning": "Do you think it will snow tomorrow?",
+          "targets": "你 觉得 明天 会 下 雪",
+          "patterns": "G-hui-neng G-ma G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天会下雪吗？",
+          "words": "明天 会 下 雪 吗 ？",
+          "meaning": "Will it snow tomorrow?",
+          "targets": "明天 会 下 雪",
+          "patterns": "G-hui-neng G-ma G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "孩子们在雪里玩。",
+          "words": "孩子 们 在 雪 里 玩 。",
+          "meaning": "The children are playing in the snow.",
+          "targets": "孩子 在 雪 里 玩",
+          "patterns": "G-locative-noun G-zai",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我想去中国看雪。",
+          "words": "我 想 去 中国 看 雪 。",
+          "meaning": "I want to go to China to see snow.",
+          "targets": "我 想 去 中国 看 雪",
+          "patterns": "G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今年雪很大，孩子们都在外边玩。",
+          "words": "今年 雪 很 大 ， 孩子 们 都 在 外边 玩 。",
+          "meaning": "There is a lot of snow this year and the children are all playing outside.",
+          "targets": "今年 雪 很 大 孩子 都 在 外边 玩",
+          "patterns": "G-hen G-locative-noun G-time G-ye-dou G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "下雪了，外边很冷，你多穿衣服。",
+          "words": "下 雪 了 ， 外边 很 冷 ， 你 多 穿 衣服 。",
+          "meaning": "It is snowing and cold outside, so wear more clothes.",
+          "targets": "下 雪 外边 很 冷 你 多 穿 衣服",
+          "patterns": "G-hen G-le G-locative-noun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我想去中国看雪，你想去吗？",
+          "words": "我 想 去 中国 看 雪 ， 你 想 去 吗 ？",
+          "meaning": "I want to go to China to see snow; do you want to come?",
+          "targets": "我 想 去 中国 看 雪 你",
+          "patterns": "G-ma G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "雨很大。",
+          "words": "雨 很 大 。",
+          "meaning": "The rain is heavy.",
+          "targets": "雨 很 大",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "雨小了。",
+          "words": "雨 小 了 。",
+          "meaning": "The rain has eased.",
+          "targets": "雨 小",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "外边的雨很大。",
+          "words": "外边 的 雨 很 大 。",
+          "meaning": "The rain outside is heavy.",
+          "targets": "外边 雨 很 大",
+          "patterns": "G-de G-hen G-locative-noun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天下午的雨很大。",
+          "words": "今天 下午 的 雨 很 大 。",
+          "meaning": "The rain this afternoon is heavy.",
+          "targets": "今天 下午 雨 很 大",
+          "patterns": "G-de G-hen G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你看，外边的雨很大。",
+          "words": "你 看 ， 外边 的 雨 很 大 。",
+          "meaning": "Look, the rain outside is heavy.",
+          "targets": "你 看 外边 雨 很 大",
+          "patterns": "G-de G-hen G-locative-noun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天的雨会很大。",
+          "words": "明天 的 雨 会 很 大 。",
+          "meaning": "The rain tomorrow will be heavy.",
+          "targets": "明天 雨 会 很 大",
+          "patterns": "G-de G-hen G-hui-neng G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "雨小了，我们去玩吧。",
+          "words": "雨 小 了 ， 我们 去 玩 吧 。",
+          "meaning": "The rain has eased; let us go out.",
+          "targets": "雨 小 我们 去 玩",
+          "patterns": "G-ba G-le",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天的雨很大，今天天气很好。",
+          "words": "昨天 的 雨 很 大 ， 今天 天气 很 好 。",
+          "meaning": "The rain yesterday was heavy and the weather is nice today.",
+          "targets": "昨天 雨 很 大 今天 天气 好",
+          "patterns": "G-de G-hen G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "雨太大了，我不想去商店。",
+          "words": "雨 太 大 了 ， 我 不 想 去 商店 。",
+          "meaning": "The rain is too heavy and I do not want to go to the shop.",
+          "targets": "雨 太 大 我 不 想 去 商店",
+          "patterns": "G-bu G-le G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我病了。",
+          "words": "我 病 了 。",
+          "meaning": "I am ill.",
+          "targets": "我 病",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我弟弟病了。",
+          "words": "我 弟弟 病 了 。",
+          "meaning": "My younger brother is ill.",
+          "targets": "我 弟弟 病",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他的病好了。",
+          "words": "他 的 病 好 了 。",
+          "meaning": "His illness has got better.",
+          "targets": "他 病 好",
+          "patterns": "G-de G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的病怎么样了？",
+          "words": "你 的 病 怎么样 了 ？",
+          "meaning": "How is your illness now?",
+          "targets": "你 病 怎么样",
+          "patterns": "G-de G-le G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的病好了吗？",
+          "words": "你 的 病 好 了 吗 ？",
+          "meaning": "Are you better?",
+          "targets": "你 病 好",
+          "patterns": "G-de G-le G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妈妈的病好了。",
+          "words": "我 妈妈 的 病 好 了 。",
+          "meaning": "My mother has got better.",
+          "targets": "我 妈妈 病 好",
+          "patterns": "G-de G-le",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我昨天病了，今天在家休息。",
+          "words": "我 昨天 病 了 ， 今天 在 家 休息 。",
+          "meaning": "I was ill yesterday and am resting at home today.",
+          "targets": "我 昨天 病 今天 在 家 休息",
+          "patterns": "G-le G-time G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他病了，今天不能来公司。",
+          "words": "他 病 了 ， 今天 不 能 来 公司 。",
+          "meaning": "He is ill and cannot come to the company today.",
+          "targets": "他 病 今天 不 能 来 公司",
+          "patterns": "G-bu G-hui-neng G-le G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的病好了，明天去上班。",
+          "words": "我 的 病 好 了 ， 明天 去 上班 。",
+          "meaning": "I am better and will go to work tomorrow.",
+          "targets": "我 病 好 明天 去 上班",
+          "patterns": "G-de G-le G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我想去看病。",
+          "words": "我 想 去 看病 。",
+          "meaning": "I want to go to see a doctor.",
+          "targets": "我 想 去 看病",
+          "patterns": "G-xiang-yao",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他在医院看病。",
+          "words": "他 在 医院 看病 。",
+          "meaning": "He is seeing a doctor at the hospital.",
+          "targets": "他 在 医院 看病",
+          "patterns": "G-zai",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你去哪儿看病？",
+          "words": "你 去 哪儿 看病 ？",
+          "meaning": "Where do you go to see a doctor?",
+          "targets": "你 去 哪儿 看病",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我明天去看病。",
+          "words": "我 明天 去 看病 。",
+          "meaning": "I am going to see a doctor tomorrow.",
+          "targets": "我 明天 去 看病",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你想去哪个医院看病？",
+          "words": "你 想 去 哪个 医院 看病 ？",
+          "meaning": "Which hospital do you want to go to?",
+          "targets": "你 想 去 哪个 医院 看病",
+          "patterns": "G-question-word G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妈妈今天去医院看病。",
+          "words": "我 妈妈 今天 去 医院 看病 。",
+          "meaning": "My mother is going to the hospital today.",
+          "targets": "我 妈妈 今天 去 医院 看病",
+          "patterns": "G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你要去医院看病吗？",
+          "words": "你 要 去 医院 看病 吗 ？",
+          "meaning": "Do you need to go to the hospital?",
+          "targets": "你 要 去 医院 看病",
+          "patterns": "G-ma G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "孩子生病了，我们去医院看病。",
+          "words": "孩子 生病 了 ， 我们 去 医院 看病 。",
+          "meaning": "The child is ill, so we are going to the hospital.",
+          "targets": "孩子 生病 我们 去 医院 看病",
+          "patterns": "G-le",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我今天要去看病，不能去上班。",
+          "words": "我 今天 要 去 看病 ， 不 能 去 上班 。",
+          "meaning": "I have to see a doctor today and cannot go to work.",
+          "targets": "我 今天 要 去 看病 不 能 上班",
+          "patterns": "G-bu G-hui-neng G-time G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我想去看病，你想和我去吗？",
+          "words": "我 想 去 看病 ， 你 想 和 我 去 吗 ？",
+          "meaning": "I want to see a doctor; can you come with me?",
+          "targets": "我 想 去 看病 你 和",
+          "patterns": "G-conj-he G-ma G-xiang-yao",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我生病了。",
+          "words": "我 生病 了 。",
+          "meaning": "I am ill.",
+          "targets": "我 生病",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你生病了吗？",
+          "words": "你 生病 了 吗 ？",
+          "meaning": "Are you ill?",
+          "targets": "你 生病",
+          "patterns": "G-le G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "孩子生病了。",
+          "words": "孩子 生病 了 。",
+          "meaning": "The child is ill.",
+          "targets": "孩子 生病",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他昨天生病了。",
+          "words": "他 昨天 生病 了 。",
+          "meaning": "He fell ill yesterday.",
+          "targets": "他 昨天 生病",
+          "patterns": "G-le G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友昨天生病了。",
+          "words": "我 的 朋友 昨天 生病 了 。",
+          "meaning": "My friend fell ill yesterday.",
+          "targets": "我 朋友 昨天 生病",
+          "patterns": "G-de G-le G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你觉得他生病了吗？",
+          "words": "你 觉得 他 生病 了 吗 ？",
+          "meaning": "Do you think he is ill?",
+          "targets": "你 觉得 他 生病",
+          "patterns": "G-le G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妈妈昨天晚上生病了。",
+          "words": "我 妈妈 昨天 晚上 生病 了 。",
+          "meaning": "My mother fell ill last night.",
+          "targets": "我 妈妈 昨天 晚上 生病",
+          "patterns": "G-le G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我生病了，今天不能去上班。",
+          "words": "我 生病 了 ， 今天 不 能 去 上班 。",
+          "meaning": "I am ill and cannot go to work today.",
+          "targets": "我 生病 今天 不 能 去 上班",
+          "patterns": "G-bu G-hui-neng G-le G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他生病了，在家休息，我想去看他。",
+          "words": "他 生病 了 ， 在 家 休息 ， 我 想 去 看 他 。",
+          "meaning": "He is ill and resting at home; I want to go and see him.",
+          "targets": "他 生病 在 家 休息 我 想 去 看",
+          "patterns": "G-le G-xiang-yao G-zai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "医生说我要多休息。",
+          "words": "医生 说 我 要 多 休息 。",
+          "meaning": "The doctor says I need to rest more.",
+          "targets": "医生 说 我 要 多 休息",
+          "patterns": "G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你要多喝水，多休息。",
+          "words": "你 要 多 喝 水 ， 多 休息 。",
+          "meaning": "Drink more water and rest more.",
+          "targets": "你 要 多 喝 水 休息",
+          "patterns": "G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        }
+      ],
+      "story": [
+        {
+          "text": "昨天天气很好，今天下雨了。",
+          "words": "昨天 天气 很 好 ， 今天 下雨 了 。",
+          "meaning": "The weather was nice yesterday, but today it is raining.",
+          "targets": "昨天 天气 很 好 今天 下雨",
+          "patterns": "G-hen G-le G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "外边很冷，雨也很大。",
+          "words": "外边 很 冷 ， 雨 也 很 大 。",
+          "meaning": "It is cold outside and the rain is heavy too.",
+          "targets": "外边 很 冷 雨 也 大",
+          "patterns": "G-hen G-locative-noun G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我弟弟生病了。",
+          "words": "我 弟弟 生病 了 。",
+          "meaning": "My younger brother is ill.",
+          "targets": "我 弟弟 生病",
+          "patterns": "G-le",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "妈妈说：“我们去医院看病吧。”",
+          "words": "妈妈 说 ： “ 我们 去 医院 看病 吧 。 ”",
+          "meaning": "Mother says: Let us go to the hospital to see a doctor.",
+          "targets": "妈妈 说 我们 去 医院 看病",
+          "patterns": "G-ba",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "医生说：“他要多喝水，多休息。”",
+          "words": "医生 说 ： “ 他 要 多 喝 水 ， 多 休息 。 ”",
+          "meaning": "The doctor says: He needs to drink more water and rest more.",
+          "targets": "医生 说 他 要 多 喝 水 休息",
+          "patterns": "G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "下午，雨小了，我们回家。",
+          "words": "下午 ， 雨 小 了 ， 我们 回 家 。",
+          "meaning": "In the afternoon the rain eases and we go home.",
+          "targets": "下午 雨 小 我们 回 家",
+          "patterns": "G-le G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "晚上，弟弟的病好了。",
+          "words": "晚上 ， 弟弟 的 病 好 了 。",
+          "meaning": "In the evening my younger brother is better.",
+          "targets": "晚上 弟弟 病 好",
+          "patterns": "G-de G-le G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        }
+      ],
+      "questions": [
+        {
+          "id": "weather-health-q1",
+          "kind": "choice",
+          "prompt": "In the story, what is the weather like today?",
+          "options": "下雨 / 天气很好 / 下雪 / 很热",
+          "answers": "下雨",
+          "words": "下雨 天气 很 好 下 雪 热",
+          "why": "The first line says 今天下雨了. 天气很好 is how yesterday was."
+        },
+        {
+          "id": "weather-health-q2",
+          "kind": "choice",
+          "prompt": "In the story, who is ill?",
+          "options": "我弟弟 / 我妈妈 / 我 / 医生",
+          "answers": "我弟弟",
+          "words": "我 弟弟 妈妈 医生",
+          "why": "The third line says 我弟弟生病了. The mother and the doctor are the ones who help."
+        },
+        {
+          "id": "weather-health-q3",
+          "kind": "typed",
+          "prompt": "Write in characters: My younger brother is ill.",
+          "options": "",
+          "answers": "我弟弟生病了|我弟弟病了",
+          "words": "我 弟弟 生病 了 病",
+          "why": "The third line says 我弟弟生病了. 了 shows that he has become ill."
+        }
+      ],
+      "contentComplete": true
     }
   ]
 }
