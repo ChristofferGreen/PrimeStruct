@@ -160,6 +160,7 @@ of sync with them.
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6647 | The slot rule of the measure word 个 accepts any object, so 一个衣服 grades right | ready | hsk1-tutor |
 | TODO-6648 | Question pages do not say a sentence was made from a template | ready | hsk1-tutor |
+| TODO-6660 | Template English reads "drink(s)" instead of agreeing with the person | ready | hsk1-tutor |
 | TODO-6615 | The word buttons of an order question do nothing without the script | ready | hsk1-tutor |
 | TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` | ready | optcpp-struct-layout |
 | TODO-6586 | Distractor tiles that grow with the use level | ready | hsk1-tutor |
@@ -763,6 +764,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a generated sentence shows the note on the question page and its meaning is the filled English
   - stop_rule: the note and the flag's template id.
   - repro: `grep generated examples/apps/hsk1_tutor/web_use.prime` finds nothing.
+
+- [ ] TODO-6660: Template English reads "drink(s)" instead of agreeing with the person
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - parallel_track: hsk1-tutor
+  - scope: course/templates.json English templates write the verb as "drink(s)", so a generated meaning reads "mother drink(s) tea". Pick the verb form from the person word (I/you/we/they and plurals: base form; he/she/it, a name or a single person noun: +s), and use "my mother" style articles where English needs them.
+  - acceptance:
+    - no generated meaning contains "(s)"
+    - check_hsk1_course.py prints and checks the English of every fill
+  - stop_rule: the English of template sentences only.
+  - repro: templates.json at b68467c1e, `[person] 喝 [drink]` with 妈妈 and 茶 gives "mother drink(s) tea".
 
 - [ ] TODO-6612: The sentence tags were derived by rules and have not been read by a person
   - owner: human
