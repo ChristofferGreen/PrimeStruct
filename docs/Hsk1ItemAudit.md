@@ -513,3 +513,122 @@ we or they). The confusion in each is binary and a third option would be invente
 
 Answer positions were rebalanced for the skills the new options touched (P1, V2, L2, Q1, A3) by reordering the
 options, and the items' option order in the data means nothing: the tutor shuffles them when shown.
+
+## New items (TODO-6524)
+
+Ninety difficulty 3 check items were added on 2026-12-04 so that every skill and modality that can be done without
+audio has at least three checks that support level 4 (a typed, rubric or order item of difficulty 3 or more): two earn
+level 4 and a third, new one earns level 5. Reading skills got typed reading items (a cloze with one blank, a repair of
+a learner's wrong sentence, or a short text with a one-word or digit answer) because a choice item stops at level 3.
+`course_validate_levels.prime` now fails the course when a required modality that can be done now has fewer than three
+such checks. Section 9 of `docs/Hsk1QuestionGuide.md` was run on every item; each row records the result.
+
+Notes that apply to the whole batch:
+
+- Line 1: no answer can be found without the skill. Digit and one-word English answers are open (a guess is not a
+  choice), the cloze blanks are words the prompt does not show, and the repair items reorder or replace characters.
+  Two yes or no reading items were dropped for failing this line (V2 and C2) and replaced by one-word answers.
+- Line 5: every item's words are introduced by its lesson (the course check enforces it); the pinyin items use the
+  guide's example words and gloss them.
+- Line 7: typed answers list the natural variants (with or without the subject, 在 with the place, 一点 variants).
+  English answers list the plain variants (`the hospital`, `at the hospital`). Pinyin answers accept tone marks or
+  numbers; the grader ignores spaces and case.
+- Line 10: none of the items needs audio.
+- Two items were rewritten during review: A4 "ask them to speak slowly" taught the answer verbatim in its quick lesson
+  (lesson 18), so it became "apologise and ask them to say it once more"; P1 "pinyin of 妈" used a character the
+  vocabulary has only in 妈妈, so it became 的.
+- Items were chosen from words of the lessons the skill's earlier checks already use (see TODO-6525 about the guard that
+  teaches at most nine lessons before the first question).
+
+| Item | Skill and modality | Prompt | First accepted answer | Checklist |
+|---|---|---|---|---|
+| P1-c5 | P1 reading | Type the pinyin of 我 (I, me), with tone marks or numbers. | wǒ | 1 to 10 pass (10 n/a) |
+| P1-c6 | P1 reading | Type the pinyin of 四 (four), with tone marks or numbers. | sì | 1 to 10 pass (10 n/a) |
+| P1-c7 | P1 reading | Type the pinyin of 的 (the word that shows possession), with tone marks or numbers. | de | 1 to 10 pass (10 n/a) |
+| P2-c4 | P2 reading | Type the pinyin of 三 (three), with tone marks or numbers. | sān | 1 to 10 pass (10 n/a) |
+| P2-c5 | P2 reading | Type the pinyin of 人 (person), with tone marks or numbers. | rén | 1 to 10 pass (10 n/a) |
+| P2-c6 | P2 reading | Type the pinyin of 是 (to be), with tone marks or numbers. | shì | 1 to 10 pass (10 n/a) |
+| P3-c4 | P3 reading | Type the pinyin of 学生 (student), with tone marks or numbers. | xuéshēng | 1 to 10 pass (10 n/a) |
+| P3-c5 | P3 reading | Type the pinyin of 朋友 (friend), with tone marks or numbers. | péngyou | 1 to 10 pass (10 n/a) |
+| P3-c6 | P3 reading | Type the pinyin of 再见 (goodbye), with tone marks or numbers. | zàijiàn | 1 to 10 pass (10 n/a) |
+| V1-c3 | V1 reading | Read: 我去学校。 Type the same sentence for "we". | 我们去学校 | 1 to 10 pass (10 n/a) |
+| V1-c4 | V1 reading | Read: 他喝茶。 Type the same sentence for "they" (a group of men). | 他们喝茶 | 1 to 10 pass (10 n/a) |
+| V1-c5 | V1 reading | Read: 你来吗？ Type the same question for "you" (several people). | 你们来吗 | 1 to 10 pass (10 n/a) |
+| V2-c16 | V2 reading | Read: 我在看电话。 It should say "I am watching TV". Type the sentence correctly. | 我在看电视 | 1 to 10 pass (10 n/a) |
+| V2-c17 | V2 reading | Read: 这是我的狗。它在椅子下面。 What is under the chair? Type one English word. | dog | 1 to 10 pass (10 n/a) |
+| V2-c18 | V2 reading | Read: 他今天有事，不去学校。 Where does he not go today? Type one English word. | school | 1 to 10 pass (10 n/a) |
+| V2-c19 | V2 production | Say in Mandarin: "My phone is on the table." | 我的手机在桌子上 | 1 to 10 pass (10 n/a) |
+| V2-c20 | V2 production | Say in Mandarin: "I do not have a computer." | 我没有电脑 | 1 to 10 pass (10 n/a) |
+| V3-c3 | V3 production | Complete in Chinese: 我喜欢吃___。 (apple) | 苹果 | 1 to 10 pass (10 n/a) |
+| V3-c4 | V3 production | Complete in Chinese: 他在喝___。 (tea) | 茶 | 1 to 10 pass (10 n/a) |
+| V3-c5 | V3 production | Complete in Chinese: 她在___工作。 (hospital) | 医院 | 1 to 10 pass (10 n/a) |
+| G1-c25 | G1 reading | A learner wrote 我学生是 for "I am a student". Type the sentence correctly. | 我是学生 | 1 to 10 pass (10 n/a) |
+| G1-c26 | G1 reading | Complete: 我们___是学生。 (we are all students) | 都 | 1 to 10 pass (10 n/a) |
+| G1-c27 | G1 reading | Complete: 他喝茶，我___喝茶。 (I drink tea too) | 也 | 1 to 10 pass (10 n/a) |
+| G2-c3 | G2 production | You hold an unfamiliar thing. Ask a friend "What is this?" in Mandarin. | 这是什么 | 1 to 10 pass (10 n/a) |
+| G2-c4 | G2 production | Ask a new classmate "Are you Chinese?" in Mandarin. | 你是中国人吗 | 1 to 10 pass (10 n/a) |
+| G2-c5 | G2 production | Ask "Who is your teacher?" in Mandarin. | 你的老师是谁 | 1 to 10 pass (10 n/a) |
+| G3-c3 | G3 production | Say in Mandarin: "He did not go to school." | 他没去学校 | 1 to 10 pass (10 n/a) |
+| G3-c4 | G3 production | Say in Mandarin: "She drank a cup of tea." | 她喝了一杯茶 | 1 to 10 pass (10 n/a) |
+| G3-c5 | G3 production | Say in Mandarin: "My friend does not have a cat." | 我的朋友没有猫 | 1 to 10 pass (10 n/a) |
+| G3-c6 | G3 reading | Complete: 我有书，他___书。 (he does not have any) | 没有 | 1 to 10 pass (10 n/a) |
+| G3-c7 | G3 reading | A learner wrote 我不有猫 for "I do not have a cat". Type the sentence correctly. | 我没有猫 | 1 to 10 pass (10 n/a) |
+| G3-c8 | G3 reading | Complete: 他吃___米饭。 (he ate rice) | 了 | 1 to 10 pass (10 n/a) |
+| G4-c3 | G4 production | Say in Mandarin: "I do not want to go to school." | 我不想去学校 | 1 to 10 pass (10 n/a) |
+| G4-c4 | G4 production | Ask a friend "Can you come tomorrow?" in Mandarin. | 你明天能来吗 | 1 to 10 pass (10 n/a) |
+| G4-c5 | G4 production | A friend asks 你想吃什么？ Say you want to eat rice. | 我想吃米饭 | 1 to 10 pass (10 n/a) |
+| Q1-c5 | Q1 production | A hotel room is number 428. Type it in Chinese numerals, digit by digit. | 四二八 | 1 to 10 pass (10 n/a) |
+| Q1-c6 | Q1 production | A phone number ends in 6, 0, 9. Type those three digits in Chinese numerals. | 六零九 | 1 to 10 pass (10 n/a) |
+| Q1-c7 | Q1 production | A bus is number 135. Type it in Chinese numerals, digit by digit. | 一三五 | 1 to 10 pass (10 n/a) |
+| Q1-c8 | Q1 reading | Read: 七二九. Type this room number in digits. | 729 | 1 to 10 pass (10 n/a) |
+| Q1-c9 | Q1 reading | Read: 九零六. Type this room number in digits. | 906 | 1 to 10 pass (10 n/a) |
+| Q1-c10 | Q1 reading | Read: 八一四. Type this bus number in digits. | 814 | 1 to 10 pass (10 n/a) |
+| Q2-c3 | Q2 production | Say in Mandarin: "I have two books." | 我有两本书 | 1 to 10 pass (10 n/a) |
+| Q2-c4 | Q2 production | Say in Mandarin: "I drink two cups of water." | 我喝两杯水 | 1 to 10 pass (10 n/a) |
+| Q2-c5 | Q2 production | Say in Mandarin: "There are four people in my family." | 我家有四个人 | 1 to 10 pass (10 n/a) |
+| Q2-c6 | Q2 reading | Complete with the measure word: 他喝两___水。 (two cups of water) | 杯 | 1 to 10 pass (10 n/a) |
+| Q2-c7 | Q2 reading | Complete with the measure word: 我们有五___人。 (five people) | 个 | 1 to 10 pass (10 n/a) |
+| Q2-c8 | Q2 reading | Read: 我有两本书，他有三本书。 How many books do they have in all? Type the digit. | 5 | 1 to 10 pass (10 n/a) |
+| Q3-c3 | Q3 production | Say in Mandarin: "I go to school at eight in the morning." | 我上午八点去学校 | 1 to 10 pass (10 n/a) |
+| Q3-c4 | Q3 production | Say in Mandarin: "Yesterday afternoon I was at the shop." | 昨天下午我在商店 | 1 to 10 pass (10 n/a) |
+| Q3-c5 | Q3 production | Ask in Mandarin: "What day of the week is it today?" | 今天星期几 | 1 to 10 pass (10 n/a) |
+| Q3-c6 | Q3 reading | Read: 明天下午三点，我在医院。 At what hour? Type the digit. | 3 | 1 to 10 pass (10 n/a) |
+| Q3-c7 | Q3 reading | Read: 今天五号，明天___号。 Type the missing number in Chinese. | 六 | 1 to 10 pass (10 n/a) |
+| Q3-c8 | Q3 reading | Read: 昨天星期四，今天星期___。 Type the missing number in Chinese. | 五 | 1 to 10 pass (10 n/a) |
+| Q4-c3 | Q4 production | In a shop, say "I want to buy two cups." | 我想买两个杯子 | 1 to 10 pass (10 n/a) |
+| Q4-c4 | Q4 production | Ask in Mandarin: "How much are three apples?" | 三个苹果多少钱 | 1 to 10 pass (10 n/a) |
+| Q4-c5 | Q4 production | Say in Mandarin: "This book is ten yuan." | 这本书十块钱 | 1 to 10 pass (10 n/a) |
+| C1-c5 | C1 reading | Read: 他今天上午在学校，下午去商店。 Where is he in the morning? Type one English word. | school | 1 to 10 pass (10 n/a) |
+| C1-c6 | C1 reading | Read: 我想买两本书和一杯茶。 How many books does the writer want to buy? Type the digit. | 2 | 1 to 10 pass (10 n/a) |
+| C1-c7 | C1 reading | Read: 她昨天去了医院，今天在家。 Where is she today? Type one English word. | home | 1 to 10 pass (10 n/a) |
+| C2-c3 | C2 reading | Read: 明天下午我不在学校，我在商店。 Where is the writer tomorrow afternoon? Type one English word. | shop | 1 to 10 pass (10 n/a) |
+| C2-c4 | C2 reading | Read: 明天星期五，我们九点在学校。 At what hour? Type the digit. | 9 | 1 to 10 pass (10 n/a) |
+| C2-c5 | C2 reading | Read: 商店里有苹果，没有茶。 What does the shop not have? Type one English word. | tea | 1 to 10 pass (10 n/a) |
+| C3-c4 | C3 reading | Read: 明天上午我在学校，下午去医院。 Where is the writer tomorrow afternoon? Type one English word. | hospital | 1 to 10 pass (10 n/a) |
+| C3-c5 | C3 reading | Read: 我星期四去商店，星期五去医院。 On which day does the writer go to the hospital? Type the day as a digit (Monday is 1). | 5 | 1 to 10 pass (10 n/a) |
+| C3-c6 | C3 reading | Read: 我在学校，他在医院。 Where is he? Type one English word. | hospital | 1 to 10 pass (10 n/a) |
+| A1-c16 | A1 production | Say in Mandarin: "This is my friend. He is a student." | 这是我的朋友，他是学生 | 1 to 10 pass (10 n/a) |
+| A1-c17 | A1 reading | Read: 我有一个姐姐和两个弟弟。 How many younger brothers does the writer have? Type the digit. | 2 | 1 to 10 pass (10 n/a) |
+| A1-c18 | A1 reading | Read: 我家有爸爸、妈妈、哥哥和我。 How many people are in the family? Type the digit. | 4 | 1 to 10 pass (10 n/a) |
+| A1-c19 | A1 reading | Complete: 我有两个姐姐，没有___。 (I have no older brother) | 哥哥 | 1 to 10 pass (10 n/a) |
+| A2-c3 | A2 production | Say in Mandarin: "It is cold tomorrow." | 明天很冷 | 1 to 10 pass (10 n/a) |
+| A2-c4 | A2 production | Say in Mandarin: "I do not like drinking water." | 我不喜欢喝水 | 1 to 10 pass (10 n/a) |
+| A2-c5 | A2 production | Say in Mandarin: "I go to the hospital in the afternoon." | 我下午去医院 | 1 to 10 pass (10 n/a) |
+| A3-c14 | A3 reading | Read: 我坐火车去学校。 How does the writer go to school? Type one English word. | train | 1 to 10 pass (10 n/a) |
+| A3-c15 | A3 reading | Complete: 他___出租车回家。 (he takes a taxi home) | 坐 | 1 to 10 pass (10 n/a) |
+| A3-c16 | A3 reading | Complete: 我们___车去商店。 (we drive to the shop) | 开 | 1 to 10 pass (10 n/a) |
+| A4-c3 | A4 production | You did not catch what a friend said. Apologise and ask them to say it once more, in Chinese. | 对不起，请再说一遍 | 1 to 10 pass (10 n/a) |
+| A4-c4 | A4 production | A friend asks 你叫什么名字？ Say your name is Anna (write it in letters) and ask "and you?". | 我叫Anna，你呢 | 1 to 10 pass (10 n/a) |
+| L1-c18 | L1 production | Say in Mandarin: "That is her cat." | 那是她的猫 | 1 to 10 pass (10 n/a) |
+| L1-c19 | L1 production | Say in Mandarin: "This is not my book." | 这不是我的书 | 1 to 10 pass (10 n/a) |
+| L1-c20 | L1 production | Ask in Mandarin: "Is that your cup?" | 那是你的杯子吗 | 1 to 10 pass (10 n/a) |
+| L1-c21 | L1 reading | A learner wrote 这是书我的 for "This is my book". Type the sentence correctly. | 这是我的书 | 1 to 10 pass (10 n/a) |
+| L1-c22 | L1 reading | Complete: 这是我的杯子，那是___杯子。 (that one is hers) | 她的 | 1 to 10 pass (10 n/a) |
+| L1-c23 | L1 reading | Read: 这是我的杯子，那是她的书。 What is hers? Type one English word. | book | 1 to 10 pass (10 n/a) |
+| L2-c15 | L2 reading | A learner wrote 猫在下椅子 for "The cat is under the chair". Type the sentence correctly. | 猫在椅子下 | 1 to 10 pass (10 n/a) |
+| L2-c16 | L2 reading | Complete: 水在杯子___。 (in) | 里 | 1 to 10 pass (10 n/a) |
+| L2-c17 | L2 reading | Complete: 猫在椅子___。 (behind) | 后面 | 1 to 10 pass (10 n/a) |
+| L3-c16 | L3 production | Ask in Mandarin: "What is on the table?" | 桌子上有什么 | 1 to 10 pass (10 n/a) |
+| L3-c17 | L3 reading | Complete: 杯子里___水。 (there is) | 有 | 1 to 10 pass (10 n/a) |
+| L3-c18 | L3 reading | Complete the question: 桌子上有___？ (what) | 什么 | 1 to 10 pass (10 n/a) |
+| L3-c19 | L3 reading | Read: 杯子里有水，桌子上有书。 What is in the cup? Type one English word. | water | 1 to 10 pass (10 n/a) |

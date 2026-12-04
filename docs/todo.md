@@ -139,7 +139,7 @@ of sync with them.
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
 | TODO-6507 | Typed items without a location or existence pattern have no scaffold probe | ready | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
-| TODO-6524 | Most skills have too few harder checks to reach level 4, so level 5 is out of reach | ready | hsk1-tutor |
+| TODO-6525 | Practise now on a skill shows no question when more than nine lessons must be taught first | ready | hsk1-tutor |
 | TODO-6464 | A plain float literal stays `f32` in an `f64` context and silently loses digits | ready | literal-inference |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
@@ -648,18 +648,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: pow, exp and log accuracy on the VM and native; other math functions get their own leaf.
   - repro: `import /std/math/*` `[int effects(none)] main() { [f64] r{pow(16.0f64, 0.5f64)}  if(r > 3.999f64 && r < 4.001f64) { return(0) }  return(1) }` with `primevm`: exits 1 (the value is 3.7203).
 
-- [ ] TODO-6524: Most skills have too few harder checks to reach level 4, so level 5 is out of reach
+- [ ] TODO-6525: Practise now on a skill shows no question when more than nine lessons must be taught first
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor (found while implementing TODO-6449, level 5 needs a transfer item)
+  - phase: HSK 1 tutor (found while implementing TODO-6524)
   - parallel_track: hsk1-tutor
-  - scope: a level above 3 needs checks that support level 4: a typed, rubric, order or reviewed item of difficulty 3 or more (engine_evidence.prime `item_support`); level 4 needs two of them on different items and level 5 now needs a third, new one (engine_explain.prime). The shipped course has such check items for only seven skill and modality pairs (A1, A3, A4, G1, L2, L3 and V2, all production; counts 2, 3, 1, 7, 4, 2, 1), so every other skill and modality stops at level 3 whatever the learner does, and level 5 can only be reached for G1, L2 and A3. Author difficulty 3 (or 4) check items, following docs/Hsk1QuestionGuide.md, until each non-audio skill and modality has at least three, and add a course check that fails when a required, playable modality has fewer than three items that support level 4.
+  - scope: `tutor_start_task` (engine_tutor.prime) teaches the lesson of the task and then at most eight more (`guard < 8`), in the order `words_lesson` returns: the lowest untaught lesson introducing a word of any playable check of the skill, not the lessons of one item. A skill without lessons of its own (C1 to C3) or whose items all follow its last lesson (A4) therefore shows "no question" once its checks use words from ten or more different lessons, however easy one item is. web_tutor_check's "Practise now on every skill asks a question while audio is off" fails for C3 and A4 as soon as one more lesson enters their word set, so new checks for them must reuse existing lessons. Teach the lessons of the easiest unlocked item (the one needing the fewest untaught lessons) instead of the lowest ones, or lift the guard.
   - acceptance:
-    - course_check: every required modality that can be done now has at least three check items that support level 4
-    - the new items pass the question guide checklist (docs/Hsk1QuestionGuide.md section 9) and the existing item rules
-  - stop_rule: the items and the course check; no engine change.
-  - repro: count the check items of any skill other than G1 and L2 with difficulty 3 or more: `python3 -c` over course/items_*.json gives no pair outside the seven listed, so `level_at` never exceeds 3 for them.
+    - a fresh learner who starts Practise now on any skill gets a question, whatever words its other checks use
+    - web_tutor_check pins a skill whose checks use words from ten lessons
+  - stop_rule: the order and number of lessons taught before the first question; no item changes.
+  - repro: add a C3 reading check that uses 我想买两本书，他想买三本书 (words from lessons 3, 6, 9, 10, 14 and 16) and an A4 check that uses 哪儿 (lesson 11), then `primevm examples/apps/hsk1_tutor/web_tutor_check.prime` from the repository root: "Practise now on every skill asks a question while audio is off" fails for C3 and A4 (the set of lessons their checks need grows past nine).
 
 - [ ] TODO-6464: A plain float literal stays `f32` in an `f64` context and silently loses digits
   - owner: ai
