@@ -229,10 +229,9 @@ result_entry([StringView] id, [i32] outcome) {
   return(text)
 }
 
-// The outcome recorded for the item in the attempt (0 right, 1 wrong, 2 skipped), or -1 when it was not answered.
+// The outcome recorded for `id` in `results` ("id=outcome" words: 0 right, 1 wrong, 2 skipped), or -1 when it was not answered.
 [i32 effects(none)]
-assessment_outcome([Learner] learner, [StringView] id) {
-  [StringView] results{learner.assessResults.view()}
+result_outcome([StringView] results, [StringView] id) {
   for([i32 mut] n{0}; n < list_count(results, " "); ++n) {
     [StringView] piece{list_piece(results, " ", n)}
     [i32] at{piece.indexOf("=")}
@@ -241,6 +240,12 @@ assessment_outcome([Learner] learner, [StringView] id) {
     }
   }
   return(-1)
+}
+
+// The outcome recorded for the item in the attempt (0 right, 1 wrong, 2 skipped), or -1 when it was not answered.
+[i32 effects(none)]
+assessment_outcome([Learner] learner, [StringView] id) {
+  return(result_outcome(learner.assessResults.view(), id))
 }
 
 [Verdict effects(none)]

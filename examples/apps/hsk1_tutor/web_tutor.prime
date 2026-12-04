@@ -445,6 +445,7 @@ QuestionMode() {
   tutor
   placement
   assessment
+  gate
 }
 
 [string effects(none)]
@@ -454,6 +455,9 @@ answer_route([QuestionMode] mode) {
   }
   if(mode == QuestionMode.assessment) {
     return("/assessment")
+  }
+  if(mode == QuestionMode.gate) {
+    return("/gate")
   }
   return("/tutor")
 }

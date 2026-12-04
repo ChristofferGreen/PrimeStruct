@@ -109,9 +109,13 @@ skill_reached([Learner] learner, [StringView] id) {
   return(pos >= 0 && skill_level(learner, pos) >= 1)
 }
 
-// Whether every group and skill that group `pos` requires is reached (a required group is reached when it is done).
+// Whether every group and skill that group `pos` requires is reached (a required group is reached when it is done), and the gate of
+// the region before its own is passed (engine_gates.prime).
 [bool effects(none)]
 group_requirements_met([Learner] learner, [Course] course, [i32] pos) {
+  if(group_gate_closed(learner, course, pos)) {
+    return(false)
+  }
   [StringView] groups{course.groups[pos].requires.view()}
   for([i32 mut] n{0}; n < list_count(groups, " "); ++n) {
     [i32] other{group_index(course.groups, list_piece(groups, " ", n))}
@@ -185,6 +189,11 @@ group_requires_text([Learner] learner, [Course] course, [i32] pos) {
         text.append(" (not yet)")
       }
     }
+  }
+  if(group_gate_closed(learner, course, pos)) {
+    text.append(if(text.count() == 0, then() { "Requires the " }, else() { ", the " }))
+    text.appendString(course.pathRegions[group_region(course, pos) - 1].title)
+    text.append(" gate (not yet)")
   }
   [StringView] skills{course.groups[pos].skills.view()}
   for([i32 mut] n{0}; n < list_count(skills, " "); ++n) {

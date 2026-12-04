@@ -1165,7 +1165,7 @@ write_path_fork_marks([/std/html/Writer mut] page, [vector<PathStop>] stops, [Pa
 write_path_walls([/std/html/Writer mut] page, [Course] course, [Learner] learner, [vector<PathStop>] stops, [PathFrame] frame) {
   for([i32 mut] n{0}; n + 1 < stops.count(); ++n) {
     if(stops[n + 1].region != stops[n].region) {
-      write_path_wall(page, learner, course.pathRegions[stops[n].region].gates.view(), path_wall_x(stops[n].lane, frame), stops[n + 1].row - 152, frame.width, frame.wide)
+      write_path_wall(page, learner, course.pathRegions[stops[n].region].id.view(), course.pathRegions[stops[n].region].title.view(), course.pathRegions[stops[n].region].gates.view(), path_wall_x(stops[n].lane, frame), stops[n + 1].row - 152, frame.width, frame.wide)
     }
   }
 }

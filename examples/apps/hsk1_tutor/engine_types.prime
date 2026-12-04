@@ -230,6 +230,18 @@ Learner() {
   [String mut] assessResults{String{}}
   [bool mut] assessUnlocked{false}
   [bool mut] assessPreview{false}
+  // The region gates (engine_gates.prime, docs/Hsk1PathPlan.md): `gatesPassed` are the ids of the regions whose gate check the learner
+  // passed (space separated; it opens the next region). The check under way or last taken is `gateRegion` with its `gateStatus`
+  // ("", "active", "passed" or "failed"), the question ids in `gateItems`, one "id=outcome" word per answered question in
+  // `gateResults`, the number answered `gatePos` and `gateTurn`, which makes a repeated submit stale. `gateAttempts` counts checks.
+  [String mut] gatesPassed{String{}}
+  [String mut] gateRegion{String{}}
+  [String mut] gateStatus{String{}}
+  [String mut] gateItems{String{}}
+  [String mut] gateResults{String{}}
+  [i32 mut] gatePos{0}
+  [i32 mut] gateTurn{0}
+  [i32 mut] gateAttempts{0}
 }
 
 // A graded answer: outcome 0 correct, 1 wrong, 2 partial (no credit, nothing lost), 3 inconclusive.

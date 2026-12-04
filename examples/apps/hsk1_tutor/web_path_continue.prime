@@ -53,6 +53,35 @@ path_region_start([vector<PathStop>] stops, [i32] n) {
   return(start)
 }
 
+// The region whose gate the learner is waiting at, or -1: no stop is ready or in progress and a region that has a next region has
+// a gate that is not passed (TODO-6743), so Continue offers its check.
+[i32 effects(none)]
+path_gate_wait([Course] course, [Learner] learner, [vector<PathStop>] stops) {
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    if(stops[n].state == 1 || stops[n].state == 2) {
+      return(-1)
+    }
+  }
+  for([i32 mut] r{0}; r + 1 < course.pathRegions.count(); ++r) {
+    if(!gate_passed(learner, course.pathRegions[r].id.view())) {
+      return(r)
+    }
+  }
+  return(-1)
+}
+
+// The last stop of region `region`.
+[i32 effects(none)]
+path_region_last([vector<PathStop>] stops, [i32] region) {
+  [i32 mut] last{0}
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    if(stops[n].region == region) {
+      last = n
+    }
+  }
+  return(last)
+}
+
 // Whether Continue opens the next step of the focus stop (a word group that is ready or in progress).
 [bool effects(none)]
 path_continue_group([vector<PathStop>] stops, [i32] focus) {
@@ -160,11 +189,20 @@ path_practice_text([Course] course, [Learner] learner, [i64] day) {
 // The Continue bar.
 [effects(heap_alloc)]
 write_path_bar([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i64] day, [vector<PathStop>] stops, [i32] here, [i32] due) {
-  [i32] focus{path_focus(stops, here)}
+  [i32] gate{path_gate_wait(course, learner, stops)}
+  [i32] focus{if(gate >= 0, then() { path_region_last(stops, gate) }, else() { path_focus(stops, here) })}
   [String] where{path_where_text(course, stops, focus)}
   [String] practice{path_practice_text(course, learner, day)}
-  [String] next{path_next_line(stops, focus, due, practice.view())}
-  [String] href{path_continue_href(stops, focus, due)}
+  [String mut] next{path_next_line(stops, focus, due, practice.view())}
+  [String mut] href{path_continue_href(stops, focus, due)}
+  if(gate >= 0 && due < path_many_due()) {
+    next = stringFrom("Next: pass the ")
+    next.appendString(course.pathRegions[gate].title)
+    next.append(" gate to open ")
+    next.appendString(course.pathRegions[gate + 1].title)
+    href = stringFrom("/gate?region=")
+    href.appendString(course.pathRegions[gate].id)
+  }
   open_tag(page, "div", "gobar")
   page.attribute("role", "region")
   page.attribute("aria-label", "Continue")

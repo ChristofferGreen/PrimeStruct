@@ -106,13 +106,17 @@ assessment_intro_page([Course] course, [Learner] learner, [i64] day, [Assessment
 // A vocabulary question of the attempt: Hanzi to meaning is a choice of four meanings, meaning to Hanzi is typed. It posts to the
 // assessment routes like a skill question and shows no feedback.
 [effects(heap_alloc)]
-write_vocab_question([/std/html/Writer mut] page, [Course] course, [Learner] learner, [StringView] token) {
+write_vocab_question([/std/html/Writer mut] page, [Course] course, [StringView] token, [QuestionMode] mode, [i32] turn) {
   [i32] index{vocab_token_index(token)}
   [i32] direction{vocab_token_direction(token)}
   [VocabEntry] entry{course.vocabulary[index]}
-  page.beginForm("post", "/assessment/answer")
+  [String mut] answerAction{stringFrom(answer_route(mode))}
+  answerAction.append("/answer")
+  [String mut] dontKnow{stringFrom(answer_route(mode))}
+  dontKnow.append("/dont-know")
+  page.beginForm("post", answerAction.view())
   page.attribute("class", "ask")
-  page.input("hidden", "turn", number_string(learner.assessTurn).view())
+  page.input("hidden", "turn", number_string(turn).view())
   open_tag(page, "section", "card q")
   page.attribute("aria-label", "Question")
   text_tag(page, "p", "eyebrow", "Vocabulary")
@@ -121,7 +125,7 @@ write_vocab_question([/std/html/Writer mut] page, [Course] course, [Learner] lea
     page.attribute("lang", "zh-Hans")
     page.text(entry.hanzi.view())
     page.endElement("p")
-    [vector<i32>] options{word_options(course, index, learner.assessTurn)}
+    [vector<i32>] options{word_options(course, index, turn)}
     open_tag(page, "fieldset", "options")
     text_tag(page, "legend", "stem", "What does this word mean?")
     for([i32 mut] n{0}; n < options.count(); ++n) {
@@ -162,7 +166,7 @@ write_vocab_question([/std/html/Writer mut] page, [Course] course, [Learner] lea
   page.attribute("class", "btn primary")
   page.text("Next")
   page.endElement("button")
-  secondary_button(page, "/assessment/dont-know", "I don't know")
+  secondary_button(page, dontKnow.view(), "I don't know")
   page.endElement("div")
   page.endForm()
 }
@@ -185,7 +189,7 @@ assessment_page([Course] course, [Learner] learner) {
   text_tag(page, "p", "muted", "Results come at the end. You can stop and continue later.")
   [i32] index{assessment_pending_index(learner, course)}
   if(assessment_pending_vocab(learner) >= 0) {
-    write_vocab_question(page, course, learner, assessment_pending_token(learner))
+    write_vocab_question(page, course, assessment_pending_token(learner), QuestionMode.assessment, learner.assessTurn)
   }
   if(index >= 0) {
     if(is_scenario_item(course.items[index])) {

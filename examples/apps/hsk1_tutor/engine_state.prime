@@ -216,6 +216,7 @@ export_state([Learner] learner, [Course] course) {
   write_words(json, learner)
   write_sentence_recent(json, learner)
   write_group_state(json, learner)
+  write_gate_state(json, learner)
   write_story_lookups(json, learner)
   write_story_answers(json, learner)
   write_appeals(json, learner)
@@ -580,6 +581,10 @@ import_state([StringView] text, [Course] course) {
   if(groups.count() > 0) {
     return(import_failed(groups))
   }
+  [String] gates{check_gate_state(doc, doc.get(root, "gates"), course)}
+  if(gates.count() > 0) {
+    return(import_failed(gates))
+  }
   [String] lookups{check_story_lookups(doc, doc.get(root, "lookups"), course)}
   if(lookups.count() > 0) {
     return(import_failed(lookups))
@@ -639,6 +644,7 @@ import_state([StringView] text, [Course] course) {
   load_words(doc, doc.get(root, "words"), learner)
   load_sentence_recent(doc, doc.get(root, "sentences"), learner)
   load_group_state(doc, doc.get(root, "group"), doc.get(root, "groupProgress"), learner)
+  load_gate_state(doc, doc.get(root, "gates"), learner)
   load_story_lookups(doc, doc.get(root, "lookups"), learner)
   load_story_answers(doc, doc.get(root, "storyAnswers"), learner)
   load_appeals(doc, doc.get(root, "appeals"), learner)

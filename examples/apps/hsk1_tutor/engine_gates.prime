@@ -1,0 +1,355 @@
+// Region gates (TODO-6743, docs/Hsk1PathPlan.md section 1): a short mixed check that closes each region of the learning path. A
+// gate has the skills `gates` of its region in course/path.json. The check asks one fresh withheld question for each of those
+// skills (a skill with no playable one is left out) and fills it up to eight questions with words of the region's groups, half
+// from Hanzi to meaning and half the other way, so it is 6 to 8 questions. Like the final assessment it shows nothing about right
+// and wrong until the last question and an answer that names another `gateTurn` is stale.
+//
+// The pass rule: at least three quarters of the questions right (6 of 8). A passed gate is recorded in `Learner.gatesPassed` (saved
+// and exported with the learner) and opens the next region: its groups are no longer locked by the gate (group_requirements_met).
+// A group the learner already began stays in progress whatever the gate says, and a failed check changes nothing but the evidence:
+// every skill answer is ordinary independent evidence and every word answer a review of that word track, so what the learner got
+// right is kept and a miss comes back through the usual reviews. The check never blocks the reviews.
+
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+// The most questions of one check.
+[i32 effects(none)]
+gate_question_count() {
+  return(8)
+}
+
+// The fewest word questions: a region with five gate skills still asks this many words.
+[i32 effects(none)]
+gate_word_minimum() {
+  return(3)
+}
+
+// The position of the region `id` in the course's path, or -1.
+[i32 effects(none)]
+gate_region_index([Course] course, [StringView] id) {
+  for([i32 mut] n{0}; n < course.pathRegions.count(); ++n) {
+    if(course.pathRegions[n].id.view().equals(id)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// Whether the learner passed the gate of the region `id`.
+[bool effects(none)]
+gate_passed([Learner] learner, [StringView] id) {
+  return(list_has(learner.gatesPassed.view(), " ", id))
+}
+
+// The region that group `pos` belongs to, or -1.
+[i32 effects(none)]
+group_region([Course] course, [i32] pos) {
+  for([i32 mut] n{0}; n < course.pathRegions.count(); ++n) {
+    if(list_has(course.pathRegions[n].groups.view(), " ", course.groups[pos].id.view())) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// Whether the gate of the region before the one of group `pos` is still closed: every group after the first region waits for it.
+[bool effects(none)]
+group_gate_closed([Learner] learner, [Course] course, [i32] pos) {
+  [i32] region{group_region(course, pos)}
+  return(region > 0 && !gate_passed(learner, course.pathRegions[region - 1].id.view()))
+}
+
+// Whether a check is under way.
+[bool effects(none)]
+gate_active([Learner] learner) {
+  return(learner.gateStatus.view().equalsText("active"))
+}
+
+// Whether a check has ended, so its result is there to show.
+[bool effects(none)]
+gate_finished([Learner] learner) {
+  return(learner.gateStatus.view().equalsText("passed") || learner.gateStatus.view().equalsText("failed"))
+}
+
+[i32 effects(none)]
+gate_total([Learner] learner) {
+  return(list_count(learner.gateItems.view(), " "))
+}
+
+// The token (an item id or a "vocab:" token) of the pending question, or an empty view.
+[StringView effects(none)]
+gate_pending_token([Learner] learner) {
+  if(!gate_active(learner) || learner.gatePos >= gate_total(learner)) {
+    return(textOf(""))
+  }
+  return(list_piece(learner.gateItems.view(), " ", learner.gatePos))
+}
+
+// The position in the course of the pending skill question, or -1 (none pending, or a word question).
+[i32 effects(none)]
+gate_pending_index([Learner] learner, [Course] course) {
+  return(item_index(course.items, gate_pending_token(learner)))
+}
+
+[i32 effects(none)]
+gate_pending_vocab([Learner] learner) {
+  return(vocab_token_index(gate_pending_token(learner)))
+}
+
+[i32 effects(none)]
+gate_outcome([Learner] learner, [StringView] id) {
+  return(result_outcome(learner.gateResults.view(), id))
+}
+
+// The words of the region's groups as `index * 2 + direction` picks: the `count` least recently seen, ties rotating with the
+// attempt, directions alternating.
+[vector<i32> effects(heap_alloc)]
+gate_vocab_pick([Learner] learner, [Course] course, [i32] region, [i32] count) {
+  [vector<i32> mut] picked{vector<i32>()}
+  [StringView] ids{course.pathRegions[region].groups.view()}
+  for([i32 mut] k{0}; k < count; ++k) {
+    [i32 mut] best{-1}
+    [i64 mut] bestSeen{0i64}
+    [i32 mut] bestTie{0}
+    for([i32 mut] g{0}; g < list_count(ids, " "); ++g) {
+      [i32] pos{group_index(course.groups, list_piece(ids, " ", g))}
+      if(pos >= 0) {
+        [String] words{group_words(course.groups[pos])}
+        for([i32 mut] w{0}; w < list_count(words.view(), " "); ++w) {
+          [i32] index{vocab_index(course.vocabulary, list_piece(words.view(), " ", w))}
+          if(index >= 0 && !vocab_picked(picked, index)) {
+            [i64] seen{vocab_last_seen(learner, course.vocabulary[index].hanzi.view())}
+            [i32] tie{remainder_i32(index * 7 + learner.gateAttempts * 13, 997)}
+            if(best < 0 || seen < bestSeen || (seen == bestSeen && tie < bestTie)) {
+              best = index
+              bestSeen = seen
+              bestTie = tie
+            }
+          }
+        }
+      }
+    }
+    if(best >= 0) {
+      picked.push(best * 2 + remainder_i32(k, 2))
+    }
+  }
+  return(picked)
+}
+
+// The skill questions of the region's check: one withheld item per gate skill that has one that can be answered now.
+[vector<i32> effects(heap_alloc)]
+gate_skill_pick([Learner] learner, [Course] course, [i32] region) {
+  [vector<i32> mut] picked{vector<i32>()}
+  [StringView] skills{course.pathRegions[region].gates.view()}
+  for([i32 mut] n{0}; n < list_count(skills, " "); ++n) {
+    [i32] pick{assessment_pick(learner, course, list_piece(skills, " ", n))}
+    if(pick >= 0 && item_playable(learner, course.items[pick]) && !needs_audio(course.items[pick])) {
+      picked.push(pick)
+    }
+  }
+  return(picked)
+}
+
+// Starts a check for region `region` at its first question (a check under way is replaced; its answers stay recorded). False when
+// there is nothing to ask.
+[bool effects(heap_alloc)]
+gate_begin([Reference<Learner> mut] learner, [Course] course, [i32] region) {
+  [vector<i32>] skills{gate_skill_pick(learner, course, region)}
+  [i32] words{max_i32(gate_word_minimum(), gate_question_count() - skills.count())}
+  [vector<i32>] vocabulary{gate_vocab_pick(learner, course, region, words)}
+  [String mut] ids{String{}}
+  for([i32 mut] n{0}; n < skills.count() || n < vocabulary.count(); ++n) {
+    if(n < skills.count()) {
+      words_add(ids, course.items[skills[n]].id.view())
+    }
+    if(n < vocabulary.count()) {
+      [String] token{vocab_token(vocabulary[n] / 2, remainder_i32(vocabulary[n], 2))}
+      words_add(ids, token.view())
+    }
+  }
+  if(ids.count() == 0) {
+    return(false)
+  }
+  learner.gateRegion = course.pathRegions[region].id.view().toOwned()
+  learner.gateStatus = stringFrom("active")
+  learner.gateItems = ids
+  learner.gateResults = String{}
+  learner.gatePos = 0
+  learner.gateTurn = learner.gateTurn + 1
+  learner.gateAttempts = learner.gateAttempts + 1
+  return(true)
+}
+
+// How many questions of the check were answered right.
+[i32 effects(none)]
+gate_right([Learner] learner) {
+  [i32 mut] right{0}
+  for([i32 mut] n{0}; n < gate_total(learner); ++n) {
+    if(gate_outcome(learner, list_piece(learner.gateItems.view(), " ", n)) == 0) {
+      right = right + 1
+    }
+  }
+  return(right)
+}
+
+// The pass rule: three quarters of the questions right.
+[bool effects(none)]
+gate_pass_rule([i32] right, [i32] total) {
+  return(total > 0 && right * 4 >= total * 3)
+}
+
+// Ends the check: passed opens the next region and is remembered, failed only says so.
+[effects(heap_alloc)]
+gate_finish([Reference<Learner> mut] learner) {
+  if(gate_pass_rule(gate_right(learner), gate_total(learner))) {
+    learner.gateStatus = stringFrom("passed")
+    words_add(learner.gatesPassed, learner.gateRegion.view())
+    return()
+  }
+  learner.gateStatus = stringFrom("failed")
+}
+
+// Records the answer to the pending question (`result` 0 right, 1 wrong) and moves on, or finishes the check after the last one.
+// A skill answer is ordinary evidence (`evidence` its outcome) and a word answer a review of that word's track.
+[effects(heap_alloc)]
+gate_take([Reference<Learner> mut] learner, [Course] course, [i32] result, [i32] evidence, [i64] day) {
+  [String] token{gate_pending_token(learner).toOwned()}
+  [i32] index{item_index(course.items, token.view())}
+  if(index >= 0) {
+    [Item] item{course.items[index]}
+    record_evidence(learner, item, item.skill.view(), max_i32(0, modality_code(item.modality.view())), evidence, 0, true, day)
+    history_describe(learner, item.id.view(), textOf("assessment"), textOf(""))
+  } else {
+    [i32] word{vocab_token_index(token.view())}
+    if(word >= 0) {
+      word_record(learner, course.vocabulary[word].hanzi.view(), vocab_token_direction(token.view()), result, day)
+    }
+  }
+  [String] entry{result_entry(token.view(), result)}
+  words_add(learner.gateResults, entry.view())
+  learner.gatePos = learner.gatePos + 1
+  learner.gateTurn = learner.gateTurn + 1
+  if(learner.gatePos >= gate_total(learner)) {
+    gate_finish(learner)
+  }
+}
+
+// Grades `answer` for the pending question. A question that names another turn, or none pending, is stale and changes nothing; an
+// empty answer is asked again without a record.
+[AssessmentStep effects(heap_alloc)]
+gate_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [String] answer, [i64] day) {
+  if(!gate_active(learner) || turnNumber != learner.gateTurn || gate_pending_token(learner).count() == 0) {
+    return(AssessmentStep.stale)
+  }
+  [i32] word{gate_pending_vocab(learner)}
+  if(word >= 0) {
+    if(answer.count() == 0) {
+      return(AssessmentStep.again)
+    }
+    [StringView] token{gate_pending_token(learner)}
+    [bool] right{vocab_answer_right(course, word, vocab_token_direction(token), answer.view())}
+    gate_take(learner, course, if(right, then() { 0 }, else() { 1 }), 0, day)
+    return(AssessmentStep.taken)
+  }
+  [i32] index{gate_pending_index(learner, course)}
+  if(index < 0) {
+    return(AssessmentStep.stale)
+  }
+  [Grade] grade{grade_answer(course.items[index], answer)}
+  if(grade.outcome == 3) {
+    return(AssessmentStep.again)
+  }
+  gate_take(learner, course, if(grade.outcome == 0, then() { 0 }, else() { 1 }), if(grade.outcome == 0, then() { 0 }, else() { if(grade.outcome == 2, then() { 5 }, else() { 1 }) }), day)
+  return(AssessmentStep.taken)
+}
+
+// "I don't know" is a wrong answer.
+[AssessmentStep effects(heap_alloc)]
+gate_dont_know([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i64] day) {
+  if(!gate_active(learner) || turnNumber != learner.gateTurn || gate_pending_token(learner).count() == 0) {
+    return(AssessmentStep.stale)
+  }
+  gate_take(learner, course, 1, 1, day)
+  return(AssessmentStep.taken)
+}
+
+// ---- saved state ----
+
+[effects(heap_alloc)]
+write_gate_state([Reference</std/json/Writer> mut] json, [Learner] learner) {
+  json.key("gates")
+  json.beginObject()
+  json.key("passed")
+  json.stringValue(learner.gatesPassed.view())
+  json.key("region")
+  json.stringValue(learner.gateRegion.view())
+  json.key("status")
+  json.stringValue(learner.gateStatus.view())
+  json.key("items")
+  json.stringValue(learner.gateItems.view())
+  json.key("results")
+  json.stringValue(learner.gateResults.view())
+  json.key("pos")
+  write_number(json, convert<i64>(learner.gatePos))
+  json.key("turn")
+  write_number(json, convert<i64>(learner.gateTurn))
+  json.key("attempts")
+  write_number(json, convert<i64>(learner.gateAttempts))
+  json.endObject()
+}
+
+// The problem with the optional `gates` object of a saved state, or an empty text. A state saved before the gates has none and
+// imports as no gate passed.
+[String effects(heap_alloc)]
+check_gate_state([Document] doc, [i32] node, [Course] course) {
+  if(!doc.isValue(node)) {
+    return(String{})
+  }
+  if(!doc.isObject(node) || !doc.isString(doc.get(node, "passed")) || !doc.isString(doc.get(node, "region")) ||
+     !doc.isString(doc.get(node, "status")) || !doc.isString(doc.get(node, "items")) || !doc.isString(doc.get(node, "results")) ||
+     !int_in_range(doc, doc.get(node, "pos"), 0, 1000) || !int_in_range(doc, doc.get(node, "turn"), 0, 99999999) ||
+     !int_in_range(doc, doc.get(node, "attempts"), 0, 99999999)) {
+    return(stringFrom("The region gate state is not valid."))
+  }
+  [StringView] passed{doc.text(doc.get(node, "passed"))}
+  for([i32 mut] n{0}; n < list_count(passed, " "); ++n) {
+    if(gate_region_index(course, list_piece(passed, " ", n)) < 0) {
+      return(stringFrom("A passed gate in the state is not a region of this course."))
+    }
+  }
+  [StringView] status{doc.text(doc.get(node, "status"))}
+  [StringView] region{doc.text(doc.get(node, "region"))}
+  if(!(status.equalsText("") || status.equalsText("active") || status.equalsText("passed") || status.equalsText("failed")) ||
+     (region.count() > 0 && gate_region_index(course, region) < 0) || (status.count() > 0 && region.count() == 0)) {
+    return(stringFrom("The region gate check is not valid."))
+  }
+  [StringView] items{doc.text(doc.get(node, "items"))}
+  for([i32 mut] n{0}; n < list_count(items, " "); ++n) {
+    if(item_index(course.items, list_piece(items, " ", n)) < 0 && !vocab_token_valid(course, list_piece(items, " ", n))) {
+      return(stringFrom("A region gate question is not in this course."))
+    }
+  }
+  [i32] pos{convert<i32>(doc.asI64Or(doc.get(node, "pos"), 0i64))}
+  if(pos > list_count(items, " ") || (status.equalsText("active") && pos >= list_count(items, " "))) {
+    return(stringFrom("The region gate position is past its last question."))
+  }
+  return(String{})
+}
+
+[effects(heap_alloc)]
+load_gate_state([Document] doc, [i32] node, [Reference<Learner> mut] learner) {
+  if(!doc.isObject(node)) {
+    return()
+  }
+  learner.gatesPassed = string_of(doc, doc.get(node, "passed"))
+  learner.gateRegion = string_of(doc, doc.get(node, "region"))
+  learner.gateStatus = string_of(doc, doc.get(node, "status"))
+  learner.gateItems = string_of(doc, doc.get(node, "items"))
+  learner.gateResults = string_of(doc, doc.get(node, "results"))
+  learner.gatePos = int_of(doc, doc.get(node, "pos"))
+  learner.gateTurn = int_of(doc, doc.get(node, "turn"))
+  learner.gateAttempts = int_of(doc, doc.get(node, "attempts"))
+}

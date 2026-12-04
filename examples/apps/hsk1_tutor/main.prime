@@ -20,6 +20,8 @@
 //   GET  /assessment        the final assessment: the overview, the pending question, or the last result (?overview=1 forces the overview)
 //   POST /assessment/start /assessment/answer /assessment/dont-know /assessment/cant-listen   (no feedback until the last question)
 //   POST /assessment/preview   on=1 or on=0: the labelled preview switch that skips the unlock rules (testing only)
+//   GET  /gate?region=ID    a region gate: what its check asks and the way in; /gate alone shows the check under way or its last result
+//   POST /gate/start region=ID  /gate/answer /gate/dont-know   the check (no feedback until the last question); passing opens the next region
 //   GET  /start/pinyin      the first-step guide to pinyin, tones and typing (?next=placement or beginning picks where Done goes)
 //   POST /start/pinyin/check  grades one of its three warm-up questions (not recorded)   POST /start/pinyin/seen  marks the guide seen or skipped
 //   GET  /words             every vocabulary entry with its recognition and recall status (?q=); /tutor?word=N practises one
@@ -52,6 +54,7 @@ import<"./web_script.prime">
 import<"./web_tutor.prime">
 import<"./web_use.prime">
 import<"./web_assessment.prime">
+import<"./web_gate.prime">
 import<"./web_coverage.prime">
 import<"./web_words.prime">
 import<"./web_ask.prime">
@@ -554,6 +557,64 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     learner.assessUnlocked = request.formParam("on").view().equalsText("1")
     save_learner(app, learner)
     response.redirect("/assessment?overview=1")
+  })
+  app.get("/gate", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] wanted{request.queryParam("region")}
+    [i32 mut] region{gate_region_index(app.course, wanted.view())}
+    if(wanted.count() == 0) {
+      region = gate_region_index(app.course, learner.gateRegion.view())
+      if(region >= 0 && gate_active(learner)) {
+        response.html(gate_question_page(app.course, learner))
+        return()
+      }
+      if(region >= 0 && gate_finished(learner)) {
+        response.html(gate_result_page(app.course, learner, today_number(), region))
+        return()
+      }
+      response.redirect("/")
+      return()
+    }
+    if(region < 0) {
+      response.redirect("/")
+      return()
+    }
+    if(gate_active(learner) && learner.gateRegion.view().equals(wanted.view())) {
+      response.html(gate_question_page(app.course, learner))
+      return()
+    }
+    response.html(gate_intro_page(app.course, learner, today_number(), region))
+  })
+  app.post("/gate/start", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] region{gate_region_index(app.course, request.formParam("region").view())}
+    if(region < 0) {
+      response.redirect("/")
+      return()
+    }
+    if(!(gate_active(learner) && learner.gateRegion.view().equals(app.course.pathRegions[region].id.view()))) {
+      gate_begin(learner, app.course, region)
+      save_learner(app, learner)
+    }
+    response.redirect("/gate")
+  })
+  app.post("/gate/answer", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    gate_answer(learner, app.course, turnNumber, request.formParam("answer"), today_number())
+    save_learner(app, learner)
+    response.redirect("/gate")
+  })
+  app.post("/gate/dont-know", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    gate_dont_know(learner, app.course, turnNumber, today_number())
+    save_learner(app, learner)
+    response.redirect("/gate")
   })
   app.get("/words", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

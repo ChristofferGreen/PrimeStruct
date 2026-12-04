@@ -141,9 +141,8 @@ of sync with them.
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6799 | check_hsk1_course.py does not yet mirror the leak, level, wording, picture and pinyin-option rules | ready | hsk1-tutor |
 | TODO-6800 | A container whose course failed shows Up with a 502, but the exit path does not linger | ready | hsk1-tutor |
-| TODO-6743 | Region gates: a mixed skill check that opens the next region | ready | hsk1-tutor |
-| TODO-6790 | The list version of the path overflows a 375 px screen for the current stop | ready | hsk1-tutor |
-| TODO-6791 | The phone map road is wider than the mockup's | ready | hsk1-tutor |
+| TODO-6802 | A learner who began a region before gates existed finds its later stops locked until the gate is passed | ready | hsk1-tutor |
+| TODO-6803 | The last region has no gate on the map, so its check cannot be taken | ready | hsk1-tutor |
 | TODO-6808 | The syllabus owner decides whether 外国 and 国外 become vocabulary entries | deferred | hsk1-tutor |
 | TODO-6788 | The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line | ready | hsk1-tutor |
 | TODO-6715 | Sentence templates for time, quality, measure, place and modal slots | deferred | hsk1-tutor |
@@ -270,7 +269,6 @@ Build system (docs/BuildSystemPlan.md), after the startup lane: TODO-5906 (direc
 Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves are `ready` outside `Ready Now` because they are worked by their own pair of agents under rule 18. Start with TODO-5959 (delete the AST C++ and GLSL emitters) and TODO-5960 (one implementation of the execution and definition intra-body diagnostics), which touch different files. Then, as each lands: TODO-5961 (one type-text parser, after TODO-5959), TODO-5962 (one builtin-name classifier, after TODO-5961), TODO-5964 (semantics key-value predicates, after TODO-5960), TODO-5966 (binding validation as rules, not phases) then TODO-5967 and TODO-5968 (the same for template rewrites and call validation). Independent and ready at any time: TODO-5963 (lowerer collection spellings), TODO-5965 (reflection AST builders), TODO-5969 (table-driven float math lowering), TODO-5970 and TODO-5971 (semantic-product fact plumbing), TODO-5972 (lowerer helpers copied per unit), TODO-5973 (SoA rewrite walker), TODO-5974 (shared string, hash, JSON and C-literal helpers), TODO-5975 (opcode categories in the opcode table). Each block's `notes` names the leaves it must not run alongside. Deferred: TODO-5976 (parsed types in the semantic product) and TODO-5977 (one diagnostics builder).
 
 ### Task Blocks
-
 
 - [ ] TODO-6361: A host name lookup in `connectHost` can outlast its timeout
   - owner: ai
@@ -484,7 +482,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: inspector v1 as listed; no editing of state.
 
-
 - [ ] TODO-6019: PrimeScroll built by `make.prime` starts as fast as the script's, measured by a person
   - owner: ai
   - status: ready
@@ -550,10 +547,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: integer literal typing against a declared binding type only.
   - repro: `[i64] pick() { [i64 mut] first{-1}  return(first) }` `[int] main() { return(0) }` with `primevm`.
 
-
-
-
-
 - [ ] TODO-6446: Listening items play Mandarin through the browser's speech synthesis
   - owner: ai
   - status: deferred
@@ -568,11 +561,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - course_check fails a listening item that has no `audio` text
   - stop_rule: playback of listening items; speech capture is TODO-6438.
   - repro: on the live site every listening item shows "This question needs listening" with no way to play it.
-
-
-
-
-
 
 - [ ] TODO-6560: Groups 1 and 5 can only hold lists of pronouns and numbers, not sentences or a story
   - owner: ai
@@ -752,7 +740,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - web_tutor_check: an own sentence with an untaught word is refused with a reason; one with only taught words is accepted or unsure; no track changes
   - stop_rule: frame J.
   - repro: a learner who knows a word has no way to try it freely.
-
 
 - [ ] TODO-6650: Slot frames for time words and for words whose neighbours are other little words
   - owner: ai
@@ -1362,7 +1349,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - to be written when TODO-6276 is done: split into an object writer leaf per format and the linker-step leaf
   - stop_rule: do not start before it is split into leaves.
 
-
 - [ ] TODO-6356: A restart of an operator program appends the helper closure instead of redoing the round
   - owner: ai
   - status: deferred
@@ -1705,44 +1691,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: nouns only.
   - repro: practise 茶 on the use track: it gets the gap, the slot frames and the build, never an answer question.
 
-- [ ] TODO-6743: Region gates: a mixed skill check that opens the next region
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1PathPlan.md section 1: a gate at the end of each region tied to its gate skills; a short mixed check (items of those skills) recorded as skill evidence; passing opens the next region's stops; the gate links to the Skill Map.
-  - acceptance:
-    - a learner who passes the Hello gate sees the Asking stops unlocked
-  - stop_rule: gates and their check.
-  - repro: regions have no checkpoint.
-
-
-- [ ] TODO-6790: The list version of the path overflows a 375 px screen for the current stop
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; found with TODO-6773)
-  - parallel_track: hsk1-tutor
-  - scope: at 375 px the page scrolls sideways (scrollWidth 415) because the current stop's link line in `ol.pathstops` does not wrap. Found with TODO-6773; not caused by it.
-  - acceptance:
-    - at 375 px the page has no horizontal scroll with the current stop in the list
-  - stop_rule: the list version's current stop line.
-  - repro: import a mid-course state, open `/` at 375 px: document.body.scrollWidth is 415.
-
-- [ ] TODO-6791: The phone map road is wider than the mockup's
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; found with TODO-6773)
-  - parallel_track: hsk1-tutor
-  - scope: the phone svg draws the road 44 units wide (loops 48 and 38) where docs/mockups/gen_path_map.py uses 26 and 33 (the wide layout follows the mockup since TODO-6773). Decide whether the phone road should be thinned too, and check the stop rings and labels still clear it.
-  - acceptance:
-    - the phone road matches the mockup at 375 px or the plan says why it stays wider
-  - stop_rule: the phone road widths.
-  - repro: compare `/` at 375 px with docs/mockups/path_map.html: the live road is visibly fatter.
-
-
 - [ ] TODO-6799: check_hsk1_course.py does not yet mirror the leak, level, wording, picture and pinyin-option rules of the course validator
   - owner: ai
   - status: ready
@@ -1766,3 +1714,27 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the cause of the Up container with a 502 is named, and the deploy README says how to see a failed start (`docker logs`)
   - stop_rule: the deploy README and the container configuration.
   - repro: start the container on a course with a problem and read `docker ps` after a minute.
+
+- [ ] TODO-6802: A learner who began a region before gates existed finds its later stops locked until the gate is passed
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; found with TODO-6743)
+  - parallel_track: hsk1-tutor
+  - scope: group_gate_closed (engine_gates.prime) locks every group of a region whose previous gate is not in `gatesPassed`. A saved state from before gates (no `gates` object) that already finished groups of region 2 or later keeps the started groups in progress (group_state), but the groups it had not started are locked, and Continue offers the gate of region 1. Decide a migration: treat a gate as passed when any group of the region after it was started (a `groupProgress` entry with batches above 0), and show the gate open on the map the same way (write_path_wall takes the same answer).
+  - acceptance:
+    - an imported state with `groupProgress` in region 2 and no `gates` shows the Hello gate open and the Asking stops as the requirements say, not locked by the gate
+  - stop_rule: the migration of old states.
+  - repro: import a state whose groupProgress holds `this-and-that` with batches 1 and no `gates`: Asking's other groups read Locked and Continue says "pass the Hello gate".
+
+- [ ] TODO-6803: The last region has no gate on the map, so its check cannot be taken
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; found with TODO-6743)
+  - parallel_track: hsk1-tutor
+  - scope: walls and gates stand between two regions only (write_path_walls), so the last region ("School and work", gate skill A2) has a `gates` entry in path.json but nothing on the map to click: its check at `/gate?region=school-work` works by URL and opens nothing. Draw a closing gate at the end of the road (after the last stop) that links to it, or drop the entry from path.json and its validation.
+  - acceptance:
+    - the last region's check can be reached from the map, or the plan says the last region has none and path.json holds none
+  - stop_rule: the last gate.
+  - repro: open `/` and look for a gate after "Weather and health": there is none.

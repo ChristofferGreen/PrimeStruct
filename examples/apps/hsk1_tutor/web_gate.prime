@@ -1,0 +1,228 @@
+// The region gate screens (`GET /gate?region=ID`, TODO-6743, docs/Hsk1PathPlan.md): the page a gate on the map opens (what the
+// check asks, the pass rule, the Skill Map), one question per page with no feedback and a result page that opens the next region
+// or says what to practise. Each function builds one page from the course and the learner; none changes the learner. The routes are
+// in main.prime and the state machine is engine_gates.prime.
+
+import<"./web_assessment.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// A button that starts the check of region `id`.
+[effects(heap_alloc)]
+write_gate_start([/std/html/Writer mut] page, [StringView] id, [StringView] label) {
+  page.beginForm("post", "/gate/start")
+  page.input("hidden", "region", id)
+  page.beginElement("button")
+  page.attribute("type", "submit")
+  page.attribute("class", "btn primary")
+  page.text(label)
+  page.endElement("button")
+  page.endForm()
+}
+
+// The gate skills of region `region` as a list: id, name and whether the learner reached the skill, each linking to its place in
+// the Skill Map.
+[effects(heap_alloc)]
+write_gate_skills([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i32] region) {
+  [StringView] skills{course.pathRegions[region].gates.view()}
+  open_tag(page, "ul", "checklist")
+  for([i32 mut] n{0}; n < list_count(skills, " "); ++n) {
+    [StringView] id{list_piece(skills, " ", n)}
+    [i32] pos{skill_pos(learner, id)}
+    [bool] reached{skill_reached(learner, id)}
+    open_tag(page, "li", "")
+    [String mut] href{stringFrom("/progress?skill=")}
+    href.appendBytes(id.data, id.count())
+    [String mut] head{String{}}
+    head.appendBytes(id.data, id.count())
+    head.append(" ")
+    if(pos >= 0) {
+      head.appendString(course.skills[pos].name)
+    }
+    open_tag(page, "strong", "")
+    open_tag(page, "a", "")
+    page.attribute("href", href.view())
+    page.text(head.view())
+    page.endElement("a")
+    page.endElement("strong")
+    text_tag(page, "span", if(reached, then() { "tag good" }, else() { "tag" }), if(reached, then() { "Reached" }, else() { "Not reached yet" }))
+    page.endElement("li")
+  }
+  page.endElement("ul")
+}
+
+// The page of a gate: what it checks and the way in; or, once passed, that it is open.
+[String effects(heap_alloc)]
+gate_intro_page([Course] course, [Learner] learner, [i64] day, [i32] region) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  [StringView] id{course.pathRegions[region].id.view()}
+  [bool] passed{gate_passed(learner, id)}
+  [bool] last{region + 1 >= course.pathRegions.count()}
+  layout_begin(page, "Region gate", Place.path, due_count(learner, day), false)
+  open_tag(page, "section", if(passed, then() { "card passed" }, else() { "card" }))
+  [String mut] kicker{stringFrom("Gate of ")}
+  kicker.appendString(course.pathRegions[region].title)
+  text_tag(page, "p", "eyebrow", kicker.view())
+  if(passed) {
+    text_tag(page, "h1", "", "This gate is open")
+    if(last) {
+      text_tag(page, "p", "muted", "You passed the check of the last region.")
+    } else {
+      [String mut] line{stringFrom("You passed the check, so the stops of ")}
+      line.appendString(course.pathRegions[region + 1].title)
+      line.append(" are open.")
+      text_tag(page, "p", "muted", line.view())
+    }
+    open_tag(page, "div", "row")
+    link_tag(page, "/#here", "btn primary", "Open the map")
+    write_gate_start(page, id, "Check again")
+    page.endElement("div")
+  } else {
+    text_tag(page, "h1", "", "Show what this region taught you")
+    [String mut] line{stringFrom("A short mixed check: one new question for each skill below and some words from the groups of ")}
+    line.appendString(course.pathRegions[region].title)
+    line.append(", at most eight questions. You see nothing about right or wrong until the end. Pass with at least three quarters right (6 of 8) and the next region opens")
+    line.append(if(last, then() { " (this is the last region)." }, else() { "." }))
+    text_tag(page, "p", "muted", line.view())
+    text_tag(page, "p", "small", "Whatever you answer is kept as evidence for the skills and the words, and a check you do not pass never stops your reviews or the stops that are already open. You can try again as often as you like with new questions.")
+    if(gate_active(learner) && learner.gateRegion.view().equals(id)) {
+      link_tag(page, "/gate", "btn primary", "Continue the check")
+    } else {
+      write_gate_start(page, id, if(gate_finished(learner) && learner.gateRegion.view().equals(id), then() { "Try the check again" }, else() { "Start the check" }))
+    }
+  }
+  page.endElement("section")
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "Skills of this gate")
+  write_gate_skills(page, course, learner, region)
+  open_tag(page, "p", "")
+  link_tag(page, "/progress", "", "Open the Skill Map")
+  page.endElement("p")
+  page.endElement("section")
+  layout_end(page)
+  return(page.out)
+}
+
+// One question of the check: "Gate check · Question 3 of 8", no feedback.
+[String effects(heap_alloc)]
+gate_question_page([Course] course, [Learner] learner) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  [i32] total{gate_total(learner)}
+  [i32] percent{if(total > 0, then() { (learner.gatePos * 100) / total }, else() { 0 })}
+  focus_begin(page, learner, "Region gate", "Save and stop", "Gate check progress", percent, Place.path)
+  [i32] region{gate_region_index(course, learner.gateRegion.view())}
+  [String mut] where{String{}}
+  if(region >= 0) {
+    where.appendString(course.pathRegions[region].title)
+    where.append(" gate · ")
+  }
+  where.append("Question ")
+  where.appendString(number_string(learner.gatePos + 1))
+  where.append(" of ")
+  where.appendString(number_string(total))
+  text_tag(page, "p", "placement-step", where.view())
+  text_tag(page, "p", "muted", "Results come at the end. You can stop and continue later.")
+  [i32] index{gate_pending_index(learner, course)}
+  if(gate_pending_vocab(learner) >= 0) {
+    write_vocab_question(page, course, gate_pending_token(learner), QuestionMode.gate, learner.gateTurn)
+  }
+  if(index >= 0) {
+    write_question(page, course, learner, course.items[index], learner.gateTurn, "", QuestionMode.gate)
+  }
+  focus_end(page)
+  return(page.out)
+}
+
+// The result of the last check: a pass opens the next region; a miss lists what to practise.
+[String effects(heap_alloc)]
+gate_result_page([Course] course, [Learner] learner, [i64] day, [i32] region) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  [bool] passed{learner.gateStatus.view().equalsText("passed")}
+  [bool] last{region + 1 >= course.pathRegions.count()}
+  layout_begin(page, "Region gate result", Place.path, due_count(learner, day), false)
+  open_tag(page, "section", if(passed, then() { "card passed" }, else() { "card" }))
+  [String mut] kicker{stringFrom("Gate of ")}
+  kicker.appendString(course.pathRegions[region].title)
+  text_tag(page, "p", "eyebrow", kicker.view())
+  [String mut] counts{String{}}
+  counts.appendString(number_string(gate_right(learner)))
+  counts.append(" of ")
+  counts.appendString(number_string(gate_total(learner)))
+  counts.append(" right.")
+  if(passed) {
+    text_tag(page, "h1", "", "Gate open")
+    if(last) {
+      counts.append(" You passed the check of the last region.")
+    } else {
+      counts.append(" The stops of ")
+      counts.appendString(course.pathRegions[region + 1].title)
+      counts.append(" are open now.")
+    }
+    text_tag(page, "p", "muted", counts.view())
+    open_tag(page, "div", "row")
+    link_tag(page, "/#here", "btn primary", "Open the map")
+    link_tag(page, "/progress", "btn", "Open the Skill Map")
+    page.endElement("div")
+  } else {
+    text_tag(page, "h1", "", "Not through the gate yet")
+    counts.append(" It takes at least three quarters right. Practise what is marked below, then try again: the check asks new questions, and what you got right is kept.")
+    text_tag(page, "p", "muted", counts.view())
+  }
+  page.endElement("section")
+  if(!passed) {
+    open_tag(page, "section", "card")
+    text_tag(page, "h2", "", "What to practise")
+    open_tag(page, "ol", "plain results")
+    [i32 mut] missedWords{0}
+    for([i32 mut] n{0}; n < gate_total(learner); ++n) {
+      [StringView] token{list_piece(learner.gateItems.view(), " ", n)}
+      [i32] index{item_index(course.items, token)}
+      if(index >= 0 && gate_outcome(learner, token) != 0) {
+        [StringView] skill{course.items[index].skill.view()}
+        [i32] pos{skill_pos(learner, skill)}
+        open_tag(page, "li", "result")
+        [String mut] head{skill.toOwned()}
+        head.append(" ")
+        if(pos >= 0) {
+          head.appendString(course.skills[pos].name)
+        }
+        text_tag(page, "strong", "", head.view())
+        text_tag(page, "span", "tag bad", "Not yet")
+        write_answer_note(page, course.items[index])
+        [String mut] href{stringFrom("/tutor?skill=")}
+        href.appendBytes(skill.data, skill.count())
+        open_tag(page, "p", "")
+        link_tag(page, href.view(), "btn", "Practise this skill")
+        page.endElement("p")
+        page.endElement("li")
+      }
+      if(is_vocab_token(token) && gate_outcome(learner, token) != 0) {
+        missedWords = missedWords + 1
+      }
+    }
+    page.endElement("ol")
+    if(missedWords > 0) {
+      text_tag(page, "h3", "", "Words to review")
+      open_tag(page, "ul", "plain")
+      for([i32 mut] n{0}; n < gate_total(learner); ++n) {
+        [StringView] token{list_piece(learner.gateItems.view(), " ", n)}
+        if(is_vocab_token(token) && gate_outcome(learner, token) != 0) {
+          [String] summary{word_summary(course.vocabulary[vocab_token_index(token)])}
+          text_tag(page, "li", "", summary.view())
+        }
+      }
+      page.endElement("ul")
+      text_tag(page, "p", "small", "Each missed word was added to its reviews, so it comes back soon.")
+    }
+    open_tag(page, "div", "row")
+    link_tag(page, "/tutor", "btn primary", "Go to Practice")
+    write_gate_start(page, course.pathRegions[region].id.view(), "Try the check again")
+    link_tag(page, "/progress", "btn", "Open the Skill Map")
+    page.endElement("div")
+    page.endElement("section")
+  }
+  layout_end(page)
+  return(page.out)
+}

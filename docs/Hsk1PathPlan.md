@@ -30,6 +30,20 @@ is always the next stop.
   not require it (numbers, work and leisure); its loop carries an "Any order" signpost.
 - **Gates** close each region: a checkpoint tied to the region's skills (G1, L1, Q2 ...), a short mixed check that gives
   skill evidence. Passing it opens the next region. Each gate links to the Skill Map, which stays as the detail view.
+  Built in TODO-6743 (`engine_gates.prime`, `web_gate.prime`): the moon gate on the map is a link to `/gate?region=ID`, which shows what
+  the check asks, the gate skills with their Skill Map links and a Start button. The check is six to eight questions: one new
+  withheld question for each gate skill that has one that can be answered without sound, filled up to eight with words of the
+  region's groups (at least three; the least recently seen, half from Hanzi to meaning and half typed). It runs on the session
+  pages of the final assessment (`focus_begin`, the progress bar in the header, no feedback until the end, a stale turn records
+  nothing) and every answer is ordinary evidence: a skill answer is independent evidence, a word answer a review of its track.
+  **Pass rule: at least three quarters right (6 of 8).** A pass is stored in `Learner.gatesPassed` (the `gates` object of the
+  export; a state saved before has none and imports as no gate passed), shows the gate open on the map and opens the next region:
+  while the gate before a region is closed its groups are locked (shown locked, with "Requires the Hello gate (not yet)" on the
+  groups list). A group the learner already began stays in progress, the side quest and the forks keep their own rules (a fork
+  inside a later region waits with that region), and a failed check changes nothing but the evidence: the result page names the
+  skills to practise (links to `/tutor?skill=`), the words missed, Practice and the Skill Map, and never blocks the reviews. A
+  passed gate stays open. When nothing is ready or in progress the Continue bar offers the gate of the first region whose gate is
+  closed.
 - **Review camp**: when reviews are due, a camp stands beside the current stop with the count. One tap away; it never
   blocks the path.
 - A **Continue** bar (bottom on a phone, top on a desktop) opens the next thing to do: due reviews first if many, else the
@@ -43,7 +57,7 @@ is always the next stop.
   groups.json and course.json (every group in exactly one region, order respects `requires`).
 - Layout is computed: stops placed along a curve per region, forks from `requires`, so adding a group needs no drawing.
   Region landscapes are flat SVG scenery: the parts are in `web_path_art.prime` (ported from the mockup, with the mockup's sizes) and `web_path_scene.prime` places them in the margins the road leaves free, one list of two or three parts per row, mirrored on the right (colours through the `--m-*` variables so dark mode follows). The first region is the mockup's own (rice terraces, bamboo, and at stop 1 the river, the stone bridge on the road and the Start post, left of the first stop, with the "You are here" banner on its right); the second, Asking, is the mockup's market street (stalls, houses, lantern strings), so its landscape key `river-bridge` now draws that; the others are made from the same parts.
-- **Wide layout** (TODO-6773, `web_path_wide.prime`): above 720 px the page shows a second svg, 960 units wide, instead of the phone one (a CSS media query; both are in the page, one wrapper, and the same CSS classes colour both). It is the mockup's desktop frame: two stops per row, the same serpentine of long rows joined by half-circle turns, a fork on a row of its own with its loop hanging below, and a region ending at a row's end where the road goes down through the moon gate (right gate: the sign stands left of the road, left gate: right of it). The stops are placed on a second copy of the stop list (`path_stops_wide`), so states, dots, forks, walls, the camp and the banner are the same code with a `PathFrame` that says which layout is drawn. Scenery stands in the two side columns and in the pocket the bend leaves free (the phone's part lists, mirrored and shifted), with a small part between two labels. The wide road is thinner than the phone's, as in the mockup. The one `id="here"` is an empty span in the wrapper whose `top` is a percentage per layout, so `/#here` scrolls to the current stop on either. The Continue bar stays under the header, as wide as the map.
+- **Wide layout** (TODO-6773, `web_path_wide.prime`): above 720 px the page shows a second svg, 960 units wide, instead of the phone one (a CSS media query; both are in the page, one wrapper, and the same CSS classes colour both). It is the mockup's desktop frame: two stops per row, the same serpentine of long rows joined by half-circle turns, a fork on a row of its own with its loop hanging below, and a region ending at a row's end where the road goes down through the moon gate (right gate: the sign stands left of the road, left gate: right of it). The stops are placed on a second copy of the stop list (`path_stops_wide`), so states, dots, forks, walls, the camp and the banner are the same code with a `PathFrame` that says which layout is drawn. Scenery stands in the two side columns and in the pocket the bend leaves free (the phone's part lists, mirrored and shifted), with a small part between two labels. The road is 26 units wide on both layouts (33 with its outline, loops 20 and 27), as in the mockup (`lw = 26`); the phone's was 44 until TODO-6791. The one `id="here"` is an empty span in the wrapper whose `top` is a percentage per layout, so `/#here` scrolls to the current stop on either. The Continue bar stays under the header, as wide as the map.
 - Dark mode follows the app's palette.
 
 ## 3. What changes
