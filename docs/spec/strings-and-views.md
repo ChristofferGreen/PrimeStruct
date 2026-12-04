@@ -514,6 +514,10 @@ to compile the view code. `TextView` is taken by the native-UI widget.
   deliberate: a member named `plus` would capture every bare `plus(a, b)` inside the struct. Operands must be names, calls of
   free functions or operator results; bind a field or method-chain result to a local first. `+=` has no token yet, write
   `a = a + b`.
+  The `String` operators are members defined in the view module. A program that imports only `/std/text/*` needs no
+  `import /std/text/view/*` to use them: when the compiler meets an operator on a `String` whose member is not
+  defined, it imports the view module and compiles the program again. A program with no operator on a `String` never
+  triggers this and does not compile the view module; the second compilation happens only for programs that use one.
 - Not yet: `Result<..., TextError>` results (the result lane, TODO-5524 to TODO-5526), the float functions on the native backends (the arm64 native backend answers
   `__pstext_literal` since TODO-5840, with the address of the literal's bytes in the image's string table, for
   `String.append`; the bytes are not NUL terminated there and StringView over it is untested), and unifying `string`

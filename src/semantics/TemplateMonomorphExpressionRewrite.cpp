@@ -1,5 +1,6 @@
 #include "TemplateMonomorphAssignmentTargetResolution.h"
 #include "primec/support/Ascii.h"
+#include "primec/support/StdlibModuleDemand.h"
 #include "primec/frontend/StringLiteral.h"
 #include "TemplateMonomorphBindingBlockInference.h"
 #include "TemplateMonomorphBindingCallInference.h"
@@ -605,6 +606,11 @@ bool rewriteStructOperatorCallToMethod(Expr &expr,
            anySourceDefStartsWith(ctx, memberPath + "__t");
   };
   if (!hasMember(opName)) {
+    // The members of `String`'s operators live in the view module, which a program that only makes Strings does not
+    // import: ask the pipeline to import it and compile again.
+    if (base == "/std/text/String") {
+      requestStdlibModule("/std/text/view");
+    }
     return false;
   }
   if (expr.sourceName.empty()) {

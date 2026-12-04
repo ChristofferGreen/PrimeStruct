@@ -2793,4 +2793,45 @@ TEST_CASE("a read-only struct method called from several sites is one function, 
   CHECK(script.run().exitCode == 124);
 }
 
+// ---- String operators with only `import /std/text/*` -------------------------------------------------
+
+namespace {
+// The operators of String live in the view module; a program that imports only the String module still gets them.
+std::string textOnlyOperatorProgram() {
+  return "import /std/text/*\n\n[return<int> effects(heap_alloc, io_out)]\nmain() {\n"
+         "  [String] a{stringFrom(\"ab\")}\n"
+         "  [String] b{stringFrom(\"cd\")}\n"
+         "  [String] joined{a + b}\n"
+         "  [String] chain{a + stringFromI32(12) + b}\n"
+         "  print_line(joined.count())\n"
+         "  print_line(chain.count())\n"
+         "  print_line(convert<i32>(chain[2i32]))\n"
+         "  print_line(if(a == b, then() { 1i32 }, else() { 0i32 }))\n"
+         "  print_line(if(a != b, then() { 1i32 }, else() { 0i32 }))\n"
+         "  print_line(if(a < b, then() { 1i32 }, else() { 0i32 }))\n"
+         "  print_line(if(joined == a + b, then() { 1i32 }, else() { 0i32 }))\n"
+         "  return(0i32)\n}\n";
+}
+
+const char *TextOnlyOperatorExpected = "4\n6\n49\n0\n1\n1\n1\n";
+} // namespace
+
+TEST_CASE("String operators work with only the text module imported on the VM") {
+  CHECK(vmOutput(textOnlyOperatorProgram()) == TextOnlyOperatorExpected);
+}
+
+TEST_CASE("String operators work with only the text module imported through optexe") {
+  CHECK(optexeOutput("text_only_operators", textOnlyOperatorProgram()) == TextOnlyOperatorExpected);
+}
+
+TEST_CASE("String plus a non-String still reports a numeric-operand error with only the text module") {
+  ScriptEngine engine;
+  const auto script = engine.compileSource("/string_plus_i32.prime",
+                                           "import /std/text/*\n\n[return<int> effects(heap_alloc)]\nmain() {\n"
+                                           "  [String] a{stringFrom(\"ab\")}\n  [String] r{a + 1i32}\n"
+                                           "  return(r.count())\n}\n");
+  CHECK_FALSE(script.valid());
+  CHECK(script.diagnostics().find("arithmetic operators require numeric operands") != std::string::npos);
+}
+
 TEST_SUITE_END();

@@ -144,6 +144,14 @@ bool runCompilePipelineImportStage(const Options &options,
   out.sourceImports = collectSourceImportPaths(out.source);
   out.sourceStdImports = collectStdImportPaths(out.source);
   out.implicitStdlibKeys = collectImplicitStdlibAutoIncludeKeys(out.source);
+  // A module a rewrite demanded in an earlier round (see StdlibModuleDemand.h) is forced the way an implicit key is.
+  for (const std::string &forced : forcedLazyPaths) {
+    if (forced == "/std/text/view" &&
+        std::find(out.implicitStdlibKeys.begin(), out.implicitStdlibKeys.end(), forced) ==
+            out.implicitStdlibKeys.end()) {
+      out.implicitStdlibKeys.push_back(forced);
+    }
+  }
 
   // TODO-5228: identify which stdlib module-root imports are lazy-eligible
   // (resolve to a single .prime file with a sibling .psmeta symbol

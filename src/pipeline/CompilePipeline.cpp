@@ -1,6 +1,7 @@
 #include "primec/pipeline/CompilePipeline.h"
 #include "primec/support/CompileContext.h"
 #include "primec/support/ProgressBeat.h"
+#include "primec/support/StdlibModuleDemand.h"
 
 #include "../frontend/ExpandedSourceBuilder.h"
 
@@ -236,6 +237,7 @@ static bool takeMissingOperatorHelpers(const Program &program,
 static bool runCompilePipelineRound(const Options &options,
                                     const CompilePipelineRunConfig &runConfig,
                                     std::vector<std::string> &forcedLazyPaths,
+                                    std::vector<std::string> &demandedModules,
                                     bool &restart,
                                     CompilePipelineOutput &output,
                                     CompilePipelineErrorStage &errorStage,
@@ -244,6 +246,7 @@ static bool runCompilePipelineRound(const Options &options,
   // One compilation, one context.
   CompileContext compileContext;
   const CompileContext::Scope compileContextScope(compileContext);
+  const StdlibModuleDemandScope moduleDemandScope(demandedModules);
   errorStage = CompilePipelineErrorStage::None;
   output = {};
   error.clear();
@@ -692,18 +695,35 @@ bool runCompilePipeline(const Options &options,
                         std::string &error,
                         CompilePipelineDiagnosticInfo *diagnosticInfo) {
   std::vector<std::string> forcedLazyPaths;
+  // Stdlib modules a rewrite found the program needs (see StdlibModuleDemand.h), imported from the next round on.
+  std::vector<std::string> importedModules;
   uint32_t rounds = 0;
   uint32_t restarts = 0;
   while (true) {
     bool restart = false;
+    std::vector<std::string> demandedModules;
     if (!runCompilePipelineRound(options,
                                  runConfig,
                                  forcedLazyPaths,
+                                 demandedModules,
                                  restart,
                                  output,
                                  errorStage,
                                  error,
                                  diagnosticInfo)) {
+      // A failure that came with a demand for a module not imported yet is retried with it imported.
+      bool takesModule = false;
+      for (const std::string &module : demandedModules) {
+        if (std::find(importedModules.begin(), importedModules.end(), module) == importedModules.end()) {
+          importedModules.push_back(module);
+          forcedLazyPaths.push_back(module);
+          takesModule = true;
+        }
+      }
+      if (takesModule) {
+        ++restarts;
+        continue;
+      }
       return false;
     }
     if (restart) {

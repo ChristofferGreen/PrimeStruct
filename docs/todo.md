@@ -184,7 +184,6 @@ of sync with them.
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
-| TODO-6414 | `String + String` needs `/std/text/view/*` imported, or it is reported as a non-numeric arithmetic operand | ready | string-concat |
 | TODO-6415 | `String + "literal"` and `"literal" + String` concatenate | ready | string-concat |
 | TODO-6421 | A `string` field or literal does not convert to a `StringView` parameter | ready | string-surface |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
@@ -1137,27 +1136,12 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the docs/CodeExamples.md app sample is re-checked with the current compiler
   - stop_rule: style only; no API or behaviour change. A plain literal that fails to compile gets a bug leaf, not a workaround in the compiler here.
 
-- [ ] TODO-6414: `String + String` needs `/std/text/view/*` imported, or it is reported as a non-numeric arithmetic operand
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: Strings (docs/spec/strings-and-views.md)
-  - parallel_track: string-concat
-  - scope: docs/spec/strings-and-views.md lists `a + b` (`opPlus`) and chains (`opPlusMany`) as done, and they work when the program imports both `/std/text/*` and `/std/text/view/*` (tests/unit/backend_host/test_string_conformance.cpp does). With only `import /std/text/*` every `String + String` fails with "arithmetic operators require numeric operands", which names neither `String` nor the missing import. Make `+` on `String` work with `import /std/text/*` alone (the rewrite to `opPlusMany` takes views, so `/std/text` must bring what it needs), or, if that is not possible, report a diagnostic that names `String` and the import.
-  - acceptance:
-    - a program importing only `/std/text/*` builds and runs `[String] r{a + b}` and `a + stringFromI32(n) + b` on the VM and `optexe`
-    - a negative test for `+` on a type with no `opPlus` keeps a clear diagnostic
-    - focused tests only (the owner's machine is slow); full gate only if semantics code changes broadly
-  - stop_rule: the import dependency and the diagnostic; literal operands are TODO-6415.
-  - repro: `import /std/text/*` then in `[i32 effects(heap_alloc)] main()`: `[String] a{stringFrom("x")}`, `[String] b{stringFrom("y")}`, `[String] r{a + b}`; `primevm` reports PSC1005 "arithmetic operators require numeric operands in /main" at the `+`. Adding `import /std/text/view/*` makes it compile.
-
 - [ ] TODO-6415: `String + "literal"` and `"literal" + String` concatenate
   - owner: ai
   - status: ready
   - created_at: 2026-12-03
   - phase: Strings (docs/spec/strings-and-views.md)
   - parallel_track: string-concat
-  - depends_on: TODO-6414
   - scope: the owner's direction (2026-12-03): `str1 + str2 + str3` must work for any mix of `String`, string literals and `StringView`, since building text is constant work in app code (for example `"/todos/" + stringFromI32(id) + "/toggle"`). Today a literal operand fails with "arithmetic operators require numeric operands". Extend the `opPlus`/`opPlusMany` rewrite so literal and view operands join a chain (one allocation, left to right, as for Strings); a chain of only literals keeps folding to one literal. Update docs/spec/strings-and-views.md and docs/CodeExamples.md with the form, and use it in examples/apps/todo_web `todo_route`.
   - acceptance:
     - `a + "lit"`, `"lit" + a`, `a + "lit" + b`, `"lit" + view + a` give the right text with one allocation on the VM and `optexe` (allocation count checked as in the existing fused-chain test)
