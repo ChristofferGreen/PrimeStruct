@@ -142,7 +142,7 @@ of sync with them.
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6726 | Measure words and question words of groups 7 and 9 have no noun or verb to stand with in their own group | ready | hsk1-tutor |
 | TODO-6727 | Slot rules refuse 认识 followed by 吗 and 不 followed by 和 (with) | ready | hsk1-tutor |
-| TODO-6706 | Write word groups 11 to 15: family, days, clock, parts of the day, everyday actions | deferred | hsk1-tutor |
+| TODO-6706 | Write word groups 11 to 15: family, days, clock, parts of the day, everyday actions | ready | hsk1-tutor |
 | TODO-6707 | Write word groups 16 to 20: routine, food, meals, wants, shopping | deferred | hsk1-tutor |
 | TODO-6708 | Write word groups 21 to 25: towns, locations, getting around, school years | deferred | hsk1-tutor |
 | TODO-6709 | Write word groups 26 to 29: class, work and leisure, describing, weather and health | deferred | hsk1-tutor |
@@ -646,12 +646,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6706: Write word groups 11 to 15: family, days, clock, parts of the day, everyday actions
   - owner: ai
-  - status: deferred
-  - deferred_reason: waits for TODO-6561 to show the slice size works
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6562)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6561
   - scope: The work of TODO-6561 for family, days-dates, clock-time, parts-of-day and everyday-actions (54 words, 18 of them picture words): sentences in all three length bands so that each content word reaches 3 per band (TODO-6611), a story of 5 to 10 lines, 2 or 3 questions that meet docs/Hsk1QuestionGuide.md, the 18 pictures, then `contentComplete: true`. reviewedBy stays empty.
   - acceptance:
     - the five groups are `contentComplete` and `python3 scripts/check_hsk1_course.py` reports 0 problems
