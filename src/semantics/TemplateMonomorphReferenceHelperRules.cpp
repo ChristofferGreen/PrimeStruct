@@ -415,7 +415,13 @@ PhaseStatus resolveCanonicalHelperTarget(ExprReferenceContext &rc) {
   const bool resolvedWasTemplate = ctx.templateDefs.count(resolvedPath) > 0;
   const bool isBuiltinKeyValueCountPath =
       isTemplateMonomorphCanonicalKeyValueCountPath(resolvedPath);
-  rc.isKnownDef = ctx.sourceDefs.count(resolvedPath) > 0;
+  // `Task<T>` is the builtin task handle even when the program defines its own
+  // non-generic `Task` struct: the struct cannot take template arguments, so
+  // only the bare spelling names it (type-system.md, "User types named like
+  // builtin types").
+  const bool isTaskHandleSpelling =
+      !expr.templateArgs.empty() && !resolvedWasTemplate && resolvedPath == "/Task";
+  rc.isKnownDef = ctx.sourceDefs.count(resolvedPath) > 0 && !isTaskHandleSpelling;
   if (!hadExplicitTemplateArgsOnEntry && !expr.templateArgs.empty() && !resolvedWasTemplate &&
       isKnownDef && isBuiltinKeyValueCountPath) {
     // A same-path, non-templated user definition shadows the canonical

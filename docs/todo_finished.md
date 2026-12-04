@@ -2798,6 +2798,7 @@ are left unarchived.
 | TODO-6407 | The HSK 1 course data is compared with the official syllabus text and the inventory completed to 300 entries | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6412 | HSK 1 tutor course content lives in JSON files loaded at startup | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6417 | Sessions.open used a moved value for a Data that is not a plain number | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6420 | A user struct named `Task` is read as the stdlib `Task<T>` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6428 | Sessions.open used a moved value for a Data that is not a plain number | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6428 | A struct constructor with missing fields says only `argument count mismatch` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6431 | A `Reference<i32> mut` parameter bound to an integer field of a local struct does not write through | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |

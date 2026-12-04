@@ -274,7 +274,7 @@ PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) 
         resolveResultTypeForExpr(initializer, params, locals, resultInfo) && resultInfo.isResult) {
       return ctx.done(failBindingDiagnostic(ctx, "binding initializer type mismatch"));
     }
-    if (expectedType == "Task") {
+    if (expectedType == "Task" && !info.typeTemplateArg.empty()) {
       BindingInfo initializerBindingInfo;
       if (!inferTaskSpawnBinding(initializer, params, locals, initializerBindingInfo) ||
           !errorTypesMatch(

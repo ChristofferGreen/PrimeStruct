@@ -1385,4 +1385,35 @@ main() {
   CHECK_FALSE(error.empty());
 }
 
+TEST_CASE(
+    "a user struct named Task is not a task handle and a bare Task stays an error without one") {
+  const std::string withStruct = R"(
+[struct]
+Task() {
+  [i32] id{7i32}
+}
+
+[effects(task), return<i32>]
+main() {
+  [Task] own{Task{}}
+  [i32] result{wait(own)}
+  return(result)
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(withStruct, "/main", error));
+  CHECK(error.find("wait requires a task handle binding") != std::string::npos);
+
+  const std::string withoutStruct = R"(
+[return<i32>]
+main() {
+  own{Task{}}
+  return(0i32)
+}
+)";
+  error.clear();
+  CHECK_FALSE(validateProgram(withoutStruct, "/main", error));
+  CHECK(error.find("Task requires exactly one template argument") != std::string::npos);
+}
+
 TEST_SUITE_END();

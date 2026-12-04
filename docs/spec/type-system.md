@@ -661,6 +661,18 @@ value predicates in one `require<...>` transform.
 - Type arguments must be fully concrete before lowering.
 - Template argument inference is limited to local call sites.
 
+### User Types Named Like Builtin Types
+- A program may define its own struct named like a builtin generic type. The builtin type needs template arguments
+  and a user struct of that name does not take any, so the two spellings never collide: a bare `Task` (a binding type,
+  a field, a parameter or return type, or the construction `Task{...}`) names the user's struct, and `Task<T>` stays the
+  builtin task handle (`[Task<i32>] handle{[spawn] work()}`, `wait(handle)`). A struct named `Task` is never a task
+  handle, so `wait(task)` on it is rejected with `wait requires a task handle binding`.
+- A bare `Task` with no user struct in scope remains an error (`Task requires exactly one template argument` for
+  `Task{}`). This is the same rule as for user functions named like constructors (see the Vector/Map Bridge Contract):
+  the user definition wins for the spelling it can accept.
+- The rule is implemented for `Task`. A user struct named `File` or `Buffer` still reads as the builtin
+  (`File requires exactly one template argument`); it is tracked in `docs/todo.md`.
+
 ### Algebraic Data Types (v1.1 target)
 - `enum` introduces tagged union types.
 - Enum syntax follows the standard envelope rules; the `enum` transform rewrites the declaration to an ordinary struct

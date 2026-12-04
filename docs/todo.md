@@ -155,7 +155,6 @@ of sync with them.
 | TODO-6415 | `String + "literal"` and `"literal" + String` concatenate | ready | string-concat |
 | TODO-6418 | A plain integer literal is rejected where an `i64` is expected | ready | literal-surface |
 | TODO-6419 | A plain integer literal compared with a `u8` is rejected | ready | literal-surface |
-| TODO-6420 | A user struct named `Task` is read as the stdlib `Task<T>` | ready | name-resolution |
 | TODO-6421 | A `string` field or literal does not convert to a `StringView` parameter | ready | string-surface |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6423 | /std/html `beginPage` has no `lang` and no viewport | ready | html-writer |
@@ -202,6 +201,7 @@ of sync with them.
 | TODO-5973 | SoA rewrite passes share one context and one walker | ready | reuse-soa-rewrites |
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | deferred | reuse-type-model |
 | TODO-5977 | Semantics diagnostics go through one builder | deferred | reuse-diagnostic-builder |
+| TODO-6535 | A user struct named `File` or `Buffer` is read as the builtin generic type | ready | name-resolution |
 
 ### Ready Now
 
@@ -1362,18 +1362,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: literals next to `u8`; no implicit conversion between typed values.
   - repro: `[bool effects(none)] f([StringView] s) { return(s.byteAt(0) == 110) }` fails with PSC1005 `u8 operands cannot be mixed with wider integers`.
 
-- [ ] TODO-6420: A user struct named `Task` is read as the stdlib `Task<T>`
+- [ ] TODO-6535: A user struct named `File` or `Buffer` is read as the builtin generic type
   - owner: ai
   - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - created_at: 2026-12-04
+  - phase: name resolution (follow-up of TODO-6420)
   - parallel_track: name-resolution
-  - scope: A program that defines `[struct] Task() { ... }` and writes `Task{}` fails with `Task requires exactly one template argument`: the stdlib's generic `Task<T>` wins over the user's own root type without a diagnostic that names both. A definition in the program's own module should take precedence, or the diagnostic should say which `Task` was meant (related to TODO-6391). The HSK 1 engine renamed its record `NextTask`.
+  - scope: TODO-6420 made a bare `Task` name the program's own struct and kept `Task<T>` the builtin handle (docs/spec/type-system.md, "User Types Named Like Builtin Types"). The same clash remains for the other builtin generic type names: a program that defines `[struct] File() { [i32] id{7} }` and writes `[File] f{File{}}` fails with `VM lowering error: File requires exactly one template argument`, and a user `Buffer` fails with `buffer requires exactly one template argument`. Apply the same rule (the bare spelling names the user's struct, `File<T>` and `Buffer<T>` stay builtin) in the semantic and lowerer sites that match these names.
   - acceptance:
-    - a user type named like a stdlib generic (`Task`) resolves to the user's type in the user's own module, or the diagnostic names both definitions and how to disambiguate
-    - focused tests only (the owner's machine is slow)
-  - stop_rule: name resolution for this clash; not the whole TODO-6391 surface.
-  - repro: `[struct] Task() { [i32] id{0i32} }` and `[Task mut] t{Task{}}` in `main`; `primevm` reports `Task requires exactly one template argument`.
+    - a user struct named `File` or `Buffer` constructs, binds, and passes as a parameter on the VM and native backends, while `File<T>` and `Buffer<T>` keep their builtin meaning
+    - focused tests only
+  - stop_rule: the bare-spelling rule for `File` and `Buffer`; not TODO-6391 (two imported modules) or TODO-6436 (locals named like root definitions).
+  - repro: `[struct] File() { [i32] id{7} }` then `[File] f{File{}}` in `main`; `primevm` reports `File requires exactly one template argument`. Same with `Buffer`.
 
 - [ ] TODO-6421: A `string` field or literal does not convert to a `StringView` parameter
   - owner: ai

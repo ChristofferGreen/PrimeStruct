@@ -145,9 +145,18 @@ bool SemanticsValidator::isTaskWaitExpr(const Expr &expr) const {
 }
 
 bool SemanticsValidator::isTaskTypeCarrierExpr(const Expr &expr) const {
-  return expr.kind == Expr::Kind::Call && !expr.isBinding &&
-         !expr.isMethodCall && !expr.isFieldAccess &&
-         expr.transforms.empty() && isSimpleCallName(expr, "Task");
+  if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isMethodCall || expr.isFieldAccess ||
+      !expr.transforms.empty() || !isSimpleCallName(expr, "Task")) {
+    return false;
+  }
+  // The handle carrier is always written `Task<T>`. A bare `Task` names the
+  // program's own struct of that name when one is visible (type-system.md,
+  // "User types named like builtin types").
+  if (expr.templateArgs.empty() &&
+      !resolveStructTypePath("Task", expr.namespacePrefix, structNames_).empty()) {
+    return false;
+  }
+  return true;
 }
 
 bool SemanticsValidator::isTaskBinding(const BindingInfo &binding,

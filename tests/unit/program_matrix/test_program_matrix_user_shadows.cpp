@@ -225,4 +225,76 @@ main() {
   program_matrix::runProgramMatrix(program);
 }
 
+// A bare `Task` names the program's own struct of that name; the handle spelling is always `Task<T>` and stays the
+// builtin (docs/spec/type-system.md, "User types named like builtin types").
+TEST_CASE("a user struct named Task is a struct in bindings, fields, parameters and returns") {
+  program_matrix::ProgramCase program;
+  program.name = "shadow_user_struct_named_task";
+  program.source = R"(
+[struct]
+Task() {
+  [i32] id{7}
+  [i32] weight{2}
+}
+
+[struct]
+Queue() {
+  [Task] head{Task{[id] 4}}
+}
+
+[Task]
+make_task([i32] id) {
+  return(Task{[id] id, [weight] 5})
+}
+
+[i32]
+score([Task] task) {
+  return(task.id * task.weight)
+}
+
+[effects(io_out)]
+main() {
+  [Task mut] plain{Task{}}
+  [Task] made{make_task(3)}
+  [Queue] queue{Queue{}}
+  plain.id = 9
+  print_line(plain.id)
+  print_line(score(made))
+  print_line(queue.head.id)
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "9\n15\n4\n";
+  program_matrix::runProgramMatrix(program);
+}
+
+TEST_CASE("a user struct named Task leaves the Task<T> handle builtin") {
+  program_matrix::ProgramCase program;
+  program.name = "shadow_user_struct_named_task_handle";
+  program.source = R"(
+[struct]
+Task() {
+  [i32] id{7}
+}
+
+[i32]
+double_it([i32] value) {
+  return(value * 2)
+}
+
+[effects(task, io_out)]
+main() {
+  [Task<i32>] handle{[spawn] double_it(21)}
+  [Task] own{Task{[id] 1}}
+  print_line(wait(handle))
+  print_line(own.id)
+  return(0)
+}
+)";
+  program.exitCode = 0;
+  program.stdoutText = "42\n1\n";
+  program_matrix::runProgramMatrix(program);
+}
+
 TEST_SUITE_END();
