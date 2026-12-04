@@ -140,7 +140,6 @@ of sync with them.
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
 | TODO-6506 | 8 choice items still have two options; the question guide asks for three or four | ready | hsk1-tutor |
-| TODO-6514 | Teach 很, 也, 都 and 和 early instead of in group 28 | ready | hsk1-tutor |
 | TODO-6507 | Typed items without a location or existence pattern have no scaffold probe | ready | hsk1-tutor |
 | TODO-6508 | The pronunciation option rule checks letters against vocabulary pinyin, not a real syllable table | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
@@ -613,19 +612,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 
 
-
-- [ ] TODO-6514: Teach 很, 也, 都 and 和 early instead of in group 28
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md)
-  - parallel_track: hsk1-tutor
-  - scope: TODO-6467 put 很 太 都 也 和 in group 28 (very-also-all) because the skill that teaches them, A2 (lesson 17), sits late in the skill graph. Early stories need them (我也是学生, 他很好, 我们都是学生), so the building-order rule would forbid natural sentences in groups 3 to 27. Move very-also-all to right after people (and make the groups that need these words require it), move A2 earlier in the skill graph or split the 也/都/很 points into an early skill, and re-check every grammar word's group against when early stories need it (了 in group 15, 在 in group 21, 的 and 有). Update the plan's group table.
-  - acceptance:
-    - course_check passes with the new order; very-also-all comes before family
-    - the plan lists the final order and, for each grammar word, why its group is where it is
-  - stop_rule: group and skill order only; no content.
-  - repro: read course/groups.json: very-also-all is group 28 of 29, so a group 10 story cannot say 我爸爸也是老师.
 
 - [ ] TODO-6468: Character data: how each HSK 1 character is built and its stroke order
   - owner: ai
