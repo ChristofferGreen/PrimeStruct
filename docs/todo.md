@@ -1657,7 +1657,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a struct with an `array<T>` field of a primitive and of a struct element type both work on the VM; construction, field read, indexing and `count()` are covered by tests
     - if some templated field kinds stay unsupported, the diagnostic names the field and the type
   - stop_rule: `array<T>` fields; other templated field types (`map`, `Vector`) are separate leaves if they also fail.
+  - done: the layout error now names the field, its type and the struct (`vm backend does not support templated struct field branches of type array<Branch> on /Course yet`), with unit and compile-run negative tests.
+  - design: do not store a pointer to frame storage in the field (a returned, copied or collected struct would dangle it). `array<T>` is a runtime-count value (docs/spec/literals-and-composite-construction.md), so lay the field out as an owned heap buffer like the builtin vector field's record (5 slots in `resolveStructSlotLayoutFromDefinitionFields`), with copy, move and destroy that match the struct lifecycle; record the element value kind, or element struct path and slot count, on `StructSlotFieldInfo`; resolve field read, `[]` and `count()` through that metadata.
   - repro: `[struct] Branch { [string] name{"bb"} }`, `[struct] Course { [array<Branch>] branches{array<Branch>{Branch{}}} }`, `main() { [Course] course{Course{}} return(course.branches[0].name.count()) }` with `primec --emit=vm`.
+  - note: 2026-12-04: the repro (with `effects(heap_alloc)` on `main`) also fails on `--emit=optexe` with the same templated-field error, so the claim above that optexe compiles it is wrong; the acceptance applies to VM, native and optexe.
 
 - [ ] TODO-6422: A handler lambda cannot declare its own effects
   - owner: ai

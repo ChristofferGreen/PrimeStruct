@@ -1639,7 +1639,8 @@ Draft constraints:
 - Strings are supported for printing, `count`, and indexing on string literals and string bindings in VM/native
   backends.
 - Struct values are supported in VM/native backends when fields are numeric/bool or other struct values; string or
-  templated struct fields are rejected.
+  templated struct fields are rejected (an `array<T>` field is rejected with a diagnostic naming the field, its type and
+  the struct; it still runs on `optexe`).
 - The C++ emitter supports broader operations and full string handling.
 - Wasm backend profiles use `primec --emit=wasm --wasm-profile=wasi|browser` (`wasi` default). The current normative
   Wasm limit IDs are `WASM-LIMIT-MEM-ON-DEMAND`, `WASM-LIMIT-MEM-SINGLE`, `WASM-LIMIT-IMPORTS-WASI`,

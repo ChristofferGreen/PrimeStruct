@@ -417,7 +417,8 @@ bool resolveStructSlotLayoutFromDefinitionFields(
                                        info,
                                        error)) {
           if (error.empty()) {
-            error = "native backend does not support templated struct fields on " + structPath;
+            error = "native backend does not support templated struct field " + binding.name +
+                    " of type " + fieldTypeText + " on " + structPath + " yet";
           }
           layoutStack.erase(structPath);
           return false;

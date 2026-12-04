@@ -775,4 +775,41 @@ main() {
   CHECK(runCommand(runCmd) == 1);
 }
 
+TEST_CASE("vm and native name the array field of an unsupported struct field layout") {
+  const std::string source = R"(
+[struct]
+Branch() {
+  [string] name{"bb"}
+}
+
+[struct]
+Course() {
+  [array<Branch>] branches{array<Branch>{Branch{}}}
+}
+
+[effects(heap_alloc)]
+main() {
+  [Course] course{Course{}}
+  return(course.branches.count())
+}
+)";
+  const std::string srcPath = writeTemp("vm_struct_array_field_diagnostic.prime", source);
+  const std::string vmErrPath =
+      (std::filesystem::temp_directory_path() / "primec_vm_struct_array_field_diagnostic_err.txt")
+          .string();
+  CHECK(runCommand("./primec --emit=vm " + srcPath + " --entry /main 2> " + vmErrPath) == 2);
+  CHECK(readFile(vmErrPath).find("vm backend does not support templated struct field branches of "
+                                 "type array<Branch> on /Course yet") != std::string::npos);
+  const std::string nativePath =
+      (std::filesystem::temp_directory_path() / "primec_native_struct_array_field").string();
+  const std::string nativeErrPath =
+      (std::filesystem::temp_directory_path() / "primec_native_struct_array_field_err.txt")
+          .string();
+  CHECK(runCommand("./primec --emit=native " + srcPath + " -o " + nativePath +
+                   " --entry /main 2> " + nativeErrPath) == 2);
+  CHECK(readFile(nativeErrPath)
+            .find("native backend does not support templated struct field branches of type "
+                  "array<Branch> on /Course yet") != std::string::npos);
+}
+
 TEST_SUITE_END();

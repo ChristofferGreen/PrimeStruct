@@ -805,16 +805,18 @@ TEST_CASE("ir lowerer struct type helpers report definition slot layout diagnost
     std::unordered_set<std::string> layoutStack;
     primec::ir_lowerer::StructSlotLayoutInfo layout;
     std::string error;
-    CHECK_FALSE(primec::ir_lowerer::resolveStructSlotLayoutFromDefinitionFields("/pkg/BadTemplate",
-                                                                                 collectStructLayoutFields,
-                                                                                 resolveDefinitionNamespacePrefix,
-                                                                                 resolveStructTypeName,
-                                                                                 valueKindFromTypeName,
-                                                                                 layoutCache,
-                                                                                 layoutStack,
-                                                                                 layout,
-                                                                                 error));
-    CHECK(error == "native backend does not support templated struct fields on /pkg/BadTemplate");
+    CHECK_FALSE(primec::ir_lowerer::resolveStructSlotLayoutFromDefinitionFields(
+        "/pkg/BadTemplate",
+        collectStructLayoutFields,
+        resolveDefinitionNamespacePrefix,
+        resolveStructTypeName,
+        valueKindFromTypeName,
+        layoutCache,
+        layoutStack,
+        layout,
+        error));
+    CHECK(error == "native backend does not support templated struct field slot of type array<i32> "
+                   "on /pkg/BadTemplate yet");
   }
 
   {
