@@ -665,6 +665,101 @@ def check_templates(templates, slots, vocabulary, patterns):
             problem(where, f"only {right} fills are right; at least {MIN_RIGHT_FILLS} are needed")
 
 
+SCRIPT_NOTE_KINDS = {"pattern", "merged", "use"}
+CONFUSABLE_KINDS = {"look", "sound"}
+
+
+def check_traditional(traditional, vocab, characters):
+    """traditional.json: words are vocabulary words, characters are course characters, forms keep the word's length."""
+    if not isinstance(traditional, dict):
+        problem("traditional.json", "must be a JSON object with words and characters")
+        return {}
+    for entry in traditional.get("words", []):
+        where = f"traditional.json word {entry.get('hanzi', '?')}"
+        if entry.get("hanzi") not in vocab:
+            problem(where, "is not a vocabulary word")
+        form = entry.get("traditional", "")
+        if len(form) != len(entry.get("hanzi", "")) or not form:
+            problem(where, f"form {form!r} must have the same number of characters")
+        if form == entry.get("hanzi") and not entry.get("taiwanWord"):
+            problem(where, "is the same in both scripts and has no Taiwan word: leave it out")
+    forms = {}
+    for entry in traditional.get("characters", []):
+        where = f"traditional.json character {entry.get('hanzi', '?')}"
+        if entry.get("hanzi") not in characters:
+            problem(where, "is not a course character")
+        if len(entry.get("traditional", "")) != 1:
+            problem(where, "traditional must be one character")
+        forms[entry.get("hanzi")] = entry.get("traditional", "")
+    return forms
+
+
+def check_script_notes(notes, forms, characters):
+    """script_notes.json: simplification patterns, merged-character notes and the one line on where traditional is used."""
+    if not isinstance(notes, list):
+        problem("script_notes.json", "must be a JSON array")
+        return
+    ids, merged, uses = set(), set(), 0
+    for i, entry in enumerate(notes):
+        kind = entry.get("kind")
+        where = f"script_notes.json {kind} {entry.get('id') or entry.get('chars') or '#' + str(i + 1)}"
+        if kind not in SCRIPT_NOTE_KINDS:
+            problem(where, "kind must be pattern, merged or use")
+            continue
+        if not entry.get("note"):
+            problem(where, "has no note")
+        if kind == "use":
+            uses += 1
+        elif kind == "pattern":
+            for field in ("id", "simplified", "traditional", "chars"):
+                if not entry.get(field):
+                    problem(where, f"has no {field}")
+            if entry.get("id") in ids:
+                problem(where, "id appears twice")
+            ids.add(entry.get("id"))
+            for ch in entry.get("chars", "").split():
+                if ch not in characters:
+                    problem(where, f"{ch!r} is not a course character")
+                elif forms.get(ch, ch) == ch:
+                    problem(where, f"{ch} has no different traditional form in traditional.json")
+        else:
+            ch = entry.get("chars", "")
+            if ch not in characters or ch not in forms:
+                problem(where, "must be one course character that has a traditional form")
+                continue
+            if ch in merged:
+                problem(where, "appears twice")
+            merged.add(ch)
+            if forms[ch] not in entry.get("note", ""):
+                problem(where, f"the note must name the traditional form {forms[ch]}")
+    if uses != 1:
+        problem("script_notes.json", f"needs exactly one use note, has {uses}")
+
+
+def check_confusables(groups, characters):
+    """confusables.json: groups of two or more course characters, each with one line on telling them apart."""
+    if not isinstance(groups, list):
+        problem("confusables.json", "must be a JSON array")
+        return
+    seen = set()
+    for i, entry in enumerate(groups):
+        where = f"confusables.json {entry.get('kind')} {entry.get('chars', '#' + str(i + 1))}"
+        if entry.get("kind") not in CONFUSABLE_KINDS:
+            problem(where, "kind must be look or sound")
+        members = entry.get("chars", "").split()
+        if len(members) < 2 or len(set(members)) != len(members):
+            problem(where, "needs two or more different characters")
+        for ch in members:
+            if ch not in characters:
+                problem(where, f"{ch!r} is not a course character")
+        if not entry.get("note"):
+            problem(where, "has no note")
+        key = (entry.get("kind"), tuple(members))
+        if key in seen:
+            problem(where, "appears twice")
+        seen.add(key)
+
+
 def main(report=False):
     course = load("course.json")
     vocabulary = load("vocabulary.json") or []
@@ -675,6 +770,9 @@ def main(report=False):
     slots = load("slots.json")
     approved = load("approved_pairs.json")
     templates = load("templates.json")
+    traditional = load("traditional.json")
+    script_notes = load("script_notes.json")
+    confusables = load("confusables.json")
     load("strokes.json")
     strokes_text = (COURSE / "strokes.json").read_text(encoding="utf-8") if (COURSE / "strokes.json").exists() else ""
 
@@ -800,6 +898,11 @@ def main(report=False):
                 options = [o.strip() for o in q.get("options", "").split("/")]
                 if q.get("answers", "").strip() not in options:
                     problem(f"{where} {q.get('id')}", "the answer is not among the options")
+
+    course_chars = {c.get("hanzi") for c in characters}
+    forms = check_traditional(traditional, vocab, course_chars) if traditional is not None else {}
+    check_script_notes(script_notes if script_notes is not None else [], forms, course_chars)
+    check_confusables(confusables if confusables is not None else [], course_chars)
 
     shortfalls = check_band_coverage(groups, counts)
     check_slots(slots if slots is not None else [], approved if approved is not None else [], vocabulary, groups, items)

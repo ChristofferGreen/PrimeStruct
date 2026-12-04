@@ -1,0 +1,14 @@
+[
+  {"kind": "look", "chars": "人 八",
+   "note": "In 人 (person) the right stroke starts on the left stroke, so the two meet at the top. In 八 (eight) the two strokes stand apart."},
+  {"kind": "look", "chars": "大 太",
+   "note": "太 (too, very) is 大 (big) with a dot under it."},
+  {"kind": "look", "chars": "买 卖",
+   "note": "卖 (sell) is 买 (buy) with 十 on top. The sounds differ only in tone: mǎi and mài."},
+  {"kind": "sound", "chars": "他 她 它",
+   "note": "All three are tā. 他 is he, 她 is she (the part 女 is a woman) and 它 is it, for things and animals. Heard aloud they are the same."},
+  {"kind": "sound", "chars": "在 再",
+   "note": "Both are zài. 在 means at, in, or being somewhere (我在家). 再 means again (再见)."},
+  {"kind": "sound", "chars": "是 事",
+   "note": "Both are shì. 是 means to be (我是学生). 事 means a matter or an affair."}
+]

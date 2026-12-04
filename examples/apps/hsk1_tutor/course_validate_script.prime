@@ -1,0 +1,117 @@
+// Rules for the script data (traditional.json, script_notes.json and confusables.json, docs/Hsk1WordPagePlan.md sections 3
+// and 5): a traditional form belongs to a vocabulary word or a course character, a note names only course characters and
+// has its text, and a group of confusable characters has two or more course characters and a line. Each rule is one small
+// function that reports into `Problems`; `validate_script_data` runs them. scripts/check_hsk1_course.py checks the same things.
+
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./course_validate_structure.prime">
+import<"./engine_text.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// Reports each piece of `list` (separated by spaces) that is not a course character, under the label `kind` and `id`.
+[effects(heap_alloc)]
+check_course_characters([vector<CharacterEntry>] characters, [StringView] list, [string] kind, [StringView] id,
+                        [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < list_count(list, " "); ++n) {
+    [StringView] piece{list_piece(list, " ", n)}
+    if(character_index(characters, piece) < 0) {
+      problems.reportWord(kind, id, "is not a course character:", piece)
+    }
+  }
+}
+
+// A traditional form of a word is for a vocabulary word and has as many characters as the word.
+[effects(heap_alloc)]
+check_traditional_words([vector<TraditionalWord>] words, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < words.count(); ++n) {
+    [StringView] hanzi{words[n].hanzi.view()}
+    if(vocab_index(vocab, hanzi) < 0) {
+      problems.report("traditional word", hanzi, "is not a vocabulary word")
+    }
+    if(code_points(words[n].traditional.view()).count() != code_points(hanzi).count()) {
+      problems.report("traditional word", hanzi, "the traditional form must have as many characters as the word")
+    }
+  }
+}
+
+// A traditional form of a character is for a course character and is one character.
+[effects(heap_alloc)]
+check_traditional_characters([vector<TraditionalChar>] rows, [vector<CharacterEntry>] characters, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < rows.count(); ++n) {
+    [StringView] hanzi{rows[n].hanzi.view()}
+    if(character_index(characters, hanzi) < 0) {
+      problems.report("traditional character", hanzi, "is not a course character")
+    }
+    if(code_points(rows[n].traditional.view()).count() != 1) {
+      problems.report("traditional character", hanzi, "the traditional form must be one character")
+    }
+  }
+}
+
+// One script note: a known kind, its text, and the fields its kind needs, naming only course characters.
+[effects(heap_alloc)]
+check_script_note([ScriptNote] note, [vector<CharacterEntry>] characters, [Reference<Problems>] problems) {
+  [StringView mut] label{note.chars.view()}
+  if(note.id.count() > 0) {
+    label = note.id.view()
+  }
+  [StringView] kind{note.kind.view()}
+  if(!kind.equalsText("pattern") && !kind.equalsText("merged") && !kind.equalsText("use")) {
+    problems.report("script note", label, "kind is not pattern, merged or use")
+  }
+  if(note.note.count() == 0) {
+    problems.report("script note", label, "the note text is required")
+  }
+  if(kind.equalsText("pattern") && (note.id.count() == 0 || note.simplified.count() == 0 || note.traditional.count() == 0 ||
+                                    list_count(note.chars.view(), " ") == 0)) {
+    problems.report("script note", label, "a pattern needs id, simplified, traditional and chars")
+  }
+  if(kind.equalsText("merged") && list_count(note.chars.view(), " ") != 1) {
+    problems.report("script note", label, "a merged note names exactly one character")
+  }
+  check_course_characters(characters, note.chars.view(), "script note", label, problems)
+}
+
+// The notes: each one is well formed, and there is exactly one line on where traditional characters are used.
+[effects(heap_alloc)]
+check_script_notes([vector<ScriptNote>] notes, [vector<CharacterEntry>] characters, [Reference<Problems>] problems) {
+  [i32 mut] uses{0}
+  for([i32 mut] n{0}; n < notes.count(); ++n) {
+    check_script_note(notes[n], characters, problems)
+    if(notes[n].kind.view().equalsText("use")) {
+      uses = uses + 1
+    }
+  }
+  if(notes.count() > 0 && uses != 1) {
+    problems.report("script note", textOf("use"), "there must be exactly one use note")
+  }
+}
+
+// A group of confusable characters: a kind, two or more course characters, and the line.
+[effects(heap_alloc)]
+check_confusable([Confusable] group, [vector<CharacterEntry>] characters, [Reference<Problems>] problems) {
+  [StringView] label{group.chars.view()}
+  if(!group.kind.view().equalsText("look") && !group.kind.view().equalsText("sound")) {
+    problems.report("confusable", label, "kind is not look or sound")
+  }
+  if(list_count(label, " ") < 2) {
+    problems.report("confusable", label, "a group needs two or more characters")
+  }
+  if(group.note.count() == 0) {
+    problems.report("confusable", label, "the line on telling them apart is required")
+  }
+  check_course_characters(characters, label, "confusable", label, problems)
+}
+
+[effects(heap_alloc)]
+validate_script_data([Course] course, [Reference<Problems>] problems) {
+  check_traditional_words(course.traditionalWords, course.vocabulary, problems)
+  check_traditional_characters(course.traditionalChars, course.characters, problems)
+  check_script_notes(course.scriptNotes, course.characters, problems)
+  for([i32 mut] n{0}; n < course.confusables.count(); ++n) {
+    check_confusable(course.confusables[n], course.characters, problems)
+  }
+}

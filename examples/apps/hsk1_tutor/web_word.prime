@@ -12,6 +12,7 @@
 // (docs/todo.md), so the page shows neither.
 
 import<"./web_pages.prime">
+import<"./web_word_script.prime">
 import<"./engine_text.prime">
 import<"./engine_slots.prime">
 import<"./course_syllables.prime">
@@ -513,15 +514,17 @@ write_usage_section([/std/html/Writer mut] page, [Course] course, [VocabEntry] e
 
 // Whether the Advanced section has anything to show for `entry`. Each later leaf adds its own check here (traditional forms,
 // Taiwan differences, easy to confuse: docs/Hsk1WordPagePlan.md sections 3 and 5).
-[bool effects(none)]
+[bool effects(heap_alloc)]
 advanced_has_content([Course] course, [VocabEntry] entry) {
-  return(false)
+  return(has_traditional_part(course, entry) || has_confusable_part(course, entry))
 }
 
 // The parts of the Advanced section, in the order of the plan. Each later leaf writes its part here and counts it in
 // `advanced_has_content`.
 [effects(heap_alloc)]
 write_advanced_parts([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry) {
+  write_traditional_part(page, course, entry)
+  write_confusable_part(page, course, entry)
 }
 
 // The Advanced section, the last of the page: one `details` element, closed on load, that opens without the script. It is left

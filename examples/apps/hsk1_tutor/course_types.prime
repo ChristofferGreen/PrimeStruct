@@ -251,6 +251,49 @@ SentenceTemplate() {
   [String mut] note{String{}}
 }
 
+// The Taiwan-standard traditional form of a vocabulary word that is written differently (course/traditional.json, from
+// OpenCC; course/licenses/README.md). `taiwanWord` is another word Taiwan uses for it, or empty.
+[struct]
+TraditionalWord() {
+  [String mut] hanzi{String{}}
+  [String mut] traditional{String{}}
+  [String mut] taiwanWord{String{}}
+}
+
+// The traditional form of a course character that is written differently (course/traditional.json). `others` lists the
+// other traditional characters OpenCC maps it to, separated by spaces; the page does not show them (script_notes.json
+// carries the hand-curated notes).
+[struct]
+TraditionalChar() {
+  [String mut] hanzi{String{}}
+  [String mut] traditional{String{}}
+  [String mut] others{String{}}
+}
+
+// A hand-written note about scripts (course/script_notes.json, docs/Hsk1WordPagePlan.md section 3). `kind` is "pattern" (a
+// simplification pattern shared by the characters in `chars`: the traditional part `traditional` is written `simplified`;
+// `id` names it), "merged" (the one course character in `chars` stands for several traditional characters) or "use" (one
+// line on where traditional characters are used). `note` is the plain English text.
+[struct]
+ScriptNote() {
+  [String mut] kind{String{}}
+  [String mut] id{String{}}
+  [String mut] simplified{String{}}
+  [String mut] traditional{String{}}
+  [String mut] chars{String{}}
+  [String mut] note{String{}}
+}
+
+// Course characters that are easy to confuse (course/confusables.json, docs/Hsk1WordPagePlan.md section 5): `kind` is "look"
+// (they look alike) or "sound" (they sound alike), `chars` the characters separated by spaces, `note` one plain line on
+// telling them apart.
+[struct]
+Confusable() {
+  [String mut] kind{String{}}
+  [String mut] chars{String{}}
+  [String mut] note{String{}}
+}
+
 // The whole course as the engine and the web app read it.
 [struct]
 Course() {
@@ -266,6 +309,10 @@ Course() {
   [vector<SlotRule> mut] slots{vector<SlotRule>()}
   [vector<ApprovedPair> mut] approvedPairs{vector<ApprovedPair>()}
   [vector<SentenceTemplate> mut] templates{vector<SentenceTemplate>()}
+  [vector<TraditionalWord> mut] traditionalWords{vector<TraditionalWord>()}
+  [vector<TraditionalChar> mut] traditionalChars{vector<TraditionalChar>()}
+  [vector<ScriptNote> mut] scriptNotes{vector<ScriptNote>()}
+  [vector<Confusable> mut] confusables{vector<Confusable>()}
   // Every pair of neighbouring words in the course's checked sentences and the approved pairs, as `|left right|left right|`
   // (a name counts as `~`); derived when the course loads (course_pairs.prime), never stored in a file.
   [String mut] attested{String{}}

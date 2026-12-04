@@ -170,9 +170,8 @@ of sync with them.
 | TODO-6651 | Typed slot answers without spaces are split by the vocabulary | ready | hsk1-tutor |
 | TODO-6655 | Answer frame for a noun: the question names the verb, the learner answers with the noun | ready | hsk1-tutor |
 | TODO-6675 | How to use it: usage notes with common mistakes, comparisons, tone changes and register | ready | hsk1-tutor |
-| TODO-6677 | Traditional form, simplification patterns and merged characters in the Advanced section | ready | hsk1-tutor |
-| TODO-6678 | Taiwan differences: other words, other readings and false friends | blocked | hsk1-tutor |
-| TODO-6679 | Easy to confuse: look-alike and sound-alike characters, and the same component | ready | hsk1-tutor |
+| TODO-6678 | Taiwan differences: other words, other readings and false friends | ready | hsk1-tutor |
+| TODO-6685 | Stroke counts of the traditional characters on the word page | ready | hsk1-tutor |
 | TODO-6680 | Wrong-answer feedback links to the usage note that explains the mistake | blocked | hsk1-tutor |
 | TODO-6652 | Slot frame search runs again on every request; keep it per turn | ready | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
@@ -1732,25 +1731,12 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the notes, their check and the section; feedback links are TODO-6680.
   - repro: the app never tells a learner 我是高兴 is wrong or why.
 
-- [ ] TODO-6677: Traditional form, simplification patterns and merged characters in the Advanced section
+- [ ] TODO-6678: Taiwan differences: other words, other readings and false friends
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor word page sections (docs/Hsk1WordPagePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordPagePlan.md section 3. Load course/traditional.json (TODO-6673); show the word in Taiwan-standard traditional characters beside the simplified ones with stroke counts; shared notes for the simplification patterns (言→讠, 金→钅, 食→饣, 貝→贝, 門→门, 車→车, 見→见) linked from each character that shows one; a hand-curated merged-characters note for 后 发 面 系 只 几 里 钟 干 (钟: 鐘 for clock, 鍾 for the name; OpenCC's first choice 鍾 is wrong for 分钟), leaving out rare variants such as 傢 盃 菓; and where traditional characters are used. Credit OpenCC on /about.
-  - acceptance:
-    - the page of 谢谢 shows 謝謝 and the 言→讠 note; the page of 后 shows 後 and the merge note; the page of 我 shows no traditional section
-  - stop_rule: traditional forms and the two kinds of note.
-  - repro: a learner cannot see how a word is written in Taiwan or Hong Kong.
-
-- [ ] TODO-6678: Taiwan differences: other words, other readings and false friends
-  - owner: ai
-  - status: blocked
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor word page sections (docs/Hsk1WordPagePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6677
   - scope: docs/Hsk1WordPagePlan.md section 3. A curated list for course words only: other words (出租车/計程車 from traditional.json, 星期/禮拜, 自行车/腳踏車 if in the course), other readings (和 hàn, 垃圾 lèsè if in the course) and false friends (土豆 if in the course), shown in the Advanced section. On the native-review list.
   - acceptance:
     - the page of 出租车 names 計程車
@@ -1758,17 +1744,17 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the list and its section.
   - repro: a learner going to Taiwan meets 計程車 and does not know it is 出租车.
 
-- [ ] TODO-6679: Easy to confuse: look-alike and sound-alike characters, and the same component
+- [ ] TODO-6685: Stroke counts of the traditional characters on the word page
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor word page sections (docs/Hsk1WordPagePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordPagePlan.md section 5. A curated list of look-alikes (人/入/八, 大/太/犬, 天/夫, 土/士, 日/曰, 买/卖, 己/已) and sound-alikes (他/她/它, 在/再, 是/事/试) among course characters, each with one line on telling them apart; plus the course characters that share a component (from characters.json parts). In the Advanced section.
+  - scope: the Traditional form part of the Advanced section (TODO-6677) shows the stroke count of each simplified character only, because course/traditional.json has no count for the traditional forms. Add the count for the 89 characters (a source with licence credit such as Unihan kTotalStrokes or Make Me a Hanzi's traditional entries, never typed from memory), validate it in check_hsk1_course.py and course_validate_script.prime, and show it beside the traditional character.
   - acceptance:
-    - the page of 买 shows 卖 with a line telling them apart; the page of 在 shows 再
-  - stop_rule: the list, the component list and the section.
-  - repro: nothing warns a learner that 买 and 卖 differ by one part.
+    - the page of 谢谢 shows the stroke count of 謝 beside 謝 and the check refuses a missing or non-positive count
+  - stop_rule: the counts, their check and the display.
+  - repro: the page of 谢谢 lists 谢 with 12 strokes but says nothing about 謝 (17 strokes).
 
 - [ ] TODO-6680: Wrong-answer feedback links to the usage note that explains the mistake
   - owner: ai

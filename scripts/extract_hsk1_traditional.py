@@ -16,6 +16,12 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 COURSE = ROOT / "examples/apps/hsk1_tutor/course"
 
 
+# Corrections to OpenCC's first choice, checked by hand (TODO-6677): the word 只 is the measure word, 隻; the character 钟 is
+# 鐘 (a clock, 分鐘), not 鍾 (a family name).
+WORD_FIXES = {"只": "隻"}
+CHARACTER_FIXES = {"钟": "鐘"}
+
+
 def load(folder, name):
     table = {}
     for line in (folder / name).read_text(encoding="utf-8").splitlines():
@@ -37,7 +43,7 @@ def main():
     words = []
     for entry in json.loads((COURSE / "vocabulary.json").read_text(encoding="utf-8")):
         hanzi = entry["hanzi"]
-        form = to_taiwan(hanzi)
+        form = WORD_FIXES.get(hanzi, to_taiwan(hanzi))
         other = taiwan.get(form, [""])[0]
         if form != hanzi or other:
             row = {"hanzi": hanzi, "traditional": form}
@@ -47,7 +53,7 @@ def main():
     characters = []
     for entry in json.loads((COURSE / "characters.json").read_text(encoding="utf-8")):
         c = entry["hanzi"]
-        form = to_taiwan(c)
+        form = CHARACTER_FIXES.get(c, to_taiwan(c))
         others = [t for t in chars.get(c, []) if t != form and variants.get(t, [t])[0] != form]
         if form != c or others:
             characters.append({"hanzi": c, "traditional": form, "others": " ".join(others)})

@@ -1,0 +1,412 @@
+// The script parts of the word page's Advanced section (docs/Hsk1WordPagePlan.md sections 3 and 5): the traditional form of the
+// word with the notes on simplification patterns and merged characters, and the characters that are easy to confuse with the
+// word's own. The data is course/traditional.json, script_notes.json and confusables.json (course_types.prime); the course
+// check validates it. A part with nothing to say is left out.
+
+import<"./web_pages.prime">
+import<"./engine_text.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// How many characters a "same component" line lists.
+[i32 effects(none)]
+component_limit() {
+  return(8)
+}
+
+// The index of the traditional record of the word `hanzi`, or -1.
+[i32 effects(none)]
+traditional_word_index([Course] course, [StringView] hanzi) {
+  for([i32 mut] n{0}; n < course.traditionalWords.count(); ++n) {
+    if(course.traditionalWords[n].hanzi.view().equals(hanzi)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// The index of the traditional record of the character `hanzi`, or -1.
+[i32 effects(none)]
+traditional_char_index([Course] course, [StringView] hanzi) {
+  for([i32 mut] n{0}; n < course.traditionalChars.count(); ++n) {
+    if(course.traditionalChars[n].hanzi.view().equals(hanzi)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// The index of the merged-characters note of the character `hanzi`, or -1.
+[i32 effects(none)]
+merged_note_index([Course] course, [StringView] hanzi) {
+  for([i32 mut] n{0}; n < course.scriptNotes.count(); ++n) {
+    if(course.scriptNotes[n].kind.view().equalsText("merged") && course.scriptNotes[n].chars.view().equals(hanzi)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// Whether the character at `at` in `points` already appears before it.
+[bool effects(none)]
+point_repeated([vector<i32>] points, [i32] at) {
+  for([i32 mut] k{0}; k < at; ++k) {
+    if(points[k] == points[at]) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The one-character text of the code point `point`.
+[String effects(heap_alloc)]
+point_text([i32] point) {
+  [String mut] one{String{}}
+  one.pushCodePoint(point)
+  return(one)
+}
+
+// Whether the word has a traditional record or a character with a merged-characters note: the traditional part shows then.
+// A word that is written the same in both scripts (我) has neither.
+[bool effects(heap_alloc)]
+has_traditional_part([Course] course, [VocabEntry] entry) {
+  if(traditional_word_index(course, entry.hanzi.view()) >= 0) {
+    return(true)
+  }
+  [vector<i32>] points{code_points(entry.hanzi.view())}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    [String] one{point_text(points[n])}
+    if(merged_note_index(course, one.view()) >= 0) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The text "12 strokes" of the simplified character `hanzi` (empty when it has no record).
+[String effects(heap_alloc)]
+simplified_strokes_text([Course] course, [StringView] hanzi) {
+  [String mut] text{String{}}
+  [i32] at{character_index(course.characters, hanzi)}
+  if(at >= 0) {
+    text.appendString(number_string(course.characters[at].strokes))
+    text.append(if(course.characters[at].strokes == 1, then() { " stroke" }, else() { " strokes" }))
+  }
+  return(text)
+}
+
+// A span of `text` in the script `lang` ("zh-Hans" or "zh-Hant").
+[effects(heap_alloc)]
+write_script_span([/std/html/Writer mut] page, [StringView] cls, [string] lang, [StringView] text) {
+  open_tag(page, "span", cls)
+  page.attribute("lang", lang)
+  page.text(text)
+  page.endElement("span")
+}
+
+// The links from the character `hanzi` to the shared notes of the simplification patterns it shows ("言 → 讠").
+[effects(heap_alloc)]
+write_pattern_links([/std/html/Writer mut] page, [Course] course, [StringView] hanzi) {
+  for([i32 mut] n{0}; n < course.scriptNotes.count(); ++n) {
+    if(course.scriptNotes[n].kind.view().equalsText("pattern") && list_has(course.scriptNotes[n].chars.view(), " ", hanzi)) {
+      [String mut] href{stringFrom("#pat-")}
+      href.appendString(course.scriptNotes[n].id)
+      [String mut] label{course.scriptNotes[n].traditional.view().toOwned()}
+      label.append(" → ")
+      label.appendString(course.scriptNotes[n].simplified)
+      open_tag(page, "a", "patlink")
+      page.attribute("href", href.view())
+      page.attribute("lang", "zh-Hant")
+      page.text(label.view())
+      page.endElement("a")
+    }
+  }
+}
+
+// The traditional form of the character at `at` in the word `points`: the character at the same place in the traditional form
+// of the word when the word has one (面 is 麵 in 面包), else the character's own record, else the character itself.
+[String effects(heap_alloc)]
+character_form([Course] course, [i32] wordAt, [vector<i32>] points, [i32] at) {
+  if(wordAt >= 0) {
+    [vector<i32>] forms{code_points(course.traditionalWords[wordAt].traditional.view())}
+    if(forms.count() == points.count()) {
+      return(point_text(forms[at]))
+    }
+  }
+  [String] hanzi{point_text(points[at])}
+  [i32] row{traditional_char_index(course, hanzi.view())}
+  if(row >= 0) {
+    return(course.traditionalChars[row].traditional.view().toOwned())
+  }
+  return(hanzi)
+}
+
+// One character of the word with its traditional form `form`: "谢 (12 strokes) → 謝" and the links to its pattern notes. A
+// character written the same in both scripts says so.
+[effects(heap_alloc)]
+write_traditional_character([/std/html/Writer mut] page, [Course] course, [StringView] hanzi, [StringView] form) {
+  open_tag(page, "li", "tradchar")
+  write_script_span(page, "charbig", "zh-Hans", hanzi)
+  [String] strokes{simplified_strokes_text(course, hanzi)}
+  if(strokes.count() > 0) {
+    page.text(" ")
+    text_tag(page, "span", "small", strokes.view())
+  }
+  page.text(" → ")
+  write_script_span(page, "charbig", "zh-Hant", form)
+  if(form.equals(hanzi)) {
+    page.text(" ")
+    text_tag(page, "span", "small", "the same")
+  }
+  write_pattern_links(page, course, hanzi)
+  page.endElement("li")
+}
+
+// The shared note of the simplification pattern `note`, the target of the links of write_pattern_links.
+[effects(heap_alloc)]
+write_pattern_note([/std/html/Writer mut] page, [ScriptNote] note) {
+  [String mut] id{stringFrom("pat-")}
+  id.appendString(note.id)
+  [String mut] label{note.traditional.view().toOwned()}
+  label.append(" → ")
+  label.appendString(note.simplified)
+  open_tag(page, "p", "tradnote")
+  page.attribute("id", id.view())
+  write_script_span(page, "tradlabel", "zh-Hant", label.view())
+  page.text(" ")
+  page.text(note.note.view())
+  page.endElement("p")
+}
+
+// The "Traditional form" part: the word in Taiwan-standard traditional characters, each character beside its simplified form
+// with the simplified stroke count, the notes of the simplification patterns the characters show, the merged-characters notes
+// of the characters that have one, and the one line on where traditional characters are used.
+[effects(heap_alloc)]
+write_traditional_part([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry) {
+  if(!has_traditional_part(course, entry)) {
+    return()
+  }
+  [vector<i32>] points{code_points(entry.hanzi.view())}
+  open_tag(page, "section", "advpart")
+  page.attribute("aria-labelledby", "trad-h")
+  open_tag(page, "h3", "")
+  page.attribute("id", "trad-h")
+  page.text("Traditional form")
+  page.endElement("h3")
+  [i32] wordAt{traditional_word_index(course, entry.hanzi.view())}
+  open_tag(page, "p", "")
+  if(wordAt >= 0) {
+    page.text("In Taiwan: ")
+    write_script_span(page, "tradword", "zh-Hant", course.traditionalWords[wordAt].traditional.view())
+  } else {
+    page.text("Written the same in traditional characters.")
+  }
+  page.endElement("p")
+  open_tag(page, "ul", "plain tradchars")
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    [String] one{point_text(points[n])}
+    [String] form{character_form(course, wordAt, points, n)}
+    if(!point_repeated(points, n) && (!form.view().equals(one.view()) || merged_note_index(course, one.view()) >= 0)) {
+      write_traditional_character(page, course, one.view(), form.view())
+    }
+  }
+  page.endElement("ul")
+  text_tag(page, "p", "small", "The stroke counts are for the simplified characters.")
+  for([i32 mut] k{0}; k < course.scriptNotes.count(); ++k) {
+    if(course.scriptNotes[k].kind.view().equalsText("pattern") && course.scriptNotes[k].chars.view().count() > 0) {
+      [bool mut] shown{false}
+      for([i32 mut] n{0}; n < points.count(); ++n) {
+        [String] one{point_text(points[n])}
+        if(list_has(course.scriptNotes[k].chars.view(), " ", one.view())) {
+          shown = true
+        }
+      }
+      if(shown) {
+        write_pattern_note(page, course.scriptNotes[k])
+      }
+    }
+  }
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    [String] one{point_text(points[n])}
+    [i32] merged{merged_note_index(course, one.view())}
+    if(merged >= 0 && !point_repeated(points, n)) {
+      open_tag(page, "p", "tradnote")
+      write_script_span(page, "tradlabel", "zh-Hans", one.view())
+      page.text(" ")
+      page.text(course.scriptNotes[merged].note.view())
+      page.endElement("p")
+    }
+  }
+  for([i32 mut] k{0}; k < course.scriptNotes.count(); ++k) {
+    if(course.scriptNotes[k].kind.view().equalsText("use")) {
+      text_tag(page, "p", "small", course.scriptNotes[k].note.view())
+    }
+  }
+  page.endElement("section")
+}
+
+// A course character in a list of look-alikes or the same component: a link to its word page when the character is a word of
+// the course and is not the page's own word, plain text otherwise.
+[effects(heap_alloc)]
+write_character_link([/std/html/Writer mut] page, [Course] course, [StringView] self, [StringView] character) {
+  [i32] at{vocab_index(course.vocabulary, character)}
+  if(at >= 0 && !character.equals(self)) {
+    [String mut] href{stringFrom("/word?w=")}
+    href.appendString(number_string(at))
+    open_tag(page, "a", "goesword")
+    page.attribute("href", href.view())
+    page.attribute("lang", "zh-Hans")
+    page.text(character)
+    page.endElement("a")
+  } else {
+    write_script_span(page, "confmember", "zh-Hans", character)
+  }
+}
+
+// Whether the group `group` names a character of `hanzi`.
+[bool effects(heap_alloc)]
+group_names_character([Confusable] group, [StringView] hanzi) {
+  [vector<i32>] points{code_points(hanzi)}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    [String] one{point_text(points[n])}
+    if(list_has(group.chars.view(), " ", one.view())) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// Whether `parts` (the `part:role` pairs of a character record) has the part `part`.
+[bool effects(none)]
+parts_have([StringView] parts, [StringView] part) {
+  for([i32 mut] n{0}; n < list_count(parts, " "); ++n) {
+    [StringView] piece{list_piece(parts, " ", n)}
+    [i32] colon{piece.indexOfByte(58u8)}
+    if(colon > 0 && piece.slice(0, colon).equals(part)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The course characters other than `hanzi` whose record has the part `part`, at most `component_limit()`.
+[vector<i32> effects(heap_alloc)]
+characters_with_part([Course] course, [StringView] hanzi, [StringView] part) {
+  [vector<i32> mut] found{vector<i32>()}
+  for([i32 mut] n{0}; n < course.characters.count() && found.count() < component_limit(); ++n) {
+    if(!course.characters[n].hanzi.view().equals(hanzi) && parts_have(course.characters[n].parts.view(), part)) {
+      found.push(n)
+    }
+  }
+  return(found)
+}
+
+// Whether some character of `hanzi` has a part that another course character has too.
+[bool effects(heap_alloc)]
+has_shared_component([Course] course, [StringView] hanzi) {
+  [vector<i32>] points{code_points(hanzi)}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    [String] one{point_text(points[n])}
+    [i32] at{character_index(course.characters, one.view())}
+    if(at >= 0) {
+      for([i32 mut] k{0}; k < list_count(course.characters[at].parts.view(), " "); ++k) {
+        [StringView] piece{list_piece(course.characters[at].parts.view(), " ", k)}
+        [i32] colon{piece.indexOfByte(58u8)}
+        if(colon > 0 && characters_with_part(course, one.view(), piece.slice(0, colon)).count() > 0) {
+          return(true)
+        }
+      }
+    }
+  }
+  return(false)
+}
+
+// Whether any group of confusable characters names a character of `hanzi`.
+[bool effects(heap_alloc)]
+has_confusable([Course] course, [StringView] hanzi) {
+  for([i32 mut] n{0}; n < course.confusables.count(); ++n) {
+    if(group_names_character(course.confusables[n], hanzi)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// One group of confusable characters: its label, the characters (linked where they have a page) and the line.
+[effects(heap_alloc)]
+write_confusable_group([/std/html/Writer mut] page, [Course] course, [StringView] self, [Confusable] group) {
+  open_tag(page, "li", "goesline")
+  text_tag(page, "span", "goeslabel", if(group.kind.view().equalsText("look"), then() { "Look alike" }, else() { "Sound alike" }))
+  open_tag(page, "span", "goeswords")
+  for([i32 mut] n{0}; n < list_count(group.chars.view(), " "); ++n) {
+    write_character_link(page, course, self, list_piece(group.chars.view(), " ", n))
+  }
+  page.endElement("span")
+  text_tag(page, "span", "confnote", group.note.view())
+  page.endElement("li")
+}
+
+// One line per part of a character of the word that another course character has too: "Also with 亻" and those characters.
+[effects(heap_alloc)]
+write_component_lines([/std/html/Writer mut] page, [Course] course, [StringView] self) {
+  [vector<i32>] points{code_points(self)}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    [String] one{point_text(points[n])}
+    [i32] at{character_index(course.characters, one.view())}
+    if(at >= 0 && !point_repeated(points, n)) {
+      for([i32 mut] k{0}; k < list_count(course.characters[at].parts.view(), " "); ++k) {
+        [StringView] piece{list_piece(course.characters[at].parts.view(), " ", k)}
+        [i32] colon{piece.indexOfByte(58u8)}
+        [vector<i32> mut] found{vector<i32>()}
+        if(colon > 0) {
+          found = characters_with_part(course, one.view(), piece.slice(0, colon))
+        }
+        if(found.count() > 0) {
+          [String mut] label{stringFrom("Characters with ")}
+          [StringView] part{piece.slice(0, colon)}
+          label.appendBytes(part.data, part.count())
+          open_tag(page, "li", "goesline")
+          text_tag(page, "span", "goeslabel", label.view())
+          open_tag(page, "span", "goeswords")
+          for([i32 mut] m{0}; m < found.count(); ++m) {
+            write_character_link(page, course, self, course.characters[found[m]].hanzi.view())
+          }
+          page.endElement("span")
+          page.endElement("li")
+        }
+      }
+    }
+  }
+}
+
+// Whether the "Easy to confuse" part has anything to show for `entry`.
+[bool effects(heap_alloc)]
+has_confusable_part([Course] course, [VocabEntry] entry) {
+  return(has_confusable(course, entry.hanzi.view()) || has_shared_component(course, entry.hanzi.view()))
+}
+
+// The "Easy to confuse" part: the look-alike and sound-alike characters of the word's characters with the line on telling
+// them apart, then the course characters that share a part with one of them.
+[effects(heap_alloc)]
+write_confusable_part([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry) {
+  if(!has_confusable_part(course, entry)) {
+    return()
+  }
+  open_tag(page, "section", "advpart")
+  page.attribute("aria-labelledby", "conf-h")
+  open_tag(page, "h3", "")
+  page.attribute("id", "conf-h")
+  page.text("Easy to confuse")
+  page.endElement("h3")
+  open_tag(page, "ul", "plain goes")
+  for([i32 mut] n{0}; n < course.confusables.count(); ++n) {
+    if(group_names_character(course.confusables[n], entry.hanzi.view())) {
+      write_confusable_group(page, course, entry.hanzi.view(), course.confusables[n])
+    }
+  }
+  write_component_lines(page, course, entry.hanzi.view())
+  page.endElement("ul")
+  page.endElement("section")
+}
