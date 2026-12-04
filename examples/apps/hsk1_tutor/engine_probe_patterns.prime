@@ -1,0 +1,481 @@
+// More distractors for the scaffold probe (TODO-6507): typed answers that are neither a location nor an existence sentence.
+// Each rule below reads one grammar pattern in a model answer and returns the same sentence broken in one place, built only
+// from the words of the answer and a few real neighbours (never an invented word):
+//  * negation: 是 / 不是 (我不是学生 for 我是学生, 我没是学生, 我不学生), 没有 / 不有 and 没 / 不;
+//  * possession with 的: the owner and the thing swapped (这是书的我) and 的 after the thing (这是我书的); 的 is never dropped, because
+//    "我手机" and "我妈妈" are said;
+//  * time and place: the time after the verb (我去学校上午八点), the parts of the time swapped (我八点上午去学校), the time inside
+//    the verb phrase, the place after the verb (她工作在医院) or without 在;
+//  * measure words: another measure word (两个书), no measure word (两书) and 二 for 两 (二本书);
+//  * a plain sentence with a verb and an object (我吃米饭: the object first, the verb first) or a modal (我想吃苹果: the modal last or first, or missing);
+//  * question particles: 吗 dropped, moved or replaced by 呢, and a question word with 吗, in front or swapped (什么 for 谁).
+// A rule returns nothing when the answer does not have its pattern, and the question then keeps the narrower question.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// `a` to `e` written one after the other.
+[String effects(heap_alloc)]
+join_five([StringView] a, [StringView] b, [StringView] c, [StringView] d, [StringView] e) {
+  [String mut] out{String{}}
+  out.appendBytes(a.data, a.count())
+  out.appendBytes(b.data, b.count())
+  out.appendBytes(c.data, c.count())
+  out.appendBytes(d.data, d.count())
+  out.appendBytes(e.data, e.count())
+  return(out)
+}
+
+// Whether `piece` is one of the space-separated words of `list`.
+[bool effects(none)]
+piece_in([string] list, [StringView] piece) {
+  return(list_has(textOf(list), " ", piece))
+}
+
+// The byte length of the pronoun that opens `text` (我们 or 我), or 0.
+[i32 effects(none)]
+subject_length([StringView] text) {
+  if(text.startsWith("我们") || text.startsWith("你们") || text.startsWith("他们") || text.startsWith("她们")) {
+    return(6)
+  }
+  if(text.startsWith("我") || text.startsWith("你") || text.startsWith("他") || text.startsWith("她")) {
+    return(3)
+  }
+  return(0)
+}
+
+// The byte length of the pronoun that ends `text`, or 0.
+[i32 effects(none)]
+owner_length([StringView] text) {
+  if(text.endsWith("我们") || text.endsWith("你们") || text.endsWith("他们") || text.endsWith("她们")) {
+    return(6)
+  }
+  if(text.endsWith("我") || text.endsWith("你") || text.endsWith("他") || text.endsWith("她")) {
+    return(3)
+  }
+  return(0)
+}
+
+// The byte length of one time word that opens `text`: a day or part of a day (明天, 下午), a weekday (星期五) or an hour
+// (三点), else 0.
+[i32 effects(none)]
+time_part_length([StringView] text) {
+  if(text.startsWith("今天") || text.startsWith("明天") || text.startsWith("昨天") || text.startsWith("上午") ||
+     text.startsWith("下午") || text.startsWith("现在")) {
+    return(6)
+  }
+  if(text.startsWith("星期") && text.count() >= 9 && piece_in("一 二 三 四 五 六 日", text.slice(6, 9))) {
+    return(9)
+  }
+  if(text.count() >= 6 && piece_in("一 二 三 四 五 六 七 八 九 十", text.slice(0, 3)) && text.slice(3, 6).equalsText("点")) {
+    return(6)
+  }
+  return(0)
+}
+
+// The time words that open `text`, one by one.
+[vector<String> effects(heap_alloc)]
+time_parts([StringView] text) {
+  [vector<String> mut] out{vector<String>()}
+  [i32 mut] at{0}
+  while(at < text.count()) {
+    [i32] length{time_part_length(text.slice(at, text.count()))}
+    if(length == 0) {
+      return(out)
+    }
+    out.push(text.slice(at, at + length).toOwned())
+    at = at + length
+  }
+  return(out)
+}
+
+// The wrong sentences of an answer with a time word: the time after the verb phrase, the first two parts of the time swapped
+// (the big time comes first), and the time inside the verb phrase after a one-character verb.
+[vector<String> effects(heap_alloc)]
+time_confusions([StringView] answer) {
+  [vector<String> mut] out{vector<String>()}
+  [i32] lead{subject_length(answer)}
+  [StringView] after{answer.slice(lead, answer.count())}
+  [vector<String>] parts{time_parts(after)}
+  if(parts.count() == 0) {
+    return(out)
+  }
+  [i32 mut] length{0}
+  for([i32 mut] n{0}; n < parts.count(); ++n) {
+    length = length + parts[n].count()
+  }
+  [StringView] subject{answer.slice(0, lead)}
+  [StringView] when{after.slice(0, length)}
+  [StringView] rest{after.slice(length, after.count())}
+  if(rest.count() > 0) {
+    out.push(join_five(subject, rest, when, "", ""))
+  }
+  if(parts.count() >= 2) {
+    [i32] two{parts[0].count() + parts[1].count()}
+    out.push(join_five(subject, parts[1].view(), parts[0].view(), after.slice(two, after.count()), ""))
+  }
+  if(rest.count() > 3 && piece_in("去 来 在 吃 喝 看 听 说 买 想 要 回 坐 到 做 找 开 问 给 住 穿", rest.slice(0, 3))) {
+    out.push(join_five(subject, rest.slice(0, 3), when, rest.slice(3, rest.count()), ""))
+  }
+  return(out)
+}
+
+// The byte length of the place that opens `text` (医院, 电影院, 家), or 0.
+[i32 effects(none)]
+place_noun_length([StringView] text) {
+  if(text.startsWith("电影院")) {
+    return(9)
+  }
+  if(text.startsWith("学校") || text.startsWith("商店") || text.startsWith("医院") || text.startsWith("书店") ||
+     text.startsWith("超市") || text.startsWith("饭店") || text.startsWith("房间") || text.startsWith("中国")) {
+    return(6)
+  }
+  if(text.startsWith("家")) {
+    return(3)
+  }
+  return(0)
+}
+
+// The wrong sentences of an answer "... 在 place verb": the place after the verb, 在 missing, and 在 before the verb.
+[vector<String> effects(heap_alloc)]
+place_order_confusions([StringView] answer) {
+  [vector<String> mut] out{vector<String>()}
+  [i32] at{answer.indexOf("在")}
+  if(at < 0) {
+    return(out)
+  }
+  [StringView] after{answer.slice(at + 3, answer.count())}
+  [i32] length{place_noun_length(after)}
+  if(length == 0 || length >= after.count()) {
+    return(out)
+  }
+  [StringView] action{after.slice(length, after.count())}
+  if(piece_in("里 上 下 前 后 外", action.slice(0, 3))) {
+    return(out)
+  }
+  [StringView] before{answer.slice(0, at)}
+  [StringView] place{after.slice(0, length)}
+  out.push(join_five(before, action, "在", place, ""))
+  out.push(join_five(before, place, action, "", ""))
+  out.push(join_five(before, "在", action, place, ""))
+  return(out)
+}
+
+// The measure word a learner puts for `measure`: 杯 for 个, else 个.
+[string effects(none)]
+first_other_measure([StringView] measure) {
+  if(measure.equalsText("个")) {
+    return("杯")
+  }
+  return("个")
+}
+
+// A second wrong measure word: 杯 for 本, else 本.
+[string effects(none)]
+second_other_measure([StringView] measure) {
+  if(measure.equalsText("本")) {
+    return("杯")
+  }
+  return("本")
+}
+
+// The question word a learner confuses with `word`: 谁 for 什么, else 什么.
+[string effects(none)]
+other_question_word([StringView] word) {
+  if(word.equalsText("什么")) {
+    return("谁")
+  }
+  return("什么")
+}
+
+// The wrong sentences of an answer with a number and a measure word (两本书): another measure word, none, and 二 for 两.
+[vector<String> effects(heap_alloc)]
+measure_confusions([StringView] answer) {
+  [vector<String> mut] out{vector<String>()}
+  [i32 mut] b{0}
+  while(b + 6 <= answer.count()) {
+    [i32] lead{convert<i32>(answer.byteAt(b))}
+    if(lead < 228) {
+      b = b + 1
+    } else {
+      [StringView] number{answer.slice(b, b + 3)}
+      [StringView] measure{answer.slice(b + 3, b + 6)}
+      if(piece_in("一 二 三 四 五 六 七 八 九 十 两", number) && piece_in("个 本 杯", measure)) {
+        [StringView] head{answer.slice(0, b)}
+        [StringView] tail{answer.slice(b + 6, answer.count())}
+        [string] first{first_other_measure(measure)}
+        [string] second{second_other_measure(measure)}
+        out.push(join_five(head, number, first, tail, ""))
+        if(!tail.startsWith("人")) {
+          out.push(join_five(head, number, tail, "", ""))
+        }
+        if(number.equalsText("两")) {
+          out.push(join_five(head, "二", measure, tail, ""))
+        }
+        out.push(join_five(head, number, second, tail, ""))
+        return(out)
+      }
+      b = b + 3
+    }
+  }
+  return(out)
+}
+
+// The wrong sentences of a question: a yes-or-no question without 吗, with 呢 or with 吗 first; a question word with 吗, in
+// front, or swapped for another question word.
+[vector<String> effects(heap_alloc)]
+particle_confusions([StringView] answer) {
+  [vector<String> mut] out{vector<String>()}
+  if(answer.endsWith("吗") && answer.count() > 3) {
+    [StringView] stem{answer.slice(0, answer.count() - 3)}
+    out.push(stem.toOwned())
+    out.push(join_five(stem, "呢", "", "", ""))
+    out.push(join_five("吗", stem, "", "", ""))
+    return(out)
+  }
+  for([i32 mut] n{0}; n < 3; ++n) {
+    [StringView] word{list_piece(textOf("什么 谁 哪儿"), " ", n)}
+    [i32] at{answer.indexOf(word)}
+    if(at >= 0 && answer.count() > word.count()) {
+      [StringView] before{answer.slice(0, at)}
+      [StringView] after{answer.slice(at + word.count(), answer.count())}
+      [string] other{other_question_word(word)}
+      out.push(join_five(answer, "吗", "", "", ""))
+      if(before.count() > 0) {
+        out.push(join_five(word, before, after, "", ""))
+      }
+      out.push(join_five(before, other, after, "", ""))
+      return(out)
+    }
+  }
+  return(out)
+}
+
+// The wrong sentences of an answer with 是, 没有 or 没: the other negation or none, 是 dropped or the two sides swapped, 不有 for
+// 没有, 没 after the verb.
+[vector<String> effects(heap_alloc)]
+negation_confusions([StringView] answer) {
+  [vector<String> mut] out{vector<String>()}
+  if(answer.indexOf("吗") >= 0 || answer.indexOf("什么") >= 0 || answer.indexOf("谁") >= 0 || answer.indexOf("哪儿") >= 0) {
+    return(out)
+  }
+  [i32] neg{answer.indexOf("不是")}
+  if(neg >= 0) {
+    [StringView] before{answer.slice(0, neg)}
+    [StringView] after{answer.slice(neg + 6, answer.count())}
+    out.push(join_five(before, "是", after, "", ""))
+    out.push(join_five(before, "没是", after, "", ""))
+    out.push(join_five(before, "不", after, "", ""))
+    return(out)
+  }
+  [i32] cop{answer.indexOf("是")}
+  if(cop > 0 && cop + 3 < answer.count()) {
+    [StringView] before{answer.slice(0, cop)}
+    [StringView] after{answer.slice(cop + 3, answer.count())}
+    out.push(join_five(before, "不是", after, "", ""))
+    out.push(join_five(before, after, "", "", ""))
+    out.push(join_five(after, "是", before, "", ""))
+    return(out)
+  }
+  [i32] have{answer.indexOf("没有")}
+  if(have > 0) {
+    [StringView] before{answer.slice(0, have)}
+    [StringView] after{answer.slice(have + 6, answer.count())}
+    out.push(join_five(before, "不有", after, "", ""))
+    out.push(join_five(before, "有", after, "", ""))
+    out.push(join_five(before, after, "没有", "", ""))
+    return(out)
+  }
+  [i32] did{answer.indexOf("没")}
+  if(did > 0 && did + 3 < answer.count()) {
+    [StringView] before{answer.slice(0, did)}
+    [StringView] after{answer.slice(did + 3, answer.count())}
+    out.push(join_five(before, "不", after, "", ""))
+    out.push(join_five(before, after, "", "", ""))
+    if(after.count() > 3 && piece_in("去 来 吃 喝 看 听 说 买 回 坐 到 做 找 开 问 给", after.slice(0, 3))) {
+      out.push(join_five(before, after.slice(0, 3), "没", after.slice(3, after.count()), ""))
+    }
+  }
+  return(out)
+}
+
+// The byte length of the noun that opens `text`, or 0.
+[i32 effects(none)]
+noun_length([StringView] text) {
+  if(text.count() >= 6 && piece_in("朋友 老师 爸爸 妈妈 哥哥 姐姐 弟弟 妹妹 名字 杯子 桌子 椅子 手机 电脑 电话 衣服", text.slice(0, 6))) {
+    return(6)
+  }
+  if(text.count() >= 3 && piece_in("书 猫 狗 家", text.slice(0, 3))) {
+    return(3)
+  }
+  return(0)
+}
+
+// The wrong sentences of an answer "owner 的 thing": the two swapped, 的 after the thing, and 的 missing for a thing.
+[vector<String> effects(heap_alloc)]
+possession_confusions([StringView] answer) {
+  [vector<String> mut] out{vector<String>()}
+  [i32] at{answer.indexOf("的")}
+  if(at <= 0) {
+    return(out)
+  }
+  [StringView] before{answer.slice(0, at)}
+  [StringView] after{answer.slice(at + 3, answer.count())}
+  [i32] ownerLength{owner_length(before)}
+  [i32] nounLength{noun_length(after)}
+  if(ownerLength == 0 || nounLength == 0) {
+    return(out)
+  }
+  [StringView] head{before.slice(0, before.count() - ownerLength)}
+  [StringView] owner{before.slice(before.count() - ownerLength, before.count())}
+  [StringView] noun{after.slice(0, nounLength)}
+  [StringView] tail{after.slice(nounLength, after.count())}
+  if(nounLength == 3 && tail.count() > 0 && !piece_in("， 、 。 ？ 吗 呢 了 在 是 有 没 很 都 也", tail.slice(0, 3))) {
+    return(out)
+  }
+  out.push(join_five(head, noun, "的", owner, tail))
+  out.push(join_five(head, owner, noun, "的", tail))
+  return(out)
+}
+
+// Whether `verb` is a one-character verb that no longer word starts with in front of `object` (看 begins 看见 and 看病, 问 begins
+// 问题), so that moving the object cannot cut a word in two.
+[bool effects(none)]
+plain_verb([StringView] verb, [StringView] object) {
+  if(object.count() > 9 || object.startsWith("了") || object.startsWith("一下") || object.startsWith("过") ||
+     object.startsWith("着")) {
+    return(false)
+  }
+  if(piece_in("吃 喝 买 找 穿 读 写 去 来 回 坐", verb)) {
+    return(true)
+  }
+  if(verb.equalsText("看")) {
+    return(!object.startsWith("见") && !object.startsWith("病"))
+  }
+  return(verb.equalsText("听") && !object.startsWith("见"))
+}
+
+// The wrong sentences of "subject verb object" (我吃米饭): the object before the verb (我米饭吃) and the verb first (吃我米饭).
+
+[vector<String> effects(heap_alloc)]
+verb_object_confusions([StringView] answer) {
+  [vector<String> mut] out{vector<String>()}
+  [i32] lead{subject_length(answer)}
+  [StringView] after{answer.slice(lead, answer.count())}
+  if(lead == 0 || after.count() < 6 || answer.endsWith("吗")) {
+    return(out)
+  }
+  [StringView] subject{answer.slice(0, lead)}
+  [StringView] verb{after.slice(0, 3)}
+  [StringView] object{after.slice(3, after.count())}
+  if(!plain_verb(verb, object)) {
+    return(out)
+  }
+  out.push(join_five(subject, object, verb, "", ""))
+  out.push(join_five(verb, subject, object, "", ""))
+  return(out)
+}
+
+// The wrong sentences of "subject modal verb object" (我想吃苹果): the modal at the end (我吃苹果想), the modal first
+// (想我吃苹果) and the modal missing (我吃苹果).
+[vector<String> effects(heap_alloc)]
+modal_confusions([StringView] answer) {
+  [vector<String> mut] out{vector<String>()}
+  [i32] lead{subject_length(answer)}
+  [StringView] after{answer.slice(lead, answer.count())}
+  if(lead == 0 || after.count() < 9 || answer.endsWith("吗") || !piece_in("想 要 会 能", after.slice(0, 3))) {
+    return(out)
+  }
+  [StringView] subject{answer.slice(0, lead)}
+  [StringView] modal{after.slice(0, 3)}
+  [StringView] verb{after.slice(3, 6)}
+  [StringView] object{after.slice(6, after.count())}
+  if(!plain_verb(verb, object)) {
+    return(out)
+  }
+  out.push(join_five(subject, verb, object, modal, ""))
+  out.push(join_five(modal, subject, verb, object, ""))
+  out.push(join_five(subject, verb, object, "", ""))
+  return(out)
+}
+
+// The nth wrong sentence of `list`, or an empty text when it has fewer.
+[String effects(heap_alloc)]
+nth_or_empty([vector<String>] list, [i32] n) {
+  if(n < list.count()) {
+    return(list[n].view().toOwned())
+  }
+  return(String{})
+}
+
+// Whether `text` is made only of three-byte characters (Hanzi and Chinese punctuation). The rules cut an answer at fixed byte
+// offsets, which is only safe then; an answer with Latin letters, pinyin or other text gets no pattern distractors.
+[bool effects(none)]
+all_three_byte([StringView] text) {
+  if(text.count() == 0 || (text.count() / 3) * 3 != text.count()) {
+    return(false)
+  }
+  [i32 mut] b{0}
+  while(b < text.count()) {
+    [i32] lead{convert<i32>(text.byteAt(b))}
+    if(lead < 227 || lead > 239) {
+      return(false)
+    }
+    b = b + 3
+  }
+  return(true)
+}
+
+// The wrong sentences of every pattern of this file, taken in turn so that a sentence with two patterns (这是我的书: 是 and 的)
+// offers both.
+[vector<String> effects(heap_alloc)]
+pattern_confusions([StringView] answer) {
+  [vector<String> mut] all{vector<String>()}
+  if(!all_three_byte(answer)) {
+    return(all)
+  }
+  [vector<String>] time{time_confusions(answer)}
+  [vector<String>] place{place_order_confusions(answer)}
+  [vector<String>] measure{measure_confusions(answer)}
+  [vector<String>] particle{particle_confusions(answer)}
+  [vector<String>] negation{negation_confusions(answer)}
+  [vector<String>] possession{possession_confusions(answer)}
+  [vector<String>] verbObject{verb_object_confusions(answer)}
+  [vector<String>] modal{modal_confusions(answer)}
+  for([i32 mut] pass{0}; pass < 4; ++pass) {
+    [String] a{nth_or_empty(time, pass)}
+    [String] b{nth_or_empty(place, pass)}
+    [String] c{nth_or_empty(measure, pass)}
+    [String] d{nth_or_empty(particle, pass)}
+    [String] e{nth_or_empty(negation, pass)}
+    [String] f{nth_or_empty(possession, pass)}
+    [String] g{nth_or_empty(verbObject, pass)}
+    [String] h{nth_or_empty(modal, pass)}
+    if(a.count() > 0) {
+      all.push(a)
+    }
+    if(b.count() > 0) {
+      all.push(b)
+    }
+    if(c.count() > 0) {
+      all.push(c)
+    }
+    if(d.count() > 0) {
+      all.push(d)
+    }
+    if(e.count() > 0) {
+      all.push(e)
+    }
+    if(f.count() > 0) {
+      all.push(f)
+    }
+    if(g.count() > 0) {
+      all.push(g)
+    }
+    if(h.count() > 0) {
+      all.push(h)
+    }
+  }
+  return(all)
+}

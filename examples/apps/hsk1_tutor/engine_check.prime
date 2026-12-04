@@ -868,6 +868,71 @@ right_position([ProbeChoices] choices) {
   return(text)
 }
 
+// Whether the wrong sentences offered for the typed answer `answer` include `wrong` (TODO-6507).
+[bool effects(heap_alloc)]
+offers_wrong([StringView] answer, [string] wrong) {
+  return(probe_has(confusion_candidates(answer), textOf(wrong)))
+}
+
+// The probe patterns of TODO-6507: a typed answer that is neither a location nor an existence sentence gets wrong options made
+// from itself (negation, 的, time and place, measure words, question particles, verb and object, modals), never an invented
+// word and never a sentence the grader accepts, and the first typed checks of G1 to G4 and Q2 all have a probe.
+[effects(heap_alloc)]
+check_probe_patterns([Reference<Checks> mut] c) {
+  c.expect(offers_wrong(textOf("我是学生"), "我不是学生") && offers_wrong(textOf("我是学生"), "我学生") &&
+           offers_wrong(textOf("我不是老师"), "我没是老师"), "是 and 不是 give the negated sentence and the sentence without 是")
+  c.expect(offers_wrong(textOf("这是我的书"), "这是书的我") && offers_wrong(textOf("这是我的书"), "这是我书的") &&
+           !offers_wrong(textOf("这是我的书"), "这是我书"), "的 gives the swapped owner and the misplaced 的, and never the sentence without 的")
+  c.expect(offers_wrong(textOf("我上午八点去学校"), "我去学校上午八点") && offers_wrong(textOf("我上午八点去学校"), "我八点上午去学校") &&
+           offers_wrong(textOf("我上午八点去学校"), "我去上午八点学校"), "a time word gives the time after the verb, swapped and inside the verb phrase")
+  c.expect(offers_wrong(textOf("她在医院工作"), "她工作在医院") && offers_wrong(textOf("她在医院工作"), "她医院工作"), "a place before the verb gives the place after it and no 在")
+  c.expect(offers_wrong(textOf("我有两本书"), "我有两个书") && offers_wrong(textOf("我有两本书"), "我有两书") &&
+           offers_wrong(textOf("我有两本书"), "我有二本书"), "a measure word gives another measure word, none and 二 for 两")
+  c.expect(!offers_wrong(textOf("两个人"), "两人"), "a number and 人 without a measure word is said, so it is no distractor")
+  c.expect(offers_wrong(textOf("你是学生吗"), "你是学生") && offers_wrong(textOf("你是学生吗"), "吗你是学生") &&
+           offers_wrong(textOf("你是学生吗"), "你是学生呢") && offers_wrong(textOf("这是什么"), "这是什么吗") &&
+           offers_wrong(textOf("这是什么"), "什么这是") && offers_wrong(textOf("这是什么"), "这是谁"), "a question gives the particle and question-word mistakes")
+  c.expect(offers_wrong(textOf("我没有猫"), "我不有猫") && offers_wrong(textOf("他没去学校"), "他不去学校"), "没有 and 没 give the 不 mistake")
+  c.expect(offers_wrong(textOf("我吃米饭"), "我米饭吃") && offers_wrong(textOf("我想吃苹果"), "想我吃苹果"), "a verb and an object, and a modal, give their order mistakes")
+  c.expect(confusion_candidates(textOf("杯子")).count() == 0 && confusion_candidates(textOf("xièxie")).count() == 0 &&
+           confusion_candidates(textOf("我叫Anna")).count() == 0 && confusion_candidates(textOf("谁")).count() == 0,
+           "a word, pinyin, mixed text and a bare question word give no distractors")
+}
+
+// The probes of the shipped typed checks (TODO-6507): none offers an accepted answer, many typed items have one, and the first
+// typed checks of G1 to G4 and Q2 all do.
+[effects(heap_alloc)]
+check_probe_items([Reference<Checks> mut] c, [Course] course) {
+  [i32 mut] probed{0}
+  [i32 mut] clash{0}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    [Item] item{course.items[n]}
+    if(probe_applies(item, textOf("check"))) {
+      [ProbeChoices] shown{skill_probe(course, item, 1)}
+      if(shown.labels.count() >= probe_minimum()) {
+        probed = probed + 1
+        for([i32 mut] k{0}; k < shown.labels.count(); ++k) {
+          if(k != shown.right && matches_variant(item, shown.labels[k])) {
+            clash = clash + 1
+          }
+        }
+      }
+    }
+  }
+  c.expect(clash == 0, "no probe option is an answer the grader accepts")
+  c.expect(probed >= 70, "at least seventy typed items have a probe")
+  [i32 mut] missing{0}
+  for([i32 mut] n{0}; n < list_count(textOf("G1-c1 G1-c2 G2-c1 G3-c1 G4-c1 G4-c2 Q2-c1"), " "); ++n) {
+    [StringView] id{list_piece(textOf("G1-c1 G1-c2 G2-c1 G3-c1 G4-c1 G4-c2 Q2-c1"), " ", n)}
+    [Item] item{course.items[item_index(course.items, id)]}
+    [ProbeChoices] shown{skill_probe(course, item, 1)}
+    if(shown.labels.count() < probe_minimum()) {
+      missing = missing + 1
+    }
+  }
+  c.expect(missing == 0, "the first typed checks of G1 to G4 and Q2 all have a probe of three options")
+}
+
 // The choice scaffold on a skill item (TODO-6448): a first miss on a typed check shows a probe with the right answer and
 // distractors; a right choice asks the item again without the options and a right recall gives a coached result that is no
 // evidence; a wrong choice explains and shows the answer; a second miss shows the answer.
@@ -914,9 +979,9 @@ check_scaffold_skill([Reference<Checks> mut] c, [Course] course) {
   c.expect(aboutTheBook, "every option of the book probe uses the book and the table")
   c.expect(hasSwap && hasOrder, "the book probe offers the swapped and the misordered sentence")
   // An answer of no known shape has too few distractors: the question keeps the narrower question.
-  [Item] student{course.items[item_index(course.items, textOf("G1-c1"))]}
-  [ProbeChoices] studentProbe{skill_probe(course, student, 3)}
-  c.expect(studentProbe.labels.count() < probe_minimum(), "an answer without a pattern to break has no probe")
+  [Item] plain{course.items[item_index(course.items, textOf("V3-c2"))]}
+  [ProbeChoices] plainProbe{skill_probe(course, plain, 3)}
+  c.expect(plainProbe.labels.count() < probe_minimum(), "an answer without a pattern to break has no probe")
   [ProbeChoices] sameTurn{skill_probe(course, cat, 3)}
   c.expect(sameTurn.labels[0].view().equals(shown.labels[0].view()), "the same turn gives the same options")
   // Miss, right choice, right recall: a coached result with no evidence.
@@ -1261,6 +1326,8 @@ main() {
   check_flagged_answers(checks, course)
   check_level_five(checks, course)
   check_scaffold_skill(checks, course)
+  check_probe_patterns(checks)
+  check_probe_items(checks, course)
   check_scaffold_words(checks, course)
   check_scaffold_state(checks, course)
   check_chooser(checks, course)

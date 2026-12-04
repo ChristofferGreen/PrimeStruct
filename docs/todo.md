@@ -137,9 +137,9 @@ of sync with them.
 | TODO-6500 | Word introduction page and the batch flow | blocked | hsk1-tutor |
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
-| TODO-6507 | Typed items without a location or existence pattern have no scaffold probe | ready | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6525 | Practise now on a skill shows no question when more than nine lessons must be taught first | ready | hsk1-tutor |
+| TODO-6526 | `f(course, x).field.count()` on a call result fails VM lowering with "cannot resolve struct layout: Course" | ready | vm-lowering |
 | TODO-6464 | A plain float literal stays `f32` in an `f64` context and silently loses digits | ready | literal-inference |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
@@ -546,19 +546,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: playback of listening items; speech capture is TODO-6438.
   - repro: on the live site every listening item shows "This question needs listening" with no way to play it.
 
-- [ ] TODO-6507: Typed items without a location or existence pattern have no scaffold probe
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (follow-up of TODO-6520)
-  - parallel_track: hsk1-tutor
-  - scope: the probe distractors are built from the item's answer (engine_probe_options.prime), which covers the 在 and 有 patterns. A typed item such as 我是学生 or 我想喝茶 now keeps the narrower question after a miss. Add an authored `confusions` field to the item (loader, validator, items) or more generators (的, 吗, 想, measure words), and offer the learner's own wrong sentence when the probe can store it.
-  - acceptance:
-    - at least the G1 to G4 and Q2 typed checks have a probe of three options all made from their own answer
-    - engine_check pins one of them
-  - stop_rule: probe distractors only.
-  - repro: miss G1-c1 (我是学生) in /tutor?skill=G1: the miss goes to the narrower question, not a probe.
-
 
 
 
@@ -660,6 +647,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - web_tutor_check pins a skill whose checks use words from ten lessons
   - stop_rule: the order and number of lessons taught before the first question; no item changes.
   - repro: add a C3 reading check that uses 我想买两本书，他想买三本书 (words from lessons 3, 6, 9, 10, 14 and 16) and an A4 check that uses 哪儿 (lesson 11), then `primevm examples/apps/hsk1_tutor/web_tutor_check.prime` from the repository root: "Practise now on every skill asks a question while audio is off" fails for C3 and A4 (the set of lessons their checks need grows past nine).
+
+- [ ] TODO-6526: `f(course, x).field.count()` on a call result fails VM lowering with "cannot resolve struct layout: Course"
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor (found while implementing TODO-6507)
+  - parallel_track: vm-lowering
+  - scope: in examples/apps/hsk1_tutor/engine_check.prime a check function with a `[Course]` parameter that wrote `if(skill_probe(course, item, 1).labels.count() < probe_minimum())` failed `primevm` with `VM lowering error: vm backend cannot resolve struct layout: Course [PSC2001]`; binding the result first (`[ProbeChoices] shown{skill_probe(course, item, 1)}` then `shown.labels.count()`) lowers and runs. It looks like the family of TODO-6432 (field access on an inlined call), here a field of a call result whose callee takes the struct. The shared primevm predates later compiler fixes, so first re-check the repro on a current build; if it still fails, fix the lowering or give a diagnostic that names the cause.
+  - acceptance:
+    - the repro lowers and runs, or fails with a diagnostic that names the real limit
+    - focused tests only (the owner's machine is slow)
+  - stop_rule: this one lowering failure; no change to how structs are laid out.
+  - repro: in check_probe_items of engine_check.prime replace the local `shown` of the last loop by `skill_probe(course, item, 1).labels.count()` inline, then `primevm examples/apps/hsk1_tutor/engine_check.prime` from the repository root.
 
 - [ ] TODO-6464: A plain float literal stays `f32` in an `f64` context and silently loses digits
   - owner: ai

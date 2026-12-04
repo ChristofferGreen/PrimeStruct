@@ -4,7 +4,9 @@
 //  * a location answer "thing 在 place word" (书在桌子上): the thing and the place swapped (桌子在书上), the wrong place word
 //    (书在桌子下), the wrong order (在桌子上书) and the missing 在 (书桌子上);
 //  * an existence answer "place word 有 thing" (桌子上有书): the wrong place word, 有 first, and the missing 有.
-// An answer of another shape gives none, and the question keeps the narrower question instead of a probe.
+//  * other shapes (negation, 的, time and place order, measure words, question particles, verb and object, modals) come from
+//    engine_probe_patterns.prime when the answer is neither of the two above.
+// An answer of no known shape gives none, and the question keeps the narrower question instead of a probe.
 
 import /std/collections/*
 import /std/text/*
@@ -122,17 +124,24 @@ existence_confusions([StringView] answer) {
   return(out)
 }
 
-// The wrong options of a probe for the typed answer `answer`, at most three, none equal to the answer. Empty when the answer
-// has neither shape.
+// The distinct wrong sentences of the typed answer `answer`, up to eight, none equal to it: the location and existence patterns
+// above and, when those give fewer than two, the other patterns of engine_probe_patterns.prime (negation, 的, time and place,
+// measure words, question particles, verb and object, modals). Empty when the answer has none of these shapes.
 [vector<String> effects(heap_alloc)]
-answer_confusions([StringView] answer) {
+confusion_candidates([StringView] answer) {
   [vector<String> mut] all{location_confusions(answer)}
   [vector<String>] existence{existence_confusions(answer)}
   for([i32 mut] n{0}; n < existence.count(); ++n) {
     all.push(existence[n])
   }
+  if(all.count() < 2) {
+    [vector<String>] others{pattern_confusions(answer)}
+    for([i32 mut] n{0}; n < others.count(); ++n) {
+      all.push(others[n])
+    }
+  }
   [vector<String> mut] out{vector<String>()}
-  for([i32 mut] n{0}; n < all.count() && out.count() < 3; ++n) {
+  for([i32 mut] n{0}; n < all.count() && out.count() < 8; ++n) {
     [bool mut] fresh{!all[n].view().equals(answer)}
     for([i32 mut] m{0}; m < out.count(); ++m) {
       if(out[m].view().equals(all[n].view())) {
@@ -142,6 +151,17 @@ answer_confusions([StringView] answer) {
     if(fresh) {
       out.push(all[n])
     }
+  }
+  return(out)
+}
+
+// The first three wrong options of a probe for the typed answer `answer`. Empty when the answer has no known shape.
+[vector<String> effects(heap_alloc)]
+answer_confusions([StringView] answer) {
+  [vector<String>] candidates{confusion_candidates(answer)}
+  [vector<String> mut] out{vector<String>()}
+  for([i32 mut] n{0}; n < candidates.count() && out.count() < 3; ++n) {
+    out.push(candidates[n])
   }
   return(out)
 }

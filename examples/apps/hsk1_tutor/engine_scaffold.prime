@@ -6,7 +6,9 @@
 // The options are a function of the course, the item and the turn number, so a reload shows the same probe and the page and
 // the grader agree on them without saving the options. The answer of a probe is the position of the chosen option; the order is a shuffle (engine_order.prime).
 //  * A skill item (typed, pinyin or rubric scoring) gets the wrong sentences of its own pattern as distractors (swapped thing and
-//    place, wrong place word, wrong order, missing 在: engine_probe_options.prime), never another item's answer.
+//    place, wrong place word, wrong order, missing 在, 是 and 的 and measure words and question particles broken in one place:
+//    engine_probe_options.prime and engine_probe_patterns.prime), never another item's answer and never a sentence the grader
+//    accepts.
 //  * A word recall question gets other words' Hanzi (`word_options`, words with a different meaning).
 // A question with fewer than three options (two distractors) is not scaffolded and keeps the narrower question.
 
@@ -48,7 +50,14 @@ skill_probe([Course] course, [Item] item, [i32] turn) {
   [vector<String> mut] labels{vector<String>()}
   [String] answer{model_answer(item)}
   labels.push(model_answer(item))
-  [vector<String>] wrong{answer_confusions(answer.view())}
+  [vector<String>] candidates{confusion_candidates(answer.view())}
+  [vector<String> mut] wrong{vector<String>()}
+  for([i32 mut] n{0}; n < candidates.count() && wrong.count() < 3; ++n) {
+    // A wrong sentence that the grader accepts is no distractor (a natural variant of the answer).
+    if(!matches_variant(item, candidates[n])) {
+      wrong.push(candidates[n])
+    }
+  }
   if(wrong.count() >= probe_minimum() - 1) {
     for([i32 mut] n{0}; n < wrong.count(); ++n) {
       labels.push(wrong[n])
