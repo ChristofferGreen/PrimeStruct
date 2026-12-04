@@ -114,6 +114,8 @@ Grading:
   two tile passes equal one typed pass toward mastery; and wherever a skill level counts evidence, a tile answer
   counts 0.5 of a typed answer. A wrong tile answer counts as a full miss. Switching from tiles to typing during a
   question makes it a typed answer; switching to tiles after a typed miss is the scaffold, which counts as tiles.
+- The learner is told: the first-step guide (/start/pinyin) explains the two ways to answer and that tiles count
+  half, and the toggle carries a short note ("Tiles count half").
 - Slot frames in tile mode show a small set of tiles per slot: the right fillers mixed with fillers of other categories.
 
 ## 6. Fitting the sentence to the learner
