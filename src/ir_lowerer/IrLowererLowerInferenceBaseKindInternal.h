@@ -294,10 +294,12 @@ inline bool inferBaseSetupSemanticFieldAccessKind(const Expr &receiver,
     }
   }
   if (!trimmedReceiverType.empty()) {
-    candidateStructPaths.push_back(trimmedReceiverType);
+    // Struct definitions are keyed by their absolute path, so the absolute spelling goes first: a lookup of the bare
+    // name fails and leaves a layout error behind that a later, unrelated statement then reports.
     if (trimmedReceiverType.front() != '/') {
       candidateStructPaths.push_back("/" + trimmedReceiverType);
     }
+    candidateStructPaths.push_back(trimmedReceiverType);
   }
   for (const std::string &structPath : candidateStructPaths) {
     StructSlotFieldInfo fieldInfo;
