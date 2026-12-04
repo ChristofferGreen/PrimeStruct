@@ -168,12 +168,11 @@ of sync with them.
 | TODO-6650 | Slot frames for time words and for words whose neighbours are other little words | ready | hsk1-tutor |
 | TODO-6651 | Typed slot answers without spaces are split by the vocabulary | ready | hsk1-tutor |
 | TODO-6655 | Answer frame for a noun: the question names the verb, the learner answers with the noun | ready | hsk1-tutor |
-| TODO-6674 | Word page layout: section order and a folded Advanced section | ready | hsk1-tutor |
-| TODO-6675 | How to use it: usage notes with common mistakes, comparisons, tone changes and register | blocked | hsk1-tutor |
+| TODO-6675 | How to use it: usage notes with common mistakes, comparisons, tone changes and register | ready | hsk1-tutor |
 | TODO-6676 | Goes with: words that pair with this one, its measure word, and words containing the character | blocked | hsk1-tutor |
-| TODO-6677 | Traditional form, simplification patterns and merged characters in the Advanced section | blocked | hsk1-tutor |
+| TODO-6677 | Traditional form, simplification patterns and merged characters in the Advanced section | ready | hsk1-tutor |
 | TODO-6678 | Taiwan differences: other words, other readings and false friends | blocked | hsk1-tutor |
-| TODO-6679 | Easy to confuse: look-alike and sound-alike characters, and the same component | blocked | hsk1-tutor |
+| TODO-6679 | Easy to confuse: look-alike and sound-alike characters, and the same component | ready | hsk1-tutor |
 | TODO-6680 | Wrong-answer feedback links to the usage note that explains the mistake | blocked | hsk1-tutor |
 | TODO-6652 | Slot frame search runs again on every request; keep it per turn | ready | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
@@ -1708,26 +1707,12 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: nouns only.
   - repro: practise 茶 on the use track: it gets the gap, the slot frames and the build, never an answer question.
 
-- [ ] TODO-6674: Word page layout: section order and a folded Advanced section
+- [ ] TODO-6675: How to use it: usage notes with common mistakes, comparisons, tone changes and register
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor word page sections (docs/Hsk1WordPagePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordPagePlan.md section 1. Reorder web_word.prime to header, How to use it, Goes with, Examples, How it is built and written; add one Advanced `<details>` section, closed by default, that later leaves fill. An empty section or an empty Advanced section is left out. No script needed.
-  - acceptance:
-    - the word page of 我 shows the sections in the plan's order and no empty heading
-    - the Advanced section is closed on load and opens without the script
-  - stop_rule: the order and the Advanced container.
-  - repro: the word page has three sections and no place for advanced material.
-
-- [ ] TODO-6675: How to use it: usage notes with common mistakes, comparisons, tone changes and register
-  - owner: ai
-  - status: blocked
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor word page sections (docs/Hsk1WordPagePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6674
   - scope: docs/Hsk1WordPagePlan.md section 2. Write course/usage.json for every course word with a real pitfall (mistakes as wrong/right sentence pairs with a plain reason, shared comparison notes, tone changes, register); load it; show it as the How to use it section. check_hsk1_course.py checks that every word and comparison id exists and that the right sentences use course words.
   - acceptance:
     - the pages of 是, 不, 也, 们, 再见 and 两 show their notes
@@ -1750,11 +1735,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6677: Traditional form, simplification patterns and merged characters in the Advanced section
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor word page sections (docs/Hsk1WordPagePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6674
   - scope: docs/Hsk1WordPagePlan.md section 3. Load course/traditional.json (TODO-6673); show the word in Taiwan-standard traditional characters beside the simplified ones with stroke counts; shared notes for the simplification patterns (言→讠, 金→钅, 食→饣, 貝→贝, 門→门, 車→车, 見→见) linked from each character that shows one; a hand-curated merged-characters note for 后 发 面 系 只 几 里 钟 干 (钟: 鐘 for clock, 鍾 for the name; OpenCC's first choice 鍾 is wrong for 分钟), leaving out rare variants such as 傢 盃 菓; and where traditional characters are used. Credit OpenCC on /about.
   - acceptance:
     - the page of 谢谢 shows 謝謝 and the 言→讠 note; the page of 后 shows 後 and the merge note; the page of 我 shows no traditional section
@@ -1777,11 +1761,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6679: Easy to confuse: look-alike and sound-alike characters, and the same component
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor word page sections (docs/Hsk1WordPagePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6674
   - scope: docs/Hsk1WordPagePlan.md section 5. A curated list of look-alikes (人/入/八, 大/太/犬, 天/夫, 土/士, 日/曰, 买/卖, 己/已) and sound-alikes (他/她/它, 在/再, 是/事/试) among course characters, each with one line on telling them apart; plus the course characters that share a component (from characters.json parts). In the Advanced section.
   - acceptance:
     - the page of 买 shows 卖 with a line telling them apart; the page of 在 shows 再

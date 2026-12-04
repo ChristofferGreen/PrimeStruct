@@ -352,6 +352,43 @@ write_examples([/std/html/Writer mut] page, [Course] course, [StringView] word) 
   page.endElement("section")
 }
 
+// The "How to use it" section (docs/Hsk1WordPagePlan.md section 2). Only a hook for now: no word has usage notes yet, so it
+// writes nothing and the page shows no heading (TODO-6675 fills it).
+[effects(heap_alloc)]
+write_usage_section([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry) {
+  return()
+}
+
+// Whether the Advanced section has anything to show for `entry`. Each later leaf adds its own check here (traditional forms,
+// Taiwan differences, easy to confuse: docs/Hsk1WordPagePlan.md sections 3 and 5).
+[bool effects(none)]
+advanced_has_content([Course] course, [VocabEntry] entry) {
+  return(false)
+}
+
+// The parts of the Advanced section, in the order of the plan. Each later leaf writes its part here and counts it in
+// `advanced_has_content`.
+[effects(heap_alloc)]
+write_advanced_parts([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry) {
+}
+
+// The Advanced section, the last of the page: one `details` element, closed on load, that opens without the script. It is left
+// out when it has nothing to show, so no empty heading appears.
+[effects(heap_alloc)]
+write_advanced_section([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry) {
+  if(!advanced_has_content(course, entry)) {
+    return()
+  }
+  open_tag(page, "details", "advanced")
+  open_tag(page, "summary", "")
+  page.text("Advanced")
+  page.endElement("summary")
+  open_tag(page, "div", "advancedbody")
+  write_advanced_parts(page, course, entry)
+  page.endElement("div")
+  page.endElement("details")
+}
+
 // The word introduction page for vocabulary entry `index`. `eyebrow` is the line above the word. In a batch (`inBatch`) the
 // page ends with the Next button (`nextLabel`, a POST of `step` to /group/next); otherwise it links back to the Words page
 // and to practising the word.
@@ -391,8 +428,10 @@ word_intro_page([Course] course, [i32] index, [StringView] eyebrow, [bool] inBat
     page.attribute("height", "160")
     page.endElement("figure")
   }
-  write_build_section(page, course, entry.hanzi.view())
+  write_usage_section(page, course, entry)
   write_examples(page, course, entry.hanzi.view())
+  write_build_section(page, course, entry.hanzi.view())
+  write_advanced_section(page, course, entry)
   open_tag(page, "div", "row")
   if(inBatch) {
     page.beginForm("post", "/group/next")
