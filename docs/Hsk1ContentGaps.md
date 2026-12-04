@@ -12,9 +12,9 @@ check still reports 0 problems: every gap below is missing content, not wrong co
 | vocabulary.json, pictures drawn | 103 | 124 picture words | one per picture word; groups 1 to 25 drawn, the rest with their content |
 | vocabulary.json, categories | 309 | 309 | full |
 | vocabulary.json, part of speech | 0 | 309 | WordGroupsPlan section 2 (TODO-6555) |
-| vocabulary.json, contrast pair | 0 | 185 contrast words | WordGroupsPlan section 2 (TODO-6556) |
+| vocabulary.json, contrast pair | 43 | 185 contrast words | WordGroupsPlan section 2 (TODO-6556) |
 | words that are the target of a sentence | 268 | 309 | every content word of a complete group has 3 per band |
-| words in no item and in no group line | 35 | 309 | every word practised (TODO-6408, TODO-6409) |
+| words in no item and in no group line | 0 | 309 | every word practised (TODO-6408, TODO-6409) |
 | characters.json, told origin | 126 | 250 | 124 say "origin lost" by design where the source has none for the simplified shape |
 | groups.json, contentComplete | 25 | 29 | all 29 |
 | groups.json, words in complete groups | 273 | 309 | 309 |

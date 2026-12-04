@@ -404,29 +404,62 @@ write_contrast_line([/std/html/Writer mut] page, [Course] course, [GroupLine] li
   page.endElement("details")
 }
 
+// The index in `group.contrasts` of the pair for `word`, or -1.
+[i32 effects(none)]
+contrast_index([WordGroup] group, [StringView] word) {
+  for([i32 mut] n{0}; n < group.contrasts.count(); ++n) {
+    if(group.contrasts[n].word.view().equals(word)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// The group that holds the contrast pair of `word`: the word's own group, else the first later group that has one (请 needs
+// a verb and 请问 a question, words of later groups, so their pairs come from the first group that has the words,
+// TODO-6809, as the examples do), else -1.
+[i32 effects(heap_alloc)]
+contrast_group_of([Course] course, [StringView] word) {
+  [i32] own{group_of_word(course.groups, word)}
+  if(own < 0) {
+    return(-1)
+  }
+  for([i32 mut] n{own}; n < course.groups.count(); ++n) {
+    if(contrast_index(course.groups[n], word) >= 0) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
 // The contrast pair of `word` (TODO-6556) as a "Compare" section of two lines, or nothing when the word has none: a word
-// that cannot be drawn (也, 了, 吗 ...) shows what it adds instead of a picture. The pair is in the word's own group.
+// that cannot be drawn (也, 了, 吗 ...) shows what it adds instead of a picture. The pair is in the word's own group, or in
+// the first later group that has words to show it with (the page then says which group).
 [effects(heap_alloc)]
 write_contrast_section([/std/html/Writer mut] page, [Course] course, [StringView] word) {
-  [i32] groupPos{group_of_word(course.groups, word)}
+  [i32] groupPos{contrast_group_of(course, word)}
   if(groupPos < 0) {
     return()
   }
-  for([i32 mut] n{0}; n < course.groups[groupPos].contrasts.count(); ++n) {
-    if(course.groups[groupPos].contrasts[n].word.view().equals(word)) {
-      open_tag(page, "section", "examples contrast")
-      page.attribute("aria-labelledby", "contrast-h")
-      open_tag(page, "h2", "")
-      page.attribute("id", "contrast-h")
-      page.text("Compare")
-      page.endElement("h2")
-      text_tag(page, "p", "small", "Two lines that differ in what this word adds. Tap one to see its pinyin and meaning.")
-      write_contrast_line(page, course, course.groups[groupPos].contrasts[n].a)
-      write_contrast_line(page, course, course.groups[groupPos].contrasts[n].b)
-      page.endElement("section")
-      return()
-    }
+  [WordGroup] group{course.groups[groupPos]}
+  [i32] at{contrast_index(group, word)}
+  open_tag(page, "section", "examples contrast")
+  page.attribute("aria-labelledby", "contrast-h")
+  open_tag(page, "h2", "")
+  page.attribute("id", "contrast-h")
+  page.text("Compare")
+  page.endElement("h2")
+  text_tag(page, "p", "small", "Two lines that differ in what this word adds. Tap one to see its pinyin and meaning.")
+  if(groupPos != group_of_word(course.groups, word)) {
+    [String mut] where{String{}}
+    where.append("These lines use words of a later group: ")
+    where.appendString(group.title)
+    where.append(".")
+    text_tag(page, "p", "small", where.view())
   }
+  write_contrast_line(page, course, group.contrasts[at].a)
+  write_contrast_line(page, course, group.contrasts[at].b)
+  page.endElement("section")
 }
 
 // How many course words a "Goes with" list shows at most.

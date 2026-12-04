@@ -160,8 +160,13 @@ pronoun, question, number, quantity, measure, particle, affix, conjunction, prep
 309 entries have it. Contrast pairs (TODO-6556): an optional `contrasts` array of a group in groups.json, each
 `{word, a, b}` with two segmented lines and their meanings. The word is a contrast word of that group, both lines use
 only words the group may use, the lines differ and one of them contains the word (见 and 们 sit inside 再见 and 他们).
-The page shows a Compare section with the two lines as tap-to-open details. Groups 1 to 5 have 37 pairs; the words with
-no natural pair in their scope are TODO-6809.
+The page shows a Compare section with the two lines as tap-to-open details. Groups 1 to 5 have 37 pairs. A word whose own
+group has no natural pair (TODO-6809) gets its pair in the first later group that has the words, with the scope rule of
+that group unchanged: the owner rule accepts a pair for a word of the holding group or of an earlier one, refuses a second
+pair when the word's own group already has one, and the page says which group the lines come from (`contrast_group_of` in
+web_word.prime, as `example_group_of` does for the examples). 太 needs no fallback (不太高兴 uses only words of group 4).
+The others: 请问 in questions (请问，这是什么？), 请 in names-countries (请说汉语。), 再 in everyday-actions (他明天再来。), and
+一点儿 and 有点儿 in shopping (这个贵一点儿。, 这个有点儿贵。). That makes 43 pairs.
 
 ### 2a. How a character is built
 

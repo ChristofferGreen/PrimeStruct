@@ -146,21 +146,12 @@ of sync with them.
 | TODO-6808 | The syllabus owner decides whether 外国 and 国外 become vocabulary entries | deferred | hsk1-tutor |
 | TODO-6813 | word_intro_page still carries the batch variant (inBatch, Next button) that no route uses any more | ready | hsk1-tutor |
 | TODO-6788 | The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line | ready | hsk1-tutor |
-| TODO-6809 | Six contrast words of groups 1 to 5 have no contrast pair | ready | hsk1-tutor |
-| TODO-6811 | A template's `{s}` ending writes "studys" for a verb ending in a consonant and y | ready | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6557 | `f(course, g(course)).count()` on a String call result fails VM lowering with "cannot resolve struct layout: Course" | ready | vm-lowering |
 | TODO-6558 | `primec --emit=optcpp` cannot resolve struct layout: Course for a struct field passed as an argument or a call result used as an argument | ready | vm-lowering |
 | TODO-6526 | `f(course, x).field.count()` on a call result fails VM lowering with "cannot resolve struct layout: Course" | ready | vm-lowering |
 | TODO-6464 | A plain float literal stays `f32` in an `f64` context and silently loses digits | ready | literal-inference |
-| TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
-| TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
-| TODO-6473 | The HSK 1 course teaches and practises the food, measure words and shopping words | deferred | hsk1-tutor |
-| TODO-6474 | The HSK 1 course teaches and practises the time, numbers and weather words | deferred | hsk1-tutor |
-| TODO-6475 | The HSK 1 course teaches and practises the school and work words | deferred | hsk1-tutor |
-| TODO-6476 | The HSK 1 course teaches and practises the health, leisure and wants words | deferred | hsk1-tutor |
-| TODO-6477 | The HSK 1 course teaches and practises the descriptions, questions, reference and social words | deferred | hsk1-tutor |
 | TODO-6571 | Learn on the Words page keeps teaching words instead of returning to the session mix | ready | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6615 | The word buttons of an order question do nothing without the script | ready | hsk1-tutor |
@@ -628,31 +619,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: these two words; no other word-list change.
   - repro: `grep -n "外 国" examples/apps/hsk1_tutor/course/groups.json` lists the cut lines.
 
-- [ ] TODO-6809: Six contrast words of groups 1 to 5 have no contrast pair
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor word groups (follow-up of TODO-6556)
-  - parallel_track: hsk1-tutor
-  - scope: TODO-6556 wrote 37 contrast pairs for groups 1 to 5. Six contrast words have none because no natural pair uses only the words of their group and the groups it requires: 请 and 请问 (greetings: 请 needs a verb such as 请坐 or 请进, 请问 a question), 太 (very-also-all: 太好了 needs 了, group 6 or later), 再 (needs a verb, 再说, or only stands in 再见), 一点儿 and 有点儿 (a negative adjective, 有点儿贵 or 有点儿累, is in a later group). Decide for each: a pair built from a later group's words shown with a note, or no pair (the page keeps its examples). Do not loosen the scope rule of course_validate_contrast.prime without deciding it here.
-  - acceptance:
-    - each of the six words has a pair that passes the contrast check, or the decision not to give it one is written in docs/Hsk1WordGroupsPlan.md
-  - stop_rule: these six words; the pairs of groups 6 to 29 are separate leaves.
-  - repro: `python3 scripts/check_hsk1_course.py --gaps`: "contrast words with a contrast pair" is 37 of 185, and 请 shows no Compare section.
-
-- [ ] TODO-6811: A template's `{s}` ending writes "studys" for a verb ending in a consonant and y
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence templates (found doing TODO-6715)
-  - parallel_track: hsk1-tutor
-  - scope: engine_template_english.prime and its mirror in scripts/check_hsk1_course.py add `s` after the short gloss of a verb fill, so 学习 gives "The doctor studys in the evening." The two `{s}` and `{es}` markers cannot spell study to studies, carry to carries, or try to tries. T-part-of-day leaves 学习 out for now. Teach the marker the y rule in both places (and keep the check's English test), then allow 学习 in T-part-of-day and T-want-do again where it reads naturally.
-  - acceptance:
-    - the English of a template with 学习 as the verb reads "studies" in the app and in `check_hsk1_course.py --sentences`
-    - the two implementations agree
-  - stop_rule: the verb ending of `{s}` and `{es}`.
-  - repro: put 学习 back into T-part-of-day's action list (templates.json) and run `python3 scripts/check_hsk1_course.py --sentences`: the sample reads "studys".
-
 - [ ] TODO-6716: A native speaker reads word groups 6 to 29 and fills reviewed_by
   - owner: human
   - status: deferred
@@ -841,113 +807,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a test pins each form; docs/spec/literals-and-composite-construction.md describes the rule
   - stop_rule: float literal typing from context; integer literals are TODO-6439.
   - repro: `[int effects(none)] main() { [f64] y{0.1}  [f64] z{0.1f64}  if(y == z) { return(0) }  return(1) }` with `primevm`: exits 1.
-
-- [ ] TODO-6408: Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (found by TODO-6401)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6401
-  - scope: the coverage report of examples/apps/hsk1_tutor/course_check.prime lists 29 `gap vocabulary-not-practised` words (爸爸, 哪, 看, 听, 会, 住, 工作, the social formulas 谢谢 不客气 对不起 没关系 再见 高兴, 中国, 大, 小 and others) and the grammar gap `G-ye-dou` (也 and 都). Write checks, a remediation and withheld items for them in the item files of their skill (greetings: A1; 看 听 住 工作: G1; 会: G4; 大 小 多 少: A2; 也 都: G1 or G2), each only with words their lesson introduced, and keep every skill's invariants. Read the gap list from `primevm examples/apps/hsk1_tutor/course_check.prime`.
-  - acceptance:
-    - the report has no `vocabulary-not-practised` gap and no `grammar` gap for the words of the lessons that exist; the course check exits 0
-    - the test case that expects `gap grammar G-ye-dou` in tests/unit/backend_host/test_hsk1_course.cpp is changed to the new gap list (or to none)
-    - full release gate green
-  - stop_rule: the words that are already taught; new vocabulary is TODO-6409.
-
-- [ ] TODO-6409: The HSK 1 course teaches and practises the syllabus entries the inventory adds
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (found by TODO-6401)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6407, TODO-6473, TODO-6474, TODO-6475, TODO-6476, TODO-6477
-  - scope: TODO-6407 completed the inventory (309 entries: 300 syllabus words and 9 outside; 51 grammar points, 15 tasks, 246 recognition characters, all verified). Add lessons (introducing the new words by topic: family, daily actions, places, food, weather, time, shopping) and graded items to examples/apps/hsk1_tutor/course/lessons.json and the items_*.json files until the coverage report has no gap. Count of the words no lesson teaches yet is in `primevm examples/apps/hsk1_tutor/course_check.prime` (`gap vocabulary-not-taught`); the tags of the new words are time, daily actions, people, descriptions, food, school, location, numbers, social, family, questions, things, places, reference, travel, shopping, wants, measure words, weather, leisure, work, health. The audit also lists the grammar points, tasks and recognition characters (`gap character`) no graded item uses. Umbrella: split by topic into TODO-6470 (family and people), TODO-6471 (daily actions and things), TODO-6472 (places, location, travel), TODO-6473 (food, measure words, shopping), TODO-6474 (time, numbers, weather), TODO-6475 (school and work), TODO-6476 (health, leisure, wants) and TODO-6477 (descriptions, questions, reference, social); the grammar points, tasks and recognition characters that remain are a follow-up after these close. 2026-12-03: TODO-6470 to 6472 landed; 6473 to 6477 are deferred in favour of the word groups of docs/Hsk1WordGroupsPlan.md.
-  - acceptance:
-    - the coverage report lists no `vocabulary-not-taught` or `vocabulary-not-practised` gap; the course check exits 0
-    - full release gate green
-  - stop_rule: closes when the eight slice leaves are done; the vocabulary gap lines are the check. The 27 already-taught words no item practises are TODO-6408.
-
-- [ ] TODO-6473: The HSK 1 course teaches and practises the food, measure words and shopping words
-  - owner: ai
-  - status: deferred
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (slice of TODO-6409)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6407
-  - notes: 2026-12-03, deferred: the owner chose to teach words in ordered topic groups with introduction pages and stories (docs/Hsk1WordGroupsPlan.md); these words are taught by the group content leaves (TODO-6502 and the group leaves after it). Close this leaf when those groups cover its words.
-  - scope: the words (from the `gap vocabulary-not-taught` and `gap vocabulary-not-practised` lines of `primevm examples/apps/hsk1_tutor/course_check.prime`) are food: 包子 菜 饭 好吃 鸡蛋 饺子 面包 面条儿 牛奶 水果 晚饭 午饭 早饭 做饭; measure words: 件 口 些 只; shopping: 贵 卖 便宜 元. Add a food and meals lesson under A2, a measure-word lesson under Q2 and a shopping lesson under Q4 to course/lessons.json, and graded checks (reading, typed and order items, no audio-only ones) and a remediation item per lesson to the items_*.json file of the skill, each only with words introduced by its lesson or earlier, natural sentences, accurate pinyin and a gloss, and every reasonable accepted variant of a typed answer. Keep every skill's invariants (checks, remediation, withheld) and the TODO-6459 rule (no lesson example is the exact answer of a check that follows). Update the pinned counts in load_check.prime and the coverage expectations in tests/unit/backend_host/test_hsk1_course.cpp.
-  - acceptance:
-    - the coverage report lists none of these words under `vocabulary-not-taught` or `vocabulary-not-practised`; the six hsk1_tutor checks (course, load, engine, web, web_tutor, assessment) exit 0
-    - the test case pinning the coverage numbers in tests/unit/backend_host/test_hsk1_course.cpp matches the new report
-    - full release gate green
-  - repro: `primevm examples/apps/hsk1_tutor/course_check.prime` run from the repository root prints a `gap vocabulary-not-taught` line for each of these words (and the matching `gap vocabulary-not-practised` line).
-  - stop_rule: these words only; the other slices are the sibling leaves under TODO-6409; no engine or UI changes.
-
-- [ ] TODO-6474: The HSK 1 course teaches and practises the time, numbers and weather words
-  - owner: ai
-  - status: deferred
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (slice of TODO-6409)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6407
-  - notes: 2026-12-03, deferred: the owner chose to teach words in ordered topic groups with introduction pages and stories (docs/Hsk1WordGroupsPlan.md); these words are taught by the group content leaves (TODO-6502 and the group leaves after it). Close this leaf when those groups cover its words.
-  - scope: the words (from the `gap vocabulary-not-taught` and `gap vocabulary-not-practised` lines of `primevm examples/apps/hsk1_tutor/course_check.prime`) are time: 白天 分 分钟 后 今年 明年 年 去年 日 时候 时间 天 晚 晚上 小时 星期日 星期天 早 早上 中午; numbers: 百 半 第 千 一半; weather: 下雨 雪 雨. Add two time lessons under Q3 (days and years; parts of the day and minutes), a numbers lesson under Q1 and a weather lesson under A2 to course/lessons.json, and graded checks (reading, typed and order items, no audio-only ones) and a remediation item per lesson to the items_*.json file of the skill, each only with words introduced by its lesson or earlier, natural sentences, accurate pinyin and a gloss, and every reasonable accepted variant of a typed answer. Keep every skill's invariants (checks, remediation, withheld) and the TODO-6459 rule (no lesson example is the exact answer of a check that follows). Update the pinned counts in load_check.prime and the coverage expectations in tests/unit/backend_host/test_hsk1_course.cpp.
-  - acceptance:
-    - the coverage report lists none of these words under `vocabulary-not-taught` or `vocabulary-not-practised`; the six hsk1_tutor checks (course, load, engine, web, web_tutor, assessment) exit 0
-    - the test case pinning the coverage numbers in tests/unit/backend_host/test_hsk1_course.cpp matches the new report
-    - full release gate green
-  - repro: `primevm examples/apps/hsk1_tutor/course_check.prime` run from the repository root prints a `gap vocabulary-not-taught` line for each of these words (and the matching `gap vocabulary-not-practised` line).
-  - stop_rule: these words only; the other slices are the sibling leaves under TODO-6409; no engine or UI changes.
-
-- [ ] TODO-6475: The HSK 1 course teaches and practises the school and work words
-  - owner: ai
-  - status: deferred
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (slice of TODO-6409)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6407
-  - notes: 2026-12-03, deferred: the owner chose to teach words in ordered topic groups with introduction pages and stories (docs/Hsk1WordGroupsPlan.md); these words are taught by the group content leaves (TODO-6502 and the group leaves after it). Close this leaf when those groups cover its words.
-  - scope: the words (from the `gap vocabulary-not-taught` and `gap vocabulary-not-practised` lines of `primevm examples/apps/hsk1_tutor/course_check.prime`) are school: 大学 大学生 读 读书 汉语 汉字 课 上课 上学 同学 问题 下课 小学 小学生 写 学 中文 中学 中学生 字; work: 公司 上班 下班. Add a school people and places lesson under V2, a study verbs lesson under G1 and a work lesson under A2 to course/lessons.json, and graded checks (reading, typed and order items, no audio-only ones) and a remediation item per lesson to the items_*.json file of the skill, each only with words introduced by its lesson or earlier, natural sentences, accurate pinyin and a gloss, and every reasonable accepted variant of a typed answer. Keep every skill's invariants (checks, remediation, withheld) and the TODO-6459 rule (no lesson example is the exact answer of a check that follows). Update the pinned counts in load_check.prime and the coverage expectations in tests/unit/backend_host/test_hsk1_course.cpp.
-  - acceptance:
-    - the coverage report lists none of these words under `vocabulary-not-taught` or `vocabulary-not-practised`; the six hsk1_tutor checks (course, load, engine, web, web_tutor, assessment) exit 0
-    - the test case pinning the coverage numbers in tests/unit/backend_host/test_hsk1_course.cpp matches the new report
-    - full release gate green
-  - repro: `primevm examples/apps/hsk1_tutor/course_check.prime` run from the repository root prints a `gap vocabulary-not-taught` line for each of these words (and the matching `gap vocabulary-not-practised` line).
-  - stop_rule: these words only; the other slices are the sibling leaves under TODO-6409; no engine or UI changes.
-
-- [ ] TODO-6476: The HSK 1 course teaches and practises the health, leisure and wants words
-  - owner: ai
-  - status: deferred
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (slice of TODO-6409)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6407
-  - notes: 2026-12-03, deferred: the owner chose to teach words in ordered topic groups with introduction pages and stories (docs/Hsk1WordGroupsPlan.md); these words are taught by the group content leaves (TODO-6502 and the group leaves after it). Close this leaf when those groups cover its words.
-  - scope: the words (from the `gap vocabulary-not-taught` and `gap vocabulary-not-practised` lines of `primevm examples/apps/hsk1_tutor/course_check.prime`) are health: 医生 病 看病 生病; leisure: 唱 电影 歌 玩; wants: 不要 觉得 可以. Add a health lesson and a leisure lesson under A2 and a wants and permission lesson under G4 to course/lessons.json, and graded checks (reading, typed and order items, no audio-only ones) and a remediation item per lesson to the items_*.json file of the skill, each only with words introduced by its lesson or earlier, natural sentences, accurate pinyin and a gloss, and every reasonable accepted variant of a typed answer. Keep every skill's invariants (checks, remediation, withheld) and the TODO-6459 rule (no lesson example is the exact answer of a check that follows). Update the pinned counts in load_check.prime and the coverage expectations in tests/unit/backend_host/test_hsk1_course.cpp.
-  - acceptance:
-    - the coverage report lists none of these words under `vocabulary-not-taught` or `vocabulary-not-practised`; the six hsk1_tutor checks (course, load, engine, web, web_tutor, assessment) exit 0
-    - the test case pinning the coverage numbers in tests/unit/backend_host/test_hsk1_course.cpp matches the new report
-    - full release gate green
-  - repro: `primevm examples/apps/hsk1_tutor/course_check.prime` run from the repository root prints a `gap vocabulary-not-taught` line for each of these words (and the matching `gap vocabulary-not-practised` line).
-  - stop_rule: these words only; the other slices are the sibling leaves under TODO-6409; no engine or UI changes.
-
-- [ ] TODO-6477: The HSK 1 course teaches and practises the descriptions, questions, reference and social words
-  - owner: ai
-  - status: deferred
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (slice of TODO-6409)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6407
-  - notes: 2026-12-03, deferred: the owner chose to teach words in ordered topic groups with introduction pages and stories (docs/Hsk1WordGroupsPlan.md); these words are taught by the group content leaves (TODO-6502 and the group leaves after it). Close this leaf when those groups cover its words.
-  - scope: the words (from the `gap vocabulary-not-taught` and `gap vocabulary-not-practised` lines of `primevm examples/apps/hsk1_tutor/course_check.prime`) are descriptions: 对 非常 还 好看 好听 好玩儿 忙 漂亮 新 一点儿 一些 有点儿 真; questions: 哪个 哪里 哪些 怎么 怎么样; reference: 那个 那些 有的 有些 这个 这些; social: 爱 吧 见 没事 请问 喂. Add a descriptions lesson under G1, a question-words lesson under G2, a this-one/that-one lesson under L1 and a social formulas lesson under A1 to course/lessons.json, and graded checks (reading, typed and order items, no audio-only ones) and a remediation item per lesson to the items_*.json file of the skill, each only with words introduced by its lesson or earlier, natural sentences, accurate pinyin and a gloss, and every reasonable accepted variant of a typed answer. Keep every skill's invariants (checks, remediation, withheld) and the TODO-6459 rule (no lesson example is the exact answer of a check that follows). Update the pinned counts in load_check.prime and the coverage expectations in tests/unit/backend_host/test_hsk1_course.cpp.
-  - acceptance:
-    - the coverage report lists none of these words under `vocabulary-not-taught` or `vocabulary-not-practised`; the six hsk1_tutor checks (course, load, engine, web, web_tutor, assessment) exit 0
-    - the test case pinning the coverage numbers in tests/unit/backend_host/test_hsk1_course.cpp matches the new report
-    - full release gate green
-  - repro: `primevm examples/apps/hsk1_tutor/course_check.prime` run from the repository root prints a `gap vocabulary-not-taught` line for each of these words (and the matching `gap vocabulary-not-practised` line).
-  - stop_rule: these words only; the other slices are the sibling leaves under TODO-6409; no engine or UI changes.
 
 - [ ] TODO-6410: The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios
   - owner: ai

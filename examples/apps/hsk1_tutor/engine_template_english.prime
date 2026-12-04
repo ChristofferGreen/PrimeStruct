@@ -10,7 +10,8 @@
 //   {num n m}    the number fill n with the noun of fill m (or a noun written out, as in `{num 2 book}`), the noun in the
 //                plural unless the number is 一: "three friends", "one cup"
 //   {s} {es}     the verb ending of the sentence's subject (the first slot): "s" or "es" after he, she, a name or a single
-//                person noun, nothing after I, you, we, they and a plural
+//                person noun, nothing after I, you, we, they and a plural; {s} after a verb that ends in a consonant and y
+//                turns the y into "ies" (study, studies), as "carries" and "tries" do (TODO-6811)
 //   {do} {have} {be}   do/does, have/has and am/are/is for that subject
 //
 // The first letter of the sentence is made a capital. scripts/check_hsk1_course.py mirrors every rule here and checks the
@@ -189,6 +190,16 @@ verb_marker([StringView] head, [i32] kind) {
   return(head.toOwned())
 }
 
+// Whether `text` ends in a consonant and y, the verbs whose third-person ending is "ies": study, carry, try.
+[bool effects(none)]
+ends_in_consonant_y([StringView] text) {
+  [i32] last{text.count() - 1}
+  if(last < 1 || convert<i32>(text.byteAt(last)) != 121) {
+    return(false)
+  }
+  return(!list_has(textOf("a e i o u"), " ", text.slice(last - 1, last)))
+}
+
 // The words the marker `marker` (the text between the braces) stands for.
 [String effects(heap_alloc)]
 expand_marker([Course] course, [StringView] marker, [StringView] fills) {
@@ -241,8 +252,14 @@ template_meaning([Course] course, [SentenceTemplate] entry, [StringView] fills) 
       at = pattern.count()
     } else {
       text_add(meaning, rest.slice(0, open))
-      [String] piece{expand_marker(course, rest.slice(open + 1, close), fills)}
-      text_add(meaning, piece.view())
+      [StringView] marker{rest.slice(open + 1, close)}
+      if(marker.equals(textOf("s")) && subject_kind(list_piece(fills, " ", 0)) == 2 && ends_in_consonant_y(meaning.view())) {
+        meaning.popByte()
+        meaning.append("ies")
+      } else {
+        [String] piece{expand_marker(course, marker, fills)}
+        text_add(meaning, piece.view())
+      }
       at = at + close + 1
     }
   }

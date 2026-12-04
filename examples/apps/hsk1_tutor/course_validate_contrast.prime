@@ -1,5 +1,5 @@
 // Rules for the contrast pairs of the words that cannot be drawn (TODO-6556, docs/Hsk1WordGroupsPlan.md section 2): a pair
-// belongs to a word of its own group that is marked `contrast`, both lines use only the words the group may use (the same
+// belongs to a word that is marked `contrast` and is of its own group (or of an earlier one), both lines use only the words the group may use (the same
 // rule as a sentence: the group's words and the words of the groups it requires), each line joins back to its text, the two
 // lines differ, and the word is in at least one of them. Each rule is one small function that reports into `Problems`.
 // scripts/check_hsk1_course.py checks the same rules.
@@ -12,7 +12,9 @@ import /std/collections/*
 import /std/text/*
 import /std/text/view/*
 
-// The pair belongs to a vocabulary word that is marked contrast and is a word of the group that holds the pair, once.
+// The pair belongs to a vocabulary word that is marked contrast, once. The word is a word of the group that holds the pair,
+// or of an earlier group when its own group has no words to show it with (请 needs a verb, 请问 a question, TODO-6809): the
+// lines still pass the scope rule of the group that holds them, and the word's own group has no pair of its own.
 [effects(heap_alloc)]
 check_contrast_owner([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [WordGroup] group, [i32] groupPos,
                      [GroupContrast] pair, [i32] at, [Reference<Problems>] problems) {
@@ -24,8 +26,16 @@ check_contrast_owner([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [Wo
   if(!vocab[entry].illustration.view().equalsText("contrast")) {
     problems.reportWord("group", group.id.view(), "has a contrast pair for a word that is not marked contrast:", pair.word.view())
   }
-  if(group_of_word(groups, pair.word.view()) != groupPos) {
-    problems.reportWord("group", group.id.view(), "has a contrast pair for a word of another group:", pair.word.view())
+  [i32] own{group_of_word(groups, pair.word.view())}
+  if(own > groupPos) {
+    problems.reportWord("group", group.id.view(), "has a contrast pair for a word of a later group:", pair.word.view())
+  }
+  if(own >= 0 && own < groupPos) {
+    for([i32 mut] other{0}; other < groups[own].contrasts.count(); ++other) {
+      if(groups[own].contrasts[other].word.view().equals(pair.word.view())) {
+        problems.reportWord("group", group.id.view(), "has a contrast pair for a word that its own group has a pair for:", pair.word.view())
+      }
+    }
   }
   for([i32 mut] before{0}; before < at; ++before) {
     if(group.contrasts[before].word.view().equals(pair.word.view())) {

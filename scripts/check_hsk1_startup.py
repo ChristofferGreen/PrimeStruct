@@ -52,12 +52,12 @@ def main():
     parser.add_argument("--build-dir")
     parser.add_argument("--timeout", type=float, default=300.0)
     args = parser.parse_args()
-    src = pathlib.Path(args.app_dir)
+    src = pathlib.Path(args.app_dir).resolve()
     if not (src / "app.cpp").exists():
         print(f"{src / 'app.cpp'} is missing: run examples/apps/hsk1_tutor/deploy/prepare.sh first", file=sys.stderr)
         return 2
     scratch = pathlib.Path(tempfile.mkdtemp(prefix="hsk1_startup_"))
-    build_dir = pathlib.Path(args.build_dir) if args.build_dir else scratch
+    build_dir = pathlib.Path(args.build_dir).resolve() if args.build_dir else scratch
     build_dir.mkdir(parents=True, exist_ok=True)
     process = None
     try:
@@ -67,7 +67,7 @@ def main():
             return 2
         data = scratch / "data"
         log = scratch / "stderr.txt"
-        env = dict(os.environ, COURSE_DIR=args.course, DATA_DIR=str(data), PORT="0", BIND="loopback", WORKERS="1")
+        env = dict(os.environ, COURSE_DIR=str(pathlib.Path(args.course).resolve()), DATA_DIR=str(data), PORT="0", BIND="loopback", WORKERS="1")
         with open(log, "wb") as err:
             process = subprocess.Popen([str(binary)], env=env, stdout=subprocess.DEVNULL, stderr=err, cwd=scratch)
         print(f"started pid {process.pid} on COURSE_DIR={args.course}")

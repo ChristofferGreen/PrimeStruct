@@ -3993,6 +3993,19 @@
             "words": "你 是 老师 吧 ？",
             "meaning": "You are a teacher, right?"
           }
+        },
+        {
+          "word": "太",
+          "a": {
+            "text": "他不高兴。",
+            "words": "他 不 高兴 。",
+            "meaning": "He is not happy."
+          },
+          "b": {
+            "text": "他不太高兴。",
+            "words": "他 不 太 高兴 。",
+            "meaning": "He is not very happy."
+          }
         }
       ],
       "contentComplete": true
@@ -6048,6 +6061,21 @@
           "why": "The question word 谁 stands where the answer would be: 他是老师 becomes 他是谁. It does not move to the front as who does in English."
         }
       ],
+      "contrasts": [
+        {
+          "word": "请问",
+          "a": {
+            "text": "这是什么？",
+            "words": "这 是 什么 ？",
+            "meaning": "What is this?"
+          },
+          "b": {
+            "text": "请问，这是什么？",
+            "words": "请问 ， 这 是 什么 ？",
+            "meaning": "Excuse me, what is this?"
+          }
+        }
+      ],
       "contentComplete": true
     },
     {
@@ -7170,6 +7198,21 @@
           "answers": "你叫什么名字|你的名字是什么",
           "words": "你 叫 什么 名字 的 是",
           "why": "Ask for a name with 叫 and 什么: 你叫什么名字. 你的名字是什么 means the same."
+        }
+      ],
+      "contrasts": [
+        {
+          "word": "请",
+          "a": {
+            "text": "你说汉语。",
+            "words": "你 说 汉语 。",
+            "meaning": "You speak Chinese."
+          },
+          "b": {
+            "text": "请说汉语。",
+            "words": "请 说 汉语 。",
+            "meaning": "Please speak Chinese."
+          }
         }
       ],
       "contentComplete": true
@@ -10322,6 +10365,16 @@
           "meaning": "Yesterday was Wednesday.",
           "targets": "昨天 是 星期 三",
           "patterns": "G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天见！",
+          "words": "明天 见 ！",
+          "meaning": "See you tomorrow!",
+          "targets": "明天 见",
+          "patterns": "",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -14068,6 +14121,21 @@
           "answers": "我学习汉语|我学习中文",
           "words": "我 学习 汉语 中文",
           "why": "学习 is the verb and the language follows it: 我学习汉语. A time word, if there is one, goes before 学习."
+        }
+      ],
+      "contrasts": [
+        {
+          "word": "再",
+          "a": {
+            "text": "他明天来。",
+            "words": "他 明天 来 。",
+            "meaning": "He is coming tomorrow."
+          },
+          "b": {
+            "text": "他明天再来。",
+            "words": "他 明天 再 来 。",
+            "meaning": "He will come again tomorrow."
+          }
         }
       ],
       "contentComplete": true
@@ -20548,6 +20616,34 @@
           "answers": "我想买手机",
           "words": "我 想 买 手机",
           "why": "想 comes before 买, and 手机 is what is bought: 我想买手机. There is no measure word here."
+        }
+      ],
+      "contrasts": [
+        {
+          "word": "一点儿",
+          "a": {
+            "text": "这个很贵。",
+            "words": "这个 很 贵 。",
+            "meaning": "This one is very expensive."
+          },
+          "b": {
+            "text": "这个贵一点儿。",
+            "words": "这个 贵 一点儿 。",
+            "meaning": "This one is a bit more expensive."
+          }
+        },
+        {
+          "word": "有点儿",
+          "a": {
+            "text": "这个很贵。",
+            "words": "这个 很 贵 。",
+            "meaning": "This one is very expensive."
+          },
+          "b": {
+            "text": "这个有点儿贵。",
+            "words": "这个 有点儿 贵 。",
+            "meaning": "This one is a bit expensive (more than I like)."
+          }
         }
       ],
       "contentComplete": true

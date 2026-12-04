@@ -2796,6 +2796,8 @@ are left unarchived.
 | TODO-6405 | HSK 1 tutor final assessment, coverage audit page and acceptance run | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6406 | Deploy the HSK 1 tutor to the owner's server under Cosmos | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6407 | The HSK 1 course data is compared with the official syllabus text and the inventory completed to 300 entries | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6412 | HSK 1 tutor course content lives in JSON files loaded at startup | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6414 | `String + String` needs `/std/text/view/*` imported, or it is reported as a non-numeric arithmetic operand | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6415 | `String + "literal"` and `"literal" + String` concatenate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -2840,6 +2842,11 @@ are left unarchived.
 | TODO-6470 | The HSK 1 course teaches and practises the family and people words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6471 | The HSK 1 course teaches and practises the daily action verbs and everyday things | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6472 | The HSK 1 course teaches and practises the places, here and there, and travel words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6473 | The HSK 1 course teaches and practises the food, measure words and shopping words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6474 | The HSK 1 course teaches and practises the time, numbers and weather words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6475 | The HSK 1 course teaches and practises the school and work words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6476 | The HSK 1 course teaches and practises the health, leisure and wants words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6477 | The HSK 1 course teaches and practises the descriptions, questions, reference and social words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6478 | engine_check's tutor-flow test depends on which L2 item the chooser picks first | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6479 | An item is offered before the lesson that introduces its words when its skill has no lesson of its own | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6500 | Word introduction page and the batch flow | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -2957,8 +2964,11 @@ are left unarchived.
 | TODO-6795 | A `mut` array binding initialized from another array aliases it instead of copying | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6797 | A startup course failure prints only its first problem and the process lingers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6798 | check_hsk1_course.py misses what the server's course validator rejects | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6809 | Six contrast words of groups 1 to 5 have no contrast pair | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6810 | check_hsk1_course.py crashes with an IndexError on a template whose English names a slot the frame lacks | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6811 | A template's `{s}` ending writes "studys" for a verb ending in a consonant and y | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6812 | A group batch shows one info page after another instead of a short card and its exercises | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6815 | check_hsk1_startup.py fails with a relative --course, --app-dir or --build-dir | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->
 

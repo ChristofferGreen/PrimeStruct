@@ -832,7 +832,16 @@ def expand_marker(gloss, marker, fills):
 
 
 def template_english(gloss, english, fills):
-    text = re.sub(r"\{([^}]*)\}", lambda m: expand_marker(gloss, m.group(1), fills), english)
+    out, at = "", 0
+    for m in re.finditer(r"\{([^}]*)\}", english):
+        out += english[at:m.start()]
+        at = m.end()
+        # {s} after a verb that ends in a consonant and y writes "ies": study, studies (TODO-6811)
+        if m.group(1) == "s" and subject_kind(fills[0]) == 2 and re.search(r"[^aeiou]y$", out):
+            out = out[:-1] + "ies"
+        else:
+            out += expand_marker(gloss, m.group(1), fills)
+    text = out + english[at:]
     return text[:1].upper() + text[1:]
 
 
@@ -1034,8 +1043,9 @@ def check_group_word_scope(where, words, group, groups, scopes, vocab, skip_name
 
 
 def check_group_contrasts(g, groups, scopes, vocab, illustration):
-    """course_validate_contrast.prime (TODO-6556): a contrast pair belongs to a word of its own group that is marked contrast;
-    both lines pass the rules of a sentence (words in scope, the segmentation spells the text, a meaning), differ, and the
+    """course_validate_contrast.prime (TODO-6556): a contrast pair belongs to a word that is marked contrast and is of its
+    own group or of an earlier one (the word's own group may have no words to show it with, TODO-6809, and then has no
+    pair of its own); both lines pass the rules of a sentence (words in scope, the segmentation spells the text, a meaning), differ, and the
     word is in at least one of them."""
     own = {w for batch in g.get("batches", "").split("|") for w in batch.split()}
     seen = set()
@@ -1048,7 +1058,12 @@ def check_group_contrasts(g, groups, scopes, vocab, illustration):
         if illustration.get(word) != "contrast":
             problem(where, "is for a word that is not marked contrast")
         if word not in own:
-            problem(where, "is for a word of another group")
+            owner = next((o for o in groups if any(word in b.split() for b in o.get("batches", "").split("|"))), None)
+            order = [o.get("id") for o in groups]
+            if owner is None or order.index(owner.get("id")) > order.index(g.get("id")):
+                problem(where, "is for a word of a later group")
+            elif any(p.get("word") == word for p in owner.get("contrasts", [])):
+                problem(where, "is for a word that its own group has a pair for")
         if word in seen:
             problem(where, "has two pairs for the same word")
         seen.add(word)
