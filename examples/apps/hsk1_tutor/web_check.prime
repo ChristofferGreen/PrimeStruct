@@ -10,7 +10,9 @@ import<"./web_pages.prime">
 import<"./web_ask.prime">
 import<"./web_pinyin.prime">
 import<"./web_explain.prime">
+import<"./web_images.prime">
 import /std/collections/*
+import /std/http/*
 import /std/file/*
 import /std/text/*
 import /std/text/view/*
@@ -412,6 +414,34 @@ check_guide_state([Reference<Checks> mut] c, [Course] course) {
   c.expect(!import_state(bad.view(), course).ok, "a guide state that is not a flag is refused")
 }
 
+// A picture is served as SVG with a long cache lifetime (TODO-6469): the shipped file for 人 goes through the same response
+// builder the route uses, and a name that is not a picture file name is refused before it reaches the disk.
+[effects(heap_alloc, file_read)]
+check_images([Reference<Checks> mut] c, [Course] course) {
+  [String mut] svg{String{}}
+  read_literal_file("examples/apps/hsk1_tutor/course/images/ren.svg", svg)
+  c.expect(svg.count() > 100 && svg.count() < 3072, "the picture for 人 is read and is under 3 KB")
+  [Response mut] response{Response{}}
+  image_answer(response, svg.view())
+  c.expect(response.status == 200, "a picture answers 200")
+  c.expect(response.headerLines.view().contains(textOf("Content-Type: image/svg+xml\r\n")), "a picture is image/svg+xml")
+  c.expect(response.headerLines.view().contains(textOf("Cache-Control: public, max-age=2592000\r\n")), "a picture has a long cache lifetime")
+  c.expect(response.headerLines.view().contains(textOf("X-Content-Type-Options: nosniff\r\n")), "a picture is not sniffed")
+  c.expect(response.headerLines.view().contains(textOf("Content-Security-Policy: default-src 'none'")), "a picture allows no script or load")
+  c.expect(response.body.view().equals(svg.view()) && response.body.view().startsWith(textOf("<svg")), "the body is the SVG text")
+  c.expect(image_name_valid(textOf("ren.svg")) && image_name_valid(textOf("xiao-peng_you2.svg")), "picture file names are accepted")
+  c.expect(!image_name_valid(textOf("../course.json")) && !image_name_valid(textOf("ren.png")) && !image_name_valid(textOf("Ren.svg")) &&
+           !image_name_valid(textOf(".svg")) && !image_name_valid(textOf("a/b.svg")), "other names are refused")
+  // Every entry marked as a picture word in the first five groups has its picture.
+  [i32 mut] drawn{0}
+  for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+    if(course.vocabulary[n].image.count() > 0) {
+      drawn = drawn + 1
+    }
+  }
+  c.expect(drawn == 24, "24 words have a picture: 人, six greetings, seven people words and the ten numbers")
+}
+
 [int effects(heap_alloc, file_read, file_write)]
 main() {
   [CourseLoad] loaded{load_shipped_course()}
@@ -436,6 +466,7 @@ main() {
   check_history_page(checks, course)
   check_level_five_pages(checks, course)
   check_style(checks)
+  check_images(checks, course)
   [String mut] out{String{}}
   for([i32 mut] n{0}; n < checks.failures.count(); ++n) {
     out.append("FAIL ")

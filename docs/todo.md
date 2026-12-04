@@ -133,7 +133,6 @@ of sync with them.
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
 | TODO-6468 | Character data: how each HSK 1 character is built and its stroke order | ready | hsk1-tutor |
-| TODO-6469 | Illustration pipeline: generated pictures with a style guide, prompts and alt text | ready | hsk1-tutor |
 | TODO-6500 | Word introduction page and the batch flow | blocked | hsk1-tutor |
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
@@ -562,28 +561,14 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: data and its check; the page is TODO-6500.
   - repro: no character data exists; the tutor shows characters without any explanation of their parts.
 
-- [ ] TODO-6469: Illustration pipeline: generated pictures with a style guide, prompts and alt text
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordGroupsPlan.md section 3. The owner chose generated illustrations. Write the style guide (flat, calm, one subject, plain background, no text in the picture, varied people, readable on light and dark, square, WebP, size budget), mark which vocabulary entries are concrete (get a picture) and which get a contrast pair instead, add per-word `image` (file), `image_prompt` and `image_alt` fields, serve course/images/<id>.webp at /images/<id>.webp with a long cache lifetime, copy the images into the container in deploy/, and make course_check fail a concrete word without a picture, prompt or alt text once its group is marked content-complete. Record the generator the owner picks, its terms for this use and its settings in the plan. Produce and review the pictures for the words of TODO-6502's first five groups; a picture is accepted only if it shows the meaning unambiguously and has no text.
-  - acceptance:
-    - /images/<id>.webp serves a picture with the right content type in a curl against the deployed app
-    - course_check enforces picture, prompt and alt text for concrete words of complete groups
-    - the first five groups' pictures are committed and reviewed (a contact sheet in the commit message or plan)
-  - stop_rule: pipeline and the first five groups' pictures.
-  - repro: the app has no images at all.
-
 - [ ] TODO-6500: Word introduction page and the batch flow
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-6468, TODO-6469
+  - blocked_on: TODO-6468
   - created_at: 2026-12-03
   - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
   - parallel_track: hsk1-tutor
-  - depends_on: TODO-6468, TODO-6469
+  - depends_on: TODO-6468
   - scope: docs/Hsk1WordGroupsPlan.md section 2. A page per word: large characters, pinyin with each syllable's tone coloured, part of speech and meaning, the illustration or the contrast pair, each character's build and an animated stroke order, one or two example sentences that show pinyin and meaning when tapped, Next. In the tutor, an open group runs its batches: introduce 3 to 5 words, then a short check (recognition, then recall) that starts each word's FSRS tracks (TODO-6447); the introduction itself is not graded. Reachable again from /words. Keyboard usable, 390 px wide, works without the script except the stroke animation.
   - acceptance:
     - web_tutor_check: a learner entering a group sees the batch's introductions, then the check; the word tracks start only after the check
@@ -594,11 +579,11 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 - [ ] TODO-6502: Write word groups 1 to 5: introductions, examples, story and questions
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-6500, TODO-6469
+  - blocked_on: TODO-6500
   - created_at: 2026-12-03
   - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
   - parallel_track: hsk1-tutor
-  - depends_on: TODO-6500, TODO-6469
+  - depends_on: TODO-6500
   - scope: docs/Hsk1WordGroupsPlan.md sections 1, 4 and 5. For the first five groups of the final sequence: example sentences for each word, the group story (5 to 10 sentences, about 95 percent known words), 2 or 3 comprehension questions, all segmented and checked against the building order. Natural Mandarin within the limits; nothing copied from the official syllabus. Mark the groups ready for native-speaker review (reviewed_by empty until a reviewer reads them) and list them for review on the coverage page.
   - acceptance:
     - course_check passes with the five groups complete (words, pictures, examples, story, questions)

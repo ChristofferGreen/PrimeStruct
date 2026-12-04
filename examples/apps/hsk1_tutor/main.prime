@@ -29,6 +29,7 @@
 //   POST /import            checks the pasted state, then replaces the learner's
 //   POST /session /target /focus /save     session length (5, 10 or 20), mastery target (4 or 5), focus skill, save now
 //   GET  /static/style.css /static/app.js  the stylesheet and the one script, static files compiled into the program     GET /healthz  "ok"
+//   GET  /images/<file>.svg the word picture course/images/<file>.svg (image/svg+xml, cached 30 days; 404 for any other name)
 // A visitor gets a session cookie ("sid", in memory, 30 minutes idle) and a persistent cookie ("learner", one year): the
 // learner's state is written to DATA_DIR/<learner>.json after every change, and a visitor whose session is gone (a
 // restart, an expired session) is loaded from that file again. In a container DATA_DIR is a mounted volume.
@@ -44,6 +45,7 @@ import<"./web_words.prime">
 import<"./web_ask.prime">
 import<"./web_story.prime">
 import<"./web_pinyin.prime">
+import<"./web_images.prime">
 import<"./web_flagged.prime">
 import<"./web_explain.prime">
 import /std/collections/*
@@ -62,6 +64,7 @@ HskApp() {
   [Sessions<Learner> mut] sessions{Sessions<Learner>{Learner{}}}
   [Course mut] course{Course{}}
   [String mut] dataDir{stringFrom("state")}
+  [String mut] courseDir{stringFrom("examples/apps/hsk1_tutor/course")}
   [i32 mut] wordsPractised{0}
   [i32 mut] wordsTotal{0}
 }
@@ -145,10 +148,11 @@ tutor_view_after([Course] course, [Reference<Learner> mut] learner, [TutorTurn] 
 }
 
 [WebApp<HskApp> effects(heap_alloc, io_err, file_read, file_write)]
-hsk_app([String copy] dataDir, [Course copy] course) {
+hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
   [HskApp mut] state{HskApp{}}
   state.course = course
   state.dataDir = dataDir
+  state.courseDir = courseDir
   [CoverageReport] coverage{course_coverage(course)}
   state.wordsPractised = coverage.vocabularyPractised
   state.wordsTotal = coverage.vocabularyTotal
@@ -660,7 +664,10 @@ hsk_app([String copy] dataDir, [Course copy] course) {
     response.header("Cache-Control", "public, max-age=3600")
     response.text(script_text().view(), "text/javascript; charset=utf-8")
   })
-  app.get("/healthz", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+  app.get("/images/:name", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    serve_image(response, app.courseDir.view(), request.pathParam("name"))
+  })
+  app.get("/healthz",[]([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     response.text("ok", "text/plain; charset=utf-8")
   })
   return(app)
@@ -716,6 +723,6 @@ main() {
   }
   [ServerConfig] config{ServerConfig{[port] portText.view().parseI32Or(8080), [loopbackOnly] bind.equalsText("loopback"),
                                      [workers] workers.view().parseI32Or(0), [maxRequestBytes] 262144}}
-  serveWorkers(withRequestLog(hsk_app(dataDir, loaded.course)), config)?
+  serveWorkers(withRequestLog(hsk_app(dataDir, courseDir, loaded.course)), config)?
   return(0)
 }

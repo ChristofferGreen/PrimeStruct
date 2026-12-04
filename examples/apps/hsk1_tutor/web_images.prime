@@ -1,0 +1,52 @@
+// The word pictures (docs/Hsk1WordGroupsPlan.md section 3): `GET /images/<file>.svg` answers the file of the same name in
+// the course's images folder. The pictures are SVG drawn by hand, small text files without scripts or references, so they are
+// sent as `image/svg+xml` with a long cache lifetime. `image_answer` builds the response from the file's text (the checks run
+// it on the VM); `serve_image` reads the file first (the server only, it needs /std/os).
+
+import<"./course_validate_images.prime">
+import /std/collections/*
+import /std/http/*
+import /std/os/*
+import /std/text/*
+import /std/text/view/*
+
+// The biggest picture file the server sends; the course check keeps each file under 3 KB.
+[i32 effects(none)]
+image_file_limit() {
+  return(16384)
+}
+
+// How long a browser may keep a picture: 30 days. A replaced picture shows up after that, or at once with a reload.
+[string effects(none)]
+image_cache_control() {
+  return("public, max-age=2592000")
+}
+
+// Answers `response` with the SVG text `svg`: its content type, the cache lifetime, and headers that keep the file inert when a
+// browser opens it on its own (no sniffing, and a policy that allows no script and no loads).
+[effects(heap_alloc)]
+image_answer([Reference<Response>] response, [StringView] svg) {
+  response.header("Cache-Control", image_cache_control())
+  response.header("X-Content-Type-Options", "nosniff")
+  response.header("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'")
+  response.text(svg, "image/svg+xml")
+}
+
+// Sends `<folder>/images/<name>`: 404 when `name` is not a picture file name (so a path such as ../x.json never reaches the
+// disk) or the file is missing.
+[effects(heap_alloc, file_read)]
+serve_image([Reference<Response>] response, [StringView] folder, [StringView] name) {
+  if(!image_name_valid(name)) {
+    response.status = 404
+    return()
+  }
+  [String mut] path{folder.toOwned()}
+  path.append("/images/")
+  path.appendBytes(name.data, name.count())
+  [String mut] svg{String{}}
+  if(readFile(path, svg, image_file_limit()) != 0) {
+    response.status = 404
+    return()
+  }
+  image_answer(response, svg.view())
+}

@@ -15,6 +15,7 @@ image). The learners' state files are written to `DATA_DIR`.
 | `src/os_posix.cpp` | `stdlib/std/os/os_posix.cpp` (environment, clock, files, random) |
 | `src/net_common.h` | `stdlib/std/net/native/net_common.h` (included by `net_shim.cpp`) |
 | `course/*.json` | `examples/apps/hsk1_tutor/course/*.json` (copied by `prepare.sh`; the image puts them in `/course`) |
+| `course/images/*.svg` | `examples/apps/hsk1_tutor/course/images/*.svg`, the word pictures the app serves at `/images/<file>.svg` (copied by `prepare.sh`, without the contact sheet) |
 
 Stage 1 of the `Dockerfile` (`gcc:14`) compiles them statically:
 

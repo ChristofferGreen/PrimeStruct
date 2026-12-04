@@ -104,19 +104,53 @@ are filled from Unihan (radicals) plus a hand-checked line per character.
 
 ## 3. Illustrations
 
-Generated illustrations, one per concrete word (about 120 to 150 of the 309: 猫, 苹果, 杯子, 喝, 坐, 下雨, 医院 ...).
+Hand-drawn SVG illustrations, one per concrete word (124 of the 309: 猫, 苹果, 杯子, 喝, 坐, 下雨, 医院 ...). They are not
+made by an image generator: Claude draws them by writing the SVG, the owner's decision of 2026-12-04 (recorded: drawn as
+SVG by Claude, owner's decision 2026-12-04; there is no generator, prompt, licence or setting to track, and the .svg
+files are the source).
 
-- One style guide for all of them: a flat, calm illustration style, one subject, plain background, no text or letters
-  in the picture (a picture with writing in it teaches the wrong characters), people of varied ages and backgrounds,
-  the same colour palette as the app (light and dark backgrounds both readable), square, small file size.
-- Each word's entry carries the prompt that produced its picture and the alt text, so a picture can be regenerated in
-  the same style and the course check can verify that every concrete word has a picture, a prompt and alt text.
-- Every picture is reviewed by eye before it is committed: it shows the word's meaning unambiguously (喝 is drinking,
-  not a cup; 坐 is sitting, not a chair), has no text, and matches the style. A rejected picture is regenerated.
-- Pictures are files under course/images/ (WebP), served by the app at /images/<id>.webp with a long cache lifetime
-  and copied into the container by the deploy.
-- The generator is the owner's choice (TODO-6469 records which one, its terms of use for this purpose, and the exact
-  settings); the repository keeps prompts and outputs, so the set is reproducible and replaceable.
+- Which entries get a picture. Every vocabulary entry is marked in course/vocabulary.json: `"illustration": "picture"` for a
+  concrete word (a thing, a person, an action or a place that one scene shows without doubt, the numbers one to ten as that
+  many balls) and `"contrast"` for a word that gets a contrast pair on its introduction page instead (section 2): pronouns,
+  particles and grammar words, degree and time words, relations that need two things (和, 在), and words whose picture
+  would be a different word (男 and 女 would show 男人 and 女人, 两 shows 二, 零 shows nothing, 汉字 would need writing).
+  124 entries are `picture`, 185 are `contrast`.
+- A drawn picture is named on the entry: `"image": "ren.svg"` (a file name of lower-case letters, digits, - and _, unique, in
+  course/images/) and `"imageAlt": "A person standing and smiling"` (what the picture shows, in a sentence of at most 140
+  bytes, no "picture of"). An entry has both or neither, and only picture entries have them. Words not drawn yet stay marked
+  `picture` without an image: the first five groups are drawn (24 pictures, see below); later groups are drawn with their
+  content leaves.
+- The style guide, for all pictures:
+  - square, `viewBox="0 0 120 120"`, no width or height; each picture is its own rounded card (a 120 by 120 rounded
+    rectangle, #F7F4ED, radius 14), so it looks the same on the app's light and dark pages and no stroke sits on a
+    transparent background; nothing else is drawn as background;
+  - flat shapes, no gradients or filters; outlines (where used) are the ink colour #2B3340 and thin;
+  - a calm palette of a few colours that match the app: red #C8503F (the app's accent), teal #2E8F88, blue #4F7DB8, warm yellow
+    #E8B84A, green #6FA46A, slate #5A6475 and grey #9AA3B0, and four skin tones and three hair colours for people;
+  - one subject or one scene; a person is drawn with a simple face (two dots and a mouth) and, where a feeling matters, the
+    mouth shows it; people vary in age, skin, hair and clothes across the set;
+  - no text, letters, digits or characters in the picture (a picture with writing in it teaches the wrong characters), so no
+    `<text>`; a board in a classroom shows shapes, not writing;
+  - small and inert: under 3 KB each (3072 bytes, the check fails at 3072), plain SVG shapes only, no embedded raster, no
+    external reference, no script, no style sheet, no `href`.
+- Every picture is reviewed by eye before it is committed: it shows the word's meaning unambiguously (喝 is a person
+  drinking from a cup, not a cup; 坐 is sitting, not a chair; 医院 is a building with a red cross), has no text, and matches
+  the style. A rejected picture is redrawn. `course/images/contact_sheet.html` shows every picture at 120 px with its word,
+  pinyin, meaning and alt text, on a light and a dark half, for this review; `python3 scripts/check_hsk1_images.py --write`
+  regenerates it and the check fails when it is stale.
+- Pictures are files under course/images/ (SVG), served by the app at /images/<file>.svg as `image/svg+xml` with
+  `Cache-Control: public, max-age=2592000` (30 days), `X-Content-Type-Options: nosniff` and a content security policy that
+  allows no script and no load, and copied into the container by deploy/prepare.sh and the Dockerfile.
+- Checks. course_check (on the VM) reads the vocabulary fields and fails a vocabulary entry with an unknown marking, an image
+  without alt text or the reverse, a badly formed or repeated file name, or an alt text over the limit; and, for every group
+  marked `"contentComplete": true` in groups.json, a word that is marked neither picture nor contrast and a picture word without
+  `image` or `imageAlt`. The VM cannot open a file by a computed name, so scripts/check_hsk1_images.py (a ctest) checks the files
+  themselves: each named picture exists and is under 3 KB, is well-formed SVG with the viewBox above, and has no text, script,
+  raster image or external reference; every file in the folder is named by an entry; the contact sheet is current.
+- The first five groups: me-and-you has 人; greetings has 你好, 好, 谢谢, 对不起, 再见, 高兴; people has 学生, 老师, 朋友, 医生,
+  同学, 大家, 小朋友; very-also-all has no concrete word (all contrast); numbers has 一 to 十 (零, 百 and 千 are contrast).
+  That is 24 pictures. The pronouns, 请, 请问, 认识, 见, 没关系 and 没事 are contrast: none has a scene that cannot be read as another
+  word.
 
 ## 4. Stories
 
@@ -154,6 +188,9 @@ then on the course check requires every entry in exactly one group and 8 to 14 w
 - `batches`: its words in teaching order, words separated by spaces and batches of 3 to 5 words separated by `|`;
 - `requires`: group ids, and `skills`: skill ids (both space separated, empty when none);
 - `reviewedBy`, `reviewedOn`: empty until a native speaker has read the group's content;
+- `contentComplete` (optional, default false): true once the group's words, pictures, examples, story and questions are finished;
+  the course check then requires every word of the group to be marked picture or contrast and every picture word to have its
+  `image` and `imageAlt` (section 3);
 - `sentences` and `story`: lines `{text, words, meaning}`. `words` is the line cut into tokens separated by single spaces:
   a vocabulary word, a punctuation mark, or a name with a leading `~` (a name needs no entry). The tokens joined without
   the `~` marks must equal `text`;
@@ -172,7 +209,7 @@ directly or through other groups (a word of no group, or of a group it does not 
 | TODO-6466 | Group data (course/groups.json), loading, the building-order check, segmented sentences |
 | TODO-6467 | The group sequence: assign all 309 entries to groups, order and requirements, no content yet |
 | TODO-6468 | Character data: how each HSK 1 character is built and its stroke order, from a checked source |
-| TODO-6469 | Illustration pipeline: style guide, prompts and alt text per word, serving, the course check |
+| TODO-6469 | Illustration pipeline: hand-drawn SVG, style guide, alt text per word, serving, the course check (done) |
 | TODO-6500 | The introduction page and the batch flow (introduce, check, start the FSRS tracks) |
 | TODO-6501 | Story reader with tap-to-translate, lookup scoring and comprehension questions |
 | TODO-6502 | Content for groups 1 to 5 (introductions, examples, story, questions), the first slice |

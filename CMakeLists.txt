@@ -5118,6 +5118,14 @@ if(PRIMESTRUCT_BUILD_TESTS)
   )
   set_tests_properties(PrimeStruct_source_file_sizes_self_test PROPERTIES TIMEOUT 60)
 
+  # TODO-6469: the StepByStep word pictures (examples/apps/hsk1_tutor/course/images/*.svg) are small inert SVG files that
+  # the vocabulary names, and their contact sheet is current.
+  add_test(
+    NAME PrimeStruct_hsk1_images
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_hsk1_images.py
+  )
+  set_tests_properties(PrimeStruct_hsk1_images PROPERTIES TIMEOUT 60)
+
   # TODO-5368: docs/PrimeStruct.md is an index of docs/spec/*.md parts.
   add_test(
     NAME PrimeStruct_spec_docs

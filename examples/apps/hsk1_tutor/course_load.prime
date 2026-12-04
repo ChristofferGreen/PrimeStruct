@@ -210,6 +210,9 @@ read_vocabulary([Document] doc, [i32] list, [StringView] file, [Reference<String
     read_text(doc, entry, "gloss", file, n, word.gloss, error)
     read_text(doc, entry, "topic", file, n, word.topic, error)
     read_text(doc, entry, "status", file, n, word.status, error)
+    read_optional_text(doc, entry, "illustration", word.illustration)
+    read_optional_text(doc, entry, "image", word.image)
+    read_optional_text(doc, entry, "imageAlt", word.imageAlt)
     words.push(word)
   }
   return(words)
@@ -366,6 +369,8 @@ read_groups([Document] doc, [i32] list, [StringView] file, [Reference<String> mu
     read_text(doc, entry, "skills", file, n, group.skills, error)
     read_text(doc, entry, "reviewedBy", file, n, group.reviewedBy, error)
     read_text(doc, entry, "reviewedOn", file, n, group.reviewedOn, error)
+    [i32] done{doc.get(entry, textOf("contentComplete"))}
+    group.contentComplete = doc.isBool(done) && doc.boolValue(done)
     group.sentences = read_group_lines(doc, entry, "sentences", file, n, error)
     group.story = read_group_lines(doc, entry, "story", file, n, error)
     group.questions = read_group_questions(doc, entry, file, n, error)

@@ -19,7 +19,10 @@ Syllabus() {
 
 // One vocabulary entry. `status` is "verified" (a Level 1 entry, compared with the syllabus text), "unverified" (listed
 // as a Level 1 entry, not yet checked) or "outside" (useful language the syllabus does not list; the app labels it). `topic` is the small usable set
-// the word is taught in.
+// the word is taught in. `illustration` (docs/Hsk1WordGroupsPlan.md section 3) is "picture" for a concrete word that gets a
+// drawn picture, "contrast" for a word that gets a contrast pair on its page instead, or empty while unmarked. A picture
+// word has `image` (the file name under course/images/, served at /images/<file>) and `imageAlt` (its alt text) once it is
+// drawn.
 [struct]
 VocabEntry() {
   [String mut] hanzi{String{}}
@@ -27,6 +30,9 @@ VocabEntry() {
   [String mut] gloss{String{}}
   [String mut] topic{String{}}
   [String mut] status{String{}}
+  [String mut] illustration{String{}}
+  [String mut] image{String{}}
+  [String mut] imageAlt{String{}}
 }
 
 // One observable skill. `branch` is the id of its parent branch; `prerequisites` are skill ids separated by spaces.
@@ -151,6 +157,9 @@ WordGroup() {
   [String mut] skills{String{}}
   [String mut] reviewedBy{String{}}
   [String mut] reviewedOn{String{}}
+  // True once the group's content is finished (words, pictures, examples, story, questions): from then on the course check
+  // requires a picture and alt text for each of its picture words.
+  [bool mut] contentComplete{false}
   [vector<GroupLine> mut] sentences{vector<GroupLine>()}
   [vector<GroupLine> mut] story{vector<GroupLine>()}
   [vector<GroupQuestion> mut] questions{vector<GroupQuestion>()}

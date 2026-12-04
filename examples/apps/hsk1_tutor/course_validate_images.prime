@@ -1,0 +1,105 @@
+// Rules for the word illustrations (docs/Hsk1WordGroupsPlan.md section 3): the fields of a vocabulary entry that name its
+// picture, and the requirement that every picture word of a content-complete group has a picture and alt text. The VM cannot
+// open a file by a computed name, so what is in the picture files (they exist, are small, carry no text, no script and no
+// external reference) is checked by scripts/check_hsk1_images.py. Each rule is one small function that reports into `Problems`.
+
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./course_validate_structure.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The most bytes of an alt text: a sentence that says what the picture shows, nothing more.
+[i32 effects(none)]
+max_image_alt_bytes() {
+  return(140)
+}
+
+// Whether `name` is a picture file name: lower-case letters and digits, `-` or `_`, then `.svg`.
+[bool effects(none)]
+image_name_valid([StringView] name) {
+  if(!name.endsWith(textOf(".svg")) || name.count() < 5i32 || name.count() > 48i32) {
+    return(false)
+  }
+  for([i32 mut] n{0i32}; n < name.count() - 4i32; ++n) {
+    [i32] byte{convert<i32>(name.byteAt(n))}
+    [bool] lower{byte >= 97i32 && byte <= 122i32}
+    [bool] digit{byte >= 48i32 && byte <= 57i32}
+    if(!lower && !digit && byte != 45i32 && byte != 95i32) {
+      return(false)
+    }
+  }
+  return(true)
+}
+
+// Whether `illustration` is one of the markings an entry may carry.
+[bool effects(none)]
+illustration_valid([StringView] illustration) {
+  return(illustration.count() == 0i32 || illustration.equalsText("picture") || illustration.equalsText("contrast"))
+}
+
+// The picture fields of an entry fit together: the marking is known, only a picture word has an image, an image comes with
+// its alt text and the other way round, the file name is well formed and no other entry uses the same file.
+[effects(heap_alloc)]
+check_entry_pictures([vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  for([i32 mut] n{0i32}; n < vocab.count(); ++n) {
+    [VocabEntry] entry{vocab[n]}
+    if(!illustration_valid(entry.illustration.view())) {
+      problems.report("vocabulary", entry.hanzi.view(), "illustration is not picture or contrast")
+    }
+    [bool] hasImage{entry.image.count() > 0i32}
+    [bool] hasAlt{entry.imageAlt.count() > 0i32}
+    if((hasImage || hasAlt) && !entry.illustration.view().equalsText("picture")) {
+      problems.report("vocabulary", entry.hanzi.view(), "has an image or alt text but is not marked picture")
+    }
+    if(hasImage != hasAlt) {
+      problems.report("vocabulary", entry.hanzi.view(), "image and imageAlt go together")
+    }
+    if(hasImage && !image_name_valid(entry.image.view())) {
+      problems.report("vocabulary", entry.hanzi.view(), "image is not a file name of lower-case letters, digits, - and _ ending in .svg")
+    }
+    if(entry.imageAlt.count() > max_image_alt_bytes()) {
+      problems.report("vocabulary", entry.hanzi.view(), "imageAlt is longer than 140 bytes")
+    }
+    if(hasImage) {
+      for([i32 mut] other{0i32}; other < n; ++other) {
+        if(vocab[other].image.view().equals(entry.image.view())) {
+          problems.reportWord("vocabulary", entry.hanzi.view(), "uses an image another entry uses:", entry.image.view())
+        }
+      }
+    }
+  }
+}
+
+// A word of a content-complete group is marked picture or contrast, and a picture word has its image and alt text.
+[effects(heap_alloc)]
+check_complete_group_pictures([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  for([i32 mut] n{0i32}; n < groups.count(); ++n) {
+    if(groups[n].contentComplete) {
+      [String] words{group_words(groups[n])}
+      for([i32 mut] w{0i32}; w < list_count(words.view(), " "); ++w) {
+        [i32] at{vocab_index(vocab, list_piece(words.view(), " ", w))}
+        if(at >= 0i32) {
+          [VocabEntry] entry{vocab[at]}
+          if(entry.illustration.count() == 0i32) {
+            problems.reportWord("group", groups[n].id.view(), "is complete but has a word marked neither picture nor contrast:", entry.hanzi.view())
+          }
+          if(entry.illustration.view().equalsText("picture") && entry.image.count() == 0i32) {
+            problems.reportWord("group", groups[n].id.view(), "is complete but a picture word has no image:", entry.hanzi.view())
+          }
+          if(entry.illustration.view().equalsText("picture") && entry.imageAlt.count() == 0i32) {
+            problems.reportWord("group", groups[n].id.view(), "is complete but a picture word has no alt text:", entry.hanzi.view())
+          }
+        }
+      }
+    }
+  }
+}
+
+// Runs every illustration rule.
+[effects(heap_alloc)]
+validate_pictures([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  check_entry_pictures(vocab, problems)
+  check_complete_group_pictures(groups, vocab, problems)
+}
