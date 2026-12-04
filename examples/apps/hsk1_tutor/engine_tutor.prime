@@ -239,6 +239,11 @@ tutor_next([Reference<Learner> mut] learner, [Course] course, [i64] day) {
   }
   // Every third question is a word review (engine_words.prime) when one is due or a taught word is new.
   if(word_slot(learner)) {
+    // A use track due before every recognition and recall track goes first, so due reviews come back in due order.
+    [i32] dueUse{pick_due_use_word(learner, course, day, earliest_due_word_day(learner, course, day))}
+    if(dueUse >= 0) {
+      return(word_ask(learner, course, dueUse, 2))
+    }
     [i32] pick{pick_word_track(learner, course, day)}
     if(pick >= 0) {
       return(word_ask(learner, course, pick / 2, pick - (pick / 2) * 2))

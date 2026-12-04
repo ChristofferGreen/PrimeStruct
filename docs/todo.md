@@ -166,7 +166,6 @@ of sync with them.
 | TODO-6586 | Distractor tiles that grow with the use level | ready | hsk1-tutor |
 | TODO-6590 | Picture frame: fill the slots to match the word's picture | ready | hsk1-tutor |
 | TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | blocked | hsk1-tutor |
-| TODO-6592 | Due use reviews in the session mix | ready | hsk1-tutor |
 | TODO-6594 | Own sentence at the top level, never evidence | ready | hsk1-tutor |
 | TODO-6650 | Slot frames for time words and for words whose neighbours are other little words | ready | hsk1-tutor |
 | TODO-6651 | Typed slot answers without spaces are split by the vocabulary | ready | hsk1-tutor |
@@ -715,18 +714,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - web_tutor_check: a run for a known word starts with sentences; a miss steps down; two rights end the run
   - stop_rule: the run's sequence.
   - repro: practising a word only asks for the word itself.
-
-- [ ] TODO-6592: Due use reviews in the session mix
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1SentencePracticePlan.md section 2: in the normal session mix a due use track is asked as one frame chosen by its level, with a sentence the learner has not seen recently; it shares the word slot of engine_words.prime with recognition and recall.
-  - acceptance:
-    - engine_check: a due use track is asked in the word slot with a fresh sentence
-  - stop_rule: the session mix only.
-  - repro: use tracks would never come back for review.
 
 - [ ] TODO-6647: The slot rule of the measure word 个 accepts any object, so 一个衣服 grades right
   - owner: ai

@@ -330,14 +330,29 @@ use_choose([Reference<Learner> mut] learner, [Course] course, [i32] index) {
   return(true)
 }
 
-// The first word that has a recall answer and a use track to ask (never asked, or due), and a sentence that fits it; -1 when
-// none. The session mix asks it as one question.
+// The due day of the earliest due recognition or recall track of a word the course knows, or `day + 1` when none is due.
+[i64 effects(heap_alloc)]
+earliest_due_word_day([Learner] learner, [Course] course, [i64] day) {
+  [i64 mut] earliest{day + 1}
+  for([i32 mut] n{0}; n < learner.words.count(); ++n) {
+    if(learner.words[n].direction < 2 && learner.words[n].dueDay <= day && learner.words[n].dueDay < earliest &&
+       vocab_index(course.vocabulary, learner.words[n].hanzi.view()) >= 0) {
+      earliest = learner.words[n].dueDay
+    }
+  }
+  return(earliest)
+}
+
+// The word of the earliest due use track that is due before `before` and has a sentence that fits it; -1 when none. The
+// session mix passes the earliest due day of recognition and recall, so due reviews of all three tracks come back in due
+// order and a use track is not starved by them (TODO-6592).
 [i32 effects(heap_alloc)]
-pick_use_word([Learner] learner, [Course] course, [i64] day) {
+pick_due_use_word([Learner] learner, [Course] course, [i64] day, [i64] before) {
   [i32 mut] best{-1}
   [i64 mut] bestDue{0i64}
   for([i32 mut] n{0}; n < learner.words.count(); ++n) {
-    if(learner.words[n].direction == 2 && learner.words[n].dueDay <= day && (best < 0 || learner.words[n].dueDay < bestDue)) {
+    if(learner.words[n].direction == 2 && learner.words[n].dueDay <= day && learner.words[n].dueDay < before &&
+       (best < 0 || learner.words[n].dueDay < bestDue)) {
       [i32] index{vocab_index(course.vocabulary, learner.words[n].hanzi.view())}
       [SentenceChoice] choice{pick_sentence_for_use(learner, course, learner.words[n].hanzi.view())}
       if(index >= 0 && choice.found) {
@@ -346,6 +361,14 @@ pick_use_word([Learner] learner, [Course] course, [i64] day) {
       }
     }
   }
+  return(best)
+}
+
+// The first word that has a recall answer and a use track to ask (never asked, or due), and a sentence that fits it; -1 when
+// none. The session mix asks it as one question.
+[i32 effects(heap_alloc)]
+pick_use_word([Learner] learner, [Course] course, [i64] day) {
+  [i32] best{pick_due_use_word(learner, course, day, day + 1)}
   if(best >= 0) {
     return(best)
   }
