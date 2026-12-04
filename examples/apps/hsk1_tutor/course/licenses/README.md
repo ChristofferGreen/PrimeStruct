@@ -17,3 +17,11 @@
 
 The files were not otherwise altered. The app reads `characters.json` at start-up
 and `strokes.json` only when a page shows a stroke animation.
+
+## Traditional forms
+
+`../traditional.json` is derived from the dictionaries of OpenCC, Open Chinese Convert
+(https://github.com/BYVoid/OpenCC: `STCharacters.txt`, `STPhrases.txt`, `TWVariants.txt`, `TWPhrases.txt`), under the
+Apache License 2.0 (`OPENCC-LICENSE` in this folder). Changes made here: kept only the words of `../vocabulary.json` and
+the characters of `../characters.json` whose traditional form differs, converted to Taiwan's standard forms. The file is
+written by `scripts/extract_hsk1_traditional.py`.

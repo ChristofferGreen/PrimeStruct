@@ -1,0 +1,1009 @@
+{
+ "source": "OpenCC (https://github.com/BYVoid/OpenCC), Apache License 2.0; see licenses/OPENCC-LICENSE",
+ "words": [
+  {
+   "hanzi": "我们",
+   "traditional": "我們"
+  },
+  {
+   "hanzi": "你们",
+   "traditional": "你們"
+  },
+  {
+   "hanzi": "他们",
+   "traditional": "他們"
+  },
+  {
+   "hanzi": "老师",
+   "traditional": "老師"
+  },
+  {
+   "hanzi": "学生",
+   "traditional": "學生"
+  },
+  {
+   "hanzi": "妈妈",
+   "traditional": "媽媽"
+  },
+  {
+   "hanzi": "这",
+   "traditional": "這"
+  },
+  {
+   "hanzi": "谁",
+   "traditional": "誰"
+  },
+  {
+   "hanzi": "什么",
+   "traditional": "什麼"
+  },
+  {
+   "hanzi": "哪儿",
+   "traditional": "哪兒"
+  },
+  {
+   "hanzi": "几",
+   "traditional": "幾"
+  },
+  {
+   "hanzi": "吗",
+   "traditional": "嗎"
+  },
+  {
+   "hanzi": "来",
+   "traditional": "來"
+  },
+  {
+   "hanzi": "听",
+   "traditional": "聽"
+  },
+  {
+   "hanzi": "说",
+   "traditional": "說"
+  },
+  {
+   "hanzi": "买",
+   "traditional": "買"
+  },
+  {
+   "hanzi": "会",
+   "traditional": "會"
+  },
+  {
+   "hanzi": "学习",
+   "traditional": "學習"
+  },
+  {
+   "hanzi": "喜欢",
+   "traditional": "喜歡"
+  },
+  {
+   "hanzi": "认识",
+   "traditional": "認識"
+  },
+  {
+   "hanzi": "请",
+   "traditional": "請"
+  },
+  {
+   "hanzi": "谢谢",
+   "traditional": "謝謝"
+  },
+  {
+   "hanzi": "不客气",
+   "traditional": "不客氣"
+  },
+  {
+   "hanzi": "对不起",
+   "traditional": "對不起"
+  },
+  {
+   "hanzi": "没关系",
+   "traditional": "沒關係"
+  },
+  {
+   "hanzi": "再见",
+   "traditional": "再見"
+  },
+  {
+   "hanzi": "高兴",
+   "traditional": "高興"
+  },
+  {
+   "hanzi": "书",
+   "traditional": "書"
+  },
+  {
+   "hanzi": "猫",
+   "traditional": "貓"
+  },
+  {
+   "hanzi": "米饭",
+   "traditional": "米飯"
+  },
+  {
+   "hanzi": "苹果",
+   "traditional": "蘋果"
+  },
+  {
+   "hanzi": "钱",
+   "traditional": "錢"
+  },
+  {
+   "hanzi": "学校",
+   "traditional": "學校"
+  },
+  {
+   "hanzi": "医院",
+   "traditional": "醫院"
+  },
+  {
+   "hanzi": "中国",
+   "traditional": "中國"
+  },
+  {
+   "hanzi": "天气",
+   "traditional": "天氣"
+  },
+  {
+   "hanzi": "热",
+   "traditional": "熱"
+  },
+  {
+   "hanzi": "没有",
+   "traditional": "沒有"
+  },
+  {
+   "hanzi": "里",
+   "traditional": "裡"
+  },
+  {
+   "hanzi": "现在",
+   "traditional": "現在"
+  },
+  {
+   "hanzi": "点",
+   "traditional": "點"
+  },
+  {
+   "hanzi": "号",
+   "traditional": "號"
+  },
+  {
+   "hanzi": "两",
+   "traditional": "兩"
+  },
+  {
+   "hanzi": "个",
+   "traditional": "個"
+  },
+  {
+   "hanzi": "块",
+   "traditional": "塊"
+  },
+  {
+   "hanzi": "岁",
+   "traditional": "歲"
+  },
+  {
+   "hanzi": "爱",
+   "traditional": "愛"
+  },
+  {
+   "hanzi": "边",
+   "traditional": "邊"
+  },
+  {
+   "hanzi": "车",
+   "traditional": "車"
+  },
+  {
+   "hanzi": "出租车",
+   "traditional": "出租車",
+   "taiwanWord": "計程車"
+  },
+  {
+   "hanzi": "打电话",
+   "traditional": "打電話"
+  },
+  {
+   "hanzi": "大学",
+   "traditional": "大學"
+  },
+  {
+   "hanzi": "大学生",
+   "traditional": "大學生"
+  },
+  {
+   "hanzi": "电话",
+   "traditional": "電話"
+  },
+  {
+   "hanzi": "电脑",
+   "traditional": "電腦"
+  },
+  {
+   "hanzi": "电视",
+   "traditional": "電視"
+  },
+  {
+   "hanzi": "电影",
+   "traditional": "電影"
+  },
+  {
+   "hanzi": "电影院",
+   "traditional": "電影院"
+  },
+  {
+   "hanzi": "东西",
+   "traditional": "東西"
+  },
+  {
+   "hanzi": "读",
+   "traditional": "讀"
+  },
+  {
+   "hanzi": "读书",
+   "traditional": "讀書"
+  },
+  {
+   "hanzi": "对",
+   "traditional": "對"
+  },
+  {
+   "hanzi": "儿子",
+   "traditional": "兒子"
+  },
+  {
+   "hanzi": "饭",
+   "traditional": "飯"
+  },
+  {
+   "hanzi": "饭店",
+   "traditional": "飯店"
+  },
+  {
+   "hanzi": "房间",
+   "traditional": "房間"
+  },
+  {
+   "hanzi": "飞机",
+   "traditional": "飛機"
+  },
+  {
+   "hanzi": "分钟",
+   "traditional": "分鐘"
+  },
+  {
+   "hanzi": "给",
+   "traditional": "給"
+  },
+  {
+   "hanzi": "贵",
+   "traditional": "貴"
+  },
+  {
+   "hanzi": "国",
+   "traditional": "國"
+  },
+  {
+   "hanzi": "还",
+   "traditional": "還"
+  },
+  {
+   "hanzi": "汉语",
+   "traditional": "漢語"
+  },
+  {
+   "hanzi": "汉字",
+   "traditional": "漢字"
+  },
+  {
+   "hanzi": "好听",
+   "traditional": "好聽"
+  },
+  {
+   "hanzi": "好玩儿",
+   "traditional": "好玩兒"
+  },
+  {
+   "hanzi": "后",
+   "traditional": "後"
+  },
+  {
+   "hanzi": "火车",
+   "traditional": "火車"
+  },
+  {
+   "hanzi": "鸡蛋",
+   "traditional": "雞蛋"
+  },
+  {
+   "hanzi": "见",
+   "traditional": "見"
+  },
+  {
+   "hanzi": "饺子",
+   "traditional": "餃子"
+  },
+  {
+   "hanzi": "觉得",
+   "traditional": "覺得"
+  },
+  {
+   "hanzi": "开",
+   "traditional": "開"
+  },
+  {
+   "hanzi": "开车",
+   "traditional": "開車"
+  },
+  {
+   "hanzi": "看见",
+   "traditional": "看見"
+  },
+  {
+   "hanzi": "课",
+   "traditional": "課"
+  },
+  {
+   "hanzi": "卖",
+   "traditional": "賣"
+  },
+  {
+   "hanzi": "没事",
+   "traditional": "沒事"
+  },
+  {
+   "hanzi": "们",
+   "traditional": "們"
+  },
+  {
+   "hanzi": "面包",
+   "traditional": "麵包"
+  },
+  {
+   "hanzi": "面条儿",
+   "traditional": "麵條兒"
+  },
+  {
+   "hanzi": "哪个",
+   "traditional": "哪個"
+  },
+  {
+   "hanzi": "哪里",
+   "traditional": "哪裡"
+  },
+  {
+   "hanzi": "那边",
+   "traditional": "那邊"
+  },
+  {
+   "hanzi": "那个",
+   "traditional": "那個"
+  },
+  {
+   "hanzi": "那里",
+   "traditional": "那裡"
+  },
+  {
+   "hanzi": "那儿",
+   "traditional": "那兒"
+  },
+  {
+   "hanzi": "女儿",
+   "traditional": "女兒"
+  },
+  {
+   "hanzi": "请问",
+   "traditional": "請問"
+  },
+  {
+   "hanzi": "上课",
+   "traditional": "上課"
+  },
+  {
+   "hanzi": "上学",
+   "traditional": "上學"
+  },
+  {
+   "hanzi": "时候",
+   "traditional": "時候"
+  },
+  {
+   "hanzi": "时间",
+   "traditional": "時間"
+  },
+  {
+   "hanzi": "手机",
+   "traditional": "手機"
+  },
+  {
+   "hanzi": "书店",
+   "traditional": "書店"
+  },
+  {
+   "hanzi": "睡觉",
+   "traditional": "睡覺"
+  },
+  {
+   "hanzi": "说话",
+   "traditional": "說話"
+  },
+  {
+   "hanzi": "它们",
+   "traditional": "它們"
+  },
+  {
+   "hanzi": "她们",
+   "traditional": "她們"
+  },
+  {
+   "hanzi": "听见",
+   "traditional": "聽見"
+  },
+  {
+   "hanzi": "同学",
+   "traditional": "同學"
+  },
+  {
+   "hanzi": "外边",
+   "traditional": "外邊"
+  },
+  {
+   "hanzi": "晚饭",
+   "traditional": "晚飯"
+  },
+  {
+   "hanzi": "问",
+   "traditional": "問"
+  },
+  {
+   "hanzi": "问题",
+   "traditional": "問題"
+  },
+  {
+   "hanzi": "午饭",
+   "traditional": "午飯"
+  },
+  {
+   "hanzi": "下课",
+   "traditional": "下課"
+  },
+  {
+   "hanzi": "小时",
+   "traditional": "小時"
+  },
+  {
+   "hanzi": "小学",
+   "traditional": "小學"
+  },
+  {
+   "hanzi": "小学生",
+   "traditional": "小學生"
+  },
+  {
+   "hanzi": "写",
+   "traditional": "寫"
+  },
+  {
+   "hanzi": "学",
+   "traditional": "學"
+  },
+  {
+   "hanzi": "一点儿",
+   "traditional": "一點兒"
+  },
+  {
+   "hanzi": "医生",
+   "traditional": "醫生"
+  },
+  {
+   "hanzi": "有点儿",
+   "traditional": "有點兒"
+  },
+  {
+   "hanzi": "早饭",
+   "traditional": "早飯"
+  },
+  {
+   "hanzi": "怎么",
+   "traditional": "怎麼"
+  },
+  {
+   "hanzi": "怎么样",
+   "traditional": "怎麼樣"
+  },
+  {
+   "hanzi": "这边",
+   "traditional": "這邊"
+  },
+  {
+   "hanzi": "这个",
+   "traditional": "這個"
+  },
+  {
+   "hanzi": "这里",
+   "traditional": "這裡"
+  },
+  {
+   "hanzi": "这儿",
+   "traditional": "這兒"
+  },
+  {
+   "hanzi": "这些",
+   "traditional": "這些"
+  },
+  {
+   "hanzi": "中学",
+   "traditional": "中學"
+  },
+  {
+   "hanzi": "中学生",
+   "traditional": "中學生"
+  },
+  {
+   "hanzi": "做饭",
+   "traditional": "做飯"
+  },
+  {
+   "hanzi": "没",
+   "traditional": "沒"
+  },
+  {
+   "hanzi": "里面",
+   "traditional": "裡面"
+  },
+  {
+   "hanzi": "后面",
+   "traditional": "後面"
+  }
+ ],
+ "characters": [
+  {
+   "hanzi": "们",
+   "traditional": "們",
+   "others": ""
+  },
+  {
+   "hanzi": "师",
+   "traditional": "師",
+   "others": ""
+  },
+  {
+   "hanzi": "学",
+   "traditional": "學",
+   "others": ""
+  },
+  {
+   "hanzi": "妈",
+   "traditional": "媽",
+   "others": ""
+  },
+  {
+   "hanzi": "家",
+   "traditional": "家",
+   "others": "傢"
+  },
+  {
+   "hanzi": "这",
+   "traditional": "這",
+   "others": ""
+  },
+  {
+   "hanzi": "谁",
+   "traditional": "誰",
+   "others": ""
+  },
+  {
+   "hanzi": "么",
+   "traditional": "麼",
+   "others": ""
+  },
+  {
+   "hanzi": "儿",
+   "traditional": "兒",
+   "others": ""
+  },
+  {
+   "hanzi": "几",
+   "traditional": "幾",
+   "others": "几"
+  },
+  {
+   "hanzi": "吗",
+   "traditional": "嗎",
+   "others": ""
+  },
+  {
+   "hanzi": "来",
+   "traditional": "來",
+   "others": ""
+  },
+  {
+   "hanzi": "听",
+   "traditional": "聽",
+   "others": ""
+  },
+  {
+   "hanzi": "说",
+   "traditional": "說",
+   "others": ""
+  },
+  {
+   "hanzi": "买",
+   "traditional": "買",
+   "others": ""
+  },
+  {
+   "hanzi": "会",
+   "traditional": "會",
+   "others": ""
+  },
+  {
+   "hanzi": "习",
+   "traditional": "習",
+   "others": ""
+  },
+  {
+   "hanzi": "欢",
+   "traditional": "歡",
+   "others": ""
+  },
+  {
+   "hanzi": "认",
+   "traditional": "認",
+   "others": ""
+  },
+  {
+   "hanzi": "识",
+   "traditional": "識",
+   "others": ""
+  },
+  {
+   "hanzi": "请",
+   "traditional": "請",
+   "others": ""
+  },
+  {
+   "hanzi": "谢",
+   "traditional": "謝",
+   "others": ""
+  },
+  {
+   "hanzi": "气",
+   "traditional": "氣",
+   "others": ""
+  },
+  {
+   "hanzi": "对",
+   "traditional": "對",
+   "others": ""
+  },
+  {
+   "hanzi": "没",
+   "traditional": "沒",
+   "others": ""
+  },
+  {
+   "hanzi": "关",
+   "traditional": "關",
+   "others": ""
+  },
+  {
+   "hanzi": "系",
+   "traditional": "系",
+   "others": "係 繫"
+  },
+  {
+   "hanzi": "见",
+   "traditional": "見",
+   "others": ""
+  },
+  {
+   "hanzi": "兴",
+   "traditional": "興",
+   "others": ""
+  },
+  {
+   "hanzi": "书",
+   "traditional": "書",
+   "others": ""
+  },
+  {
+   "hanzi": "杯",
+   "traditional": "杯",
+   "others": "盃"
+  },
+  {
+   "hanzi": "猫",
+   "traditional": "貓",
+   "others": ""
+  },
+  {
+   "hanzi": "饭",
+   "traditional": "飯",
+   "others": ""
+  },
+  {
+   "hanzi": "苹",
+   "traditional": "蘋",
+   "others": "苹"
+  },
+  {
+   "hanzi": "果",
+   "traditional": "果",
+   "others": "菓"
+  },
+  {
+   "hanzi": "钱",
+   "traditional": "錢",
+   "others": ""
+  },
+  {
+   "hanzi": "医",
+   "traditional": "醫",
+   "others": ""
+  },
+  {
+   "hanzi": "国",
+   "traditional": "國",
+   "others": ""
+  },
+  {
+   "hanzi": "热",
+   "traditional": "熱",
+   "others": ""
+  },
+  {
+   "hanzi": "了",
+   "traditional": "了",
+   "others": "瞭"
+  },
+  {
+   "hanzi": "里",
+   "traditional": "裡",
+   "others": "里 哩"
+  },
+  {
+   "hanzi": "现",
+   "traditional": "現",
+   "others": ""
+  },
+  {
+   "hanzi": "点",
+   "traditional": "點",
+   "others": ""
+  },
+  {
+   "hanzi": "号",
+   "traditional": "號",
+   "others": ""
+  },
+  {
+   "hanzi": "两",
+   "traditional": "兩",
+   "others": ""
+  },
+  {
+   "hanzi": "个",
+   "traditional": "個",
+   "others": "箇"
+  },
+  {
+   "hanzi": "块",
+   "traditional": "塊",
+   "others": ""
+  },
+  {
+   "hanzi": "岁",
+   "traditional": "歲",
+   "others": ""
+  },
+  {
+   "hanzi": "爱",
+   "traditional": "愛",
+   "others": ""
+  },
+  {
+   "hanzi": "边",
+   "traditional": "邊",
+   "others": ""
+  },
+  {
+   "hanzi": "车",
+   "traditional": "車",
+   "others": ""
+  },
+  {
+   "hanzi": "出",
+   "traditional": "出",
+   "others": "齣"
+  },
+  {
+   "hanzi": "电",
+   "traditional": "電",
+   "others": ""
+  },
+  {
+   "hanzi": "话",
+   "traditional": "話",
+   "others": ""
+  },
+  {
+   "hanzi": "脑",
+   "traditional": "腦",
+   "others": ""
+  },
+  {
+   "hanzi": "视",
+   "traditional": "視",
+   "others": ""
+  },
+  {
+   "hanzi": "东",
+   "traditional": "東",
+   "others": ""
+  },
+  {
+   "hanzi": "读",
+   "traditional": "讀",
+   "others": ""
+  },
+  {
+   "hanzi": "间",
+   "traditional": "間",
+   "others": ""
+  },
+  {
+   "hanzi": "飞",
+   "traditional": "飛",
+   "others": ""
+  },
+  {
+   "hanzi": "机",
+   "traditional": "機",
+   "others": ""
+  },
+  {
+   "hanzi": "钟",
+   "traditional": "鍾",
+   "others": "鐘 鈡"
+  },
+  {
+   "hanzi": "给",
+   "traditional": "給",
+   "others": ""
+  },
+  {
+   "hanzi": "贵",
+   "traditional": "貴",
+   "others": ""
+  },
+  {
+   "hanzi": "还",
+   "traditional": "還",
+   "others": ""
+  },
+  {
+   "hanzi": "汉",
+   "traditional": "漢",
+   "others": ""
+  },
+  {
+   "hanzi": "语",
+   "traditional": "語",
+   "others": ""
+  },
+  {
+   "hanzi": "玩",
+   "traditional": "玩",
+   "others": "翫"
+  },
+  {
+   "hanzi": "后",
+   "traditional": "後",
+   "others": "后"
+  },
+  {
+   "hanzi": "回",
+   "traditional": "回",
+   "others": "迴"
+  },
+  {
+   "hanzi": "鸡",
+   "traditional": "雞",
+   "others": ""
+  },
+  {
+   "hanzi": "饺",
+   "traditional": "餃",
+   "others": ""
+  },
+  {
+   "hanzi": "觉",
+   "traditional": "覺",
+   "others": ""
+  },
+  {
+   "hanzi": "开",
+   "traditional": "開",
+   "others": ""
+  },
+  {
+   "hanzi": "课",
+   "traditional": "課",
+   "others": ""
+  },
+  {
+   "hanzi": "卖",
+   "traditional": "賣",
+   "others": ""
+  },
+  {
+   "hanzi": "面",
+   "traditional": "面",
+   "others": "麪"
+  },
+  {
+   "hanzi": "条",
+   "traditional": "條",
+   "others": ""
+  },
+  {
+   "hanzi": "千",
+   "traditional": "千",
+   "others": "韆"
+  },
+  {
+   "hanzi": "问",
+   "traditional": "問",
+   "others": ""
+  },
+  {
+   "hanzi": "时",
+   "traditional": "時",
+   "others": ""
+  },
+  {
+   "hanzi": "它",
+   "traditional": "它",
+   "others": "牠"
+  },
+  {
+   "hanzi": "同",
+   "traditional": "同",
+   "others": "衕"
+  },
+  {
+   "hanzi": "喂",
+   "traditional": "喂",
+   "others": "餵"
+  },
+  {
+   "hanzi": "题",
+   "traditional": "題",
+   "others": ""
+  },
+  {
+   "hanzi": "写",
+   "traditional": "寫",
+   "others": ""
+  },
+  {
+   "hanzi": "样",
+   "traditional": "樣",
+   "others": ""
+  },
+  {
+   "hanzi": "只",
+   "traditional": "只",
+   "others": "隻 祇"
+  },
+  {
+   "hanzi": "坐",
+   "traditional": "坐",
+   "others": "座"
+  }
+ ]
+}
