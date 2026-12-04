@@ -294,6 +294,37 @@ Confusable() {
   [String mut] note{String{}}
 }
 
+// A pair of sentences in a usage note (course/usage.json, docs/Hsk1WordPagePlan.md section 2): what learners often say
+// (`wrong`) and what to say (`right`), each as text and as its words separated by spaces (`wrongWords`, `rightWords`: every
+// word is a vocabulary word), with one plain reason in `why`.
+[struct]
+UsageMistake() {
+  [String mut] wrong{String{}}
+  [String mut] wrongWords{String{}}
+  [String mut] right{String{}}
+  [String mut] rightWords{String{}}
+  [String mut] why{String{}}
+}
+
+// The usage notes of one vocabulary word: common mistakes, how its sound changes and how it is used politely. Each part may
+// be empty.
+[struct]
+UsageNote() {
+  [String mut] word{String{}}
+  [vector<UsageMistake> mut] mistakes{vector<UsageMistake>()}
+  [String mut] sound{String{}}
+  [String mut] registerNote{String{}}
+}
+
+// A comparison note shared by the vocabulary words in `words` (separated by spaces); every one of them shows it.
+[struct]
+UsageCompare() {
+  [String mut] id{String{}}
+  [String mut] words{String{}}
+  [String mut] title{String{}}
+  [String mut] note{String{}}
+}
+
 // The whole course as the engine and the web app read it.
 [struct]
 Course() {
@@ -313,6 +344,8 @@ Course() {
   [vector<TraditionalChar> mut] traditionalChars{vector<TraditionalChar>()}
   [vector<ScriptNote> mut] scriptNotes{vector<ScriptNote>()}
   [vector<Confusable> mut] confusables{vector<Confusable>()}
+  [vector<UsageNote> mut] usageNotes{vector<UsageNote>()}
+  [vector<UsageCompare> mut] usageCompare{vector<UsageCompare>()}
   // Every pair of neighbouring words in the course's checked sentences and the approved pairs, as `|left right|left right|`
   // (a name counts as `~`); derived when the course loads (course_pairs.prime), never stored in a file.
   [String mut] attested{String{}}

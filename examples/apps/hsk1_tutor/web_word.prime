@@ -13,6 +13,7 @@
 
 import<"./web_pages.prime">
 import<"./web_word_script.prime">
+import<"./web_word_usage.prime">
 import<"./engine_text.prime">
 import<"./engine_slots.prime">
 import<"./course_syllables.prime">
@@ -505,11 +506,11 @@ write_goes_with_section([/std/html/Writer mut] page, [Course] course, [VocabEntr
   page.endElement("section")
 }
 
-// The "How to use it" section (docs/Hsk1WordPagePlan.md section 2). Only a hook for now: no word has usage notes yet, so it
-// writes nothing and the page shows no heading (TODO-6675 fills it).
+// The "How to use it" section (docs/Hsk1WordPagePlan.md section 2), written by web_word_usage.prime; a word with no note gets
+// no heading.
 [effects(heap_alloc)]
 write_usage_section([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry) {
-  return()
+  write_word_usage(page, course, entry)
 }
 
 // Whether the Advanced section has anything to show for `entry`. Each later leaf adds its own check here (traditional forms,

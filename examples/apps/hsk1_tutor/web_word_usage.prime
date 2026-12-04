@@ -1,0 +1,148 @@
+// The "How to use it" section of the word page (docs/Hsk1WordPagePlan.md section 2): the common mistakes of the word as
+// pairs of a wrong and a right sentence with a plain reason, the comparison notes that name the word (each linking to the
+// other words it names), how the word's sound changes, and how it is used politely. The data is course/usage.json
+// (course_types.prime); the course check validates it. The section is left out when the word has no note.
+
+import<"./web_pages.prime">
+import<"./course_lookup.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// The index of the usage note of the word `hanzi`, or -1.
+[i32 effects(none)]
+usage_note_index([Course] course, [StringView] hanzi) {
+  for([i32 mut] n{0}; n < course.usageNotes.count(); ++n) {
+    if(course.usageNotes[n].word.view().equals(hanzi)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// The indices of the comparison notes that name the word `hanzi`.
+[vector<i32> effects(heap_alloc)]
+usage_compare_indices([Course] course, [StringView] hanzi) {
+  [vector<i32> mut] found{vector<i32>()}
+  for([i32 mut] n{0}; n < course.usageCompare.count(); ++n) {
+    if(list_has(course.usageCompare[n].words.view(), " ", hanzi)) {
+      found.push(n)
+    }
+  }
+  return(found)
+}
+
+// Whether the section has anything to show for `entry`.
+[bool effects(heap_alloc)]
+has_usage_notes([Course] course, [VocabEntry] entry) {
+  return(usage_note_index(course, entry.hanzi.view()) >= 0 || usage_compare_indices(course, entry.hanzi.view()).count() > 0)
+}
+
+// A sentence of the section, marked as Chinese.
+[effects(heap_alloc)]
+write_usage_sentence([/std/html/Writer mut] page, [StringView] text) {
+  open_tag(page, "span", "usagesentence")
+  page.attribute("lang", "zh-Hans")
+  page.text(text)
+  page.endElement("span")
+}
+
+// One line of a pair: the mark (✗ or ✓, with the words a screen reader says instead) and the sentence.
+[effects(heap_alloc)]
+write_usage_line([/std/html/Writer mut] page, [StringView] cls, [StringView] mark, [StringView] spoken, [StringView] text) {
+  open_tag(page, "p", cls)
+  open_tag(page, "span", "usagemark")
+  page.attribute("role", "img")
+  page.attribute("aria-label", spoken)
+  page.text(mark)
+  page.endElement("span")
+  write_usage_sentence(page, text)
+  page.endElement("p")
+}
+
+// A pair of sentences: what learners often say, what to say, and why.
+[effects(heap_alloc)]
+write_usage_mistake([/std/html/Writer mut] page, [UsageMistake] pair) {
+  open_tag(page, "li", "usagepair")
+  write_usage_line(page, "usagewrong", "✗", "Often said, but wrong", pair.wrong.view())
+  write_usage_line(page, "usageright", "✓", "Say this instead", pair.right.view())
+  text_tag(page, "p", "usagewhy", pair.why.view())
+  page.endElement("li")
+}
+
+// A comparison note: its title and text, then links to the other words it names.
+[effects(heap_alloc)]
+write_usage_compare([/std/html/Writer mut] page, [Course] course, [StringView] self, [UsageCompare] row) {
+  open_tag(page, "li", "usagecompare")
+  open_tag(page, "p", "")
+  text_tag(page, "strong", "usagetitle", row.title.view())
+  page.text(" ")
+  page.text(row.note.view())
+  page.endElement("p")
+  open_tag(page, "span", "goeswords")
+  for([i32 mut] n{0}; n < list_count(row.words.view(), " "); ++n) {
+    [StringView] other{list_piece(row.words.view(), " ", n)}
+    [i32] at{vocab_index(course.vocabulary, other)}
+    if(at >= 0 && !other.equals(self)) {
+      [String mut] href{stringFrom("/word?w=")}
+      href.appendString(number_string(at))
+      open_tag(page, "a", "goesword")
+      page.attribute("href", href.view())
+      page.attribute("lang", "zh-Hans")
+      page.text(other)
+      page.endElement("a")
+    }
+  }
+  page.endElement("span")
+  page.endElement("li")
+}
+
+// A labelled paragraph: "Sound" or "Politeness" and its text.
+[effects(heap_alloc)]
+write_usage_text([/std/html/Writer mut] page, [StringView] label, [StringView] text) {
+  if(text.count() == 0) {
+    return()
+  }
+  open_tag(page, "p", "usagetext")
+  text_tag(page, "span", "usagelabel", label)
+  page.text(" ")
+  page.text(text)
+  page.endElement("p")
+}
+
+// The section: left out when the word has no note, so no empty heading appears.
+[effects(heap_alloc)]
+write_word_usage([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry) {
+  if(!has_usage_notes(course, entry)) {
+    return()
+  }
+  [i32] at{usage_note_index(course, entry.hanzi.view())}
+  open_tag(page, "section", "usage")
+  page.attribute("aria-labelledby", "usage-h")
+  open_tag(page, "h2", "")
+  page.attribute("id", "usage-h")
+  page.text("How to use it")
+  page.endElement("h2")
+  if(at >= 0 && course.usageNotes[at].mistakes.count() > 0) {
+    text_tag(page, "p", "muted", "Learners often say the first line. Say the second.")
+    open_tag(page, "ul", "plain usagepairs")
+    for([i32 mut] n{0}; n < course.usageNotes[at].mistakes.count(); ++n) {
+      write_usage_mistake(page, course.usageNotes[at].mistakes[n])
+    }
+    page.endElement("ul")
+  }
+  [vector<i32>] compares{usage_compare_indices(course, entry.hanzi.view())}
+  if(compares.count() > 0) {
+    open_tag(page, "ul", "plain usagecompares")
+    for([i32 mut] n{0}; n < compares.count(); ++n) {
+      write_usage_compare(page, course, entry.hanzi.view(), course.usageCompare[compares[n]])
+    }
+    page.endElement("ul")
+  }
+  if(at >= 0) {
+    write_usage_text(page, "Sound", course.usageNotes[at].sound.view())
+    write_usage_text(page, "Politeness", course.usageNotes[at].registerNote.view())
+  }
+  page.endElement("section")
+}

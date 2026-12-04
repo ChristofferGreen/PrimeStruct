@@ -2888,6 +2888,7 @@ are left unarchived.
 | TODO-6660 | Template English reads "drink(s)" instead of agreeing with the person | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6673 | Traditional forms of the course words from OpenCC | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6674 | Word page layout: section order and a folded Advanced section | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6675 | How to use it: usage notes with common mistakes, comparisons, tone changes and register | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6676 | Goes with: words that pair with this one, its measure word, and words containing the character | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6677 | Traditional form, simplification patterns and merged characters in the Advanced section | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6679 | Easy to confuse: look-alike and sound-alike characters, and the same component | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |

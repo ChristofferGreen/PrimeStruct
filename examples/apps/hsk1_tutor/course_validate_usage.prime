@@ -1,0 +1,110 @@
+// Rules for the usage notes (course/usage.json, docs/Hsk1WordPagePlan.md section 2): a note belongs to a vocabulary word and
+// says something, a pair of sentences has its words (spaces between them) that spell the text and are all vocabulary words,
+// and a comparison note names two or more vocabulary words. Each rule is one small function that reports into `Problems`;
+// `validate_usage` runs them. scripts/check_hsk1_course.py checks the same things (and that the Chinese in the prose uses
+// only course words).
+
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./course_validate_structure.prime">
+import<"./course_validate_group_content.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// A sentence of a usage note: its words spell the text and every word is a vocabulary word (or punctuation).
+[effects(heap_alloc)]
+check_usage_sentence([vector<VocabEntry>] vocab, [StringView] word, [String] text, [String] words,
+                     [Reference<Problems>] problems) {
+  if(text.count() == 0 || words.count() == 0) {
+    problems.report("usage", word, "has a sentence without its text or words")
+    return()
+  }
+  [String mut] joined{String{}}
+  for([i32 mut] n{0}; n < list_count(words.view(), " "); ++n) {
+    [StringView] token{list_piece(words.view(), " ", n)}
+    joined.appendBytes(token.data, token.count())
+    if(!token_is_punctuation(token) && vocab_index(vocab, token) < 0) {
+      problems.reportWord("usage", word, "uses a token that is no vocabulary word:", token)
+    }
+  }
+  if(!joined.view().equals(text.view())) {
+    problems.reportWord("usage", word, "has words that do not join back to its text:", text.view())
+  }
+}
+
+// One pair of wrong and right sentences with its reason.
+[effects(heap_alloc)]
+check_usage_mistake([vector<VocabEntry>] vocab, [StringView] word, [UsageMistake] pair, [Reference<Problems>] problems) {
+  check_usage_sentence(vocab, word, pair.wrong, pair.wrongWords, problems)
+  check_usage_sentence(vocab, word, pair.right, pair.rightWords, problems)
+  if(pair.wrong.view().equals(pair.right.view())) {
+    problems.reportWord("usage", word, "has a wrong and a right sentence that are the same:", pair.wrong.view())
+  }
+  if(pair.why.count() == 0) {
+    problems.reportWord("usage", word, "has a pair without a reason:", pair.wrong.view())
+  }
+}
+
+// The note of one word: a vocabulary word with something to say.
+[effects(heap_alloc)]
+check_usage_note([vector<VocabEntry>] vocab, [UsageNote] note, [Reference<Problems>] problems) {
+  [StringView] word{note.word.view()}
+  if(vocab_index(vocab, word) < 0) {
+    problems.report("usage", word, "is not a vocabulary word")
+  }
+  if(note.mistakes.count() == 0 && note.sound.count() == 0 && note.registerNote.count() == 0) {
+    problems.report("usage", word, "has no mistakes, sound or register note")
+  }
+  for([i32 mut] n{0}; n < note.mistakes.count(); ++n) {
+    check_usage_mistake(vocab, word, note.mistakes[n], problems)
+  }
+}
+
+// A comparison note: an id, a title and a text, and two or more vocabulary words.
+[effects(heap_alloc)]
+check_usage_compare([vector<VocabEntry>] vocab, [UsageCompare] row, [Reference<Problems>] problems) {
+  [StringView] id{row.id.view()}
+  if(id.count() == 0 || row.title.count() == 0 || row.note.count() == 0) {
+    problems.report("usage", id, "a comparison needs an id, a title and a note")
+  }
+  if(list_count(row.words.view(), " ") < 2) {
+    problems.report("usage", id, "a comparison must name two or more words")
+  }
+  for([i32 mut] n{0}; n < list_count(row.words.view(), " "); ++n) {
+    [StringView] word{list_piece(row.words.view(), " ", n)}
+    if(vocab_index(vocab, word) < 0) {
+      problems.reportWord("usage", id, "a comparison names a word that is not in the vocabulary:", word)
+    }
+  }
+}
+
+// No two notes for one word and no two comparisons with one id.
+[effects(heap_alloc)]
+check_usage_unique([Course] course, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < course.usageNotes.count(); ++n) {
+    for([i32 mut] k{0}; k < n; ++k) {
+      if(course.usageNotes[k].word.view().equals(course.usageNotes[n].word.view())) {
+        problems.report("usage", course.usageNotes[n].word.view(), "has two notes")
+      }
+    }
+  }
+  for([i32 mut] n{0}; n < course.usageCompare.count(); ++n) {
+    for([i32 mut] k{0}; k < n; ++k) {
+      if(course.usageCompare[k].id.view().equals(course.usageCompare[n].id.view())) {
+        problems.report("usage", course.usageCompare[n].id.view(), "is the id of two comparisons")
+      }
+    }
+  }
+}
+
+[effects(heap_alloc)]
+validate_usage([Course] course, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < course.usageNotes.count(); ++n) {
+    check_usage_note(course.vocabulary, course.usageNotes[n], problems)
+  }
+  for([i32 mut] n{0}; n < course.usageCompare.count(); ++n) {
+    check_usage_compare(course.vocabulary, course.usageCompare[n], problems)
+  }
+  check_usage_unique(course, problems)
+}

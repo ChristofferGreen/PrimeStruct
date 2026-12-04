@@ -23,8 +23,8 @@ CourseLoad() {
   [Course mut] course{Course{}}
 }
 
-// The text of the seventeen files of a course folder (`slots`, `approved`, `templates`, `traditional`, `scriptNotes` and
-// `confusables` may stay empty: no rules, no templates, no traditional forms, no notes).
+// The text of the eighteen files of a course folder (`slots`, `approved`, `templates`, `traditional`, `scriptNotes`,
+// `confusables` and `usage` may stay empty: no rules, no templates, no traditional forms, no notes).
 [struct]
 CourseTexts() {
   [String mut] course{String{}}
@@ -44,6 +44,7 @@ CourseTexts() {
   [String mut] traditional{String{}}
   [String mut] scriptNotes{String{}}
   [String mut] confusables{String{}}
+  [String mut] usage{String{}}
 }
 
 // "<file>: entry N (id): <problem>" (the id is the entry's "id", "hanzi" or "number" when it has one).
@@ -570,6 +571,69 @@ read_confusables([String] text, [Reference<Course> mut] course, [Reference<Strin
   }
 }
 
+// The pairs of wrong and right sentences in the array field "mistakes" of the usage note `entry` (the field may be missing).
+[vector<UsageMistake> effects(heap_alloc)]
+read_usage_mistakes([Document] doc, [i32] entry, [StringView] file, [i32] index, [Reference<String> mut] error) {
+  [vector<UsageMistake> mut] pairs{vector<UsageMistake>()}
+  [i32] list{doc.get(entry, textOf("mistakes"))}
+  if(!doc.isArray(list)) {
+    return(pairs)
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] item{doc.at(list, n)}
+    [UsageMistake mut] pair{UsageMistake{}}
+    read_text(doc, item, "wrong", file, index, pair.wrong, error)
+    read_text(doc, item, "wrongWords", file, index, pair.wrongWords, error)
+    read_text(doc, item, "right", file, index, pair.right, error)
+    read_text(doc, item, "rightWords", file, index, pair.rightWords, error)
+    read_text(doc, item, "why", file, index, pair.why, error)
+    pairs.push(pair)
+  }
+  return(pairs)
+}
+
+// Reads usage.json, an object {"compare": [{id, words, title, note}], "notes": [{word, mistakes, sound, register}]} (every
+// field of a note but `word` is optional), into `course`.
+[effects(heap_alloc)]
+read_usage([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("usage.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(error.count() > 0) {
+    return()
+  }
+  if(!doc.isObject(doc.root())) {
+    error = file.toOwned()
+    error.append(": must be a JSON object with \"compare\" and \"notes\"")
+    return()
+  }
+  [i32] compare{doc.get(doc.root(), "compare")}
+  if(!need_list(doc, compare, file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(compare); ++n) {
+    [i32] entry{doc.at(compare, n)}
+    [UsageCompare mut] row{UsageCompare{}}
+    read_text(doc, entry, "id", file, n, row.id, error)
+    read_text(doc, entry, "words", file, n, row.words, error)
+    read_text(doc, entry, "title", file, n, row.title, error)
+    read_text(doc, entry, "note", file, n, row.note, error)
+    course.usageCompare.push(row)
+  }
+  [i32] notes{doc.get(doc.root(), "notes")}
+  if(!need_list(doc, notes, file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(notes); ++n) {
+    [i32] entry{doc.at(notes, n)}
+    [UsageNote mut] row{UsageNote{}}
+    read_text(doc, entry, "word", file, n, row.word, error)
+    read_optional_text(doc, entry, "sound", row.sound)
+    read_optional_text(doc, entry, "register", row.registerNote)
+    row.mistakes = read_usage_mistakes(doc, entry, file, n, error)
+    course.usageNotes.push(row)
+  }
+}
+
 // Reads approved_pairs.json, an array of {left, right, note} (only `note` may be missing), into `course`.
 [effects(heap_alloc)]
 read_approved_pairs([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
@@ -648,6 +712,9 @@ parse_course([CourseTexts] texts) {
   if(error.count() == 0 && texts.confusables.count() > 0) {
     read_confusables(texts.confusables, loaded.course, error)
   }
+  if(error.count() == 0 && texts.usage.count() > 0) {
+    read_usage(texts.usage, loaded.course, error)
+  }
   if(error.count() == 0 && texts.approved.count() > 0) {
     read_approved_pairs(texts.approved, loaded.course, error)
   }
@@ -692,6 +759,9 @@ problem_file([StringView] message) {
   }
   if(message.startsWith(textOf("confusable "))) {
     return(stringFrom("confusables.json"))
+  }
+  if(message.startsWith(textOf("usage "))) {
+    return(stringFrom("usage.json"))
   }
   if(message.startsWith(textOf("approved "))) {
     return(stringFrom("approved_pairs.json"))

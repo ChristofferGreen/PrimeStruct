@@ -760,6 +760,69 @@ def check_confusables(groups, characters):
         seen.add(key)
 
 
+def han_runs(text):
+    """The runs of Han characters in a piece of prose."""
+    return re.findall("[㐀-鿿豈-﫿]+", text)
+
+
+def check_usage_text(where, text, lexicon):
+    """Every Chinese run in a note must be cut into words of the course (a word the learner has not met is not shown)."""
+    for run in han_runs(text):
+        if segment(run, lexicon) is None:
+            problem(where, f"{run!r} is not made of course words")
+
+
+def check_usage_sentence(where, text, words, vocab):
+    """A wrong or right sentence: its `words` (spaces between words) spell the text and are all course words."""
+    if not text or not words:
+        problem(where, "needs the sentence and its words")
+        return
+    if words.replace(" ", "") != text:
+        problem(where, f"the words {words!r} do not spell {text!r}")
+    check_tokens(where, words, vocab)
+
+
+def check_usage(usage, vocab):
+    """usage.json (docs/Hsk1WordPagePlan.md section 2): notes per word (mistakes, sound, register) and comparison notes
+    naming words. Every word exists and every Chinese sentence or run uses only course words."""
+    if not isinstance(usage, dict) or not isinstance(usage.get("notes"), list) or not isinstance(usage.get("compare"), list):
+        problem("usage.json", 'must be an object with "compare" and "notes" arrays')
+        return
+    ids = unique("usage.json", [c.get("id", "") for c in usage["compare"]], "compare id")
+    for c in usage["compare"]:
+        where = f"usage.json compare {c.get('id')}"
+        for field in ("id", "words", "title", "note"):
+            if not c.get(field):
+                problem(where, f"has no {field}")
+        names = c.get("words", "").split()
+        if len(names) < 2:
+            problem(where, "must name two or more words")
+        for name in names:
+            if name not in vocab:
+                problem(where, f"names {name!r}, which is not in vocabulary.json")
+        for field in ("title", "note"):
+            check_usage_text(f"{where} {field}", c.get(field, ""), vocab)
+    unique("usage.json", [n.get("word", "") for n in usage["notes"]], "word")
+    for n in usage["notes"]:
+        where = f"usage.json {n.get('word')}"
+        if n.get("word") not in vocab:
+            problem(where, "is not in vocabulary.json")
+        if not (n.get("mistakes") or n.get("sound") or n.get("register")):
+            problem(where, "has no mistakes, sound or register note")
+        for field in ("sound", "register"):
+            check_usage_text(f"{where} {field}", n.get(field, ""), vocab)
+        for i, m in enumerate(n.get("mistakes", [])):
+            at = f"{where} mistake {i + 1}"
+            check_usage_sentence(f"{at} (wrong)", m.get("wrong", ""), m.get("wrongWords", ""), vocab)
+            check_usage_sentence(f"{at} (right)", m.get("right", ""), m.get("rightWords", ""), vocab)
+            if m.get("wrong") == m.get("right"):
+                problem(at, "the wrong and the right sentence are the same")
+            if not m.get("why"):
+                problem(at, "has no reason")
+            check_usage_text(f"{at} reason", m.get("why", ""), vocab)
+    return ids
+
+
 def main(report=False):
     course = load("course.json")
     vocabulary = load("vocabulary.json") or []
@@ -773,6 +836,7 @@ def main(report=False):
     traditional = load("traditional.json")
     script_notes = load("script_notes.json")
     confusables = load("confusables.json")
+    usage = load("usage.json")
     load("strokes.json")
     strokes_text = (COURSE / "strokes.json").read_text(encoding="utf-8") if (COURSE / "strokes.json").exists() else ""
 
@@ -903,6 +967,8 @@ def main(report=False):
     forms = check_traditional(traditional, vocab, course_chars) if traditional is not None else {}
     check_script_notes(script_notes if script_notes is not None else [], forms, course_chars)
     check_confusables(confusables if confusables is not None else [], course_chars)
+    if usage is not None:
+        check_usage(usage, vocab)
 
     shortfalls = check_band_coverage(groups, counts)
     check_slots(slots if slots is not None else [], approved if approved is not None else [], vocabulary, groups, items)
