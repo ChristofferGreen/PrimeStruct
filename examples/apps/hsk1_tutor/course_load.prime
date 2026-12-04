@@ -23,8 +23,8 @@ CourseLoad() {
   [Course mut] course{Course{}}
 }
 
-// The text of the eighteen files of a course folder (`slots`, `approved`, `templates`, `traditional`, `scriptNotes`,
-// `confusables` and `usage` may stay empty: no rules, no templates, no traditional forms, no notes).
+// The text of the nineteen files of a course folder (`slots`, `approved`, `templates`, `traditional`, `scriptNotes`,
+// `confusables`, `taiwan` and `usage` may stay empty: no rules, no templates, no traditional forms, no notes).
 [struct]
 CourseTexts() {
   [String mut] course{String{}}
@@ -44,6 +44,7 @@ CourseTexts() {
   [String mut] traditional{String{}}
   [String mut] scriptNotes{String{}}
   [String mut] confusables{String{}}
+  [String mut] taiwan{String{}}
   [String mut] usage{String{}}
 }
 
@@ -493,8 +494,9 @@ read_templates([String] text, [Reference<Course> mut] course, [Reference<String>
   }
 }
 
-// Reads traditional.json, an object {source, words, characters}: `words` are {hanzi, traditional, taiwanWord} (`taiwanWord`
-// may be missing) and `characters` are {hanzi, traditional, others}, into `course`.
+// Reads traditional.json, an object {source, words, characters, strokes}, into `course`: `words` are {hanzi, traditional,
+// taiwanWord} (`taiwanWord` may be missing), `characters` are {hanzi, traditional, others} and `strokes` are {traditional,
+// strokes}.
 [effects(heap_alloc)]
 read_traditional([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
   [StringView] file{textOf("traditional.json")}
@@ -529,6 +531,16 @@ read_traditional([String] text, [Reference<Course> mut] course, [Reference<Strin
       course.traditionalChars.push(row)
     }
   }
+  [i32] strokeList{doc.get(doc.root(), "strokes")}
+  if(need_list(doc, strokeList, file, error)) {
+    for([i32 mut] n{0}; n < doc.count(strokeList); ++n) {
+      [i32] entry{doc.at(strokeList, n)}
+      [TraditionalStrokes mut] row{TraditionalStrokes{}}
+      read_text(doc, entry, "traditional", file, n, row.traditional, error)
+      row.strokes = read_number(doc, entry, "strokes", file, n, error)
+      course.traditionalStrokes.push(row)
+    }
+  }
 }
 
 // Reads script_notes.json, an array of {kind, note, id, simplified, traditional, chars} (`kind` and `note` are required), into
@@ -550,6 +562,26 @@ read_script_notes([String] text, [Reference<Course> mut] course, [Reference<Stri
     read_optional_text(doc, entry, "traditional", row.traditional)
     read_optional_text(doc, entry, "chars", row.chars)
     course.scriptNotes.push(row)
+  }
+}
+
+// Reads taiwan.json, an array of {hanzi, kind, taiwan, pinyin, note} (`pinyin` may be missing), into `course`.
+[effects(heap_alloc)]
+read_taiwan([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("taiwan.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(!need_list(doc, doc.root(), file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(doc.root()); ++n) {
+    [i32] entry{doc.at(doc.root(), n)}
+    [TaiwanNote mut] row{TaiwanNote{}}
+    read_text(doc, entry, "hanzi", file, n, row.hanzi, error)
+    read_text(doc, entry, "kind", file, n, row.kind, error)
+    read_text(doc, entry, "taiwan", file, n, row.taiwan, error)
+    read_optional_text(doc, entry, "pinyin", row.pinyin)
+    read_text(doc, entry, "note", file, n, row.note, error)
+    course.taiwanNotes.push(row)
   }
 }
 
@@ -709,6 +741,9 @@ parse_course([CourseTexts] texts) {
   if(error.count() == 0 && texts.scriptNotes.count() > 0) {
     read_script_notes(texts.scriptNotes, loaded.course, error)
   }
+  if(error.count() == 0 && texts.taiwan.count() > 0) {
+    read_taiwan(texts.taiwan, loaded.course, error)
+  }
   if(error.count() == 0 && texts.confusables.count() > 0) {
     read_confusables(texts.confusables, loaded.course, error)
   }
@@ -756,6 +791,9 @@ problem_file([StringView] message) {
   }
   if(message.startsWith(textOf("script note "))) {
     return(stringFrom("script_notes.json"))
+  }
+  if(message.startsWith(textOf("taiwan note "))) {
+    return(stringFrom("taiwan.json"))
   }
   if(message.startsWith(textOf("confusable "))) {
     return(stringFrom("confusables.json"))

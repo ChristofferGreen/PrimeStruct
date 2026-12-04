@@ -7,6 +7,7 @@ The traditional form is Taiwan's standard (OpenCC s2twp: STPhrases, then STChara
 meets in Taiwan; OpenCC's plain s2t gives older forms (喫, 牀, 麪). A word whose form is the same in both scripts is left out.
 `taiwanWord` is set when Taiwan uses another word (TWPhrases: 出租车 -> 計程車). Per character, `others` lists the other
 traditional characters OpenCC maps it to (后 -> 後 and 后): candidates for the merged-characters note, curated by hand.
+The file has no stroke counts: run scripts/add_hsk1_traditional_strokes.py afterwards (TODO-6685).
 """
 import json
 import pathlib

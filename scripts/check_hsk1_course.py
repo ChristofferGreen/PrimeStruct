@@ -691,6 +691,21 @@ def check_traditional(traditional, vocab, characters):
         if len(entry.get("traditional", "")) != 1:
             problem(where, "traditional must be one character")
         forms[entry.get("hanzi")] = entry.get("traditional", "")
+    counts = {}
+    for entry in traditional.get("strokes", []):
+        form, strokes = entry.get("traditional"), entry.get("strokes")
+        where = f"traditional.json strokes {form}"
+        if not isinstance(strokes, int) or isinstance(strokes, bool) or not 1 <= strokes <= 40:
+            problem(where, "strokes must be a whole number between 1 and 40")
+        if form in counts:
+            problem(where, "has two stroke counts")
+        counts[form] = strokes
+    shown = [e.get("traditional", "") for e in traditional.get("characters", [])]
+    shown += [e.get("traditional", "") for e in traditional.get("words", [])]
+    for text in shown:
+        for ch in text:
+            if ch not in counts:
+                problem(f"traditional.json {text}", f"{ch!r} has no stroke count")
     return forms
 
 
@@ -734,6 +749,31 @@ def check_script_notes(notes, forms, characters):
                 problem(where, f"the note must name the traditional form {forms[ch]}")
     if uses != 1:
         problem("script_notes.json", f"needs exactly one use note, has {uses}")
+
+
+TAIWAN_KINDS = {"word", "reading", "friend"}
+
+
+def check_taiwan(notes, vocab):
+    """taiwan.json: curated notes on course words (other Taiwan words, readings and false friends), each with its line."""
+    if not isinstance(notes, list):
+        problem("taiwan.json", "must be a JSON array")
+        return
+    seen = set()
+    for i, entry in enumerate(notes):
+        where = f"taiwan.json {entry.get('kind')} {entry.get('hanzi', '#' + str(i + 1))}"
+        if entry.get("hanzi") not in vocab:
+            problem(where, "is not a vocabulary word")
+        if entry.get("kind") not in TAIWAN_KINDS:
+            problem(where, "kind must be word, reading or friend")
+        if not entry.get("taiwan") or not entry.get("note"):
+            problem(where, "needs the Taiwan form and the note")
+        if entry.get("kind") == "word" and not entry.get("pinyin"):
+            problem(where, "a Taiwan word needs its pinyin")
+        key = (entry.get("hanzi"), entry.get("kind"), entry.get("taiwan"))
+        if key in seen:
+            problem(where, "appears twice")
+        seen.add(key)
 
 
 def check_confusables(groups, characters):
@@ -836,6 +876,7 @@ def main(report=False):
     traditional = load("traditional.json")
     script_notes = load("script_notes.json")
     confusables = load("confusables.json")
+    taiwan = load("taiwan.json")
     usage = load("usage.json")
     load("strokes.json")
     strokes_text = (COURSE / "strokes.json").read_text(encoding="utf-8") if (COURSE / "strokes.json").exists() else ""
@@ -967,6 +1008,7 @@ def main(report=False):
     forms = check_traditional(traditional, vocab, course_chars) if traditional is not None else {}
     check_script_notes(script_notes if script_notes is not None else [], forms, course_chars)
     check_confusables(confusables if confusables is not None else [], course_chars)
+    check_taiwan(taiwan if taiwan is not None else [], vocab)
     if usage is not None:
         check_usage(usage, vocab)
 

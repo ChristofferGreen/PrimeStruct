@@ -169,8 +169,6 @@ of sync with them.
 | TODO-6650 | Slot frames for time words and for words whose neighbours are other little words | ready | hsk1-tutor |
 | TODO-6651 | Typed slot answers without spaces are split by the vocabulary | ready | hsk1-tutor |
 | TODO-6655 | Answer frame for a noun: the question names the verb, the learner answers with the noun | ready | hsk1-tutor |
-| TODO-6678 | Taiwan differences: other words, other readings and false friends | ready | hsk1-tutor |
-| TODO-6685 | Stroke counts of the traditional characters on the word page | ready | hsk1-tutor |
 | TODO-6680 | Wrong-answer feedback links to the usage note that explains the mistake | ready | hsk1-tutor |
 | TODO-6652 | Slot frame search runs again on every request; keep it per turn | ready | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
@@ -746,7 +744,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (found implementing TODO-6584)
   - parallel_track: hsk1-tutor
-  - scope: The `patterns` tags of the 274 course sentences and the `meaning` of the item sentences were written by a rule list (token to grammar point) and from the item prompts, then checked only for consistency (a known grammar point with a skill, a band that fits the words). Borderline cases: 在 before a verb is tagged G-progressive and 在 before a place G-zai (我在学校学习 is G-zai only, as no point covers a place before the verb), 有 after a location word also G-existence, and 一遍, 一下 and 有点儿 carry no pattern. A native speaker or the owner reads the tags with the groups' review (reviewedBy) and corrects them.
+  - scope: The `patterns` tags of the 274 course sentences and the `meaning` of the item sentences were written by a rule list (token to grammar point) and from the item prompts, then checked only for consistency (a known grammar point with a skill, a band that fits the words). Borderline cases: 在 before a verb is tagged G-progressive and 在 before a place G-zai (我在学校学习 is G-zai only, as no point covers a place before the verb), 有 after a location word also G-existence, and 一遍, 一下 and 有点儿 carry no pattern. A native speaker or the owner reads the tags with the groups' review (reviewedBy) and corrects them. The same review covers `course/taiwan.json` (the Taiwan words and readings of the word page, TODO-6678).
   - acceptance:
     - a reviewer signs the tags off or lists corrections
   - stop_rule: the review of the tags.
@@ -1716,31 +1714,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - engine_check: a met food or drink noun gets an answer question naming a met verb that accepts it; 茶 right, a word the verb refuses wrong
   - stop_rule: nouns only.
   - repro: practise 茶 on the use track: it gets the gap, the slot frames and the build, never an answer question.
-
-- [ ] TODO-6678: Taiwan differences: other words, other readings and false friends
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor word page sections (docs/Hsk1WordPagePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordPagePlan.md section 3. A curated list for course words only: other words (出租车/計程車 from traditional.json, 星期/禮拜, 自行车/腳踏車 if in the course), other readings (和 hàn, 垃圾 lèsè if in the course) and false friends (土豆 if in the course), shown in the Advanced section. On the native-review list.
-  - acceptance:
-    - the page of 出租车 names 計程車
-    - every entry names a course word (check_hsk1_course.py)
-  - stop_rule: the list and its section.
-  - repro: a learner going to Taiwan meets 計程車 and does not know it is 出租车.
-
-- [ ] TODO-6685: Stroke counts of the traditional characters on the word page
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor word page sections (docs/Hsk1WordPagePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - scope: the Traditional form part of the Advanced section (TODO-6677) shows the stroke count of each simplified character only, because course/traditional.json has no count for the traditional forms. Add the count for the 89 characters (a source with licence credit such as Unihan kTotalStrokes or Make Me a Hanzi's traditional entries, never typed from memory), validate it in check_hsk1_course.py and course_validate_script.prime, and show it beside the traditional character.
-  - acceptance:
-    - the page of 谢谢 shows the stroke count of 謝 beside 謝 and the check refuses a missing or non-positive count
-  - stop_rule: the counts, their check and the display.
-  - repro: the page of 谢谢 lists 谢 with 12 strokes but says nothing about 謝 (17 strokes).
 
 - [ ] TODO-6680: Wrong-answer feedback links to the usage note that explains the mistake
   - owner: ai

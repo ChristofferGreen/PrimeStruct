@@ -85,16 +85,34 @@ has_traditional_part([Course] course, [VocabEntry] entry) {
   return(false)
 }
 
+// The text "12 strokes" for the count `strokes`.
+[String effects(heap_alloc)]
+strokes_text([i32] strokes) {
+  [String mut] text{String{}}
+  text.appendString(number_string(strokes))
+  text.append(if(strokes == 1, then() { " stroke" }, else() { " strokes" }))
+  return(text)
+}
+
 // The text "12 strokes" of the simplified character `hanzi` (empty when it has no record).
 [String effects(heap_alloc)]
 simplified_strokes_text([Course] course, [StringView] hanzi) {
-  [String mut] text{String{}}
   [i32] at{character_index(course.characters, hanzi)}
   if(at >= 0) {
-    text.appendString(number_string(course.characters[at].strokes))
-    text.append(if(course.characters[at].strokes == 1, then() { " stroke" }, else() { " strokes" }))
+    return(strokes_text(course.characters[at].strokes))
   }
-  return(text)
+  return(String{})
+}
+
+// The text "17 strokes" of the traditional character `form` (empty when it has no count).
+[String effects(heap_alloc)]
+traditional_strokes_text([Course] course, [StringView] form) {
+  for([i32 mut] n{0}; n < course.traditionalStrokes.count(); ++n) {
+    if(course.traditionalStrokes[n].traditional.view().equals(form)) {
+      return(strokes_text(course.traditionalStrokes[n].strokes))
+    }
+  }
+  return(String{})
 }
 
 // A span of `text` in the script `lang` ("zh-Hans" or "zh-Hant").
@@ -143,7 +161,7 @@ character_form([Course] course, [i32] wordAt, [vector<i32>] points, [i32] at) {
   return(hanzi)
 }
 
-// One character of the word with its traditional form `form`: "谢 (12 strokes) → 謝" and the links to its pattern notes. A
+// One character of the word with its traditional form `form`: "谢 12 strokes → 謝 17 strokes" and the links to its pattern notes. A
 // character written the same in both scripts says so.
 [effects(heap_alloc)]
 write_traditional_character([/std/html/Writer mut] page, [Course] course, [StringView] hanzi, [StringView] form) {
@@ -156,6 +174,11 @@ write_traditional_character([/std/html/Writer mut] page, [Course] course, [Strin
   }
   page.text(" → ")
   write_script_span(page, "charbig", "zh-Hant", form)
+  [String] formStrokes{traditional_strokes_text(course, form)}
+  if(formStrokes.count() > 0) {
+    page.text(" ")
+    text_tag(page, "span", "small", formStrokes.view())
+  }
   if(form.equals(hanzi)) {
     page.text(" ")
     text_tag(page, "span", "small", "the same")
@@ -181,7 +204,7 @@ write_pattern_note([/std/html/Writer mut] page, [ScriptNote] note) {
 }
 
 // The "Traditional form" part: the word in Taiwan-standard traditional characters, each character beside its simplified form
-// with the simplified stroke count, the notes of the simplification patterns the characters show, the merged-characters notes
+// with the stroke count of each, the notes of the simplification patterns the characters show, the merged-characters notes
 // of the characters that have one, and the one line on where traditional characters are used.
 [effects(heap_alloc)]
 write_traditional_part([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry) {
@@ -213,7 +236,6 @@ write_traditional_part([/std/html/Writer mut] page, [Course] course, [VocabEntry
     }
   }
   page.endElement("ul")
-  text_tag(page, "p", "small", "The stroke counts are for the simplified characters.")
   for([i32 mut] k{0}; k < course.scriptNotes.count(); ++k) {
     if(course.scriptNotes[k].kind.view().equalsText("pattern") && course.scriptNotes[k].chars.view().count() > 0) {
       [bool mut] shown{false}

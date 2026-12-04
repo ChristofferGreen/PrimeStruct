@@ -1009,5 +1009,591 @@
    "traditional": "坐",
    "others": "座"
   }
+ ],
+ "strokes": [
+  {
+   "traditional": "一",
+   "strokes": 1
+  },
+  {
+   "traditional": "上",
+   "strokes": 3
+  },
+  {
+   "traditional": "下",
+   "strokes": 3
+  },
+  {
+   "traditional": "不",
+   "strokes": 4
+  },
+  {
+   "traditional": "中",
+   "strokes": 4
+  },
+  {
+   "traditional": "了",
+   "strokes": 2
+  },
+  {
+   "traditional": "事",
+   "strokes": 8
+  },
+  {
+   "traditional": "些",
+   "strokes": 8
+  },
+  {
+   "traditional": "什",
+   "strokes": 4
+  },
+  {
+   "traditional": "他",
+   "strokes": 5
+  },
+  {
+   "traditional": "你",
+   "strokes": 7
+  },
+  {
+   "traditional": "來",
+   "strokes": 8
+  },
+  {
+   "traditional": "係",
+   "strokes": 9
+  },
+  {
+   "traditional": "個",
+   "strokes": 10
+  },
+  {
+   "traditional": "們",
+   "strokes": 10
+  },
+  {
+   "traditional": "候",
+   "strokes": 10
+  },
+  {
+   "traditional": "做",
+   "strokes": 11
+  },
+  {
+   "traditional": "兒",
+   "strokes": 8
+  },
+  {
+   "traditional": "兩",
+   "strokes": 8
+  },
+  {
+   "traditional": "再",
+   "strokes": 6
+  },
+  {
+   "traditional": "出",
+   "strokes": 5
+  },
+  {
+   "traditional": "分",
+   "strokes": 4
+  },
+  {
+   "traditional": "包",
+   "strokes": 5
+  },
+  {
+   "traditional": "千",
+   "strokes": 3
+  },
+  {
+   "traditional": "午",
+   "strokes": 4
+  },
+  {
+   "traditional": "只",
+   "strokes": 5
+  },
+  {
+   "traditional": "同",
+   "strokes": 6
+  },
+  {
+   "traditional": "哪",
+   "strokes": 9
+  },
+  {
+   "traditional": "問",
+   "strokes": 11
+  },
+  {
+   "traditional": "喂",
+   "strokes": 12
+  },
+  {
+   "traditional": "喜",
+   "strokes": 12
+  },
+  {
+   "traditional": "嗎",
+   "strokes": 13
+  },
+  {
+   "traditional": "回",
+   "strokes": 6
+  },
+  {
+   "traditional": "國",
+   "strokes": 11
+  },
+  {
+   "traditional": "在",
+   "strokes": 6
+  },
+  {
+   "traditional": "坐",
+   "strokes": 7
+  },
+  {
+   "traditional": "塊",
+   "strokes": 13
+  },
+  {
+   "traditional": "外",
+   "strokes": 5
+  },
+  {
+   "traditional": "大",
+   "strokes": 3
+  },
+  {
+   "traditional": "天",
+   "strokes": 4
+  },
+  {
+   "traditional": "女",
+   "strokes": 3
+  },
+  {
+   "traditional": "她",
+   "strokes": 6
+  },
+  {
+   "traditional": "好",
+   "strokes": 6
+  },
+  {
+   "traditional": "媽",
+   "strokes": 13
+  },
+  {
+   "traditional": "子",
+   "strokes": 3
+  },
+  {
+   "traditional": "字",
+   "strokes": 6
+  },
+  {
+   "traditional": "學",
+   "strokes": 16
+  },
+  {
+   "traditional": "它",
+   "strokes": 5
+  },
+  {
+   "traditional": "客",
+   "strokes": 9
+  },
+  {
+   "traditional": "家",
+   "strokes": 10
+  },
+  {
+   "traditional": "寫",
+   "strokes": 15
+  },
+  {
+   "traditional": "對",
+   "strokes": 14
+  },
+  {
+   "traditional": "小",
+   "strokes": 3
+  },
+  {
+   "traditional": "師",
+   "strokes": 10
+  },
+  {
+   "traditional": "幾",
+   "strokes": 12
+  },
+  {
+   "traditional": "店",
+   "strokes": 8
+  },
+  {
+   "traditional": "影",
+   "strokes": 15
+  },
+  {
+   "traditional": "後",
+   "strokes": 9
+  },
+  {
+   "traditional": "得",
+   "strokes": 11
+  },
+  {
+   "traditional": "怎",
+   "strokes": 9
+  },
+  {
+   "traditional": "愛",
+   "strokes": 13
+  },
+  {
+   "traditional": "我",
+   "strokes": 7
+  },
+  {
+   "traditional": "房",
+   "strokes": 8
+  },
+  {
+   "traditional": "手",
+   "strokes": 4
+  },
+  {
+   "traditional": "打",
+   "strokes": 5
+  },
+  {
+   "traditional": "早",
+   "strokes": 6
+  },
+  {
+   "traditional": "時",
+   "strokes": 10
+  },
+  {
+   "traditional": "晚",
+   "strokes": 11
+  },
+  {
+   "traditional": "書",
+   "strokes": 10
+  },
+  {
+   "traditional": "會",
+   "strokes": 13
+  },
+  {
+   "traditional": "有",
+   "strokes": 6
+  },
+  {
+   "traditional": "杯",
+   "strokes": 8
+  },
+  {
+   "traditional": "東",
+   "strokes": 8
+  },
+  {
+   "traditional": "果",
+   "strokes": 8
+  },
+  {
+   "traditional": "校",
+   "strokes": 10
+  },
+  {
+   "traditional": "條",
+   "strokes": 11
+  },
+  {
+   "traditional": "樣",
+   "strokes": 15
+  },
+  {
+   "traditional": "機",
+   "strokes": 16
+  },
+  {
+   "traditional": "歡",
+   "strokes": 22
+  },
+  {
+   "traditional": "歲",
+   "strokes": 13
+  },
+  {
+   "traditional": "氣",
+   "strokes": 10
+  },
+  {
+   "traditional": "沒",
+   "strokes": 7
+  },
+  {
+   "traditional": "漢",
+   "strokes": 14
+  },
+  {
+   "traditional": "火",
+   "strokes": 4
+  },
+  {
+   "traditional": "熱",
+   "strokes": 15
+  },
+  {
+   "traditional": "玩",
+   "strokes": 8
+  },
+  {
+   "traditional": "現",
+   "strokes": 11
+  },
+  {
+   "traditional": "生",
+   "strokes": 5
+  },
+  {
+   "traditional": "看",
+   "strokes": 9
+  },
+  {
+   "traditional": "睡",
+   "strokes": 13
+  },
+  {
+   "traditional": "租",
+   "strokes": 10
+  },
+  {
+   "traditional": "米",
+   "strokes": 6
+  },
+  {
+   "traditional": "系",
+   "strokes": 7
+  },
+  {
+   "traditional": "給",
+   "strokes": 12
+  },
+  {
+   "traditional": "習",
+   "strokes": 11
+  },
+  {
+   "traditional": "老",
+   "strokes": 6
+  },
+  {
+   "traditional": "聽",
+   "strokes": 22
+  },
+  {
+   "traditional": "腦",
+   "strokes": 13
+  },
+  {
+   "traditional": "興",
+   "strokes": 16
+  },
+  {
+   "traditional": "蘋",
+   "strokes": 20
+  },
+  {
+   "traditional": "號",
+   "strokes": 13
+  },
+  {
+   "traditional": "蛋",
+   "strokes": 11
+  },
+  {
+   "traditional": "裡",
+   "strokes": 12
+  },
+  {
+   "traditional": "西",
+   "strokes": 6
+  },
+  {
+   "traditional": "見",
+   "strokes": 7
+  },
+  {
+   "traditional": "視",
+   "strokes": 11
+  },
+  {
+   "traditional": "覺",
+   "strokes": 20
+  },
+  {
+   "traditional": "話",
+   "strokes": 13
+  },
+  {
+   "traditional": "認",
+   "strokes": 14
+  },
+  {
+   "traditional": "語",
+   "strokes": 14
+  },
+  {
+   "traditional": "說",
+   "strokes": 14
+  },
+  {
+   "traditional": "誰",
+   "strokes": 15
+  },
+  {
+   "traditional": "課",
+   "strokes": 15
+  },
+  {
+   "traditional": "請",
+   "strokes": 15
+  },
+  {
+   "traditional": "謝",
+   "strokes": 17
+  },
+  {
+   "traditional": "識",
+   "strokes": 19
+  },
+  {
+   "traditional": "讀",
+   "strokes": 22
+  },
+  {
+   "traditional": "貓",
+   "strokes": 16
+  },
+  {
+   "traditional": "貴",
+   "strokes": 12
+  },
+  {
+   "traditional": "買",
+   "strokes": 12
+  },
+  {
+   "traditional": "賣",
+   "strokes": 15
+  },
+  {
+   "traditional": "起",
+   "strokes": 10
+  },
+  {
+   "traditional": "車",
+   "strokes": 7
+  },
+  {
+   "traditional": "這",
+   "strokes": 10
+  },
+  {
+   "traditional": "還",
+   "strokes": 16
+  },
+  {
+   "traditional": "邊",
+   "strokes": 18
+  },
+  {
+   "traditional": "那",
+   "strokes": 6
+  },
+  {
+   "traditional": "醫",
+   "strokes": 18
+  },
+  {
+   "traditional": "錢",
+   "strokes": 16
+  },
+  {
+   "traditional": "鐘",
+   "strokes": 20
+  },
+  {
+   "traditional": "開",
+   "strokes": 12
+  },
+  {
+   "traditional": "間",
+   "strokes": 12
+  },
+  {
+   "traditional": "關",
+   "strokes": 19
+  },
+  {
+   "traditional": "院",
+   "strokes": 9
+  },
+  {
+   "traditional": "隻",
+   "strokes": 10
+  },
+  {
+   "traditional": "雞",
+   "strokes": 18
+  },
+  {
+   "traditional": "電",
+   "strokes": 13
+  },
+  {
+   "traditional": "面",
+   "strokes": 9
+  },
+  {
+   "traditional": "題",
+   "strokes": 18
+  },
+  {
+   "traditional": "飛",
+   "strokes": 9
+  },
+  {
+   "traditional": "飯",
+   "strokes": 12
+  },
+  {
+   "traditional": "餃",
+   "strokes": 14
+  },
+  {
+   "traditional": "高",
+   "strokes": 10
+  },
+  {
+   "traditional": "麵",
+   "strokes": 20
+  },
+  {
+   "traditional": "麼",
+   "strokes": 14
+  },
+  {
+   "traditional": "點",
+   "strokes": 17
+  }
  ]
 }

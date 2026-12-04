@@ -1,4 +1,4 @@
-// Rules for the script data (traditional.json, script_notes.json and confusables.json, docs/Hsk1WordPagePlan.md sections 3
+// Rules for the script data (traditional.json, script_notes.json, taiwan.json and confusables.json, docs/Hsk1WordPagePlan.md sections 3
 // and 5): a traditional form belongs to a vocabulary word or a course character, a note names only course characters and
 // has its text, and a group of confusable characters has two or more course characters and a line. Each rule is one small
 // function that reports into `Problems`; `validate_script_data` runs them. scripts/check_hsk1_course.py checks the same things.
@@ -33,6 +33,48 @@ check_traditional_words([vector<TraditionalWord>] words, [vector<VocabEntry>] vo
     }
     if(code_points(words[n].traditional.view()).count() != code_points(hanzi).count()) {
       problems.report("traditional word", hanzi, "the traditional form must have as many characters as the word")
+    }
+  }
+}
+
+// The stroke counts of the traditional characters: each is between 1 and 40, none is listed twice, and every traditional
+// character of a word or of a character record has one (the word page shows it beside the character).
+[effects(heap_alloc)]
+check_traditional_strokes([Course] course, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < course.traditionalStrokes.count(); ++n) {
+    [StringView] form{course.traditionalStrokes[n].traditional.view()}
+    if(course.traditionalStrokes[n].strokes < 1 || course.traditionalStrokes[n].strokes > 40) {
+      problems.report("traditional character", form, "strokes must be between 1 and 40")
+    }
+    for([i32 mut] k{0}; k < n; ++k) {
+      if(course.traditionalStrokes[k].traditional.view().equals(form)) {
+        problems.report("traditional character", form, "has two stroke counts")
+      }
+    }
+  }
+  for([i32 mut] n{0}; n < course.traditionalChars.count(); ++n) {
+    check_has_strokes(course, course.traditionalChars[n].traditional.view(), problems)
+  }
+  for([i32 mut] n{0}; n < course.traditionalWords.count(); ++n) {
+    check_has_strokes(course, course.traditionalWords[n].traditional.view(), problems)
+  }
+}
+
+// Reports each character of the traditional text `text` that has no stroke count.
+[effects(heap_alloc)]
+check_has_strokes([Course] course, [StringView] text, [Reference<Problems>] problems) {
+  [vector<i32>] points{code_points(text)}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    [String mut] one{String{}}
+    one.pushCodePoint(points[n])
+    [bool mut] found{false}
+    for([i32 mut] k{0}; k < course.traditionalStrokes.count(); ++k) {
+      if(course.traditionalStrokes[k].traditional.view().equals(one.view())) {
+        found = true
+      }
+    }
+    if(!found) {
+      problems.reportWord("traditional character", text, "has no stroke count for", one.view())
     }
   }
 }
@@ -106,11 +148,40 @@ check_confusable([Confusable] group, [vector<CharacterEntry>] characters, [Refer
   check_course_characters(characters, label, "confusable", label, problems)
 }
 
+// A Taiwan note is for a vocabulary word, has a known kind, says what Taiwan has, has its line, and a word gives its
+// reading; no note appears twice.
+[effects(heap_alloc)]
+check_taiwan_notes([vector<TaiwanNote>] notes, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < notes.count(); ++n) {
+    [StringView] hanzi{notes[n].hanzi.view()}
+    if(vocab_index(vocab, hanzi) < 0) {
+      problems.report("taiwan note", hanzi, "is not a vocabulary word")
+    }
+    [StringView] kind{notes[n].kind.view()}
+    if(!kind.equalsText("word") && !kind.equalsText("reading") && !kind.equalsText("friend")) {
+      problems.report("taiwan note", hanzi, "kind is not word, reading or friend")
+    }
+    if(notes[n].taiwan.count() == 0 || notes[n].note.count() == 0) {
+      problems.report("taiwan note", hanzi, "needs the Taiwan form and the note")
+    }
+    if(kind.equalsText("word") && notes[n].pinyin.count() == 0) {
+      problems.report("taiwan note", hanzi, "a Taiwan word needs its pinyin")
+    }
+    for([i32 mut] k{0}; k < n; ++k) {
+      if(notes[k].hanzi.view().equals(hanzi) && notes[k].kind.view().equals(kind) && notes[k].taiwan.view().equals(notes[n].taiwan.view())) {
+        problems.report("taiwan note", hanzi, "appears twice")
+      }
+    }
+  }
+}
+
 [effects(heap_alloc)]
 validate_script_data([Course] course, [Reference<Problems>] problems) {
   check_traditional_words(course.traditionalWords, course.vocabulary, problems)
   check_traditional_characters(course.traditionalChars, course.characters, problems)
+  check_traditional_strokes(course, problems)
   check_script_notes(course.scriptNotes, course.characters, problems)
+  check_taiwan_notes(course.taiwanNotes, course.vocabulary, problems)
   for([i32 mut] n{0}; n < course.confusables.count(); ++n) {
     check_confusable(course.confusables[n], course.characters, problems)
   }

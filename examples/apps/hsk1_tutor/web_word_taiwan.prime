@@ -1,0 +1,63 @@
+// The "In Taiwan" part of the word page's Advanced section (docs/Hsk1WordPagePlan.md section 3): the curated notes of
+// course/taiwan.json about the word (another word Taiwan uses, another reading, a false friend). A word with no note gets no
+// part. The notes are on the native-review list.
+
+import<"./web_pages.prime">
+import<"./web_word_script.prime">
+import<"./engine_text.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// Whether the word `hanzi` has a Taiwan note.
+[bool effects(none)]
+has_taiwan_note([Course] course, [StringView] hanzi) {
+  for([i32 mut] n{0}; n < course.taiwanNotes.count(); ++n) {
+    if(course.taiwanNotes[n].hanzi.view().equals(hanzi)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// One Taiwan note as a list item: the other word with its pinyin, or the other reading, then the line.
+[effects(heap_alloc)]
+write_taiwan_note([/std/html/Writer mut] page, [TaiwanNote] note) {
+  open_tag(page, "li", "taiwannote")
+  if(note.kind.view().equalsText("reading")) {
+    page.text("Read ")
+    text_tag(page, "span", "taiwanform", note.taiwan.view())
+  } else {
+    write_script_span(page, "taiwanform", "zh-Hant", note.taiwan.view())
+    if(note.pinyin.count() > 0) {
+      page.text(" ")
+      text_tag(page, "span", "small", note.pinyin.view())
+    }
+  }
+  page.text(" ")
+  page.text(note.note.view())
+  page.endElement("li")
+}
+
+// The "In Taiwan" part: the notes of the word, in file order.
+[effects(heap_alloc)]
+write_taiwan_part([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry) {
+  if(!has_taiwan_note(course, entry.hanzi.view())) {
+    return()
+  }
+  open_tag(page, "section", "advpart")
+  page.attribute("aria-labelledby", "taiwan-h")
+  open_tag(page, "h3", "")
+  page.attribute("id", "taiwan-h")
+  page.text("In Taiwan")
+  page.endElement("h3")
+  open_tag(page, "ul", "plain")
+  for([i32 mut] n{0}; n < course.taiwanNotes.count(); ++n) {
+    if(course.taiwanNotes[n].hanzi.view().equals(entry.hanzi.view())) {
+      write_taiwan_note(page, course.taiwanNotes[n])
+    }
+  }
+  page.endElement("ul")
+  page.endElement("section")
+}

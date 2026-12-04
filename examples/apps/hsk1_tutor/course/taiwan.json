@@ -1,0 +1,100 @@
+[
+ {
+  "hanzi": "出租车",
+  "kind": "word",
+  "taiwan": "計程車",
+  "pinyin": "jìchéngchē",
+  "note": "Taiwan calls a taxi 計程車, literally a car that charges by the distance."
+ },
+ {
+  "hanzi": "星期",
+  "kind": "word",
+  "taiwan": "禮拜",
+  "pinyin": "lǐbài",
+  "note": "Taiwan uses 禮拜 as well as 星期 for the week and the days of the week. Both are common."
+ },
+ {
+  "hanzi": "星期天",
+  "kind": "word",
+  "taiwan": "禮拜天",
+  "pinyin": "lǐbàitiān",
+  "note": "Taiwan says 禮拜天 as well as 星期天 for Sunday."
+ },
+ {
+  "hanzi": "星期日",
+  "kind": "word",
+  "taiwan": "禮拜日",
+  "pinyin": "lǐbàirì",
+  "note": "Taiwan says 禮拜日 as well as 星期日 for Sunday."
+ },
+ {
+  "hanzi": "汉语",
+  "kind": "word",
+  "taiwan": "華語",
+  "pinyin": "huáyǔ",
+  "note": "In Taiwan the language is often called 華語 or 國語 (guóyǔ). 中文 is used there too."
+ },
+ {
+  "hanzi": "这儿",
+  "kind": "word",
+  "taiwan": "這裡",
+  "pinyin": "zhèlǐ",
+  "note": "Mandarin in Taiwan seldom adds the 儿 sound, so people say 這裡 (or 這邊) for here."
+ },
+ {
+  "hanzi": "那儿",
+  "kind": "word",
+  "taiwan": "那裡",
+  "pinyin": "nàlǐ",
+  "note": "Mandarin in Taiwan seldom adds the 儿 sound, so people say 那裡 (or 那邊) for there."
+ },
+ {
+  "hanzi": "哪儿",
+  "kind": "word",
+  "taiwan": "哪裡",
+  "pinyin": "nǎlǐ",
+  "note": "Mandarin in Taiwan seldom adds the 儿 sound, so people say 哪裡 (or 哪邊) for where."
+ },
+ {
+  "hanzi": "面条儿",
+  "kind": "word",
+  "taiwan": "麵條",
+  "pinyin": "miàntiáo",
+  "note": "Mandarin in Taiwan seldom adds the 儿 sound, so noodles are 麵條."
+ },
+ {
+  "hanzi": "好玩儿",
+  "kind": "word",
+  "taiwan": "好玩",
+  "pinyin": "hǎowán",
+  "note": "Mandarin in Taiwan seldom adds the 儿 sound, so fun is 好玩."
+ },
+ {
+  "hanzi": "和",
+  "kind": "reading",
+  "taiwan": "hàn",
+  "pinyin": "",
+  "note": "Meaning and, 和 is often read hàn in Taiwan, where the mainland reads it hé. Both are understood."
+ },
+ {
+  "hanzi": "星期",
+  "kind": "reading",
+  "taiwan": "xīngqí",
+  "pinyin": "",
+  "note": "The standard reading in Taiwan is xīngqí, with a second tone on qí; the mainland says xīngqī."
+ },
+ {
+  "hanzi": "星期天",
+  "kind": "reading",
+  "taiwan": "xīngqítiān",
+  "pinyin": "",
+  "note": "The standard reading in Taiwan has a second tone on qí; the mainland says xīngqītiān."
+ },
+ {
+  "hanzi": "星期日",
+  "kind": "reading",
+  "taiwan": "xīngqírì",
+  "pinyin": "",
+  "note": "The standard reading in Taiwan has a second tone on qí; the mainland says xīngqīrì."
+ }
+]

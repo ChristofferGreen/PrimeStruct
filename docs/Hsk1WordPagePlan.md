@@ -46,15 +46,19 @@ native-review list with the sentences (TODO-6612).
 and character that differs (139 words, 89 characters), a Taiwan word where OpenCC knows one (出租车 → 計程車), and per
 character the other traditional characters it maps to.
 
-- The word in traditional characters, each character next to its simplified form with stroke counts.
+- The word in traditional characters, each character next to its simplified form, both with stroke counts (the traditional
+  counts are the `strokes` list of `traditional.json`, from Make Me a Hanzi's `graphics.txt` by
+  `scripts/add_hsk1_traditional_strokes.py`; TODO-6685).
 - **Simplification patterns**, one shared note each, linked from every character that shows it: 言→讠 (谢 话 认 识 说
   请), 金→钅 (钱), 食→饣 (饭), 貝→贝 (贵), 門→门 (们 问 开), 車→车, 見→见.
 - **Merged characters**, curated by hand from the `others` list, only where it matters to a reader: 后 (後/后), 发
   (發/髮), 面 (麵/面), 系 (係/繫/系), 只 (隻/只), 几 (幾/几), 里 (裡/里), 钟 (鐘 clock / 鍾 name), 干 (乾/幹). The
   `others` list also holds rare variants (傢, 盃, 菓, 翫): those are left out.
 - Where traditional characters are used: Taiwan, Hong Kong, Macau, older books, many restaurant signs.
-- **Taiwan differences**, curated: other words (出租车/計程車, 星期/禮拜 as well, 自行车/腳踏車), other readings (和
-  hàn, 垃圾 lèsè), and false friends (土豆: potato in the mainland, peanut in Taiwan). Only for course words.
+- **Taiwan differences**, curated in `course/taiwan.json` (TODO-6678), shown as the "In Taiwan" part of the Advanced
+  section: other words (出租车/計程車, 星期/禮拜, 汉语/華語, 这儿/這裡 and the other words that drop 儿), other readings (和
+  hàn, 星期 xīngqí), and false friends. Only for course words and only what is certain; 自行车, 垃圾 and 土豆 are not
+  course words, and no course word has a certain false friend yet. The file is on the native-review list (TODO-6612).
 
 ## 4. Goes with (generated)
 

@@ -25,3 +25,12 @@ and `strokes.json` only when a page shows a stroke animation.
 Apache License 2.0 (`OPENCC-LICENSE` in this folder). Changes made here: kept only the words of `../vocabulary.json` and
 the characters of `../characters.json` whose traditional form differs, converted to Taiwan's standard forms. The file is
 written by `scripts/extract_hsk1_traditional.py`.
+
+## Stroke counts of traditional characters
+
+The `strokes` list of `../traditional.json` holds, for each traditional character the word page can show, the number of
+strokes Make Me a Hanzi draws for it in `graphics.txt` (the same Arphic-derived file as `../strokes.json`, under the Arphic
+Public License, `APL-LICENSE` in this folder; the file is not copied here, only the counts). The list is written by
+`scripts/add_hsk1_traditional_strokes.py` after `scripts/extract_hsk1_traditional.py`.
+
+`../taiwan.json` is hand-written (no external source) and is on the native-review list.

@@ -270,6 +270,25 @@ TraditionalChar() {
   [String mut] others{String{}}
 }
 
+// The stroke count of a traditional character the word page can show (course/traditional.json, from Make Me a Hanzi).
+[struct]
+TraditionalStrokes() {
+  [String mut] traditional{String{}}
+  [i32 mut] strokes{0}
+}
+
+// One thing a learner meets in Taiwan about a course word (course/taiwan.json, docs/Hsk1WordPagePlan.md section 3): `kind` is
+// "word" (Taiwan says another word, `taiwan`, read `pinyin`), "reading" (Taiwan reads the word another way, `taiwan` is the
+// reading) or "friend" (a false friend: `taiwan` is what the word means or is called there). `note` is one plain line.
+[struct]
+TaiwanNote() {
+  [String mut] hanzi{String{}}
+  [String mut] kind{String{}}
+  [String mut] taiwan{String{}}
+  [String mut] pinyin{String{}}
+  [String mut] note{String{}}
+}
+
 // A hand-written note about scripts (course/script_notes.json, docs/Hsk1WordPagePlan.md section 3). `kind` is "pattern" (a
 // simplification pattern shared by the characters in `chars`: the traditional part `traditional` is written `simplified`;
 // `id` names it), "merged" (the one course character in `chars` stands for several traditional characters) or "use" (one
@@ -342,6 +361,8 @@ Course() {
   [vector<SentenceTemplate> mut] templates{vector<SentenceTemplate>()}
   [vector<TraditionalWord> mut] traditionalWords{vector<TraditionalWord>()}
   [vector<TraditionalChar> mut] traditionalChars{vector<TraditionalChar>()}
+  [vector<TraditionalStrokes> mut] traditionalStrokes{vector<TraditionalStrokes>()}
+  [vector<TaiwanNote> mut] taiwanNotes{vector<TaiwanNote>()}
   [vector<ScriptNote> mut] scriptNotes{vector<ScriptNote>()}
   [vector<Confusable> mut] confusables{vector<Confusable>()}
   [vector<UsageNote> mut] usageNotes{vector<UsageNote>()}
