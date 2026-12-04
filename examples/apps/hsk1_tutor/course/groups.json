@@ -366,16 +366,6 @@
           "kind": "sentence"
         },
         {
-          "text": "我见他。",
-          "words": "我 见 他 。",
-          "meaning": "I am meeting him.",
-          "targets": "我 见 他",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
           "text": "请！",
           "words": "请 ！",
           "meaning": "Please, go ahead!",
@@ -1414,16 +1404,6 @@
           "kind": "sentence"
         },
         {
-          "text": "我们再见他吧。",
-          "words": "我们 再 见 他 吧 。",
-          "meaning": "Let us see him again.",
-          "targets": "我们 再 见 他",
-          "patterns": "G-personal-pronoun G-ba",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
           "text": "你高兴一点儿。",
           "words": "你 高兴 一点儿 。",
           "meaning": "Cheer up a little.",
@@ -1669,36 +1649,6 @@
           "meaning": "They (the women) and they (the men) are all good friends.",
           "targets": "她们 和 他们 都 是 好 朋友",
           "patterns": "G-personal-pronoun G-conj-he G-ye-dou G-shi",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "我们大家都很高兴再见你们。",
-          "words": "我们 大家 都 很 高兴 再 见 你们 。",
-          "meaning": "We are all very glad to see you again.",
-          "targets": "我们 大家 都 很 高兴 再 见 你们",
-          "patterns": "G-personal-pronoun G-ye-dou G-hen",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "老师也很高兴再见你们。",
-          "words": "老师 也 很 高兴 再 见 你们 。",
-          "meaning": "The teacher is also glad to see you again.",
-          "targets": "老师 也 很 高兴 再 见 你们",
-          "patterns": "G-ye-dou G-hen G-personal-pronoun",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
-          "text": "我非常高兴再见老师和同学。",
-          "words": "我 非常 高兴 再 见 老师 和 同学 。",
-          "meaning": "I am very glad to see the teacher and the classmates again.",
-          "targets": "我 非常 高兴 再 见 老师 和 同学",
-          "patterns": "G-conj-he",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -2364,16 +2314,6 @@
           "kind": "sentence"
         },
         {
-          "text": "再见，老师，我很高兴认识您，我们再见吧。",
-          "words": "再见 ， 老师 ， 我 很 高兴 认识 您 ， 我们 再 见 吧 。",
-          "meaning": "Goodbye, teacher, I am glad to know you, let us meet again.",
-          "targets": "再见 老师 我 很 高兴 认识 您 我们 再 见",
-          "patterns": "G-hen G-personal-pronoun G-ba",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
           "text": "再见，朋友，我很好，你也很好。",
           "words": "再见 ， 朋友 ， 我 很 好 ， 你 也 很 好 。",
           "meaning": "Goodbye, friend, I am well and you are well too.",
@@ -2784,36 +2724,6 @@
           "kind": "sentence"
         },
         {
-          "text": "我很高兴再见你，你也很高兴吗？",
-          "words": "我 很 高兴 再 见 你 ， 你 也 很 高兴 吗 ？",
-          "meaning": "I am glad to see you again, are you glad too?",
-          "targets": "我 很 高兴 再 见 你 也",
-          "patterns": "G-hen G-ye-dou G-ma",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "老师很高兴再见你们，你们也很高兴吗？",
-          "words": "老师 很 高兴 再 见 你们 ， 你们 也 很 高兴 吗 ？",
-          "meaning": "The teacher is glad to see you again, are you glad too?",
-          "targets": "老师 很 高兴 再 见 你们 也",
-          "patterns": "G-hen G-personal-pronoun G-ye-dou G-ma",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "你们再见他吧，我们再见她吧。",
-          "words": "你们 再 见 他 吧 ， 我们 再 见 她 吧 。",
-          "meaning": "You see him again, and we will see her again.",
-          "targets": "你们 再 见 他 我们 她",
-          "patterns": "G-personal-pronoun G-ba",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
           "text": "老师非常好，同学们也非常好。",
           "words": "老师 非常 好 ， 同学 们 也 非常 好 。",
           "meaning": "The teacher is extremely good and the classmates are extremely good too.",
@@ -3049,36 +2959,6 @@
           "meaning": "Are you all right?",
           "targets": "你 没事",
           "patterns": "G-ma",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "我见老师。",
-          "words": "我 见 老师 。",
-          "meaning": "I am meeting the teacher.",
-          "targets": "我 见 老师",
-          "patterns": "",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "你见他吗？",
-          "words": "你 见 他 吗 ？",
-          "meaning": "Are you meeting him?",
-          "targets": "你 见 他",
-          "patterns": "G-ma",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "我再见她。",
-          "words": "我 再 见 她 。",
-          "meaning": "I will meet her again.",
-          "targets": "我 再 见 她",
-          "patterns": "",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -3521,6 +3401,26 @@
           "patterns": "G-personal-pronoun G-ye-dou G-hen",
           "band": "medium",
           "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师和同学都非常好。",
+          "words": "老师 和 同学 都 非常 好 。",
+          "meaning": "The teacher and the classmates are all very good.",
+          "targets": "老师 和 同学 都 非常 好",
+          "patterns": "G-conj-he G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师，我们都很高兴认识您，谢谢您，再见！",
+          "words": "老师 ， 我们 都 很 高兴 认识 您 ， 谢谢 您 ， 再见 ！",
+          "meaning": "Teacher, we are all glad to have met you; thank you, goodbye!",
+          "targets": "老师 我们 都 很 高兴 认识 您 谢谢 再见",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "long",
+          "difficulty": 3,
           "kind": "sentence"
         }
       ],

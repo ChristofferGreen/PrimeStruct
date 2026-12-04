@@ -59,6 +59,10 @@ MIN_PER_BAND = 3
 NO_USE_SENTENCES = (
     "needs a verb or a measure word to stand in a sentence, and none of those is in the words this group may use"
 )
+ONLY_IN_ZAIJIAN = (
+    "stands alone only with a verb (再说, 再来, 见面) of a later group; in groups 1 to 5 it is natural only inside 再见, "
+    "and 再见 is a farewell, not a verb (TODO-6637)"
+)
 INVITATION_ONLY = "in groups 1 to 5 请 is only an invitation (请！ 请您！); {} around it needs a verb of a later group"
 # Words that cannot reach the minimum in a band yet, by the plan's rule: a content word of a complete group needs three
 # sentences of every band, except where the building order leaves no natural sentence. Every entry is {word: {band: reason}};
@@ -66,6 +70,8 @@ INVITATION_ONLY = "in groups 1 to 5 请 is only an invitation (请！ 请您！)
 EXEMPT = {
     **{w: {b: NO_USE_SENTENCES for b in BANDS} for w in "零 二 三 四 五 六 七 八 九 十 百 千".split()},
     "一": {"long": NO_USE_SENTENCES},  # 一 also appears in sentences of the course items, so only its long band is short
+    "再": {b: ONLY_IN_ZAIJIAN for b in BANDS},
+    "见": {b: ONLY_IN_ZAIJIAN for b in BANDS},
     "请": {
         "medium": INVITATION_ONLY.format("a sentence of 6 words"),
         "long": INVITATION_ONLY.format("a sentence of two clauses"),
