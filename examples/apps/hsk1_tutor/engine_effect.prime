@@ -42,6 +42,14 @@ right_effect([Learner] learner, [Item] item, [i32] levelBefore, [i32] help) {
     return(text)
   }
   [i32] want{after + 1}
+  if(want == 5) {
+    if(min_i32(item_support(item), help_cap(help)) < 4) {
+      text.append("This item can support at most level 3, so a harder item is needed for level 5.")
+      return(text)
+    }
+    text.appendString(level5_needs_text(learner, skill, modality))
+    return(text)
+  }
   if(min_i32(item_support(item), help_cap(help)) < want) {
     text.append("This item can support at most level ")
     text.appendI64(convert<i64>(min_i32(item_support(item), help_cap(help))))

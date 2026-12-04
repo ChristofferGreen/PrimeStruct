@@ -529,6 +529,97 @@ right_word_answer([Learner] learner, [Course] course) {
   return(word_model_answer(learner, course))
 }
 
+// The positions of the check items of the skill and modality that support level 4 (a harder case).
+[vector<i32> effects(heap_alloc)]
+hard_items([Course] course, [StringView] skill, [i32] modality) {
+  [vector<i32> mut] found{vector<i32>()}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    [Item] item{course.items[n]}
+    if(item.skill.view().equals(skill) && item.role.view().equalsText("check") && modality_code(item.modality.view()) == modality &&
+       item_support(item) >= 4) {
+      found.push(n)
+    }
+  }
+  return(found)
+}
+
+// Answers the two items alternately and independently, one a day, until the modality reaches level 4.
+[effects(heap_alloc)]
+reach_level_four([Reference<Learner> mut] learner, [Course] course, [i32] first, [i32] second, [i32] skill, [i32] modality) {
+  [i32 mut] day{1}
+  while(level_at(learner, skill, modality) < 4 && day < 30) {
+    [i32] pick{if(remainder_i32(day, 2) == 1, then() { first }, else() { second })}
+    record_evidence(learner, course.items[pick], course.skills[skill].id.view(), modality, 0, 0, true, convert<i64>(day))
+    day = day + 1
+  }
+}
+
+// Level 5 (TODO-6449): a transfer item and a met explanation, both after level 4, and nothing else.
+[effects(heap_alloc)]
+check_level_five([Reference<Checks> mut] c, [Course] course) {
+  [Learner] probe{new_learner(course)}
+  [i32] skill{skill_pos(probe, textOf("G1"))}
+  [vector<i32>] hard{hard_items(course, textOf("G1"), 2)}
+  c.expect(hard.count() >= 3, "G1 has three harder production checks for the level 5 checks")
+  [StringView] id{course.skills[skill].id.view()}
+  [i64] late{50i64}
+  // A transfer item alone, or an explanation not marked met, does not reach level 5; both do.
+  [Learner mut] first{new_learner(course)}
+  reach_level_four(first, course, hard[0], hard[1], skill, 2)
+  c.expect(level_at(first, skill, 2) == 4, "two harder checks a day apart reach level 4 in production")
+  record_evidence(first, course.items[hard[2]], id, 2, 0, 0, true, late)
+  c.expect(level_at(first, skill, 2) == 4, "a transfer item without an explanation stays at level 4")
+  [String] needs{evidence_effect(first, course.items[hard[2]], 0, 0, 4)}
+  c.expect(needs.view().contains(textOf("Level 5 still needs an explanation marked met")), "the result says the explanation is still needed")
+  c.expect(explain_record(first, id, textOf("It is not marked."), false, textOf("self-checked"), late + 1i64) && level_at(first, skill, 2) == 4,
+           "an explanation that is not met does not count")
+  c.expect(explain_record(first, id, textOf("是 joins a person and a noun."), true, textOf("self-checked"), late + 2i64) &&
+           level_at(first, skill, 2) == 5, "a met explanation after a transfer item reaches level 5")
+  c.expect(first.skills[skill].reason.view().contains(textOf("transfer item and an explanation")), "the latest change names the evidence")
+  // An explanation first, then the transfer item.
+  [Learner mut] second{new_learner(course)}
+  reach_level_four(second, course, hard[0], hard[1], skill, 2)
+  explain_record(second, id, textOf("A met explanation first."), true, textOf("self-checked"), late)
+  c.expect(level_at(second, skill, 2) == 4, "an explanation without a transfer item stays at level 4")
+  record_evidence(second, course.items[hard[2]], id, 2, 0, 0, true, late + 1i64)
+  c.expect(level_at(second, skill, 2) == 5, "a transfer item after a met explanation reaches level 5")
+  // An item answered before level 4 is not a transfer item; a scaffolded answer is not independent.
+  [Learner mut] seen{new_learner(course)}
+  reach_level_four(seen, course, hard[0], hard[1], skill, 2)
+  explain_record(seen, id, textOf("Explained."), true, textOf("self-checked"), late)
+  record_evidence(seen, course.items[hard[0]], id, 2, 0, 0, true, late + 1i64)
+  c.expect(level_at(seen, skill, 2) == 4, "an item already answered is not a transfer item")
+  record_evidence(seen, course.items[hard[2]], id, 2, 0, 1, true, late + 2i64)
+  c.expect(level_at(seen, skill, 2) == 4, "a scaffolded answer is not an independent transfer item")
+  record_evidence(seen, course.items[hard[2]], id, 2, 0, 0, true, late + 3i64)
+  c.expect(level_at(seen, skill, 2) == 5, "a new harder item answered independently reaches level 5")
+  // An explanation written before level 4 does not count toward it.
+  [Learner mut] early{new_learner(course)}
+  explain_record(early, id, textOf("Written too early."), true, textOf("self-checked"), 0i64)
+  reach_level_four(early, course, hard[0], hard[1], skill, 2)
+  record_evidence(early, course.items[hard[2]], id, 2, 0, 0, true, late)
+  c.expect(level_at(early, skill, 2) == 4 && explanation_met_pos(early, id, early.epochs[skill * 4 + 2]) < 0,
+           "an explanation written before level 4 does not count")
+  // The explanations are in the export with their basis; an older export imports without them.
+  [String] saved{export_state(first, course)}
+  [ImportResult] restored{import_state(saved.view(), course)}
+  [Learner] back{restored.learner}
+  [String] again{export_state(back, course)}
+  c.expect(restored.ok && back.explanations.count() == 2 && back.explanations[1].met && back.explanations[1].basis.view().equalsText("self-checked") &&
+           again.view().equals(saved.view()) && saved.view().contains(textOf("\"basis\":\"self-checked\"")), "explanations round-trip through the export with their basis")
+  [String] old{saved.view().replaceAll(textOf("\"explanations\":"), textOf("\"zexplanations\":"))}
+  c.expect(import_state(old.view(), course).ok && import_state(old.view(), course).learner.explanations.count() == 0, "a state without explanations imports with none")
+  [String] unknown{saved.view().replaceAll(textOf("\"basis\":\"self-checked\""), textOf("\"basis\":\"guess\""))}
+  c.expect(!import_state(unknown.view(), course).ok, "an explanation with an unknown basis is refused")
+  [i32 mut] without{0}
+  for([i32 mut] n{0}; n < course.skills.count(); ++n) {
+    if(!has_explanation_prompt(course, n)) {
+      without = without + 1
+    }
+  }
+  c.expect(without == 0, "every skill has an explanation prompt")
+}
+
 // Flagged answers (TODO-6450): a flag is kept, listed and exported, and it is never credit.
 [effects(heap_alloc)]
 check_flagged_answers([Reference<Checks> mut] c, [Course] course) {
@@ -1168,6 +1259,7 @@ main() {
   check_word_tracks(checks, course)
   check_story_lookups(checks, course)
   check_flagged_answers(checks, course)
+  check_level_five(checks, course)
   check_scaffold_skill(checks, course)
   check_scaffold_words(checks, course)
   check_scaffold_state(checks, course)

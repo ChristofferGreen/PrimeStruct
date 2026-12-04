@@ -1,0 +1,115 @@
+// The explanation step for level 5 (TODO-6449): the learner writes an explanation of the skill's prompt, then sees the rubric and the
+// model answer next to their own text and marks it met or not met. With no reviewer yet the mark is the learner's own, and the
+// record says so ("self-checked"). Level 5 also needs a transfer item (engine_explain.prime); this page only records the
+// explanation. Showing the model answer after the text is what a self-check is, so it never appears before the learner wrote one.
+
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// The skill position for the query value, or -1 when the skill is unknown or has no prompt.
+[i32 effects(heap_alloc)]
+explain_skill_pos([Course] course, [Learner] learner, [StringView] id) {
+  [i32] pos{skill_pos(learner, id)}
+  if(pos < 0 || pos >= course.skills.count() || !has_explanation_prompt(course, pos)) {
+    return(-1)
+  }
+  return(pos)
+}
+
+[effects(heap_alloc)]
+write_explain_heading([/std/html/Writer mut] page, [Course] course, [i32] pos) {
+  open_tag(page, "p", "eyebrow")
+  page.text("Level 5 explanation")
+  page.endElement("p")
+  [String mut] head{course.skills[pos].id.view().toOwned()}
+  head.append(" ")
+  head.appendString(course.skills[pos].name)
+  text_tag(page, "h1", "", head.view())
+}
+
+// The start of the step: the prompt and a text box.
+[String effects(heap_alloc)]
+explain_page([Course] course, [Learner] learner, [i32] pos, [StringView] message) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Explain", "Skill Map", false)
+  write_explain_heading(page, course, pos)
+  text_tag(page, "p", "muted", "Level 5 needs a new harder item answered on your own and an explanation of the skill in your own words. Write it, then you see what a good explanation covers and mark your own as met or not met.")
+  if(message.count() > 0) {
+    open_tag(page, "p", "error")
+    page.attribute("role", "alert")
+    page.text(message)
+    page.endElement("p")
+  }
+  page.beginForm("post", "/explain/check")
+  page.attribute("class", "ask")
+  page.input("hidden", "skill", course.skills[pos].id.view())
+  open_tag(page, "section", "card q")
+  page.attribute("aria-label", "Explanation")
+  open_tag(page, "label", "stem")
+  page.attribute("for", "explanation")
+  page.text(course.skills[pos].explainPrompt.view())
+  page.endElement("label")
+  page.beginElement("textarea")
+  page.attribute("id", "explanation")
+  page.attribute("name", "text")
+  page.attribute("rows", "6")
+  page.attribute("lang", "en")
+  page.attribute("required", "required")
+  page.endElement("textarea")
+  text_tag(page, "p", "small", "You can write in English and use Chinese examples. The model answer comes next.")
+  page.endElement("section")
+  open_tag(page, "div", "row")
+  page.button("Show what a good explanation covers")
+  link_tag(page, "/map", "btn", "Back to the Skill Map")
+  page.endElement("div")
+  page.endForm()
+  layout_end(page)
+  return(page.out)
+}
+
+// The self-check: the learner's text, the rubric, the model answer and the two marks.
+[String effects(heap_alloc)]
+explain_check_page([Course] course, [Learner] learner, [i32] pos, [StringView] text) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Explain", "Skill Map", false)
+  write_explain_heading(page, course, pos)
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "Your explanation")
+  text_tag(page, "p", "", course.skills[pos].explainPrompt.view())
+  open_tag(page, "blockquote", "yours")
+  page.text(text)
+  page.endElement("blockquote")
+  page.endElement("section")
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "What a good explanation covers")
+  open_tag(page, "ul", "how")
+  for([i32 mut] n{0}; n < list_count(course.skills[pos].explainCriteria.view(), "|"); ++n) {
+    text_tag(page, "li", "", list_piece(course.skills[pos].explainCriteria.view(), "|", n))
+  }
+  page.endElement("ul")
+  text_tag(page, "h2", "", "A model answer")
+  text_tag(page, "p", "", course.skills[pos].explainModel.view())
+  page.endElement("section")
+  open_tag(page, "section", "card")
+  text_tag(page, "h2", "", "Mark it")
+  text_tag(page, "p", "muted", "No reviewer checks this, so you do. Mark it met only if your text covers each point above. The record says it is self-checked.")
+  open_tag(page, "div", "row")
+  for([i32 mut] n{0}; n < 2; ++n) {
+    page.beginForm("post", "/explain/mark")
+    page.input("hidden", "skill", course.skills[pos].id.view())
+    page.input("hidden", "text", text)
+    page.input("hidden", "met", if(n == 0, then() { "1" }, else() { "0" }))
+    page.beginElement("button")
+    page.attribute("type", "submit")
+    page.attribute("class", if(n == 0, then() { "btn primary" }, else() { "btn" }))
+    page.text(if(n == 0, then() { "Met" }, else() { "Not met yet" }))
+    page.endElement("button")
+    page.endForm()
+  }
+  page.endElement("div")
+  page.endElement("section")
+  layout_end(page)
+  return(page.out)
+}

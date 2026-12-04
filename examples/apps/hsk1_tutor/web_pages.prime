@@ -579,21 +579,88 @@ write_evidence_progress([/std/html/Writer mut] page, [Course] course, [Learner] 
     if(level >= 5) {
       text.append("At the top level in every modality that can be checked.")
     } else {
-      [vector<i32>] found{qualifying_checks(learner, learner.skills[pos].id.view(), m, level + 1,
-                                            learner.epochs[pos * 4 + m])}
-      text.append("Evidence ")
-      text.appendString(number_string(min_i32(2, found.count())))
-      text.append("/2 toward level ")
-      text.appendString(number_string(level + 1))
-      text.append(" (")
-      text.append(modality_name(m))
-      text.append("). Two independent checks on different items are needed, one of them delayed.")
+      if(level == 4) {
+        text.appendString(level5_needs_text(learner, pos, m))
+      } else {
+        [vector<i32>] found{qualifying_checks(learner, learner.skills[pos].id.view(), m, level + 1,
+                                              learner.epochs[pos * 4 + m])}
+        text.append("Evidence ")
+        text.appendString(number_string(min_i32(2, found.count())))
+        text.append("/2 toward level ")
+        text.appendString(number_string(level + 1))
+        text.append(" (")
+        text.append(modality_name(m))
+        text.append("). Two independent checks on different items are needed, one of them delayed.")
+      }
     }
   }
   write_kv(page, "Next level", text.view())
   [String mut] misses{String{}}
   misses.appendString(number_string(learner.skills[pos].misses))
   write_kv(page, "Recent misses", misses.view())
+}
+
+// "Level 5 evidence": the transfer item and the explanation, with who checked the explanation (TODO-6449).
+[effects(heap_alloc)]
+write_level5_basis([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i32] pos) {
+  // The modality furthest along: it is the one level 5 is about.
+  [i32 mut] m{-1}
+  for([i32 mut] k{0}; k < 4; ++k) {
+    if(mask_has(learner.skills[pos].required, k) && !modality_pending(learner, pos, k) && (m < 0 || level_at(learner, pos, k) > level_at(learner, pos, m))) {
+      m = k
+    }
+  }
+  if(m < 0 || pos >= course.skills.count()) {
+    return()
+  }
+  [i32] level{level_at(learner, pos, m)}
+  [StringView] id{learner.skills[pos].id.view()}
+  open_tag(page, "div", "")
+  [String mut] heading{stringFrom("Level 5 evidence (")}
+  heading.append(modality_name(m))
+  heading.append(")")
+  text_tag(page, "h3", "", heading.view())
+  if(level < 4) {
+    write_kv(page, "Level 5 needs", "A new harder item answered on your own, and an explanation marked met, both after level 4.")
+    page.endElement("div")
+    return()
+  }
+  [i32] epoch{if(level >= 5, then() { -1 }, else() { learner.epochs[pos * 4 + m] })}
+  [i32] transfer{transfer_evidence_pos(learner, id, m, epoch)}
+  [String mut] transferText{String{}}
+  if(transfer >= 0) {
+    transferText.append("Met: ")
+    transferText.appendString(learner.log[transfer].item)
+  } else {
+    transferText.append("Not yet: a new harder item answered on your own")
+  }
+  write_kv(page, "Transfer item", transferText.view())
+  [i32] met{explanation_met_pos(learner, id, epoch)}
+  [i32] latest{explanation_latest(learner, id)}
+  [String mut] explained{String{}}
+  if(met >= 0) {
+    explained.append("Met, ")
+    explained.appendString(learner.explanations[met].basis)
+    explained.append(" on ")
+    explained.appendString(date_text(learner.explanations[met].day))
+  } else {
+    if(latest >= 0 && learner.explanations[latest].seq > epoch) {
+      explained.append("Written but not met yet (")
+      explained.appendString(learner.explanations[latest].basis)
+      explained.append(")")
+    } else {
+      explained.append("Not yet")
+    }
+  }
+  write_kv(page, "Explanation", explained.view())
+  if(has_explanation_prompt(course, pos)) {
+    [String mut] href{stringFrom("/explain?skill=")}
+    href.appendString(learner.skills[pos].id)
+    open_tag(page, "p", "small")
+    link_tag(page, href.view(), "", if(met >= 0, then() { "Write it again" }, else() { "Write the explanation" }))
+    page.endElement("p")
+  }
+  page.endElement("div")
 }
 
 // The skills that need this one, each a link: "Unlocks" with their levels.
@@ -732,6 +799,7 @@ write_detail([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i
     text_tag(page, "p", "note", gap.view())
   }
   write_evidence_progress(page, course, learner, pos)
+  write_level5_basis(page, course, learner, pos)
   write_unlocks(page, course, learner, pos)
   write_lesson_preview(page, course, pos)
   open_tag(page, "div", "row")

@@ -45,6 +45,7 @@ import<"./web_ask.prime">
 import<"./web_story.prime">
 import<"./web_pinyin.prime">
 import<"./web_flagged.prime">
+import<"./web_explain.prime">
 import /std/collections/*
 import /std/file/*
 import /std/http/*
@@ -512,6 +513,51 @@ hsk_app([String copy] dataDir, [Course copy] course) {
     if(added == 2) {
       target = stringFrom("/flagged?added=2")
     }
+    response.redirect(target.view())
+  })
+  app.get("/explain", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] skill{request.queryParam("skill")}
+    [i32] pos{explain_skill_pos(app.course, learner, skill.view())}
+    if(pos < 0) {
+      response.redirect("/map")
+      return()
+    }
+    response.html(explain_page(app.course, learner, pos, textOf("")))
+  })
+  app.post("/explain/check", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] skill{request.formParam("skill")}
+    [String] text{request.formParam("text")}
+    [i32] pos{explain_skill_pos(app.course, learner, skill.view())}
+    if(pos < 0) {
+      response.redirect("/map")
+      return()
+    }
+    if(text.count() == 0) {
+      response.status = 400
+      response.html(explain_page(app.course, learner, pos, textOf("Write your explanation first, then you can compare it with the model answer.")))
+      return()
+    }
+    response.html(explain_check_page(app.course, learner, pos, text.view()))
+  })
+  app.post("/explain/mark", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] skill{request.formParam("skill")}
+    [String] text{request.formParam("text")}
+    [String] met{request.formParam("met")}
+    [i32] pos{explain_skill_pos(app.course, learner, skill.view())}
+    if(pos < 0 || text.count() == 0) {
+      response.redirect("/map")
+      return()
+    }
+    explain_record(learner, skill.view(), text.view(), met.view().equalsText("1"), textOf(self_checked_basis()), today_number())
+    save_learner(app, learner)
+    [String mut] target{stringFrom("/map?skill=")}
+    target.appendString(skill)
     response.redirect(target.view())
   })
   app.get("/flagged", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {

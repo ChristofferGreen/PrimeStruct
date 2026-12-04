@@ -26,6 +26,10 @@ listens, with a message naming the file and the entry. `deploy/` has the contain
   its lesson example; it opens no session, so the learner's state is unchanged.
 - **Skill Map**: the 24 skills in seven branches, levels 0 to 5, the target (Independent or Full mastery), focus.
 - **Tutor**: one question per turn, a choice probe, then the question again without options, after a first typed miss (a narrower question for choice items), explanation after two, retest with a fresh item.
+- **Level 5** (Skill Map detail, `/explain?skill=`): level 4 rises to 5 only with a transfer item (a new harder item, one that
+  supports level 4, answered on your own after level 4 was earned) and a met explanation: the learner writes the skill's
+  explanation prompt, sees the rubric and a model answer next to their text, and marks it met or not met. No reviewer
+  exists yet, so the record says `self-checked`; the Skill Map shows the basis and the export carries every explanation.
 - **Words** (`/words`): every vocabulary entry with its pinyin, meaning and the status of its two review tracks, recognition
   (Hanzi to meaning) and recall (meaning to Hanzi), each scheduled by FSRS-6; "Practise this word" asks it now. The Tutor mixes
   one word review into every third question.

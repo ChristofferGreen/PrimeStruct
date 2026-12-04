@@ -103,6 +103,25 @@ check_skill_references([vector<Branch>] branches, [vector<SkillNode>] skills, [R
   }
 }
 
+// Every skill has an explanation step for level 5 (TODO-6449): one task that starts with "Explain", two to four rubric
+// criteria separated by `|` and a model answer that is not the prompt.
+[effects(heap_alloc)]
+check_skill_explanations([vector<SkillNode>] skills, [Reference<Problems>] problems) {
+  for([i32 mut] n{0i32}; n < skills.count(); ++n) {
+    [SkillNode] node{skills[n]}
+    if(!node.explainPrompt.view().startsWith("Explain")) {
+      problems.report("skill", node.id.view(), "has no explanation prompt that starts with Explain")
+    }
+    [i32] criteria{list_count(node.explainCriteria.view(), "|")}
+    if(criteria < 2i32 || criteria > 4i32) {
+      problems.report("skill", node.id.view(), "needs two to four explanation criteria")
+    }
+    if(node.explainModel.count() < 40 || node.explainModel.view().equals(node.explainPrompt.view())) {
+      problems.report("skill", node.id.view(), "has no explanation model answer")
+    }
+  }
+}
+
 // The prerequisite graph has no cycle: skills whose prerequisites are all settled are settled in turn until none is left
 // or none can be.
 [effects(heap_alloc)]

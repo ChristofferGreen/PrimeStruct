@@ -210,6 +210,7 @@ validate_course([Course] course) {
   [Problems mut] problems{Problems{}}
   check_vocabulary(course.vocabulary, problems)
   check_skill_references(course.branches, course.skills, problems)
+  check_skill_explanations(course.skills, problems)
   check_skill_graph_acyclic(course.skills, problems)
   check_lessons(course.lessons, course.skills, course.vocabulary, problems)
   check_lesson_wording(course.lessons, problems)

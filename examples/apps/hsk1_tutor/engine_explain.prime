@@ -1,0 +1,217 @@
+// Level 5 evidence (TODO-6449). Level 4 rises to 5 for a skill and modality only when two things hold, both after the level
+// 4 was earned (the modality's epoch):
+//
+//  * a transfer item: a direct, independent, correct answer to an item that supports level 4 (a harder case, difficulty 3 or
+//    more) and that the learner had not answered at all before reaching level 4, so it tests the skill in a new situation;
+//  * a met explanation: the learner wrote an explanation of the skill's rubric (course.json: the skill's `explain` prompt,
+//    its `criteria` and a `model` answer), the rubric and the model answer were shown with the text, and it was marked met.
+//
+// There is no reviewer yet, so the learner marks it themselves against the model answer and the record says so: its basis is
+// "self-checked". A reviewer would write the basis "reviewer"; the rule counts both, the Skill Map and the export show which
+// it was. A state saved before explanations has no `explanations` entry and imports with none.
+
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+// The most explanations the state keeps; the oldest are dropped first.
+[i32 effects(none)]
+explain_limit() {
+  return(60)
+}
+
+// The longest explanation kept, in bytes.
+[i32 effects(none)]
+explain_text_limit() {
+  return(1000)
+}
+
+// The basis of an explanation the learner checked against the model answer.
+[string effects(none)]
+self_checked_basis() {
+  return("self-checked")
+}
+
+// The position of the latest explanation of `skill`, or -1.
+[i32 effects(none)]
+explanation_latest([Learner] learner, [StringView] skill) {
+  for([i32 mut] n{learner.explanations.count() - 1}; n >= 0; --n) {
+    if(learner.explanations[n].skill.view().equals(skill)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// The position of the latest met explanation of `skill` written after sequence number `epoch`, or -1.
+[i32 effects(none)]
+explanation_met_pos([Learner] learner, [StringView] skill, [i32] epoch) {
+  for([i32 mut] n{learner.explanations.count() - 1}; n >= 0; --n) {
+    if(learner.explanations[n].skill.view().equals(skill) && learner.explanations[n].met && learner.explanations[n].seq > epoch) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// Whether the item was answered (rightly or not) at or before sequence number `epoch`.
+[bool effects(none)]
+item_answered_before([Learner] learner, [StringView] item, [i32] epoch) {
+  for([i32 mut] n{0}; n < learner.log.count(); ++n) {
+    if(learner.log[n].seq <= epoch && learner.log[n].item.view().equals(item)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The log position of the transfer evidence of the skill and modality after `epoch`, or -1: a qualifying level 4 check
+// (correct, direct, supporting level 4) on an item not answered before the epoch.
+[i32 effects(heap_alloc)]
+transfer_evidence_pos([Learner] learner, [StringView] skill, [i32] modality, [i32] epoch) {
+  [vector<i32>] found{qualifying_checks(learner, skill, modality, 4, epoch)}
+  for([i32 mut] n{0}; n < found.count(); ++n) {
+    if(!item_answered_before(learner, learner.log[found[n]].item.view(), epoch)) {
+      return(found[n])
+    }
+  }
+  return(-1)
+}
+
+// Whether the evidence justifies level 5: a transfer item and a met explanation, both after the level 4 was earned.
+[bool effects(heap_alloc)]
+level5_ready([Learner] learner, [i32] skill, [i32] modality) {
+  [StringView] id{learner.skills[skill].id.view()}
+  [i32] epoch{learner.epochs[skill * 4 + modality]}
+  return(transfer_evidence_pos(learner, id, modality, epoch) >= 0 && explanation_met_pos(learner, id, epoch) >= 0)
+}
+
+// The text of a skill's explanation prompt, criteria and model, or an empty text when the skill has none.
+[bool effects(none)]
+has_explanation_prompt([Course] course, [i32] skill) {
+  return(course.skills[skill].explainPrompt.count() > 0)
+}
+
+// Records an explanation of `skillId` written on `day` and marked met or not met by `basis`, and raises the modalities at level
+// 4 that now have both kinds of evidence. Returns false when nothing was kept (an unknown skill or an empty text).
+[bool effects(heap_alloc)]
+explain_record([Reference<Learner> mut] learner, [StringView] skillId, [StringView] text, [bool] met, [StringView] basis, [i64] day) {
+  [i32] skill{skill_pos(learner, skillId)}
+  if(skill < 0 || text.count() == 0) {
+    return(false)
+  }
+  [StringView] kept{text.slice(0, min_i32(text.count(), explain_text_limit()))}
+  [i32] seq{learner.seq}
+  learner.seq = seq + 1
+  if(learner.explanations.count() >= explain_limit()) {
+    learner.explanations.remove_at(0)
+  }
+  learner.explanations.push(Explanation{[skill] skillId.toOwned(), [text] kept.toOwned(), [met] met, [basis] basis.toOwned(), [day] day,
+                                        [seq] seq})
+  if(!met) {
+    return(true)
+  }
+  [i32] before{skill_level(learner, skill)}
+  for([i32 mut] m{0}; m < 4; ++m) {
+    if(learner.levels[skill * 4 + m] == 4) {
+      try_promotion(learner, skill, m, seq, day)
+    }
+  }
+  [i32] after{skill_level(learner, skill)}
+  if(after != before) {
+    history_add(learner, textOf("level"), skillId, after, before, day)
+  }
+  return(true)
+}
+
+// What level 5 still needs for the skill and modality, as a sentence.
+[String effects(heap_alloc)]
+level5_needs_text([Learner] learner, [i32] skill, [i32] modality) {
+  [StringView] id{learner.skills[skill].id.view()}
+  [i32] epoch{learner.epochs[skill * 4 + modality]}
+  [bool] transfer{transfer_evidence_pos(learner, id, modality, epoch) >= 0}
+  [bool] explained{explanation_met_pos(learner, id, epoch) >= 0}
+  if(transfer && explained) {
+    return(stringFrom("Both are there."))
+  }
+  [String mut] text{stringFrom("Level 5 still needs ")}
+  if(!transfer) {
+    text.append("a new harder item answered on your own")
+  }
+  if(!transfer && !explained) {
+    text.append(" and ")
+  }
+  if(!explained) {
+    text.append("an explanation marked met")
+  }
+  text.append(".")
+  return(text)
+}
+
+[effects(heap_alloc)]
+write_explanations([Reference</std/json/Writer> mut] json, [Learner] learner) {
+  json.key("explanations")
+  json.beginArray()
+  for([i32 mut] n{0}; n < learner.explanations.count(); ++n) {
+    json.beginObject()
+    json.key("skill")
+    json.stringValue(learner.explanations[n].skill.view())
+    json.key("text")
+    json.stringValue(learner.explanations[n].text.view())
+    json.key("met")
+    json.boolValue(learner.explanations[n].met)
+    json.key("basis")
+    json.stringValue(learner.explanations[n].basis.view())
+    json.key("day")
+    write_number(json, learner.explanations[n].day)
+    json.key("seq")
+    write_number(json, convert<i64>(learner.explanations[n].seq))
+    json.endObject()
+  }
+  json.endArray()
+}
+
+// The problem with the optional `explanations` array, or an empty text.
+[String effects(heap_alloc)]
+check_explanations([Document] doc, [i32] list, [Course] course) {
+  if(!doc.isValue(list)) {
+    return(String{})
+  }
+  if(!doc.isArray(list)) {
+    return(stringFrom("The explanations entry is not a list."))
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    if(!doc.isObject(entry) || skill_index(course.skills, doc.text(doc.get(entry, "skill"))) < 0 || !doc.isString(doc.get(entry, "text")) ||
+       !doc.isBool(doc.get(entry, "met"))) {
+      return(stringFrom("An explanation in the state is not valid."))
+    }
+    [StringView] basis{doc.text(doc.get(entry, "basis"))}
+    if(!basis.equalsText("self-checked") && !basis.equalsText("reviewer")) {
+      return(stringFrom("An explanation has an unknown basis."))
+    }
+    if(!int_in_range(doc, doc.get(entry, "day"), 0, 99999999) || !int_in_range(doc, doc.get(entry, "seq"), 0, 99999999)) {
+      return(stringFrom("An explanation has a day or number out of range."))
+    }
+  }
+  return(String{})
+}
+
+// Copies the validated explanations into `learner`, keeping the newest `explain_limit()`.
+[effects(heap_alloc)]
+load_explanations([Document] doc, [i32] list, [Reference<Learner> mut] learner) {
+  if(!doc.isArray(list)) {
+    return()
+  }
+  [i32 mut] from{0}
+  if(doc.count(list) > explain_limit()) {
+    from = doc.count(list) - explain_limit()
+  }
+  for([i32 mut] n{from}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    learner.explanations.push(Explanation{[skill] string_of(doc, doc.get(entry, "skill")), [text] string_of(doc, doc.get(entry, "text")),
+                                          [met] doc.boolValue(doc.get(entry, "met")), [basis] string_of(doc, doc.get(entry, "basis")),
+                                          [day] doc.asI64Or(doc.get(entry, "day"), 0i64), [seq] int_of(doc, doc.get(entry, "seq"))})
+  }
+}

@@ -37,6 +37,10 @@ SkillNode() {
   [String mut] name{String{}}
   [String mut] prerequisites{String{}}
   [String mut] summary{String{}}
+  // The explanation step for level 5 (TODO-6449): the prompt, the rubric criteria separated by `|` and a model answer.
+  [String mut] explainPrompt{String{}}
+  [String mut] explainCriteria{String{}}
+  [String mut] explainModel{String{}}
 }
 
 // A parent branch, for navigation and reporting.

@@ -188,6 +188,9 @@ read_skills([Document] doc, [i32] list, [StringView] file, [Reference<String> mu
     read_text(doc, entry, "name", file, n, skill.name, error)
     read_text(doc, entry, "prerequisites", file, n, skill.prerequisites, error)
     read_text(doc, entry, "summary", file, n, skill.summary, error)
+    read_optional_text(doc, entry, "explain", skill.explainPrompt)
+    read_optional_text(doc, entry, "criteria", skill.explainCriteria)
+    read_optional_text(doc, entry, "model", skill.explainModel)
     skills.push(skill)
   }
   return(skills)

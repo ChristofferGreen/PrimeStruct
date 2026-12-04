@@ -9,6 +9,7 @@ import<"./web_style.prime">
 import<"./web_pages.prime">
 import<"./web_ask.prime">
 import<"./web_pinyin.prime">
+import<"./web_explain.prime">
 import /std/collections/*
 import /std/file/*
 import /std/text/*
@@ -214,6 +215,39 @@ hard_coded_colour_lines([String] css) {
   return(found)
 }
 
+// The Skill Map shows the basis of level 5 and the explanation step shows the model answer only after the learner wrote one
+// (TODO-6449).
+[effects(heap_alloc)]
+check_level_five_pages([Reference<Checks> mut] c, [Course] course) {
+  [Learner mut] learner{new_learner(course)}
+  [i32] skill{skill_pos(learner, textOf("G1"))}
+  c.expect(has(map_page(course, learner, 20000i64, textOf("G1"), 60, 300), "Level 5 evidence"), "the detail has a Level 5 evidence block")
+  [vector<i32> mut] hard{vector<i32>()}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    if(course.items[n].skill.view().equalsText("G1") && course.items[n].role.view().equalsText("check") &&
+       modality_code(course.items[n].modality.view()) == 2 && item_support(course.items[n]) >= 4) {
+      hard.push(n)
+    }
+  }
+  [i32 mut] day{1}
+  while(level_at(learner, skill, 2) < 4 && day < 30) {
+    record_evidence(learner, course.items[hard[remainder_i32(day, 2)]], textOf("G1"), 2, 0, 0, true, convert<i64>(day))
+    day = day + 1
+  }
+  [String] before{map_page(course, learner, 20000i64, textOf("G1"), 60, 300)}
+  c.expect(has(before, "Not yet: a new harder item answered on your own") && has(before, "href=\"/explain?skill=G1\"") &&
+           has(before, "Write the explanation"), "at level 4 the detail says what is missing and links the explanation step")
+  record_evidence(learner, course.items[hard[2]], textOf("G1"), 2, 0, 0, true, 40i64)
+  explain_record(learner, textOf("G1"), textOf("是 joins a person and a noun; 好 takes 很."), true, textOf("self-checked"), 41i64)
+  [String] after{map_page(course, learner, 20000i64, textOf("G1"), 60, 300)}
+  c.expect(has(after, "Met: G1-") && has(after, "self-checked on") && has(after, "Write it again"), "the detail shows the transfer item and who checked the explanation")
+  [String] ask{explain_page(course, learner, skill, textOf(""))}
+  c.expect(ask.view().contains(course.skills[skill].explainPrompt.view()) && has(ask, "name=\"text\"") && !has(ask, "A model answer"), "the prompt is asked before the model answer is shown")
+  [String] review{explain_check_page(course, learner, skill, textOf("My own words."))}
+  c.expect(has(review, "My own words.") && has(review, "What a good explanation covers") && has(review, "A model answer") &&
+           has(review, "action=\"/explain/mark\"") && has(review, "self-checked"), "the review shows the rubric, the model answer and the marks next to the text")
+}
+
 [effects(heap_alloc)]
 check_style([Reference<Checks> mut] c) {
   [String] css{stylesheet_text()}
@@ -400,6 +434,7 @@ main() {
   check_map(checks, course)
   check_progress_pages(checks, course)
   check_history_page(checks, course)
+  check_level_five_pages(checks, course)
   check_style(checks)
   [String mut] out{String{}}
   for([i32 mut] n{0}; n < checks.failures.count(); ++n) {

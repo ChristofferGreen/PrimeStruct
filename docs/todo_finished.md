@@ -2811,6 +2811,7 @@ are left unarchived.
 | TODO-6445 | Tutor and map wording and form issues found in the acceptance run | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6447 | Every vocabulary entry gets its own recognition and recall reviews | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6448 | A first miss offers a choice scaffold before the learner recalls again | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6449 | Level 5 needs a transfer item and a checked explanation | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6450 | A learner can flag an answer they think is right | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6451 | StepByStep follows the system's dark mode | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6452 | The final assessment samples vocabulary and a failed real attempt lowers the failed skills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |

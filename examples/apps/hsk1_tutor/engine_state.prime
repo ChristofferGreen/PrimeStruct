@@ -211,6 +211,7 @@ export_state([Learner] learner, [Course] course) {
   write_story_lookups(json, learner)
   write_story_answers(json, learner)
   write_appeals(json, learner)
+  write_explanations(json, learner)
   json.key("evidence")
   json.beginArray()
   for([i32 mut] n{0}; n < learner.log.count(); ++n) {
@@ -561,6 +562,10 @@ import_state([StringView] text, [Course] course) {
   if(appeals.count() > 0) {
     return(import_failed(appeals))
   }
+  [String] explanations{check_explanations(doc, doc.get(root, "explanations"), course)}
+  if(explanations.count() > 0) {
+    return(import_failed(explanations))
+  }
   [String] history{check_history(doc, doc.get(root, "history"))}
   if(history.count() > 0) {
     return(import_failed(history))
@@ -603,6 +608,7 @@ import_state([StringView] text, [Course] course) {
   load_story_lookups(doc, doc.get(root, "lookups"), learner)
   load_story_answers(doc, doc.get(root, "storyAnswers"), learner)
   load_appeals(doc, doc.get(root, "appeals"), learner)
+  load_explanations(doc, doc.get(root, "explanations"), learner)
   load_log(doc, root, learner)
   load_history(doc, doc.get(root, "history"), learner)
   return(ImportResult{[ok] true, [learner] learner})

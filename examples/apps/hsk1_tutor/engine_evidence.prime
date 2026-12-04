@@ -11,6 +11,8 @@
 //  * A direct success on a skill whose review is due is graded (Good, Hard after a scaffold) and rescheduled by FSRS-6
 //    (engine_fsrs.prime); a valid failed review (a wrong independent answer on a due skill) lowers that modality by one
 //    level, grades it Again, reschedules it and creates a retry that a later success clears. Further misses during the retry do not lower the level again.
+//  * Level 5 needs a transfer item (a new item that supports level 4, answered independently after level 4 was earned) and an
+//    explanation marked met (engine_explain.prime), not two more checks.
 //  * An answer inside a correction loop (the narrower question, the new example and the retest that follow a miss, help 5) is
 //    logged but supports no level: it is not independent evidence. A later check on its own turn is.
 //  * Indirect credit (a component skill an item tests on the side) adds three tenths up to nine tenths, so it can never
@@ -254,6 +256,9 @@ qualifying_checks([Learner] learner, [StringView] skill, [i32] modality, [i32] w
 [bool effects(heap_alloc)]
 promotion_ready([Learner] learner, [i32] skill, [i32] modality, [i32] want) {
   [StringView] id{learner.skills[skill].id.view()}
+  if(want >= 5) {
+    return(level5_ready(learner, skill, modality))
+  }
   [vector<i32>] checks{qualifying_checks(learner, id, modality, want, learner.epochs[skill * 4 + modality])}
   if(checks.count() == 0) {
     return(false)
@@ -343,7 +348,11 @@ try_promotion([Reference<Learner> mut] learner, [i32] skill, [i32] modality, [i3
       learner.skills[skill].step = 0
       schedule_review(learner, skill, day, 3)
     }
-    set_reason(learner, skill, "Earned from two independent checks", current + 1)
+    if(current + 1 == 5) {
+      set_reason(learner, skill, "Earned from a transfer item and an explanation", 5)
+    } else {
+      set_reason(learner, skill, "Earned from two independent checks", current + 1)
+    }
   }
 }
 

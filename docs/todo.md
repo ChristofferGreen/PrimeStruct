@@ -138,8 +138,8 @@ of sync with them.
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
 | TODO-6507 | Typed items without a location or existence pattern have no scaffold probe | ready | hsk1-tutor |
-| TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
+| TODO-6524 | Most skills have too few harder checks to reach level 4, so level 5 is out of reach | ready | hsk1-tutor |
 | TODO-6464 | A plain float literal stays `f32` in an `f64` context and silently loses digits | ready | literal-inference |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
@@ -634,19 +634,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: navigation and display only.
   - repro: Today and the map show skills only.
 
-- [ ] TODO-6449: Level 5 needs a transfer item and a checked explanation
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - scope: the alternate app gives every skill an `edge` question (a transfer or harder case) and lets level 4 rise to 5 only after an edge item is answered independently and the learner writes an explanation of the skill's rubric ("Explain why 书在桌子上 and 桌子上有书 answer different questions"), which is checked before it counts. Ours grades `explain` items as inconclusive ("checked by a reviewer") and has no reviewer, so expert evidence has no path. Check how engine_evidence.prime reaches level 5 today; then require one independent transfer item at level 4, and add an explanation step whose rubric is shown with the learner's text and that a reviewer (or the learner against a model answer, recorded as self-checked) marks met or not met. Keep the evidence basis visible on the Skill Map.
-  - acceptance:
-    - engine_check: a skill at level 4 does not reach 5 without a transfer item and a met explanation
-    - the explanation and its basis appear in the skill's detail and in the export
-  - stop_rule: the level-5 rule and the explanation step; no external services.
-  - repro: read engine_grade.prime: `format: explain` returns outcome 3, so an explanation never counts.
-
 - [ ] TODO-6463: The VM's `pow` and `exp` are far off for ordinary arguments
   - owner: ai
   - status: ready
@@ -660,6 +647,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - docs/spec/host-and-core-library.md states the accuracy bound
   - stop_rule: pow, exp and log accuracy on the VM and native; other math functions get their own leaf.
   - repro: `import /std/math/*` `[int effects(none)] main() { [f64] r{pow(16.0f64, 0.5f64)}  if(r > 3.999f64 && r < 4.001f64) { return(0) }  return(1) }` with `primevm`: exits 1 (the value is 3.7203).
+
+- [ ] TODO-6524: Most skills have too few harder checks to reach level 4, so level 5 is out of reach
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor (found while implementing TODO-6449, level 5 needs a transfer item)
+  - parallel_track: hsk1-tutor
+  - scope: a level above 3 needs checks that support level 4: a typed, rubric, order or reviewed item of difficulty 3 or more (engine_evidence.prime `item_support`); level 4 needs two of them on different items and level 5 now needs a third, new one (engine_explain.prime). The shipped course has such check items for only seven skill and modality pairs (A1, A3, A4, G1, L2, L3 and V2, all production; counts 2, 3, 1, 7, 4, 2, 1), so every other skill and modality stops at level 3 whatever the learner does, and level 5 can only be reached for G1, L2 and A3. Author difficulty 3 (or 4) check items, following docs/Hsk1QuestionGuide.md, until each non-audio skill and modality has at least three, and add a course check that fails when a required, playable modality has fewer than three items that support level 4.
+  - acceptance:
+    - course_check: every required modality that can be done now has at least three check items that support level 4
+    - the new items pass the question guide checklist (docs/Hsk1QuestionGuide.md section 9) and the existing item rules
+  - stop_rule: the items and the course check; no engine change.
+  - repro: count the check items of any skill other than G1 and L2 with difficulty 3 or more: `python3 -c` over course/items_*.json gives no pair outside the seven listed, so `level_at` never exceeds 3 for them.
 
 - [ ] TODO-6464: A plain float literal stays `f32` in an `f64` context and silently loses digits
   - owner: ai

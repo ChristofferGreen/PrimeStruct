@@ -93,6 +93,18 @@ Appeal() {
   [i32 mut] seq{0}
 }
 
+// An explanation the learner wrote for a skill's rubric (engine_explain.prime): the text, whether it was marked met, who checked it
+// ("self-checked" against the model answer, or "reviewer"), the day and the learner's sequence number at that moment.
+[struct]
+Explanation() {
+  [String mut] skill{String{}}
+  [String mut] text{String{}}
+  [bool mut] met{false}
+  [String mut] basis{String{}}
+  [i64 mut] day{0i64}
+  [i32 mut] seq{0}
+}
+
 // One line of the practice history: what happened on `day`. `kind` is "answer" (a tutor answer), "placement" (a Find my
 // level answer), "assessment" (an assessment answer) or "level" (a skill reached a new level). `subject` is the item id,
 // or the skill id for a level change; `text` is the learner's typed answer when it was kept (placement) and `outcome`
@@ -135,6 +147,8 @@ Learner() {
   [vector<StoryAnswer> mut] storyAnswers{vector<StoryAnswer>()}
   // The answers flagged as right, oldest first, at most `appeal_limit()` (engine_appeals.prime).
   [vector<Appeal> mut] appeals{vector<Appeal>()}
+  // The explanations written for level 5, oldest first, at most `explain_limit()` (engine_explain.prime).
+  [vector<Explanation> mut] explanations{vector<Explanation>()}
   // The latest practice events, oldest first, at most `history_limit()` (engine_history.prime).
   [vector<HistoryEvent> mut] history{vector<HistoryEvent>()}
   [i32 mut] seq{1}
