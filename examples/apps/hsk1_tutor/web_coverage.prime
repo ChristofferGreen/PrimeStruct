@@ -208,6 +208,39 @@ write_inventory([/std/html/Writer mut] page, [Course] course, [Learner] learner,
   page.endElement("section")
 }
 
+// The word groups whose content is complete but that no native speaker has read yet (docs/Hsk1WordGroupsPlan.md section 5):
+// one line per group with what there is to read. They ship unreviewed, so the page says which ones need a reader.
+[effects(heap_alloc)]
+write_review_list([/std/html/Writer mut] page, [Course] course) {
+  open_tag(page, "section", "card")
+  page.attribute("aria-label", "Word groups waiting for review")
+  text_tag(page, "h2", "", "Word groups waiting for a native-speaker review")
+  [i32 mut] waiting{0}
+  open_tag(page, "ul", "")
+  for([i32 mut] n{0}; n < course.groups.count(); ++n) {
+    [WordGroup] group{course.groups[n]}
+    if(group.contentComplete && group.reviewedBy.count() == 0) {
+      waiting = waiting + 1
+      [String mut] line{group.title.view().toOwned()}
+      line.append(": ")
+      line.appendString(number_string(group.sentences.count()))
+      line.append(" example sentences, ")
+      line.appendString(number_string(group.story.count()))
+      line.append(" story lines, ")
+      line.appendString(number_string(group.questions.count()))
+      line.append(" questions")
+      text_tag(page, "li", "", line.view())
+    }
+  }
+  page.endElement("ul")
+  if(waiting == 0) {
+    text_tag(page, "p", "muted", "None: every group with finished content has been read by a native speaker, or no group is finished yet.")
+  } else {
+    text_tag(page, "p", "muted", "These groups are in the app but their sentences, stories and questions are not yet reviewed.")
+  }
+  page.endElement("section")
+}
+
 // The coverage audit page. `query` filters the inventory.
 [String effects(heap_alloc)]
 coverage_page([Course] course, [Learner] learner, [CoverageReport] report, [AssessmentGate] gate, [StringView] query) {
@@ -261,6 +294,7 @@ coverage_page([Course] course, [Learner] learner, [CoverageReport] report, [Asse
   write_gap_list(page, report, "task", "Communicative tasks no graded item covers")
   write_gap_list(page, report, "character", "Recognition characters no graded item uses")
   page.endElement("section")
+  write_review_list(page, course)
   write_inventory(page, course, learner, query)
   layout_end(page)
   return(page.out)

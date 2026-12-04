@@ -223,8 +223,8 @@ then on the course check requires every entry in exactly one group and 8 to 14 w
   the course check then requires every word of the group to be marked picture or contrast and every picture word to have its
   `image` and `imageAlt` (section 3);
 - `sentences` and `story`: lines `{text, words, meaning}`. `words` is the line cut into tokens separated by single spaces:
-  a vocabulary word, a punctuation mark, or a name with a leading `~` (a name needs no entry). The tokens joined without
-  the `~` marks must equal `text`;
+  a vocabulary word, a punctuation mark, or a name written `~name:pinyin` (`~王:wáng`; a name needs no entry but must carry its pinyin, which the
+  word page shows). The tokens joined without the `~` marks and the `:pinyin` parts must equal `text`;
 - `questions`: `{id, kind, prompt, options, answers, words, why}` (`why` is required and is the feedback), kind `choice` (three or four options separated by ` / `, the
   first answer is one of them) or `typed` (no options); `words` lists the Chinese words of the prompt, options and
   answers, each once, and must cover every Chinese character of that text.

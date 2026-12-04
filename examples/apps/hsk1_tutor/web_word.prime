@@ -272,7 +272,7 @@ line_pinyin([Course] course, [GroupLine] line) {
         if(text.count() > 0) {
           text.append(" ")
         }
-        [StringView] name{token.slice(1, token.count())}
+        [StringView] name{list_piece(token.slice(1, token.count()), ":", 1)}
         text.appendBytes(name.data, name.count())
       } else {
         if(token.equalsText("。")) {

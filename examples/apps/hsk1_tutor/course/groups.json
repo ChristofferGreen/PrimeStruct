@@ -10,9 +10,130 @@
       "skills": "V1",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "我，你，他，她。",
+          "words": "我 ， 你 ， 他 ， 她 。",
+          "meaning": "I, you, he, she."
+        },
+        {
+          "text": "它，它们。",
+          "words": "它 ， 它们 。",
+          "meaning": "It, they (things)."
+        },
+        {
+          "text": "我们，你们。",
+          "words": "我们 ， 你们 。",
+          "meaning": "We, you (all)."
+        },
+        {
+          "text": "他们，她们，它们。",
+          "words": "他们 ， 她们 ， 它们 。",
+          "meaning": "They (men or mixed), they (women), they (things)."
+        },
+        {
+          "text": "我，我们。",
+          "words": "我 ， 我们 。",
+          "meaning": "I, we."
+        },
+        {
+          "text": "你，你们。",
+          "words": "你 ， 你们 。",
+          "meaning": "You, you (all)."
+        },
+        {
+          "text": "他，他们。",
+          "words": "他 ， 他们 。",
+          "meaning": "He, they."
+        },
+        {
+          "text": "她，她们。",
+          "words": "她 ， 她们 。",
+          "meaning": "She, they (women)."
+        },
+        {
+          "text": "人，人们。",
+          "words": "人 ， 人 们 。",
+          "meaning": "Person, people."
+        },
+        {
+          "text": "人，我，你。",
+          "words": "人 ， 我 ， 你 。",
+          "meaning": "A person, me, you."
+        }
+      ],
+      "story": [
+        {
+          "text": "我，你。",
+          "words": "我 ， 你 。",
+          "meaning": "I, you."
+        },
+        {
+          "text": "他，她，它。",
+          "words": "他 ， 她 ， 它 。",
+          "meaning": "He, she, it."
+        },
+        {
+          "text": "我们，你们。",
+          "words": "我们 ， 你们 。",
+          "meaning": "We, you (all)."
+        },
+        {
+          "text": "他们，她们，它们。",
+          "words": "他们 ， 她们 ， 它们 。",
+          "meaning": "They (men or mixed), they (women), they (things)."
+        },
+        {
+          "text": "人，人们。",
+          "words": "人 ， 人 们 。",
+          "meaning": "Person, people."
+        },
+        {
+          "text": "我，我们。",
+          "words": "我 ， 我们 。",
+          "meaning": "I, we."
+        },
+        {
+          "text": "你，你们。",
+          "words": "你 ， 你们 。",
+          "meaning": "You, you (all)."
+        },
+        {
+          "text": "他，他们。",
+          "words": "他 ， 他们 。",
+          "meaning": "He, they."
+        }
+      ],
+      "questions": [
+        {
+          "id": "me-and-you-q1",
+          "kind": "choice",
+          "prompt": "In the story, which word means \"you\" for more than one person?",
+          "options": "你们 / 你 / 我们 / 他们",
+          "answers": "你们",
+          "words": "你们 你 我们 他们",
+          "why": "们 after a pronoun makes it plural: 你 is one person and 你们 is you all. 我们 is we and 他们 is they."
+        },
+        {
+          "id": "me-and-you-q2",
+          "kind": "choice",
+          "prompt": "Which word is used only for a group of women?",
+          "options": "她们 / 他们 / 它们",
+          "answers": "她们",
+          "words": "她们 他们 它们",
+          "why": "她 means she, and 们 makes it plural: 她们 is they, all women. 他们 is for men or a mixed group and 它们 is for things and animals."
+        },
+        {
+          "id": "me-and-you-q3",
+          "kind": "typed",
+          "prompt": "Write in characters: we (including me).",
+          "options": "",
+          "answers": "我们",
+          "words": "我们",
+          "why": "我 is I and 们 makes it plural, so 我们 is we. 你们 would be you all and 他们 they."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "greetings",
@@ -23,9 +144,180 @@
       "skills": "",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "你好！",
+          "words": "你好 ！",
+          "meaning": "Hello!"
+        },
+        {
+          "text": "你们好！",
+          "words": "你们 好 ！",
+          "meaning": "Hello, you all!"
+        },
+        {
+          "text": "好，谢谢！",
+          "words": "好 ， 谢谢 ！",
+          "meaning": "Good, thank you!"
+        },
+        {
+          "text": "谢谢！",
+          "words": "谢谢 ！",
+          "meaning": "Thank you!"
+        },
+        {
+          "text": "谢谢你们。",
+          "words": "谢谢 你们 。",
+          "meaning": "Thank you all."
+        },
+        {
+          "text": "不客气！",
+          "words": "不客气 ！",
+          "meaning": "You are welcome!"
+        },
+        {
+          "text": "对不起！",
+          "words": "对不起 ！",
+          "meaning": "Sorry!"
+        },
+        {
+          "text": "对不起，请问！",
+          "words": "对不起 ， 请问 ！",
+          "meaning": "Sorry, excuse me!"
+        },
+        {
+          "text": "对不起！没关系。",
+          "words": "对不起 ！ 没关系 。",
+          "meaning": "Sorry! It does not matter."
+        },
+        {
+          "text": "对不起！没事。",
+          "words": "对不起 ！ 没事 。",
+          "meaning": "Sorry! It is nothing."
+        },
+        {
+          "text": "没事！",
+          "words": "没事 ！",
+          "meaning": "It is nothing!"
+        },
+        {
+          "text": "再见！",
+          "words": "再见 ！",
+          "meaning": "Goodbye!"
+        },
+        {
+          "text": "再见，你们！",
+          "words": "再见 ， 你们 ！",
+          "meaning": "Goodbye, you all!"
+        },
+        {
+          "text": "我见他。",
+          "words": "我 见 他 。",
+          "meaning": "I am meeting him."
+        },
+        {
+          "text": "请！",
+          "words": "请 ！",
+          "meaning": "Please, go ahead!"
+        },
+        {
+          "text": "喂，你好！",
+          "words": "喂 ， 你好 ！",
+          "meaning": "Hello? Hello! (on the phone)"
+        },
+        {
+          "text": "我认识他。",
+          "words": "我 认识 他 。",
+          "meaning": "I know him."
+        },
+        {
+          "text": "我认识你们。",
+          "words": "我 认识 你们 。",
+          "meaning": "I know you all."
+        },
+        {
+          "text": "认识你们，高兴！",
+          "words": "认识 你们 ， 高兴 ！",
+          "meaning": "Glad to know you all!"
+        }
+      ],
+      "story": [
+        {
+          "text": "对不起！",
+          "words": "对不起 ！",
+          "meaning": "Sorry!"
+        },
+        {
+          "text": "没关系。",
+          "words": "没关系 。",
+          "meaning": "It does not matter."
+        },
+        {
+          "text": "请！",
+          "words": "请 ！",
+          "meaning": "Please, go ahead!"
+        },
+        {
+          "text": "谢谢！",
+          "words": "谢谢 ！",
+          "meaning": "Thank you!"
+        },
+        {
+          "text": "不客气。",
+          "words": "不客气 。",
+          "meaning": "You are welcome."
+        },
+        {
+          "text": "喂，你好！",
+          "words": "喂 ， 你好 ！",
+          "meaning": "Hello? Hello!"
+        },
+        {
+          "text": "你好！我认识你。",
+          "words": "你好 ！ 我 认识 你 。",
+          "meaning": "Hello! I know you."
+        },
+        {
+          "text": "再见！",
+          "words": "再见 ！",
+          "meaning": "Goodbye!"
+        },
+        {
+          "text": "再见！",
+          "words": "再见 ！",
+          "meaning": "Goodbye!"
+        }
+      ],
+      "questions": [
+        {
+          "id": "greetings-q1",
+          "kind": "choice",
+          "prompt": "In the story, one person says sorry. What does the other answer?",
+          "options": "没关系 / 不客气 / 再见 / 谢谢",
+          "answers": "没关系",
+          "words": "没关系 不客气 再见 谢谢",
+          "why": "Someone who says 对不起 is answered with 没关系, it does not matter. 不客气 answers thanks, and 再见 is goodbye."
+        },
+        {
+          "id": "greetings-q2",
+          "kind": "choice",
+          "prompt": "In the story, one person holds the door and says please. What does the other say?",
+          "options": "谢谢 / 对不起 / 再见 / 喂",
+          "answers": "谢谢",
+          "words": "谢谢 对不起 再见 喂",
+          "why": "Someone who is let through says 谢谢, thank you. 对不起 is for a mistake, 再见 for leaving and 喂 for answering the phone."
+        },
+        {
+          "id": "greetings-q3",
+          "kind": "typed",
+          "prompt": "Write in characters: Hello, you all (more than one person).",
+          "options": "",
+          "answers": "你们好",
+          "words": "你们 好",
+          "why": "你 is one person and 你们 is you all, so greeting several people is 你们好. 你好 is for one."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "people",
@@ -86,6 +378,66 @@
           "text": "他们是小朋友。",
           "words": "他们 是 小朋友 。",
           "meaning": "They are children."
+        },
+        {
+          "text": "王先生是老师。",
+          "words": "~王:wáng 先生 是 老师 。",
+          "meaning": "Mr. Wang is a teacher."
+        },
+        {
+          "text": "我不是王先生。",
+          "words": "我 不 是 ~王:wáng 先生 。",
+          "meaning": "I am not Mr. Wang."
+        },
+        {
+          "text": "李女士是医生。",
+          "words": "~李:lǐ 女士 是 医生 。",
+          "meaning": "Ms. Li is a doctor."
+        },
+        {
+          "text": "她不是李女士。",
+          "words": "她 不 是 ~李:lǐ 女士 。",
+          "meaning": "She is not Ms. Li."
+        },
+        {
+          "text": "您是医生，不是老师。",
+          "words": "您 是 医生 ， 不 是 老师 。",
+          "meaning": "You are a doctor, not a teacher (polite)."
+        },
+        {
+          "text": "你们是同学。",
+          "words": "你们 是 同学 。",
+          "meaning": "You are classmates."
+        },
+        {
+          "text": "他是男同学，她是女同学。",
+          "words": "他 是 男 同学 ， 她 是 女 同学 。",
+          "meaning": "He is a male classmate and she is a female classmate."
+        },
+        {
+          "text": "你是我朋友。",
+          "words": "你 是 我 朋友 。",
+          "meaning": "You are my friend."
+        },
+        {
+          "text": "我们大家是同学。",
+          "words": "我们 大家 是 同学 。",
+          "meaning": "All of us are classmates."
+        },
+        {
+          "text": "小朋友不是学生。",
+          "words": "小朋友 不 是 学生 。",
+          "meaning": "The child is not a student."
+        },
+        {
+          "text": "我是李老师。",
+          "words": "我 是 ~李:lǐ 老师 。",
+          "meaning": "I am Teacher Li."
+        },
+        {
+          "text": "他不是医生。",
+          "words": "他 不 是 医生 。",
+          "meaning": "He is not a doctor."
         }
       ],
       "story": [
@@ -105,9 +457,29 @@
           "meaning": "He is not a student."
         },
         {
-          "text": "他是老师。",
-          "words": "他 是 老师 。",
-          "meaning": "He is a teacher."
+          "text": "他是医生。",
+          "words": "他 是 医生 。",
+          "meaning": "He is a doctor."
+        },
+        {
+          "text": "他是王先生。",
+          "words": "他 是 ~王:wáng 先生 。",
+          "meaning": "He is Mr. Wang."
+        },
+        {
+          "text": "她是学生。",
+          "words": "她 是 学生 。",
+          "meaning": "She is a student."
+        },
+        {
+          "text": "她是我同学。",
+          "words": "她 是 我 同学 。",
+          "meaning": "She is my classmate."
+        },
+        {
+          "text": "大家是朋友。",
+          "words": "大家 是 朋友 。",
+          "meaning": "We are all friends."
         }
       ],
       "questions": [
@@ -118,7 +490,7 @@
           "options": "他 / 我 / 她",
           "answers": "他",
           "words": "他 我 她",
-          "why": "不 before 是 means is not: the story says this person is not a student. 我 is the student, and 她 does not appear in the story."
+          "why": "不 before 是 means is not: the story says this person is not a student. 我 is the student, and 她 is a student too."
         },
         {
           "id": "people-q2",
@@ -128,8 +500,18 @@
           "answers": "你不是学生",
           "words": "你 不 是 学生",
           "why": "不 goes right before 是: 你不是学生 is you are not a student. The story calls you a teacher, so you are not a student."
+        },
+        {
+          "id": "people-q3",
+          "kind": "choice",
+          "prompt": "In the story, what is Mr. Wang?",
+          "options": "医生 / 老师 / 学生 / 朋友",
+          "answers": "医生",
+          "words": "医生 老师 学生 朋友",
+          "why": "The story says he is not a student, then 他是医生, and then that he is Mr. Wang: Mr. Wang is a doctor. The teacher is you and the student is I."
         }
-      ]
+      ],
+      "contentComplete": true
     },
     {
       "id": "very-also-all",
@@ -140,9 +522,240 @@
       "skills": "G1 G2",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "我很好。",
+          "words": "我 很 好 。",
+          "meaning": "I am very well."
+        },
+        {
+          "text": "他很高兴。",
+          "words": "他 很 高兴 。",
+          "meaning": "He is very glad."
+        },
+        {
+          "text": "我不太好。",
+          "words": "我 不 太 好 。",
+          "meaning": "I am not so well."
+        },
+        {
+          "text": "她不太高兴。",
+          "words": "她 不 太 高兴 。",
+          "meaning": "She is not very glad."
+        },
+        {
+          "text": "我非常高兴。",
+          "words": "我 非常 高兴 。",
+          "meaning": "I am extremely glad."
+        },
+        {
+          "text": "她非常好。",
+          "words": "她 非常 好 。",
+          "meaning": "She is extremely good."
+        },
+        {
+          "text": "你真好！",
+          "words": "你 真 好 ！",
+          "meaning": "You are so good!"
+        },
+        {
+          "text": "真高兴！",
+          "words": "真 高兴 ！",
+          "meaning": "How glad!"
+        },
+        {
+          "text": "我们都是学生。",
+          "words": "我们 都 是 学生 。",
+          "meaning": "We are all students."
+        },
+        {
+          "text": "他们都是朋友。",
+          "words": "他们 都 是 朋友 。",
+          "meaning": "They are all friends."
+        },
+        {
+          "text": "大家都很高兴。",
+          "words": "大家 都 很 高兴 。",
+          "meaning": "Everyone is very glad."
+        },
+        {
+          "text": "我也是学生。",
+          "words": "我 也 是 学生 。",
+          "meaning": "I am also a student."
+        },
+        {
+          "text": "她也不是老师。",
+          "words": "她 也 不 是 老师 。",
+          "meaning": "She is not a teacher either."
+        },
+        {
+          "text": "他也很高兴。",
+          "words": "他 也 很 高兴 。",
+          "meaning": "He is also very glad."
+        },
+        {
+          "text": "我和你是同学。",
+          "words": "我 和 你 是 同学 。",
+          "meaning": "You and I are classmates."
+        },
+        {
+          "text": "老师和学生都很高兴。",
+          "words": "老师 和 学生 都 很 高兴 。",
+          "meaning": "The teacher and the students are all very glad."
+        },
+        {
+          "text": "他还是学生。",
+          "words": "他 还 是 学生 。",
+          "meaning": "He is still a student."
+        },
+        {
+          "text": "她还是小朋友。",
+          "words": "她 还 是 小朋友 。",
+          "meaning": "She is still a child."
+        },
+        {
+          "text": "我还认识她。",
+          "words": "我 还 认识 她 。",
+          "meaning": "I also know her."
+        },
+        {
+          "text": "你是学生吗？",
+          "words": "你 是 学生 吗 ？",
+          "meaning": "Are you a student?"
+        },
+        {
+          "text": "他是医生吗？",
+          "words": "他 是 医生 吗 ？",
+          "meaning": "Is he a doctor?"
+        },
+        {
+          "text": "你好吗？",
+          "words": "你好 吗 ？",
+          "meaning": "How are you?"
+        },
+        {
+          "text": "我是学生，你呢？",
+          "words": "我 是 学生 ， 你 呢 ？",
+          "meaning": "I am a student, and you?"
+        },
+        {
+          "text": "我很好，你呢？",
+          "words": "我 很 好 ， 你 呢 ？",
+          "meaning": "I am very well, and you?"
+        },
+        {
+          "text": "你是老师吧？",
+          "words": "你 是 老师 吧 ？",
+          "meaning": "You are a teacher, I guess?"
+        },
+        {
+          "text": "好吧！",
+          "words": "好 吧 ！",
+          "meaning": "All right then!"
+        },
+        {
+          "text": "我们再见他吧。",
+          "words": "我们 再 见 他 吧 。",
+          "meaning": "Let us see him again."
+        },
+        {
+          "text": "你高兴一点儿。",
+          "words": "你 高兴 一点儿 。",
+          "meaning": "Cheer up a little."
+        },
+        {
+          "text": "我好一点儿。",
+          "words": "我 好 一点儿 。",
+          "meaning": "I am a little better."
+        },
+        {
+          "text": "他有点儿不高兴。",
+          "words": "他 有点儿 不 高兴 。",
+          "meaning": "He is a little unhappy."
+        },
+        {
+          "text": "你有点儿不高兴吧？",
+          "words": "你 有点儿 不 高兴 吧 ？",
+          "meaning": "You are a little unhappy, are you?"
+        }
+      ],
+      "story": [
+        {
+          "text": "你好吗？",
+          "words": "你好 吗 ？",
+          "meaning": "How are you?"
+        },
+        {
+          "text": "我很好，你呢？",
+          "words": "我 很 好 ， 你 呢 ？",
+          "meaning": "I am very well, and you?"
+        },
+        {
+          "text": "我也很好。",
+          "words": "我 也 很 好 。",
+          "meaning": "I am also very well."
+        },
+        {
+          "text": "他是老师吗？",
+          "words": "他 是 老师 吗 ？",
+          "meaning": "Is he a teacher?"
+        },
+        {
+          "text": "是，他是老师。",
+          "words": "是 ， 他 是 老师 。",
+          "meaning": "Yes, he is a teacher."
+        },
+        {
+          "text": "老师和学生都很高兴。",
+          "words": "老师 和 学生 都 很 高兴 。",
+          "meaning": "The teacher and the students are all very glad."
+        },
+        {
+          "text": "你们是朋友吧？",
+          "words": "你们 是 朋友 吧 ？",
+          "meaning": "You are friends, I guess?"
+        },
+        {
+          "text": "是，我们是朋友，也是同学。",
+          "words": "是 ， 我们 是 朋友 ， 也 是 同学 。",
+          "meaning": "Yes, we are friends and also classmates."
+        },
+        {
+          "text": "谢谢，再见！",
+          "words": "谢谢 ， 再见 ！",
+          "meaning": "Thank you, goodbye!"
+        }
+      ],
+      "questions": [
+        {
+          "id": "very-also-all-q1",
+          "kind": "choice",
+          "prompt": "In the story, who is glad?",
+          "options": "老师和学生 / 老师和朋友 / 医生和学生 / 医生和朋友",
+          "answers": "老师和学生",
+          "words": "老师 和 学生 朋友 医生",
+          "why": "都 means all and 很 means very: 老师和学生都很高兴 says the teacher and the students are all very glad."
+        },
+        {
+          "id": "very-also-all-q2",
+          "kind": "typed",
+          "prompt": "Write in characters: They are all students.",
+          "options": "",
+          "answers": "他们都是学生",
+          "words": "他们 都 是 学生",
+          "why": "都 goes after the people it covers and before 是: 他们都是学生 is they are all students."
+        },
+        {
+          "id": "very-also-all-q3",
+          "kind": "choice",
+          "prompt": "Which means \"I am very well, and you?\"",
+          "options": "我很好，你呢？ / 我很好，他呢？ / 我不好，你呢？ / 我不好，他呢？",
+          "answers": "我很好，你呢？",
+          "words": "我 很 好 你 呢 他 不",
+          "why": "很好 is very well and 你呢 turns the question back to you. 不好 is not well, and 他呢 asks about him."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "numbers",
@@ -153,9 +766,155 @@
       "skills": "Q1",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "一，二，三，四，五。",
+          "words": "一 ， 二 ， 三 ， 四 ， 五 。",
+          "meaning": "1, 2, 3, 4, 5."
+        },
+        {
+          "text": "六，七，八，九，十。",
+          "words": "六 ， 七 ， 八 ， 九 ， 十 。",
+          "meaning": "6, 7, 8, 9, 10."
+        },
+        {
+          "text": "五，四，三，二，一，零。",
+          "words": "五 ， 四 ， 三 ， 二 ， 一 ， 零 。",
+          "meaning": "5, 4, 3, 2, 1, 0."
+        },
+        {
+          "text": "二，四，六，八，十。",
+          "words": "二 ， 四 ， 六 ， 八 ， 十 。",
+          "meaning": "2, 4, 6, 8, 10."
+        },
+        {
+          "text": "一，三，五，七，九。",
+          "words": "一 ， 三 ， 五 ， 七 ， 九 。",
+          "meaning": "1, 3, 5, 7, 9."
+        },
+        {
+          "text": "十一",
+          "words": "十 一",
+          "meaning": "Eleven."
+        },
+        {
+          "text": "十二",
+          "words": "十 二",
+          "meaning": "Twelve."
+        },
+        {
+          "text": "二十",
+          "words": "二 十",
+          "meaning": "Twenty."
+        },
+        {
+          "text": "三十五",
+          "words": "三 十 五",
+          "meaning": "Thirty-five."
+        },
+        {
+          "text": "九十九",
+          "words": "九 十 九",
+          "meaning": "Ninety-nine."
+        },
+        {
+          "text": "一百",
+          "words": "一 百",
+          "meaning": "One hundred."
+        },
+        {
+          "text": "一百零五",
+          "words": "一 百 零 五",
+          "meaning": "One hundred and five."
+        },
+        {
+          "text": "三百六十",
+          "words": "三 百 六 十",
+          "meaning": "Three hundred and sixty."
+        },
+        {
+          "text": "一千",
+          "words": "一 千",
+          "meaning": "One thousand."
+        },
+        {
+          "text": "一千零一",
+          "words": "一 千 零 一",
+          "meaning": "One thousand and one."
+        },
+        {
+          "text": "五千八百",
+          "words": "五 千 八 百",
+          "meaning": "Five thousand eight hundred."
+        }
+      ],
+      "story": [
+        {
+          "text": "一，二，三！",
+          "words": "一 ， 二 ， 三 ！",
+          "meaning": "1, 2, 3!"
+        },
+        {
+          "text": "四，五，六！",
+          "words": "四 ， 五 ， 六 ！",
+          "meaning": "4, 5, 6!"
+        },
+        {
+          "text": "七，八，九，十！",
+          "words": "七 ， 八 ， 九 ， 十 ！",
+          "meaning": "7, 8, 9, 10!"
+        },
+        {
+          "text": "十，二十，三十。",
+          "words": "十 ， 二 十 ， 三 十 。",
+          "meaning": "10, 20, 30."
+        },
+        {
+          "text": "一百，二百，三百。",
+          "words": "一 百 ， 二 百 ， 三 百 。",
+          "meaning": "100, 200, 300."
+        },
+        {
+          "text": "一千，二千，三千。",
+          "words": "一 千 ， 二 千 ， 三 千 。",
+          "meaning": "1000, 2000, 3000."
+        },
+        {
+          "text": "五，四，三，二，一，零！",
+          "words": "五 ， 四 ， 三 ， 二 ， 一 ， 零 ！",
+          "meaning": "5, 4, 3, 2, 1, 0!"
+        }
+      ],
+      "questions": [
+        {
+          "id": "numbers-q1",
+          "kind": "choice",
+          "prompt": "In the story, which number comes right after 九?",
+          "options": "十 / 八 / 一 / 五",
+          "answers": "十",
+          "words": "九 十 八 一 五",
+          "why": "The count goes 七, 八, 九, 十: ten comes after nine."
+        },
+        {
+          "id": "numbers-q2",
+          "kind": "choice",
+          "prompt": "Which is \"twenty-three\"?",
+          "options": "二十三 / 三十二 / 二十二 / 十三",
+          "answers": "二十三",
+          "words": "二 十 三",
+          "why": "Read the tens first: 二十 is twenty and 三 is three. 三十二 is thirty-two, 二十二 twenty-two and 十三 thirteen."
+        },
+        {
+          "id": "numbers-q3",
+          "kind": "typed",
+          "prompt": "Write 105 in characters.",
+          "options": "",
+          "answers": "一百零五",
+          "words": "一 百 零 五",
+          "why": "One hundred is 一百, then 零 for the empty tens place, then 五: 一百零五. 一百五 would mean 150."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "this-and-that",

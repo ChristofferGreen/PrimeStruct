@@ -2838,6 +2838,7 @@ are left unarchived.
 | TODO-6479 | An item is offered before the lesson that introduces its words when its skill has no lesson of its own | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6500 | Word introduction page and the batch flow | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6501 | Story reader with tap-to-translate and lookup scoring | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6504 | Choice options are shown in authored order, so the answer is usually first | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6505 | Audit every question for learning value and rewrite or delete the weak ones | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6506 | 8 choice items still have two options; the question guide asks for three or four | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |

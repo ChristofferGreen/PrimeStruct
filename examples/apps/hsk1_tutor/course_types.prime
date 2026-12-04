@@ -118,8 +118,8 @@ CoverageGap() {
 
 // One sentence or story line of a word group (docs/Hsk1WordGroupsPlan.md section 4). `text` is the line as written;
 // `words` is the same line cut into tokens separated by single spaces: a token is a vocabulary entry, a punctuation
-// mark, or a name marked with a leading `~` (names need no entry). Joining the tokens without the `~` marks gives `text`
-// back. `meaning` is the English translation.
+// mark, or a name written `~name:pinyin` (names need no entry; the pinyin is what the word page shows). Joining the tokens
+// without the `~` marks and the `:pinyin` parts gives `text` back. `meaning` is the English translation.
 [struct]
 GroupLine() {
   [String mut] text{String{}}

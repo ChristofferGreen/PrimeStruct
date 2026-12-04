@@ -29,7 +29,7 @@ write_story_token([/std/html/Writer mut] page, [Course] course, [Learner] learne
   [i32] entry{vocab_index(course.vocabulary, token)}
   if(entry < 0) {
     if(token.startsWith("~")) {
-      text_tag(page, "span", "name", token.slice(1, token.count()))
+      text_tag(page, "span", "name", list_piece(token.slice(1, token.count()), ":", 0))
     } else {
       text_tag(page, "span", "punct", token)
     }

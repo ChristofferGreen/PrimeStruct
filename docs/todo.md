@@ -132,11 +132,14 @@ of sync with them.
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
-| TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | ready | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | ready | hsk1-tutor |
+| TODO-6560 | Groups 1 and 5 can only hold lists of pronouns and numbers, not sentences or a story | ready | hsk1-tutor |
+| TODO-6561 | Write word groups 6 to 10: examples, story, questions and pictures | ready | hsk1-tutor |
+| TODO-6562 | Write word groups 11 to 29: examples, story, questions and pictures | deferred | hsk1-tutor |
+| TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6555 | Vocabulary entries carry a part of speech and the introduction page shows it | ready | hsk1-tutor |
-| TODO-6556 | Contrast pairs for the words that cannot be drawn, and names in example lines have pinyin | ready | hsk1-tutor |
+| TODO-6556 | Contrast pairs for the words that cannot be drawn | ready | hsk1-tutor |
 | TODO-6557 | `f(course, g(course)).count()` on a String call result fails VM lowering with "cannot resolve struct layout: Course" | ready | vm-lowering |
 | TODO-6558 | `primec --emit=optcpp` cannot resolve struct layout: Course for a struct field passed as an argument or a call result used as an argument | ready | vm-lowering |
 | TODO-6526 | `f(course, x).field.count()` on a call result fails VM lowering with "cannot resolve struct layout: Course" | ready | vm-lowering |
@@ -221,7 +224,7 @@ of sync with them.
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6502 (hsk1-tutor): write word groups 1 to 5: introductions, examples, story and questions
+- TODO-6561 (hsk1-tutor): write word groups 6 to 10: examples, story, questions and pictures
 - TODO-6503 (hsk1-tutor): Today, the Skill Map and the Words page show word groups
 
 ### Immediate Next 10
@@ -566,19 +569,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 
 
-- [ ] TODO-6502: Write word groups 1 to 5: introductions, examples, story and questions
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordGroupsPlan.md sections 1, 4 and 5. For the first five groups of the final sequence: example sentences for each word, the group story (5 to 10 sentences, about 95 percent known words), 2 or 3 comprehension questions, all segmented and checked against the building order. Natural Mandarin within the limits; nothing copied from the official syllabus. Mark the groups ready for native-speaker review (reviewed_by empty until a reviewer reads them) and list them for review on the coverage page. The word introduction page (TODO-6500) shows up to two of a group's sentences per word and nothing for a word with none, so every word of the five groups needs at least one example, and the people group's 先生 and 女士 have none yet (they need names with pinyin, see TODO-6556).
-  - acceptance:
-    - course_check passes with the five groups complete (words, pictures, examples, story, questions)
-    - the groups can be played end to end on the deployed app
-  - stop_rule: five groups; later groups get their own leaves after this one.
-  - repro: groups 1 to 5 have no content.
-
 - [ ] TODO-6503: Today, the Skill Map and the Words page show word groups
   - owner: ai
   - status: ready
@@ -590,6 +580,59 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - web_check: a learner with group 1 done sees group 2 offered on Today and marked open on the map
   - stop_rule: navigation and display only.
   - repro: Today and the map show skills only.
+
+- [ ] TODO-6560: Groups 1 and 5 can only hold lists of pronouns and numbers, not sentences or a story
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor word groups (found writing TODO-6502)
+  - parallel_track: hsk1-tutor
+  - scope: docs/Hsk1WordGroupsPlan.md section 1 gives me-and-you and numbers no required group, and the building order lets a line use only a group's own words and its requirements, so the examples and the story of me-and-you are lists (我，你，他，她。) and those of numbers are counts (一百零五。): there is no verb, 是 or 吗 to build a sentence from. TODO-6502 shipped them as lists with questions about reading the words. Decide with the owner: let numbers require me-and-you and people (a numbers story still cannot say much before 个 and 有 in groups 9 and 10), or accept lists for groups 1 and 5 and keep the story as a read-aloud list; and whether a story of a group may be a list at all. If the requirement changes, edit course/groups.json, the plan table and the content.
+  - acceptance:
+    - the owner's choice is recorded in docs/Hsk1WordGroupsPlan.md
+    - groups 1 and 5 match it and the course check passes
+  - stop_rule: the decision and, if it changes requirements, groups 1 and 5 only.
+  - repro: open /story?group=me-and-you: eight lines of pronouns joined by commas.
+
+- [ ] TODO-6561: Write word groups 6 to 10: examples, story, questions and pictures
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; follow-up of TODO-6502)
+  - parallel_track: hsk1-tutor
+  - scope: docs/Hsk1WordGroupsPlan.md sections 1, 3, 4 and 5 for this-and-that, questions, names-countries, counting-things and having: example sentences for every word (the page shows up to two per word and nothing for a word with none), the group story (5 to 10 sentences, about 95 percent known words), 2 or 3 comprehension questions that meet docs/Hsk1QuestionGuide.md, the hand-drawn pictures of the groups' picture words (section 3), the `pos` field where TODO-6555 has landed, then `contentComplete: true` so the course check enforces pictures, alt text and markings. Names are written `~王:wáng`. reviewed_by stays empty and the groups show on the coverage page's review list. Follow the format of groups 1 to 5 (course/groups.json).
+  - acceptance:
+    - the course check passes with the five groups complete
+    - each group has an example for every word, a story and 2 or 3 questions
+  - stop_rule: groups 6 to 10; groups 11 onward are TODO-6562.
+  - repro: groups 6 to 10 have no content.
+
+- [ ] TODO-6562: Write word groups 11 to 29: examples, story, questions and pictures
+  - owner: ai
+  - status: deferred
+  - deferred_reason: waits for TODO-6561 to show the slice size works
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor word groups (follow-up of TODO-6561)
+  - parallel_track: hsk1-tutor
+  - scope: The same work as TODO-6561 for the groups from family (11) to weather-health (29), in slices of five groups, one slice per leaf filed when the one before lands; the contrast pairs wait for TODO-6556.
+  - acceptance:
+    - each slice passes the course check with its groups complete
+  - stop_rule: file the next slice of five groups when TODO-6561 lands; do not write more than five groups per commit.
+  - repro: groups 11 to 29 have no content.
+
+- [ ] TODO-6563: A native speaker reads word groups 1 to 5 and fills reviewed_by
+  - owner: human
+  - status: deferred
+  - deferred_reason: needs a native speaker of Mandarin
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md section 5)
+  - parallel_track: hsk1-tutor
+  - scope: course/groups.json groups me-and-you, greetings, people, very-also-all and numbers carry examples, a story and questions written without a native speaker. Spots to check first: 认识你们，高兴！ (a bare 高兴 without 很, which comes in group 4), 对不起，请问！, 我见他。, 我们再见他吧。, 你高兴一点儿。, 我好一点儿。 and 小朋友不是学生。 Set reviewedBy and reviewedOn on each group once read; correct whatever sounds wrong.
+  - acceptance:
+    - reviewedBy and reviewedOn are set for the five groups, or each correction is made
+    - the coverage page's review list no longer names them
+  - stop_rule: the five groups; later groups get their own review leaf.
+  - repro: open /coverage: the five groups are listed as waiting for a native-speaker review.
 
 - [ ] TODO-6555: Vocabulary entries carry a part of speech and the introduction page shows it
   - owner: ai
@@ -804,13 +847,13 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: frame J.
   - repro: a learner who knows a word has no way to try it freely.
 
-- [ ] TODO-6556: Contrast pairs for the words that cannot be drawn, and names in example lines have pinyin
+- [ ] TODO-6556: Contrast pairs for the words that cannot be drawn
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor word groups (found implementing TODO-6500)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordGroupsPlan.md section 2: a word marked `contrast` (的, 了, 也, 很, 都, 吗 ... 185 entries) gets a contrast pair on its page instead of a picture (我是学生 / 我也是学生), but the course data has no field for the pair, so TODO-6500 shows only the examples for those words. Add `contrast` to the entry or the group (two lines, each segmented like a sentence, with meanings), validate it against the building order, show it on the page for contrast words, and write the pairs of groups 1 to 5. Also, a name token (`~王`) in a sentence has no pinyin, so the page cannot show the pinyin of 王先生 or 李女士; give a name token its pinyin (for example `~王:wáng`) so 先生 and 女士 can have examples.
+  - scope: docs/Hsk1WordGroupsPlan.md section 2: a word marked `contrast` (的, 了, 也, 很, 都, 吗 ... 185 entries) gets a contrast pair on its page instead of a picture (我是学生 / 我也是学生), but the course data has no field for the pair, so TODO-6500 shows only the examples for those words. Add `contrast` to the entry or the group (two lines, each segmented like a sentence, with meanings), validate it against the building order, show it on the page for contrast words, and write the pairs of groups 1 to 5. (The name-token half is done in TODO-6502: a name is written `~王:wáng`, the course check requires its pinyin and the word page shows it.) The pairs of groups 1 to 5 stay open here.
   - acceptance:
     - web_check: the page of 也 shows a pair with pinyin and meaning on tap; a picture word shows none
     - course_check refuses a pair that uses a word outside the building order

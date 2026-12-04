@@ -67,7 +67,7 @@ check_word_in_scope([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vec
 }
 
 // A sentence or story line has text and a meaning, its tokens are vocabulary words of the group or the groups it requires
-// (or punctuation, or a `~` name), and the tokens joined without the `~` marks are the text.
+// (or punctuation, or a `~name:pinyin` name token), and the tokens joined without the `~` marks and the pinyin are the text.
 [effects(heap_alloc)]
 check_group_line([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vector<i32>] scope, [WordGroup] group,
                  [GroupLine] line, [Reference<Problems>] problems) {
@@ -79,8 +79,11 @@ check_group_line([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [vector
   for([i32 mut] n{0}; n < list_count(line.words.view(), " "); ++n) {
     [StringView] token{list_piece(line.words.view(), " ", n)}
     if(token.startsWith(textOf("~"))) {
-      [StringView] name{token.slice(1, token.count())}
+      [StringView] name{list_piece(token.slice(1, token.count()), ":", 0)}
       joined.appendBytes(name.data, name.count())
+      if(list_count(token.slice(1, token.count()), ":") != 2 || list_piece(token.slice(1, token.count()), ":", 1).count() == 0) {
+        problems.reportWord("group", group.id.view(), "has a name token without pinyin (write ~name:pinyin):", token)
+      }
     } else {
       joined.appendBytes(token.data, token.count())
       if(!token_is_punctuation(token)) {
