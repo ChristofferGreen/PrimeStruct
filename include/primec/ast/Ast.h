@@ -117,6 +117,10 @@ struct Expr {
   // The `i32` suffix of this literal was written by the `implicit-i32` text filter, not by the user, so the literal
   // takes the type an expected type asks for. Not printed in dumps.
   bool hasImplicitSuffix = false;
+  // A plain literal wider than `i32` keeps its value; it must be retyped by an expected `i64` or `u64`, or validation
+  // reports `integer literal out of range`. BeyondI64 is a positive value above the `i64` maximum (`literalValue`
+  // holds it unsigned). Only set together with `hasImplicitSuffix`; not printed in dumps.
+  enum class WideLiteral { None, BeyondI32, BeyondI64 } wideLiteral = WideLiteral::None;
   // Canonical type name of an integer literal: i32, i64, u64 or u8.
   const char *integerTypeName() const {
     if (isUnsigned) {

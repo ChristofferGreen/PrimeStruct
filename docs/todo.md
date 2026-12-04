@@ -188,7 +188,6 @@ of sync with them.
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6414 | `String + String` needs `/std/text/view/*` imported, or it is reported as a non-numeric arithmetic operand | ready | string-concat |
 | TODO-6415 | `String + "literal"` and `"literal" + String` concatenate | ready | string-concat |
-| TODO-6646 | A plain integer literal beyond the `i32` range is rejected where an `i64` or `u64` is expected | ready | literal-surface |
 | TODO-6421 | A `string` field or literal does not convert to a `StringView` parameter | ready | string-surface |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6423 | /std/html `beginPage` has no `lang` and no viewport | ready | html-writer |
@@ -1652,18 +1651,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the three leaves above exist as task blocks with their own scope, acceptance and stop_rule
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
-
-- [ ] TODO-6646: A plain integer literal beyond the `i32` range is rejected even where an `i64` or `u64` is expected
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: literal typing (docs/spec/literals-and-composite-construction.md, Expected-type literals)
-  - parallel_track: literal-surface
-  - scope: the parser checks a plain literal against `i32` before any expected type is known (src/parser/ParserExpr.cpp, `integer literal out of range`), so `[i64] big{5000000000}` and `[u64] n{3000000000}` cannot be written without a suffix. The expected-type conversion only retypes literals that already parsed as `i32`.
-  - acceptance:
-    - a plain literal that does not fit `i32` but fits the expected `i64` or `u64` compiles; with no such expected type it keeps `integer literal out of range`
-  - stop_rule: literals beyond `i32` next to an expected 64-bit type; no change to suffixed literals.
-  - repro: `[i32] main() { [i64] big{5000000000} return(0) }` fails with `integer literal out of range`.
 
 - [ ] TODO-6421: A `string` field or literal does not convert to a `StringView` parameter
   - owner: ai

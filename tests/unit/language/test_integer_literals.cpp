@@ -122,4 +122,50 @@ TEST_CASE("an explicit i32 suffix keeps its type where a wider type is expected"
   CHECK(runMain("  [i64] x{5}\n  return(convert<i32>(x))") == 5);
 }
 
+TEST_CASE("a plain literal beyond i32 takes an expected i64 or u64") {
+  CHECK(runMain("  [i64] big{5000000000}\n  return(convert<i32>(big / 1000000000))") == 5);
+  CHECK(runMain("  [i64] low{-5000000000}\n  return(convert<i32>(low / -1000000000))") == 5);
+  CHECK(runMain("  [u64] n{3000000000}\n  return(convert<i32>(n / 1000000000))") == 3);
+  CHECK(
+      runMain(
+          "  [u64] top{18446744073709551615}\n  return(convert<i32>(top / 6148914691236517205))") ==
+      3);
+  CHECK(runMain("  [u64] n{4}\n  return(convert<i32>((n + 5000000000) / 1000000000))") == 5);
+  const std::string prelude = R"(
+[i64 effects(none)]
+wide() {
+  return(6000000000)
+}
+
+[i64 effects(none)]
+halve([i64] value) {
+  return(value / 2)
+}
+)";
+  CHECK(
+      runMain("  return(convert<i32>(halve(wide()) / 1000000000 + halve(4000000000) / 2000000000))",
+              nullptr,
+              prelude) == 4);
+}
+
+TEST_CASE("a plain literal beyond i32 without an i64 or u64 type is out of range") {
+  CHECK(diagnosticsFor("  return(5000000000)").find("integer literal out of range") !=
+        std::string::npos);
+  CHECK(diagnosticsFor("  [i32] x{5000000000}\n  return(0)").find("integer literal out of range") !=
+        std::string::npos);
+  CHECK(diagnosticsFor("  [u8] b{5000000000}\n  return(0)")
+            .find("integer literal 5000000000 does not fit u8") != std::string::npos);
+  CHECK(diagnosticsFor("  [i64] x{9223372036854775808}\n  return(0)")
+            .find("integer literal 9223372036854775808 does not fit i64") != std::string::npos);
+  CHECK(diagnosticsFor("  [u64] x{18446744073709551616}\n  return(0)")
+            .find("integer literal out of range") != std::string::npos);
+  CHECK(diagnosticsFor("  [i64] x{-9223372036854775809}\n  return(0)")
+            .find("integer literal out of range") != std::string::npos);
+}
+
+TEST_CASE("an explicit i32 suffix beyond i32 stays out of range") {
+  CHECK(diagnosticsFor("  [i64] x{5000000000i32}\n  return(0)")
+            .find("integer literal out of range") != std::string::npos);
+}
+
 TEST_SUITE_END();

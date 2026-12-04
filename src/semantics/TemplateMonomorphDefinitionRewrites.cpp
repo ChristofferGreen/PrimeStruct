@@ -1,6 +1,7 @@
 #include "TemplateMonomorphAssignmentTargetResolution.h"
 #include "TemplateMonomorphBindingBlockInference.h"
 #include "TemplateMonomorphBindingCallInference.h"
+#include "TemplateMonomorphIntegerLiteralConversion.h"
 #include "TemplateMonomorphDefinitionBindingSetup.h"
 #include "TemplateMonomorphDefinitionExperimentalCollectionRewrites.h"
 #include "TemplateMonomorphDefinitionReturnOrchestration.h"
@@ -800,6 +801,23 @@ std::string qualifiedImportedStructTypeText(const std::string &typeText,
   return path.empty() ? typeText : path;
 }
 
+// `returnExpr` is a copy of the value of the definition's last top-level return statement. A plain literal there takes
+// the declared return type in the statement (a wide literal needs it); the copy follows.
+void adoptRetypedReturnLiteral(Definition &def) {
+  if (!def.returnExpr.has_value() || !isAdaptableIntegerLiteral(*def.returnExpr)) {
+    return;
+  }
+  for (auto it = def.statements.rbegin(); it != def.statements.rend(); ++it) {
+    if (it->kind == Expr::Kind::Call && !it->isBinding && it->name == "return" &&
+        it->args.size() == 1) {
+      if (it->args.front().kind == Expr::Kind::Literal) {
+        *def.returnExpr = it->args.front();
+      }
+      return;
+    }
+  }
+}
+
 bool rewriteDefinition(Definition &def,
                        const SubstMap &mapping,
                        const std::unordered_set<std::string> &allowedParams,
@@ -933,6 +951,7 @@ bool rewriteDefinition(Definition &def,
       restoreDefinitionPath();
       return false;
     }
+    adoptRetypedReturnLiteral(def);
     if (!rewriteDefinitionExperimentalReturnConstructors(*def.returnExpr,
                                                          returnRewritePlan,
                                                          locals,

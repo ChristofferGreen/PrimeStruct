@@ -15,8 +15,11 @@
   hold exactly) is a diagnostic (`integer literal 300 does not fit u8`). Where overloads disagree about the
   expected type the literal stays `i32`. Only literals adapt: a typed value never converts implicitly (`convert<T>`
   is still required). An explicit suffix keeps its type: `[i64] x{5i32}` is a type mismatch, only a literal written
-  without a suffix adapts (the parser knows which `i32` suffixes the text filter added). Current limit: a plain
-  literal beyond the `i32` range is still `integer literal out of range` (TODO-6646).
+  without a suffix adapts (the parser knows which `i32` suffixes the text filter added). A plain literal beyond the
+  `i32` range (`[i64] big{5000000000}`, `[u64] top{18446744073709551615}`) is kept by the parser and takes an
+  expected `i64` or `u64`, or the `u64` of a builtin operator's other operand, when the value fits; with any other
+  or no expected type it is `integer literal out of range` at the literal, and a value beyond `u64` always is. An
+  explicit `5000000000i32` is out of range in the parser.
 - Float literals accept `f32` or `f64` suffixes; when omitted in surface syntax they default to `f32`. Canonical form
   requires `f32`/`f64`. Exponent notation (`1e-3`, `1.0e6f32`) is supported.
 - `_` may appear between two digits of the integer part as a digit separator and is ignored for value (e.g.,

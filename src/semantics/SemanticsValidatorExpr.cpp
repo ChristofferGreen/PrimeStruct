@@ -53,6 +53,9 @@ bool SemanticsValidator::validateExpr(const std::vector<ParameterInfo> &params,
     effectScope.emplace(*this, std::move(executionEffects));
   }
   if (expr.kind == Expr::Kind::Literal) {
+    if (expr.wideLiteral != Expr::WideLiteral::None) {
+      return failExprRootDiagnostic("integer literal out of range");
+    }
     return true;
   }
   if (expr.kind == Expr::Kind::BoolLiteral) {

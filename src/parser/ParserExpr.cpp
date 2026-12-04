@@ -486,12 +486,31 @@ bool Parser::parseExpr(Expr &expr, const std::string &namespacePrefix) {
             } else {
               value = -static_cast<long long>(magnitude);
             }
+          } else if (out.hasImplicitSuffix) {
+            // A plain literal may be wider than i32: the expected-type conversion decides later whether it fits.
+            unsigned long long magnitude = 0;
+            try {
+              magnitude = std::stoull(digits, nullptr, base);
+            } catch (const std::out_of_range &) {
+              return fail("integer literal out of range");
+            }
+            if (magnitude >
+                static_cast<unsigned long long>(std::numeric_limits<long long>::max())) {
+              out.wideLiteral = Expr::WideLiteral::BeyondI64;
+            }
+            value = static_cast<long long>(magnitude);
           } else {
             value = std::stoll(digits, nullptr, base);
           }
           if (intWidth == 32) {
-            if (value < std::numeric_limits<int32_t>::min() || value > std::numeric_limits<int32_t>::max()) {
-              return fail("integer literal out of range");
+            if (value < std::numeric_limits<int32_t>::min() ||
+                value > std::numeric_limits<int32_t>::max()) {
+              if (!out.hasImplicitSuffix) {
+                return fail("integer literal out of range");
+              }
+              if (out.wideLiteral == Expr::WideLiteral::None) {
+                out.wideLiteral = Expr::WideLiteral::BeyondI32;
+              }
             }
           }
           out.literalValue = static_cast<uint64_t>(value);

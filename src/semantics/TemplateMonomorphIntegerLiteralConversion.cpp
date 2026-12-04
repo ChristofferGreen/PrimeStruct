@@ -66,22 +66,35 @@ bool isAdaptableIntegerLiteral(const Expr &expr) {
 
 bool retypeIntegerLiteral(Expr &literal, const std::string &typeName, std::string &error) {
   const int64_t value = static_cast<int64_t>(literal.literalValue);
-  const std::string text = std::to_string(value);
+  const bool beyondI64 = literal.wideLiteral == Expr::WideLiteral::BeyondI64;
+  const std::string text = beyondI64 ? std::to_string(literal.literalValue) : std::to_string(value);
   if (typeName == "i64") {
+    if (beyondI64) {
+      error = "integer literal " + text + " does not fit i64";
+      return false;
+    }
     literal.intWidth = 64;
+    literal.wideLiteral = Expr::WideLiteral::None;
     return true;
   }
   if (typeName == "u64" || typeName == "u8") {
     const int64_t limit = typeName == "u8" ? 255 : INT64_MAX;
-    if (value < 0 || value > limit) {
+    const bool fits = typeName == "u64" ? (beyondI64 || value >= 0)
+                                        : (!beyondI64 && value >= 0 && value <= limit);
+    if (!fits) {
       error = "integer literal " + text + " does not fit " + typeName;
       return false;
     }
     literal.isUnsigned = true;
     literal.intWidth = typeName == "u8" ? 8 : 64;
+    literal.wideLiteral = Expr::WideLiteral::None;
     return true;
   }
   if (typeName == "f64") {
+    if (beyondI64) {
+      error = "integer literal " + text + " is not exactly representable as f64";
+      return false;
+    }
     if (value > MaxExactFloatInteger || value < -MaxExactFloatInteger) {
       error = "integer literal " + text + " is not exactly representable as f64";
       return false;
@@ -91,6 +104,7 @@ bool retypeIntegerLiteral(Expr &literal, const std::string &typeName, std::strin
     literal.floatWidth = 64;
     literal.literalValue = 0;
     literal.intWidth = 32;
+    literal.wideLiteral = Expr::WideLiteral::None;
     return true;
   }
   return true;
