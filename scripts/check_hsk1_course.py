@@ -401,8 +401,8 @@ def check_slots(slots, approved, vocabulary, groups, items):
             problem(where, "has no words")
         if not any(rule.get(k) for k in ("before", "beforeNot", "after", "afterNot")):
             problem(where, "sets no list (before, beforeNot, after or afterNot)")
-        if rule.get("phrase", "") not in ("", "yes"):
-            problem(where, "phrase must be yes or left out")
+        if rule.get("phrase", "") not in ("", "yes", "unit"):
+            problem(where, "phrase must be yes, unit or left out")
         for word in words:
             if word not in vocab:
                 problem(where, f"word {word!r} is not in vocabulary.json")
@@ -438,24 +438,51 @@ def check_slots(slots, approved, vocabulary, groups, items):
             if item.get("words") and "".join(item["words"].split()) == answer:
                 lines.append(item["words"])
 
-    def rule_for(word, side):
-        for rule in slots:
-            if word in str(rule.get("words", "")).split() and (rule.get(side) or rule.get(side + "Not")):
-                return rule
-        return None
-
     reported = set()
     for line in lines:
         tokens = line.split()
-        for left, right in zip(tokens, tokens[1:]):
-            lc = ["person"] if left.startswith("~") else vocab.get(left)
-            rc = ["person"] if right.startswith("~") else vocab.get(right)
-            if lc is None or rc is None or (left, right) in reported:
+        for i, (left, right) in enumerate(zip(tokens, tokens[1:])):
+            if vocab.get(left) is None and not left.startswith("~"):
                 continue
-            a_rule, b_rule = rule_for(left, "after"), rule_for(right, "before")
-            if (a_rule and side_of(a_rule, "after", right, rc) == "no") or (b_rule and side_of(b_rule, "before", left, lc) == "no"):
+            if vocab.get(right) is None and not right.startswith("~"):
+                continue
+            if (left, right) in reported:
+                continue
+            # A word after a `phrase` word and its place is not judged against that word (grade_slots in engine_slots.prime).
+            if slot_pair_state_at(slots, vocab, tokens, i) == "no":
                 reported.add((left, right))
                 problem("slots.json", f"the course sentence pair {left} {right} is refused by a slot rule")
+
+
+PHRASE_LINK_CATEGORIES = {"place", "locative", "pronoun", "person", "object", "number", "measure", "quality"}
+
+
+def phrase_absorbs(slots, vocab, before, current):
+    """Whether `current` is the word a `phrase` word (在, 去) takes (mirrors absorbed_view in engine_slots.prime)."""
+    rule = slot_rule_for(slots, before, "after")
+    return bool(rule) and rule.get("phrase") == "yes" and slot_after_state(slots, vocab, before, current) == "yes"
+
+
+def phrase_absorbs_at(slots, vocab, tokens, index):
+    """Whether tokens[index] ends a place a `phrase` word takes (mirrors phrase_absorbs_at in engine_slots.prime): the word
+    the phrase word accepts, or a place or locative word that follows the phrase word through link words only."""
+    if index < 1:
+        return False
+    if phrase_absorbs(slots, vocab, tokens[index - 1], tokens[index]):
+        return True
+    if not {"place", "locative"} & set(slot_cats(vocab, tokens[index])):
+        return False
+    for k in range(index - 1, -1, -1):
+        word = tokens[k]
+        if word not in vocab and not word.startswith("~"):
+            return False
+        if k < index - 1:
+            rule = slot_rule_for(slots, word, "after")
+            if rule and rule.get("phrase") == "yes":
+                return True
+        if word != "的" and not PHRASE_LINK_CATEGORIES & set(slot_cats(vocab, word)):
+            return False
+    return False
 
 
 def slot_rule_for(slots, word, side):
@@ -484,6 +511,27 @@ def slot_pair_state(slots, vocab, left, right, skip_right):
     return "unsure"
 
 
+def unit_word_before(slots, vocab, tokens, index):
+    """The word (星期) whose number tokens[index] is, when that word has `phrase` unit: the number ends a time phrase."""
+    if index < 1 or "number" not in slot_cats(vocab, tokens[index]):
+        return None
+    rule = slot_rule_for(slots, tokens[index - 1], "after")
+    return tokens[index - 1] if rule and rule.get("phrase") == "unit" else None
+
+
+def slot_pair_state_at(slots, vocab, tokens, index):
+    """The verdict of the pair (tokens[index], tokens[index + 1]) with the phrase rules of engine_slots.prime (pair_at): a word
+    after a place a `phrase` word takes skips the before side of the next word, and a number after a `unit` word (星期 一)
+    that the plain rules refuse is judged as that word instead, by the before side of the next word only."""
+    state = slot_pair_state(slots, vocab, tokens[index], tokens[index + 1], phrase_absorbs_at(slots, vocab, tokens, index))
+    unit = unit_word_before(slots, vocab, tokens, index)
+    if state != "no" or unit is None:
+        return state
+    b_rule = slot_rule_for(slots, tokens[index + 1], "before")
+    b = side_of(b_rule, "before", unit, slot_cats(vocab, unit)) if b_rule else "none"
+    return "no" if b == "no" else "unsure" if b == "unsure" else "yes"
+
+
 def slot_after_state(slots, vocab, left, right):
     rule = slot_rule_for(slots, left, "after")
     return side_of(rule, "after", right, slot_cats(vocab, right)) if rule else "none"
@@ -493,23 +541,18 @@ def fill_state(slots, vocab, tokens, is_open):
     """right, unsure or a reason (text) for the filled frame `tokens`, mirroring grade_slots in engine_slots.prime."""
     size = len(tokens)
 
-    def absorbed(index):
-        if index < 1:
-            return False
-        rule = slot_rule_for(slots, tokens[index - 1], "after")
-        return bool(rule) and rule.get("phrase") == "yes" and slot_after_state(slots, vocab, tokens[index - 1], tokens[index]) == "yes"
-
     unsure = False
     for i in range(size - 1):
         if not (is_open[i] or is_open[i + 1]):
             continue
-        state = slot_pair_state(slots, vocab, tokens[i], tokens[i + 1], absorbed(i))
+        state = slot_pair_state_at(slots, vocab, tokens, i)
         if state == "no":
             return f"{tokens[i]} {tokens[i + 1]} is refused by a slot rule"
         unsure = unsure or state == "unsure"
     if "吗" in tokens and tokens.index("吗") != size - 1:
         return "吗 is not last"
-    actions = [i for i, t in enumerate(tokens) if "action" in vocab.get(t, [])]
+    # An action right before 的 is a verb of a relative clause (吃 我 做 的 饺子), not a second action of the sentence.
+    actions = [i for i, t in enumerate(tokens) if "action" in vocab.get(t, []) and not (i + 1 < size and tokens[i + 1] == "的")]
     kept = [i for i in actions if len(actions) < 2 or tokens[i] != "在"]
     for first, second in zip(kept, kept[1:]):
         if (is_open[first] or is_open[second]) and slot_after_state(slots, vocab, tokens[first], tokens[second]) == "no":
@@ -522,6 +565,100 @@ def fill_state(slots, vocab, tokens, is_open):
             if j < size and any(is_open[i : j + 1]) and slot_after_state(slots, vocab, token, tokens[j]) == "no":
                 return f"measure word {token} does not go with {tokens[j]}"
     return "unsure" if unsure else "right"
+
+
+# Regression lists of the slot rules (TODO-6727, 6736, 6777, 6779, 6780, 6787): frames written as the segmented words of a
+# sentence, every word judged as if it were an open slot. A frame in SLOT_ACCEPT must not be refused by a slot rule (unsure is
+# fine: a pair no rule covers); a frame in SLOT_REFUSE must stay refused. Each natural pair a group line once avoided is in
+# the first list, each odd pair a rule refused before in the second.
+SLOT_ACCEPT = [
+    "去 商店 买 东西",
+    "去 饭店 吃 饭",
+    "去 医院 看 朋友",
+    "我 在 外边 吃 饭",
+    "去 学校 要 十",
+    "我 去 那个 店 买 东西",
+    "我 回 家 吃 饭",
+    "你 来 我 家 吃 饭",
+    "我们 去 学校 前面 的 商店 买 水",
+    "你 认识 吗",
+    "你 怎么 不 和 朋友 说话",
+    "我 不 和 他 去",
+    "星期 一 我 不 高兴",
+    "老师 星期 日 也 不 工作",
+    "星期 一 去 中国",
+    "星期 一 都 来 吗",
+    "星期 一 工作",
+    "这个 电脑 要 五 千 块",
+    "饭 好 了",
+    "饭 做 好 了",
+    "来 吃 我 做 的 饺子",
+    "吃 中国 菜",
+    "我 哥哥 上 大学",
+    "你 想 上 大学 吗",
+    "我 在 椅子 上 吃 饭",
+    "外边 在 下 雨",
+    "她 喜欢 在 家",
+    "我 想 问 老师 一 个 问题",
+    "我 姐姐 在 一 个 饭店 上班",
+    "下班 后 去 看 电影",
+    "我 家 有 很 多 书",
+    "我 想 买 很 多 水果",
+    "商店 里 人 很 多",
+    "那 件 小 的 也 很 好看",
+    "坐 火车 去 太 慢 了",
+    "我 想 要 小 的",
+    "我们 买 那 件 吧",
+    "穿 新 衣服 去 看 电影",
+    "你 能 和 我 去 吗",
+    "病 好 了 一点儿",
+    "你 想 看 吗",
+    "外边 有点儿 冷",
+    "老师 月",
+    "他 天",
+    "我 星期 一 不 去",
+    "这些 水果 要 二 十 块",
+    "手机 要 五 千 块",
+    "我们 回 学校 吃 饭",
+]
+
+SLOT_REFUSE = [
+    "学校 买",
+    "桌子 上 吃",
+    "学校 吃",
+    "家 喝",
+    "学校 看",
+    "学校 做",
+    "学校 要",
+    "再 吃 水",
+    "个 书",
+    "个 水",
+    "个 衣服",
+    "三 我",
+    "老师 个",
+    "我 很 买",
+    "他 的 去",
+    "吗 我",
+    "杯子 要 水",
+    "水 要 喝",
+    "三 去",
+    "他 上 个",
+]
+
+
+def check_slot_cases(slots, vocabulary):
+    """SLOT_ACCEPT frames are not refused and SLOT_REFUSE frames are, by the rules of engine_slots.prime (mirrored here)."""
+    vocab = {v["hanzi"]: str(v.get("categories", "")).split() for v in vocabulary}
+    for frame, accepted in [(f, True) for f in SLOT_ACCEPT] + [(f, False) for f in SLOT_REFUSE]:
+        tokens = frame.split()
+        for token in tokens:
+            if token not in vocab:
+                problem("slots.json", f"the regression frame {frame!r} names {token!r}, which is not in vocabulary.json")
+        refused = fill_state(slots, vocab, tokens, [True] * len(tokens)) not in ("right", "unsure")
+        if accepted and refused:
+            problem("slots.json", f"the natural frame {frame!r} is refused by a slot rule")
+        if not accepted and not refused:
+            problem("slots.json", f"the odd frame {frame!r} is no longer refused by a slot rule")
 
 
 def template_candidates(piece, vocab, excluded):
@@ -1215,6 +1352,7 @@ def main(report=False, gaps=False):
 
     shortfalls = check_band_coverage(groups, counts)
     check_slots(slots if slots is not None else [], approved if approved is not None else [], vocabulary, groups, items)
+    check_slot_cases(slots if slots is not None else [], vocabulary)
     check_templates(templates if templates is not None else [], slots if slots is not None else [], vocabulary, patterns)
 
     for line in problems:

@@ -59,6 +59,19 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
   places and the vehicles; it brings everything below it except the two school groups) and weather-health requires the
   skill A2 (routine, preference and weather), which is also the gate of the region School and work in course/path.json.
 
+- Slot rule decisions (TODO-6727, 6736, 6777, 6779, 6780, 6787): every natural pair that a group line was once written
+  around is accepted, each by the narrowest rule: a word in the `before` or `after` list of a rule, which beats the refused
+  category (认识 吗, 不 和, 想 要, 件 吧, 外边 在, 里 人, 了 一点儿, 看 吗 and the like), not by loosening a category. Four
+  decisions are not plain list entries. 要 meaning "costs" takes the things that have a price (电脑, 手机, 衣服, 水果) before
+  it, while the other objects and foods stay refused. 吃 takes 中国 (吃中国菜) and 我, 你, 他, 她, 我们 (吃我做的饺子), and
+  an action right before 的 is a verb of a relative clause, not a second action of the sentence. 上 is `locative action`: 他
+  上 and 想 上 are fine, and 桌子 上 吃 stays refused because 上 is listed in the `beforeNot` of the verbs that refuse a
+  place before them. A word after the place that a `phrase` word (在, 去, 来, 回) takes is not judged against that word, also
+  through link words (去 那个 店 买, 在 椅子 上 吃), so the verbs 买, 吃, 喝, 看, 做 and 要 refuse a place and a locative
+  again (学校 买 and 桌子 上 吃 stay refused). 星期 has `phrase` unit: the number after it ends a time phrase, so 星期 一 我
+  不 高兴 is judged as 星期 我 (三 我 and 老师 个 stay refused). No pair of the list is left refused. The frames that must
+  stay accepted or refused are SLOT_ACCEPT and SLOT_REFUSE in scripts/check_hsk1_course.py.
+
 - A group is open when the groups and skills it requires are reached. Today and the Skill Map show the next group.
   Implemented (TODO-6503): a required group is reached when all its batches are finished, a required skill at level 1
   (Familiar) or more. The entry groups (me-and-you and numbers) require nothing (TODO-6565): they are how a new learner meets

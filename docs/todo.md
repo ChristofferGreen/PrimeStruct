@@ -140,18 +140,12 @@ of sync with them.
 | TODO-6560 | Groups 1 and 5 can only hold lists of pronouns and numbers, not sentences or a story | ready | hsk1-tutor |
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6726 | Measure words and question words of groups 7 and 9 have no noun or verb to stand with in their own group | ready | hsk1-tutor |
-| TODO-6727 | Slot rules refuse 认识 followed by 吗 and 不 followed by 和 (with) | ready | hsk1-tutor |
-| TODO-6736 | Slot rules refuse a number after 星期 before a pronoun, verb or 都, and a person word before 星期, 月 or 天 | ready | hsk1-tutor |
 | TODO-6743 | Region gates: a mixed skill check that opens the next region | ready | hsk1-tutor |
 | TODO-6773 | The path map on a wide screen: two stops per row with scenery at the sides, as in the mockup | ready | hsk1-tutor |
 | TODO-6754 | StepByStep Words page: Ask search and a Stories switch | ready | hsk1-tutor |
 | TODO-6755 | StepByStep Progress page: skills, assessment, history | ready | hsk1-tutor |
-| TODO-6777 | Slot rules still refuse four natural pairs that the groups 16 to 20 lines were written around | ready | hsk1-tutor |
-| TODO-6779 | The course-line slot check ignores the phrase flag, so the verbs 买, 吃, 喝, 看, 做 and 要 no longer refuse a place or locative before them | ready | hsk1-tutor |
-| TODO-6780 | 上 meaning "attend" (上大学, 上中学, 上小学) is no verb to the course check | ready | hsk1-tutor |
 | TODO-6781 | 外 has no use of its own at HSK 1: its group 22 lines cut 外国 and 国外 into 外 and 国 | ready | hsk1-tutor |
 | TODO-6786 | 多, 少, 病 and 下 carry a sentence in the lines (人很多, 我病了, 下雪了) but the vocabulary does not call them verbs or qualities | ready | hsk1-tutor |
-| TODO-6787 | Slot rules still refuse natural pairs that the groups 26 to 29 lines were written around (外边在下雨, 在一个饭店, 买那件吧 ...) | ready | hsk1-tutor |
 | TODO-6788 | The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line | ready | hsk1-tutor |
 | TODO-6710 | Slot rules for the words of groups 6 to 14 | ready | hsk1-tutor |
 | TODO-6711 | Slot rules for the words of groups 15 to 22 | deferred | hsk1-tutor |
@@ -607,32 +601,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the requirement or page change and the sentences of those eight words; 些 and 遍 stay exempt.
   - repro: in course/groups.json counting-things has no sentence with 本, 件, 只 or 杯, and questions none with 几 or 多少.
 
-- [ ] TODO-6727: Slot rules refuse 认识 followed by 吗 and 不 followed by 和 (with)
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (found by TODO-6561)
-  - parallel_track: hsk1-tutor
-  - scope: course/slots.json refuses two pairs of natural Mandarin: 认识 then 吗 (这是什么？你认识吗？ with the object put first) because the rule of 认识 refuses particles after it, and 不 then 和 (你怎么不和朋友说话？) because 和 is only a conjunction in the rules and 不 refuses it. The course check reports "the course sentence pair ... is refused by a slot rule" when a group line uses them, so the lines were written around the pairs. Let the rules accept both and keep the template check green.
-  - acceptance:
-    - a group line with 你认识吗？ and one with 不和朋友说话 pass the course check
-    - the grader of engine_slots.prime and the templates check agree
-  - stop_rule: these two rules.
-  - repro: add the sentence 这是什么？你认识吗？ to the questions group and run `python3 scripts/check_hsk1_course.py`: it reports the pair 认识 吗.
-
-- [ ] TODO-6736: Slot rules refuse a number after 星期 before a pronoun, verb or 都, and a person word before 星期, 月 or 天
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (found by TODO-6706)
-  - parallel_track: hsk1-tutor
-  - scope: course/slots.json judges pairs of neighbouring words, so 星期一我不高兴, 星期一去中国吗, 星期一都来吗 and 星期一工作 are refused: the rule of a number refuses a pronoun, an action and 都 after it (right after 三, wrong after 星期一), and the rule of a person word refuses a measure after it, which 星期, 月 and 天 are (老师星期日也不工作). Groups 12 and 15 were written around the pairs with a comma after the weekday (星期一，我不高兴。). Let the rules see 星期 and a number as one weekday, or let a weekday end a time phrase, without letting 三 我 or 老师 个 through.
-  - acceptance:
-    - a group line with 星期一我不高兴, one with 老师星期日也不工作 and one with 星期一去中国 pass the course check
-    - 三我 and 老师个 stay refused, and the templates check stays green
-  - stop_rule: the rules of numbers and person words and the checker mirror of engine_slots.prime; no new engine feature.
-  - repro: put the sentence 星期一我不高兴。 (segmented 星期 一 我 不 高兴) into the days-dates group without a comma and run `python3 scripts/check_hsk1_course.py`: it reports the pair 一 我.
-
 - [ ] TODO-6563: A native speaker reads word groups 1 to 5 and fills reviewed_by
   - owner: human
   - status: deferred
@@ -646,45 +614,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the coverage page's review list no longer names them
   - stop_rule: the five groups; later groups get their own review leaf.
   - repro: open /coverage: the five groups are listed as waiting for a native-speaker review.
-
-- [ ] TODO-6777: Slot rules still refuse four natural pairs that the groups 16 to 20 lines were written around
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (found by TODO-6707)
-  - parallel_track: hsk1-tutor
-  - scope: course/slots.json refuses (a) a thing before 要 meaning "costs" (这个电脑要五千块, 这些水果要二十元) because 要 only accepts a person, an animal or an adverb before it, (b) 饭 then 好 and 饭 then 做 and 做 then 好 (饭好了, 饭做好了: 好 as a result complement), (c) 吃 then 我 (来吃我做的饺子: the pronoun starts a relative clause) and (d) 吃 then a place word (吃中国菜). The groups use 卖 for prices (这个电脑卖五千块), 来吃饭吧 and 喜欢中国菜 instead, which are natural but narrower. A fix needs the cost sense of 要 to be told from the wanting sense, which the pairwise rules cannot do alone; decide whether to accept the pairs (and weaken the wanting rule) or keep refusing them, and write the decision in the rules.
-  - acceptance:
-    - the four repro lines pass the course check, or the leaf is closed with the reason they stay refused
-    - the grader of engine_slots.prime and the templates check agree
-  - stop_rule: these four pairs.
-  - repro: add the line 这个电脑要五千块。 to shopping and run `python3 scripts/check_hsk1_course.py`: it reports the pair 电脑 要. 来吃我做的饺子 gives 吃 我, 饭做好了 gives 饭 做 and 做 好.
-
-- [ ] TODO-6779: The course-line slot check ignores the phrase flag, so the verbs 买, 吃, 喝, 看, 做 and 要 no longer refuse a place or locative before them
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (found by TODO-6708)
-  - parallel_track: hsk1-tutor
-  - scope: 去商店买东西, 去饭店吃饭, 去医院看朋友, 在外边吃饭 and 去学校要十分钟 put a place or locative right before a verb, and the rules of 买, 吃, 喝, 看, 做 and 要 refused that (`beforeNot` held `place` and `locative`), because the course-line check in scripts/check_hsk1_course.py (and the checker mirrors of engine_slots.prime) judge neighbours only and do not apply the `phrase` flag of 在 and 去 that grade_slots uses (the place does not consult the next verb). TODO-6708 took `place` and `locative` out of those `beforeNot` lists, so 学校买 and 桌子上吃 are now unsure instead of refused. Make the course-line check absorb the place after a verb that takes one, then put the refusals back.
-  - acceptance:
-    - the `beforeNot` of 买, 吃, 喝, 看, 做 and 要 refuses `place` and `locative` again and the groups 21 to 25 lines 去商店买东西, 在外边吃饭 and 去学校要十分钟 still pass the course check
-    - the templates check stays green and the VM grader (engine_slots.prime) agrees with the Python mirror
-  - stop_rule: the line check and the six rules; no new engine feature beyond sharing the phrase rule.
-  - repro: put `place` back into the `beforeNot` of 买 in course/slots.json and run `python3 scripts/check_hsk1_course.py`: it reports the pair 商店 买 of places-town.
-
-- [ ] TODO-6780: 上 meaning "attend" (上大学, 上中学, 上小学) is no verb to the course check
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (found by TODO-6708)
-  - parallel_track: hsk1-tutor
-  - scope: course/vocabulary.json marks 上 only as `locative`, so 我哥哥上大学。 is refused twice: the sentence check finds no verb, and the slot rules refuse 他 上 and 想 上 (a person before a locative). 上大学, 上中学 and 上小学 are the natural way to say a person is at a school level (上学 is its own word), and the school-years lines use 在大学学习 instead. Decide whether 上 gets `action` as a second category, with the slot rules telling 上 + school word from 桌子 + 上, or whether the lines stay as they are and this is closed with the reason.
-  - acceptance:
-    - 我哥哥上大学。 and 你想上大学吗？ (segmented 我 哥哥 上 大学 and 你 想 上 大学 吗) pass the course check, or the leaf is closed with the reason they stay out
-    - 桌子上 and 在椅子上 are still read as locative uses and the templates check stays green
-  - stop_rule: the word 上 and its rules.
-  - repro: add 我哥哥上大学。 (我 哥哥 上 大学) to school-years and run `python3 scripts/check_hsk1_course.py`: it reports a sentence with no verb and the pair 他 上.
 
 - [ ] TODO-6781: 外 has no use of its own at HSK 1: its group 22 lines cut 外国 and 国外 into 外 and 国
   - owner: ai
@@ -711,19 +640,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the templates check stays green and the VM grader (engine_slots.prime) agrees with the Python mirror
   - stop_rule: these four words; 上 stays with TODO-6780.
   - repro: take 多 out of SENTENCE_CARRIER_WORDS and run `python3 scripts/check_hsk1_course.py`: it reports 人很多。 of describing as a sentence with no verb, adjective or expression.
-
-- [ ] TODO-6787: Slot rules still refuse natural pairs that the groups 26 to 29 lines were written around
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor content gaps (found by TODO-6709)
-  - parallel_track: hsk1-tutor
-  - scope: These natural pairs are refused by course/slots.json, and the groups 26 to 29 lines avoid them: 外边 在 (外边在下雨。), 喜欢 在 (她喜欢在家唱歌。), 老师 一 (我想问老师一个问题。), 在 一 (我姐姐在一个饭店上班。), 后 去 (下班后去看电影。), 有 很 and 买 很 (我家有很多书。, 我想买很多水果。), 里 人 (商店里人很多。), 的 也 and 的 很 (那件小的也很好看。), 去 太 (坐火车去太慢了。), 想 要 (我想要小的。), 件 吧 (我们买那件吧。), 衣服 去 (穿新衣服去看电影。), 能 和 (你能和我去吗？), 了 一点儿 (病好了一点儿。), 看 吗 (你想看吗？) and 有点儿 after 外边. TODO-6709 added eight narrow rules (listed in its result); decide for each pair whether to accept it or keep refusing it, with the reason in the rule, and write the lines that use them.
-  - acceptance:
-    - each pair is accepted by a rule, or stays refused with the reason written in docs/Hsk1WordGroupsPlan.md
-    - the course check and the templates check report 0 problems
-  - stop_rule: these pairs.
-  - repro: put 我姐姐在一个饭店上班。 (我 姐姐 在 一 个 饭店 上班) into work-leisure and run `python3 scripts/check_hsk1_course.py`: it reports the pair 在 一.
 
 - [ ] TODO-6788: The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line
   - owner: ai

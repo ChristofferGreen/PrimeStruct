@@ -33,8 +33,8 @@ check_slot_rules([vector<SlotRule>] rules, [vector<VocabEntry>] vocab, [Referenc
     if(!setsBefore && !setsAfter) {
       problems.report("slot", label, "sets no list (before, beforeNot, after or afterNot)")
     }
-    if(rules[n].phrase.count() > 0 && !rules[n].phrase.view().equalsText("yes")) {
-      problems.report("slot", label, "has a phrase value that is not yes")
+    if(rules[n].phrase.count() > 0 && !rules[n].phrase.view().equalsText("yes") && !rules[n].phrase.view().equalsText("unit")) {
+      problems.report("slot", label, "has a phrase value that is not yes or unit")
     }
     check_slot_list(vocab, label, "the before list has a piece that is no category or vocabulary word:", rules[n].before.view(), problems)
     check_slot_list(vocab, label, "the beforeNot list has a piece that is no category or vocabulary word:", rules[n].beforeNot.view(), problems)

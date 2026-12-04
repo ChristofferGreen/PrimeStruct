@@ -2913,9 +2913,11 @@ are left unarchived.
 | TODO-6709 | Write word groups 26 to 29: class, work and leisure, describing, weather and health | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6713 | Usage notes for the measure, quantity, place and preposition words that have none | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6714 | Usage notes for the adverbs, particles and question words that have none | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6727 | Slot rules refuse 认识 followed by 吗 and 不 followed by 和 (with) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6728 | Slot rules refused 有些 before a noun and 是, and 怎么样 sentences were counted as phrases | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6734 | Groups 6 to 10 had padded and unnatural sentences | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6735 | Slot rules refused 的 before a number, 天 and 小时 before 是, and particles after 去, 吃 and 喝 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6736 | Slot rules refuse a number after 星期 before a pronoun, verb or 都, and a person word before 星期, 月 or 天 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6740 | Learning path data: regions, order and gate skills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6741 | The learning path map page | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6742 | Step dots between stops and forks in the path | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -2929,6 +2931,10 @@ are left unarchived.
 | TODO-6774 | The path map is still sparser than the mockup: river and bridge at stop 1, the Start post, denser scenery,... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6775 | 开 (to open, turn on) has no group line because its objects are in groups that do not require its group | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6776 | Slot rules refused 了 or 一下 before 吗, 吧 and a person, 想 before a person, 一点儿 before a food or drink and othe... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6777 | Slot rules still refuse four natural pairs that the groups 16 to 20 lines were written around | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6779 | The course-line slot check ignores the phrase flag, so the verbs 买, 吃, 喝, 看, 做 and 要 no longer refuse a pla... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6780 | 上 meaning "attend" (上大学, 上中学, 上小学) is no verb to the course check | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6787 | Slot rules still refuse natural pairs that the groups 26 to 29 lines were written around | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->
 

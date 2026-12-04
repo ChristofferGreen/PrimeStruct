@@ -12,7 +12,9 @@
 // neighbours (left, right) is judged by the after side of `left` and the before side of `right`: refused when either side
 // refuses, accepted when one side accepts and the other accepts or has no rule, otherwise not covered. An attested or
 // approved pair is accepted whatever the rules say. A word like 在 (`phrase`) takes a place and the word after the place is
-// not judged against 在's neighbour (在 家 喝 is fine though 家 does not come before 喝).
+// not judged against 在's neighbour (在 家 喝 is fine though 家 does not come before 喝); the same goes for a place that follows
+// the phrase word through link words (去 那个 店 买). A word like 星期 (`phrase` unit) makes the number after it end a time
+// phrase: 星期 一 我 不 高兴 is judged as 星期 我, not as 一 我.
 //
 // Frames are the words of the sentence separated by single spaces, `_` for an open slot. Fillers are the learner's words
 // separated by single spaces, one per slot in order. A name is written `~name:pinyin` and counts as a person.
@@ -277,6 +279,56 @@ token_text([SlotSentence] sentence, [i32] i, [i32] overridePos, [StringView] can
   return(sentence.tokens[i].view().toOwned())
 }
 
+// Whether `word` is a word that can stand inside a place phrase between a `phrase` word and the place it names (去 那个 店 买,
+// 在 椅子 上 吃, 在 学校 前面 的 商店 吃): a place, locative or object, a person word or pronoun, a number, a measure word, a
+// describing word or 的.
+[bool effects(none)]
+phrase_link_word([Course] course, [StringView] word) {
+  if(word.equalsText("的")) {
+    return(true)
+  }
+  [StringView] categories{token_categories(course, word)}
+  return(list_has(categories, " ", textOf("place")) || list_has(categories, " ", textOf("locative")) ||
+         list_has(categories, " ", textOf("pronoun")) || list_has(categories, " ", textOf("person")) ||
+         list_has(categories, " ", textOf("object")) || list_has(categories, " ", textOf("number")) ||
+         list_has(categories, " ", textOf("measure")) || list_has(categories, " ", textOf("quality")))
+}
+
+// Whether token `i` ends a place that a `phrase` word (去, 在, 回) takes, so the word after it is not judged against it: the
+// token right after the phrase word that the phrase word accepts, or a place or locative word that follows the phrase word
+// through link words only (去 那个 店 买). `candidate` stands in token `overridePos` (-1: none).
+[bool effects(heap_alloc)]
+phrase_absorbs_at([Course] course, [SlotSentence] sentence, [i32] i, [i32] overridePos, [StringView] candidate) {
+  if(i < 1) {
+    return(false)
+  }
+  [String] left{token_text(sentence, i, overridePos, candidate)}
+  [String] before{token_text(sentence, i - 1, overridePos, candidate)}
+  if(absorbed_view(course, before.view(), left.view())) {
+    return(true)
+  }
+  [StringView] head{token_categories(course, left.view())}
+  if(!list_has(head, " ", textOf("place")) && !list_has(head, " ", textOf("locative"))) {
+    return(false)
+  }
+  for([i32 mut] k{i - 1}; k >= 0; --k) {
+    [String] word{token_text(sentence, k, overridePos, candidate)}
+    if(!token_is_word(word.view())) {
+      return(false)
+    }
+    if(k < i - 1) {
+      [i32] at{rule_index(course, word.view(), false)}
+      if(at >= 0 && course.slots[at].phrase.view().equalsText("yes")) {
+        return(true)
+      }
+    }
+    if(!phrase_link_word(course, word.view())) {
+      return(false)
+    }
+  }
+  return(false)
+}
+
 // Whether the pair (token `i`, token `i + 1`) is the learner's to answer for: both are words and one of them is a slot.
 [bool effects(heap_alloc)]
 pair_judged([SlotSentence] sentence, [i32] i, [i32] overridePos, [StringView] candidate) {
@@ -296,12 +348,22 @@ pair_judged([SlotSentence] sentence, [i32] i, [i32] overridePos, [StringView] ca
 pair_at([Course] course, [SlotSentence] sentence, [i32] i, [i32] overridePos, [StringView] candidate) {
   [String] left{token_text(sentence, i, overridePos, candidate)}
   [String] right{token_text(sentence, i + 1, overridePos, candidate)}
-  [bool mut] skipRight{false}
-  if(i > 0) {
-    [String] before{token_text(sentence, i - 1, overridePos, candidate)}
-    skipRight = absorbed_view(course, before.view(), left.view())
+  [bool] skipRight{phrase_absorbs_at(course, sentence, i, overridePos, candidate)}
+  [i32] verdict{pair_verdict(course, left.view(), right.view(), skipRight)}
+  if(verdict != side_reject() || i < 1) {
+    return(verdict)
   }
-  return(pair_verdict(course, left.view(), right.view(), skipRight))
+  // A number after a `unit` word (星期 一) that the plain rules refuse is judged as that word, by the before side of the next
+  // word only: 星期 一 我 不 高兴 is fine though 一 我 is not.
+  [String] unit{token_text(sentence, i - 1, overridePos, candidate)}
+  [i32] unitAt{rule_index(course, unit.view(), false)}
+  if(unitAt < 0 || !course.slots[unitAt].phrase.view().equalsText("unit")) {
+    return(verdict)
+  }
+  if(!list_has(token_categories(course, left.view()), " ", textOf("number"))) {
+    return(verdict)
+  }
+  return(combine_sides(side_accept(), before_side(course, unit.view(), right.view())))
 }
 
 // Whether the word `candidate` would be accepted in slot `pos`: every pair it forms with a neighbour is accepted, and it
@@ -409,7 +471,9 @@ pattern_problem([Course] course, [SlotSentence] sentence) {
       if(!token_is_word(sentence.tokens[i].view())) {
         boundary = true
       } else {
-        if(list_has(token_categories(course, sentence.tokens[i].view()), " ", textOf("action"))) {
+        // An action right before 的 is a verb of a relative clause (吃 我 做 的 饺子), not a second action of the sentence.
+        [bool] relative{i + 1 < size && sentence.tokens[i + 1].view().equalsText("的")}
+        if(list_has(token_categories(course, sentence.tokens[i].view()), " ", textOf("action")) && !relative) {
           actions.push(i)
         }
       }
@@ -506,10 +570,7 @@ grade_slots_core([Course] course, [StringView] frame, [StringView] fillers, [Str
         if(sentence.isOpen[i] == 1) {
           pos = i
         }
-        [bool mut] skipRight{false}
-        if(i > 0) {
-          skipRight = absorbed_view(course, sentence.tokens[i - 1].view(), sentence.tokens[i].view())
-        }
+        [bool] skipRight{phrase_absorbs_at(course, sentence, i, -1, textOf(""))}
         [String] reason{pair_reason(course, sentence.tokens[i].view(), sentence.tokens[i + 1].view(), skipRight)}
         [SlotGrade mut] refused{wrong_grade(course, sentence, pos, taught, onlyTaught, reason, withSuggestions)}
         refused.left = sentence.tokens[i].view().toOwned()

@@ -10848,8 +10848,8 @@
           "kind": "sentence"
         },
         {
-          "text": "星期一，我不高兴。",
-          "words": "星期 一 ， 我 不 高兴 。",
+          "text": "星期一我不高兴。",
+          "words": "星期 一 我 不 高兴 。",
           "meaning": "On Mondays I am not happy.",
           "targets": "星期 一 我 不 高兴",
           "patterns": "G-bu G-date",
@@ -12858,8 +12858,8 @@
           "kind": "sentence"
         },
         {
-          "text": "星期一，你们去中国吗？",
-          "words": "星期 一 ， 你们 去 中国 吗 ？",
+          "text": "星期一你们去中国吗？",
+          "words": "星期 一 你们 去 中国 吗 ？",
           "meaning": "Are you going to China on Monday?",
           "targets": "星期 一 你们 去 中国",
           "patterns": "G-date G-ma G-personal-pronoun",
@@ -12948,8 +12948,8 @@
           "kind": "sentence"
         },
         {
-          "text": "星期一，你们都来吗？",
-          "words": "星期 一 ， 你们 都 来 吗 ？",
+          "text": "星期一你们都来吗？",
+          "words": "星期 一 你们 都 来 吗 ？",
           "meaning": "Are you all coming on Monday?",
           "targets": "星期 一 你们 都 来",
           "patterns": "G-date G-ma G-personal-pronoun G-ye-dou",
@@ -13288,8 +13288,8 @@
           "kind": "sentence"
         },
         {
-          "text": "星期一，我们都工作，星期日不工作。",
-          "words": "星期 一 ， 我们 都 工作 ， 星期日 不 工作 。",
+          "text": "星期一我们都工作，星期日不工作。",
+          "words": "星期 一 我们 都 工作 ， 星期日 不 工作 。",
           "meaning": "We work on Mondays and do not work on Sundays.",
           "targets": "星期 一 我们 都 工作 星期日 不",
           "patterns": "G-bu G-date G-personal-pronoun G-ye-dou",
@@ -16830,13 +16830,13 @@
           "kind": "sentence"
         },
         {
-          "text": "来吃饭吧，我做了饺子。",
-          "words": "来 吃 饭 吧 ， 我 做 了 饺子 。",
-          "meaning": "Come and eat; I have made dumplings.",
-          "targets": "来 吃 饭 我 做 饺子",
-          "patterns": "G-ba G-le",
-          "band": "long",
-          "difficulty": 3,
+          "text": "来吃我做的饺子吧。",
+          "words": "来 吃 我 做 的 饺子 吧 。",
+          "meaning": "Come and eat the dumplings I made.",
+          "targets": "来 吃 我 做 饺子",
+          "patterns": "G-ba",
+          "band": "medium",
+          "difficulty": 2,
           "kind": "sentence"
         },
         {
@@ -19218,10 +19218,10 @@
           "kind": "sentence"
         },
         {
-          "text": "这些水果卖二十元。",
-          "words": "这些 水果 卖 二 十 元 。",
-          "meaning": "This fruit sells for twenty yuan.",
-          "targets": "这些 水果 卖 二 十 元",
+          "text": "这些水果要二十元。",
+          "words": "这些 水果 要 二 十 元 。",
+          "meaning": "This fruit costs twenty yuan.",
+          "targets": "这些 水果 要 二 十 元",
           "patterns": "G-money",
           "band": "medium",
           "difficulty": 2,
@@ -19388,10 +19388,10 @@
           "kind": "sentence"
         },
         {
-          "text": "这个电脑卖五千块。",
-          "words": "这个 电脑 卖 五 千 块 。",
-          "meaning": "This computer sells for five thousand yuan.",
-          "targets": "这个 电脑 卖 五 千 块",
+          "text": "这个电脑要五千块。",
+          "words": "这个 电脑 要 五 千 块 。",
+          "meaning": "This computer costs five thousand yuan.",
+          "targets": "这个 电脑 要 五 千 块",
           "patterns": "G-demonstrative G-money",
           "band": "medium",
           "difficulty": 2,
@@ -24498,10 +24498,10 @@
           "kind": "sentence"
         },
         {
-          "text": "我哥哥在大学学习，我姐姐工作。",
-          "words": "我 哥哥 在 大学 学习 ， 我 姐姐 工作 。",
-          "meaning": "My older brother studies at university and my older sister works.",
-          "targets": "我 哥哥 在 大学 学习 姐姐 工作",
+          "text": "我哥哥上大学，我姐姐工作。",
+          "words": "我 哥哥 上 大学 ， 我 姐姐 工作 。",
+          "meaning": "My older brother is at university; my older sister works.",
+          "targets": "我 哥哥 大学 姐姐 工作",
           "patterns": "G-zai",
           "band": "long",
           "difficulty": 3,
@@ -26456,11 +26456,11 @@
           "kind": "sentence"
         },
         {
-          "text": "我姐姐在这个饭店上班。",
-          "words": "我 姐姐 在 这个 饭店 上班 。",
-          "meaning": "My older sister works at this restaurant.",
-          "targets": "我 姐姐 在 这个 饭店 上班",
-          "patterns": "G-demonstrative G-zai",
+          "text": "我姐姐在一个饭店上班。",
+          "words": "我 姐姐 在 一 个 饭店 上班 。",
+          "meaning": "My older sister works at a restaurant.",
+          "targets": "我 姐姐 在 饭店 上班",
+          "patterns": "G-zai",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -26576,10 +26576,10 @@
           "kind": "sentence"
         },
         {
-          "text": "我六点下班，下班后我想去看电影。",
-          "words": "我 六 点 下班 ， 下班 后 我 想 去 看 电影 。",
-          "meaning": "I finish work at six, and after work I want to go to a film.",
-          "targets": "我 六 点 下班 后 想 去 看 电影",
+          "text": "我六点下班，下班后去看电影。",
+          "words": "我 六 点 下班 ， 下班 后 去 看 电影 。",
+          "meaning": "I finish work at six; after work I go to see a film.",
+          "targets": "我 六 点 下班 去 看 电影",
           "patterns": "G-clock G-locative-noun G-xiang-yao",
           "band": "long",
           "difficulty": 3,

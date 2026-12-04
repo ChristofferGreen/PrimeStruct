@@ -84,7 +84,7 @@
   {"hanzi": "了", "pinyin": "le", "gloss": "completed action particle", "topic": "daily actions", "categories": "particle", "status": "verified", "illustration": "contrast"},
   {"hanzi": "不", "pinyin": "bù", "gloss": "not", "topic": "negation", "categories": "adverb", "status": "verified", "illustration": "contrast"},
   {"hanzi": "没有", "pinyin": "méiyǒu", "gloss": "not have, there is not", "topic": "negation", "categories": "action", "status": "verified", "illustration": "contrast"},
-  {"hanzi": "上", "pinyin": "shàng", "gloss": "on, above", "topic": "location", "categories": "locative", "status": "verified", "illustration": "contrast"},
+  {"hanzi": "上", "pinyin": "shàng", "gloss": "on, above", "topic": "location", "categories": "locative action", "status": "verified", "illustration": "contrast"},
   {"hanzi": "下", "pinyin": "xià", "gloss": "under, below", "topic": "location", "categories": "locative", "status": "verified", "illustration": "contrast"},
   {"hanzi": "里", "pinyin": "lǐ", "gloss": "in, inside", "topic": "location", "categories": "locative", "status": "verified", "illustration": "contrast"},
   {"hanzi": "今天", "pinyin": "jīntiān", "gloss": "today", "topic": "time", "categories": "time", "status": "verified", "illustration": "contrast"},
