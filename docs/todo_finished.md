@@ -2912,6 +2912,7 @@ are left unarchived.
 | TODO-6741 | The learning path map page | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6744 | Review camp and the Continue bar on the map | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6745 | The learning path map becomes the home page | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6746 | Region landscape art for the learning path | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6753 | StepByStep menu: Path, Practice, Words, Progress, More | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6756 | StepByStep session progress bar inside the normal header | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 

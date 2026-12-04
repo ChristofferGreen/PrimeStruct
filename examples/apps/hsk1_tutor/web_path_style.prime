@@ -2,12 +2,14 @@
 // properties (docs/mockups/path_map.html), light and dark, and the rules for the road, the stops and the list version.
 // `stylesheet_text` (web_style.prime) calls `path_css` once.
 
+import<"./web_path_art.prime">
 import /std/collections/*
 import /std/text/*
 import /std/text/view/*
 
 [effects(heap_alloc)]
 path_css([Reference<String> mut] out) {
+  path_art_css(out)
   css(out, ":root{--m-ol:#1F2430;--m-sky:#8FD8FF;--m-grass:#A6E06B;--m-alp:#C6EBCF;--m-paddy:#D2F291;--m-plaza:#FFDDA6;--m-stone:#D5DAE3;--m-mtn:#A99BF5;--m-board:#FFE9B8;--m-boardink:#3B2412;--m-wood:#93582B;--m-road:#FFE48F;--m-roadnew:#F7EDD3;--m-gold:#FFC83D;--m-mastered:#FFC83D;--m-mastered2:#DE9A14;--m-done:#62D47F;--m-done2:#2FA35A;--m-progress:#74CEFF;--m-progress2:#2E93D6;--m-ready:#FF8F63;--m-ready2:#E0562B;--m-locked:#D3D7DE;--m-locked2:#A1A8B4;--m-lockedink:#565C69;--m-tileink:#16181D;--m-ring:#0E6B66;--m-flag:#C92A1B;--m-labelbg:#FFFFFF;--m-labelink:#16181D;--m-labelsub:#3D424D;--m-numbg:#16181D;--m-numink:#FFFFFF}")
   css(out, "@media (prefers-color-scheme:dark){:root{--m-ol:#080A10;--m-sky:#1A2352;--m-grass:#2C6A49;--m-alp:#2B4F52;--m-paddy:#3E8A5C;--m-plaza:#6A4A3C;--m-stone:#69728A;--m-mtn:#5B50A8;--m-board:#E9CF98;--m-boardink:#2B1A0C;--m-wood:#6B3F1F;--m-road:#E8C76E;--m-roadnew:#8C8470;--m-gold:#FFD05A;--m-mastered2:#B87C0C;--m-done:#58C674;--m-done2:#237F45;--m-progress:#69C2F2;--m-progress2:#2377B3;--m-ready2:#C2461F;--m-locked:#4C5363;--m-locked2:#333948;--m-lockedink:#D0D4DC;--m-ring:#4FC3BB;--m-labelbg:#1C1F26;--m-labelink:#ECEAE4;--m-labelsub:#C3C0B8;--m-numbg:#ECEAE4;--m-numink:#121418}}")
   css(out, ".pathwrap{max-width:560px;width:100%;margin:0 auto;border:3px solid var(--m-ol);border-radius:16px;overflow:hidden;background:var(--m-grass);line-height:0}")

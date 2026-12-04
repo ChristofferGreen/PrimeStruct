@@ -62,6 +62,8 @@ SLOT_FIELDS = {"words", "before", "beforeNot", "after", "afterNot", "beforeHint"
 KINDS = {"origin_lost", "pictograph", "meaning_sound", "idea_compound"}
 PUNCT = set("。，、？！：；“”‘’（）《》…—,.?!:;\"'()-")
 BANDS = ("short", "medium", "long")
+# The landscapes web_path_art.prime draws (course/path.json `landscape`).
+LANDSCAPES = {"sounds", "rice-terraces", "river-bridge", "clock-tower", "market-street", "old-town", "mountain-pass"}
 SENTENCE_FORMATS = {"typed", "order", "roleplay"}
 SENTENCE_MODALITIES = {"production", "reading"}
 NUMERALS = set("零一二三四五六七八九十百千")
@@ -849,6 +851,8 @@ def check_path(regions, groups, skills):
         where = f"path.json {r.get('id', '?')}"
         if not r.get("id") or not r.get("title") or not r.get("landscape"):
             problem(where, "needs an id, a title and a landscape")
+        if r.get("landscape") and r.get("landscape") not in LANDSCAPES:
+            problem(where, f"landscape {r.get('landscape')} has no art in web_path_art.prime")
         if r.get("id") in seen_regions:
             problem(where, "appears twice")
         seen_regions.add(r.get("id"))

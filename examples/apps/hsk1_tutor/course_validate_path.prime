@@ -40,6 +40,13 @@ path_mentions([vector<PathRegion>] regions, [StringView] id) {
   return(found)
 }
 
+// Whether `key` names a landscape that web_path_art.prime draws (`art_place`).
+[bool effects(none)]
+path_landscape_known([StringView] key) {
+  return(key.equals("sounds") || key.equals("rice-terraces") || key.equals("river-bridge") || key.equals("clock-tower") ||
+         key.equals("market-street") || key.equals("old-town") || key.equals("mountain-pass"))
+}
+
 // A region has an id no earlier region has, a title, a landscape, and groups or a link.
 [effects(heap_alloc)]
 check_path_regions([vector<PathRegion>] regions, [Reference<Problems>] problems) {
@@ -47,6 +54,9 @@ check_path_regions([vector<PathRegion>] regions, [Reference<Problems>] problems)
     [StringView] id{regions[n].id.view()}
     if(id.count() == 0 || regions[n].title.count() == 0 || regions[n].landscape.count() == 0) {
       problems.report("path region", id, "needs an id, a title and a landscape")
+    }
+    if(regions[n].landscape.count() > 0 && !path_landscape_known(regions[n].landscape.view())) {
+      problems.reportWord("path region", id, "has no art for the landscape", regions[n].landscape.view())
     }
     if(regions[n].groups.count() == 0 && regions[n].link.count() == 0) {
       problems.report("path region", id, "has neither groups nor a link")

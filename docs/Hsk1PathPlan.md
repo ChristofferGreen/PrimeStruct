@@ -35,7 +35,7 @@ is always the next stop.
 - `course/path.json` names the regions (title, landscape, groups in order, gate skills); the check validates it against
   groups.json and course.json (every group in exactly one region, order respects `requires`).
 - Layout is computed: stops placed along a curve per region, forks from `requires`, so adding a group needs no drawing.
-  Region landscapes are fixed SVG art, one per region, drawn by hand like the word pictures.
+  Region landscapes are flat SVG scenery, one function per region in `web_path_art.prime` (parts ported from the mockup, placed in the margins the road leaves free, colours through the `--m-*` variables so dark mode follows).
 - Dark mode follows the app's palette.
 
 ## 3. What changes

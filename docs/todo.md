@@ -145,7 +145,6 @@ of sync with them.
 | TODO-6736 | Slot rules refuse a number after 星期 before a pronoun, verb or 都, and a person word before 星期, 月 or 天 | ready | hsk1-tutor |
 | TODO-6742 | Step dots between stops and forks in the path | ready | hsk1-tutor |
 | TODO-6743 | Region gates: a mixed skill check that opens the next region | ready | hsk1-tutor |
-| TODO-6746 | Region landscape art for the learning path | ready | hsk1-tutor |
 | TODO-6754 | StepByStep Words page: Ask search and a Stories switch | ready | hsk1-tutor |
 | TODO-6755 | StepByStep Progress page: skills, assessment, history | ready | hsk1-tutor |
 | TODO-6707 | Write word groups 16 to 20: routine, food, meals, wants, shopping | ready | hsk1-tutor |
@@ -1842,18 +1841,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a learner who passes the Hello gate sees the Asking stops unlocked
   - stop_rule: gates and their check.
   - repro: regions have no checkpoint.
-
-- [ ] TODO-6746: Region landscape art for the learning path
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1PathPlan.md section 2, in the style of docs/mockups/path_map.html (bright, chunky, rounded, thick outlines, original art only, no imitation of any game's assets): one hand-drawn flat SVG landscape per region (Hello, Asking, Time, Daily life, Town, School and work), light and dark, checked like the word pictures.
-  - acceptance:
-    - every region in path.json has its art and passes the image check
-  - stop_rule: the six landscapes.
-  - repro: regions are plain bands.
 
 - [ ] TODO-6757: The menu's Practice badge is missing on the pages that open no session
   - owner: ai

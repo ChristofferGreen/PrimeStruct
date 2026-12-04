@@ -14,7 +14,7 @@
 // (which says what it requires); every other stop enters the group (`/group?id=`). "You are here" stands at the group the
 // learner is in the middle of, else at the Sounds stop while the guide is unseen, else at the group Today offers. The
 // road behind that stop (and behind any started stop) is drawn brighter, with one stroke-dasharray on the same path.
-// Regions are flat coloured bands with a sign; the landscape art is TODO-6746, step dots and forks TODO-6742, gates
+// Regions are flat coloured bands with a sign and landscape art (web_path_art.prime, `write_path_scenery`); step dots and forks TODO-6742, gates
 // TODO-6743; the review camp beside the "here" stop (web_path_camp.prime) and the Continue bar (web_path_continue.prime,
 // which also holds `path_page`) are TODO-6744. The same stops follow as an ordered list for screen readers.
 //
@@ -23,6 +23,7 @@
 
 import<"./web_pages.prime">
 import<"./web_path_camp.prime">
+import<"./web_path_art.prime">
 import<"./engine_groups.prime">
 import<"./engine_words.prime">
 import /std/collections/*
@@ -619,6 +620,47 @@ write_path_stop([/std/html/Writer mut] page, [vector<PathStop>] stops, [i32] n, 
   page.endElement("a")
 }
 
+// ---- the landscape art ----
+
+// Scenery in the margins the serpentine leaves free (web_path_art.prime): after each row, on the side its bend does not use
+// (left after even rows, right after odd ones), between the row's road and the next row's, clear of the labels (a label
+// stays 92 units or more from that edge), of the stops and of the bends. A region's first margin is cut by its band edge: the
+// part above belongs to the region that ends, as a small piece, and the part below to the region that starts. The margin
+// that holds the review camp stays bare. Drawn before the road and the stops, so it never covers them.
+[effects(heap_alloc)]
+write_path_scenery([/std/html/Writer mut] page, [Course] course, [vector<PathStop>] stops, [i32] height, [i32] here, [i32] due) {
+  [String mut] out{String{}}
+  art_header(out, course.pathRegions[stops[0].region].landscape.view())
+  [i32 mut] variant{0}
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    [bool] last{n + 1 == stops.count()}
+    [StringView] landscape{course.pathRegions[stops[n].region].landscape.view()}
+    if(n == 0 || stops[n].region != stops[n - 1].region) {
+      variant = if(n == 0, then() { 0 }, else() { 1 })
+    }
+    [i32] centre{if(n - (n / 2) * 2 == 0, then() { 37 }, else() { 338 })}
+    [i32] top{stops[n].y + 30}
+    [i32] bottom{if(last, then() { height - 4 }, else() { stops[n + 1].y - 32 })}
+    [bool] camp{n == here && due > 0}
+    if(!last && stops[n + 1].region != stops[n].region) {
+      [i32] edge{path_band_top(stops, n + 1)}
+      if(!camp && edge - 6 - top >= 58) {
+        art_place(out, landscape, 0, true, centre, edge - 8)
+      }
+      art_place(out, course.pathRegions[stops[n + 1].region].landscape.view(), 0, false, centre, bottom - 4)
+    } else {
+      if(!camp) {
+        art_place(out, landscape, variant, false, centre, bottom - 4)
+      }
+      variant = variant + 1
+    }
+    if(last) {
+      art_place(out, landscape, variant, false, 375 - centre, bottom - 4)
+    }
+  }
+  page.raw(out.view())
+}
+
 // ---- the page ----
 
 [effects(heap_alloc)]
@@ -632,6 +674,7 @@ write_path_map([/std/html/Writer mut] page, [Course] course, [vector<PathStop>] 
   page.attribute("role", "group")
   page.attribute("aria-label", "Learning path map")
   write_path_bands(page, course, stops, height)
+  write_path_scenery(page, course, stops, height, here, due)
   write_path_road(page, stops, path_travelled(stops, here))
   if(here >= 0) {
     write_path_camp(page, stops[here].x, stops[here].y, here, due)
