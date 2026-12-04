@@ -156,9 +156,12 @@ def main():
                 problem(where, f"unknown skill {skill}")
         for line in g.get("sentences", []) + g.get("story", []):
             check_tokens(where, line.get("words", ""), vocab)
-            joined = "".join(t.lstrip("~") for t in line.get("words", "").split())
+            joined = "".join(t[1:].split(":")[0] if t.startswith("~") else t for t in line.get("words", "").split())
             if line.get("text") and joined != line["text"]:
                 problem(where, f"the words of {line['text']!r} do not spell it")
+            for token in line.get("words", "").split():
+                if token.startswith("~") and ":" not in token:
+                    problem(where, f"name {token!r} has no pinyin (write ~王:wáng)")
             if not line.get("meaning"):
                 problem(where, f"{line.get('text', '?')!r} has no meaning")
         for q in g.get("questions", []):
