@@ -140,7 +140,6 @@ of sync with them.
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
 | TODO-6506 | 8 choice items still have two options; the question guide asks for three or four | ready | hsk1-tutor |
-| TODO-6513 | Story questions count as evidence and explain their answers | ready | hsk1-tutor |
 | TODO-6514 | Teach 很, 也, 都 and 和 early instead of in group 28 | ready | hsk1-tutor |
 | TODO-6507 | Typed items without a location or existence pattern have no scaffold probe | ready | hsk1-tutor |
 | TODO-6508 | The pronunciation option rule checks letters against vocabulary pinyin, not a real syllable table | ready | hsk1-tutor |
@@ -614,19 +613,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 
 
-
-- [ ] TODO-6513: Story questions count as evidence and explain their answers
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md)
-  - parallel_track: hsk1-tutor
-  - scope: the story reader (TODO-6501) grades a group's comprehension questions but records nothing, and the question data has no rationale, so feedback is only "Correct" or the model answer. The plan (section 4) makes these questions the positive evidence a story gives, since untapped words prove nothing. Record a right answer as a pass on the recognition track of each vocabulary word in the question's `words` (Good, delayed credit as usual; a same-day reread counts once), a wrong answer as nothing for the words (the miss is about comprehension), and add a required `why` field to group questions that the feedback shows (docs/Hsk1QuestionGuide.md section 7); course_check refuses a question without one.
-  - acceptance:
-    - engine_check: a right story answer passes each listed word's recognition track once per day; a wrong one changes no track
-    - the people group's two questions carry `why`, and the feedback shows it
-  - stop_rule: story question evidence and feedback.
-  - repro: answer a question at /story?group=people: the Words page shows no change for 学生 or 老师.
 
 - [ ] TODO-6514: Teach 很, 也, 都 and 和 early instead of in group 28
   - owner: ai

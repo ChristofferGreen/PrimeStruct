@@ -75,6 +75,14 @@ StoryLookup() {
   [i64 mut] day{0i64}
 }
 
+// A story question the learner answered right on `day` (engine_story.prime); the evidence of a question counts once per day.
+[struct]
+StoryAnswer() {
+  [String mut] group{String{}}
+  [String mut] question{String{}}
+  [i64 mut] day{0i64}
+}
+
 // One line of the practice history: what happened on `day`. `kind` is "answer" (a tutor answer), "placement" (a Find my
 // level answer), "assessment" (an assessment answer) or "level" (a skill reached a new level). `subject` is the item id,
 // or the skill id for a level change; `text` is the learner's typed answer when it was kept (placement) and `outcome`
@@ -113,6 +121,8 @@ Learner() {
   [vector<WordTrack> mut] words{vector<WordTrack>()}
   // The story words the learner tapped for a translation, oldest first, at most `story_lookup_limit()` (engine_story.prime).
   [vector<StoryLookup> mut] lookups{vector<StoryLookup>()}
+  // The story questions answered right, oldest first, at most `story_lookup_limit()` (engine_story.prime).
+  [vector<StoryAnswer> mut] storyAnswers{vector<StoryAnswer>()}
   // The latest practice events, oldest first, at most `history_limit()` (engine_history.prime).
   [vector<HistoryEvent> mut] history{vector<HistoryEvent>()}
   [i32 mut] seq{1}

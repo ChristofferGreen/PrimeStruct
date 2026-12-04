@@ -579,9 +579,31 @@ check_story_lookups([Reference<Checks> mut] c, [Course] course) {
   [String] unknown{saved.view().replaceAll(textOf("\"group\":\"people\""), textOf("\"group\":\"nowhere\""))}
   c.expect(!import_state(unknown.view(), course).ok, "a lookup of an unknown group is refused")
   // Story questions: a whole-answer match after normalising.
-  c.expect(group.questions.count() >= 2 && story_answer_right(group.questions[1], textOf("我是学生。")) &&
-           story_answer_right(group.questions[1], textOf(" 我 是 学生 ")) && !story_answer_right(group.questions[1], textOf("我是学生吗")) &&
+  c.expect(group.questions.count() >= 2 && story_answer_right(group.questions[1], textOf("你不是学生。")) &&
+           story_answer_right(group.questions[1], textOf(" 你 不 是 学生 ")) && !story_answer_right(group.questions[1], textOf("你不是学生吗")) &&
            !story_answer_right(group.questions[1], textOf("")), "a story answer matches whole, ignoring spaces and punctuation")
+  // A right answer is evidence: each listed word's recognition track passes once per day; a wrong one changes nothing.
+  [Learner mut] reader{new_learner(course)}
+  c.expect(story_answer(reader, course, group, 1, textOf("你是老师"), 20i64) == 0 && reader.words.count() == 0 && reader.storyAnswers.count() == 0,
+           "a wrong story answer changes no word track")
+  c.expect(story_answer(reader, course, group, 1, textOf("你不是学生"), 20i64) == 1 && word_track_pos(reader, textOf("你"), 0) >= 0 && word_track_pos(reader, textOf("不"), 0) >= 0 &&
+           word_track_pos(reader, textOf("是"), 0) >= 0 && word_track_pos(reader, textOf("学生"), 0) >= 0 &&
+           word_track_pos(reader, textOf("学生"), 1) < 0 && reader.words.count() == 4, "a right story answer starts each listed recognition track")
+  [i32] studentTrack{word_track_pos(reader, textOf("学生"), 0)}
+  c.expect(reader.words[studentTrack].seen == 1 && story_answer(reader, course, group, 1, textOf("你不是学生"), 20i64) == 2 &&
+           reader.words[studentTrack].seen == 1 && reader.storyAnswers.count() == 1, "the same question counts once per day")
+  c.expect(story_answer(reader, course, group, 1, textOf("你不是学生"), 22i64) == 1 && reader.words[studentTrack].seen == 2 &&
+           reader.words[studentTrack].passes == 1, "a later day passes the track again, with delayed credit")
+  [String] answersSaved{export_state(reader, course)}
+  [ImportResult] answersBack{import_state(answersSaved.view(), course)}
+  [Learner] answersLearner{answersBack.learner}
+  [String] answersAgain{export_state(answersLearner, course)}
+  c.expect(answersBack.ok && answersLearner.storyAnswers.count() == 2 && answersAgain.view().equals(answersSaved.view()),
+           "story answers round-trip through export and import")
+  [String] noAnswers{answersSaved.view().replaceAll(textOf("\"storyAnswers\":"), textOf("\"zstoryAnswers\":"))}
+  c.expect(import_state(noAnswers.view(), course).ok, "a state without story answers imports")
+  [String] badAnswer{answersSaved.view().replaceAll(textOf("people-q2"), textOf("people-q9"))}
+  c.expect(!import_state(badAnswer.view(), course).ok, "a story answer of an unknown question is refused")
 }
 
 [effects(heap_alloc)]

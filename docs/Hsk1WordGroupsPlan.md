@@ -141,7 +141,7 @@ then on the course check requires every entry in exactly one group and 8 to 14 w
 - `sentences` and `story`: lines `{text, words, meaning}`. `words` is the line cut into tokens separated by single spaces:
   a vocabulary word, a punctuation mark, or a name with a leading `~` (a name needs no entry). The tokens joined without
   the `~` marks must equal `text`;
-- `questions`: `{id, kind, prompt, options, answers, words}`, kind `choice` (three or four options separated by ` / `, the
+- `questions`: `{id, kind, prompt, options, answers, words, why}` (`why` is required and is the feedback), kind `choice` (three or four options separated by ` / `, the
   first answer is one of them) or `typed` (no options); `words` lists the Chinese words of the prompt, options and
   answers, each once, and must cover every Chinese character of that text.
 

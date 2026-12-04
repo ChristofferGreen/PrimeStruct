@@ -135,6 +135,104 @@ story_answer_right([GroupQuestion] question, [StringView] answer) {
   return(false)
 }
 
+// Whether the learner already earned the evidence of the question `question` of `group` on `day`.
+[bool effects(none)]
+story_answered([Learner] learner, [StringView] group, [StringView] question, [i64] day) {
+  for([i32 mut] n{0}; n < learner.storyAnswers.count(); ++n) {
+    if(learner.storyAnswers[n].day == day && learner.storyAnswers[n].group.view().equals(group) &&
+       learner.storyAnswers[n].question.view().equals(question)) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// Grades `answer` to the question at `questionPos` of `group` on `day`. A right answer is the positive evidence a story gives
+// (docs/Hsk1WordGroupsPlan.md section 4): it passes the recognition track of each vocabulary word the question lists (Good,
+// with delayed credit as usual), once per question per day. A wrong answer is about comprehension of the sentence, so it
+// changes no word track. Returns 0 for a wrong answer, 1 for a right one that counted and 2 for a right one already counted
+// today.
+[i32 effects(heap_alloc)]
+story_answer([Reference<Learner> mut] learner, [Course] course, [WordGroup] group, [i32] questionPos, [StringView] answer, [i64] day) {
+  [GroupQuestion] question{group.questions[questionPos]}
+  if(!story_answer_right(question, answer)) {
+    return(0)
+  }
+  if(story_answered(learner, group.id.view(), question.id.view(), day)) {
+    return(2)
+  }
+  for([i32 mut] n{0}; n < list_count(question.words.view(), " "); ++n) {
+    [StringView] word{list_piece(question.words.view(), " ", n)}
+    if(vocab_index(course.vocabulary, word) >= 0) {
+      word_record(learner, word, 0, 0, day)
+    }
+  }
+  if(learner.storyAnswers.count() >= story_lookup_limit()) {
+    learner.storyAnswers.remove_at(0)
+  }
+  learner.storyAnswers.push(StoryAnswer{[group] group.id.view().toOwned(), [question] question.id.view().toOwned(), [day] day})
+  return(1)
+}
+
+[effects(heap_alloc)]
+write_story_answers([Reference</std/json/Writer> mut] json, [Learner] learner) {
+  json.key("storyAnswers")
+  json.beginArray()
+  for([i32 mut] n{0}; n < learner.storyAnswers.count(); ++n) {
+    json.beginObject()
+    json.key("group")
+    json.stringValue(learner.storyAnswers[n].group.view())
+    json.key("question")
+    json.stringValue(learner.storyAnswers[n].question.view())
+    json.key("day")
+    write_number(json, learner.storyAnswers[n].day)
+    json.endObject()
+  }
+  json.endArray()
+}
+
+// The problem with the optional `storyAnswers` array, or an empty text.
+[String effects(heap_alloc)]
+check_story_answers([Document] doc, [i32] list, [Course] course) {
+  if(!doc.isValue(list)) {
+    return(String{})
+  }
+  if(!doc.isArray(list)) {
+    return(stringFrom("The storyAnswers entry is not a list."))
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    [i32 mut] at{-1}
+    if(doc.isObject(entry)) {
+      at = group_index(course.groups, doc.text(doc.get(entry, "group")))
+    }
+    if(at < 0 || story_question_pos(course.groups[at], doc.text(doc.get(entry, "question"))) < 0) {
+      return(stringFrom("A story answer in the state is not in this course."))
+    }
+    if(!int_in_range(doc, doc.get(entry, "day"), 0, 99999999)) {
+      return(stringFrom("A story answer has a day out of range."))
+    }
+  }
+  return(String{})
+}
+
+// Copies the validated story answers into `learner`, keeping the newest `story_lookup_limit()`.
+[effects(heap_alloc)]
+load_story_answers([Document] doc, [i32] list, [Reference<Learner> mut] learner) {
+  if(!doc.isArray(list)) {
+    return()
+  }
+  [i32 mut] from{0}
+  if(doc.count(list) > story_lookup_limit()) {
+    from = doc.count(list) - story_lookup_limit()
+  }
+  for([i32 mut] n{from}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    learner.storyAnswers.push(StoryAnswer{[group] string_of(doc, doc.get(entry, "group")), [question] string_of(doc, doc.get(entry, "question")),
+                                          [day] doc.asI64Or(doc.get(entry, "day"), 0i64)})
+  }
+}
+
 // The problem with the optional `lookups` array, or an empty text.
 [String effects(heap_alloc)]
 check_story_lookups([Document] doc, [i32] list, [Course] course) {

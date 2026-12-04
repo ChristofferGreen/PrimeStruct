@@ -74,18 +74,20 @@
         {
           "id": "people-q1",
           "kind": "choice",
-          "prompt": "他是老师。 Who is the teacher?",
-          "options": "he / I / you",
-          "answers": "he",
-          "words": "他 是 老师"
+          "prompt": "In the story, who is not a student?",
+          "options": "他 / 我 / 她",
+          "answers": "他",
+          "words": "他 我 她",
+          "why": "不 before 是 means is not: the story says this person is not a student. 我 is the student, and 她 does not appear in the story."
         },
         {
           "id": "people-q2",
           "kind": "typed",
-          "prompt": "Write in characters: I am a student.",
+          "prompt": "Write in characters: You are not a student.",
           "options": "",
-          "answers": "我是学生",
-          "words": "我 是 学生"
+          "answers": "你不是学生",
+          "words": "你 不 是 学生",
+          "why": "不 goes right before 是: 你不是学生 is you are not a student. The story calls you a teacher, so you are not a student."
         }
       ]
     },

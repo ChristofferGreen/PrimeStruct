@@ -492,6 +492,9 @@ hsk_app([String copy] dataDir, [Course copy] course) {
       response.redirect("/stories")
       return()
     }
+    if(story_answer(learner, app.course, app.course.groups[at], graded, answer.view(), today_number()) == 1) {
+      save_learner(app, learner)
+    }
     response.html(story_page(app.course, learner, at, today_number(), question.view(), answer.view()))
   })
   app.get("/coverage", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {

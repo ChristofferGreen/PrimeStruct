@@ -114,6 +114,41 @@ characters_covered([StringView] text, [StringView] words) {
   return(true)
 }
 
+// The text of a story line without its closing punctuation mark (the last token, when it is neither a vocabulary word nor a
+// name).
+[StringView effects(none)]
+line_core([vector<VocabEntry>] vocab, [GroupLine] line) {
+  [i32] tokens{list_count(line.words.view(), " ")}
+  if(tokens == 0) {
+    return(line.text.view())
+  }
+  [StringView] last{list_piece(line.words.view(), " ", tokens - 1)}
+  if(vocab_index(vocab, last) < 0 && !last.startsWith("~") && line.text.count() > last.count()) {
+    return(line.text.view().slice(0, line.text.count() - last.count()))
+  }
+  return(line.text.view())
+}
+
+// A question may not hand over its answer: a typed question's answer is not written in the story, and a choice question's
+// prompt does not quote a line of the story (docs/Hsk1QuestionGuide.md section 2).
+[effects(heap_alloc)]
+check_question_copies_story([vector<VocabEntry>] vocab, [WordGroup] group, [GroupQuestion] question,
+                            [Reference<Problems>] problems) {
+  for([i32 mut] s{0}; s < group.story.count(); ++s) {
+    [StringView] core{line_core(vocab, group.story[s])}
+    if(core.count() > 0 && question.kind.view().equalsText("typed")) {
+      for([i32 mut] v{0}; v < list_count(question.answers.view(), "|"); ++v) {
+        if(list_piece(question.answers.view(), "|", v).equals(core)) {
+          problems.reportWord("group", group.id.view(), "has a typed question whose answer is a story line:", question.id.view())
+        }
+      }
+    }
+    if(core.count() > 0 && question.kind.view().equalsText("choice") && question.prompt.view().contains(core)) {
+      problems.reportWord("group", group.id.view(), "has a choice question whose prompt quotes a story line:", question.id.view())
+    }
+  }
+}
+
 // A question has a prompt and answers, a kind with the options it needs, and the Chinese words it lists are in scope, are
 // used by its text, and cover every Chinese character of its text.
 [effects(heap_alloc)]
@@ -125,6 +160,10 @@ check_group_question([vector<WordGroup>] groups, [vector<VocabEntry>] vocab, [ve
   }
   if(question.prompt.count() == 0 || question.answers.count() == 0) {
     problems.reportWord("group", group.id.view(), "has a question without prompt or answers:", question.id.view())
+  }
+  check_question_copies_story(vocab, group, question, problems)
+  if(question.why.count() == 0) {
+    problems.reportWord("group", group.id.view(), "has a question without a why:", question.id.view())
   }
   [i32] options{list_count(question.options.view(), " / ")}
   if(choice && (options < 3 || options > 4)) {

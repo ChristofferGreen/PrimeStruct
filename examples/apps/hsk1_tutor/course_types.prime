@@ -119,7 +119,8 @@ GroupLine() {
 
 // A comprehension question of a group. `kind` is "choice" (`options` separated by ` / `) or "typed"; `answers` are the
 // accepted variants separated by `|`. `words` lists the Chinese words the prompt, options and answers use, each once,
-// separated by spaces.
+// separated by spaces; a right answer passes their recognition tracks (engine_story.prime). `why` is the feedback: one or two
+// sentences on why the right answer is right (docs/Hsk1QuestionGuide.md section 7).
 [struct]
 GroupQuestion() {
   [String mut] id{String{}}
@@ -128,6 +129,7 @@ GroupQuestion() {
   [String mut] options{String{}}
   [String mut] answers{String{}}
   [String mut] words{String{}}
+  [String mut] why{String{}}
 }
 
 // A word group: a topic set of vocabulary taught together. `batches` is the teaching order: words separated by spaces,

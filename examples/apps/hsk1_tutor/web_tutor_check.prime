@@ -489,7 +489,7 @@ check_story_pages([Reference<Checks> mut] c, [Course] course) {
   c.expect(has(punct, "<span class=\"punct\">") && punct.view().splitCount(textOf("class=\"wordtap\"")) == 14,
            "punctuation is not a button")
   c.expect(has(page, "action=\"/story/answer#people-q1\"") && has(page, "type=\"radio\"") && has(page, "name=\"answer\"") &&
-           has(page, "Who is the teacher?") && !has(page, "Not quite") && !has(page, "Correct."), "the questions follow the story")
+           has(page, "who is not a student?") && !has(page, "Not quite") && !has(page, "Correct."), "the questions follow the story")
   c.expect(page.view().indexOf("class=\"storyq\"") > page.view().indexOf("id=\"story\""), "the questions come after the story")
   // A tap opens the gloss in place and says how many words were looked up.
   [i32] scored{story_lookup(learner, course, course.groups[at], textOf("学生"), 5i64)}
@@ -499,10 +499,10 @@ check_story_pages([Reference<Checks> mut] c, [Course] course) {
   [String] later{story_page(course, learner, at, 6i64, textOf(""), textOf(""))}
   c.expect(!has(later, "class=\"gloss\"") && has(later, "0 words looked up"), "the gloss is closed again the next day")
   // A graded question shows feedback.
-  [String] right{story_page(course, learner, at, 5i64, textOf("people-q1"), textOf("he"))}
-  c.expect(has(right, "Correct.") && has(right, "checked"), "a right choice gets feedback and stays selected")
-  [String] wrong{story_page(course, learner, at, 5i64, textOf("people-q2"), textOf("我是老师"))}
-  c.expect(has(wrong, "Not quite. A good answer is: 我是学生") && has(wrong, "value=\"我是老师\""), "a wrong typed answer shows the model answer")
+  [String] right{story_page(course, learner, at, 5i64, textOf("people-q1"), textOf("他"))}
+  c.expect(has(right, "Correct.") && has(right, "checked") && has(right, "is not: the story says"), "a right choice gets feedback with its why and stays selected")
+  [String] wrong{story_page(course, learner, at, 5i64, textOf("people-q2"), textOf("你是学生"))}
+  c.expect(has(wrong, "Not quite. A good answer is: 你不是学生") && has(wrong, "value=\"你是学生\"") && has(wrong, "goes right before 是"), "a wrong typed answer shows the model answer and the why")
   [String] unknown{stories_page(Course{}, learner, 5i64)}
   c.expect(has(unknown, "No story has been written yet."), "no stories says so")
   c.expect(has(words_page(course, learner, 5i64, textOf("")), "href=\"/stories\""), "the Words page links the stories")

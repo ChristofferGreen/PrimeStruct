@@ -340,6 +340,7 @@ read_group_questions([Document] doc, [i32] entry, [StringView] file, [i32] index
     read_text(doc, doc.at(list, n), "options", where.view(), n, question.options, error)
     read_text(doc, doc.at(list, n), "answers", where.view(), n, question.answers, error)
     read_text(doc, doc.at(list, n), "words", where.view(), n, question.words, error)
+    read_text(doc, doc.at(list, n), "why", where.view(), n, question.why, error)
     questions.push(question)
   }
   return(questions)

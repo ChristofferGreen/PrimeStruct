@@ -154,12 +154,14 @@ write_story_question([/std/html/Writer mut] page, [WordGroup] group, [GroupQuest
   page.endElement("section")
   if(graded) {
     [bool] right{story_answer_right(question, given)}
-    [String mut] feedback{stringFrom("Correct.")}
+    [String mut] feedback{stringFrom("Correct. ")}
     if(!right) {
       feedback = stringFrom("Not quite. A good answer is: ")
       [StringView] model{list_piece(question.answers.view(), "|", 0)}
       feedback.appendBytes(model.data, model.count())
+      feedback.append(". ")
     }
+    feedback.appendString(question.why)
     open_tag(page, "section", "notes")
     page.attribute("role", "status")
     page.attribute("aria-label", "About your answer")
@@ -185,7 +187,7 @@ story_page([Course] course, [Learner] learner, [i32] groupPos, [i64] day, [Strin
   open_tag(page, "section", "card")
   text_tag(page, "p", "eyebrow", "Story")
   text_tag(page, "h1", "", group.title.view())
-  text_tag(page, "p", "muted", "Read the story. Tap a word you do not know to see its pinyin and meaning. A tapped word counts as a look-up for that word's review, once per story each day: Hard for a word you have not reviewed yet, Again for one you already review. Words you do not tap record nothing.")
+  text_tag(page, "p", "muted", "Read the story. Tap a word you do not know to see its pinyin and meaning. A word you tap comes back sooner in your reviews. Right answers to the questions below count as practice for the words they use.")
   write_story_text(page, course, learner, group, day)
   page.endElement("section")
   if(group.questions.count() > 0) {

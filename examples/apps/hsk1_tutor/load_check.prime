@@ -165,10 +165,11 @@ check_groups_loaded([Reference<Checks> mut] c) {
   c.expect(group.sentences[1].text.view().equalsText("你不是老师。") && group.sentences[1].words.view().equalsText("你 不 是 老师 。") &&
            group.sentences[1].meaning.view().equalsText("You are not a teacher."), "a sentence with its words and meaning")
   c.expect(group.story[3].text.view().equalsText("他是老师。"), "the last story line")
-  c.expect(group.questions[0].kind.view().equalsText("choice") && group.questions[0].options.view().equalsText("he / I / you") &&
-           group.questions[0].answers.view().equalsText("he") && group.questions[0].words.view().equalsText("他 是 老师"), "a choice question")
+  c.expect(group.questions[0].kind.view().equalsText("choice") && group.questions[0].options.view().equalsText("他 / 我 / 她") &&
+           group.questions[0].answers.view().equalsText("他") && group.questions[0].words.view().equalsText("他 我 她") &&
+           group.questions[0].why.count() > 0, "a choice question with its why")
   c.expect(group.questions[1].id.view().equalsText("people-q2") && group.questions[1].kind.view().equalsText("typed") &&
-           group.questions[1].answers.view().equalsText("我是学生"), "a typed question")
+           group.questions[1].answers.view().equalsText("你不是学生"), "a typed question")
 }
 
 // groups.json that is malformed or breaks a group rule is refused with the file and the group named.
