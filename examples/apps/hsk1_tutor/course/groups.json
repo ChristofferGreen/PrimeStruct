@@ -27530,16 +27530,6 @@
           "kind": "sentence"
         },
         {
-          "text": "我的朋友很少，我想认识你。",
-          "words": "我 的 朋友 很 少 ， 我 想 认识 你 。",
-          "meaning": "I have few friends and I would like to get to know you.",
-          "targets": "我 朋友 很 少 想 认识 你",
-          "patterns": "G-de G-hen G-xiang-yao",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
           "text": "你的衣服很好看。",
           "words": "你 的 衣服 很 好看 。",
           "meaning": "Your clothes look very nice.",
@@ -28118,6 +28108,16 @@
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
+        },
+        {
+          "text": "这个商店的人很少，我们去那个商店吧。",
+          "words": "这个 商店 的 人 很 少 ， 我们 去 那个 商店 吧 。",
+          "meaning": "There are few people in this shop; let's go to that shop.",
+          "targets": "这个 商店 人 很 少 我们 去 那个 吧",
+          "patterns": "G-ba G-de G-demonstrative G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
         }
       ],
       "story": [
@@ -28142,21 +28142,21 @@
           "kind": "sentence"
         },
         {
-          "text": "这件衣服很漂亮，太大了，我要小的。",
-          "words": "这 件 衣服 很 漂亮 ， 太 大 了 ， 我 要 小 的 。",
-          "meaning": "This one is pretty but too big; I want a smaller one.",
-          "targets": "这 件 衣服 很 漂亮 太 大 我 要 小",
+          "text": "这件衣服太大了，我要小的。",
+          "words": "这 件 衣服 太 大 了 ， 我 要 小 的 。",
+          "meaning": "This piece of clothing is too big; I want the small one.",
+          "targets": "这 件 衣服 太 大 我 要 小",
           "patterns": "G-de G-demonstrative G-hen G-le G-measure G-xiang-yao",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
         },
         {
-          "text": "那件小的，也很好看，还很便宜。",
-          "words": "那 件 小 的 ， 也 很 好看 ， 还 很 便宜 。",
-          "meaning": "That small one looks nice too, and it is cheap as well.",
-          "targets": "那 件 小 也 很 好看 还 便宜",
-          "patterns": "G-de G-demonstrative G-hai G-hen G-measure G-ye-dou",
+          "text": "那件衣服很好看，也很便宜。",
+          "words": "那 件 衣服 很 好看 ， 也 很 便宜 。",
+          "meaning": "That piece of clothing looks nice and is cheap too.",
+          "targets": "那 件 衣服 很 好看 也 便宜",
+          "patterns": "G-demonstrative G-hen G-measure G-ye-dou",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -28794,16 +28794,6 @@
           "kind": "sentence"
         },
         {
-          "text": "明天的雨会很大。",
-          "words": "明天 的 雨 会 很 大 。",
-          "meaning": "The rain tomorrow will be heavy.",
-          "targets": "明天 雨 会 很 大",
-          "patterns": "G-de G-hen G-hui-neng G-time",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
           "text": "雨小了，我们去玩吧。",
           "words": "雨 小 了 ， 我们 去 玩 吧 。",
           "meaning": "The rain has eased; let us go out.",
@@ -29129,6 +29119,16 @@
           "meaning": "Drink more water and rest more.",
           "targets": "你 要 多 喝 水 休息",
           "patterns": "G-xiang-yao",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "外边的雨大不大？",
+          "words": "外边 的 雨 大 不 大 ？",
+          "meaning": "Is the rain outside heavy?",
+          "targets": "外边 雨 大 不",
+          "patterns": "G-bu G-de",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
