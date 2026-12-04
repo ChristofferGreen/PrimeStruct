@@ -157,6 +157,25 @@ item_distractors([Course] course, [vector<String>] taught, [Item] item, [i32] le
   return(chosen)
 }
 
+// The skill level from which a Tutor sentence question is typed only, with no tiles (docs/Hsk1SentencePracticePlan.md
+// section 5): the learner has shown the skill and no longer needs the tiles.
+[i32 effects(none)]
+tiles_ceiling_level() {
+  return(5)
+}
+
+// Whether a Tutor question offers tiles to this learner: the item has tiles and the learner's level of its skill is below
+// `tiles_ceiling_level()`. Every Tutor tile caller (the page, the tile route and the grader) asks this one rule.
+[bool effects(heap_alloc)]
+skill_item_has_tiles([Learner] learner, [Item] item) {
+  if(!item_has_tiles(item)) {
+    return(false)
+  }
+  [i32] pos{skill_pos(learner, item.skill.view())}
+  [i32] level{if(pos >= 0, then() { skill_level(learner, pos) }, else() { 0 })}
+  return(level < tiles_ceiling_level())
+}
+
 // The distractors of a Tutor question: the level is the learner's level of the item's skill.
 [vector<String> effects(heap_alloc)]
 skill_item_distractors([Learner] learner, [Course] course, [Item] item, [i32] turn) {
@@ -179,7 +198,7 @@ skill_item_tile_count([Learner] learner, [Course] course, [Item] item) {
 [i32 effects(heap_alloc)]
 pending_tile_count([Learner] learner, [Course] course) {
   [i32] index{pending_index(learner, course)}
-  if(index >= 0 && item_has_tiles(course.items[index])) {
+  if(index >= 0 && skill_item_has_tiles(learner, course.items[index])) {
     [Item] item{course.items[index]}
     return(skill_item_tile_count(learner, course, item))
   }

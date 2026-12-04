@@ -2886,6 +2886,7 @@ are left unarchived.
 | TODO-6645 | A plain integer literal and an explicit `i32` suffix are indistinguishable, so `[i64] x{5i32}` now compiles | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6647 | The slot rule of the measure word 个 accepts any object, so 一个衣服 grades right | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6660 | Template English reads "drink(s)" instead of agreeing with the person | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6669 | Tutor sentence questions at the top level are typed only, with no tiles | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6673 | Traditional forms of the course words from OpenCC | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6674 | Word page layout: section order and a folded Advanced section | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6675 | How to use it: usage notes with common mistakes, comparisons, tone changes and register | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |

@@ -423,7 +423,7 @@ write_answer_controls([/std/html/Writer mut] page, [Course] course, [Learner] le
     page.endElement("button")
     page.endElement("div")
   }
-  if(tilesAllowed && item_has_tiles(item)) {
+  if(tilesAllowed) {
     [String mut] built{String{}}
     if(learner.draftTurn == turn) {
       built = learner.draftBuilt
@@ -516,7 +516,7 @@ write_question([/std/html/Writer mut] page, [Course] course, [Learner] learner, 
   page.beginForm("post", answerAction.view())
   page.attribute("class", "ask")
   page.input("hidden", "turn", number_string(turn).view())
-  [bool] tilesAllowed{tutor && !audio && item_has_tiles(item)}
+  [bool] tilesAllowed{tutor && !audio && skill_item_has_tiles(learner, item)}
   if(tilesAllowed) {
     // The first submit button of a form answers the Enter key: the tiles and the toggle come before Check, so this one
     // stands first (off screen and out of the tab order) and a typed answer is still checked by Enter.

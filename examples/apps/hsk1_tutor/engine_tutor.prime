@@ -418,6 +418,9 @@ tutor_answer_tiles([Reference<Learner> mut] learner, [Course] course, [i32] turn
     return(tutor_answer(learner, course, turnNumber, String{}, day))
   }
   [Item] item{course.items[index]}
+  if(!skill_item_has_tiles(learner, item)) {
+    return(tutor_answer(learner, course, turnNumber, String{}, day))
+  }
   [vector<String>] extras{skill_item_distractors(learner, course, item, turnNumber)}
   [String] spelled{tiles_answer(course, item, extras, turnNumber, built)}
   if(spelled.count() == 0) {

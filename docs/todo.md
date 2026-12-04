@@ -162,7 +162,6 @@ of sync with them.
 | TODO-6615 | The word buttons of an order question do nothing without the script | ready | hsk1-tutor |
 | TODO-6670 | optcpp "cannot resolve struct layout: Course" appears on call-result method calls that compiled before an unrelated call was added | ready | optcpp-struct-layout |
 | TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` | ready | optcpp-struct-layout |
-| TODO-6669 | Tutor sentence questions at the top level are typed only, with no tiles | ready | hsk1-tutor |
 | TODO-6590 | Picture frame: fill the slots to match the word's picture | ready | hsk1-tutor |
 | TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | blocked | hsk1-tutor |
 | TODO-6594 | Own sentence at the top level, never evidence | ready | hsk1-tutor |
@@ -687,18 +686,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the pre-fix tree of the commit that added engine_distractors.prime compiles with optcpp without the local bindings
   - stop_rule: this family of temporary-receiver calls; no app changes.
   - repro: in that commit, undo the `builtText`, `shuffleKey` bindings and the `pending_tile_count` helper in main.prime and engine_slot_frames.prime, then `cd examples/apps/hsk1_tutor && primec --emit=optcpp main.prime -o x.cpp`.
-
-- [ ] TODO-6669: Tutor sentence questions at the top level are typed only, with no tiles
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (left open by TODO-6586; docs/Hsk1SentencePracticePlan.md section 5)
-  - parallel_track: hsk1-tutor
-  - scope: engine_tiles.prime `item_has_tiles` and the tile callers (web_tutor.prime, main.prime /tutor/tile, engine_tutor.prime): a Tutor sentence question of a skill at level 5 offers no tiles and no Type / Tap toggle, only the typed field. The use track follows its own stages and is not changed.
-  - acceptance:
-    - web_tutor_check: a level 5 skill's sentence question has no tiles; level 4 still has them with three distractors
-  - stop_rule: the level gate for Tutor questions.
-  - repro: a skill at level 5 still shows tiles on its sentence question, so the top level can be passed by tapping.
 
 - [ ] TODO-6590: Picture frame: fill the slots to match the word's picture
   - owner: ai
