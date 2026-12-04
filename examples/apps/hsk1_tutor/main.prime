@@ -138,9 +138,11 @@ gate_for([HskApp] app, [Learner] learner) {
   return(assessment_gate(learner, app.course, report))
 }
 
+// The stylesheet and the scripts are compiled into the program and change with each deploy, so a browser revalidates them
+// (`no-cache`): with a lifetime it kept the old stylesheet for up to an hour after a deploy.
 [effects(heap_alloc)]
 serve_style([Reference<Response>] response) {
-  response.header("Cache-Control", "public, max-age=3600")
+  response.header("Cache-Control", "no-cache")
   response.text(stylesheet_text().view(), "text/css; charset=utf-8")
 }
 
@@ -694,7 +696,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     serve_style(response)
   })
   app.get("/static/app.js", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
-    response.header("Cache-Control", "public, max-age=3600")
+    response.header("Cache-Control", "no-cache")
     response.text(script_text().view(), "text/javascript; charset=utf-8")
   })
   app.get("/images/:name", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
@@ -706,7 +708,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     serve_strokes(response, app.course, app.courseDir.view(), hanzi.view())
   })
   app.get("/static/strokes.js", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
-    response.header("Cache-Control", "public, max-age=3600")
+    response.header("Cache-Control", "no-cache")
     response.text(strokes_script_text().view(), "text/javascript; charset=utf-8")
   })
   // One word's introduction page (the Words page links it); it reads the course only, so no session is opened.
