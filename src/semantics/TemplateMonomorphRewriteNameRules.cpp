@@ -3,6 +3,7 @@
 #include "TemplateMonomorphBindingBlockInference.h"
 #include "TemplateMonomorphBindingCallInference.h"
 #include "TemplateMonomorphCallableRewrites.h"
+#include "TemplateMonomorphIntegerLiteralConversion.h"
 #include "TemplateMonomorphTextViewConversions.h"
 #include "TemplateMonomorphDefinitionBindingSetup.h"
 #include "TemplateMonomorphDefinitionExperimentalCollectionRewrites.h"
@@ -67,9 +68,11 @@ PhaseStatus rewriteNameAndTransforms(ExprRewriteContext &rc) {
   {
     const FunctionValueConversion functionValues;
     const TextViewConversion textViews;
+    const IntegerLiteralConversion integerLiterals;
     const ExpectedTypeScope scope{
         mapping, allowedParams, namespacePrefix, ctx, locals, params, allowMathBare};
-    if (!rewriteExpectedTypeSites(expr, {&functionValues, &textViews}, scope, error)) {
+    if (!rewriteExpectedTypeSites(expr, {&functionValues, &textViews, &integerLiterals}, scope, error) ||
+        !rewriteOperandLiterals(expr, scope, error)) {
       return rc.done(false);
     }
   }

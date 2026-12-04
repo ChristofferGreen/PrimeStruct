@@ -599,6 +599,8 @@ main() {
 
 ### Expression Rules
 - **Literals:** fixed type determined by suffix (`1i32`, `2u64`, `3u8`, `1.0f32`, `"hi"utf8`, `true`).
+  A plain integer literal adopts an `i64`, `u64`, `u8` or `f64` that a binding, return, argument or unsigned
+  operand expects when its value fits (see Literals and Composite Construction, Expected-type literals).
 - **Bindings:** declared type in the transform list, or `auto` if omitted.
   A binding initializer takes its declared type exactly, or the one lossless widening `f32` into `f64`
   (`[f64] z{1.5f32}`). Narrowing is never implicit: `[f32] z{2.5f64}` is `binding initializer type mismatch`;

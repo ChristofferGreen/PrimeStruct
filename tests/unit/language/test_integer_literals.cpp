@@ -1,0 +1,115 @@
+#include "primec/embed/Script.h"
+#include "primec/embed/ScriptEngine.h"
+
+#include "third_party/doctest.h"
+
+#include <string>
+
+using primec::embed::ScriptEngine;
+
+TEST_SUITE_BEGIN("primestruct.language.integer_literals");
+
+namespace {
+
+// Runs `prelude` plus a `main` with `body` and returns its exit code, or -1 when the program does not compile (the
+// diagnostics land in `diagnosticsOut`).
+int runMain(const std::string &body, std::string *diagnosticsOut = nullptr, const std::string &prelude = "") {
+  ScriptEngine engine;
+  const std::string source = prelude + "\n[i32]\nmain() {\n" + body + "\n}\n";
+  const auto script = engine.compileSource("/integer_literals.prime", source);
+  if (!script.valid()) {
+    if (diagnosticsOut != nullptr) {
+      *diagnosticsOut = script.diagnostics();
+    }
+    return -1;
+  }
+  const auto result = script.run();
+  REQUIRE(result.ok);
+  return result.exitCode;
+}
+
+std::string diagnosticsFor(const std::string &body, const std::string &prelude = "") {
+  std::string diagnostics;
+  CHECK(runMain(body, &diagnostics, prelude) == -1);
+  return diagnostics;
+}
+
+} // namespace
+
+TEST_CASE("a plain literal is an i64 binding initializer, return value and argument") {
+  const std::string prelude = R"(
+[i64 effects(none)]
+five() {
+  return(5)
+}
+
+[i64 effects(none)]
+twice([i64] value) {
+  return(value + value)
+}
+)";
+  CHECK(runMain("  [i64 mut] x{7}\n  assign(x, 9)\n  return(convert<i32>(x + five() + twice(3)))", nullptr, prelude) ==
+        20);
+  CHECK(runMain("  return(convert<i32>(twice(-2)))", nullptr, prelude) == -4);
+}
+
+TEST_CASE("a plain literal is a u64 or f64 binding initializer and argument") {
+  const std::string prelude = R"(
+[u64 effects(none)]
+bump([u64] value) {
+  return(value + 1)
+}
+
+[f64 effects(none)]
+double_it([f64] value) {
+  return(value + value)
+}
+)";
+  CHECK(runMain("  [u64] a{4}\n  return(convert<i32>(bump(a) + bump(10)))", nullptr, prelude) == 16);
+  CHECK(runMain("  [f64] h{double_it(6)}\n  [f64] one{1}\n  return(convert<i32>(h + one))", nullptr, prelude) == 13);
+}
+
+TEST_CASE("a plain literal compared with a u8 takes the u8 type") {
+  const std::string prelude = R"(
+[bool effects(none)]
+is_n([u8] byte) {
+  return(byte == 110)
+}
+
+[u8 effects(none)]
+newline() {
+  return(10)
+}
+)";
+  CHECK(runMain("  [u8] b{110}\n  if(is_n(b) && b != 103 && newline() == 10, then() { return(1) }, else() { return(0) })",
+                nullptr, prelude) == 1);
+  CHECK(runMain("  [u8] b{20}\n  if(b < 255 && 3 < b, then() { return(1) }, else() { return(0) })", nullptr, prelude) == 1);
+  CHECK(runMain("  [u8] b{200}\n  return(convert<i32>(b + 100))", nullptr, prelude) == 44);
+}
+
+TEST_CASE("a plain literal that does not fit the expected type is diagnosed") {
+  CHECK(diagnosticsFor("  [u8] b{1}\n  if(b == 300, then() { return(1) }, else() { return(0) })")
+            .find("integer literal 300 does not fit u8") != std::string::npos);
+  CHECK(diagnosticsFor("  [u8] b{300}\n  return(0)").find("integer literal 300 does not fit u8") != std::string::npos);
+  CHECK(diagnosticsFor("  [u64] b{-1}\n  return(0)").find("integer literal -1 does not fit u64") != std::string::npos);
+}
+
+TEST_CASE("a plain literal still picks the i32 overload and mixed typed values stay rejected") {
+  const std::string prelude = R"(
+[i32 effects(none)]
+pick([i32] value) {
+  return(1)
+}
+
+[i32 effects(none)]
+pick([i64] value) {
+  return(2)
+}
+)";
+  CHECK(runMain("  return(pick(5))", nullptr, prelude) == 1);
+  CHECK(!diagnosticsFor("  [i32] a{1}\n  [i64] b{a}\n  return(0)").empty());
+  CHECK(!diagnosticsFor("  [u8] a{1u8}\n  [i32] b{2}\n  if(a == b, then() { return(1) }, else() { return(0) })")
+             .empty());
+}
+
+TEST_SUITE_END();

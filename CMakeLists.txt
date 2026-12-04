@@ -256,6 +256,7 @@ set(PRIMESTRUCT_FRONTEND_SOURCES
   src/semantics/TemplateMonomorphExpressionRewrite.cpp
   src/semantics/TemplateMonomorphCallableRewrites.cpp
   src/semantics/TemplateMonomorphExpectedTypeSites.cpp
+  src/semantics/TemplateMonomorphIntegerLiteralConversion.cpp
   src/semantics/TemplateMonomorphTextViewConversions.cpp
   src/semantics/TemplateMonomorphRewriteReceiverResolution.cpp
   src/semantics/TemplateMonomorphRewriteHelperPaths.cpp
@@ -1342,6 +1343,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/program_matrix/test_program_matrix_text_views.cpp
     tests/unit/program_matrix/test_program_matrix_user_at_sources.cpp
     tests/unit/program_matrix/test_program_matrix_user_shadows.cpp
+    tests/unit/program_matrix/test_program_matrix_integer_literals.cpp
     tests/unit/program_matrix/test_program_matrix_variadic_packs.cpp
     tests/unit/program_matrix/test_program_matrix_vector_owners.cpp
     tests/unit/program_matrix/test_program_matrix_vm_threads.cpp
@@ -1767,6 +1769,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/language/test_string_owned.cpp
     tests/unit/language/test_slice_values.cpp
     tests/unit/language/test_host_text.cpp
+    tests/unit/language/test_integer_literals.cpp
   )
   target_include_directories(PrimeStruct_u8_scalar_tests PRIVATE third_party ${CMAKE_SOURCE_DIR})
   target_link_libraries(PrimeStruct_u8_scalar_tests PRIVATE primec_embed_lib)
@@ -1778,7 +1781,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
                               "--test-suite=primestruct.language.string_owned")
   primestructAddDoctestShards(PrimeStruct_u8_scalar_slices PrimeStruct_u8_scalar_tests 21 10 300
                               "--test-suite=primestruct.language.slices")
-  foreach(u8ScalarSuite u8_scalar u8_containers host_text)
+  foreach(u8ScalarSuite u8_scalar u8_containers host_text integer_literals)
     primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_u8_scalar_tests>
               "--test-suite=primestruct.language.${u8ScalarSuite}"
               "--order-by=file")
@@ -4847,6 +4850,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     primestruct.program_matrix.text_views
     primestruct.program_matrix.user_at_sources
     primestruct.program_matrix.user_shadows
+    primestruct.program_matrix.integer_literals
     primestruct.program_matrix.variadic_packs
     primestruct.program_matrix.vector_owners
     primestruct.program_matrix.vm_threads
@@ -4858,7 +4862,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
   set(PrimeStructProgramMatrixCaseCounts
     float_text=5 atomics=5 channels=11 closures=13 closures_callables=11 closures_references=10 closures_fields=18 closures_routers=11 container_copies=22
     control=38 conversions=8 early_returns=10 error_handlers=8 element_assign=6 element_copies=17 element_receivers=18 indirect_calls=16 frontend_accept=11 lifecycle=29 math=4 runtime_faults=5 mutexes=12 uninitialized_slots=8 rwlocks=5 optimizer=16 pack_owners=5 parameter_modes=11 pick_returns=8 pick_value_arms=6 pick_subjects=21 pick_values=24 recursion=6 results=27 shared_programs=17
-    shared_strings=5 string_arenas=12 struct_methods=13 sum_owners=12 tasks=34 text_views=7 user_at_sources=7 user_shadows=15 variadic_packs=5 vector_owners=52 vm_threads=4 vm_sync_replay=2)
+    shared_strings=5 string_arenas=12 struct_methods=13 sum_owners=12 tasks=34 text_views=7 user_at_sources=7 user_shadows=15 integer_literals=1 variadic_packs=5 vector_owners=52 vm_threads=4 vm_sync_replay=2)
   foreach(suite IN LISTS PrimeStructProgramMatrixTestSuites)
     string(REPLACE "." "_" suiteId "${suite}")
     set(testName "PrimeStruct_${suiteId}")

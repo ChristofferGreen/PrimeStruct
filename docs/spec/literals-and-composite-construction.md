@@ -6,6 +6,17 @@
 - **Numeric literals:** decimal, float, hexadecimal with optional width suffixes (`42i64`, `42u64`, `1.0f64`).
 - Integer literals require explicit width suffixes (`42i32`, `42i64`, `42u64`) unless `implicit-i32` is enabled (on by
   default). Omit it from `--text-transforms` (or use `--no-text-transforms`) to require explicit suffixes.
+- **Expected-type literals:** a plain integer literal reads as `i32` unless a declared type is expected where it
+  stands, and then it takes that type when the value fits: a binding initializer (`[i64 mut] x{5}`), a `return`
+  value, a call, method-call or constructor argument (`f(0)` for an `[i64]` parameter) and the value of an
+  assignment take `i64`, `u64`, `u8` or `f64` (`[f64] h{1}` is `1.0f64`). A plain literal next to a `u8` or `u64`
+  operand of a builtin comparison or arithmetic operator (`bytes.byteAt(i) == 110`, `n + 1` for a `u64`) takes the
+  operand's type. A value that does not fit (`== 300` against a `u8`, `-1` as a `u64`, an integer an `f64` cannot
+  hold exactly) is a diagnostic (`integer literal 300 does not fit u8`). Where overloads disagree about the
+  expected type the literal stays `i32`. Only literals adapt: a typed value never converts implicitly (`convert<T>`
+  is still required). Current limits: the text filter does not mark which `i32` literals it added, so a written
+  `5i32` adapts too (TODO-6645), and a plain literal beyond the `i32` range is still `integer literal out of range`
+  (TODO-6646).
 - Float literals accept `f32` or `f64` suffixes; when omitted in surface syntax they default to `f32`. Canonical form
   requires `f32`/`f64`. Exponent notation (`1e-3`, `1.0e6f32`) is supported.
 - `_` may appear between two digits of the integer part as a digit separator and is ignored for value (e.g.,

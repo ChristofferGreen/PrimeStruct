@@ -173,8 +173,8 @@ of sync with them.
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6414 | `String + String` needs `/std/text/view/*` imported, or it is reported as a non-numeric arithmetic operand | ready | string-concat |
 | TODO-6415 | `String + "literal"` and `"literal" + String` concatenate | ready | string-concat |
-| TODO-6418 | A plain integer literal is rejected where an `i64` is expected | ready | literal-surface |
-| TODO-6419 | A plain integer literal compared with a `u8` is rejected | ready | literal-surface |
+| TODO-6645 | An explicit `i32` suffix is indistinguishable from a plain literal for expected-type retyping | ready | literal-surface |
+| TODO-6646 | A plain integer literal beyond the `i32` range is rejected where an `i64` or `u64` is expected | ready | literal-surface |
 | TODO-6421 | A `string` field or literal does not convert to a `StringView` parameter | ready | string-surface |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6423 | /std/html `beginPage` has no `lang` and no viewport | ready | html-writer |
@@ -1525,34 +1525,31 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
 
-- [ ] TODO-6418: A plain integer literal is rejected where an `i64` is expected
+- [ ] TODO-6645: A plain integer literal and an explicit `i32` suffix are indistinguishable, so `[i64] x{5i32}` now compiles
   - owner: ai
   - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - created_at: 2026-12-04
+  - phase: literal typing (docs/spec/literals-and-composite-construction.md, Expected-type literals)
   - parallel_track: literal-surface
-  - scope: docs/CodeExamples.md says integer suffixes are added automatically, but a plain literal is accepted next to an `i64` operand in arithmetic and comparisons (`a + 1`, `a > 0`) and rejected as a binding initializer, a return value and an argument of type `i64`. The HSK 1 tutor keeps `0i64`, `-1i64` and `1i64` in those places (engine_types.prime, engine_evidence.prime, engine_state.prime).
+  - scope: the `implicit-i32` text filter appends `i32` to a plain literal, so the parser keeps no trace of which literals the user suffixed. `IntegerLiteralConversion` therefore also retypes a user-written `5i32` where an `i64`, `u64`, `u8` or `f64` is expected, which was a type mismatch before. Mark the literals the filter rewrote (a flag on the token and `Expr`, carried through the offset map) and retype only those.
   - acceptance:
-    - `[i64 mut] x{5}`, `return(1)` in an `[i64]` definition and `f(0)` for an `[i64]` parameter compile
-    - the same for `u64` and `f64` where the literal fits
-    - the hsk1_tutor sources drop their `i64` suffixes
-    - focused tests only (the owner's machine is slow)
-  - stop_rule: literal typing against an expected integer type; no new conversions between typed values.
-  - repro: `[i64 effects(none)] h() { [i64 mut] x{5}` newline `return(x) }` fails with `binding initializer type mismatch`; `[i64 effects(none)] k() { return(1) }` fails with `return type mismatch: expected i64`.
+    - `[i64] x{5i32}` is `binding initializer type mismatch` again while `[i64] x{5}` compiles
+    - IR and AST dumps of programs with suffixed literals do not change
+    - the "u8 binding rejects a wider initializer" case in tests/unit/language/test_u8_scalar.cpp, rewritten to use a typed `i32` value while this is open, asserts `[u8] c{5i32}` is rejected again
+  - stop_rule: telling implicit from explicit `i32` literals; no new conversions.
+  - repro: `[i32] main() { [i64] x{5i32} return(convert<i32>(x)) }` compiles with `primec --emit=vm`.
 
-- [ ] TODO-6419: A plain integer literal compared with a `u8` is rejected
+- [ ] TODO-6646: A plain integer literal beyond the `i32` range is rejected even where an `i64` or `u64` is expected
   - owner: ai
   - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - created_at: 2026-12-04
+  - phase: literal typing (docs/spec/literals-and-composite-construction.md, Expected-type literals)
   - parallel_track: literal-surface
-  - scope: `text.byteAt(i) == 110` reports `u8 operands cannot be mixed with wider integers; use convert<u8>`, so byte code needs `110u8` (engine_text.prime). The expected-type rule that gives a literal the type of the other operand should cover `u8`.
+  - scope: the parser checks a plain literal against `i32` before any expected type is known (src/parser/ParserExpr.cpp, `integer literal out of range`), so `[i64] big{5000000000}` and `[u64] n{3000000000}` cannot be written without a suffix. The expected-type conversion only retypes literals that already parsed as `i32`.
   - acceptance:
-    - `bytes.byteAt(i) == 110`, `!= 103` and `pushByte(10)` compile with a plain literal when the value fits `u8`
-    - a literal that does not fit (`== 300`) keeps a clear diagnostic
-    - focused tests only (the owner's machine is slow)
-  - stop_rule: literals next to `u8`; no implicit conversion between typed values.
-  - repro: `[bool effects(none)] f([StringView] s) { return(s.byteAt(0) == 110) }` fails with PSC1005 `u8 operands cannot be mixed with wider integers`.
+    - a plain literal that does not fit `i32` but fits the expected `i64` or `u64` compiles; with no such expected type it keeps `integer literal out of range`
+  - stop_rule: literals beyond `i32` next to an expected 64-bit type; no change to suffixed literals.
+  - repro: `[i32] main() { [i64] big{5000000000} return(0) }` fails with `integer literal out of range`.
 
 - [ ] TODO-6421: A `string` field or literal does not convert to a `StringView` parameter
   - owner: ai

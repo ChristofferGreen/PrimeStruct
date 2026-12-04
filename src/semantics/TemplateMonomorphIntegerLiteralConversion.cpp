@@ -1,0 +1,153 @@
+#include "TemplateMonomorphIntegerLiteralConversion.h"
+
+#include <cstdint>
+#include <string_view>
+
+#include "TemplateMonomorphImplicitTemplateInference.h"
+#include "TemplateMonomorphTypeResolution.h"
+
+namespace primec {
+
+namespace {
+
+constexpr int64_t MaxExactFloatInteger = int64_t{1} << 53;
+
+bool isLiteralTarget(const std::string &typeName) {
+  return typeName == "i64" || typeName == "u64" || typeName == "u8" || typeName == "f64";
+}
+
+bool isBuiltinBinaryOperator(const Expr &expr) {
+  static constexpr std::string_view names[] = {"equal",       "not_equal",     "less_than", "less_equal",
+                                               "greater_than", "greater_equal", "plus",      "minus",
+                                               "multiply",     "divide"};
+  if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isMethodCall || expr.isBraceConstructor ||
+      expr.args.size() != 2) {
+    return false;
+  }
+  for (const std::optional<std::string> &argName : expr.argNames) {
+    if (argName.has_value()) {
+      return false;
+    }
+  }
+  for (std::string_view name : names) {
+    if (expr.name == name) {
+      return true;
+    }
+  }
+  return false;
+}
+
+// The unsigned type (`u8` or `u64`) of an operand, or empty. A builtin arithmetic call of an unsigned operand and a
+// plain literal (`n + 1`) has that operand's type: the literal is retyped when the call itself is visited.
+std::string unsignedOperandType(const Expr &operand, const ExpectedTypeScope &scope) {
+  if (isBuiltinBinaryOperator(operand) && operand.name != "equal" && operand.name != "not_equal" &&
+      operand.name.compare(0, 4, "less") != 0 && operand.name.compare(0, 7, "greater") != 0) {
+    for (size_t i = 0; i < 2; ++i) {
+      if (isAdaptableIntegerLiteral(operand.args[i])) {
+        return unsignedOperandType(operand.args[1 - i], scope);
+      }
+    }
+  }
+  semantics::BindingInfo info;
+  if (!inferBindingTypeForMonomorph(operand, scope.params, scope.locals, scope.allowMathBare, scope.ctx, info) ||
+      !info.typeTemplateArg.empty()) {
+    return {};
+  }
+  const std::string type = semantics::normalizeBindingTypeName(info.typeName);
+  return type == "u8" || type == "u64" ? type : std::string();
+}
+
+} // namespace
+
+bool isAdaptableIntegerLiteral(const Expr &expr) {
+  return expr.kind == Expr::Kind::Literal && !expr.isUnsigned && expr.intWidth == 32;
+}
+
+bool retypeIntegerLiteral(Expr &literal, const std::string &typeName, std::string &error) {
+  const int64_t value = static_cast<int64_t>(literal.literalValue);
+  const std::string text = std::to_string(value);
+  if (typeName == "i64") {
+    literal.intWidth = 64;
+    return true;
+  }
+  if (typeName == "u64" || typeName == "u8") {
+    const int64_t limit = typeName == "u8" ? 255 : INT64_MAX;
+    if (value < 0 || value > limit) {
+      error = "integer literal " + text + " does not fit " + typeName;
+      return false;
+    }
+    literal.isUnsigned = true;
+    literal.intWidth = typeName == "u8" ? 8 : 64;
+    return true;
+  }
+  if (typeName == "f64") {
+    if (value > MaxExactFloatInteger || value < -MaxExactFloatInteger) {
+      error = "integer literal " + text + " is not exactly representable as f64";
+      return false;
+    }
+    literal.kind = Expr::Kind::FloatLiteral;
+    literal.floatValue = text + ".0";
+    literal.floatWidth = 64;
+    literal.literalValue = 0;
+    literal.intWidth = 32;
+    return true;
+  }
+  return true;
+}
+
+bool IntegerLiteralConversion::enabled(const Context &) const {
+  return true;
+}
+
+bool IntegerLiteralConversion::mayBeTarget(const std::string &typeName) const {
+  return isLiteralTarget(semantics::normalizeBindingTypeName(typeName));
+}
+
+bool IntegerLiteralConversion::mayConvert(const Expr &arg, const ExpectedTypeScope &) const {
+  return !arg.isSpread && isAdaptableIntegerLiteral(arg);
+}
+
+bool IntegerLiteralConversion::convert(Expr &arg,
+                                       const std::vector<const ExpectedType *> &expected,
+                                       const ExpectedTypeScope &,
+                                       std::string &error) const {
+  if (expected.empty() || !isAdaptableIntegerLiteral(arg)) {
+    return true;
+  }
+  std::string target;
+  for (const ExpectedType *type : expected) {
+    if (type == nullptr || !type->type.templateArgs.empty()) {
+      return true;
+    }
+    const std::string name = semantics::normalizeBindingTypeName(type->type.name);
+    if (!isLiteralTarget(name) || (!target.empty() && target != name)) {
+      return true;
+    }
+    target = name;
+  }
+  return retypeIntegerLiteral(arg, target, error);
+}
+
+bool rewriteOperandLiterals(Expr &expr, const ExpectedTypeScope &scope, std::string &error) {
+  if (!isBuiltinBinaryOperator(expr)) {
+    return true;
+  }
+  for (size_t literalIndex = 0; literalIndex < 2; ++literalIndex) {
+    Expr &literal = expr.args[literalIndex];
+    const Expr &other = expr.args[1 - literalIndex];
+    if (!isAdaptableIntegerLiteral(literal) || isAdaptableIntegerLiteral(other)) {
+      continue;
+    }
+    // A user definition of the operator's name is an ordinary call, handled at its parameters.
+    if (scope.ctx.sourceDefs.count(resolveCalleePath(expr, scope.namespacePrefix, scope.ctx)) > 0) {
+      return true;
+    }
+    const std::string otherType = unsignedOperandType(other, scope);
+    if (!otherType.empty() && !retypeIntegerLiteral(literal, otherType, error)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+} // namespace primec

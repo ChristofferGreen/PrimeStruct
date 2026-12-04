@@ -353,11 +353,18 @@ bool rewriteReturnSite(Expr &expr,
     return true;
   }
   for (const Transform &transform : current->transforms) {
-    if (transform.name != "return" || transform.templateArgs.size() != 1 ||
-        conversionsFor(active, transform.templateArgs.front()).empty()) {
+    // The return type is `return<T>` or, in the surface form, the bare type transform `[T]`.
+    const bool bareType = transform.templateArgs.empty() && transform.arguments.empty() &&
+                          !isFieldQualifierTransformName(transform.name) &&
+                          !conversionsFor(active, transform.name).empty();
+    if (!bareType && (transform.name != "return" || transform.templateArgs.size() != 1)) {
       continue;
     }
-    std::optional<Transform> type = transformFromTypeText(transform.templateArgs.front());
+    const std::string &typeText = bareType ? transform.name : transform.templateArgs.front();
+    if (conversionsFor(active, typeText).empty()) {
+      continue;
+    }
+    std::optional<Transform> type = transformFromTypeText(typeText);
     if (!type.has_value()) {
       return true;
     }
