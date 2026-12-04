@@ -162,10 +162,10 @@ of sync with them.
 | TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` | ready | optcpp-struct-layout |
 | TODO-6586 | Distractor tiles that grow with the use level | ready | hsk1-tutor |
 | TODO-6588 | Slot frames: the word given, the learner fills the words around it | ready | hsk1-tutor |
-| TODO-6589 | Answer and transform frames | blocked | hsk1-tutor |
+| TODO-6589 | Answer and transform frames | ready | hsk1-tutor |
 | TODO-6590 | Picture frame: fill the slots to match the word's picture | blocked | hsk1-tutor |
 | TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | blocked | hsk1-tutor |
-| TODO-6592 | Due use reviews in the session mix | blocked | hsk1-tutor |
+| TODO-6592 | Due use reviews in the session mix | ready | hsk1-tutor |
 | TODO-6593 | Sentence templates with category slots | ready | hsk1-tutor |
 | TODO-6594 | Own sentence at the top level, never evidence | blocked | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
@@ -702,11 +702,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6589: Answer and transform frames
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6587
   - scope: docs/Hsk1SentencePracticePlan.md section 3, frames F and G: answer a question with the word (你喝什么？ → 我喝茶 / 茶), and change a sentence into a question, a negative or a done action (了). Graded against accepted variants and, for the open part of an answer, the slot grader.
   - acceptance:
     - web_tutor_check: an answer frame and each transform are asked and graded
@@ -741,11 +740,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6592: Due use reviews in the session mix
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6587
   - scope: docs/Hsk1SentencePracticePlan.md section 2: in the normal session mix a due use track is asked as one frame chosen by its level, with a sentence the learner has not seen recently; it shares the word slot of engine_words.prime with recognition and recall.
   - acceptance:
     - engine_check: a due use track is asked in the word slot with a fresh sentence
