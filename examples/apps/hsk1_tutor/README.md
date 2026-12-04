@@ -26,6 +26,9 @@ listens, with a message naming the file and the entry. `deploy/` has the contain
   its lesson example; it opens no session, so the learner's state is unchanged.
 - **Skill Map**: the 24 skills in seven branches, levels 0 to 5, the target (Independent or Full mastery), focus.
 - **Tutor**: one question per turn, a choice probe, then the question again without options, after a first typed miss (a narrower question for choice items), explanation after two, retest with a fresh item.
+- **Sentence questions** (TODO-6587, `engine_use.prime`, `web_use.prime`): the use track of a word asks a course sentence the selector picked.
+  Frame A (use level new) shows the sentence with the word blanked and its meaning and takes the word from four tiles or typed; frame H
+  (after a delayed pass) shows the meaning and takes the whole sentence by tiles or typing. Typed answers count in full, tiles half.
 - **Tiles** (TODO-6585): a typed sentence question of the Tutor can also be answered by tapping word tiles (`engine_tiles.prime`).
   The tiles are the words of the item's first accepted answer, shuffled the same way on every reload, buttons in the tab order
   with the pinyin under them (it can be hidden), picked with the number keys and removed by tapping them in the sentence. A

@@ -44,6 +44,7 @@ import<"./web_style.prime">
 import<"./web_pages.prime">
 import<"./web_script.prime">
 import<"./web_tutor.prime">
+import<"./web_use.prime">
 import<"./web_assessment.prime">
 import<"./web_coverage.prime">
 import<"./web_words.prime">
@@ -327,8 +328,10 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     }
     [bool] picking{action.view().startsWith("pick ")}
     [bool] removing{action.view().startsWith("remove ")}
-    if(index >= 0 && turnNumber == learner.turn && item_has_tiles(app.course.items[index]) && (picking || removing)) {
-      [i32] count{tile_words(app.course.items[index]).count()}
+    [i32] useCount{use_tile_count(learner, app.course)}
+    [bool] itemTiles{index >= 0 && item_has_tiles(app.course.items[index])}
+    if((itemTiles || useCount > 0) && turnNumber == learner.turn && (picking || removing)) {
+      [i32] count{if(itemTiles, then() { tile_words(app.course.items[index]).count() }, else() { useCount })}
       [i32] number{list_piece(action.view(), " ", 1).parseI32Or(-1)}
       [i32] pick{if(picking, then() { number }, else() { -1 })}
       [i32] remove{if(removing, then() { number }, else() { -1 })}

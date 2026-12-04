@@ -6,8 +6,9 @@
 //    earns none, and a miss resets the passes. A track with two delayed passes is mastered; a word is mastered when all
 //    three of its tracks (recognition, recall, use) are. Passes are counted in halves (`halfPasses`, two per delayed pass)
 //    so a later question type can earn half a pass; a track is mastered at four halves.
-//  * The use track (direction 2) starts only after the recall track has an answer; no question grades it yet, and the
-//    pickers below never ask it.
+//  * The use track (direction 2) starts only after the recall track has an answer; sentence questions grade it (TODO-6587,
+//    engine_use.prime): the word run and the session mix ask it, `pick_word_track` does not (its index * 2 + direction code
+//    would clash with the next word's).
 //  * The tutor mixes one word review into every third question (`word_slot`): a due track first, else the next word of a
 //    lesson the learner was taught, recognition before recall.
 //  * The pending question is a word question when `askKind` is "word" and `itemId` is "word:<direction>:<hanzi>"; the
@@ -207,7 +208,7 @@ pick_word_track([Learner] learner, [Course] course, [i64] day) {
 
 // The track to practise for `index` when the learner asks for the word: a due track, else the one with fewer delayed
 // passes (recognition first).
-[i32 effects(none)]
+[i32 effects(heap_alloc)]
 practice_direction([Learner] learner, [Course] course, [i32] index, [i64] day) {
   [StringView] hanzi{course.vocabulary[index].hanzi.view()}
   [i32] recognition{word_track_pos(learner, hanzi, 0)}
@@ -217,6 +218,12 @@ practice_direction([Learner] learner, [Course] course, [i32] index, [i64] day) {
   }
   if(recall < 0) {
     return(1)
+  }
+  if(learner.words[recall].dueDay > day && learner.words[recognition].dueDay > day && use_due(learner, hanzi, day)) {
+    [SentenceChoice] choice{pick_sentence_for_use(learner, course, hanzi)}
+    if(choice.found) {
+      return(2)
+    }
   }
   if(learner.words[recall].dueDay <= day && learner.words[recognition].dueDay > day) {
     return(1)
@@ -239,8 +246,9 @@ word_unintroduced([Learner] learner, [Course] course, [i32] index) {
 }
 
 // The track of word `index` a word run asks now, or -1 when the word needs nothing: recognition (a choice question) first
-// when it has no answer yet or is due, recall only after a recognition answer exists, when it has no answer yet or is due.
-[i32 effects(none)]
+// when it has no answer yet or is due, recall only after a recognition answer exists, when it has no answer yet or is due, and
+// the use track (a sentence, engine_use.prime) after that.
+[i32 effects(heap_alloc)]
 word_run_direction([Learner] learner, [Course] course, [i32] index, [i64] day) {
   [StringView] hanzi{course.vocabulary[index].hanzi.view()}
   [i32] recognition{word_track_pos(learner, hanzi, 0)}
@@ -250,6 +258,14 @@ word_run_direction([Learner] learner, [Course] course, [i32] index, [i64] day) {
   }
   if(recall < 0 || learner.words[recall].dueDay <= day) {
     return(1)
+  }
+  // Sentences come after the recall track has an answer: the use track is asked when it was never asked or is due, and a
+  // sentence fits the word.
+  if(use_due(learner, hanzi, day)) {
+    [SentenceChoice] choice{pick_sentence_for_use(learner, course, hanzi)}
+    if(choice.found) {
+      return(2)
+    }
   }
   return(-1)
 }
@@ -312,6 +328,9 @@ word_pending([Learner] learner) {
 // The direction of the pending word question (the id is "word:<direction>:<hanzi>").
 [i32 effects(none)]
 word_pending_direction([Learner] learner) {
+  if(learner.itemId.count() > 5 && learner.itemId.byteAt(5) == 50u8) {
+    return(2)
+  }
   return(if(learner.itemId.count() > 5 && learner.itemId.byteAt(5) == 49u8, then() { 1 }, else() { 0 }))
 }
 
@@ -343,7 +362,7 @@ word_model_answer([Learner] learner, [Course] course) {
 // Whether `id` names a word question of the course ("word:<direction>:<hanzi>").
 [bool effects(none)]
 word_item_valid([Course] course, [StringView] id) {
-  if(!id.startsWith("word:") || id.count() < 8 || (id.byteAt(5) != 48u8 && id.byteAt(5) != 49u8) || id.byteAt(6) != 58u8) {
+  if(!id.startsWith("word:") || id.count() < 8 || (id.byteAt(5) != 48u8 && id.byteAt(5) != 49u8 && id.byteAt(5) != 50u8) || id.byteAt(6) != 58u8) {
     return(false)
   }
   return(vocab_index(course.vocabulary, id.slice(7, id.count())) >= 0)
@@ -351,7 +370,9 @@ word_item_valid([Course] course, [StringView] id) {
 
 // Asks the word track `index * 2 + direction` as the pending question of a new turn.
 [TutorTurn effects(heap_alloc)]
-word_ask([Reference<Learner> mut] learner, [Course] course, [i32] index, [i32] direction) {
+word_ask([Reference<Learner> mut] learner, [Course] course, [i32] index, [i32] wanted) {
+  // A use question (direction 2) needs a sentence that fits; without one the word's recall is asked instead.
+  [i32] direction{if(wanted == 2 && !use_choose(learner, course, index), then() { 1 }, else() { wanted })}
   [TutorTurn mut] turn{turn_of("question", String{})}
   learner.turn = learner.turn + 1
   learner.phase = stringFrom("asking")
@@ -482,6 +503,9 @@ word_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber,
     again.outcome = 2
     return(again)
   }
+  if(word_pending_direction(learner) == 2) {
+    return(use_answer(learner, course, turnNumber, answer, false, day))
+  }
   [VocabEntry] entry{course.vocabulary[index]}
   if(learner.scaffold == 1) {
     return(word_probe_answer(learner, course, index, answer, day))
@@ -530,6 +554,9 @@ word_probe_answer([Reference<Learner> mut] learner, [Course] course, [i32] index
 word_give_up([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [i64] day) {
   if(word_pending_index(learner, course) < 0 || turnNumber != learner.turn) {
     return(word_stale())
+  }
+  if(word_pending_direction(learner) == 2) {
+    return(use_give_up(learner, course, turnNumber, day))
   }
   return(word_finish(learner, course, 1, textOf("That is fine."), day))
 }

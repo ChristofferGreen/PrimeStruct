@@ -161,8 +161,7 @@ of sync with them.
 | TODO-6615 | The word buttons of an order question do nothing without the script | ready | hsk1-tutor |
 | TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` | ready | optcpp-struct-layout |
 | TODO-6586 | Distractor tiles that grow with the use level | ready | hsk1-tutor |
-| TODO-6587 | Gap fill and build sentence questions grade the use track | ready | hsk1-tutor |
-| TODO-6588 | Slot frames: the word given, the learner fills the words around it | blocked | hsk1-tutor |
+| TODO-6588 | Slot frames: the word given, the learner fills the words around it | ready | hsk1-tutor |
 | TODO-6589 | Answer and transform frames | blocked | hsk1-tutor |
 | TODO-6590 | Picture frame: fill the slots to match the word's picture | blocked | hsk1-tutor |
 | TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | blocked | hsk1-tutor |
@@ -688,25 +687,12 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: distractors only.
   - repro: tile questions with only the needed tiles test order, not choice.
 
-- [ ] TODO-6587: Gap fill and build sentence questions grade the use track
+- [ ] TODO-6588: Slot frames: the word given, the learner fills the words around it
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1SentencePracticePlan.md section 3, frames A and H. Frame A: the selected sentence with the word missing, with its English meaning; answer by choice, tiles or typing. Frame H: an English sentence to give in Chinese, typed or tiled (tiles: TODO-6585, done), graded against accepted variants including word order. Both record the use track. Feedback per section 8.
-  - acceptance:
-    - web_tutor_check: a learner gets frame A at use level new and frame H later, and both record the use track
-  - stop_rule: frames A and H.
-  - repro: no question asks the learner to use a word in a sentence.
-
-- [ ] TODO-6588: Slot frames: the word given, the learner fills the words around it
-  - owner: ai
-  - status: blocked
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6587
   - scope: docs/Hsk1SentencePracticePlan.md sections 3 and 4, frames B to E (owner's idea, 2026-12-04): slot after, slot before, both sides, and frames with grammar words (＿＿ 在 ＿＿ 喝 ＿＿, ＿＿ 不 喝 ＿＿, ＿＿ 想 喝 ＿＿ 吗？). The frames a word gets follow its part of speech. Grading by TODO-6583: right and wrong record the use track; unsure records nothing, says it cannot check, shows model sentences and offers the flag (TODO-6450). Flagged pairs appear in a review list on /flagged and the coverage page; an approved pair goes into course/approved_pairs.json by hand.
   - acceptance:
     - web_tutor_check: 我 喝 茶 right, 喝 椅子 wrong with a reason, an uncovered pair unsure with the flag

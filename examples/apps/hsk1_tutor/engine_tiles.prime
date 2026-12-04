@@ -174,19 +174,24 @@ built_has([vector<i32>] slots, [i32] slot) {
   return(false)
 }
 
-// The sentence the built tiles spell: their words joined without spaces. Empty when the item has no tiles or nothing is built.
+// The words of `tiles` named by the built list, joined without spaces: the sentence the built tiles spell.
 [String effects(heap_alloc)]
-tiles_answer([Course] course, [Item] item, [i32] turn, [StringView] built) {
-  if(!item_has_tiles(item)) {
-    return(String{})
-  }
-  [vector<Tile>] tiles{item_tiles(course, item, turn)}
+tiles_spelled([vector<Tile>] tiles, [StringView] built) {
   [vector<i32>] slots{built_slots(built, tiles.count())}
   [String mut] text{String{}}
   for([i32 mut] n{0}; n < slots.count(); ++n) {
     text.appendString(tiles[slots[n]].hanzi)
   }
   return(text)
+}
+
+// The sentence the built tiles spell: their words joined without spaces. Empty when the item has no tiles or nothing is built.
+[String effects(heap_alloc)]
+tiles_answer([Course] course, [Item] item, [i32] turn, [StringView] built) {
+  if(!item_has_tiles(item)) {
+    return(String{})
+  }
+  return(tiles_spelled(item_tiles(course, item, turn), built))
 }
 
 // The built list after the tile at `slot` is tapped in the bank (added at the end) or `remove` is the position in the built

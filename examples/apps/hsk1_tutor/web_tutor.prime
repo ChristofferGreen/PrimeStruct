@@ -289,9 +289,8 @@ write_mode_button([/std/html/Writer mut] page, [StringView] mode, [StringView] l
 // so far (positions in the shown order). Both ways of answering are in the page; the mode field says which one counts, and the
 // script switches them without a reload (web_script.prime).
 [effects(heap_alloc)]
-write_tiles_input([/std/html/Writer mut] page, [Course] course, [Learner] learner, [Item] item, [i32] turn, [StringView] built) {
+write_tiles_input([/std/html/Writer mut] page, [Learner] learner, [vector<Tile>] tiles, [StringView] built) {
   [bool] tilesNow{learner.inputMode.view().equalsText("tiles")}
-  [vector<Tile>] tiles{item_tiles(course, item, turn)}
   [vector<i32>] slots{built_slots(built, tiles.count())}
   open_tag(page, "div", "inputmode")
   page.attribute("role", "group")
@@ -420,7 +419,7 @@ write_answer_controls([/std/html/Writer mut] page, [Course] course, [Learner] le
     }
     open_tag(page, "div", "answerbox")
     page.attribute("data-answer", if(learner.inputMode.count() > 0, then() { "chosen" }, else() { "default" }))
-    write_tiles_input(page, course, learner, item, turn, built.view())
+    write_tiles_input(page, learner, item_tiles(course, item, turn), built.view())
     open_tag(page, "div", "typing")
     page.attribute("data-typing", "1")
     if(learner.inputMode.view().equalsText("tiles")) {
@@ -610,6 +609,10 @@ session_percent([Learner] learner) {
 write_word_question([/std/html/Writer mut] page, [Course] course, [Learner] learner) {
   [i32] index{word_pending_index(learner, course)}
   [i32] direction{word_pending_direction(learner)}
+  if(direction == 2) {
+    write_use_question(page, course, learner)
+    return()
+  }
   [VocabEntry] entry{course.vocabulary[index]}
   page.beginForm("post", "/tutor/answer")
   page.attribute("class", "ask")

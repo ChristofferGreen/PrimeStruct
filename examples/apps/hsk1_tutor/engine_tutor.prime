@@ -243,6 +243,11 @@ tutor_next([Reference<Learner> mut] learner, [Course] course, [i64] day) {
     if(pick >= 0) {
       return(word_ask(learner, course, pick / 2, pick - (pick / 2) * 2))
     }
+    // No recognition or recall is due: a sentence for a word that has a recall answer is one question (engine_use.prime).
+    [i32] useWord{pick_use_word(learner, course, day)}
+    if(useWord >= 0) {
+      return(word_ask(learner, course, useWord, 2))
+    }
   }
   // The session runs its configured length: when the chooser has nothing (or its pick has no item left), more practice of
   // the lowest open skill follows; only when every open skill is out of items does the session end early.
@@ -400,6 +405,9 @@ tutor_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber
 // full miss. Word questions have no tiles: a tile answer to one is an empty answer.
 [TutorTurn effects(heap_alloc)]
 tutor_answer_tiles([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [StringView] built, [i64] day) {
+  if(use_pending(learner)) {
+    return(use_answer_tiles(learner, course, turnNumber, built, day))
+  }
   [i32] index{pending_index(learner, course)}
   if(word_pending(learner) || index < 0 || turnNumber != learner.turn) {
     return(tutor_answer(learner, course, turnNumber, String{}, day))

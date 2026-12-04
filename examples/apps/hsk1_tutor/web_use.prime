@@ -1,0 +1,108 @@
+// The question card of a use question (TODO-6587, engine_use.prime): frame A shows the sentence with the word blanked and its
+// meaning, frame H shows the meaning to say in Chinese. Both are answered by tapping tiles (the four words of the gap, or the
+// words of the sentence) or by typing; the Type / Tap words toggle and the tiles are those of the sentence questions
+// (web_tutor.prime), so a learner's choice carries over and tiles count half.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+[effects(heap_alloc)]
+write_use_stem([/std/html/Writer mut] page, [Course] course, [Learner] learner, [UseSentence] sentence, [VocabEntry] entry,
+               [i32] frame) {
+  if(frame == use_frame_gap()) {
+    open_tag(page, "p", "word")
+    page.attribute("lang", "zh-Hans")
+    [String] gap{use_gap_text(sentence, entry.hanzi.view())}
+    page.text(gap.view())
+    page.endElement("p")
+    text_tag(page, "p", "muted", sentence.meaning.view())
+    open_tag(page, "div", "stem")
+    page.attribute("id", "stem")
+    page.text("Which word is missing? Tap it or type it.")
+    page.endElement("div")
+  } else {
+    open_tag(page, "div", "stem")
+    page.attribute("id", "stem")
+    [String mut] stem{stringFrom("Say it in Chinese: ")}
+    stem.appendString(sentence.meaning)
+    page.text(stem.view())
+    page.endElement("div")
+  }
+  [String] fresh{use_new_word_note(learner, course, sentence, entry.hanzi.view())}
+  if(fresh.count() > 0) {
+    [String mut] note{stringFrom("New in this sentence: ")}
+    note.appendString(fresh)
+    text_tag(page, "p", "small", note.view())
+  }
+}
+
+[effects(heap_alloc)]
+write_use_question([/std/html/Writer mut] page, [Course] course, [Learner] learner) {
+  [i32] index{word_pending_index(learner, course)}
+  [VocabEntry] entry{course.vocabulary[index]}
+  [UseSentence] sentence{use_sentence(learner, course, entry.hanzi.view())}
+  [i32] frame{use_frame_shown(learner, sentence, entry.hanzi.view())}
+  [vector<Tile> mut] tiles{vector<Tile>()}
+  if(sentence.found) {
+    tiles = use_tiles(course, index, sentence, frame, learner.turn)
+  }
+  [bool] tilesAllowed{tiles.count() > 0}
+  page.beginForm("post", "/tutor/answer")
+  page.attribute("class", "ask")
+  [String] turnText{number_string(learner.turn)}
+  page.input("hidden", "turn", turnText.view())
+  if(tilesAllowed) {
+    // The first submit button answers the Enter key: the tiles and the toggle come before Check (see write_question).
+    open_tag(page, "button", "defaultsubmit")
+    page.attribute("type", "submit")
+    page.attribute("tabindex", "-1")
+    page.attribute("aria-hidden", "true")
+    page.text("Check")
+    page.endElement("button")
+  }
+  open_tag(page, "section", "card q")
+  page.attribute("aria-label", "Question")
+  text_tag(page, "p", "eyebrow",
+           if(frame == use_frame_gap(), then() { "Sentence practice: fill the gap" },
+              else() { "Sentence practice: say it in Chinese" }))
+  if(!sentence.found) {
+    text_tag(page, "p", "muted", "This sentence is not available any more. Press I don't know to go on.")
+  } else {
+    write_use_stem(page, course, learner, sentence, entry, frame)
+    [String mut] built{String{}}
+    if(learner.draftTurn == learner.turn) {
+      built = learner.draftBuilt
+    }
+    if(tilesAllowed) {
+      open_tag(page, "div", "answerbox")
+      page.attribute("data-answer", if(learner.inputMode.count() > 0, then() { "chosen" }, else() { "default" }))
+      write_tiles_input(page, learner, tiles, built.view())
+      open_tag(page, "div", "typing")
+      page.attribute("data-typing", "1")
+      if(learner.inputMode.view().equalsText("tiles")) {
+        page.booleanAttribute("hidden")
+      }
+      write_typed_field(page, !learner.inputMode.view().equalsText("tiles"))
+      page.endElement("div")
+      page.endElement("div")
+    } else {
+      write_typed_field(page, true)
+    }
+  }
+  page.endElement("section")
+  open_tag(page, "div", "row")
+  if(sentence.found) {
+    page.beginElement("button")
+    page.attribute("type", "submit")
+    page.attribute("class", "btn primary")
+    page.text("Check")
+    page.endElement("button")
+  }
+  secondary_button(page, "/tutor/dont-know", "I don't know")
+  page.endElement("div")
+  open_tag(page, "div", "row quiet-row")
+  secondary_button(page, "/tutor/just-tell-me", "Just tell me")
+  page.endElement("div")
+  page.endForm()
+}
