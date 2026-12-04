@@ -53,8 +53,8 @@ path_region_start([vector<PathStop>] stops, [i32] n) {
   return(start)
 }
 
-// The region whose gate the learner is waiting at, or -1: no stop is ready or in progress and a region that has a next region has
-// a gate that is not passed (TODO-6743), so Continue offers its check.
+// The region whose gate the learner is waiting at, or -1: no stop is ready or in progress and a region has a gate that is not open
+// (TODO-6743; the last region's gate closes the map, TODO-6803), so Continue offers its check.
 [i32 effects(none)]
 path_gate_wait([Course] course, [Learner] learner, [vector<PathStop>] stops) {
   for([i32 mut] n{0}; n < stops.count(); ++n) {
@@ -62,8 +62,8 @@ path_gate_wait([Course] course, [Learner] learner, [vector<PathStop>] stops) {
       return(-1)
     }
   }
-  for([i32 mut] r{0}; r + 1 < course.pathRegions.count(); ++r) {
-    if(!gate_passed(learner, course.pathRegions[r].id.view())) {
+  for([i32 mut] r{0}; r < course.pathRegions.count(); ++r) {
+    if(!region_gate_open(learner, course, r)) {
       return(r)
     }
   }
@@ -198,8 +198,12 @@ write_path_bar([/std/html/Writer mut] page, [Course] course, [Learner] learner, 
   if(gate >= 0 && due < path_many_due()) {
     next = stringFrom("Next: pass the ")
     next.appendString(course.pathRegions[gate].title)
-    next.append(" gate to open ")
-    next.appendString(course.pathRegions[gate + 1].title)
+    if(gate + 1 < course.pathRegions.count()) {
+      next.append(" gate to open ")
+      next.appendString(course.pathRegions[gate + 1].title)
+    } else {
+      next.append(" gate to close the path")
+    }
     href = stringFrom("/gate?region=")
     href.appendString(course.pathRegions[gate].id)
   }

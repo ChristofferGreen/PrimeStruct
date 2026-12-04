@@ -140,10 +140,7 @@ of sync with them.
 | TODO-6560 | Groups 1 and 5 can only hold lists of pronouns and numbers, not sentences or a story | ready | hsk1-tutor |
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6800 | A container whose course failed shows Up with a 502, but the exit path does not linger | ready | hsk1-tutor |
-| TODO-6802 | A learner who began a region before gates existed finds its later stops locked until the gate is passed | ready | hsk1-tutor |
-| TODO-6803 | The last region has no gate on the map, so its check cannot be taken | ready | hsk1-tutor |
 | TODO-6808 | The syllabus owner decides whether 外国 and 国外 become vocabulary entries | deferred | hsk1-tutor |
-| TODO-6813 | word_intro_page still carries the batch variant (inBatch, Next button) that no route uses any more | ready | hsk1-tutor |
 | TODO-6788 | The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line | ready | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
@@ -592,19 +589,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the decision is written in docs/Hsk1ContentGaps.md, and if the words are added, each has a group, a slot rule and three sentences per band
   - stop_rule: these three words; no other word-list change.
   - repro: `grep -c "得" examples/apps/hsk1_tutor/course/vocabulary.json` finds no 得 entry; a line 他写得很好。 is refused as a word of no group.
-
-- [ ] TODO-6813: word_intro_page still carries the batch variant (inBatch, Next button) that no route uses any more
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor first experience (found with TODO-6812)
-  - parallel_track: hsk1-tutor
-  - scope: since TODO-6812 the group flow shows a short card (`group_intro_view`), so `word_intro_page` in web_word.prime is only called with `inBatch` false from `/word`; the `inBatch`, `nextLabel` and `step` parameters and the Next form branch are dead. Remove them and the caller's arguments. Left alone in TODO-6812 to avoid a conflict with the part-of-speech work (TODO-6555) on the same function.
-  - acceptance:
-    - `word_intro_page` takes only the course, the index, the eyebrow and the due count; the page for /word is unchanged
-    - the app emits with `--emit=optcpp` and `python3 scripts/check_hsk1_startup.py` passes
-  - stop_rule: this function and its one caller.
-  - repro: `grep -n "inBatch" examples/apps/hsk1_tutor/web_word.prime` lists the unused branch.
 
 - [ ] TODO-6808: The syllabus owner decides whether 外国 and 国外 become vocabulary entries
   - owner: human
@@ -1587,26 +1571,3 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the deploy README and the container configuration.
   - repro: start the container on a course with a problem and read `docker ps` after a minute.
 
-- [ ] TODO-6802: A learner who began a region before gates existed finds its later stops locked until the gate is passed
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; found with TODO-6743)
-  - parallel_track: hsk1-tutor
-  - scope: group_gate_closed (engine_gates.prime) locks every group of a region whose previous gate is not in `gatesPassed`. A saved state from before gates (no `gates` object) that already finished groups of region 2 or later keeps the started groups in progress (group_state), but the groups it had not started are locked, and Continue offers the gate of region 1. Decide a migration: treat a gate as passed when any group of the region after it was started (a `groupProgress` entry with batches above 0), and show the gate open on the map the same way (write_path_wall takes the same answer).
-  - acceptance:
-    - an imported state with `groupProgress` in region 2 and no `gates` shows the Hello gate open and the Asking stops as the requirements say, not locked by the gate
-  - stop_rule: the migration of old states.
-  - repro: import a state whose groupProgress holds `this-and-that` with batches 1 and no `gates`: Asking's other groups read Locked and Continue says "pass the Hello gate".
-
-- [ ] TODO-6803: The last region has no gate on the map, so its check cannot be taken
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; found with TODO-6743)
-  - parallel_track: hsk1-tutor
-  - scope: walls and gates stand between two regions only (write_path_walls), so the last region ("School and work", gate skill A2) has a `gates` entry in path.json but nothing on the map to click: its check at `/gate?region=school-work` works by URL and opens nothing. Draw a closing gate at the end of the road (after the last stop) that links to it, or drop the entry from path.json and its validation.
-  - acceptance:
-    - the last region's check can be reached from the map, or the plan says the last region has none and path.json holds none
-  - stop_rule: the last gate.
-  - repro: open `/` and look for a gate after "Weather and health": there is none.

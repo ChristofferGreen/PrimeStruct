@@ -876,7 +876,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
       return()
     }
     [String] eyebrow{standalone_eyebrow(app.course, app.course.vocabulary[index].hanzi.view())}
-    response.html(word_intro_page(app.course, index, eyebrow.view(), false, "", 0, saved_due_count(app, request)))
+    response.html(word_intro_page(app.course, index, eyebrow.view(), saved_due_count(app, request)))
   })
   app.get("/groups", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

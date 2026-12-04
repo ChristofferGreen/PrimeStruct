@@ -55,11 +55,32 @@ group_region([Course] course, [i32] pos) {
   return(-1)
 }
 
+// Whether the gate that closes region `region` is open. It is open when the learner passed its check, and also (a migration of
+// the states saved before the gates existed, TODO-6802) when the learner already began a group of the region after it: that
+// learner is past the gate, so it neither locks the groups they have not started yet nor stands in the way on the map. The last
+// region has no region after it, so only its check opens its gate.
+[bool effects(none)]
+region_gate_open([Learner] learner, [Course] course, [i32] region) {
+  if(gate_passed(learner, course.pathRegions[region].id.view())) {
+    return(true)
+  }
+  if(region + 1 >= course.pathRegions.count()) {
+    return(false)
+  }
+  [StringView] ids{course.pathRegions[region + 1].groups.view()}
+  for([i32 mut] n{0}; n < list_count(ids, " "); ++n) {
+    if(group_batches_done(learner, list_piece(ids, " ", n)) > 0) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
 // Whether the gate of the region before the one of group `pos` is still closed: every group after the first region waits for it.
 [bool effects(none)]
 group_gate_closed([Learner] learner, [Course] course, [i32] pos) {
   [i32] region{group_region(course, pos)}
-  return(region > 0 && !gate_passed(learner, course.pathRegions[region - 1].id.view()))
+  return(region > 0 && !region_gate_open(learner, course, region - 1))
 }
 
 // Whether a check is under way.

@@ -37,13 +37,19 @@ is always the next stop.
   pages of the final assessment (`focus_begin`, the progress bar in the header, no feedback until the end, a stale turn records
   nothing) and every answer is ordinary evidence: a skill answer is independent evidence, a word answer a review of its track.
   **Pass rule: at least three quarters right (6 of 8).** A pass is stored in `Learner.gatesPassed` (the `gates` object of the
-  export; a state saved before has none and imports as no gate passed), shows the gate open on the map and opens the next region:
+  export), shows the gate open on the map and opens the next region:
   while the gate before a region is closed its groups are locked (shown locked, with "Requires the Hello gate (not yet)" on the
   groups list). A group the learner already began stays in progress, the side quest and the forks keep their own rules (a fork
   inside a later region waits with that region), and a failed check changes nothing but the evidence: the result page names the
   skills to practise (links to `/tutor?skill=`), the words missed, Practice and the Skill Map, and never blocks the reviews. A
   passed gate stays open. When nothing is ready or in progress the Continue bar offers the gate of the first region whose gate is
-  closed.
+  closed, the last region's included.
+  **The last region's gate** (TODO-6803) stands across the end of the road after the final stop, drawn like the others (the road
+  bends once more and goes through it, on the phone and the wide map) and linking to `/gate?region=school-work`; it opens no next
+  region, passing it only shows it open. **Old states** (TODO-6802): a state saved before the gates has no `gates` object, so no
+  gate was passed; one shared answer, `region_gate_open` (`engine_gates.prime`), treats a gate as open when it was passed or when
+  any group of the region after it has a `groupProgress` entry with batches above 0. The group locks, the map's walls, the gate
+  page and Continue all use it, so an imported old state shows the Hello gate open and its later stops as the requirements say.
 - **Review camp**: when reviews are due, a camp stands beside the current stop with the count. One tap away; it never
   blocks the path.
 - A **Continue** bar (bottom on a phone, top on a desktop) opens the next thing to do: due reviews first if many, else the

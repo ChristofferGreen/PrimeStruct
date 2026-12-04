@@ -113,13 +113,13 @@ write_gate_plaque([Reference<String> mut] out, [Learner] learner, [StringView] s
 
 // One wall with its gate across the map at y = `wy`; the road crosses at x = `roadX` (345 or 30 on the phone), the gate stands
 // on it (kept inside the map on the phone) and the plaque on the other side of the wall. `skills` are the gate skills of the
-// region the wall closes. `width` is the map's width and `wide` selects the wide layout's places.
+// region the wall closes and `open` is whether its gate is open (region_gate_open, engine_gates.prime). `closing` is the gate at the end of the road, after the
+// last stop (TODO-6803), which opens no next region. `width` is the map's width and `wide` selects the wide layout's places.
 [effects(heap_alloc)]
-write_path_wall([/std/html/Writer mut] page, [Learner] learner, [StringView] regionId, [StringView] regionTitle, [StringView] skills, [i32] roadX, [i32] wy, [i32] width, [bool] wide) {
+write_path_wall([/std/html/Writer mut] page, [Learner] learner, [bool] open, [bool] closing, [StringView] regionId, [StringView] regionTitle, [StringView] skills, [i32] roadX, [i32] wy, [i32] width, [bool] wide) {
   [bool] right{roadX > width / 2}
   [i32] gateX{if(wide, then() { roadX }, else() { if(right, then() { 337 }, else() { 38 }) })}
   [i32] count{list_count(skills, " ")}
-  [bool] open{gate_passed(learner, regionId)}
   [String mut] out{stringFrom("<g class='o'>")}
   out.appendString(wall_band_text(wy, width))
   out.append("<a class='gate' href='/gate?region=")
@@ -127,7 +127,7 @@ write_path_wall([/std/html/Writer mut] page, [Learner] learner, [StringView] reg
   out.append("' aria-label='")
   out.append("Gate of ")
   out.appendBytes(regionTitle.data, regionTitle.count())
-  out.append(if(open, then() { ", open. See the check and the Skill Map" }, else() { ", closed. Take the check to open the next region" }))
+  out.append(if(open, then() { ", open. See the check and the Skill Map" }, else() { if(closing, then() { ", closed. Take the check to finish the path" }, else() { ", closed. Take the check to open the next region" }) }))
   out.append("'><g transform='translate(")
   art_num(out, gateX)
   out.append(" ")

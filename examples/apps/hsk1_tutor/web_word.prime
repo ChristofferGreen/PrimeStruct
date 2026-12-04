@@ -658,17 +658,16 @@ write_advanced_section([/std/html/Writer mut] page, [Course] course, [VocabEntry
   page.endElement("details")
 }
 
-// The word introduction page for vocabulary entry `index`. `eyebrow` is the line above the word. In a batch (`inBatch`) the
-// page ends with the Next button (`nextLabel`, a POST of `step` to /group/next); otherwise it links back to the Words page
-// and to practising the word.
+// The word introduction page for vocabulary entry `index` (the Words page's `/word`). `eyebrow` is the line above the word; the
+// page ends with a link to practise the word and one back to the Words page. The group flow shows the short card instead.
 [String effects(heap_alloc)]
-word_intro_page([Course] course, [i32] index, [StringView] eyebrow, [bool] inBatch, [StringView] nextLabel, [i32] step, [i32] dueCount) {
+word_intro_page([Course] course, [i32] index, [StringView] eyebrow, [i32] dueCount) {
   [VocabEntry] entry{course.vocabulary[index]}
   [/std/html/Writer mut] page{/std/html/Writer{}}
   [String mut] title{entry.hanzi.view().toOwned()}
   title.append(" ")
   title.appendString(entry.pinyin)
-  layout_begin(page, title.view(), if(inBatch, then() { Place.path }, else() { Place.words }), dueCount, false)
+  layout_begin(page, title.view(), Place.words, dueCount, false)
   open_tag(page, "article", "card wordintro")
   page.attribute("aria-labelledby", "word-h")
   text_tag(page, "p", "eyebrow", eyebrow)
@@ -710,24 +709,11 @@ word_intro_page([Course] course, [i32] index, [StringView] eyebrow, [bool] inBat
   write_build_section(page, course, entry.hanzi.view())
   write_advanced_section(page, course, entry)
   open_tag(page, "div", "row")
-  if(inBatch) {
-    page.beginForm("post", "/group/next")
-    page.input("hidden", "step", number_string(step).view())
-    page.beginElement("button")
-    page.attribute("type", "submit")
-    page.attribute("class", "btn primary")
-    page.booleanAttribute("autofocus")
-    page.text(nextLabel)
-    page.endElement("button")
-    page.endForm()
-    link_tag(page, "/groups", "btn", "Back to the word groups")
-  } else {
-    [String mut] practise{stringFrom("/tutor?word=")}
-    practise.appendString(number_string(index))
-    practise.append("&intro=1")
-    link_tag(page, practise.view(), "btn primary", "Practise this word")
-    link_tag(page, "/words", "btn", "Back to Words")
-  }
+  [String mut] practise{stringFrom("/tutor?word=")}
+  practise.appendString(number_string(index))
+  practise.append("&intro=1")
+  link_tag(page, practise.view(), "btn primary", "Practise this word")
+  link_tag(page, "/words", "btn", "Back to Words")
   page.endElement("div")
   page.endElement("article")
   page.script("/static/strokes.js")

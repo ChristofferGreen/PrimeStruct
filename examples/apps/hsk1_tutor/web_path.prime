@@ -107,6 +107,24 @@ path_region_gap() {
   return(150)
 }
 
+// The road past the last stop, after its bend: the closing gate's wall stands `path_end_wall()` below the last row and the map
+// ends `path_end_height()` below it.
+[i32 effects(none)]
+path_end_wall() {
+  return(158)
+}
+
+[i32 effects(none)]
+path_end_height() {
+  return(215)
+}
+
+// The height of the map: the last row and room for the closing gate's wall.
+[i32 effects(none)]
+path_map_height([vector<PathStop>] stops) {
+  return(stops[stops.count() - 1].row + path_end_height())
+}
+
 [i32 effects(none)]
 path_top() {
   return(220)
@@ -430,6 +448,13 @@ path_road_data([vector<PathStop>] stops, [i32] left, [i32] right) {
       above = stops[n].row
     }
   }
+  [bool] endBend{lane + 1 - ((lane + 1) / 2) * 2 == 1}
+  d.append(if(endBend, then() { "A75,75 0 0 1 " }, else() { "A75,75 0 0 0 " }))
+  path_put(d, if(endBend, then() { right + 75 }, else() { left - 75 }))
+  d.append(",")
+  path_put(d, above + 75)
+  d.append("V")
+  path_put(d, above + path_end_wall() + 40)
   return(d)
 }
 
@@ -1160,12 +1185,16 @@ write_path_fork_marks([/std/html/Writer mut] page, [vector<PathStop>] stops, [Pa
   page.raw(out.view())
 }
 
-// The garden wall with its gate at every region border, closing the region before it with that region's gate skills.
+// The garden wall with its gate at every region border, closing the region before it with that region's gate skills, and a last one
+// across the end of the road after the final stop, closing the last region (TODO-6803).
 [effects(heap_alloc)]
 write_path_walls([/std/html/Writer mut] page, [Course] course, [Learner] learner, [vector<PathStop>] stops, [PathFrame] frame) {
-  for([i32 mut] n{0}; n + 1 < stops.count(); ++n) {
-    if(stops[n + 1].region != stops[n].region) {
-      write_path_wall(page, learner, course.pathRegions[stops[n].region].id.view(), course.pathRegions[stops[n].region].title.view(), course.pathRegions[stops[n].region].gates.view(), path_wall_x(stops[n].lane, frame), stops[n + 1].row - 152, frame.width, frame.wide)
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    [bool] closing{n + 1 == stops.count()}
+    if(closing || stops[n + 1].region != stops[n].region) {
+      [i32] region{stops[n].region}
+      [i32] wy{if(closing, then() { stops[n].row + path_end_wall() }, else() { stops[n + 1].row - 152 })}
+      write_path_wall(page, learner, region_gate_open(learner, course, region), closing, course.pathRegions[region].id.view(), course.pathRegions[region].title.view(), course.pathRegions[region].gates.view(), path_wall_x(stops[n].lane, frame), wy, frame.width, frame.wide)
     }
   }
 }
@@ -1230,7 +1259,7 @@ write_path_scenery([/std/html/Writer mut] page, [Course] course, [vector<PathSto
 // The phone layout of the map: one svg, 375 units wide (web_path_wide.prime has the wide one and the wrapper around both).
 [effects(heap_alloc)]
 write_path_map_phone([/std/html/Writer mut] page, [Course] course, [Learner] learner, [vector<PathStop>] stops, [i32] here, [i32] due) {
-  [i32] height{stops[stops.count() - 1].row + 130}
+  [i32] height{path_map_height(stops)}
   open_tag(page, "svg", "pathmap pathphone")
   [String mut] box{stringFrom("0 0 375 ")}
   path_put(box, height)

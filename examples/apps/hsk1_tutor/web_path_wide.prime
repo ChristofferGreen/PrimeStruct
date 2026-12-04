@@ -246,7 +246,7 @@ write_path_scenery_wide([/std/html/Writer mut] page, [Course] course, [vector<Pa
 [effects(heap_alloc)]
 write_path_map_wide([/std/html/Writer mut] page, [Course] course, [Learner] learner, [vector<PathStop>] stops, [i32] here, [i32] due) {
   [PathFrame] frame{path_frame_wide()}
-  [i32] height{stops[stops.count() - 1].row + 130}
+  [i32] height{path_map_height(stops)}
   open_tag(page, "svg", "pathmap pathwide")
   [String mut] box{stringFrom("0 0 960 ")}
   path_put(box, height)
@@ -295,8 +295,8 @@ write_path_maps([/std/html/Writer mut] page, [Course] course, [Learner] learner,
   write_path_map_phone(page, course, learner, stops, here, due)
   write_path_map_wide(page, course, learner, wide, here, due)
   if(here >= 0) {
-    [String] phone{wide_percent(stops[here].y - 100, stops[stops.count() - 1].row + 130)}
-    [String] desktop{wide_percent(wide[here].y - 100, wide[wide.count() - 1].row + 130)}
+    [String] phone{wide_percent(stops[here].y - 100, path_map_height(stops))}
+    [String] desktop{wide_percent(wide[here].y - 100, path_map_height(wide))}
     [String mut] style{stringFrom("--ht:")}
     style.appendString(phone)
     style.append(";--hw:")

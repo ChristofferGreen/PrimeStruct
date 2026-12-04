@@ -58,7 +58,7 @@ write_gate_skills([/std/html/Writer mut] page, [Course] course, [Learner] learne
 gate_intro_page([Course] course, [Learner] learner, [i64] day, [i32] region) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
   [StringView] id{course.pathRegions[region].id.view()}
-  [bool] passed{gate_passed(learner, id)}
+  [bool] passed{region_gate_open(learner, course, region)}
   [bool] last{region + 1 >= course.pathRegions.count()}
   layout_begin(page, "Region gate", Place.path, due_count(learner, day), false)
   open_tag(page, "section", if(passed, then() { "card passed" }, else() { "card" }))
