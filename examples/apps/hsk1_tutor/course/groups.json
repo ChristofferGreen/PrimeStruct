@@ -14222,16 +14222,6 @@
           "kind": "sentence"
         },
         {
-          "text": "同学们现在都正在学习汉语。",
-          "words": "同学 们 现在 都 正在 学习 汉语 。",
-          "meaning": "The students are all studying Chinese right now.",
-          "targets": "同学 现在 都 正在 学习 汉语",
-          "patterns": "G-progressive G-time G-ye-dou",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
           "text": "请给我一点儿时间，好吗？",
           "words": "请 给 我 一点儿 时间 ， 好 吗 ？",
           "meaning": "Please give me a little time, all right?",
@@ -15781,16 +15771,6 @@
           "meaning": "In the morning I eat fruit, and at noon I eat rice.",
           "targets": "早上 我 吃 水果 中午 米饭",
           "patterns": "G-time",
-          "band": "long",
-          "difficulty": 3,
-          "kind": "sentence"
-        },
-        {
-          "text": "我不吃菜，我吃水果。",
-          "words": "我 不 吃 菜 ， 我 吃 水果 。",
-          "meaning": "I will not have the dishes; I will have fruit.",
-          "targets": "我 不 吃 菜 水果",
-          "patterns": "G-bu",
           "band": "long",
           "difficulty": 3,
           "kind": "sentence"
@@ -18124,16 +18104,6 @@
           "kind": "sentence"
         },
         {
-          "text": "他对朋友都很好。",
-          "words": "他 对 朋友 都 很 好 。",
-          "meaning": "He is kind to all his friends.",
-          "targets": "他 对 朋友 都 很 好",
-          "patterns": "G-hen G-ye-dou",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
           "text": "你是中国人，对吗？",
           "words": "你 是 中国 人 ， 对 吗 ？",
           "meaning": "You are Chinese, right?",
@@ -19208,16 +19178,6 @@
           "kind": "sentence"
         },
         {
-          "text": "我的钱都买衣服了。",
-          "words": "我 的 钱 都 买 衣服 了 。",
-          "meaning": "I spent all my money on clothes.",
-          "targets": "我 钱 都 买 衣服",
-          "patterns": "G-de G-le G-money G-ye-dou",
-          "band": "medium",
-          "difficulty": 2,
-          "kind": "sentence"
-        },
-        {
           "text": "这个手机卖三千块。",
           "words": "这个 手机 卖 三 千 块 。",
           "meaning": "This phone sells for three thousand yuan.",
@@ -19768,6 +19728,16 @@
           "kind": "sentence"
         },
         {
+          "text": "一百块，好吗？",
+          "words": "一 百 块 ， 好 吗 ？",
+          "meaning": "A hundred yuan, OK?",
+          "targets": "一 百 块 好 吗",
+          "patterns": "G-ma G-money",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
           "text": "手机卖三千块。",
           "words": "手机 卖 三 千 块 。",
           "meaning": "The phone sells for three thousand yuan.",
@@ -19923,16 +19893,6 @@
           "meaning": "This is a hundred yuan.",
           "targets": "这个 要 一 百 块",
           "patterns": "G-demonstrative G-money G-xiang-yao",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "这个卖二百五。",
-          "words": "这个 卖 二 百 五 。",
-          "meaning": "This sells for two hundred and fifty.",
-          "targets": "这个 卖 二 百 五",
-          "patterns": "G-demonstrative",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
