@@ -40,10 +40,11 @@ use_frame_slot_grammar() {
   return(5)
 }
 
-// Whether `frame` (a use frame number) is one of the slot frames.
+// Whether `frame` (a use frame number) is graded by the slot grader: the slot frames B to E and the answer frame F
+// (engine_use_transform.prime). The transform frame G has a sentence of its own and is graded like the build.
 [bool effects(none)]
 use_frame_is_slots([i32] frame) {
-  return(frame >= use_frame_slot_after())
+  return(frame >= use_frame_slot_after() && frame <= 6)
 }
 
 // The most tiles a slot frame shows.
@@ -294,7 +295,7 @@ slot_candidates([Course] course, [vector<String>] taughtWords, [StringView] hanz
   return(frames)
 }
 
-// The slot frames `hanzi` gets, one for each kind that has an offered frame, easiest first: B, C, D, E. `rotate` (the turn)
+// The slot frames `hanzi` gets, one for each kind that has an offered frame, easiest first: B, C, D, E, then the answer F and the transform G. `rotate` (the turn)
 // varies which of several frames of a kind is shown.
 [vector<SlotFramePick> effects(heap_alloc)]
 slot_frame_picks([Course] course, [vector<String>] taughtWords, [StringView] hanzi, [i32] rotate) {
@@ -308,6 +309,14 @@ slot_frame_picks([Course] course, [vector<String>] taughtWords, [StringView] han
       picks.push(SlotFramePick{[kind] kind, [frame] frame})
     }
     kind = kind + 1
+  }
+  [SlotFramePick] answerPick{answer_pick(course, taughtWords, hanzi)}
+  if(answerPick.kind > 0) {
+    picks.push(answerPick)
+  }
+  [SlotFramePick] transformPick{transform_pick(course, taughtWords, hanzi)}
+  if(transformPick.kind > 0) {
+    picks.push(transformPick)
   }
   return(picks)
 }

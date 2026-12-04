@@ -10,7 +10,7 @@ import /std/text/view/*
 // The stem of a slot frame (TODO-6588): the frame with the placed words in its gaps, the given words with their meaning, and what to
 // do. `fillers` are the words placed so far, separated by spaces.
 [effects(heap_alloc)]
-write_slot_stem([/std/html/Writer mut] page, [Course] course, [StringView] frame, [StringView] fillers) {
+write_slot_stem([/std/html/Writer mut] page, [Course] course, [StringView] frame, [StringView] fillers, [string] instruction) {
   open_tag(page, "p", "word")
   page.attribute("lang", "zh-Hans")
   [String] shown{slot_frame_text(frame, fillers)}
@@ -24,7 +24,42 @@ write_slot_stem([/std/html/Writer mut] page, [Course] course, [StringView] frame
   }
   open_tag(page, "div", "stem")
   page.attribute("id", "stem")
-  page.text("Which words fit in the gaps? Tap one word for each gap, in order, or type the words separated by spaces.")
+  page.text(instruction)
+  page.endElement("div")
+}
+
+// The stem of the answer frame (TODO-6589): the question with its pinyin, then the answer with the placed word in its gap.
+[effects(heap_alloc)]
+write_answer_stem([/std/html/Writer mut] page, [Course] course, [Learner] learner, [StringView] frame, [StringView] fillers) {
+  [vector<String>] taughtWords{slot_taught_list(learner, course)}
+  [StringView] hanzi{list_piece(frame, " ", 1)}
+  [String] question{answer_question(course, taughtWords, frame, hanzi)}
+  open_tag(page, "p", "word")
+  page.attribute("lang", "zh-Hans")
+  [String] asked{joined_words(question.view())}
+  page.text(asked.view())
+  page.endElement("p")
+  [UseSentence] spoken{UseSentence{[found] true, [words] question}}
+  [String] pinyin{use_sentence_pinyin(course, spoken)}
+  text_tag(page, "p", "muted", pinyin.view())
+  write_slot_stem(page, course, frame, fillers, "Answer the question using the given word: tap the word that fills the gap, or type your answer as a sentence or as one word.")
+}
+
+// The stem of the transform frame (TODO-6589): the sentence to change, with its pinyin, and what to change it into.
+[effects(heap_alloc)]
+write_transform_stem([/std/html/Writer mut] page, [Course] course, [UseSentence] sentence) {
+  open_tag(page, "p", "word")
+  page.attribute("lang", "zh-Hans")
+  [String mut] shown{joined_words(sentence.base.view())}
+  shown.append("。")
+  page.text(shown.view())
+  page.endElement("p")
+  [UseSentence] spoken{UseSentence{[found] true, [words] sentence.base}}
+  [String] pinyin{use_sentence_pinyin(course, spoken)}
+  text_tag(page, "p", "muted", pinyin.view())
+  open_tag(page, "div", "stem")
+  page.attribute("id", "stem")
+  page.text(transform_instruction(sentence.task))
   page.endElement("div")
 }
 
@@ -45,6 +80,12 @@ use_eyebrow([i32] frame) {
   }
   if(frame == use_frame_slot_grammar()) {
     return("Sentence practice: fill the sentence")
+  }
+  if(frame == use_frame_answer()) {
+    return("Sentence practice: answer the question")
+  }
+  if(frame == use_frame_transform()) {
+    return("Sentence practice: change the sentence")
   }
   return("Sentence practice: say it in Chinese")
 }
@@ -83,8 +124,9 @@ write_use_stem([/std/html/Writer mut] page, [Course] course, [Learner] learner, 
 write_use_question([/std/html/Writer mut] page, [Course] course, [Learner] learner) {
   [i32] index{word_pending_index(learner, course)}
   [VocabEntry] entry{course.vocabulary[index]}
-  [UseSentence] sentence{use_sentence(learner, course, entry.hanzi.view())}
-  [i32] frame{use_frame_shown(learner, course, sentence, entry.hanzi.view())}
+  [UseSentence] picked{use_sentence(learner, course, entry.hanzi.view())}
+  [i32] frame{use_frame_shown(learner, course, picked, entry.hanzi.view())}
+  [UseSentence] sentence{use_sentence_shown(learner, course, entry.hanzi.view(), frame, picked)}
   [vector<Tile> mut] tiles{vector<Tile>()}
   if(sentence.found || use_frame_is_slots(frame)) {
     tiles = use_tiles(learner, course, index, sentence, frame, learner.turn)
@@ -116,9 +158,17 @@ write_use_question([/std/html/Writer mut] page, [Course] course, [Learner] learn
     if(use_frame_is_slots(frame)) {
       [SlotFramePick] pick{slot_frame_for_stage(learner, course, entry.hanzi.view(), use_stage(learner, entry.hanzi.view()))}
       [String] placed{slot_tiles_fillers(tiles, built.view())}
-      write_slot_stem(page, course, pick.frame.view(), placed.view())
+      if(pick.kind == use_frame_answer()) {
+        write_answer_stem(page, course, learner, pick.frame.view(), placed.view())
+      } else {
+        write_slot_stem(page, course, pick.frame.view(), placed.view(), "Which words fit in the gaps? Tap one word for each gap, in order, or type the words separated by spaces.")
+      }
     } else {
-      write_use_stem(page, course, learner, sentence, entry, frame)
+      if(frame == use_frame_transform()) {
+        write_transform_stem(page, course, sentence)
+      } else {
+        write_use_stem(page, course, learner, sentence, entry, frame)
+      }
     }
     if(tilesAllowed) {
       open_tag(page, "div", "answerbox")

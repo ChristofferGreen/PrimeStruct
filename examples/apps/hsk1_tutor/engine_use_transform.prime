@@ -1,0 +1,236 @@
+// Answer and transform frames of the use track (TODO-6589, docs/Hsk1SentencePracticePlan.md section 3, frames F and G). Both
+// come after the slot frames and before the build, and both are derived from the word's slot frame `我 喝 _` and the met words,
+// so they need no sentence data and no saved state.
+//
+//  * F, the answer: a question that asks for what goes after the word (你 喝 什么 ？). The learner answers with a sentence
+//    (我喝茶) or just the word (茶), by tapping the word or typing. It is graded as the slot frame `我 喝 _` with the slot
+//    grader (engine_slots.prime), so the open part follows the slot rules; an answer the rules cannot judge is unsure.
+//  * G, the transform: a sentence (我喝茶。) to change into a question (我喝茶吗？), a negative (我不喝茶。) or a done action
+//    (我喝茶了。). It is graded against the accepted variants like the build frame, and its tiles are the words of the new
+//    sentence. Which change is asked follows the turn. A change is only asked when its little word (吗, 不 or 没, 了) is met.
+//
+// Words this does not cover yet (a noun answered with itself, particles) keep the frames they had.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+[i32 effects(none)]
+use_frame_answer() {
+  return(6)
+}
+
+[i32 effects(none)]
+use_frame_transform() {
+  return(7)
+}
+
+[i32 effects(none)]
+transform_question() {
+  return(0)
+}
+
+[i32 effects(none)]
+transform_negative() {
+  return(1)
+}
+
+[i32 effects(none)]
+transform_done() {
+  return(2)
+}
+
+// The words of `list` joined without spaces.
+[String effects(heap_alloc)]
+joined_words([StringView] list) {
+  [String mut] text{String{}}
+  for([i32 mut] n{0}; n < list_count(list, " "); ++n) {
+    [StringView] token{list_piece(list, " ", n)}
+    text.appendBytes(token.data, token.count())
+  }
+  return(text)
+}
+
+// The slot frame an answer or transform is made from: `我 喝 _`, when the word is a verb with something after it and that
+// frame can be filled from the met words; empty otherwise.
+[String effects(heap_alloc)]
+answer_frame([Course] course, [vector<String>] taughtWords, [StringView] hanzi) {
+  if(!slot_word_is(course, hanzi, textOf("action")) || rule_index(course, hanzi, false) < 0 || slot_word_is(course, hanzi, textOf("particle"))) {
+    return(String{})
+  }
+  [String] taught{slot_taught_text(taughtWords)}
+  [String] frame{slot_join(textOf("我"), hanzi, textOf("_"), textOf(""), textOf(""))}
+  if(slot_valid_fillers(course, frame.view(), taughtWords, taught.view(), hanzi).count() == 0) {
+    return(String{})
+  }
+  return(frame)
+}
+
+// The word that fills the answer frame from the met words: the one the question is about.
+[String effects(heap_alloc)]
+answer_filler([Course] course, [vector<String>] taughtWords, [StringView] frame, [StringView] hanzi) {
+  [String] taught{slot_taught_text(taughtWords)}
+  return(slot_valid_fillers(course, frame, taughtWords, taught.view(), hanzi))
+}
+
+// The question the answer frame answers, as words separated by spaces (你 喝 什么 ？); empty when the learner has not met the
+// words it needs. The question word follows what the frame's filler is: who for a person, where for a place, else what.
+[String effects(heap_alloc)]
+answer_question([Course] course, [vector<String>] taughtWords, [StringView] frame, [StringView] hanzi) {
+  [String] taught{slot_taught_text(taughtWords)}
+  [String] filler{answer_filler(course, taughtWords, frame, hanzi)}
+  if(filler.count() == 0 || !list_has(taught.view(), " ", textOf("你"))) {
+    return(String{})
+  }
+  [String mut] asked{stringFrom("什么")}
+  if(slot_word_is(course, filler.view(), textOf("place"))) {
+    asked = stringFrom("哪儿")
+  }
+  if(slot_word_is(course, filler.view(), textOf("person"))) {
+    asked = stringFrom("谁")
+  }
+  if(!list_has(taught.view(), " ", asked.view())) {
+    return(String{})
+  }
+  return(slot_join(textOf("你"), hanzi, asked.view(), textOf("？"), textOf("")))
+}
+
+// The answer pick of `hanzi`: frame F with the slot frame it is graded as; `kind` is 0 when the word has none.
+[SlotFramePick effects(heap_alloc)]
+answer_pick([Course] course, [vector<String>] taughtWords, [StringView] hanzi) {
+  [String] frame{answer_frame(course, taughtWords, hanzi)}
+  if(frame.count() == 0 || answer_question(course, taughtWords, frame.view(), hanzi).count() == 0) {
+    return(SlotFramePick{})
+  }
+  return(SlotFramePick{[kind] use_frame_answer(), [frame] frame})
+}
+
+// The negation word that goes before `hanzi`: 没 for 有, else 不.
+[StringView effects(none)]
+negation_for([StringView] hanzi) {
+  if(hanzi.equalsText("有")) {
+    return(textOf("没"))
+  }
+  return(textOf("不"))
+}
+
+// The changes `hanzi` can be asked to make, by the little words the learner has met.
+[vector<i32> effects(heap_alloc)]
+transform_tasks([vector<String>] taughtWords, [StringView] hanzi) {
+  [String] taught{slot_taught_text(taughtWords)}
+  [vector<i32> mut] tasks{vector<i32>()}
+  if(list_has(taught.view(), " ", textOf("吗"))) {
+    tasks.push(transform_question())
+  }
+  if(list_has(taught.view(), " ", negation_for(hanzi))) {
+    tasks.push(transform_negative())
+  }
+  if(list_has(taught.view(), " ", textOf("了")) && !list_has(textOf("是 有 在 想 要 会 能 可以 喜欢 爱 叫"), " ", hanzi)) {
+    tasks.push(transform_done())
+  }
+  return(tasks)
+}
+
+// The transform pick of `hanzi`: frame G with the words of the sentence to change (我 喝 茶); `kind` is 0 when the word has none.
+[SlotFramePick effects(heap_alloc)]
+transform_pick([Course] course, [vector<String>] taughtWords, [StringView] hanzi) {
+  [String] frame{answer_frame(course, taughtWords, hanzi)}
+  if(frame.count() == 0 || transform_tasks(taughtWords, hanzi).count() == 0) {
+    return(SlotFramePick{})
+  }
+  [String] filler{answer_filler(course, taughtWords, frame.view(), hanzi)}
+  return(SlotFramePick{[kind] use_frame_transform(),
+                       [frame] slot_join(textOf("我"), hanzi, filler.view(), textOf(""), textOf(""))})
+}
+
+// The sentence of a transform question: `words` and `answers` are the changed sentence, `base` the sentence to change, `meaning`
+// says what the change is, and `task` is its number. `found` is false when the word has no transform.
+[UseSentence effects(heap_alloc)]
+use_transform_sentence([Learner] learner, [Course] course, [StringView] hanzi, [i32] turn) {
+  [vector<String>] taughtWords{slot_taught_list(learner, course)}
+  [SlotFramePick] pick{transform_pick(course, taughtWords, hanzi)}
+  [vector<i32>] tasks{transform_tasks(taughtWords, hanzi)}
+  if(pick.kind == 0 || tasks.count() == 0) {
+    return(UseSentence{})
+  }
+  [i32] task{tasks[remainder_i32(turn, tasks.count())]}
+  [StringView] base{pick.frame.view()}
+  [StringView] subject{list_piece(base, " ", 0)}
+  [StringView] verb{list_piece(base, " ", 1)}
+  [StringView] object{list_piece(base, " ", 2)}
+  [UseSentence mut] sentence{UseSentence{[found] true}}
+  sentence.id = stringFrom("transform:")
+  sentence.id.appendBytes(hanzi.data, hanzi.count())
+  sentence.base = base.toOwned()
+  sentence.task = task
+  [String mut] words{String{}}
+  [String mut] answers{String{}}
+  if(task == transform_question()) {
+    words = slot_join(subject, verb, object, textOf("吗"), textOf("？"))
+    answers = joined_words(words.view())
+    sentence.meaning = stringFrom("the same sentence as a question")
+  }
+  if(task == transform_negative()) {
+    words = slot_join(subject, negation_for(hanzi), verb, object, textOf("。"))
+    answers = joined_words(words.view())
+    sentence.meaning = stringFrom("the same sentence, saying it is not so")
+  }
+  if(task == transform_done()) {
+    words = slot_join(subject, verb, object, textOf("了"), textOf("。"))
+    answers = joined_words(words.view())
+    [String] early{slot_join(subject, verb, textOf("了"), object, textOf("。"))}
+    answers.append("|")
+    answers.appendString(joined_words(early.view()))
+    sentence.meaning = stringFrom("the same sentence, saying it already happened")
+  }
+  sentence.words = words
+  sentence.answers = answers
+  sentence.text = list_piece(answers.view(), "|", 0).toOwned()
+  return(sentence)
+}
+
+// What the learner is asked to do in a transform question.
+[string effects(none)]
+transform_instruction([i32] task) {
+  if(task == transform_question()) {
+    return("Change the sentence into a question: ask whether it is so. Tap the words or type it.")
+  }
+  if(task == transform_negative()) {
+    return("Change the sentence to say it is not so. Tap the words or type it.")
+  }
+  return("Change the sentence to say it has already happened. Tap the words or type it.")
+}
+
+// The typed or tapped answer to an answer question reduced to its filler: spaces, closing marks and a leading `我 喝` (or just
+// `喝`) are taken off, so 我喝茶, 我 喝 茶。 and 茶 all give 茶.
+[String effects(heap_alloc)]
+answer_fillers([StringView] answer, [StringView] hanzi) {
+  [String] spaced{slot_typed_fillers(answer)}
+  [String] flat{joined_words(spaced.view())}
+  [StringView] all{flat.view()}
+  [i32 mut] from{0}
+  [i32 mut] to{all.count()}
+  [bool mut] trimming{true}
+  while(trimming) {
+    trimming = false
+    for([i32 mut] n{0}; n < list_count(textOf("。 . ！ ! ？ ?"), " "); ++n) {
+      [StringView] mark{list_piece(textOf("。 . ！ ! ？ ?"), " ", n)}
+      [StringView] part{all.slice(from, to)}
+      if(part.count() > mark.count() && part.endsWith(mark)) {
+        to = to - mark.count()
+        trimming = true
+      }
+    }
+  }
+  [String mut] withSubject{stringFrom("我")}
+  withSubject.appendBytes(hanzi.data, hanzi.count())
+  [StringView] part{all.slice(from, to)}
+  if(part.count() > withSubject.count() && part.startsWith(withSubject.view())) {
+    from = from + withSubject.count()
+  } else {
+    if(part.count() > hanzi.count() && part.startsWith(hanzi)) {
+      from = from + hanzi.count()
+    }
+  }
+  return(all.slice(from, to).toOwned())
+}

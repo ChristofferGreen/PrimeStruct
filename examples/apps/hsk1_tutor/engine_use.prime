@@ -34,6 +34,8 @@ UseSentence() {
   [String mut] text{String{}}
   [String mut] meaning{String{}}
   [String mut] answers{String{}}
+  [String mut] base{String{}}
+  [i32 mut] task{0}
 }
 
 // Whether the pending question is a use question.
@@ -120,6 +122,15 @@ use_frame_shown([Learner] learner, [Course] course, [UseSentence] sentence, [Str
     return(pick.kind)
   }
   return(use_frame_build())
+}
+
+// The sentence the question of `frame` is about: the transform frame has one of its own, the others the selector's `picked`.
+[UseSentence effects(heap_alloc)]
+use_sentence_shown([Learner] learner, [Course] course, [StringView] hanzi, [i32] frame, [UseSentence copy] picked) {
+  if(frame == use_frame_transform()) {
+    return(use_transform_sentence(learner, course, hanzi, learner.turn))
+  }
+  return(picked)
 }
 
 // The sentence with the word blanked, words joined without spaces: 我＿＿茶。
@@ -230,8 +241,9 @@ use_tile_count([Learner] learner, [Course] course) {
     return(0)
   }
   [StringView] hanzi{course.vocabulary[index].hanzi.view()}
-  [UseSentence] sentence{use_sentence(learner, course, hanzi)}
-  [i32] frame{use_frame_shown(learner, course, sentence, hanzi)}
+  [UseSentence] picked{use_sentence(learner, course, hanzi)}
+  [i32] frame{use_frame_shown(learner, course, picked, hanzi)}
+  [UseSentence] sentence{use_sentence_shown(learner, course, hanzi, frame, picked)}
   if(!sentence.found && !use_frame_is_slots(frame)) {
     return(0)
   }
@@ -415,8 +427,9 @@ use_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, 
     return(word_stale())
   }
   [StringView] hanzi{course.vocabulary[index].hanzi.view()}
-  [UseSentence] sentence{use_sentence(learner, course, hanzi)}
-  [i32] frame{use_frame_shown(learner, course, sentence, hanzi)}
+  [UseSentence] picked{use_sentence(learner, course, hanzi)}
+  [i32] frame{use_frame_shown(learner, course, picked, hanzi)}
+  [UseSentence] sentence{use_sentence_shown(learner, course, hanzi, frame, picked)}
   if(use_frame_is_slots(frame)) {
     return(use_slot_answer(learner, course, index, sentence, answer, tiles, day))
   }
@@ -456,8 +469,9 @@ use_answer_tiles([Reference<Learner> mut] learner, [Course] course, [i32] turnNu
     return(word_stale())
   }
   [StringView] hanzi{course.vocabulary[index].hanzi.view()}
-  [UseSentence] sentence{use_sentence(learner, course, hanzi)}
-  [i32] frame{use_frame_shown(learner, course, sentence, hanzi)}
+  [UseSentence] picked{use_sentence(learner, course, hanzi)}
+  [i32] frame{use_frame_shown(learner, course, picked, hanzi)}
+  [UseSentence] sentence{use_sentence_shown(learner, course, hanzi, frame, picked)}
   if(!sentence.found && !use_frame_is_slots(frame)) {
     return(use_lost(learner))
   }
@@ -479,8 +493,11 @@ use_give_up([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber,
   if(index < 0 || turnNumber != learner.turn) {
     return(word_stale())
   }
-  [UseSentence] sentence{use_sentence(learner, course, course.vocabulary[index].hanzi.view())}
-  if(use_frame_is_slots(use_frame_shown(learner, course, sentence, course.vocabulary[index].hanzi.view()))) {
+  [StringView] hanzi{course.vocabulary[index].hanzi.view()}
+  [UseSentence] picked{use_sentence(learner, course, hanzi)}
+  [i32] frame{use_frame_shown(learner, course, picked, hanzi)}
+  [UseSentence] sentence{use_sentence_shown(learner, course, hanzi, frame, picked)}
+  if(use_frame_is_slots(frame)) {
     return(use_close(learner, course, index, 1, false, stringFrom("That is fine."), day))
   }
   if(!sentence.found) {

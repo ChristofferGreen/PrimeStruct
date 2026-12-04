@@ -164,13 +164,13 @@ of sync with them.
 | TODO-6615 | The word buttons of an order question do nothing without the script | ready | hsk1-tutor |
 | TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` | ready | optcpp-struct-layout |
 | TODO-6586 | Distractor tiles that grow with the use level | ready | hsk1-tutor |
-| TODO-6589 | Answer and transform frames | ready | hsk1-tutor |
 | TODO-6590 | Picture frame: fill the slots to match the word's picture | ready | hsk1-tutor |
 | TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | blocked | hsk1-tutor |
 | TODO-6592 | Due use reviews in the session mix | ready | hsk1-tutor |
 | TODO-6594 | Own sentence at the top level, never evidence | ready | hsk1-tutor |
 | TODO-6650 | Slot frames for time words and for words whose neighbours are other little words | ready | hsk1-tutor |
 | TODO-6651 | Typed slot answers without spaces are split by the vocabulary | ready | hsk1-tutor |
+| TODO-6655 | Answer frame for a noun: the question names the verb, the learner answers with the noun | ready | hsk1-tutor |
 | TODO-6652 | Slot frame search runs again on every request; keep it per turn | ready | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
@@ -690,18 +690,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - engine_check: no distractor completes an accepted variant; the count follows the level
   - stop_rule: distractors only.
   - repro: tile questions with only the needed tiles test order, not choice.
-
-- [ ] TODO-6589: Answer and transform frames
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1SentencePracticePlan.md section 3, frames F and G: answer a question with the word (你喝什么？ → 我喝茶 / 茶), and change a sentence into a question, a negative or a done action (了). Graded against accepted variants and, for the open part of an answer, the slot grader.
-  - acceptance:
-    - web_tutor_check: an answer frame and each transform are asked and graded
-  - stop_rule: frames F and G.
-  - repro: the learner never meets the word in a new kind of sentence.
 
 - [ ] TODO-6590: Picture frame: fill the slots to match the word's picture
   - owner: ai
@@ -1756,3 +1744,15 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - focused tests only (the owner's machine is slow)
   - stop_rule: bare names that match a root definition; no change to call resolution.
   - repro: `[return<int> effects(none)] helper() { [i32] main{3} return(main) }` and `[return<int> effects(none)] main() { return(helper()) }`; `primevm` reports the ambiguity.
+
+- [ ] TODO-6655: Answer frame for a noun: the question names the verb, the learner answers with the noun
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6589)
+  - parallel_track: hsk1-tutor
+  - scope: engine_use_transform.prime gives the answer frame F and the transform frame G only to verbs with an after rule (answer_frame). Plan section 3 also wants F for the word as the answer (你喝什么？ answered with 茶 when the target word is 茶): a noun, person or place word gets a question built from a met verb that accepts it (after_side), with the word itself graded exactly, and G stays verb-only. Particles keep A, F and G with a contrast (TODO-6556).
+  - acceptance:
+    - engine_check: a met food or drink noun gets an answer question naming a met verb that accepts it; 茶 right, a word the verb refuses wrong
+  - stop_rule: nouns only.
+  - repro: practise 茶 on the use track: it gets the gap, the slot frames and the build, never an answer question.

@@ -2876,6 +2876,7 @@ are left unarchived.
 | TODO-6585 | Tile input: type or tap words, for every sentence question | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6587 | Gap fill and build sentence questions grade the use track | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6588 | Slot frames: the word given, the learner fills the words around it | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6589 | Answer and transform frames | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6593 | Sentence templates with category slots | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6610 | List-like and fragment course lines are tagged as sentences, so the selector can offer them for use practice | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6611 | Most words have no sentence in the medium or long band, and 151 words have none at all | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |

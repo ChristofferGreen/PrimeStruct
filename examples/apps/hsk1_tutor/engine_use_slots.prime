@@ -120,7 +120,7 @@ use_slot_answer([Reference<Learner> mut] learner, [Course] course, [i32] index, 
   [StringView] hanzi{course.vocabulary[index].hanzi.view()}
   [SlotFramePick] pick{slot_frame_for_stage(learner, course, hanzi, use_stage(learner, hanzi))}
   [StringView] frame{pick.frame.view()}
-  [String] fillers{slot_typed_fillers(answer.view())}
+  [String] fillers{if(pick.kind == use_frame_answer(), then() { answer_fillers(answer.view(), hanzi) }, else() { slot_typed_fillers(answer.view()) })}
   [i32] slots{slot_open_count(frame)}
   if(fillers.count() == 0) {
     return(slot_again(learner, stringFrom("Tap the words or type them first, or press I don't know.")))
