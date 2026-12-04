@@ -153,7 +153,6 @@ of sync with them.
 | TODO-6475 | The HSK 1 course teaches and practises the school and work words | deferred | hsk1-tutor |
 | TODO-6476 | The HSK 1 course teaches and practises the health, leisure and wants words | deferred | hsk1-tutor |
 | TODO-6477 | The HSK 1 course teaches and practises the descriptions, questions, reference and social words | deferred | hsk1-tutor |
-| TODO-6478 | engine_check's tutor-flow test depends on which L2 item the chooser picks first | ready | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
@@ -215,7 +214,6 @@ of sync with them.
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
 - TODO-6468 (hsk1-tutor): character data, how each HSK 1 character is built and its stroke order
-- TODO-6478 (hsk1-tutor): engine_check's tutor-flow test depends on which L2 item the chooser picks first
 
 ### Immediate Next 10
 
@@ -761,18 +759,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the test case that expects `gap grammar G-ye-dou` in tests/unit/backend_host/test_hsk1_course.cpp is changed to the new gap list (or to none)
     - full release gate green
   - stop_rule: the words that are already taught; new vocabulary is TODO-6409.
-
-- [ ] TODO-6478: engine_check's tutor-flow test depends on which L2 item the chooser picks first
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (found by TODO-6470..6472)
-  - parallel_track: hsk1-tutor
-  - scope: `check_tutor_flow` in examples/apps/hsk1_tutor/engine_check.prime answers the first L2 task wrongly and expects a `probe` turn of the same question, which only happens when the chooser picks a typed item. A fresh learner wants difficulty 1, so adding a difficulty-1 L2 choice item (a lesson's meaning question) made the check fail (engine exit 1). The new L2 items had to be set to difficulty 2 to keep the earlier typed L2-c1 first. Make the test pick a typed L2 item by id (`L2-c1`) instead of by the chooser's order.
-  - acceptance:
-    - engine_check passes whatever difficulty-1 choice items L2 gains; the test names the item it misses
-  - repro: set `"difficulty": 1` on L2-c5 in course/items_location.json and run `primevm examples/apps/hsk1_tutor/engine_check.prime`: `FAIL the first miss offers a choice of the same question`.
-  - stop_rule: this one test; no engine behaviour change.
 
 - [ ] TODO-6409: The HSK 1 course teaches and practises the syllabus entries the inventory adds
   - owner: ai

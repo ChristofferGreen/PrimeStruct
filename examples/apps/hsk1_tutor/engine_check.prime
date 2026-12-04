@@ -357,6 +357,9 @@ check_tutor_flow([Reference<Checks> mut] c, [Course] course) {
   c.expect(task.skill.view().equalsText("L2") || task.skill.count() > 0, "the chooser recommends a task")
   [NextTask mut] where{task_for_skill(learner, course, textOf("L2"), false, "focus", textOf(""))}
   c.expect(where.itemId.count() > 0, "a task for L2 has an item")
+  // The flow below needs a typed item (a miss then offers a choice probe), so it names L2-c1 instead of trusting which
+  // item the chooser picks first (that changes whenever L2 gains an easier choice item).
+  where.itemId = stringFrom("L2-c1")
   [TutorTurn] first{tutor_begin(learner, course, where)}
   c.expect(first.questionId.count() > 0 && learner.phase.view().equalsText("asking"), "a turn asks one question")
   [i32] turn1{learner.turn}
