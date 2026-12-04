@@ -87,6 +87,17 @@ Shown when a batch starts, and again from /words at any time:
   我是学生 / 我也是学生;
 - a Next button; the page is not graded.
 
+Implementation (TODO-6500): `GET /word?w=N` is this page for one entry (the Words page links it as "Introduction");
+`GET /groups` lists the groups and `GET /group?id=ID` enters one. In a group the learner's place is `groupId`,
+`groupBatch` and `groupStep` (saved and exported, with `groupProgress`, the batches finished per group): steps 0 to
+size-1 are the introduction pages (`POST /group/next` moves on, nothing is recorded), then 2*size check questions in
+the Tutor (every word's recognition question, then every word's recall question; they are ordinary word reviews, so
+the FSRS tracks start there and a given-up question still moves the check on), then the batch is finished and the
+next one begins. The examples of a word are up to two sentences of its group that use it, as `details` elements.
+Strokes come from `GET /strokes/<character>` (percent-encoded), which reads course/strokes.json when asked and answers
+one character's line, so startup does not load the 510 KB; `/static/strokes.js` is loaded by the word page only.
+Part of speech and contrast pairs wait for data (TODO-6555, TODO-6556).
+
 ### 2a. How a character is built
 
 Only from a checked source, never invented. Most characters are not pictures: they join a meaning part and a sound

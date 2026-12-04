@@ -12,6 +12,9 @@ import<"./web_pinyin.prime">
 import<"./web_about.prime">
 import<"./web_explain.prime">
 import<"./web_images.prime">
+import<"./web_strokes.prime">
+import<"./web_words.prime">
+import<"./web_word.prime">
 import /std/collections/*
 import /std/http/*
 import /std/file/*
@@ -445,6 +448,70 @@ check_images([Reference<Checks> mut] c, [Course] course) {
   c.expect(drawn == 24, "24 words have a picture: 人, six greetings, seven people words and the ten numbers")
 }
 
+// The word introduction page (TODO-6500): characters, pinyin by tone, meaning, picture with alt text, how each character is
+// built, stroke figures and the examples; nothing graded, the script only for the stroke animation.
+[effects(heap_alloc)]
+check_word_intro([Reference<Checks> mut] c, [Course] course) {
+  [i32] student{vocab_index(course.vocabulary, textOf("学生"))}
+  c.expect(student >= 0, "学生 is in the vocabulary")
+  if(student < 0) {
+    return()
+  }
+  [VocabEntry] entry{course.vocabulary[student]}
+  [String] page{word_intro_page(course, student, textOf("Word"), false, textOf(""), 0)}
+  c.expect(has(page, "<h1 class=\"bigword\" id=\"word-h\" lang=\"zh-Hans\">学生</h1>"), "the word is the large heading")
+  c.expect(has(page, "<span class=\"tone2\">xué</span><span class=\"tone1\">shēng</span>"), "each syllable of the pinyin has its tone class")
+  [i32] friend{vocab_index(course.vocabulary, textOf("朋友"))}
+  c.expect(has(word_intro_page(course, friend, textOf("Word"), false, textOf(""), 0), "<span class=\"tone2\">péng</span><span class=\"tone5\">you</span>"),
+           "a neutral syllable has tone class 5")
+  c.expect(has(page, "class=\"meaning\"") && has(page, ">student</p>"), "the meaning is shown")
+  c.expect(has(page, "<img class=\"wordpic\" src=\"/images/xuesheng.svg\" alt=\"A child with a backpack holding a book\"") &&
+           entry.imageAlt.count() > 0, "the picture is served with its alt text")
+  c.expect(page.view().splitCount(textOf("<article class=\"char\">")) == 3 && has(page, "data-char=\"学\"") && has(page, "data-char=\"生\""),
+           "each character of the word has a card and a stroke figure")
+  c.expect(has(page, "8 strokes") && has(page, "5 strokes") && has(page, "Origin not told") && has(page, "Idea compound"),
+           "the stroke counts and the kind of each character are shown")
+  c.expect(has(page, "<span class=\"part\" lang=\"zh-Hans\">土</span> gives the meaning") && has(page, "A shoot"),
+           "the parts of a character and its hint are shown")
+  c.expect(has(page, "class=\"play\"") && has(page, "hidden") && has(page, "/static/strokes.js") && !has(page, "/static/app.js"),
+           "the play button is hidden until the script loads, and only the stroke script is used")
+  c.expect(has(page, "<details class=\"example\">") && has(page, "我是学生。") && has(page, "wǒ shì xuéshēng.") && has(page, "I am a student."),
+           "an example shows the sentence, with pinyin and meaning inside")
+  c.expect(has(page, "href=\"/tutor?word=") && has(page, "href=\"/words\"") && !has(page, "/group/next"), "a word opened from Words links back and to practice")
+  [i32] me{vocab_index(course.vocabulary, textOf("我"))}
+  [String] bare{word_intro_page(course, me, textOf("Word"), false, textOf(""), 0)}
+  c.expect(!has(bare, "<img") && !has(bare, "class=\"examples\"") && has(bare, "<span class=\"tone3\">wǒ</span>"),
+           "a word without a picture or an example shows neither")
+  [String] inBatch{word_intro_page(course, student, textOf("People - batch 1 of 3 - word 3 of 5"), true, textOf("Next word"), 2)}
+  c.expect(has(inBatch, "action=\"/group/next\"") && has(inBatch, "name=\"step\" value=\"2\"") && has(inBatch, ">Next word</button>") &&
+           has(inBatch, "batch 1 of 3"), "a page in a batch posts Next with its step")
+  [String] groups{groups_page(course, new_learner(course))}
+  c.expect(has(groups, "href=\"/group?id=people\"") && has(groups, "Start: People and who they are") && has(groups, "14 words in 3 batches; 0 finished."),
+           "the groups list links every group with its progress")
+  c.expect(has(words_page(course, new_learner(course), 5i64, textOf("")), "href=\"/word?w=0\"") &&
+           has(words_page(course, new_learner(course), 5i64, textOf("")), "href=\"/groups\""), "the Words page links the introductions and the groups")
+}
+
+// Stroke data is served one character at a time from the text of strokes.json (TODO-6500).
+[effects(heap_alloc)]
+check_strokes([Reference<Checks> mut] c, [Course] course) {
+  [String mut] sample{stringFrom("{\n  \"我\": {\"strokes\":[\"M 1 2 Z\"],\"medians\":[[[1,2],[3,4]]]},\n  \"你\": {\"strokes\":[\"M 5 6 Z\"],\"medians\":[[[5,6]]]}\n}\n")}
+  c.expect(stroke_entry(sample.view(), textOf("我")).view().equalsText("{\"strokes\":[\"M 1 2 Z\"],\"medians\":[[[1,2],[3,4]]]}"), "the entry of a character is its line without the comma")
+  c.expect(stroke_entry(sample.view(), textOf("你")).view().equalsText("{\"strokes\":[\"M 5 6 Z\"],\"medians\":[[[5,6]]]}"), "the last entry has no comma to remove")
+  c.expect(stroke_entry(sample.view(), textOf("他")).count() == 0, "a character with no entry gives an empty text")
+  [Response mut] ok{Response{}}
+  strokes_answer(ok, stroke_entry(sample.view(), textOf("我")).view())
+  c.expect(ok.status == 200 && ok.headerLines.view().contains(textOf("Content-Type: application/json")) &&
+           ok.headerLines.view().contains(textOf("Cache-Control: public, max-age=2592000\r\n")), "strokes answer JSON with a long cache lifetime")
+  [Response mut] missing{Response{}}
+  strokes_answer(missing, textOf(""))
+  c.expect(missing.status == 404, "no entry answers 404")
+  c.expect(stroke_character_valid(course, textOf("我")) && !stroke_character_valid(course, textOf("我你")) && !stroke_character_valid(course, textOf("../x")) &&
+           !stroke_character_valid(course, textOf("")) && !stroke_character_valid(course, textOf("猫猫")), "only one character of the course is served")
+  c.expect(has(strokes_script_text(), "/strokes/") && has(strokes_script_text(), "figure.strokes") && has(strokes_script_text(), "stroke-dashoffset"),
+           "the stroke script fetches a character and animates its strokes")
+}
+
 [int effects(heap_alloc, file_read, file_write)]
 main() {
   [CourseLoad] loaded{load_shipped_course()}
@@ -470,6 +537,8 @@ main() {
   check_level_five_pages(checks, course)
   check_style(checks)
   check_images(checks, course)
+  check_word_intro(checks, course)
+  check_strokes(checks, course)
   [String mut] out{String{}}
   for([i32 mut] n{0}; n < checks.failures.count(); ++n) {
     out.append("FAIL ")

@@ -1,0 +1,529 @@
+// The word introduction page (TODO-6500, docs/Hsk1WordGroupsPlan.md section 2) and the word groups list.
+//
+// `GET /word?w=N` shows one word, `GET /group?id=ID` the introduction page of the learner's place in a batch (Next goes to the
+// next word and, after the last one, to the check, which is a run of word reviews in the Tutor). A page has the word in
+// large characters, its pinyin with each syllable coloured by tone (the tone mark stays, so colour is never the only cue),
+// the meaning, the picture with its alt text, how each character is built with its stroke order, and the examples of the
+// group that use the word; tapping an example (a `details` element, so it works with the keyboard and without the script)
+// shows its pinyin and meaning. Nothing on the page is graded. The page works without the script: only the stroke animation
+// needs it (web_strokes.prime), and its place shows the character itself until the script has drawn it.
+//
+// Part of speech and the contrast pairs of words that cannot be drawn (的, 了, 也 ...) are not in the course data yet
+// (docs/todo.md), so the page shows neither.
+
+import<"./web_pages.prime">
+import<"./engine_text.prime">
+import<"./course_syllables.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// Whether `cp` is a letter of pinyin: a Latin letter or a tone-marked vowel (u-umlaut included).
+[bool effects(none)]
+is_pinyin_letter([i32] cp) {
+  return((cp >= 97 && cp <= 122) || pinyin_base(cp) > 0)
+}
+
+// The tone class of a syllable that starts at `from` and ends before `end` in the points of a pinyin run: 1 to 4 from its tone
+// mark, 5 when it has none (the neutral tone).
+[i32 effects(none)]
+syllable_tone_class([vector<i32>] points, [i32] from, [i32] end) {
+  for([i32 mut] n{from}; n < end; ++n) {
+    [i32] tone{pinyin_tone(points[n])}
+    if(tone > 0) {
+      return(tone)
+    }
+  }
+  return(5)
+}
+
+// Whether the toneless letters `letters` of the points `from` to `end` are a syllable of the table.
+[bool effects(heap_alloc)]
+run_syllable([StringView] table, [vector<i32>] points, [i32] from, [i32] end) {
+  [String mut] letters{String{}}
+  for([i32 mut] n{from}; n < end; ++n) {
+    [i32] base{pinyin_base(points[n])}
+    letters.pushCodePoint(if(base > 0, then() { base }, else() { points[n] }))
+  }
+  return(syllable_tones(table, letters.view()).count() > 0)
+}
+
+// Writes one coloured syllable: the points `from` to `end` as a span of class `tone1` to `tone5`.
+[effects(heap_alloc)]
+write_syllable([/std/html/Writer mut] page, [vector<i32>] points, [i32] from, [i32] end) {
+  [String mut] text{String{}}
+  for([i32 mut] n{from}; n < end; ++n) {
+    text.pushCodePoint(points[n])
+  }
+  [String mut] cls{stringFrom("tone")}
+  cls.appendString(number_string(syllable_tone_class(points, from, end)))
+  text_tag(page, "span", cls.view(), text.view())
+}
+
+// Writes a run of pinyin letters (`from` to `end` in `points`) cut into syllables: the cut that uses the longest syllables of
+// the standard table for the whole run (wǒmen is wǒ men, péngyou is péng you); a final r joins the syllable before it (nǎr). A run
+// that cannot be cut is one syllable.
+[effects(heap_alloc)]
+write_pinyin_run([/std/html/Writer mut] page, [StringView] table, [vector<i32>] points, [i32] from, [i32] end) {
+  [i32] length{end - from}
+  // reach[i] is 1 when the letters from `i` on can be cut into syllables (a lone r at the end counts).
+  [vector<i32> mut] reach{vector<i32>()}
+  for([i32 mut] n{0}; n <= length; ++n) {
+    reach.push(0)
+  }
+  reach[length] = 1
+  for([i32 mut] i{length - 1}; i >= 0; --i) {
+    if(i == length - 1 && pinyin_base(points[from + i]) == 0 && points[from + i] == 114 && i > 0) {
+      reach[i] = 1
+    }
+    for([i32 mut] j{i + 1}; j <= length && j - i <= 6; ++j) {
+      if(reach[j] == 1 && run_syllable(table, points, from + i, from + j)) {
+        reach[i] = 1
+      }
+    }
+  }
+  [i32 mut] at{0}
+  while(at < length) {
+    [i32 mut] stop{length}
+    [bool mut] found{false}
+    for([i32 mut] j{min_i32(length, at + 6)}; j > at && !found; --j) {
+      if(reach[j] == 1 && run_syllable(table, points, from + at, from + j)) {
+        stop = j
+        found = true
+      }
+    }
+    // A final r goes with the syllable before it.
+    if(stop < length && stop == length - 1 && points[from + stop] == 114) {
+      stop = length
+    }
+    if(!found) {
+      stop = length
+    }
+    write_syllable(page, points, from + at, from + stop)
+    at = stop
+  }
+}
+
+// Writes `pinyin` (tone-marked, as in vocabulary.json) with every syllable coloured by its tone; characters that are not
+// letters (a space, an apostrophe, a slash) are written as they are.
+[effects(heap_alloc)]
+write_pinyin_tones([/std/html/Writer mut] page, [StringView] pinyin) {
+  [String] table{syllable_table()}
+  [vector<i32>] points{code_points(pinyin)}
+  [i32 mut] n{0}
+  while(n < points.count()) {
+    [i32 mut] end{n}
+    while(end < points.count() && is_pinyin_letter(points[end])) {
+      end = end + 1
+    }
+    if(end == n) {
+      [String mut] other{String{}}
+      other.pushCodePoint(points[n])
+      page.text(other.view())
+      n = n + 1
+    } else {
+      write_pinyin_run(page, table.view(), points, n, end)
+      n = end
+    }
+  }
+}
+
+// What kind of character a record is, as a label.
+[string effects(none)]
+character_kind_label([StringView] kind) {
+  if(kind.equalsText("pictograph")) {
+    return("Picture character")
+  }
+  if(kind.equalsText("meaning_sound")) {
+    return("Meaning part and sound part")
+  }
+  if(kind.equalsText("idea_compound")) {
+    return("Idea compound")
+  }
+  return("Origin not told")
+}
+
+// "gives the meaning" or "gives the sound" for the role of a part.
+[string effects(none)]
+part_role_text([StringView] role) {
+  return(if(role.equalsText("sound"), then() { "gives the sound" }, else() { "gives the meaning" }))
+}
+
+// The tag with the number of strokes: "7 strokes".
+[String effects(heap_alloc)]
+stroke_count_text([i32] count) {
+  [String mut] text{String{}}
+  text.appendString(number_string(count))
+  text.append(if(count == 1, then() { " stroke" }, else() { " strokes" }))
+  return(text)
+}
+
+// One character of the word: the character with its kind, its parts, the hint, and the stroke figure the script animates.
+[effects(heap_alloc)]
+write_character_card([/std/html/Writer mut] page, [CharacterEntry] entry) {
+  open_tag(page, "article", "char")
+  open_tag(page, "div", "chardesc")
+  open_tag(page, "h3", "charhead")
+  open_tag(page, "span", "charbig")
+  page.attribute("lang", "zh-Hans")
+  page.text(entry.hanzi.view())
+  page.endElement("span")
+  text_tag(page, "span", "tag", character_kind_label(entry.kind.view()))
+  page.endElement("h3")
+  if(list_count(entry.parts.view(), " ") > 0) {
+    open_tag(page, "ul", "parts")
+    for([i32 mut] n{0}; n < list_count(entry.parts.view(), " "); ++n) {
+      [StringView] piece{list_piece(entry.parts.view(), " ", n)}
+      [i32] colon{piece.indexOfByte(58u8)}
+      if(colon > 0) {
+        open_tag(page, "li", "")
+        open_tag(page, "span", "part")
+        page.attribute("lang", "zh-Hans")
+        page.text(piece.slice(0, colon))
+        page.endElement("span")
+        page.text(" ")
+        page.text(part_role_text(piece.slice(colon + 1, piece.count())))
+        page.endElement("li")
+      }
+    }
+    page.endElement("ul")
+  }
+  text_tag(page, "p", "", entry.hint.view())
+  page.endElement("div")
+  open_tag(page, "figure", "strokes")
+  page.attribute("data-char", entry.hanzi.view())
+  open_tag(page, "div", "strokebox")
+  open_tag(page, "span", "fallback")
+  page.attribute("lang", "zh-Hans")
+  page.attribute("aria-hidden", "true")
+  page.text(entry.hanzi.view())
+  page.endElement("span")
+  page.endElement("div")
+  open_tag(page, "figcaption", "")
+  text_tag(page, "span", "small", stroke_count_text(entry.strokes).view())
+  page.beginElement("button")
+  page.attribute("type", "button")
+  page.attribute("class", "play")
+  [String mut] label{stringFrom("Play the stroke order of ")}
+  label.appendString(entry.hanzi)
+  page.attribute("aria-label", label.view())
+  page.booleanAttribute("hidden")
+  page.text("Play stroke order")
+  page.endElement("button")
+  page.endElement("figcaption")
+  page.endElement("figure")
+  page.endElement("article")
+}
+
+// "How the characters are built": one card per character of `hanzi` that has a record.
+[effects(heap_alloc)]
+write_build_section([/std/html/Writer mut] page, [Course] course, [StringView] hanzi) {
+  [vector<i32>] points{code_points(hanzi)}
+  [bool mut] any{false}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    [String mut] one{String{}}
+    one.pushCodePoint(points[n])
+    if(character_index(course.characters, one.view()) >= 0) {
+      any = true
+    }
+  }
+  if(!any) {
+    return()
+  }
+  open_tag(page, "section", "build")
+  page.attribute("aria-labelledby", "build-h")
+  open_tag(page, "h2", "")
+  page.attribute("id", "build-h")
+  page.text("How it is built and written")
+  page.endElement("h2")
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    [String mut] one{String{}}
+    one.pushCodePoint(points[n])
+    [i32] at{character_index(course.characters, one.view())}
+    if(at >= 0) {
+      write_character_card(page, course.characters[at])
+    }
+  }
+  page.endElement("section")
+}
+
+// The pinyin of a sentence line (its `words` tokens): the pinyin of each word with spaces between, punctuation as plain marks.
+[String effects(heap_alloc)]
+line_pinyin([Course] course, [GroupLine] line) {
+  [String mut] text{String{}}
+  for([i32 mut] n{0}; n < list_count(line.words.view(), " "); ++n) {
+    [StringView] token{list_piece(line.words.view(), " ", n)}
+    [i32] entry{vocab_index(course.vocabulary, token)}
+    if(entry >= 0) {
+      if(text.count() > 0) {
+        text.append(" ")
+      }
+      text.appendString(course.vocabulary[entry].pinyin)
+    } else {
+      if(token.startsWith("~")) {
+        if(text.count() > 0) {
+          text.append(" ")
+        }
+        [StringView] name{token.slice(1, token.count())}
+        text.appendBytes(name.data, name.count())
+      } else {
+        if(token.equalsText("。")) {
+          text.append(".")
+        } else {
+          if(token.equalsText("，") || token.equalsText("、")) {
+            text.append(",")
+          } else {
+            if(token.equalsText("？")) {
+              text.append("?")
+            } else {
+              if(token.equalsText("！")) {
+                text.append("!")
+              } else {
+                text.appendBytes(token.data, token.count())
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  return(text)
+}
+
+// How many example lines of group `group` use `word`.
+[i32 effects(none)]
+example_count([WordGroup] group, [StringView] word) {
+  [i32 mut] total{0}
+  for([i32 mut] n{0}; n < group.sentences.count(); ++n) {
+    if(list_has(group.sentences[n].words.view(), " ", word)) {
+      total = total + 1
+    }
+  }
+  return(total)
+}
+
+// At most two sentences of the word's own group that use the word, each as a `details` element: the sentence is what shows,
+// opening it shows its pinyin and meaning. A word whose group has no sentence for it shows none.
+[effects(heap_alloc)]
+write_examples([/std/html/Writer mut] page, [Course] course, [StringView] word) {
+  [i32] groupPos{group_of_word(course.groups, word)}
+  if(groupPos < 0 || example_count(course.groups[groupPos], word) == 0) {
+    return()
+  }
+  [WordGroup] group{course.groups[groupPos]}
+  open_tag(page, "section", "examples")
+  page.attribute("aria-labelledby", "examples-h")
+  open_tag(page, "h2", "")
+  page.attribute("id", "examples-h")
+  page.text("Examples")
+  page.endElement("h2")
+  text_tag(page, "p", "small", "Tap a sentence to see its pinyin and meaning.")
+  [i32 mut] shown{0}
+  for([i32 mut] n{0}; n < group.sentences.count() && shown < 2; ++n) {
+    if(list_has(group.sentences[n].words.view(), " ", word)) {
+      shown = shown + 1
+      open_tag(page, "details", "example")
+      open_tag(page, "summary", "")
+      open_tag(page, "span", "sentence")
+      page.attribute("lang", "zh-Hans")
+      page.text(group.sentences[n].text.view())
+      page.endElement("span")
+      page.endElement("summary")
+      [String] pinyin{line_pinyin(course, group.sentences[n])}
+      open_tag(page, "p", "pinyin small")
+      page.attribute("lang", "zh-Latn-pinyin")
+      page.text(pinyin.view())
+      page.endElement("p")
+      open_tag(page, "p", "")
+      page.attribute("lang", "en")
+      page.text(group.sentences[n].meaning.view())
+      page.endElement("p")
+      page.endElement("details")
+    }
+  }
+  page.endElement("section")
+}
+
+// The word introduction page for vocabulary entry `index`. `eyebrow` is the line above the word. In a batch (`inBatch`) the
+// page ends with the Next button (`nextLabel`, a POST of `step` to /group/next); otherwise it links back to the Words page
+// and to practising the word.
+[String effects(heap_alloc)]
+word_intro_page([Course] course, [i32] index, [StringView] eyebrow, [bool] inBatch, [StringView] nextLabel, [i32] step) {
+  [VocabEntry] entry{course.vocabulary[index]}
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  [String mut] title{entry.hanzi.view().toOwned()}
+  title.append(" ")
+  title.appendString(entry.pinyin)
+  layout_begin(page, title.view(), "Words", false)
+  open_tag(page, "article", "card wordintro")
+  page.attribute("aria-labelledby", "word-h")
+  text_tag(page, "p", "eyebrow", eyebrow)
+  open_tag(page, "h1", "bigword")
+  page.attribute("id", "word-h")
+  page.attribute("lang", "zh-Hans")
+  page.text(entry.hanzi.view())
+  page.endElement("h1")
+  open_tag(page, "p", "pinyin")
+  page.attribute("lang", "zh-Latn-pinyin")
+  write_pinyin_tones(page, entry.pinyin.view())
+  page.endElement("p")
+  open_tag(page, "p", "meaning")
+  page.attribute("lang", "en")
+  page.text(entry.gloss.view())
+  page.endElement("p")
+  if(entry.image.count() > 0) {
+    open_tag(page, "figure", "picture")
+    [String mut] src{stringFrom("/images/")}
+    src.appendString(entry.image)
+    page.voidElement("img")
+    page.attribute("class", "wordpic")
+    page.attribute("src", src.view())
+    page.attribute("alt", entry.imageAlt.view())
+    page.attribute("width", "160")
+    page.attribute("height", "160")
+    page.endElement("figure")
+  }
+  write_build_section(page, course, entry.hanzi.view())
+  write_examples(page, course, entry.hanzi.view())
+  open_tag(page, "div", "row")
+  if(inBatch) {
+    page.beginForm("post", "/group/next")
+    page.input("hidden", "step", number_string(step).view())
+    page.beginElement("button")
+    page.attribute("type", "submit")
+    page.attribute("class", "btn primary")
+    page.booleanAttribute("autofocus")
+    page.text(nextLabel)
+    page.endElement("button")
+    page.endForm()
+    link_tag(page, "/groups", "btn", "Back to the word groups")
+  } else {
+    [String mut] practise{stringFrom("/tutor?word=")}
+    practise.appendString(number_string(index))
+    link_tag(page, practise.view(), "btn primary", "Practise this word")
+    link_tag(page, "/words", "btn", "Back to Words")
+  }
+  page.endElement("div")
+  page.endElement("article")
+  page.script("/static/strokes.js")
+  layout_end(page)
+  return(page.out)
+}
+
+// The title line of a batch page: "People and who they are · Batch 1 of 3 · Word 2 of 5".
+[String effects(heap_alloc)]
+batch_eyebrow([WordGroup] group, [i32] batch, [i32] word, [i32] size) {
+  [String mut] text{group.title.view().toOwned()}
+  text.append(" - batch ")
+  text.appendString(number_string(batch + 1))
+  text.append(" of ")
+  text.appendString(number_string(group_batch_count(group)))
+  text.append(" - word ")
+  text.appendString(number_string(word + 1))
+  text.append(" of ")
+  text.appendString(number_string(size))
+  return(text)
+}
+
+// The line above a word opened from the Words page: its group, when it has one.
+[String effects(heap_alloc)]
+standalone_eyebrow([Course] course, [StringView] word) {
+  [i32] groupPos{group_of_word(course.groups, word)}
+  [String mut] text{stringFrom("Word")}
+  if(groupPos >= 0) {
+    text.append(" - ")
+    text.appendString(course.groups[groupPos].title)
+  }
+  return(text)
+}
+
+// The introduction page of the learner's place in a batch, or an empty text when the learner is not at an introduction.
+[String effects(heap_alloc)]
+group_intro_view([Course] course, [Learner] learner) {
+  if(!group_intro_active(learner, course)) {
+    return(String{})
+  }
+  [i32] pos{group_active(learner, course)}
+  [WordGroup] group{course.groups[pos]}
+  [i32] size{group_batch_size(group, learner.groupBatch)}
+  [i32] index{group_batch_word(course, group, learner.groupBatch, learner.groupStep)}
+  if(index < 0) {
+    return(String{})
+  }
+  [bool] last{learner.groupStep == size - 1}
+  [String] eyebrow{batch_eyebrow(group, learner.groupBatch, learner.groupStep, size)}
+  [String mut] label{stringFrom("Next word")}
+  if(last) {
+    label = stringFrom("Start the check")
+  }
+  return(word_intro_page(course, index, eyebrow.view(), true, label.view(), learner.groupStep))
+}
+
+// One group on the groups list: its title, goal, size and the batches the learner finished, and the button to start,
+// continue or review it.
+[effects(heap_alloc)]
+write_group_row([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i32] pos) {
+  [WordGroup] group{course.groups[pos]}
+  [i32] batches{group_batch_count(group)}
+  [i32] done{group_batches_done(learner, group.id.view())}
+  [bool] midway{group_active(learner, course) == pos}
+  open_tag(page, "li", "grouprow")
+  open_tag(page, "div", "")
+  text_tag(page, "h2", "", group.title.view())
+  text_tag(page, "p", "muted", group.goal.view())
+  [String] words{group_words(group)}
+  [String mut] figures{String{}}
+  figures.appendString(number_string(list_count(words.view(), " ")))
+  figures.append(" words in ")
+  figures.appendString(number_string(batches))
+  figures.append(if(batches == 1, then() { " batch; " }, else() { " batches; " }))
+  figures.appendString(number_string(done))
+  figures.append(" finished.")
+  text_tag(page, "p", "small", figures.view())
+  page.endElement("div")
+  [String mut] href{stringFrom("/group?id=")}
+  href.appendString(group.id)
+  [String mut] verb{stringFrom("Start")}
+  if(done > 0) {
+    verb = stringFrom("Next words")
+  }
+  if(done >= batches) {
+    verb = stringFrom("Review")
+  }
+  if(midway) {
+    verb = stringFrom("Continue")
+  }
+  [String mut] label{verb.view().toOwned()}
+  label.append(": ")
+  label.appendString(group.title)
+  open_tag(page, "a", "btn")
+  page.attribute("href", href.view())
+  page.attribute("aria-label", label.view())
+  page.text(verb.view())
+  page.endElement("a")
+  page.endElement("li")
+}
+
+// The word groups list (/groups): every group with where the learner is in it. Which groups are open to the learner is
+// shown by the Skill Map and Today (TODO-6503); here every group can be entered.
+[String effects(heap_alloc)]
+groups_page([Course] course, [Learner] learner) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Word groups", "Words", false)
+  open_tag(page, "div", "head")
+  text_tag(page, "h1", "big", "Word groups")
+  link_tag(page, "/words", "btn", "All words")
+  page.endElement("div")
+  text_tag(page, "p", "muted", "Each group has a few words about one topic. You meet 3 to 5 words at a time, one page each, then answer a short check. The pages are not graded; the check starts the review of those words.")
+  if(course.groups.count() == 0) {
+    text_tag(page, "p", "", "No word groups have been written yet.")
+  }
+  open_tag(page, "ul", "plain groups")
+  for([i32 mut] n{0}; n < course.groups.count(); ++n) {
+    write_group_row(page, course, learner, n)
+  }
+  page.endElement("ul")
+  layout_end(page)
+  return(page.out)
+}

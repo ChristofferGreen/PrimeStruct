@@ -109,6 +109,17 @@ group_index([vector<WordGroup>] groups, [StringView] id) {
   return(-1)
 }
 
+// The index of the record of the character `hanzi` (one character) in characters.json, or -1.
+[return<i32> effects(none)]
+character_index([vector<CharacterEntry>] characters, [StringView] hanzi) {
+  for([i32 mut] n{0}; n < characters.count(); ++n) {
+    if(characters[n].hanzi.view().equals(hanzi)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
 // The words of `group` in teaching order as one space-separated list (the batches without their `|` marks).
 [String effects(heap_alloc)]
 group_words([WordGroup] group) {

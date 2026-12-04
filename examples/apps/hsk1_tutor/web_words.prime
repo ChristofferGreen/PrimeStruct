@@ -101,6 +101,16 @@ write_word_row([/std/html/Writer mut] page, [Learner] learner, [VocabEntry] entr
   page.attribute("aria-label", label.view())
   page.text("Practise this word")
   page.endElement("a")
+  page.text(" ")
+  [String mut] intro{stringFrom("/word?w=")}
+  intro.appendString(number_string(index))
+  [String mut] introLabel{stringFrom("Introduction of ")}
+  introLabel.appendString(entry.hanzi)
+  open_tag(page, "a", "")
+  page.attribute("href", intro.view())
+  page.attribute("aria-label", introLabel.view())
+  page.text("Introduction")
+  page.endElement("a")
   page.endElement("td")
   page.endElement("tr")
 }
@@ -132,6 +142,7 @@ words_page([Course] course, [Learner] learner, [i64] day, [StringView] query) {
   layout_begin(page, "Words", "Words", true)
   open_tag(page, "div", "head")
   text_tag(page, "h1", "big", "Words")
+  link_tag(page, "/groups", "btn", "Word groups")
   link_tag(page, "/stories", "btn", "Stories")
   link_tag(page, "/tutor", "btn", "Open the Tutor")
   page.endElement("div")

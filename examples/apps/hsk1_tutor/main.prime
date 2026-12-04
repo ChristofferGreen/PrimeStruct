@@ -28,6 +28,11 @@
 //   POST /import            checks the pasted state, then replaces the learner's
 //   POST /session /target /focus /save     session length (5, 10 or 20), mastery target (4 or 5), focus skill, save now
 //   GET  /static/style.css /static/app.js  the stylesheet and the one script, static files compiled into the program     GET /healthz  "ok"
+//   GET  /word?w=N          the introduction page of one vocabulary entry (reads the course only)   GET /groups  the word groups
+//   GET  /group?id=ID       enters a group: the introduction page of the learner's place in its batch, or the batch check (/tutor)
+//   POST /group/next        step=N: Next on an introduction page; after the last one the check follows in the Tutor
+//   GET  /strokes/<char>    the strokes and median lines of one character as JSON (read from strokes.json when asked, never at startup)
+//   GET  /static/strokes.js the stroke animation script, loaded only by the word page
 //   GET  /images/<file>.svg the word picture course/images/<file>.svg (image/svg+xml, cached 30 days; 404 for any other name)
 // A visitor gets a session cookie ("sid", in memory, 30 minutes idle) and a persistent cookie ("learner", one year): the
 // learner's state is written to DATA_DIR/<learner>.json after every change, and a visitor whose session is gone (a
@@ -45,6 +50,8 @@ import<"./web_ask.prime">
 import<"./web_story.prime">
 import<"./web_pinyin.prime">
 import<"./web_images.prime">
+import<"./web_strokes.prime">
+import<"./web_word.prime">
 import<"./web_about.prime">
 import<"./web_flagged.prime">
 import<"./web_explain.prime">
@@ -231,6 +238,10 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     }
     if(learner.phase.view().equalsText("done")) {
       turn = tutor_next(learner, app.course, day)
+    }
+    // The check of a word group batch comes before any other question (engine_groups.prime).
+    if(!learner.phase.view().equalsText("asking") && turn.kind.count() == 0 && group_check_active(learner, app.course)) {
+      turn = group_check_next(learner, app.course)
     }
     if(!learner.phase.view().equalsText("asking") && turn.kind.count() == 0) {
       [NextTask mut] task{choose_task(learner, app.course, day)}
@@ -665,6 +676,71 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
   })
   app.get("/images/:name", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     serve_image(response, app.courseDir.view(), request.pathParam("name"))
+  })
+  // The strokes of one character, read from strokes.json when asked; no session is opened.
+  app.get("/strokes/:name", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [String] hanzi{request.pathParamDecoded("name")}
+    serve_strokes(response, app.course, app.courseDir.view(), hanzi.view())
+  })
+  app.get("/static/strokes.js", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    response.header("Cache-Control", "public, max-age=3600")
+    response.text(strokes_script_text().view(), "text/javascript; charset=utf-8")
+  })
+  // One word's introduction page (the Words page links it); it reads the course only, so no session is opened.
+  app.get("/word", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [i32] index{request.queryParam("w").view().parseI32Or(-1)}
+    if(index < 0 || index >= app.course.vocabulary.count()) {
+      response.redirect("/words")
+      return()
+    }
+    [String] eyebrow{standalone_eyebrow(app.course, app.course.vocabulary[index].hanzi.view())}
+    response.html(word_intro_page(app.course, index, eyebrow.view(), false, "", 0))
+  })
+  app.get("/groups", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    response.html(groups_page(app.course, learner))
+  })
+  // Enters a group (or continues its batch): the introduction page of the learner's place, or the check when the
+  // introductions are read.
+  app.get("/group", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    [String] wanted{request.queryParam("id")}
+    [i32] pos{group_position(app.course, wanted.view())}
+    if(pos < 0) {
+      response.redirect("/groups")
+      return()
+    }
+    group_start(learner, app.course, pos)
+    save_learner(app, learner)
+    if(group_check_active(learner, app.course)) {
+      response.redirect("/tutor")
+      return()
+    }
+    [String] html{group_intro_view(app.course, learner)}
+    if(html.count() == 0) {
+      response.redirect("/groups")
+      return()
+    }
+    response.html(html)
+  })
+  app.post("/group/next", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    group_intro_next(learner, app.course, request.formParam("step").view().parseI32Or(-1))
+    save_learner(app, learner)
+    if(group_check_active(learner, app.course)) {
+      response.redirect("/tutor")
+      return()
+    }
+    if(group_intro_active(learner, app.course)) {
+      [String mut] back{stringFrom("/group?id=")}
+      back.appendString(learner.groupId)
+      response.redirect(back.view())
+      return()
+    }
+    response.redirect("/groups")
   })
   app.get("/healthz",[]([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     response.text("ok", "text/plain; charset=utf-8")

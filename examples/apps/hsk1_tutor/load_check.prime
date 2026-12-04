@@ -213,7 +213,7 @@ check_groups_loaded([Reference<Checks> mut] c) {
   c.expect(group.batches.view().equalsText("是 不 学生 老师 朋友|医生 同学 先生 女士 男|女 您 大家 小朋友"), "group batches")
   c.expect(group.requires.view().equalsText("me-and-you") && group.skills.view().equalsText("G1"), "group requirements")
   c.expect(group.reviewedBy.count() == 0 && group.reviewedOn.count() == 0, "the sample group is unreviewed")
-  c.expect(group.sentences.count() == 2 && group.story.count() == 4 && group.questions.count() == 2, "sentence, story and question counts")
+  c.expect(group.sentences.count() == 10 && group.story.count() == 4 && group.questions.count() == 2, "sentence, story and question counts")
   c.expect(group.sentences[1].text.view().equalsText("你不是老师。") && group.sentences[1].words.view().equalsText("你 不 是 老师 。") &&
            group.sentences[1].meaning.view().equalsText("You are not a teacher."), "a sentence with its words and meaning")
   c.expect(group.story[3].text.view().equalsText("他是老师。"), "the last story line")

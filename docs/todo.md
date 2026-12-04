@@ -132,10 +132,13 @@ of sync with them.
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
-| TODO-6500 | Word introduction page and the batch flow | ready | hsk1-tutor |
-| TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
-| TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
+| TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | ready | hsk1-tutor |
+| TODO-6503 | Today, the Skill Map and the Words page show word groups | ready | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
+| TODO-6555 | Vocabulary entries carry a part of speech and the introduction page shows it | ready | hsk1-tutor |
+| TODO-6556 | Contrast pairs for the words that cannot be drawn, and names in example lines have pinyin | ready | hsk1-tutor |
+| TODO-6557 | `f(course, g(course)).count()` on a String call result fails VM lowering with "cannot resolve struct layout: Course" | ready | vm-lowering |
+| TODO-6558 | `primec --emit=optcpp` cannot resolve struct layout: Course for a struct field passed as an argument or a call result used as an argument | ready | vm-lowering |
 | TODO-6526 | `f(course, x).field.count()` on a call result fails VM lowering with "cannot resolve struct layout: Course" | ready | vm-lowering |
 | TODO-6464 | A plain float literal stays `f32` in an `f64` context and silently loses digits | ready | literal-inference |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
@@ -204,7 +207,8 @@ of sync with them.
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6500 (hsk1-tutor): word introduction page and the batch flow
+- TODO-6502 (hsk1-tutor): write word groups 1 to 5: introductions, examples, story and questions
+- TODO-6503 (hsk1-tutor): Today, the Skill Map and the Words page show word groups
 
 ### Immediate Next 10
 
@@ -548,28 +552,13 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 
 
-- [ ] TODO-6500: Word introduction page and the batch flow
+- [ ] TODO-6502: Write word groups 1 to 5: introductions, examples, story and questions
   - owner: ai
   - status: ready
   - created_at: 2026-12-03
   - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordGroupsPlan.md section 2. A page per word: large characters, pinyin with each syllable's tone coloured, part of speech and meaning, the illustration or the contrast pair, each character's build and an animated stroke order, one or two example sentences that show pinyin and meaning when tapped, Next. In the tutor, an open group runs its batches: introduce 3 to 5 words, then a short check (recognition, then recall) that starts each word's FSRS tracks (TODO-6447); the introduction itself is not graded. Reachable again from /words. Keyboard usable, 390 px wide, works without the script except the stroke animation.
-  - acceptance:
-    - web_tutor_check: a learner entering a group sees the batch's introductions, then the check; the word tracks start only after the check
-    - web_check: the page has the characters, pinyin, meaning, image with alt text, the character parts and the examples
-  - stop_rule: the page and the batch flow; stories are TODO-6501.
-  - repro: a new word appears first inside a graded question, with no introduction.
-
-- [ ] TODO-6502: Write word groups 1 to 5: introductions, examples, story and questions
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6500
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6500
-  - scope: docs/Hsk1WordGroupsPlan.md sections 1, 4 and 5. For the first five groups of the final sequence: example sentences for each word, the group story (5 to 10 sentences, about 95 percent known words), 2 or 3 comprehension questions, all segmented and checked against the building order. Natural Mandarin within the limits; nothing copied from the official syllabus. Mark the groups ready for native-speaker review (reviewed_by empty until a reviewer reads them) and list them for review on the coverage page.
+  - scope: docs/Hsk1WordGroupsPlan.md sections 1, 4 and 5. For the first five groups of the final sequence: example sentences for each word, the group story (5 to 10 sentences, about 95 percent known words), 2 or 3 comprehension questions, all segmented and checked against the building order. Natural Mandarin within the limits; nothing copied from the official syllabus. Mark the groups ready for native-speaker review (reviewed_by empty until a reviewer reads them) and list them for review on the coverage page. The word introduction page (TODO-6500) shows up to two of a group's sentences per word and nothing for a word with none, so every word of the five groups needs at least one example, and the people group's 先生 and 女士 have none yet (they need names with pinyin, see TODO-6556).
   - acceptance:
     - course_check passes with the five groups complete (words, pictures, examples, story, questions)
     - the groups can be played end to end on the deployed app
@@ -578,17 +567,66 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6503: Today, the Skill Map and the Words page show word groups
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6500
+  - status: ready
   - created_at: 2026-12-03
   - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
   - parallel_track: hsk1-tutor
-  - depends_on: TODO-6500
   - scope: docs/Hsk1WordGroupsPlan.md section 1. Today offers the next open group beside the next skill; the Skill Map shows the groups (open, in progress, done) with their requirements; /words can be browsed by group; skill quick lessons that use a word link to its introduction page. The group progress is in the export.
   - acceptance:
     - web_check: a learner with group 1 done sees group 2 offered on Today and marked open on the map
   - stop_rule: navigation and display only.
   - repro: Today and the map show skills only.
+
+- [ ] TODO-6555: Vocabulary entries carry a part of speech and the introduction page shows it
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor word groups (found implementing TODO-6500)
+  - parallel_track: hsk1-tutor
+  - scope: docs/Hsk1WordGroupsPlan.md section 2 asks the word page for the part of speech beside the meaning, but course/vocabulary.json has no such field, so the page of TODO-6500 shows the meaning only. Add an optional `pos` field (noun, verb, adjective, adverb, pronoun, measure word, particle, number, conjunction, ... a small checked set) to `VocabEntry`, load it, validate it in course_check, fill it for the entries of groups 1 to 5 (the rest when their group's content is written) and show it on the introduction page under the meaning.
+  - acceptance:
+    - course_check refuses an unknown `pos` value
+    - web_check: the page of 学生 says noun, and a word without `pos` shows none
+  - stop_rule: the field, its check, groups 1 to 5 and the display; the other groups are filled with their content leaves.
+  - repro: open /word?w=11 (学生): the page has no part of speech.
+
+- [ ] TODO-6556: Contrast pairs for the words that cannot be drawn, and names in example lines have pinyin
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor word groups (found implementing TODO-6500)
+  - parallel_track: hsk1-tutor
+  - scope: docs/Hsk1WordGroupsPlan.md section 2: a word marked `contrast` (的, 了, 也, 很, 都, 吗 ... 185 entries) gets a contrast pair on its page instead of a picture (我是学生 / 我也是学生), but the course data has no field for the pair, so TODO-6500 shows only the examples for those words. Add `contrast` to the entry or the group (two lines, each segmented like a sentence, with meanings), validate it against the building order, show it on the page for contrast words, and write the pairs of groups 1 to 5. Also, a name token (`~王`) in a sentence has no pinyin, so the page cannot show the pinyin of 王先生 or 李女士; give a name token its pinyin (for example `~王:wáng`) so 先生 and 女士 can have examples.
+  - acceptance:
+    - web_check: the page of 也 shows a pair with pinyin and meaning on tap; a picture word shows none
+    - course_check refuses a pair that uses a word outside the building order
+  - stop_rule: the data field, the check, the display and groups 1 to 5; later groups with their content.
+  - repro: open /word?w=N for 也: no contrast pair is shown, only the group's examples (none yet).
+
+- [ ] TODO-6557: `f(course, g(course)).count()` on a String call result fails VM lowering with "cannot resolve struct layout: Course"
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: vm-lowering (found implementing TODO-6500; the same family as TODO-6526)
+  - parallel_track: vm-lowering
+  - scope: in examples/apps/hsk1_tutor/web_tutor_check.prime a check wrote `c.expect(group_intro_view(course, new_learner(course)).count() == 0, "...")`, where `group_intro_view([Course] course, [Learner] learner)` returns a `String`; `primevm` stopped with `VM lowering error: vm backend cannot resolve struct layout: Course [PSC2001]` at the call. Binding the learner and the result first (`[Learner] outside{new_learner(course)}`, `[String] none{group_intro_view(course, outside)}`, `none.count()`) lowers and runs. TODO-6526 is the same message for a field of a call result; this is a method call on a call result whose argument is itself a call taking the struct. Re-check on a current build, then fix the lowering or give a diagnostic that names the cause; close TODO-6526 with it when one fix covers both.
+  - acceptance:
+    - the repro lowers and runs, or fails with a diagnostic that names the real limit
+    - focused tests only
+  - stop_rule: this lowering failure and TODO-6526's, no change to struct layout.
+  - repro: in check_group_batches of web_tutor_check.prime put the one-line form back (`group_intro_view(course, new_learner(course)).count() == 0`), then `primevm examples/apps/hsk1_tutor/web_tutor_check.prime` from the repository root.
+
+- [ ] TODO-6558: `primec --emit=optcpp` cannot resolve struct layout: Course for a struct field passed as an argument or a call result used as an argument
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: vm-lowering (found implementing TODO-6500; the same family as TODO-6526 and TODO-6557, in the optcpp backend)
+  - parallel_track: vm-lowering
+  - scope: two shapes failed `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime` with `optimized C++ backend cannot resolve struct layout: Course [PSC2001]` although the VM ran them: (1) in a route lambda, `group_index(app.course.groups, request.queryParam("id").view())`, a vector field of a `Reference<HskApp>` field passed as an argument (worked around with `group_position(app.course, id)`); (2) in `group_intro_view` of web_tutor-side code, `word_intro_page(course, index, batch_eyebrow(group, ...).view(), true, if(last, then() { "a" }, else() { "b" }), step)`, a call with a struct argument whose other arguments are a call result and an `if` expression (worked around by binding both first). Re-check on a current build, then fix the lowering or diagnose the cause.
+  - acceptance:
+    - both shapes lower in optcpp and on the VM, or fail with a diagnostic that names the limit
+  - stop_rule: these lowering failures; no change to struct layout.
+  - repro: in main.prime's /group route put back `group_index(app.course.groups, request.queryParam("id").view())`, then `primec --emit=optcpp main.prime -o <out>` from examples/apps/hsk1_tutor.
 
 - [ ] TODO-6463: The VM's `pow` and `exp` are far off for ordinary arguments
   - owner: ai

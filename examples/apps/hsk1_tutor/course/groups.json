@@ -46,6 +46,46 @@
           "text": "你不是老师。",
           "words": "你 不 是 老师 。",
           "meaning": "You are not a teacher."
+        },
+        {
+          "text": "他们是朋友。",
+          "words": "他们 是 朋友 。",
+          "meaning": "They are friends."
+        },
+        {
+          "text": "她是医生。",
+          "words": "她 是 医生 。",
+          "meaning": "She is a doctor."
+        },
+        {
+          "text": "我们是同学。",
+          "words": "我们 是 同学 。",
+          "meaning": "We are classmates."
+        },
+        {
+          "text": "他是男学生。",
+          "words": "他 是 男 学生 。",
+          "meaning": "He is a male student."
+        },
+        {
+          "text": "她是女学生。",
+          "words": "她 是 女 学生 。",
+          "meaning": "She is a female student."
+        },
+        {
+          "text": "您是老师。",
+          "words": "您 是 老师 。",
+          "meaning": "You are a teacher (polite)."
+        },
+        {
+          "text": "大家是朋友。",
+          "words": "大家 是 朋友 。",
+          "meaning": "We are all friends."
+        },
+        {
+          "text": "他们是小朋友。",
+          "words": "他们 是 小朋友 。",
+          "meaning": "They are children."
         }
       ],
       "story": [

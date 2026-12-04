@@ -8,6 +8,7 @@ import<"./web_script.prime">
 import<"./web_tutor.prime">
 import<"./web_words.prime">
 import<"./web_story.prime">
+import<"./web_word.prime">
 import<"./web_coverage.prime">
 import<"./web_flagged.prime">
 import /std/collections/*
@@ -629,6 +630,80 @@ check_story_pages([Reference<Checks> mut] c, [Course] course) {
   c.expect(has(script_text(), "button.wordtap") && has(script_text(), "/story/lookup"), "the script posts a tap in the background")
 }
 
+// The batch flow of a word group (TODO-6500): the introductions first (nothing recorded), then the check of recognition and
+// recall questions, which start the word tracks; then the batch is finished and the next one begins.
+[effects(heap_alloc)]
+check_group_batches([Reference<Checks> mut] c, [Course] course) {
+  [i32] at{group_index(course.groups, textOf("people"))}
+  c.expect(at >= 0, "the people group exists for the batch flow")
+  if(at < 0) {
+    return()
+  }
+  [Learner mut] learner{new_learner(course)}
+  group_start(learner, course, at)
+  c.expect(group_intro_active(learner, course) && learner.groupBatch == 0 && learner.groupStep == 0, "entering a group starts at its first introduction")
+  [i32] size{group_batch_size(course.groups[at], 0)}
+  c.expect(size == 5, "the first batch of people has five words")
+  for([i32 mut] k{0}; k < size; ++k) {
+    [String] page{group_intro_view(course, learner)}
+    [StringView] word{list_piece(group_batch_words(course.groups[at], 0), " ", k)}
+    c.expect(has(page, "name=\"step\" value=\"") && page.view().contains(word) && has(page, if(k == size - 1, then() { ">Start the check</button>" }, else() { ">Next word</button>" })),
+             "each introduction page shows its word and its Next button")
+    c.expect(learner.words.count() == 0, "an introduction records nothing")
+    // A repeated submit of an old page does nothing.
+    group_intro_next(learner, course, learner.groupStep + 1)
+    c.expect(learner.groupStep == k, "a stale Next is ignored")
+    group_intro_next(learner, course, learner.groupStep)
+  }
+  c.expect(group_check_active(learner, course) && !group_intro_active(learner, course), "after the last introduction the check begins")
+  c.expect(learner.words.count() == 0, "the word tracks have not started before the first check question")
+  [TutorTurn mut] turn{group_check_next(learner, course)}
+  c.expect(word_pending(learner) && word_pending_direction(learner) == 0, "the check starts with a recognition question")
+  [i32 mut] asked{0}
+  [bool mut] order{true}
+  while(word_pending(learner) && asked < 20) {
+    [i32] direction{word_pending_direction(learner)}
+    if(direction != (if(asked < size, then() { 0 }, else() { 1 }))) {
+      order = false
+    }
+    [TutorTurn] graded{tutor_answer(learner, course, learner.turn, word_model_answer(learner, course), 3i64)}
+    asked = asked + 1
+    c.expect(learner.words.count() == (if(asked <= size, then() { asked }, else() { size + (asked - size) })), "each graded question starts one word track")
+    turn = tutor_next(learner, course, 3i64)
+  }
+  c.expect(asked == size * 2 && order, "the check asks each word's recognition, then each word's recall")
+  c.expect(turn.kind.view().equalsText("batch") && turn.questionId.view().equalsText("people"), "the last answer ends the batch")
+  c.expect(group_batches_done(learner, textOf("people")) == 1 && learner.groupBatch == 1 && learner.groupStep == 0 && group_intro_active(learner, course),
+           "the batch counts as finished and the next one begins at its first introduction")
+  c.expect(learner.words.count() == size * 2, "every word of the batch has both tracks after the check")
+  [String] done{tutor_view(course, learner, TutorTurn{}, turn)}
+  c.expect(has(done, "Batch finished") && has(done, "1 of 3 batches finished") && has(done, "href=\"/group?id=people\"") && has(done, "Next words"),
+           "the batch page offers the next words")
+  // The position is saved and exported with the learner.
+  [String] saved{export_state(learner, course)}
+  [ImportResult] again{import_state(saved.view(), course)}
+  c.expect(again.ok && again.learner.groupId.view().equalsText("people") && again.learner.groupBatch == 1 &&
+           group_batches_done(again.learner, textOf("people")) == 1, "the group position and progress survive export and import")
+  // "I don't know" also moves the check on, and the check comes before the session's own questions.
+  [Learner mut] unsure{new_learner(course)}
+  group_start(unsure, course, at)
+  for([i32 mut] k{0}; k < size; ++k) {
+    group_intro_next(unsure, course, unsure.groupStep)
+  }
+  group_check_next(unsure, course)
+  [TutorTurn] gaveUp{tutor_dont_know(unsure, course, unsure.turn, 3i64)}
+  c.expect(unsure.groupStep == size + 1 && gaveUp.outcome == 1, "a word given up still moves the check on")
+  [TutorTurn] following{tutor_next(unsure, course, 3i64)}
+  c.expect(word_pending(unsure) && word_pending_direction(unsure) == 0 && following.kind.view().equalsText("question"),
+           "the next check question follows at once")
+  // A group that was not entered shows no introduction, and an unknown saved group is refused.
+  [Learner] outside{new_learner(course)}
+  [String] none{group_intro_view(course, outside)}
+  c.expect(none.count() == 0, "no group, no introduction page")
+  [String] bad{saved.view().replaceAll(textOf("\"id\":\"people\",\"batch\""), textOf("\"id\":\"nowhere\",\"batch\""))}
+  c.expect(!import_state(bad.view(), course).ok, "a saved group that is not in the course is refused")
+}
+
 [int effects(heap_alloc, file_read, file_write)]
 main() {
   [CourseLoad] loaded{load_shipped_course()}
@@ -652,6 +727,7 @@ main() {
   check_word_pages(checks, course)
   check_probe_pages(checks, course)
   check_story_pages(checks, course)
+  check_group_batches(checks, course)
   check_placement(checks, course)
   check_placement_advice(checks, course)
   check_script(checks)

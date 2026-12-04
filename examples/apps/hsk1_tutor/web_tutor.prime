@@ -400,7 +400,15 @@ write_word_question([/std/html/Writer mut] page, [Course] course, [Learner] lear
   page.input("hidden", "turn", number_string(learner.turn).view())
   open_tag(page, "section", "card q")
   page.attribute("aria-label", "Question")
-  text_tag(page, "p", "eyebrow", if(direction == 0, then() { "Word review: what does it mean?" }, else() { "Word review: write the Hanzi" }))
+  [i32] checkGroup{if(group_check_active(learner, course), then() { group_active(learner, course) }, else() { -1 })}
+  if(checkGroup >= 0) {
+    [String mut] eyebrow{stringFrom("Check: ")}
+    eyebrow.appendString(course.groups[checkGroup].title)
+    eyebrow.append(if(direction == 0, then() { " - what does it mean?" }, else() { " - write the Hanzi" }))
+    text_tag(page, "p", "eyebrow", eyebrow.view())
+  } else {
+    text_tag(page, "p", "eyebrow", if(direction == 0, then() { "Word review: what does it mean?" }, else() { "Word review: write the Hanzi" }))
+  }
   if(learner.scaffold == 2) {
     text_tag(page, "p", "eyebrow", "Now recall the answer without the options")
   }
@@ -603,10 +611,54 @@ tutor_nothing_page([Course] course, [Learner] learner, [StringView] skillId) {
   return(page.out)
 }
 
+// The page after the last check question of a batch (the "batch" turn, whose `questionId` is the group id): the batch is
+// finished and its words' review tracks have started; it offers the next batch, or says the group is done.
+[String effects(heap_alloc)]
+group_batch_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] batch) {
+  [i32] pos{group_index(course.groups, batch.questionId.view())}
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  focus_begin(page, "Batch finished", "Back to Today", "Session progress", 100)
+  write_turn_notes(page, first)
+  open_tag(page, "section", "card")
+  text_tag(page, "p", "eyebrow", "Batch finished")
+  [bool] more{pos >= 0 && group_batches_done(learner, course.groups[pos].id.view()) < group_batch_count(course.groups[pos])}
+  text_tag(page, "h1", "", if(more, then() { "Nice work" }, else() { "Group finished" }))
+  [String mut] summary{String{}}
+  if(pos >= 0) {
+    summary.appendString(course.groups[pos].title)
+    summary.append(": ")
+    summary.appendString(number_string(group_batches_done(learner, course.groups[pos].id.view())))
+    summary.append(" of ")
+    summary.appendString(number_string(group_batch_count(course.groups[pos])))
+    summary.append(" batches finished. The words of this batch are now on review.")
+  }
+  text_tag(page, "p", "muted", summary.view())
+  open_tag(page, "div", "row")
+  if(pos >= 0) {
+    [String mut] href{stringFrom("/group?id=")}
+    href.appendString(course.groups[pos].id)
+    link_tag(page, href.view(), "btn primary", if(more, then() { "Next words" }, else() { "Review the group" }))
+    if(!more && course.groups[pos].story.count() > 0) {
+      [String mut] story{stringFrom("/story?group=")}
+      story.appendString(course.groups[pos].id)
+      link_tag(page, story.view(), "btn", "Read the story")
+    }
+  }
+  link_tag(page, "/groups", "btn", "Word groups")
+  link_tag(page, "/", "btn", "Back to Today")
+  page.endElement("div")
+  page.endElement("section")
+  focus_end(page)
+  return(page.out)
+}
+
 // The page for a tutor turn: `first` and `second` are shown as notes before the pending question. A page with no pending
 // question is the end of the session.
 [String effects(heap_alloc)]
 tutor_view([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] second) {
+  if(second.kind.view().equalsText("batch")) {
+    return(group_batch_page(course, learner, first, second))
+  }
   if(pending_index(learner, course) < 0 && word_pending_index(learner, course) < 0) {
     return(tutor_end_page(course, learner, first, second))
   }

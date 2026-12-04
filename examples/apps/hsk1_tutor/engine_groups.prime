@@ -1,0 +1,264 @@
+// Word group batches (TODO-6500, docs/Hsk1WordGroupsPlan.md section 1). A learner who enters a group works through its
+// batches (the `|` separated parts of `WordGroup.batches`, 3 to 5 words each). A batch has three parts, tracked by one
+// number, `Learner.groupStep`:
+//
+//  * steps 0 to size-1: the introduction page of each word (not graded, nothing is recorded);
+//  * steps size to 3*size-1: the check, one question per word, first every word's recognition (what does it mean?), then
+//    every word's recall (write the Hanzi). Each is an ordinary word review (engine_words.prime), so the word's FSRS tracks
+//    start with the check and not with the introduction. A question counts as done when it is graded;
+//  * step 3*size: the batch is finished; `batches` of the group's progress goes up and the next batch begins.
+//
+// `groupId` and `groupBatch` say which batch; a batch number equal to the number of batches means the group is finished.
+// The position is saved and exported with the rest of the learner (engine_state.prime), so a reload or a restart resumes
+// where the learner was.
+
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+// The most steps a saved position may have (a batch has at most 5 words: 5 pages and 10 questions).
+[i32 effects(none)]
+group_step_limit() {
+  return(99)
+}
+
+[i32 effects(none)]
+group_batch_count([WordGroup] group) {
+  return(list_count(group.batches.view(), "|"))
+}
+
+// The words of batch `batch` of `group`, separated by spaces.
+[StringView effects(none)]
+group_batch_words([WordGroup] group, [i32] batch) {
+  return(list_piece(group.batches.view(), "|", batch))
+}
+
+[i32 effects(none)]
+group_batch_size([WordGroup] group, [i32] batch) {
+  return(list_count(group_batch_words(group, batch), " "))
+}
+
+// The vocabulary index of word `at` of batch `batch` of `group`, or -1.
+[i32 effects(none)]
+group_batch_word([Course] course, [WordGroup] group, [i32] batch, [i32] at) {
+  return(vocab_index(course.vocabulary, list_piece(group_batch_words(group, batch), " ", at)))
+}
+
+// The position of group `id` in the course, or -1 (a field of a struct argument cannot be passed on inside a route's
+// lambda in the optimized C++ backend, so the routes pass the whole course).
+[i32 effects(none)]
+group_position([Course] course, [StringView] id) {
+  return(group_index(course.groups, id))
+}
+
+// The position of the progress record of group `id`, or -1.
+[i32 effects(none)]
+group_progress_pos([Learner] learner, [StringView] id) {
+  for([i32 mut] n{0}; n < learner.groupProgress.count(); ++n) {
+    if(learner.groupProgress[n].group.view().equals(id)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// How many batches of group `id` the learner finished.
+[i32 effects(none)]
+group_batches_done([Learner] learner, [StringView] id) {
+  [i32] pos{group_progress_pos(learner, id)}
+  return(if(pos < 0, then() { 0 }, else() { learner.groupProgress[pos].batches }))
+}
+
+// The position in `course.groups` of the group the learner is in the middle of, or -1 (no group, or its batches are done).
+[i32 effects(none)]
+group_active([Learner] learner, [Course] course) {
+  [i32] pos{group_index(course.groups, learner.groupId.view())}
+  if(pos < 0 || learner.groupBatch < 0 || learner.groupBatch >= group_batch_count(course.groups[pos])) {
+    return(-1)
+  }
+  return(pos)
+}
+
+// Whether the learner is reading the introduction pages of a batch.
+[bool effects(none)]
+group_intro_active([Learner] learner, [Course] course) {
+  [i32] pos{group_active(learner, course)}
+  return(pos >= 0 && learner.groupStep >= 0 && learner.groupStep < group_batch_size(course.groups[pos], learner.groupBatch))
+}
+
+// Whether the learner is at the check of a batch (its questions are asked or waiting).
+[bool effects(none)]
+group_check_active([Learner] learner, [Course] course) {
+  [i32] pos{group_active(learner, course)}
+  return(pos >= 0 && learner.groupStep >= group_batch_size(course.groups[pos], learner.groupBatch))
+}
+
+// Enters group `pos`: continues the batch the learner was in, or begins at the first batch that is not finished (the first
+// one again when the whole group is finished, to review it).
+[effects(heap_alloc)]
+group_start([Reference<Learner> mut] learner, [Course] course, [i32] pos) {
+  if(group_active(learner, course) == pos) {
+    return()
+  }
+  [StringView] id{course.groups[pos].id.view()}
+  [i32] done{group_batches_done(learner, id)}
+  learner.groupId = id.toOwned()
+  learner.groupBatch = if(done >= group_batch_count(course.groups[pos]), then() { 0 }, else() { done })
+  learner.groupStep = 0
+}
+
+// Moves from one introduction page to the next, and from the last one to the check. A repeated request for the same page
+// (`step` is the page the form was shown for) does nothing.
+[effects(heap_alloc)]
+group_intro_next([Reference<Learner> mut] learner, [Course] course, [i32] step) {
+  if(group_intro_active(learner, course) && learner.groupStep == step) {
+    learner.groupStep = learner.groupStep + 1
+  }
+}
+
+// The word track the check asks next, as `vocabulary index * 2 + direction`, or -1 when the check is done or not under way.
+[i32 effects(none)]
+group_check_expected([Learner] learner, [Course] course) {
+  [i32] pos{group_active(learner, course)}
+  if(pos < 0) {
+    return(-1)
+  }
+  [i32] size{group_batch_size(course.groups[pos], learner.groupBatch)}
+  [i32] question{learner.groupStep - size}
+  if(question < 0 || question >= size * 2) {
+    return(-1)
+  }
+  [i32] word{group_batch_word(course, course.groups[pos], learner.groupBatch, question - (question / size) * size)}
+  return(if(word < 0, then() { -1 }, else() { word * 2 + question / size }))
+}
+
+// A word question was graded: when it is the check question the batch waits for, the check moves on.
+[effects(heap_alloc)]
+group_check_answered([Reference<Learner> mut] learner, [Course] course, [i32] index, [i32] direction) {
+  if(group_check_expected(learner, course) == index * 2 + direction) {
+    learner.groupStep = learner.groupStep + 1
+  }
+}
+
+// The batch is finished: its group's progress goes up and the learner is at the start of the next batch.
+[effects(heap_alloc)]
+group_finish_batch([Reference<Learner> mut] learner, [Course] course, [i32] pos) {
+  [StringView] id{course.groups[pos].id.view()}
+  [i32 mut] at{group_progress_pos(learner, id)}
+  if(at < 0) {
+    learner.groupProgress.push(GroupProgress{[group] id.toOwned()})
+    at = learner.groupProgress.count() - 1
+  }
+  if(learner.groupProgress[at].batches < learner.groupBatch + 1) {
+    learner.groupProgress[at].batches = learner.groupBatch + 1
+  }
+  learner.groupBatch = learner.groupBatch + 1
+  learner.groupStep = 0
+}
+
+// The next question of the check as a tutor turn, or, when every question is graded, the "batch" turn that ends the batch
+// (its `questionId` is the group id; the page offers the next batch). Nothing is asked when no check is under way.
+[TutorTurn effects(heap_alloc)]
+group_check_next([Reference<Learner> mut] learner, [Course] course) {
+  [i32] pos{group_active(learner, course)}
+  if(pos < 0) {
+    return(turn_of("end", String{}))
+  }
+  [i32] size{group_batch_size(course.groups[pos], learner.groupBatch)}
+  if(learner.groupStep >= size * 3) {
+    [TutorTurn mut] finished{turn_of("batch", String{})}
+    finished.questionId = course.groups[pos].id.view().toOwned()
+    group_finish_batch(learner, course, pos)
+    learner.phase = stringFrom("idle")
+    learner.askKind = String{}
+    learner.itemId = String{}
+    return(finished)
+  }
+  [i32] next{group_check_expected(learner, course)}
+  if(next < 0) {
+    // A position that names no word (an edited course): skip the rest of the batch.
+    learner.groupStep = size * 3
+    return(group_check_next(learner, course))
+  }
+  return(word_ask(learner, course, next / 2, next - (next / 2) * 2))
+}
+
+[effects(heap_alloc)]
+write_group_state([Reference</std/json/Writer> mut] json, [Learner] learner) {
+  json.key("group")
+  json.beginObject()
+  json.key("id")
+  json.stringValue(learner.groupId.view())
+  json.key("batch")
+  write_number(json, convert<i64>(learner.groupBatch))
+  json.key("step")
+  write_number(json, convert<i64>(learner.groupStep))
+  json.endObject()
+  json.key("groupProgress")
+  json.beginArray()
+  for([i32 mut] n{0}; n < learner.groupProgress.count(); ++n) {
+    json.beginObject()
+    json.key("group")
+    json.stringValue(learner.groupProgress[n].group.view())
+    json.key("batches")
+    write_number(json, convert<i64>(learner.groupProgress[n].batches))
+    json.endObject()
+  }
+  json.endArray()
+}
+
+// The problem with the optional `group` position and `groupProgress` list of a saved state, or an empty text. A state saved
+// before word groups has neither and imports as not in a group.
+[String effects(heap_alloc)]
+check_group_state([Document] doc, [i32] position, [i32] list, [Course] course) {
+  if(doc.isValue(position)) {
+    [StringView] id{doc.text(doc.get(position, "id"))}
+    [i32] pos{group_index(course.groups, id)}
+    if(!doc.isObject(position) || (id.count() > 0 && pos < 0)) {
+      return(stringFrom("The word group position is not in this course."))
+    }
+    if(!int_in_range(doc, doc.get(position, "batch"), 0, 99) || !int_in_range(doc, doc.get(position, "step"), 0, group_step_limit())) {
+      return(stringFrom("The word group position is out of range."))
+    }
+  }
+  if(!doc.isValue(list)) {
+    return(String{})
+  }
+  if(!doc.isArray(list)) {
+    return(stringFrom("The groupProgress entry is not a list."))
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    [i32 mut] pos{-1}
+    if(doc.isObject(entry)) {
+      pos = group_index(course.groups, doc.text(doc.get(entry, "group")))
+    }
+    if(pos < 0 || !int_in_range(doc, doc.get(entry, "batches"), 0, group_batch_count(course.groups[pos]))) {
+      return(stringFrom("A word group in the state is not in this course."))
+    }
+    for([i32 mut] before{0}; before < n; ++before) {
+      if(doc.text(doc.get(doc.at(list, before), "group")).equals(doc.text(doc.get(entry, "group")))) {
+        return(stringFrom("A word group appears twice in the state."))
+      }
+    }
+  }
+  return(String{})
+}
+
+// Copies the validated group position and progress into `learner`.
+[effects(heap_alloc)]
+load_group_state([Document] doc, [i32] position, [i32] list, [Reference<Learner> mut] learner) {
+  if(doc.isObject(position)) {
+    learner.groupId = string_of(doc, doc.get(position, "id"))
+    learner.groupBatch = int_of(doc, doc.get(position, "batch"))
+    learner.groupStep = int_of(doc, doc.get(position, "step"))
+  }
+  if(!doc.isArray(list)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    learner.groupProgress.push(GroupProgress{[group] string_of(doc, doc.get(entry, "group")), [batches] int_of(doc, doc.get(entry, "batches"))})
+  }
+}

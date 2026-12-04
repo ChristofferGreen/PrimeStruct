@@ -215,6 +215,10 @@ unresolved_skill([Learner] learner, [Course] course) {
 // nothing can be asked.
 [TutorTurn effects(heap_alloc)]
 tutor_next([Reference<Learner> mut] learner, [Course] course, [i64] day) {
+  // The check of a word group batch (engine_groups.prime) goes before the session's own questions and its length limit.
+  if(group_check_active(learner, course)) {
+    return(group_check_next(learner, course))
+  }
   if(learner.sessionDone >= session_limit(learner.minutes)) {
     // A missed skill is retested with a new example before the session ends (one attempt, right or wrong).
     [i32] open{unresolved_skill(learner, course)}

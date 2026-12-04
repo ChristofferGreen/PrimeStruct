@@ -67,6 +67,13 @@ WordTrack() {
   [i32 mut] lapses{0}
 }
 
+// How many batches of a word group the learner has finished (introduced and checked), engine_groups.prime.
+[struct]
+GroupProgress() {
+  [String mut] group{String{}}
+  [i32 mut] batches{0}
+}
+
 // One word the learner tapped in a group's story on `day` (engine_story.prime). A word is recorded once per story per day.
 [struct]
 StoryLookup() {
@@ -141,6 +148,12 @@ Learner() {
   [vector<Exposure> mut] exposure{vector<Exposure>()}
   // The word review tracks asked so far, in the order they began (engine_words.prime).
   [vector<WordTrack> mut] words{vector<WordTrack>()}
+  // The word group being learned: its id (empty when none), the batch within it and the step in that batch (engine_groups.prime):
+  // steps 0 to size-1 are the introduction pages, then 2*size check questions (recognition, then recall).
+  [String mut] groupId{String{}}
+  [i32 mut] groupBatch{0}
+  [i32 mut] groupStep{0}
+  [vector<GroupProgress> mut] groupProgress{vector<GroupProgress>()}
   // The story words the learner tapped for a translation, oldest first, at most `story_lookup_limit()` (engine_story.prime).
   [vector<StoryLookup> mut] lookups{vector<StoryLookup>()}
   // The story questions answered right, oldest first, at most `story_lookup_limit()` (engine_story.prime).
