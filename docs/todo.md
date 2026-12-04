@@ -169,7 +169,6 @@ of sync with them.
 | TODO-6650 | Slot frames for time words and for words whose neighbours are other little words | ready | hsk1-tutor |
 | TODO-6651 | Typed slot answers without spaces are split by the vocabulary | ready | hsk1-tutor |
 | TODO-6655 | Answer frame for a noun: the question names the verb, the learner answers with the noun | ready | hsk1-tutor |
-| TODO-6680 | Wrong-answer feedback links to the usage note that explains the mistake | ready | hsk1-tutor |
 | TODO-6652 | Slot frame search runs again on every request; keep it per turn | ready | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
@@ -1714,15 +1713,3 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - engine_check: a met food or drink noun gets an answer question naming a met verb that accepts it; 茶 right, a word the verb refuses wrong
   - stop_rule: nouns only.
   - repro: practise 茶 on the use track: it gets the gap, the slot frames and the build, never an answer question.
-
-- [ ] TODO-6680: Wrong-answer feedback links to the usage note that explains the mistake
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor word page sections (docs/Hsk1WordPagePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordPagePlan.md section 6. When a wrong answer equals a `mistakes` wrong sentence, or a slot pair the grader refused is named in a note, the feedback shows "Why? See how to use …" linking to that section of the word page.
-  - acceptance:
-    - answering 我是高兴 to a build question shows the link to the note on 是
-  - stop_rule: the link only.
-  - repro: feedback says an answer is wrong but never points to the note explaining why.

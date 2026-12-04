@@ -167,5 +167,7 @@ use_slot_answer([Reference<Learner> mut] learner, [Course] course, [i32] index, 
   [TutorTurn mut] turn{use_close(learner, course, index, 1, tiles, feedback, day)}
   turn.answeredItem = slot_flag_item(frame)
   turn.answeredText = fillers
+  [String] usageWord{usage_word_for_pair(course, grade.left.view(), grade.right.view())}
+  set_usage_link(course, turn, usageWord.view())
   return(turn)
 }

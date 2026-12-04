@@ -1,0 +1,69 @@
+// The "Why?" link of a wrong answer (TODO-6680, docs/Hsk1WordPagePlan.md section 6): when the answer is a wrong sentence
+// of a usage note (course/usage.json), or the slot grader refused a pair that a note or comparison names, the feedback
+// links to that word's "How to use it" section. The page shows the link from the turn's `usageWord` and `usageHref`.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The word page link to the "How to use it" section of the vocabulary word at `at`.
+[String effects(heap_alloc)]
+usage_section_href([i32] at) {
+  [String mut] href{stringFrom("/word?w=")}
+  href.appendString(number_string(at))
+  href.append("#usage")
+  return(href)
+}
+
+// Sets the link of `turn` to the usage section of `hanzi`, when it is a vocabulary word.
+[effects(heap_alloc)]
+set_usage_link([Course] course, [Reference<TutorTurn> mut] turn, [StringView] hanzi) {
+  [i32] at{vocab_index(course.vocabulary, hanzi)}
+  if(at >= 0) {
+    turn.usageWord = hanzi.toOwned()
+    turn.usageHref = usage_section_href(at)
+  }
+}
+
+// The word whose note lists `answer` (compared without spaces and end punctuation) as a wrong sentence, or empty. A sentence
+// that several notes share links to the first of them.
+[String effects(heap_alloc)]
+usage_word_for_answer([Course] course, [StringView] answer) {
+  [String] folded{normalize_text(answer)}
+  if(folded.count() == 0) {
+    return(String{})
+  }
+  for([i32 mut] n{0}; n < course.usageNotes.count(); ++n) {
+    for([i32 mut] m{0}; m < course.usageNotes[n].mistakes.count(); ++m) {
+      [String] wrong{normalize_text(course.usageNotes[n].mistakes[m].wrong.view())}
+      if(wrong.view().equals(folded.view())) {
+        return(course.usageNotes[n].word.view().toOwned())
+      }
+    }
+  }
+  return(String{})
+}
+
+// The word to link for the refused pair `left right`: a comparison that names both words (it shows on both word pages, so
+// `left` is linked), else a note whose wrong sentence has both words. Empty when nothing names both.
+[String effects(heap_alloc)]
+usage_word_for_pair([Course] course, [StringView] left, [StringView] right) {
+  if(left.count() == 0 || right.count() == 0) {
+    return(String{})
+  }
+  for([i32 mut] n{0}; n < course.usageCompare.count(); ++n) {
+    [StringView] words{course.usageCompare[n].words.view()}
+    if(list_has(words, " ", left) && list_has(words, " ", right)) {
+      return(left.toOwned())
+    }
+  }
+  for([i32 mut] n{0}; n < course.usageNotes.count(); ++n) {
+    for([i32 mut] m{0}; m < course.usageNotes[n].mistakes.count(); ++m) {
+      [StringView] words{course.usageNotes[n].mistakes[m].wrongWords.view()}
+      if(list_has(words, " ", left) && list_has(words, " ", right)) {
+        return(course.usageNotes[n].word.view().toOwned())
+      }
+    }
+  }
+  return(String{})
+}

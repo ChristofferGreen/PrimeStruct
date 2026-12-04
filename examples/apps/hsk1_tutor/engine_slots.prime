@@ -45,6 +45,9 @@ SlotGrade() {
   [String mut] reason{String{}}
   [String mut] first{String{}}
   [String mut] second{String{}}
+  // The pair of words a rule refused (empty for another wrong answer): what the usage notes are searched for.
+  [String mut] left{String{}}
+  [String mut] right{String{}}
 }
 
 // A frame with its fillers put in: the tokens, which of them are open slots, and how many slots and fillers there were.
@@ -508,7 +511,10 @@ grade_slots_core([Course] course, [StringView] frame, [StringView] fillers, [Str
           skipRight = absorbed_view(course, sentence.tokens[i - 1].view(), sentence.tokens[i].view())
         }
         [String] reason{pair_reason(course, sentence.tokens[i].view(), sentence.tokens[i + 1].view(), skipRight)}
-        return(wrong_grade(course, sentence, pos, taught, onlyTaught, reason, withSuggestions))
+        [SlotGrade mut] refused{wrong_grade(course, sentence, pos, taught, onlyTaught, reason, withSuggestions)}
+        refused.left = sentence.tokens[i].view().toOwned()
+        refused.right = sentence.tokens[i + 1].view().toOwned()
+        return(refused)
       }
       if(verdict == side_uncovered() && uncoveredAt < 0) {
         uncoveredAt = i

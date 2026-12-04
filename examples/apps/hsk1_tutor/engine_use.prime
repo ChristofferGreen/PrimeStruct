@@ -496,7 +496,10 @@ use_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, 
     return(use_finish(learner, course, index, sentence, 0, tiles, textOf("Correct."), day))
   }
   [String] reason{use_build_reason(sentence, answer)}
-  return(use_finish(learner, course, index, sentence, 1, tiles, reason.view(), day))
+  [TutorTurn mut] missed{use_finish(learner, course, index, sentence, 1, tiles, reason.view(), day)}
+  [String] usageWord{usage_word_for_answer(course, answer.view())}
+  set_usage_link(course, missed, usageWord.view())
+  return(missed)
 }
 
 // Grades the tiles in `built` (positions in the shown order) for the pending use question.

@@ -135,7 +135,7 @@ write_flag_form([/std/html/Writer mut] page, [TutorTurn] turn) {
 // The feedback and explanation of the last turn, before the next question.
 [effects(heap_alloc)]
 write_turn_notes([/std/html/Writer mut] page, [TutorTurn] turn) {
-  if(turn.feedback.count() == 0 && turn.explanation.count() == 0 && turn.evidence.count() == 0) {
+  if(turn.feedback.count() == 0 && turn.explanation.count() == 0 && turn.evidence.count() == 0 && turn.usageHref.count() == 0) {
     return()
   }
   open_tag(page, "section", "notes")
@@ -144,6 +144,17 @@ write_turn_notes([/std/html/Writer mut] page, [TutorTurn] turn) {
   if(turn.feedback.count() > 0) {
     open_tag(page, "p", "feedback")
     page.text(turn.feedback.view())
+    page.endElement("p")
+  }
+  if(turn.usageHref.count() > 0) {
+    open_tag(page, "p", "usagelink small")
+    page.text("Why? ")
+    open_tag(page, "a", "")
+    page.attribute("href", turn.usageHref.view())
+    [String mut] label{stringFrom("See how to use ")}
+    label.appendString(turn.usageWord)
+    page.text(label.view())
+    page.endElement("a")
     page.endElement("p")
   }
   if(turn.explanation.count() > 0) {

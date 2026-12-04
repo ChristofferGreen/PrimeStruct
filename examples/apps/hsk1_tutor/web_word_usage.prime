@@ -119,6 +119,7 @@ write_word_usage([/std/html/Writer mut] page, [Course] course, [VocabEntry] entr
   }
   [i32] at{usage_note_index(course, entry.hanzi.view())}
   open_tag(page, "section", "usage")
+  page.attribute("id", "usage")
   page.attribute("aria-labelledby", "usage-h")
   open_tag(page, "h2", "")
   page.attribute("id", "usage-h")

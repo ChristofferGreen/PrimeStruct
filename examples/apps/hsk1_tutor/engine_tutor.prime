@@ -466,6 +466,8 @@ tutor_grade([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber,
     wrong.evidence = evidence_effect(learner, item, 1, help, before)
     wrong.answeredItem = item.id.view().toOwned()
     wrong.answeredText = answer.view().toOwned()
+    [String] usageWord{usage_word_for_answer(course, answer.view())}
+    set_usage_link(course, wrong, usageWord.view())
     return(wrong)
   }
   [i32] halves{if(tiles, then() { tiles_halves() }, else() { typed_halves() })}

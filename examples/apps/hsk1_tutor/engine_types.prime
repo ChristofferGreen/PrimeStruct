@@ -258,6 +258,9 @@ TutorTurn() {
   // After a wrong typed answer: the item that was answered and the answer, so the page can offer to flag it.
   [String mut] answeredItem{String{}}
   [String mut] answeredText{String{}}
+  // After a wrong answer that a usage note explains: the word of the note and the link to its "How to use it" section.
+  [String mut] usageWord{String{}}
+  [String mut] usageHref{String{}}
 }
 
 // The result of reading saved state: `ok` and a learner, or an error a person can read.

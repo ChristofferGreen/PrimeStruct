@@ -2893,6 +2893,7 @@ are left unarchived.
 | TODO-6677 | Traditional form, simplification patterns and merged characters in the Advanced section | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6678 | Taiwan differences: other words, other readings and false friends | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6679 | Easy to confuse: look-alike and sound-alike characters, and the same component | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6680 | Wrong-answer feedback links to the usage note that explains the mistake | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6685 | Stroke counts of the traditional characters on the word page | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->
