@@ -39,7 +39,7 @@ write_unlock_rules([/std/html/Writer mut] page, [Learner] learner, [AssessmentGa
   skills.append(" skills are at level ")
   skills.appendString(number_string(learner.target))
   skills.append(" in every modality they need. A skill that needs listening or speaking waits for audio, which this version does not have.")
-  write_rule(page, "Every skill reaches your target", gate.skillsBelow == 0, skills.view(), "/map", "Open the Skill Map")
+  write_rule(page, "Every skill reaches your target", gate.skillsBelow == 0, skills.view(), "/progress", "Open the Skill Map")
   [String mut] coverage{String{}}
   coverage.appendString(number_string(gate.gaps))
   coverage.append(" gaps, ")
@@ -79,9 +79,9 @@ write_start_button([/std/html/Writer mut] page, [StringView] label) {
 
 // The overview: what the assessment is, the unlock rules and, when it can start, the start button.
 [String effects(heap_alloc)]
-assessment_intro_page([Course] course, [Learner] learner, [AssessmentGate] gate) {
+assessment_intro_page([Course] course, [Learner] learner, [i64] day, [AssessmentGate] gate) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Assessment", "Assessment", false)
+  layout_begin(page, "Assessment", Place.progress, due_count(learner, day), false)
   open_tag(page, "section", "card")
   text_tag(page, "p", "eyebrow", "Final assessment")
   text_tag(page, "h1", "", "Show what you can do")
@@ -417,7 +417,7 @@ write_practice_section([/std/html/Writer mut] page, [Course] course, [Learner] l
 [String effects(heap_alloc)]
 assessment_result_page([Course] course, [Learner] learner, [AssessmentGate] gate, [i64] day) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Assessment result", "Assessment", false)
+  layout_begin(page, "Assessment result", Place.progress, due_count(learner, day), false)
   [AssessmentResult] result{assessment_result(learner, course)}
   write_result_headline(page, learner, result)
   open_tag(page, "section", "card")

@@ -35,7 +35,7 @@ lesson_for_point([Course] course, [StringView] id) {
 write_skill_link([/std/html/Writer mut] page, [Course] course, [StringView] skill) {
   [i32] at{skill_index(course.skills, skill)}
   if(at >= 0) {
-    [String mut] href{stringFrom("/map?skill=")}
+    [String mut] href{stringFrom("/progress?skill=")}
     href.appendString(course.skills[at].id)
     [String mut] label{String{}}
     label.appendString(course.skills[at].name)
@@ -99,7 +99,7 @@ write_ask_point([/std/html/Writer mut] page, [Course] course, [SyllabusPoint] po
 [String effects(heap_alloc)]
 ask_page([Course] course, [StringView] query) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Quick question", "Today", false)
+  layout_begin(page, "Quick question", Place.words, 0, false)
   open_tag(page, "section", "card")
   text_tag(page, "p", "eyebrow", "Ask a quick question")
   text_tag(page, "h1", "", "Ask about a word or a grammar point")
@@ -134,7 +134,7 @@ ask_page([Course] course, [StringView] query) {
   text_tag(page, "p", "small", "This answers from the course data only and records nothing: your session and your levels stay as they were.")
   open_tag(page, "div", "row")
   link_tag(page, "/", "btn primary", "Back to Today")
-  link_tag(page, "/map", "btn", "Skill Map")
+  link_tag(page, "/progress", "btn", "Skill Map")
   page.endElement("div")
   page.endElement("section")
   layout_end(page)

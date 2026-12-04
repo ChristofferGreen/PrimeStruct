@@ -9,7 +9,7 @@ import /std/text/view/*
 [String effects(heap_alloc)]
 about_page() {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "About", "Today", false)
+  layout_begin(page, "About", Place.more, 0, false)
   open_tag(page, "section", "card")
   text_tag(page, "h1", "", "About StepByStep")
   text_tag(page, "p", "", "StepByStep is an adaptive HSK 1 Mandarin tutor. It follows the HSK 3.0 Level 1 syllabus and is written in PrimeStruct.")

@@ -366,9 +366,9 @@ write_guide_actions([/std/html/Writer mut] page, [Learner] learner, [StringView]
 // The guide page. `checked` is the warm-up just answered (1 to 3, or 0 for none) with its `answer` and `grade`; `next` is
 // where the Continue button goes (see guide_target).
 [String effects(heap_alloc)]
-pinyin_guide_page([Learner] learner, [i32] checked, [StringView] answer, [Grade] grade, [StringView] next) {
+pinyin_guide_page([Learner] learner, [i64] day, [i32] checked, [StringView] answer, [Grade] grade, [StringView] next) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Guide to pinyin", "Today", false)
+  layout_begin(page, "Guide to pinyin", Place.path, due_count(learner, day), false)
   open_tag(page, "section", "card guide")
   text_tag(page, "p", "eyebrow", "Step 1")
   text_tag(page, "h1", "", "A short guide to pinyin, tones and typing")

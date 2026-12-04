@@ -182,7 +182,7 @@ words_page([Course] course, [Learner] learner, [i64] day, [StringView] query) {
 words_group_page([Course] course, [Learner] learner, [i64] day, [StringView] query, [StringView] groupId) {
   [i32] chosen{group_index(course.groups, groupId)}
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Words", "Words", true)
+  layout_begin(page, "Words", Place.words, due_count(learner, day), true)
   open_tag(page, "div", "head")
   text_tag(page, "h1", "big", "Words")
   link_tag(page, "/groups", "btn", "Word groups")

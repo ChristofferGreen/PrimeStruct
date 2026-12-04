@@ -148,10 +148,9 @@ of sync with them.
 | TODO-6744 | Review camp and the Continue bar on the map | ready | hsk1-tutor |
 | TODO-6745 | The learning path map becomes the home page | blocked | hsk1-tutor |
 | TODO-6746 | Region landscape art for the learning path | ready | hsk1-tutor |
-| TODO-6753 | StepByStep menu: Path, Practice, Words, Progress, More | ready | hsk1-tutor |
 | TODO-6754 | StepByStep Words page: Ask search and a Stories switch | ready | hsk1-tutor |
-| TODO-6755 | StepByStep Progress page: skills, assessment, history | blocked | hsk1-tutor |
-| TODO-6756 | StepByStep focused header inside sessions | blocked | hsk1-tutor |
+| TODO-6755 | StepByStep Progress page: skills, assessment, history | ready | hsk1-tutor |
+| TODO-6756 | StepByStep focused header inside sessions | ready | hsk1-tutor |
 | TODO-6707 | Write word groups 16 to 20: routine, food, meals, wants, shopping | ready | hsk1-tutor |
 | TODO-6708 | Write word groups 21 to 25: towns, locations, getting around, school years | deferred | hsk1-tutor |
 | TODO-6709 | Write word groups 26 to 29: class, work and leisure, describing, weather and health | deferred | hsk1-tutor |
@@ -1897,18 +1896,17 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the six landscapes.
   - repro: regions are plain bands.
 
-- [ ] TODO-6753: StepByStep menu: Path, Practice, Words, Progress, More
+- [ ] TODO-6757: The menu's Practice badge is missing on the pages that open no session
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor menu (docs/Hsk1NavPlan.md; owner's request, 2026-12-04)
+  - phase: HSK 1 tutor menu (docs/Hsk1NavPlan.md; found with TODO-6753)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1NavPlan.md: the header menu becomes Path · Practice · Words · Progress · More (a `<details>` dropdown with Sounds guide, Flagged, Save and restore, About, Coverage); Tutor renamed Practice with a due-review badge; Today removed once TODO-6745 lands (Path points at `/path` until then); the Skill Map moves to `/progress` and `/map` redirects; every page lights the place it belongs to; one row at 375 px with the mark alone.
+  - scope: `/about`, `/ask` and the standalone `/word?w=N` read the course only and open no session (a deliberate rule), so their header passes a due count of 0 and shows no badge on Practice. Decide how they learn the count without creating a session (read the `learner` cookie and the saved state without writing), or accept the gap and document it in docs/Hsk1NavPlan.md.
   - acceptance:
-    - every page in the plan's table lights its item; `/map` redirects to `/progress`
-    - at 375 px the menu fits one row with no sideways scroll
-  - stop_rule: the menu, the move and the mapping.
-  - repro: the menu lists Today, Skill Map, Tutor, Words, Assessment and has no place for Stories, Sounds, Flagged or About.
+    - a learner with due reviews sees the same Practice badge on every page that shows the menu, or the plan says which pages omit it and why
+  - stop_rule: those three pages.
+  - repro: with a due review, open /words (badge shows) and then /about (no badge).
 
 - [ ] TODO-6754: StepByStep Words page: Ask search and a Stories switch
   - owner: ai
@@ -1924,11 +1922,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6755: StepByStep Progress page: skills, assessment, history
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor menu (docs/Hsk1NavPlan.md; owner's request, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6753
   - scope: docs/Hsk1NavPlan.md: `/progress` gathers the Skill Map, the Assessment entry (with the last result) and practice history on one page.
   - acceptance:
     - Progress shows skills, the assessment entry and history; nothing the old Skill Map showed is lost
@@ -1937,11 +1934,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6756: StepByStep focused header inside sessions
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor menu (docs/Hsk1NavPlan.md; owner's request, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6753
   - scope: docs/Hsk1NavPlan.md "Inside a session": in the tutor, placement, assessment and a region gate the header shows the mark, a short progress line and one Back to the path link instead of the full menu.
   - acceptance:
     - each session page has one way out, back to the path

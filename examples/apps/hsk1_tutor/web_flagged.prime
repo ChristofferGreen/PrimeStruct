@@ -177,9 +177,9 @@ write_appeal([/std/html/Writer mut] page, [Course] course, [Appeal] appeal) {
 
 // `message` is shown first (empty for none).
 [String effects(heap_alloc)]
-flagged_page([Course] course, [Learner] learner, [StringView] message) {
+flagged_page([Course] course, [Learner] learner, [i64] day, [StringView] message) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Flagged answers", "", false)
+  layout_begin(page, "Flagged answers", Place.more, due_count(learner, day), false)
   text_tag(page, "h1", "", "Flagged answers")
   text_tag(page, "p", "muted", "Answers you said are right although the question marked them wrong. A flag gives no credit and changes no level: the course owner can add your answer as an accepted variant of the question in the course files, and the question counts when it is answered again.")
   if(message.count() > 0) {

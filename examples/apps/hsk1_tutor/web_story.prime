@@ -183,7 +183,7 @@ write_story_question([/std/html/Writer mut] page, [WordGroup] group, [GroupQuest
 story_page([Course] course, [Learner] learner, [i32] groupPos, [i64] day, [StringView] gradedId, [StringView] given) {
   [WordGroup] group{course.groups[groupPos]}
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, group.title.view(), "Words", false)
+  layout_begin(page, group.title.view(), Place.path, due_count(learner, day), false)
   open_tag(page, "section", "card")
   text_tag(page, "p", "eyebrow", "Story")
   text_tag(page, "h1", "", group.title.view())
@@ -212,7 +212,7 @@ story_page([Course] course, [Learner] learner, [i32] groupPos, [i64] day, [Strin
 [String effects(heap_alloc)]
 stories_page([Course] course, [Learner] learner, [i64] day) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Stories", "Words", false)
+  layout_begin(page, "Stories", Place.words, due_count(learner, day), false)
   open_tag(page, "section", "card")
   text_tag(page, "p", "eyebrow", "Reading")
   text_tag(page, "h1", "", "Stories")

@@ -31,9 +31,9 @@ write_explain_heading([/std/html/Writer mut] page, [Course] course, [i32] pos) {
 
 // The start of the step: the prompt and a text box.
 [String effects(heap_alloc)]
-explain_page([Course] course, [Learner] learner, [i32] pos, [StringView] message) {
+explain_page([Course] course, [Learner] learner, [i64] day, [i32] pos, [StringView] message) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Explain", "Skill Map", false)
+  layout_begin(page, "Explain", Place.progress, due_count(learner, day), false)
   write_explain_heading(page, course, pos)
   text_tag(page, "p", "muted", "Level 5 needs a new harder item answered on your own and an explanation of the skill in your own words. Write it, then you see what a good explanation covers and mark your own as met or not met.")
   if(message.count() > 0) {
@@ -62,7 +62,7 @@ explain_page([Course] course, [Learner] learner, [i32] pos, [StringView] message
   page.endElement("section")
   open_tag(page, "div", "row")
   page.button("Show what a good explanation covers")
-  link_tag(page, "/map", "btn", "Back to the Skill Map")
+  link_tag(page, "/progress", "btn", "Back to the Skill Map")
   page.endElement("div")
   page.endForm()
   layout_end(page)
@@ -71,9 +71,9 @@ explain_page([Course] course, [Learner] learner, [i32] pos, [StringView] message
 
 // The self-check: the learner's text, the rubric, the model answer and the two marks.
 [String effects(heap_alloc)]
-explain_check_page([Course] course, [Learner] learner, [i32] pos, [StringView] text) {
+explain_check_page([Course] course, [Learner] learner, [i64] day, [i32] pos, [StringView] text) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Explain", "Skill Map", false)
+  layout_begin(page, "Explain", Place.progress, due_count(learner, day), false)
   write_explain_heading(page, course, pos)
   open_tag(page, "section", "card")
   text_tag(page, "h2", "", "Your explanation")

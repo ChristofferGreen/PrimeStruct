@@ -703,9 +703,9 @@ write_path_list([/std/html/Writer mut] page, [Course] course, [vector<PathStop>]
 
 // The learning path page: the map, then the list.
 [String effects(heap_alloc)]
-path_page([Course] course, [Learner] learner) {
+path_page([Course] course, [Learner] learner, [i64] day) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Learning path", "Path", false)
+  layout_begin(page, "Learning path", Place.path, due_count(learner, day), false)
   text_tag(page, "h1", "big", "Your path")
   [vector<PathStop>] stops{path_stops(course, learner)}
   if(stops.count() == 0) {

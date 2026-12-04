@@ -58,20 +58,66 @@ choice_form([/std/html/Writer mut] page, [StringView] action, [StringView] field
   page.endForm()
 }
 
+// The places a page can belong to; the header menu lights the item of the page's place (docs/Hsk1NavPlan.md).
+[enum generate(Equal, NotEqual)]
+Place() {
+  none
+  path
+  practice
+  words
+  progress
+  more
+}
+
+// The number of skill reviews due on `day`, for the Practice badge.
+[i32 effects(heap_alloc)]
+due_count([Learner] learner, [i64] day) {
+  return(due_skills(learner, day).count())
+}
+
 [effects(heap_alloc)]
-nav_item([/std/html/Writer mut] page, [StringView] href, [StringView] label, [StringView] current) {
+nav_item([/std/html/Writer mut] page, [StringView] href, [StringView] label, [Place] place, [Place] current, [i32] badge) {
   page.beginElement("a")
   page.attribute("href", href)
-  if(current.equals(label)) {
+  if(place == current) {
     page.attribute("aria-current", "page")
   }
   page.text(label)
+  if(badge > 0) {
+    page.beginElement("span")
+    page.attribute("class", "badge")
+    page.attribute("aria-label", "reviews due")
+    page.text(number_string(badge).view())
+    page.endElement("span")
+  }
   page.endElement("a")
 }
 
-// The start of every page: head, header with the brand and the four screens, and `<main>` left open.
+// The More dropdown: a `<details>` without script. It lights when the page is one of the pages under it.
 [effects(heap_alloc)]
-layout_begin([/std/html/Writer mut] page, [StringView] title, [StringView] current, [bool] wide) {
+nav_more([/std/html/Writer mut] page, [Place] current) {
+  open_tag(page, "details", "more")
+  page.beginElement("summary")
+  page.attribute("aria-label", "More pages")
+  if(current == Place.more) {
+    page.attribute("aria-current", "page")
+  }
+  page.text("More")
+  page.endElement("summary")
+  open_tag(page, "div", "menu")
+  link_tag(page, "/start/pinyin", "", "Sounds guide")
+  link_tag(page, "/flagged", "", "Flagged")
+  link_tag(page, "/export", "", "Save and restore")
+  link_tag(page, "/about", "", "About")
+  link_tag(page, "/coverage", "", "Coverage")
+  page.endElement("div")
+  page.endElement("details")
+}
+
+// The start of every page: head, header with the brand and the menu, and `<main>` left open. `dueCount` is the Practice
+// badge (0 shows none).
+[effects(heap_alloc)]
+layout_begin([/std/html/Writer mut] page, [StringView] title, [Place] current, [i32] dueCount, [bool] wide) {
   [String mut] full{String{}}
   full.appendBytes(title.data, title.count())
   full.append(" - StepByStep")
@@ -95,12 +141,11 @@ layout_begin([/std/html/Writer mut] page, [StringView] title, [StringView] curre
   page.beginElement("nav")
   page.attribute("class", "main")
   page.attribute("aria-label", "Main")
-  nav_item(page, "/path", "Path", current)
-  nav_item(page, "/", "Today", current)
-  nav_item(page, "/map", "Skill Map", current)
-  nav_item(page, "/tutor", "Tutor", current)
-  nav_item(page, "/words", "Words", current)
-  nav_item(page, "/assessment", "Assessment", current)
+  nav_item(page, "/path", "Path", Place.path, current, 0)
+  nav_item(page, "/tutor", "Practice", Place.practice, current, dueCount)
+  nav_item(page, "/words", "Words", Place.words, current, 0)
+  nav_item(page, "/progress", "Progress", Place.progress, current, 0)
+  nav_more(page, current)
   page.endElement("nav")
   page.endElement("header")
   page.beginElement("main")
@@ -177,7 +222,7 @@ write_next_card([/std/html/Writer mut] page, [Course] course, [Learner] learner,
   choice_form(page, "/session", "minutes", "10", "10 min", learner.minutes == 10)
   choice_form(page, "/session", "minutes", "20", "20 min", learner.minutes == 20)
   page.endElement("div")
-  link_tag(page, "/map", "", "Pick something else")
+  link_tag(page, "/progress", "", "Pick something else")
   if(!placement_taken(learner)) {
     link_tag(page, "/placement", "", "Find my level")
   }
@@ -216,7 +261,7 @@ write_due_list([/std/html/Writer mut] page, [Course] course, [Learner] learner, 
 write_mastery([/std/html/Writer mut] page, [Learner] learner) {
   [i32] percent{overall_percent(learner)}
   open_tag(page, "a", "mastery")
-  page.attribute("href", "/map")
+  page.attribute("href", "/progress")
   [String mut] label{stringFrom("Course mastery ")}
   label.appendString(number_string(percent))
   label.append("%")
@@ -510,7 +555,7 @@ write_map_groups([/std/html/Writer mut] page, [Course] course, [Learner] learner
 [String effects(heap_alloc)]
 today_page([Course] course, [Learner] learner, [i64] day) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Today", "Today", false)
+  layout_begin(page, "Today", Place.path, due_count(learner, day), false)
   [vector<i32>] due{due_skills(learner, day)}
   [bool] fresh{learner_is_new(learner, day)}
   if(fresh) {
@@ -601,7 +646,7 @@ write_node([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i32
   if(isFocus) {
     cls.append(" focus")
   }
-  [String mut] href{stringFrom("/map?skill=")}
+  [String mut] href{stringFrom("/progress?skill=")}
   href.appendString(learner.skills[pos].id)
   open_tag(page, "a", cls.view())
   page.attribute("href", href.view())
@@ -801,7 +846,7 @@ write_unlocks([/std/html/Writer mut] page, [Course] course, [Learner] learner, [
   for([i32 mut] n{0}; n < course.skills.count(); ++n) {
     if(list_has(course.skills[n].prerequisites.view(), " ", course.skills[pos].id.view())) {
       found = found + 1
-      [String mut] target{stringFrom("/map?skill=")}
+      [String mut] target{stringFrom("/progress?skill=")}
       target.appendString(course.skills[n].id)
       [String mut] label{course.skills[n].id.view().toOwned()}
       label.append(" ")
@@ -948,7 +993,7 @@ write_detail([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i
 [String effects(heap_alloc)]
 map_page([Course] course, [Learner] learner, [i64] day, [StringView] selected, [i32] practised, [i32] total) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Skill Map", "Skill Map", true)
+  layout_begin(page, "Skill Map", Place.progress, due_count(learner, day), true)
   [i32 mut] pos{skill_pos(learner, selected)}
   if(pos < 0) {
     pos = 0
@@ -1062,9 +1107,9 @@ write_limits_note([/std/html/Writer mut] page) {
 
 // The save and restore page: the state as JSON to copy, a form to paste it back, and the result of the last import.
 [String effects(heap_alloc)]
-export_page([Course] course, [Learner] learner, [StringView] message, [bool] failed) {
+export_page([Course] course, [Learner] learner, [i64] day, [StringView] message, [bool] failed) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Save and restore", "Today", false)
+  layout_begin(page, "Save and restore", Place.more, due_count(learner, day), false)
   text_tag(page, "h1", "", "Save and restore")
   text_tag(page, "p", "muted", "Your progress is kept on this server and in a cookie that names it. Copy the text below to keep a backup or move to another browser, and paste it into the second box to restore it.")
   if(message.count() > 0) {
@@ -1106,30 +1151,6 @@ export_page([Course] course, [Learner] learner, [StringView] message, [bool] fai
   page.button("Import state")
   page.endForm()
   text_tag(page, "p", "small", "The text is checked first. If it is not valid, or comes from another version or course, nothing changes.")
-  page.endElement("section")
-  layout_end(page)
-  return(page.out)
-}
-
-// A page for a screen that is not built yet.
-[String effects(heap_alloc)]
-placeholder_page([StringView] title, [StringView] current, [StringView] text, [Course] course, [Learner] learner, [i64] day) {
-  [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, title, current, false)
-  open_tag(page, "section", "card")
-  text_tag(page, "p", "eyebrow", "Coming soon")
-  text_tag(page, "h1", "", title)
-  text_tag(page, "p", "muted", text)
-  [NextTask] task{choose_task(learner, course, day)}
-  if(!task.kind.view().equalsText("none")) {
-    [String mut] next{stringFrom("Recommended next: ")}
-    next.appendString(task_title(course, learner, task))
-    text_tag(page, "p", "", next.view())
-  }
-  open_tag(page, "div", "row")
-  link_tag(page, "/", "btn primary", "Back to Today")
-  link_tag(page, "/map", "btn", "Skill Map")
-  page.endElement("div")
   page.endElement("section")
   layout_end(page)
   return(page.out)

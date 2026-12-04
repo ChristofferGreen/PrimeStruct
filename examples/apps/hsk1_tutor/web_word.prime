@@ -556,13 +556,13 @@ write_advanced_section([/std/html/Writer mut] page, [Course] course, [VocabEntry
 // page ends with the Next button (`nextLabel`, a POST of `step` to /group/next); otherwise it links back to the Words page
 // and to practising the word.
 [String effects(heap_alloc)]
-word_intro_page([Course] course, [i32] index, [StringView] eyebrow, [bool] inBatch, [StringView] nextLabel, [i32] step) {
+word_intro_page([Course] course, [i32] index, [StringView] eyebrow, [bool] inBatch, [StringView] nextLabel, [i32] step, [i32] dueCount) {
   [VocabEntry] entry{course.vocabulary[index]}
   [/std/html/Writer mut] page{/std/html/Writer{}}
   [String mut] title{entry.hanzi.view().toOwned()}
   title.append(" ")
   title.appendString(entry.pinyin)
-  layout_begin(page, title.view(), "Words", false)
+  layout_begin(page, title.view(), if(inBatch, then() { Place.path }, else() { Place.words }), dueCount, false)
   open_tag(page, "article", "card wordintro")
   page.attribute("aria-labelledby", "word-h")
   text_tag(page, "p", "eyebrow", eyebrow)
@@ -651,7 +651,7 @@ standalone_eyebrow([Course] course, [StringView] word) {
 
 // The introduction page of the learner's place in a batch, or an empty text when the learner is not at an introduction.
 [String effects(heap_alloc)]
-group_intro_view([Course] course, [Learner] learner) {
+group_intro_view([Course] course, [Learner] learner, [i64] day) {
   if(!group_intro_active(learner, course)) {
     return(String{})
   }
@@ -668,7 +668,7 @@ group_intro_view([Course] course, [Learner] learner) {
   if(last) {
     label = stringFrom("Start the check")
   }
-  return(word_intro_page(course, index, eyebrow.view(), true, label.view(), learner.groupStep))
+  return(word_intro_page(course, index, eyebrow.view(), true, label.view(), learner.groupStep, due_count(learner, day)))
 }
 
 // One group on the groups list: its title, goal, size and the batches the learner finished, and the button to start,
@@ -734,9 +734,9 @@ write_group_row([/std/html/Writer mut] page, [Course] course, [Learner] learner,
 // the learner is in it. The Skill Map shows the same states as tiles that link here, and Today offers the next group;
 // a locked group can still be entered (the requirements are advice, TODO-6503).
 [String effects(heap_alloc)]
-groups_page([Course] course, [Learner] learner) {
+groups_page([Course] course, [Learner] learner, [i64] day) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Word groups", "Words", false)
+  layout_begin(page, "Word groups", Place.path, due_count(learner, day), false)
   open_tag(page, "div", "head")
   text_tag(page, "h1", "big", "Word groups")
   link_tag(page, "/words", "btn", "All words")

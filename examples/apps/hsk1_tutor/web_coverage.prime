@@ -275,12 +275,12 @@ write_template_list([/std/html/Writer mut] page, [Course] course) {
 
 // The coverage audit page. `query` filters the inventory.
 [String effects(heap_alloc)]
-coverage_page([Course] course, [Learner] learner, [CoverageReport] report, [AssessmentGate] gate, [StringView] query) {
+coverage_page([Course] course, [Learner] learner, [i64] day, [CoverageReport] report, [AssessmentGate] gate, [StringView] query) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Coverage audit", "Skill Map", true)
+  layout_begin(page, "Coverage audit", Place.more, due_count(learner, day), true)
   open_tag(page, "div", "head")
   text_tag(page, "h1", "big", "Coverage audit")
-  link_tag(page, "/map", "btn", "Back to the Skill Map")
+  link_tag(page, "/progress", "btn", "Back to the Skill Map")
   page.endElement("div")
   [String mut] source{course.syllabus.name.view().toOwned()}
   source.append(", ")
