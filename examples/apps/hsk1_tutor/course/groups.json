@@ -22960,11 +22960,11 @@
           "kind": "sentence"
         },
         {
-          "text": "你的书上面有什么？",
-          "words": "你 的 书 上面 有 什么 ？",
-          "meaning": "What is on your book?",
-          "targets": "你 书 上面 有 什么",
-          "patterns": "G-de G-locative-noun G-question-word G-you",
+          "text": "我的书在桌子上面。",
+          "words": "我 的 书 在 桌子 上面 。",
+          "meaning": "My book is on the table.",
+          "targets": "我 书 在 桌子 上面",
+          "patterns": "G-de G-locative-noun G-zai",
           "band": "medium",
           "difficulty": 2,
           "kind": "sentence"
@@ -23709,16 +23709,6 @@
           "meaning": "Do you want to fly?",
           "targets": "你 想 坐 飞机",
           "patterns": "G-ma G-xiang-yao",
-          "band": "short",
-          "difficulty": 1,
-          "kind": "sentence"
-        },
-        {
-          "text": "我不坐飞机。",
-          "words": "我 不 坐 飞机 。",
-          "meaning": "I do not take planes.",
-          "targets": "我 不 坐 飞机",
-          "patterns": "G-bu",
           "band": "short",
           "difficulty": 1,
           "kind": "sentence"
@@ -25270,10 +25260,10 @@
           "kind": "sentence"
         },
         {
-          "text": "我们坐火车去学校。",
-          "words": "我们 坐 火车 去 学校 。",
-          "meaning": "We take the train to school.",
-          "targets": "我们 坐 火车 去 学校",
+          "text": "我们坐车去学校。",
+          "words": "我们 坐 车 去 学校 。",
+          "meaning": "We go to school by car.",
+          "targets": "我们 坐 车 去 学校",
           "patterns": "",
           "band": "short",
           "difficulty": 1,
