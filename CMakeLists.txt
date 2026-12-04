@@ -2115,15 +2115,11 @@ if(PRIMESTRUCT_BUILD_TESTS)
                        PROPERTIES TIMEOUT 900 LABELS "parallel-safe")
 
   # The HSK 1 tutor's course data (tests/unit/backend_host/test_hsk1_course.cpp): the validator, its rejection of broken
-  # data and the coverage audit, all three on the VM.
-  primestructWatchedCommand(testCommand 600 $<TARGET_FILE:PrimeStruct_cpp_host_call_tests>
-            "--test-suite=primestruct.backend.hsk1_course"
-            "--order-by=file")
-  add_test(
-    NAME PrimeStruct_hsk1_course_vm
-    COMMAND ${testCommand})
-  set_tests_properties(PrimeStruct_hsk1_course_vm
-                       PROPERTIES TIMEOUT 600 LABELS "parallel-safe")
+  # data, the coverage audit, the engine and the StepByStep pages, all on the VM. Each of the 8 cases is a CTest entry of
+  # its own (each runs a whole program through primevm, and together they took 99 to 162 s alone and hit the hard cap in
+  # a loaded gate); the count must match the cases in the file.
+  primestructAddDoctestShards(PrimeStruct_hsk1_course_vm PrimeStruct_cpp_host_call_tests 8 1 600
+                              "--test-suite=primestruct.backend.hsk1_course")
 
   # /std/outline: the display description of an outline (tests/unit/backend_host/test_outline_display.cpp). The cases run
   # the description on the VM and compare it with the snapshots in tests/fixtures/display/; no window is opened.

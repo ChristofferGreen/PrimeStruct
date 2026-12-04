@@ -2835,6 +2835,7 @@ are left unarchived.
 | TODO-6520 | The probe after a miss offers other scenes' answers, so the right one is obvious | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6521 | The first step is a guide to pinyin, the tones and typing | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6522 | The tutor page for the P1 lesson links the pinyin guide | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6530 | PrimeStruct_hsk1_course_vm hits its 595 s hard cap in a loaded gate and takes 99 s alone | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->
 
