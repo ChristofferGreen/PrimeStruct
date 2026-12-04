@@ -590,6 +590,20 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the field, its check, groups 1 to 5 and the display; the other groups are filled with their content leaves.
   - repro: open /word?w=11 (学生): the page has no part of speech.
 
+- [ ] TODO-6571: Learn on the Words page keeps teaching words instead of returning to the session mix
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor (owner report, 2026-12-04)
+  - parallel_track: hsk1-tutor
+  - scope: `/tutor?word=N` (main.prime, engine_words.prime) asks the chosen word once, and the Next after it falls back to `tutor_next`, the normal session mix: a skill question, or every third question a word review (`word_slot`, `pick_word_track`), often a typed recall of an unrelated word. The owner chose Learn for 你们, answered the choice question, and was then asked to type 我. A word practice started from the Words page should stay a word run: after the answer, Next asks the next word of the Words list that needs work (a word with no recognition track gets recognition, a choice question, first; recall only after recognition was answered), and the answer page offers "Back to Words". A word never introduced shows its introduction page (/word?w=N) before its first question. The run ends when the learner opens Today, a skill or the Skill Map.
+  - acceptance:
+    - web_tutor_check: Learn on a word, answer, Next: the next question is a word question of the next word that needs work, in recognition when that word has no recognition track
+    - web_tutor_check: no typed recall of a word without a recognition answer is asked in a word run
+    - the answer page of a word run links back to /words
+  - stop_rule: the word run from the Words page; the session mix is unchanged.
+  - repro: on the live app, Words, Learn on 你们, answer the choice question, Next: a typed "Type the Hanzi for: I, me" (我) follows.
+
 - [ ] TODO-6556: Contrast pairs for the words that cannot be drawn, and names in example lines have pinyin
   - owner: ai
   - status: ready
