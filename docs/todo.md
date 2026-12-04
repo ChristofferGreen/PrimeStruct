@@ -143,8 +143,8 @@ of sync with them.
 | TODO-6743 | Region gates: a mixed skill check that opens the next region | ready | hsk1-tutor |
 | TODO-6790 | The list version of the path overflows a 375 px screen for the current stop | ready | hsk1-tutor |
 | TODO-6791 | The phone map road is wider than the mockup's | ready | hsk1-tutor |
-| TODO-6797 | The HSK 1 server refuses to start: group work-leisure's question words use 写 and 字, words of a group it does not require (4 problems in all) | ready | hsk1-tutor |
-| TODO-6798 | check_hsk1_course.py does not check the `words` of a group's questions, so the server's startup validator finds problems the checker misses | ready | hsk1-tutor |
+| TODO-6797 | A startup course failure prints only its first problem and the process lingers (container Up, site 502) | ready | hsk1-tutor |
+| TODO-6798 | check_hsk1_course.py still mirrors only part of the startup course validator | ready | hsk1-tutor |
 | TODO-6781 | 外 has no use of its own at HSK 1: its group 22 lines cut 外国 and 国外 into 外 and 国 | ready | hsk1-tutor |
 | TODO-6786 | 多, 少, 病 and 下 carry a sentence in the lines (人很多, 我病了, 下雪了) but the vocabulary does not call them verbs or qualities | ready | hsk1-tutor |
 | TODO-6788 | The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line | ready | hsk1-tutor |
@@ -1806,15 +1806,14 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the phone road widths.
   - repro: compare `/` at 375 px with docs/mockups/path_map.html: the live road is visibly fatter.
 
-- [ ] TODO-6797: The HSK 1 server refuses to start on the course as committed
+- [ ] TODO-6797: A startup course failure prints only its first problem and the process lingers
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor course (found while checking TODO-6754, TODO-6755 and TODO-6757)
   - parallel_track: hsk1-tutor
-  - scope: at startup `load_valid_course` reports `groups.json: group work-leisure: uses a word of a group it does not require: 写 (4 problem(s) in all)` and `main` returns 1, so the app does not serve at all. Found by patching a scratch copy until it loaded: work-leisure-q1 lists `words` 写 and 字 (its option 写字), outside the groups it requires; work-leisure-q3 and weather-health-q3 are typed questions whose answers equal a story line (我爸爸在公司上班, 我弟弟生病了), and q3 of work-leisure lists a word (我) its text does not use. Fix the course data, and print every problem on its own line (only the first is printed, and the process lingers after printing it).
+  - scope: at startup `load_valid_course` reports `groups.json: group work-leisure: uses a word of a group it does not require: 写 (4 problem(s) in all)` and `main` returns 1, so the app does not serve at all. Found by patching a scratch copy until it loaded: work-leisure-q1 lists `words` 写 and 字 (its option 写字), outside the groups it requires; work-leisure-q3 and weather-health-q3 are typed questions whose answers equal a story line (我爸爸在公司上班, 我弟弟生病了), and q3 of work-leisure lists a word (我) its text does not use. The course data was fixed in 94959526e (TODO-6789); what remains: print every problem on its own line (only the first is printed, and the process lingers after printing it, so the container shows Up while the site answers 502).
   - acceptance:
-    - the server starts on the committed course and `/healthz` answers
     - a startup failure lists each problem on a line of its own
   - stop_rule: the course data and the startup message.
   - repro: build main.prime with `--emit=optcpp`, run it with COURSE_DIR=examples/apps/hsk1_tutor/course: it prints the error above and exits.
@@ -1825,7 +1824,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-04
   - phase: HSK 1 tutor course (found with TODO-6797)
   - parallel_track: hsk1-tutor
-  - scope: `python3 scripts/check_hsk1_course.py` reports 0 problems while `course_validate_group_content.prime` (`check_word_in_scope`) rejects the `words` of a question that name a word outside the group's scope. Make the script check question `words` (and any other field the startup validator checks) with the same rule, so the gate catches the course before a deploy.
+  - scope: `python3 scripts/check_hsk1_course.py` reports 0 problems while `course_validate_group_content.prime` (`check_word_in_scope`) rejects the `words` of a question that name a word outside the group's scope. Question-word scope and typed-answer-equals-story-line are now checked (TODO-6789); still missing: every other rule of course_validate_*.prime the script does not mirror (for example a question listing a word its text does not use). Mirror them, or have the deploy gate start the built app once on the course and fail on its startup report, so the gate catches the course before a deploy.
   - acceptance:
     - the script fails on the TODO-6797 repro and passes once that is fixed
   - stop_rule: the script's group-content rules.
