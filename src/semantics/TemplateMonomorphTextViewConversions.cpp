@@ -1,5 +1,6 @@
 #include "TemplateMonomorphTextViewConversions.h"
 
+#include "TemplateMonomorphAssignmentTargetResolution.h"
 #include "TemplateMonomorphFallbackTypeInference.h"
 #include "TemplateMonomorphImplicitTemplateInference.h"
 
@@ -75,8 +76,17 @@ bool isStringValue(const Expr &arg, const ExpectedTypeScope &scope) {
     return false;
   }
   semantics::BindingInfo info;
-  return inferBindingTypeForMonomorph(arg, scope.params, scope.locals, scope.allowMathBare, scope.ctx, info) &&
-         isStringTyped(info);
+  const bool inferred =
+      inferBindingTypeForMonomorph(
+          arg, scope.params, scope.locals, scope.allowMathBare, scope.ctx, info) ||
+      resolveIndexedElementBinding(arg,
+                                   scope.params,
+                                   scope.locals,
+                                   scope.allowMathBare,
+                                   scope.namespacePrefix,
+                                   scope.ctx,
+                                   info);
+  return inferred && isStringTyped(info);
 }
 
 } // namespace

@@ -305,3 +305,31 @@ main() {
 )",
                      2);
 }
+
+TEST_CASE(
+    "a string field, a string element and an element's field pass where a StringView is expected") {
+  runTextViewProgram("text_view_indexed_string_sources",
+                     R"(
+import /std/text/view/*
+
+[struct]
+Branch {
+  [string] name{"bb"}
+}
+
+[return<i32> effects(none)]
+width([StringView] text) {
+  return(text.count())
+}
+
+[return<int>]
+main() {
+  [Branch] branch{Branch{}}
+  [array<Branch>] branches{array<Branch>{Branch{}}}
+  [array<string>] words{array<string>{"abc"}}
+  [StringView] view{branch.name}
+  return(width(branch.name) + width(branches[0].name) + width(words[0]) + view.count())
+}
+)",
+                     9);
+}

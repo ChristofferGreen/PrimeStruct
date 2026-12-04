@@ -72,6 +72,63 @@ bool inferCallTargetBinding(const Expr &bindingExpr,
   return true;
 }
 
+bool resolveIndexedElementBinding(const Expr &target,
+                                  const std::vector<semantics::ParameterInfo> &params,
+                                  const LocalTypeMap &locals,
+                                  bool allowMathBare,
+                                  const std::string &namespacePrefix,
+                                  Context &ctx,
+                                  semantics::BindingInfo &bindingOut) {
+  std::string accessName;
+  if (target.kind != Expr::Kind::Call || target.isMethodCall || target.isFieldAccess ||
+      target.args.size() != 2 || !semantics::getBuiltinArrayAccessName(target, accessName)) {
+    return false;
+  }
+  semantics::BindingInfo containerInfo;
+  if (!resolveAssignmentTargetBinding(target.args.front(),
+                                      params,
+                                      locals,
+                                      allowMathBare,
+                                      namespacePrefix,
+                                      ctx,
+                                      containerInfo)) {
+    return false;
+  }
+  std::string container = semantics::normalizeBindingTypeName(containerInfo.typeName);
+  std::string elementType = containerInfo.typeTemplateArg;
+  if (container == "Reference" || container == "Pointer") {
+    std::string base;
+    std::string argText;
+    if (!semantics::splitTemplateTypeName(elementType, base, argText) || base.empty()) {
+      return false;
+    }
+    container = semantics::normalizeBindingTypeName(base);
+    elementType = argText;
+  }
+  if (container == "map") {
+    std::vector<std::string> args;
+    if (!semantics::splitTopLevelTemplateArgs(elementType, args) || args.size() != 2) {
+      return false;
+    }
+    elementType = args.back();
+  } else if (container != "array" && container != "vector" && container != "args") {
+    return false;
+  }
+  if (elementType.empty()) {
+    return false;
+  }
+  std::string base;
+  std::string argText;
+  if (semantics::splitTemplateTypeName(elementType, base, argText) && !base.empty()) {
+    bindingOut.typeName = base;
+    bindingOut.typeTemplateArg = argText;
+  } else {
+    bindingOut.typeName = elementType;
+    bindingOut.typeTemplateArg.clear();
+  }
+  return true;
+}
+
 bool resolveFieldBindingTarget(const Expr &target,
                                const std::vector<semantics::ParameterInfo> &params,
                                const LocalTypeMap &locals,
@@ -87,7 +144,10 @@ bool resolveFieldBindingTarget(const Expr &target,
   semantics::BindingInfo receiverInfo;
   if (resolveAssignmentTargetBinding(receiver, params, locals, allowMathBare, namespacePrefix, ctx, receiverInfo)) {
     receiverTypeText = bindingTypeToString(receiverInfo);
-  } else if (inferBindingTypeForMonomorph(receiver, params, locals, allowMathBare, ctx, receiverInfo)) {
+  } else if (inferBindingTypeForMonomorph(
+                 receiver, params, locals, allowMathBare, ctx, receiverInfo) ||
+             resolveIndexedElementBinding(
+                 receiver, params, locals, allowMathBare, namespacePrefix, ctx, receiverInfo)) {
     receiverTypeText = bindingTypeToString(receiverInfo);
   }
   if (receiverTypeText.empty()) {
@@ -204,8 +264,12 @@ bool resolveAssignmentTargetBinding(const Expr &target,
                                     Context &ctx,
                                     semantics::BindingInfo &bindingOut) {
   return inferBindingTypeForMonomorph(target, params, locals, allowMathBare, ctx, bindingOut) ||
-         resolveFieldBindingTarget(target, params, locals, allowMathBare, namespacePrefix, ctx, bindingOut) ||
-         resolveDereferenceBindingTarget(target, params, locals, allowMathBare, namespacePrefix, ctx, bindingOut);
+         resolveFieldBindingTarget(
+             target, params, locals, allowMathBare, namespacePrefix, ctx, bindingOut) ||
+         resolveDereferenceBindingTarget(
+             target, params, locals, allowMathBare, namespacePrefix, ctx, bindingOut) ||
+         resolveIndexedElementBinding(
+             target, params, locals, allowMathBare, namespacePrefix, ctx, bindingOut);
 }
 
 } // namespace primec

@@ -412,7 +412,9 @@ to compile the view code. `TextView` is taken by the native-UI widget.
   generic struct too, for a field whose type does not name a template parameter), the
   initializer of a `[StringView]` binding, an assignment to a `StringView` local or parameter, and the value returned
   from a definition that returns a `StringView`. Template monomorphization inserts the `textOf` call once it knows the
-  declared type, so the program lowers exactly as if the call were written out. Nothing else converts: a `String`
+  declared type, so the program lowers exactly as if the call were written out. The `string` may be a field
+  (`record.name`), an element of an `array`, `vector`, `args` or `map` of `string` (`words[i]`), or a `string` field of such an
+  element (`course.branches[b].name`). Nothing else converts: a `String`
   still needs `s.view()`, and a non-text argument is the usual `argument type mismatch ... expected
   /std/text/view/StringView got i32`. At a call of same-arity overloads the literal converts when some overload takes a
   `StringView` in that position and none takes the `string` itself: with `pick([i32])` next to `pick([StringView])`,

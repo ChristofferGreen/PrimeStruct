@@ -30,6 +30,15 @@ bool resolveAssignmentTargetBinding(const Expr &target,
                                     Context &ctx,
                                     semantics::BindingInfo &bindingOut);
 
+// The element type of an indexed `array<T>`, `vector<T>`, `args<T>` or `map<K, V>` access such as `items[i]`.
+bool resolveIndexedElementBinding(const Expr &target,
+                                  const std::vector<semantics::ParameterInfo> &params,
+                                  const LocalTypeMap &locals,
+                                  bool allowMathBare,
+                                  const std::string &namespacePrefix,
+                                  Context &ctx,
+                                  semantics::BindingInfo &bindingOut);
+
 bool resolveFieldBindingTarget(const Expr &target,
                                const std::vector<semantics::ParameterInfo> &params,
                                const LocalTypeMap &locals,

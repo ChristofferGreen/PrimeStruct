@@ -185,7 +185,7 @@ of sync with them.
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
-| TODO-6421 | A `string` field or literal does not convert to a `StringView` parameter | ready | string-surface |
+| TODO-6782 | The VM rejects a struct with an `array<T>` field | ready | vm-structs |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6423 | /std/html `beginPage` has no `lang` and no viewport | ready | html-writer |
 | TODO-6424 | /std/json `Writer` has no number writers and `Document` no `asI32` | ready | json-writer |
@@ -1631,19 +1631,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: this leaf only files the split; no lowerer code changes.
   - notes: Stay out of src/ir_lowerer while TODO-5972 and TODO-5963 are open.
 
-- [ ] TODO-6421: A `string` field or literal does not convert to a `StringView` parameter
+- [ ] TODO-6782: The VM rejects a struct with an `array<T>` field
   - owner: ai
   - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
-  - parallel_track: string-surface
-  - scope: A `[string]` value (the type of a literal and of the course data's fields) cannot be passed to a `[StringView]` parameter: `text_tag(page, "h2", "", course.branches[b].name)` reports an argument type mismatch and needs `textOf(...)`, while the literal `"h2"` itself converts. App code that reads literal-typed data everywhere (the HSK 1 tutor's course) wraps `textOf` at every call.
+  - created_at: 2026-12-04
+  - phase: Found while fixing TODO-6421 (string to StringView at indexed sources)
+  - parallel_track: vm-structs
+  - scope: A struct that holds an `array<T>` field compiles for `--emit=optexe` but the VM lowering stops with `vm backend does not support templated struct fields on /Course [PSC2001]`. Programs that keep course-like data (a struct of arrays of structs) cannot run on the VM, so VM-only tests and the VM configs of the program matrix cannot cover them.
   - acceptance:
-    - a `[string]` field or local passes to a `[StringView]` parameter without `textOf`
-    - `[String]` still needs `.view()`
-    - focused tests only (the owner's machine is slow)
-  - stop_rule: the implicit conversion for `string` to `StringView`; no change to `String`.
-  - repro: `[StringView] v{record.name}` where `name` is a `[string]` field, or the call above; PSC1005 argument type mismatch.
+    - the repro below runs on the VM and returns 2, as it does on `optexe`
+    - a struct with an `array<T>` field of a primitive and of a struct element type both work on the VM; construction, field read, indexing and `count()` are covered by tests
+    - if some templated field kinds stay unsupported, the diagnostic names the field and the type
+  - stop_rule: `array<T>` fields; other templated field types (`map`, `Vector`) are separate leaves if they also fail.
+  - repro: `[struct] Branch { [string] name{"bb"} }`, `[struct] Course { [array<Branch>] branches{array<Branch>{Branch{}}} }`, `main() { [Course] course{Course{}} return(course.branches[0].name.count()) }` with `primec --emit=vm`.
 
 - [ ] TODO-6422: A handler lambda cannot declare its own effects
   - owner: ai

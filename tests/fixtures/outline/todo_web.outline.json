@@ -657,7 +657,7 @@
       "callees": [],
       "callers": [],
       "children": ["/std/acme", "/std/collections", "/std/html", "/std/http", "/std/json", "/std/maybe", "/std/net", "/std/os", "/std/panic", "/std/sync", "/std/text", "/std/web"],
-      "descendants": 492,
+      "descendants": 493,
       "instances": 0
     },
     {
@@ -6187,7 +6187,7 @@
       "callees": [],
       "callers": [],
       "children": ["/std/text/String", "/std/text/__pstext_alloc", "/std/text/__pstext_argument", "/std/text/__pstext_capacity", "/std/text/__pstext_compare", "/std/text/__pstext_fill", "/std/text/__pstext_find", "/std/text/__pstext_free", "/std/text/__pstext_literal", "/std/text/__pstext_move", "/std/text/argumentText", "/std/text/compareBytes", "/std/text/fillBytes", "/std/text/findByte", "/std/text/isCodePointBoundary", "/std/text/moveBytes", "/std/text/stringFrom", "/std/text/stringWithCapacity", "/std/text/textAddress", "/std/text/textBlockCapacity", "/std/text/textLoad", "/std/text/textStore", "/std/text/view"],
-      "descendants": 88,
+      "descendants": 89,
       "instances": 0
     },
     {
@@ -6845,7 +6845,7 @@
       "callees": [],
       "callers": [],
       "children": ["/std/text/view/LiteralText", "/std/text/view/StringView", "/std/text/view/__pstext_literal", "/std/text/view/isAsciiSpace", "/std/text/view/literalTextOf", "/std/text/view/textIndexOfFrom", "/std/text/view/textOf", "/std/text/view/textParseI64", "/std/text/view/textParseI64Radix", "/std/text/view/textParseInteger", "/std/text/view/textValidPrefix", "/std/text/view/textViewOfBytes", "/std/text/view/twoWayFind", "/std/text/view/utf8ErrorOffset", "/std/text/view/utf8ErrorOffsetOfBytes"],
-      "descendants": 41,
+      "descendants": 42,
       "instances": 0
     },
     {
@@ -6858,6 +6858,20 @@
       "effects": {"declared": null, "inferred": []},
       "callees": ["/std/text/view/__pstext_literal"],
       "callers": ["/std/http/AppRoute", "/std/text/view/literalTextOf", "/std/web/RegionRenderer"],
+      "children": ["/std/text/view/LiteralText/view"],
+      "descendants": 1,
+      "instances": 0
+    },
+    {
+      "path": "/std/text/view/LiteralText/view",
+      "kind": "method",
+      "visibility": "private",
+      "signature": {"parameters": [], "returns": "/std/text/view/StringView"},
+      "summary": "",
+      "source": {"unit": "stdlib", "file": "std/text/view.prime", "line": 666, "column": 5},
+      "effects": {"declared": [], "inferred": []},
+      "callees": ["/std/text/view/StringView"],
+      "callers": ["/std/web/WebApp/region"],
       "children": [],
       "descendants": 0,
       "instances": 0
@@ -6871,7 +6885,7 @@
       "source": {"unit": "stdlib", "file": "std/text/view.prime", "line": 55, "column": 3},
       "effects": {"declared": null, "inferred": []},
       "callees": ["/std/text/__pstext_alloc"],
-      "callers": ["/std/acme/request_target", "/std/acme/split_https_url", "/std/http/ClientResponse/header", "/std/http/Request", "/std/http/Request/header", "/std/http/header_line_value", "/std/http/parseRequest", "/std/http/path_param", "/std/json/Document/key", "/std/json/Document/text", "/std/text/String/view", "/std/text/view/StringView/lineAt", "/std/text/view/StringView/slice", "/std/text/view/StringView/trimEnd", "/std/text/view/StringView/trimStart", "/std/text/view/textOf", "/std/text/view/textViewOfBytes"],
+      "callers": ["/std/acme/request_target", "/std/acme/split_https_url", "/std/http/ClientResponse/header", "/std/http/Request", "/std/http/Request/header", "/std/http/header_line_value", "/std/http/parseRequest", "/std/http/path_param", "/std/json/Document/key", "/std/json/Document/text", "/std/text/String/view", "/std/text/view/LiteralText/view", "/std/text/view/StringView/lineAt", "/std/text/view/StringView/slice", "/std/text/view/StringView/trimEnd", "/std/text/view/StringView/trimStart", "/std/text/view/textOf", "/std/text/view/textViewOfBytes"],
       "children": ["/std/text/view/StringView/byteAt", "/std/text/view/StringView/bytes", "/std/text/view/StringView/contains", "/std/text/view/StringView/count", "/std/text/view/StringView/empty", "/std/text/view/StringView/endsWith", "/std/text/view/StringView/equals", "/std/text/view/StringView/equalsIgnoreAsciiCase", "/std/text/view/StringView/equalsText", "/std/text/view/StringView/indexOf", "/std/text/view/StringView/indexOfByte", "/std/text/view/StringView/indexOfFrom", "/std/text/view/StringView/isBoundary", "/std/text/view/StringView/lineAt", "/std/text/view/StringView/lineCount", "/std/text/view/StringView/parseI32Into", "/std/text/view/StringView/parseI32Or", "/std/text/view/StringView/parseU64RadixInto", "/std/text/view/StringView/slice", "/std/text/view/StringView/splitCount", "/std/text/view/StringView/splitPart", "/std/text/view/StringView/startsWith", "/std/text/view/StringView/toOwned", "/std/text/view/StringView/trim", "/std/text/view/StringView/trimEnd", "/std/text/view/StringView/trimStart"],
       "descendants": 26,
       "instances": 0
@@ -7500,7 +7514,7 @@
       "summary": "",
       "source": {"unit": "stdlib", "file": "std/web/web.prime", "line": 295, "column": 5},
       "effects": {"declared": ["heap_alloc", "io_err"], "inferred": ["heap_alloc", "io_err"]},
-      "callees": ["/std/collections/vector/at", "/std/panic/panic", "/std/text/view/StringView/equals", "/std/text/view/literalTextOf", "/std/text/view/textOf", "/std/web/RegionRenderer"],
+      "callees": ["/std/collections/vector/at", "/std/panic/panic", "/std/text/view/LiteralText/view", "/std/text/view/StringView/equals", "/std/text/view/literalTextOf", "/std/text/view/textOf", "/std/web/RegionRenderer"],
       "callers": ["/todo_app"],
       "children": [],
       "descendants": 0,

@@ -266,4 +266,60 @@ main() {
       error);
 }
 
+TEST_CASE("an indexed non-text element for a StringView parameter is rejected") {
+  const std::string source = R"(
+import /std/text/view/*
+
+[struct]
+Item {
+  [i32] size{1i32}
+}
+
+[return<i32>]
+width([StringView] text) {
+  return(text.count())
+}
+
+[return<int>]
+main() {
+  [array<i32>] numbers{array<i32>{1i32}}
+  [array<Item>] items{array<Item>{Item{}}}
+  return(plus(width(numbers[0i32]), width(items[0i32].size)))
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  CHECK_MESSAGE(
+      error.find(
+          "argument type mismatch for /width parameter text: expected /std/text/view/StringView "
+          "got i32") != std::string::npos,
+      error);
+}
+
+TEST_CASE("an indexed string element and an element's string field convert to a StringView") {
+  const std::string source = R"(
+import /std/text/view/*
+
+[struct]
+Branch {
+  [string] name{"bb"}
+}
+
+[return<i32>]
+width([StringView] text) {
+  return(text.count())
+}
+
+[return<int>]
+main() {
+  [array<Branch>] branches{array<Branch>{Branch{}}}
+  [array<string>] words{array<string>{"abc"}}
+  [StringView] view{branches[0i32].name}
+  return(plus(plus(width(branches[0i32].name), width(words[0i32])), view.count()))
+}
+)";
+  std::string error;
+  CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+}
+
 TEST_SUITE_END();
