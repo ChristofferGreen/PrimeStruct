@@ -138,7 +138,6 @@ of sync with them.
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
 | TODO-6507 | Typed items without a location or existence pattern have no scaffold probe | ready | hsk1-tutor |
-| TODO-6508 | The pronunciation option rule checks letters against vocabulary pinyin, not a real syllable table | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
 | TODO-6450 | A learner can flag an answer they think is right | ready | hsk1-tutor |
 | TODO-6451 | StepByStep follows the system's dark mode | ready | hsk1-tutor |
@@ -564,18 +563,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - engine_check pins one of them
   - stop_rule: probe distractors only.
   - repro: miss G1-c1 (我是学生) in /tutor?skill=G1: the miss goes to the narrower question, not a probe.
-
-- [ ] TODO-6508: The pronunciation option rule checks letters against vocabulary pinyin, not a real syllable table
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (follow-up of TODO-6505)
-  - parallel_track: hsk1-tutor
-  - scope: course_validate_options.prime accepts a pronunciation option whose tone-less letters are a stretch of some HSK 1 word's pinyin; vocabulary pinyin is not split into syllables, so the rule is looser than "a valid syllable". Ship a table of the Mandarin syllables (about 410) and check each option syllable against it, and flag an option that is a real syllable with a tone no word has only when the question says it is a word.
-  - acceptance:
-    - load_check: an invented spelling such as shik and a made-up tone form are refused
-  - stop_rule: the option rule only.
-  - repro: an option `shik` is refused today only because no word contains those letters; `ihu` would pass inside xǐhuan.
 
 
 

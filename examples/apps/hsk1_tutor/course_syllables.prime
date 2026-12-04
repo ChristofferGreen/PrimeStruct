@@ -1,0 +1,111 @@
+// The syllable inventory of standard Mandarin (TODO-6508) and the lookup the pronunciation rule of the question guide uses: a
+// pronunciation option must be a syllable that exists and, when it carries a tone, one it takes. The table was written by
+// hand from the standard syllable chart (about 400 toneless syllables, each with the tones 1 to 4 a dictionary lists for it, 0 for a syllable that only occurs in the neutral tone);
+// it is not generated from the course vocabulary, so it can say that `shik` is no syllable and that fo has no third tone.
+// Spelling follows the pinyin typed in the course: u-umlaut is written v (nv, lv, lve) and j, q, x and y take plain u.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The table as " <syllable>:<tones>" entries, each with a space before it (so a lookup of " ba:" cannot hit "gaba:").
+[String effects(heap_alloc)]
+syllable_table() {
+  [String mut] table{String{}}
+  table.append(" a:1234 ai:1234 an:134 ang:124 ao:1234 ")
+  table.append("ba:1234 bai:1234 ban:134 bang:134 bao:1234 bei:134 ben:134 beng:1234 bi:1234 bian:134 biao:134 bie:1234 ")
+  table.append("bin:14 bing:134 bo:1234 bu:1234 ")
+  table.append("ca:13 cai:1234 can:1234 cang:124 cao:1234 ce:4 cen:12 ceng:124 ")
+  table.append("cha:1234 chai:124 chan:1234 chang:1234 chao:1234 che:134 chen:1234 cheng:1234 chi:1234 chong:1234 chou:1234 ")
+  table.append("chu:1234 chua:1 chuai:1234 chuan:1234 chuang:1234 chui:124 chun:123 chuo:14 ci:1234 cong:12 cou:4 cu:124 ")
+  table.append("cuan:124 cui:134 cun:124 cuo:1234 ")
+  table.append("da:1234 dai:134 dan:1234 dang:134 dao:1234 de:2 dei:3 deng:134 di:1234 dia:3 dian:134 diao:134 die:12 ")
+  table.append("ding:134 diu:1 dong:134 dou:134 du:1234 duan:134 dui:134 dun:134 duo:1234 ")
+  table.append("e:1234 ei:1234 en:14 eng:1 er:234 ")
+  table.append("fa:1234 fan:1234 fang:1234 fei:1234 fen:1234 feng:1234 fo:2 fou:234 fu:1234 ")
+  table.append("ga:1234 gai:134 gan:134 gang:134 gao:134 ge:1234 gei:3 gen:1234 geng:134 gong:134 gou:134 gu:1234 gua:1234 ")
+  table.append("guai:134 guan:134 guang:134 gui:134 gun:134 guo:1234 ")
+  table.append("ha:1234 hai:1234 han:1234 hang:124 hao:1234 he:1234 hei:1 hen:234 heng:124 hong:1234 hou:1234 hu:1234 ")
+  table.append("hua:1234 huai:24 huan:1234 huang:1234 hui:1234 hun:1234 huo:1234 ")
+  table.append("ji:1234 jia:1234 jian:134 jiang:134 jiao:1234 jie:1234 jin:134 jing:134 jiong:13 jiu:134 ju:1234 juan:134 ")
+  table.append("jue:124 jun:134 ")
+  table.append("ka:13 kai:134 kan:134 kang:134 kao:134 ke:1234 kei:1 ken:134 keng:1 kong:134 kou:134 ku:134 kua:134 ")
+  table.append("kuai:34 kuan:3 kuang:1234 kui:1234 kun:134 kuo:4 ")
+  table.append("la:1234 lai:24 lan:234 lang:1234 lao:1234 le:14 lei:1234 leng:234 li:1234 lia:3 lian:234 liang:234 liao:1234 ")
+  table.append("lie:1234 lin:1234 ling:1234 liu:1234 long:234 lou:1234 lu:1234 luan:24 lun:124 luo:1234 lv:234 lve:4 ")
+  table.append("ma:1234 mai:34 man:234 mang:24 mao:1234 mei:234 me:0 men:124 meng:1234 mi:1234 mian:234 miao:1234 mie:14 min:24 ")
+  table.append("ming:234 miu:4 mo:1234 mou:123 mu:34 ")
+  table.append("na:1234 nai:34 nan:1234 nang:1234 nao:1234 ne:24 nei:34 nen:4 neng:2 ni:1234 nian:1234 niang:24 niao:34 nie:124 ")
+  table.append("nin:2 ning:1234 niu:1234 nong:24 nou:4 nu:234 nuan:3 nuo:24 nv:34 nve:4 ")
+  table.append("o:124 ou:1234 ")
+  table.append("pa:14 pai:1234 pan:1234 pang:1234 pao:1234 pei:14 pen:1 peng:1234 pi:1234 pian:134 piao:134 pie:13 pin:134 ")
+  table.append("ping:12 po:1234 pou:124 pu:134 ")
+  table.append("qi:1234 qia:134 qian:134 qiang:134 qiao:1234 qie:134 qin:134 qing:134 qiong:12 qiu:134 qu:134 quan:134 que:14 ")
+  table.append("qun:12 ")
+  table.append("ran:234 rang:1234 rao:234 re:34 ren:234 reng:12 ri:4 rong:234 rou:234 ru:34 ruan:3 rui:34 run:4 ruo:4 ")
+  table.append("sa:134 sai:134 san:134 sang:134 sao:134 se:4 sen:1 seng:1 ")
+  table.append("sha:1234 shai:134 shan:134 shang:134 shao:134 she:1234 shei:2 shen:1234 sheng:1234 shi:1234 shou:134 shu:1234 ")
+  table.append("shua:134 shuai:134 shuan:14 shuang:134 shui:234 shun:4 shuo:14 si:134 song:134 sou:134 su:124 suan:134 ")
+  table.append("sui:134 sun:134 suo:134 ")
+  table.append("ta:134 tai:134 tan:1234 tang:1234 tao:1234 te:4 teng:2 ti:1234 tian:1234 tiao:134 tie:134 ting:134 tong:134 ")
+  table.append("tou:1234 tu:1234 tuan:24 tui:134 tun:134 tuo:134 ")
+  table.append("wa:1234 wai:14 wan:1234 wang:1234 wei:1234 wen:1234 weng:14 wo:134 wu:1234 ")
+  table.append("xi:1234 xia:124 xian:1234 xiang:1234 xiao:134 xie:1234 xin:14 xing:134 xiong:12 xiu:134 xu:1234 xuan:1234 ")
+  table.append("xue:1234 xun:124 ")
+  table.append("ya:1234 yan:1234 yang:1234 yao:1234 ye:1234 yi:1234 yin:1234 ying:1234 yo:1 yong:1234 you:1234 yu:1234 ")
+  table.append("yuan:1234 yue:14 yun:134 ")
+  table.append("za:124 zai:134 zan:234 zang:14 zao:1234 ze:24 zei:2 zen:3 zeng:14 ")
+  table.append("zha:124 zhai:134 zhan:134 zhang:134 zhao:134 zhe:1234 zhei:4 zhen:134 zheng:134 zhi:1234 zhong:134 zhou:1234 ")
+  table.append("zhu:1234 zhua:13 zhuai:134 zhuan:134 zhuang:134 zhui:14 zhun:13 zhuo:124 zi:134 zong:134 zou:134 zu:124 ")
+  table.append("zuan:134 zui:34 zun:14 zuo:1234")
+  return(table)
+}
+
+// How many syllables the table lists.
+[i32 effects(heap_alloc)]
+syllable_count([StringView] table) {
+  return(list_count(table, " "))
+}
+
+// The tones the table lists for `letters` (tone-less, lower case, v for u-umlaut), "" when it is no syllable.
+[String effects(heap_alloc)]
+syllable_tones([StringView] table, [StringView] letters) {
+  [String mut] key{String{}}
+  key.append(" ")
+  key.appendBytes(letters.data, letters.count())
+  key.append(":")
+  [i32] at{table.indexOf(key.view())}
+  if(at < 0) {
+    return(String{})
+  }
+  [i32] start{at + key.count()}
+  [StringView] rest{table.slice(start, table.count())}
+  [i32] stop{rest.indexOfByte(32u8)}
+  return(rest.slice(0, if(stop < 0, then() { rest.count() }, else() { stop })).toOwned())
+}
+
+// What the table says about one written syllable: 0 a syllable that exists (and, when written with a tone, takes it), 1 no
+// such syllable, 2 a real syllable written with a tone it does not take. `tone` is 0 for no tone mark or number.
+[i32 effects(heap_alloc)]
+syllable_verdict([StringView] table, [StringView] letters, [i32] tone) {
+  if(letters.count() == 0) {
+    return(1)
+  }
+  [String] tones{syllable_tones(table, letters)}
+  if(tones.count() == 0) {
+    return(1)
+  }
+  [String] wanted{digit_text(tone)}
+  if(tone > 0 && !tones.view().contains(wanted.view())) {
+    return(2)
+  }
+  return(0)
+}
+
+// The text of a tone digit 1 to 4.
+[String effects(heap_alloc)]
+digit_text([i32] tone) {
+  [String mut] text{String{}}
+  text.pushByte(convert<u8>(48 + tone))
+  return(text)
+}

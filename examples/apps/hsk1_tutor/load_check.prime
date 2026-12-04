@@ -115,6 +115,16 @@ check_option_rules([Reference<Checks> mut] c) {
   texts.sound = texts.sound.view().replaceAll(textOf("shì / sì / shí"), textOf("shì / sì / shí / shík"))
   c.expect(fails_with(parse_valid_course(texts), "item P1-c3", "not a syllable", ""), "an invented pinyin option is refused")
   texts = read_shipped_course_texts()
+  texts.sound = texts.sound.view().replaceAll(textOf("shì / sì / shí"), textOf("shì / sì / shí / ihu"))
+  c.expect(fails_with(parse_valid_course(texts), "item P1-c3", "not a syllable of standard Mandarin", ""),
+           "a stretch of a word's letters that is no syllable is refused")
+  texts = read_shipped_course_texts()
+  texts.sound = texts.sound.view().replaceAll(textOf("shì / sì / shí"), textOf("shì / sì / shí / fǒ"))
+  c.expect(fails_with(parse_valid_course(texts), "item P1-c3", "tone it does not take", ""), "a real syllable with a tone it does not take is refused")
+  texts = read_shipped_course_texts()
+  texts.sound = texts.sound.view().replaceAll(textOf("shì / sì / shí"), textOf("shì / sì / shí / shī"))
+  c.expect(parse_valid_course(texts).ok, "a real syllable with a tone it takes is accepted")
+  texts = read_shipped_course_texts()
   texts.location = texts.location.view().replaceAll(textOf("Say 'my book' in Chinese."), textOf("Say 我的书 in Chinese."))
   c.expect(fails_with(parse_valid_course(texts), "item L1-c2", "contains its own answer", ""), "a typed prompt with its answer is refused")
 }

@@ -166,7 +166,10 @@ A question that fails line 1, 3 or 10 is deleted or rewritten from scratch, not 
 - more than half of a skill's choice items put the answer in the same position in the data (TODO-6504);
 - a choice answer is the only option that differs in script, tone marking, punctuation, or length class
   (TODO-6505);
-- a word-item option is not a vocabulary entry or a valid pinyin syllable (TODO-6505);
+- a word-item option is not a vocabulary entry (TODO-6505);
+- a pronunciation option ("the pinyin of", "which spelling") is not a syllable of standard Mandarin, or is a real
+  syllable written with a tone it does not take, checked against the hand-written inventory in
+  `course_syllables.prime` (TODO-6508);
 - a typed prompt contains its own answer (TODO-6505);
 - duplicate options;
 - a choice item that is not a listening item has only two options (TODO-6506; a listening item may keep two when the

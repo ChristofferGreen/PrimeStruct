@@ -6,6 +6,7 @@
 import<"./course_types.prime">
 import<"./course_lookup.prime">
 import<"./course_choices.prime">
+import<"./course_syllables.prime">
 import<"./course_validate_choices.prime">
 import<"./engine_text.prime">
 import /std/collections/*
@@ -119,34 +120,25 @@ syllable_letters([StringView] text) {
   return(out)
 }
 
-// The tone-less letters of every word of the vocabulary's pinyin; a pronunciation option is a stretch of these letters (so
-// 吃 may be offered with chī and zhī, the first syllable of 知道, but never with a spelling no HSK 1 word has).
-[vector<String> effects(heap_alloc)]
-known_syllables([vector<VocabEntry>] vocab) {
-  [vector<String> mut] known{vector<String>()}
-  for([i32 mut] n{0}; n < vocab.count(); ++n) {
-    [StringView] pinyin{vocab[n].pinyin.view()}
-    for([i32 mut] p{0}; p < list_count(pinyin, " "); ++p) {
-      known.push(syllable_letters(list_piece(pinyin, " ", p)))
+// The tone a written syllable carries, 1 to 4 (a tone mark or a tone number), or 0 when it has none.
+[i32 effects(heap_alloc)]
+syllable_tone([StringView] text) {
+  [vector<i32>] points{code_points(text)}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    if(pinyin_tone(points[n]) > 0) {
+      return(pinyin_tone(points[n]))
     }
-    known.push(syllable_letters(pinyin))
-  }
-  return(known)
-}
-
-[bool effects(heap_alloc)]
-is_known_syllable([vector<String>] known, [StringView] letters) {
-  for([i32 mut] n{0}; n < known.count(); ++n) {
-    if(letters.count() > 0 && known[n].view().contains(letters)) {
-      return(true)
+    if(points[n] >= 49 && points[n] <= 52) {
+      return(points[n] - 48)
     }
   }
-  return(false)
+  return(0)
 }
 
-// A pronunciation question ("the pinyin of", "which spelling") offers only syllables of real HSK 1 words.
+// A pronunciation question ("the pinyin of", "which spelling") offers only syllables of standard Mandarin, each with a tone
+// it takes (course_syllables.prime). An option may be several syllables written with spaces.
 [effects(heap_alloc)]
-check_pinyin_options([Item] item, [vector<ChoiceOption>] options, [vector<String>] known, [Reference<Problems>] problems) {
+check_pinyin_options([Item] item, [vector<ChoiceOption>] options, [String] table, [Reference<Problems>] problems) {
   [StringView] prompt{item.prompt.view()}
   if(!prompt.contains("pinyin of") && !prompt.contains("spelling")) {
     return()
@@ -154,8 +146,16 @@ check_pinyin_options([Item] item, [vector<ChoiceOption>] options, [vector<String
   for([i32 mut] n{0}; n < options.count(); ++n) {
     [StringView] option{options[n].value.view()}
     for([i32 mut] p{0}; p < list_count(option, " "); ++p) {
-      if(!has_hanzi(option) && !is_known_syllable(known, syllable_letters(list_piece(option, " ", p)).view())) {
-        problems.report("item", item.id.view(), "a pronunciation option is not a syllable of an HSK 1 word")
+      [StringView] syllable{list_piece(option, " ", p)}
+      if(!has_hanzi(option)) {
+        [String] letters{syllable_letters(syllable)}
+        [i32] verdict{syllable_verdict(table.view(), letters.view(), syllable_tone(syllable))}
+        if(verdict == 1) {
+          problems.report("item", item.id.view(), "a pronunciation option is not a syllable of standard Mandarin")
+        }
+        if(verdict == 2) {
+          problems.report("item", item.id.view(), "a pronunciation option is a syllable with a tone it does not take")
+        }
       }
     }
   }
@@ -208,7 +208,7 @@ check_typed_prompt([Item] item, [Reference<Problems>] problems) {
 // Every rule of this file over the item bank.
 [effects(heap_alloc)]
 validate_option_rules([vector<Item>] items, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
-  [vector<String>] known{known_syllables(vocab)}
+  [String] table{syllable_table()}
   for([i32 mut] n{0}; n < items.count(); ++n) {
     [Item] item{items[n]}
     check_typed_prompt(item, problems)
@@ -217,7 +217,7 @@ validate_option_rules([vector<Item>] items, [vector<VocabEntry>] vocab, [Referen
       [i32] answer{answer_position(item)}
       if(options.count() >= 2) {
         check_duplicate_options(item, options, problems)
-        check_pinyin_options(item, options, known, problems)
+        check_pinyin_options(item, options, table, problems)
         check_word_options(item, options, vocab, problems)
       }
       if(options.count() >= 3 && answer >= 0) {
