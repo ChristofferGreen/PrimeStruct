@@ -1,0 +1,101 @@
+// The Progress page (/progress, docs/Hsk1NavPlan.md): how am I doing? It gathers the Assessment entry with the last result,
+// the Skill Map (the target, the branches, the selected skill, the word groups and the coverage) and the practice history.
+// It builds from the course and the learner and changes neither. The route is in main.prime.
+
+import<"./web_assessment.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// The one-line state of the last finished attempt, from its verdict.
+[String effects(heap_alloc)]
+assessment_summary([Learner] learner, [AssessmentResult] result) {
+  [String mut] text{String{}}
+  if(result.overall == Verdict.passed) {
+    text.append(if(learner.assessPreview, then() { "Last attempt: a preview that passed (not course mastery)" },
+                   else() { "Last attempt: passed, course mastery" }))
+  }
+  if(result.overall == Verdict.pending) {
+    text.append("Last attempt: nothing failed, but some skills are pending")
+  }
+  if(result.overall == Verdict.failed) {
+    text.append("Last attempt: some skills need more practice")
+  }
+  text.append(". ")
+  text.appendString(number_string(result.passedCount))
+  text.append(" of ")
+  text.appendString(number_string(result.skills.count()))
+  text.append(" skills passed")
+  if(result.hasScenario) {
+    text.append(", scenario ")
+    text.append(verdict_word(result.scenario))
+  }
+  text.append(".")
+  return(text)
+}
+
+// The Assessment entry: where the attempt stands, the last result and a link to the assessment page.
+[effects(heap_alloc)]
+write_assessment_entry([/std/html/Writer mut] page, [Course] course, [Learner] learner, [AssessmentGate] gate) {
+  open_tag(page, "section", "card")
+  page.attribute("aria-labelledby", "assess-h")
+  open_tag(page, "h2", "")
+  page.attribute("id", "assess-h")
+  page.text("Assessment")
+  page.endElement("h2")
+  if(assessment_active(learner)) {
+    [String mut] where{stringFrom("An attempt is in progress: question ")}
+    where.appendString(number_string(learner.assessPos + 1))
+    where.append(" of ")
+    where.appendString(number_string(assessment_total(learner)))
+    where.append(".")
+    text_tag(page, "p", "", where.view())
+    open_tag(page, "div", "row")
+    link_tag(page, "/assessment", "btn primary", "Continue the assessment")
+    page.endElement("div")
+  } else {
+    if(assessment_finished(learner) && learner.assessItems.count() > 0) {
+      [AssessmentResult] result{assessment_result(learner, course)}
+      text_tag(page, "p", "", assessment_summary(learner, result).view())
+      open_tag(page, "div", "row")
+      link_tag(page, "/assessment", "btn primary", "See the result")
+      link_tag(page, "/assessment?overview=1", "btn", "Unlock rules")
+      page.endElement("div")
+    } else {
+      if(assessment_available(learner, gate)) {
+        text_tag(page, "p", "", "The final assessment is open: one new question for every skill and a short scenario.")
+        open_tag(page, "div", "row")
+        link_tag(page, "/assessment", "btn primary", "Open the assessment")
+        page.endElement("div")
+      } else {
+        [String mut] locked{stringFrom("The final assessment is locked until every skill reaches your target level")}
+        if(gate.skillsBelow > 0) {
+          locked.append(" (")
+          locked.appendString(number_string(gate.skillsBelow))
+          locked.append(" still below)")
+        }
+        locked.append(" and the syllabus coverage is complete.")
+        text_tag(page, "p", "", locked.view())
+        open_tag(page, "div", "row")
+        link_tag(page, "/assessment", "btn", "See the unlock rules")
+        page.endElement("div")
+      }
+    }
+  }
+  page.endElement("section")
+}
+
+// The Progress page: the assessment, the skills and the history. `selected` is the skill whose detail the map shows.
+[String effects(heap_alloc)]
+progress_page([Course] course, [Learner] learner, [i64] day, [AssessmentGate] gate, [StringView] selected, [i32] practised,
+              [i32] total) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "Progress", Place.progress, due_count(learner, day), true)
+  text_tag(page, "h1", "big", "Progress")
+  write_assessment_entry(page, course, learner, gate)
+  write_skill_map(page, course, learner, day, selected, practised, total)
+  write_history(page, course, learner)
+  layout_end(page)
+  return(page.out)
+}

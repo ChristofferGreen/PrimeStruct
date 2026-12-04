@@ -2925,7 +2925,10 @@ are left unarchived.
 | TODO-6745 | The learning path map becomes the home page | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6746 | Region landscape art for the learning path | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6753 | StepByStep menu: Path, Practice, Words, Progress, More | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6754 | StepByStep Words page: Ask search and a Stories switch | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6755 | StepByStep Progress page: skills, assessment, history | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6756 | StepByStep session progress bar inside the normal header | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6757 | The menu's Practice badge is missing on the pages that open no session | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6769 | The pinyin guide becomes a side quest off stop 1 instead of the Sounds start stop | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6772 | The path map matches the Fable mockup | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6773 | The path map on a wide screen: two stops per row with scenery at the sides, as in the mockup | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |

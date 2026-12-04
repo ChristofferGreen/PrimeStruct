@@ -47,11 +47,36 @@ map") at its start: at wide widths the slot grows into the free space to the rig
 `progressbar` role and label, and the group is named by the session title. The More menu is the normal one. Finishing
 returns to the map with the new dot filled.
 
+## The Words page and the Progress page (done)
+
+- **Words** (`/words`) carries the Ask search box on top (a GET form to `/ask`, it records nothing) and a Words / Stories
+  switch: two links in a `<nav class="switch">`, the current one `aria-current="page"`, no script. `/stories` shows the
+  same switch and lights Words. The page's own search (by Hanzi, pinyin, meaning or topic) stays under it with its own
+  field id (`wq`), so the two boxes never share an id.
+- **Progress** (`/progress`) is one page, in this order: the Assessment entry (an attempt in progress, the last result in
+  one line with links to the result and the unlock rules, or whether the assessment is open or locked), the Skill Map
+  (mastery target, the branches, the selected skill's detail, the word groups, the coverage figures; unchanged from the
+  old page) and the practice history (the same list the Save and restore page shows). `/assessment` still lights Progress.
+
+## The Practice badge on every page
+
+The badge is the number of skill reviews due today. Every page that shows the menu passes it:
+
+- Pages with a session compute it from the learner.
+- Session pages (tutor, batches, placement, assessment) compute it in `focus_begin`, from the learner and the wall-clock
+  day (`today_number`, now in `web_pages.prime`), so no caller threads a day through.
+- `/about`, `/ask` and the standalone `/word?w=N` open no session (a rule that keeps them from changing anything). They
+  read the `learner` cookie and the saved state file with `saved_due_count` (main.prime): the cookie is checked with
+  `session_id_valid` before it names a file, the file is only read, and no session, cookie or file is created or written.
+  A visitor with no cookie or no saved file sees no badge, because there is nothing due to count. The state is parsed
+  on each of those requests (a few milliseconds); these pages are light and rarely requested.
+
 ## Leaves
 
 | Leaf | Part |
 | --- | --- |
 | TODO-6753 | The new menu: Path · Practice · Words · Progress · More, current-item mapping, `/progress` with `/map` redirect |
-| TODO-6754 | Words page: Ask search on top, a Words / Stories switch |
-| TODO-6755 | Progress page: Skill Map, Assessment entry and practice history together |
+| TODO-6754 | Words page: Ask search on top, a Words / Stories switch (done) |
+| TODO-6755 | Progress page: Skill Map, Assessment entry and practice history together (done) |
 | TODO-6756 | Session progress bar inside the normal header for tutor, placement, assessment and gates |
+| TODO-6757 | The Practice badge on every page, session or not (done) |

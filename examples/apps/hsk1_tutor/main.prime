@@ -9,7 +9,7 @@
 // the file and the entry (course_load.prime). Deployed, `primec --emit=optcpp` makes src/app.cpp and deploy/Dockerfile
 // compiles it statically (deploy/README.md).
 // Routes:
-//   GET  /                  the learning path map (the home page)   GET  /progress      Skill Map (?skill=P1 selects a skill); /map redirects here
+//   GET  /                  the learning path map (the home page)   GET  /progress      Progress: the assessment entry, the Skill Map (?skill=P1 selects a skill) and the history; /map redirects here
 //                           a serpentine SVG road, a stop per word group, the review camp and the Continue bar, what Today used to show, then the same as a list
 //   GET  /path              redirects to /
 //   GET  /tutor             the Tutor: resumes the pending question, else starts a session (?skill=P1 practises one skill)
@@ -47,6 +47,7 @@ import<"./web_path_style.prime">
 import<"./web_path.prime">
 import<"./web_path_continue.prime">
 import<"./web_pages.prime">
+import<"./web_progress.prime">
 import<"./web_script.prime">
 import<"./web_tutor.prime">
 import<"./web_use.prime">
@@ -132,10 +133,24 @@ prepare([HskApp] app, [Reference<Learner> mut] learner, [Request] request, [Refe
   learner = fresh
 }
 
-// Today as a day number: whole days since 1970-01-01 on the wall clock.
-[i64 effects(none)]
-today_number() {
-  return(wallSeconds() / 86400)
+// The Practice badge for a page that opens no session (/about, /ask, a standalone /word): the number of skill reviews due
+// today in the learner's saved state, found through the "learner" cookie. It only reads: no session is opened, no cookie
+// is set and nothing is written. A visitor with no cookie, or whose file is missing or unreadable, has no badge.
+[i32 effects(heap_alloc, file_read)]
+saved_due_count([HskApp] app, [Request] request) {
+  [StringView] cookie{request.cookie("learner")}
+  if(!session_id_valid(cookie)) {
+    return(0)
+  }
+  [String mut] text{String{}}
+  if(readFile(state_path(app, cookie), text, 4194304) != 0) {
+    return(0)
+  }
+  [ImportResult] loaded{import_state(text.view(), app.course)}
+  if(!loaded.ok) {
+    return(0)
+  }
+  return(due_count(loaded.learner, today_number()))
 }
 
 // The unlock rules of the assessment for this learner, from the course and a fresh coverage audit.
@@ -183,14 +198,15 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
   app.get("/path", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     response.redirect("/")
   })
-  // A quick question reads the course only: no session is opened, so nothing about the learner can change.
+  // A quick question reads the course only: no session is opened, so nothing about the learner can change. The menu's
+  // Practice badge comes from the saved state, read without writing (saved_due_count).
   app.get("/ask", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [String] query{request.queryParam("q")}
-    response.html(ask_page(app.course, query.view()))
+    response.html(ask_page(app.course, query.view(), saved_due_count(app, request)))
   })
   // The credits read nothing about the learner: no session is opened.
   app.get("/about", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
-    response.html(about_page())
+    response.html(about_page(saved_due_count(app, request)))
   })
   app.get("/start/pinyin",[]([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
@@ -235,7 +251,8 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     prepare(app, learner, request, response)
     learner.wordRun = false
     [String] selected{request.queryParam("skill")}
-    response.html(map_page(app.course, learner, today_number(), selected.view(), app.wordsPractised, app.wordsTotal))
+    [AssessmentGate] gate{gate_for(app, learner)}
+    response.html(progress_page(app.course, learner, today_number(), gate, selected.view(), app.wordsPractised, app.wordsTotal))
   })
   app.get("/tutor", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
@@ -438,7 +455,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
       response.html(placement_page(app.course, learner))
       return()
     }
-    response.html(placement_intro_page())
+    response.html(placement_intro_page(learner))
   })
   app.get("/placement/result", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
@@ -791,7 +808,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
       return()
     }
     [String] eyebrow{standalone_eyebrow(app.course, app.course.vocabulary[index].hanzi.view())}
-    response.html(word_intro_page(app.course, index, eyebrow.view(), false, "", 0, 0))
+    response.html(word_intro_page(app.course, index, eyebrow.view(), false, "", 0, saved_due_count(app, request)))
   })
   app.get("/groups", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

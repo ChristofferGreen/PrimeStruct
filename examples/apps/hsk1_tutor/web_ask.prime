@@ -1,5 +1,5 @@
 // The quick-question page (/ask?q=): the words and grammar points that answer a one-off question, with the lesson example
-// that teaches each. It is built from the course alone (no learner goes in), so asking never changes a session; the page
+// that teaches each. It is built from the course alone (no learner goes in; the menu badge is passed as a number), so asking never changes a session; the page
 // links back to the map, where the learner's own place is.
 
 import<"./web_pages.prime">
@@ -97,9 +97,9 @@ write_ask_point([/std/html/Writer mut] page, [Course] course, [SyllabusPoint] po
 
 // The quick-question page for `query` (the box alone when it is empty).
 [String effects(heap_alloc)]
-ask_page([Course] course, [StringView] query) {
+ask_page([Course] course, [StringView] query, [i32] dueCount) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Quick question", Place.words, 0, false)
+  layout_begin(page, "Quick question", Place.words, dueCount, false)
   open_tag(page, "section", "card")
   text_tag(page, "p", "eyebrow", "Ask a quick question")
   text_tag(page, "h1", "", "Ask about a word or a grammar point")

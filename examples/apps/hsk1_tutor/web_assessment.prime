@@ -173,7 +173,7 @@ assessment_page([Course] course, [Learner] learner) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
   [i32] total{assessment_total(learner)}
   [i32] percent{if(total > 0, then() { (learner.assessPos * 100) / total }, else() { 0 })}
-  focus_begin(page, "Final assessment", "Save and stop", "Assessment progress", percent, Place.progress)
+  focus_begin(page, learner, "Final assessment", "Save and stop", "Assessment progress", percent, Place.progress)
   [String mut] where{stringFrom("Final assessment · Question ")}
   where.appendString(number_string(learner.assessPos + 1))
   where.append(" of ")

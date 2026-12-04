@@ -1,11 +1,12 @@
 // The StepByStep pages (docs/hsk1_mockup): Today, Skill Map, the text map, the save and restore page and the placeholders
 // for the Tutor, the Assessment and the coverage audit. Each function builds one page into a String from the course and
-// the learner; none reads the clock (the day number is passed in) or changes the learner.
+// the learner; none changes the learner, and only the session header reads the clock (the day number is otherwise passed in).
 //
 // The html writer is named in full: /std/json brings its own `Writer`.
 
 import /std/collections/*
 import /std/html/*
+import /std/os/*
 import /std/text/*
 import /std/text/view/*
 
@@ -67,6 +68,13 @@ Place() {
   words
   progress
   more
+}
+
+// Today as a day number: whole days since 1970-01-01 on the wall clock. The routes pass it to the pages; only the session
+// header (`focus_begin`) reads it itself, for the Practice badge.
+[i64 effects(none)]
+today_number() {
+  return(wallSeconds() / 86400)
 }
 
 // The number of skill reviews due on `day`, for the Practice badge.
@@ -302,6 +310,29 @@ write_ask_form([/std/html/Writer mut] page, [StringView] query, [StringView] lab
   page.attribute("placeholder", "A word or a grammar point, like 在 or where")
   page.button("Ask")
   page.endForm()
+}
+
+// The Words / Stories switch under the Words item of the menu: two links (no script), the current one marked.
+[effects(heap_alloc)]
+write_words_switch([/std/html/Writer mut] page, [bool] stories) {
+  page.beginElement("nav")
+  page.attribute("class", "switch")
+  page.attribute("aria-label", "Words and stories")
+  open_tag(page, "a", "")
+  page.attribute("href", "/words")
+  if(!stories) {
+    page.attribute("aria-current", "page")
+  }
+  page.text("Words")
+  page.endElement("a")
+  open_tag(page, "a", "")
+  page.attribute("href", "/stories")
+  if(stories) {
+    page.attribute("aria-current", "page")
+  }
+  page.text("Stories")
+  page.endElement("a")
+  page.endElement("nav")
 }
 
 // Whether the learner has done nothing yet: no answer, no taught lesson, no placement, nothing due and no open question.
@@ -856,17 +887,17 @@ write_detail([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i
   page.endElement("aside")
 }
 
-// The Skill Map screen: the target, course mastery, the seven branches, the selected skill and syllabus coverage.
-[String effects(heap_alloc)]
-map_page([Course] course, [Learner] learner, [i64] day, [StringView] selected, [i32] practised, [i32] total) {
-  [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Skill Map", Place.progress, due_count(learner, day), true)
+// The Skill Map part of the Progress page: the target, course mastery, the seven branches, the selected skill, the word
+// groups and syllabus coverage.
+[effects(heap_alloc)]
+write_skill_map([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i64] day, [StringView] selected,
+                [i32] practised, [i32] total) {
   [i32 mut] pos{skill_pos(learner, selected)}
   if(pos < 0) {
     pos = 0
   }
   open_tag(page, "div", "head")
-  text_tag(page, "h1", "big", "Skill Map")
+  text_tag(page, "h2", "", "Skill Map")
   open_tag(page, "div", "row")
   open_tag(page, "div", "group")
   page.attribute("role", "group")
@@ -907,8 +938,6 @@ map_page([Course] course, [Learner] learner, [i64] day, [StringView] selected, [
   link_tag(page, "/coverage", "btn", "Coverage audit")
   link_tag(page, "/start/pinyin", "btn", "Guide to pinyin")
   page.endElement("section")
-  layout_end(page)
-  return(page.out)
 }
 
 // The practice history, newest first: the day, what it was about, and the outcome. The state keeps the latest
