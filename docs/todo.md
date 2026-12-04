@@ -144,7 +144,6 @@ of sync with them.
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
 | TODO-6506 | 8 choice items still have two options; the question guide asks for three or four | ready | hsk1-tutor |
-| TODO-6512 | The first quick lesson asks the learner to hear tones the app cannot play | ready | hsk1-tutor |
 | TODO-6507 | Typed items without a location or existence pattern have no scaffold probe | ready | hsk1-tutor |
 | TODO-6508 | The pronunciation option rule checks letters against vocabulary pinyin, not a real syllable table | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
@@ -629,17 +628,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the option rule only.
   - repro: an option `shik` is refused today only because no word contains those letters; `ihu` would pass inside xǐhuan.
 
-- [ ] TODO-6512: The first quick lesson asks the learner to hear tones the app cannot play
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor (docs/Hsk1QuestionGuide.md; found on the live site after TODO-6510)
-  - parallel_track: hsk1-tutor
-  - scope: lesson 1 (skill P1) says "Hear mā má mǎ mà in turn and trace each contour; hear bàba with a neutral second syllable", but the app has no audio, so the first lesson a new learner sees asks for something impossible. Rewrite the quick lessons of P1 to P3 for reading until audio exists (TODO-6446): point to the pinyin guide's contours (/start/pinyin), name the tone of each example word from its mark, and keep listening wording only in listening items. Add a course_check rule that a lesson of a skill without audio-free items, or any lesson while audio is off, does not tell the learner to hear or listen.
-  - acceptance:
-    - no quick lesson in course/lessons.json says "hear" or "listen" outside listening items; course_check pins it
-  - stop_rule: lesson wording; audio is TODO-6446.
-  - repro: https://stepbystep.heuristics.art/tutor?skill=P1 shows "Quick lesson: Tell the four tones ... apart by ear. Hear mā má mǎ mà in turn ...".
 
 - [ ] TODO-6466: Word groups load from course data and the course check enforces their building order
   - owner: ai

@@ -1,0 +1,49 @@
+// Rules about what a quick lesson tells the learner to do. The app has no audio yet (TODO-6446), so a lesson must not
+// ask the learner to hear or listen: it points to the marks and contours of the pinyin guide instead. Listening wording
+// stays in listening items, which the app skips while audio is off.
+
+import<"./course_types.prime">
+import<"./course_validate_structure.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// Whether the app can play Mandarin. It cannot until TODO-6446 lands; flip this then and the rule below stops applying.
+[bool effects(none)]
+course_has_audio() {
+  return(false)
+}
+
+// Whether `text` uses `verb` as an instruction: every use that does not follow "to " (a gloss such as "to hear") counts.
+[bool effects(none)]
+uses_verb([StringView] text, [string] verb) {
+  [StringView] whole{text}
+  [StringView] cut{textOf(verb)}
+  [i32] pieces{whole.splitCount(cut)}
+  for([i32 mut] n{0}; n + 1 < pieces; ++n) {
+    if(!whole.splitPart(cut, n).endsWith(textOf("to "))) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// Whether `text` tells the learner to hear or listen to something.
+[bool effects(none)]
+asks_to_hear([StringView] text) {
+  return(uses_verb(text, "hear") || uses_verb(text, "Hear") || uses_verb(text, "listen") || uses_verb(text, "Listen") ||
+         text.contains("by ear"))
+}
+
+// While audio is off, no lesson's objective or model says to hear or listen.
+[effects(heap_alloc)]
+check_lesson_wording([vector<Lesson>] lessons, [Reference<Problems>] problems) {
+  if(course_has_audio()) {
+    return()
+  }
+  for([i32 mut] n{0}; n < lessons.count(); ++n) {
+    if(asks_to_hear(lessons[n].objective.view()) || asks_to_hear(lessons[n].model.view())) {
+      problems.report("lesson", lessons[n].id.view(), "tells the learner to hear or listen but the app has no audio")
+    }
+  }
+}

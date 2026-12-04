@@ -5,6 +5,7 @@ import<"./course_choices.prime">
 import<"./course_validate_choices.prime">
 import<"./course_validate_options.prime">
 import<"./course_validate_leaks.prime">
+import<"./course_validate_wording.prime">
 import /std/collections/*
 import /std/text/*
 import /std/text/view/*
@@ -210,6 +211,7 @@ validate_course([Course] course) {
   check_skill_references(course.branches, course.skills, problems)
   check_skill_graph_acyclic(course.skills, problems)
   check_lessons(course.lessons, course.skills, course.vocabulary, problems)
+  check_lesson_wording(course.lessons, problems)
   check_items(course.items, course.skills, course.vocabulary, course.lessons, course.points, problems)
   return(problems)
 }

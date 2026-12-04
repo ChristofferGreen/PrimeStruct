@@ -145,6 +145,20 @@ check_leak_rules([Reference<Checks> mut] c) {
   c.expect(fails_with(parse_valid_course(texts), "item L1-c2", "not introduced yet", ""), "the first answer may not use a word before its lesson")
 }
 
+// While the app has no audio a quick lesson does not tell the learner to hear or listen (TODO-6512); a gloss such as
+// "to hear" is a meaning, not an instruction.
+[effects(heap_alloc, file_read)]
+check_lesson_wording_rule([Reference<Checks> mut] c) {
+  [CourseTexts mut] texts{read_shipped_course_texts()}
+  texts.lessons = texts.lessons.view().replaceAll(textOf("Read the tone from the mark"), textOf("Hear the tone"))
+  c.expect(fails_with(parse_valid_course(texts), "lesson tones", "hear or listen", ""), "a lesson that says Hear is refused")
+  texts = read_shipped_course_texts()
+  texts.lessons = texts.lessons.view().replaceAll(textOf("by their marks and contours"), textOf("by ear"))
+  c.expect(fails_with(parse_valid_course(texts), "lesson tones", "hear or listen", ""), "a lesson that says by ear is refused")
+  texts = read_shipped_course_texts()
+  c.expect(mentions(texts.lessons, "(to see, to hear)") && parse_valid_course(texts).ok, "the gloss to hear is allowed")
+}
+
 [int effects(heap_alloc, file_read, file_write)]
 main() {
   [Checks mut] checks{Checks{}}
@@ -153,6 +167,7 @@ main() {
   check_invalid_data(checks)
   check_option_rules(checks)
   check_leak_rules(checks)
+  check_lesson_wording_rule(checks)
   [String mut] out{String{}}
   for([i32 mut] n{0}; n < checks.failures.count(); ++n) {
     out.append("FAIL ")
