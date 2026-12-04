@@ -19,8 +19,8 @@ is always the next stop.
   leaves the road at stop 1 and leads to a small optional stop with a "Side quest" board, in the mockup's side-loop style.
   It links to `/start/pinyin`, shows done once the guide is seen, and never locks anything. It is the `side` object of the
   Hello region in `path.json` (`after`, `title`, `icon`, `link`); `after` must be the first group of the first region, the only place the layout
-  draws it. A new learner stands at stop 1 and Continue opens that group page; the guide is never forced, and while it is
-  unseen a "New to pinyin? Read the Sounds guide first" hint stands above the map. "Find my level" and "Start from the
+  draws it. A new learner stands at stop 1 and Continue opens that group page; the guide is never forced, and only its own stop
+  on the map offers it (no hint text above the map; owner, 2026-12-04). "Find my level" and "Start from the
   beginning" still go through the guide (`next=`), and the More menu keeps its "Sounds guide" entry.
 - **Stops** are the word groups, each with one big character as its icon. States: locked, ready (pulsing ring), in
   progress (ring filling), done (flag), mastered (star). Under each stop its title, always visible.

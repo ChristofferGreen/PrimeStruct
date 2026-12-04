@@ -6,8 +6,8 @@
 //  * `path_many_due()` or more skill reviews due: the tutor session (`/tutor`), which starts with the reviews;
 //  * the stop the learner is at, when it is a word group that is ready or in progress: its next step (`/group?id=`, the
 //    introduction or batch check of the learner's place, the group offer of the old Today screen); a new learner is at
-//    stop 1, so Continue opens its group page and never forces the pinyin guide, a side quest (TODO-6769): while the guide
-//    is unseen the page shows a "New to pinyin? Read the Sounds guide first" hint under the title, above the map;
+//    stop 1, so Continue opens its group page and never forces the pinyin guide, a side quest (TODO-6769) offered only by
+//    its own stop on the map (owner, 2026-12-04: no hint text above the map);
 //  * otherwise a practice session (`/tutor`).
 // The review camp (web_path_camp.prime) is always there when anything at all is due, so fewer than the threshold stay one tap
 // away without taking the button.
@@ -284,13 +284,6 @@ path_page([Course] course, [Learner] learner, [i64] day) {
     [i32] here{path_here(stops, course, learner)}
     [bool] fresh{learner_is_new(learner, day)}
     write_path_bar(page, course, learner, day, stops, here, due.count())
-    if(path_has_side(course) && !learner.guideSeen) {
-      open_tag(page, "p", "sidehint")
-      page.text("New to pinyin? ")
-      link_tag(page, course.pathRegions[0].sideLink.view(), "", "Read the Sounds guide first")
-      page.text(" (a side quest, never required).")
-      page.endElement("p")
-    }
     link_tag(page, "#pathlist", "skip", "Skip the map to the list")
     [vector<PathStop>] wide{path_stops_wide(course, learner)}
     write_path_maps(page, course, learner, stops, wide, here, due.count())

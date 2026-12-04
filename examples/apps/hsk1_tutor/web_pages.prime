@@ -122,19 +122,14 @@ nav_more([/std/html/Writer mut] page, [Place] current) {
   page.endElement("details")
 }
 
-// The session slot of the header: a close link and a progress bar that grows into the free space beside the menu, or
-// fills its own row under the menu on a narrow screen (CSS only).
+// The session slot of the header: only a progress bar. It sits between the brand and the menu and grows into that free
+// space, leaving the menu exactly where it is on every other page; on a narrow screen it fills its own row under the menu
+// (CSS only). The menu's Path item is the way out of a session.
 [effects(heap_alloc)]
 session_slot([/std/html/Writer mut] page, [StringView] title, [StringView] closeLabel, [StringView] what, [i32] percent) {
   open_tag(page, "div", "session")
   page.attribute("role", "group")
   page.attribute("aria-label", title)
-  open_tag(page, "a", "close")
-  page.attribute("href", "/")
-  page.attribute("aria-label", closeLabel)
-  page.attribute("title", closeLabel)
-  page.text("✕")
-  page.endElement("a")
   open_tag(page, "div", "track")
   page.attribute("role", "progressbar")
   page.attribute("aria-label", what)
@@ -179,6 +174,9 @@ header_begin([/std/html/Writer mut] page, [StringView] title, [Place] current, [
   page.endElement("span")
   text_tag(page, "span", "name", "StepByStep")
   page.endElement("a")
+  if(session) {
+    session_slot(page, title, closeLabel, what, percent)
+  }
   page.beginElement("nav")
   page.attribute("class", "main")
   page.attribute("aria-label", "Main")
@@ -188,9 +186,6 @@ header_begin([/std/html/Writer mut] page, [StringView] title, [Place] current, [
   nav_item(page, "/progress", "Progress", Place.progress, current, 0)
   nav_more(page, current)
   page.endElement("nav")
-  if(session) {
-    session_slot(page, title, closeLabel, what, percent)
-  }
   page.endElement("header")
 }
 
