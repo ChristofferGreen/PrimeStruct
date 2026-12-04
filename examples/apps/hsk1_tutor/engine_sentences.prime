@@ -16,6 +16,9 @@
 //  * it is not among the last `sentence_recent_limit()` sentences asked for the word (`Learner.sentenceRecent`, saved as
 //    "sentences"). When every fitting sentence was asked recently, the one asked longest ago is returned and `repeated` is set.
 //
+// When no written sentence of the band is fresh (few written sentences), a sentence made from a template
+// (engine_templates.prime) that was not asked recently comes next; it is marked `SentenceChoice.generated`.
+//
 // Among fitting sentences that were not asked recently the one with no new word comes first, then course order (items, then
 // group sentences, then story lines), so the choice is deterministic. The caller records the sentence it asks with
 // `sentence_remember`.
@@ -45,6 +48,18 @@ sentence_band_index([StringView] band) {
   return(-1)
 }
 
+// "short", "medium" or "long" for band 0, 1 or 2.
+[String effects(heap_alloc)]
+sentence_band_name([i32] band) {
+  if(band == 0) {
+    return(stringFrom("short"))
+  }
+  if(band == 1) {
+    return(stringFrom("medium"))
+  }
+  return(stringFrom("long"))
+}
+
 // Where a sentence lives: kind 0 is item `at`, kind 1 is sentence `line` of group `at`, kind 2 is story line `line` of group `at`.
 [struct]
 SentenceRef() {
@@ -65,6 +80,8 @@ SentenceChoice() {
   [String mut] band{String{}}
   [String mut] newWord{String{}}
   [bool mut] repeated{false}
+  // True for a sentence made from a template (engine_templates.prime): it is not a written sentence of the course.
+  [bool mut] generated{false}
 }
 
 // How many places `sentence_ref_at` can name: every item, then every group's sentences and story lines.
@@ -289,6 +306,16 @@ pick_sentence([Learner] learner, [Course] course, [StringView] word, [i32] band)
           }
         }
       }
+    }
+  }
+  if(freshAt < 0) {
+    // Few written sentences: a template may give one that was not asked recently (or, when every written sentence of the band
+    // was asked recently, one that was asked longer ago than the written ones).
+    [TemplateFill] made{template_fill(learner, course, word, band, recentIds.view())}
+    if(made.found && (!made.repeated || repeatAt < 0)) {
+      return(SentenceChoice{[found] true, [id] made.id, [words] made.words, [meaning] made.meaning,
+                            [band] sentence_band_name(band),
+                            [repeated] made.repeated, [generated] true})
     }
   }
   [i32] chosen{if(freshAt >= 0, then() { freshAt }, else() { repeatAt })}

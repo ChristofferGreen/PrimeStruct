@@ -341,13 +341,14 @@ suggest_fillers([Course] course, [SlotSentence] sentence, [i32] pos, [StringView
   return(found)
 }
 
-// A wrong grade with `reason`, and, when `pos` is a slot, two fillers that fit it.
+// A wrong grade with `reason`, and, when `pos` is a slot and `suggest` is true, two fillers that fit it.
 [SlotGrade effects(heap_alloc)]
-wrong_grade([Course] course, [SlotSentence] sentence, [i32] pos, [StringView] taught, [bool] onlyTaught, [String] reason) {
+wrong_grade([Course] course, [SlotSentence] sentence, [i32] pos, [StringView] taught, [bool] onlyTaught, [String] reason,
+            [bool] suggest) {
   [SlotGrade mut] grade{SlotGrade{}}
   grade.verdict = slot_wrong()
   grade.reason = reason.view().toOwned()
-  if(pos >= 0) {
+  if(pos >= 0 && suggest) {
     [String] found{suggest_fillers(course, sentence, pos, sentence.tokens[pos].view(), taught, onlyTaught)}
     grade.first = list_piece(found.view(), " ", 0).toOwned()
     grade.second = list_piece(found.view(), " ", 1).toOwned()
@@ -457,10 +458,24 @@ pattern_problem([Course] course, [SlotSentence] sentence) {
 // words the learner has met, separated by spaces; it only counts when `onlyTaught` is true (a word outside it is wrong).
 [SlotGrade effects(heap_alloc)]
 grade_slots([Course] course, [StringView] frame, [StringView] fillers, [StringView] taught, [bool] onlyTaught) {
+  return(grade_slots_core(course, frame, fillers, taught, onlyTaught, true))
+}
+
+// The verdict of `grade_slots` alone (`slot_right`, `slot_wrong` or `slot_unsure`), without the fillers it suggests: what a
+// caller that tries many fills (the sentence templates, engine_templates.prime) needs.
+[i32 effects(heap_alloc)]
+slots_verdict([Course] course, [StringView] frame, [StringView] fillers) {
+  return(grade_slots_core(course, frame, fillers, textOf(""), false, false).verdict)
+}
+
+// `grade_slots` with `withSuggestions` false leaving out the search for fillers that fit (`first` and `second` stay empty).
+[SlotGrade effects(heap_alloc)]
+grade_slots_core([Course] course, [StringView] frame, [StringView] fillers, [StringView] taught, [bool] onlyTaught,
+                 [bool] withSuggestions) {
   [SlotSentence] sentence{fill_frame(frame, fillers)}
   [i32] size{sentence.tokens.count()}
   if(sentence.openCount == 0 || sentence.openCount != sentence.fillerCount) {
-    return(wrong_grade(course, sentence, -1, taught, onlyTaught, stringFrom("Fill every gap with one word.")))
+    return(wrong_grade(course, sentence, -1, taught, onlyTaught, stringFrom("Fill every gap with one word."), withSuggestions))
   }
   for([i32 mut] k{0}; k < size; ++k) {
     if(sentence.isOpen[k] == 1) {
@@ -469,13 +484,13 @@ grade_slots([Course] course, [StringView] frame, [StringView] fillers, [StringVi
         [String mut] reason{String{}}
         append_view(reason, filler)
         reason.append(" is not one of the words in this course, so I cannot use it here.")
-        return(wrong_grade(course, sentence, k, taught, onlyTaught, reason))
+        return(wrong_grade(course, sentence, k, taught, onlyTaught, reason, withSuggestions))
       }
       if(onlyTaught && !filler.startsWith(textOf("~")) && !list_has(taught, " ", filler)) {
         [String mut] reason{stringFrom("You have not met ")}
         append_view(reason, filler)
         reason.append(" yet.")
-        return(wrong_grade(course, sentence, k, taught, onlyTaught, reason))
+        return(wrong_grade(course, sentence, k, taught, onlyTaught, reason, withSuggestions))
       }
     }
   }
@@ -493,7 +508,7 @@ grade_slots([Course] course, [StringView] frame, [StringView] fillers, [StringVi
           skipRight = absorbed_view(course, sentence.tokens[i - 1].view(), sentence.tokens[i].view())
         }
         [String] reason{pair_reason(course, sentence.tokens[i].view(), sentence.tokens[i + 1].view(), skipRight)}
-        return(wrong_grade(course, sentence, pos, taught, onlyTaught, reason))
+        return(wrong_grade(course, sentence, pos, taught, onlyTaught, reason, withSuggestions))
       }
       if(verdict == side_uncovered() && uncoveredAt < 0) {
         uncoveredAt = i
@@ -502,7 +517,7 @@ grade_slots([Course] course, [StringView] frame, [StringView] fillers, [StringVi
   }
   [String] problem{pattern_problem(course, sentence)}
   if(problem.count() > 0) {
-    return(wrong_grade(course, sentence, -1, taught, onlyTaught, problem))
+    return(wrong_grade(course, sentence, -1, taught, onlyTaught, problem, withSuggestions))
   }
   [SlotGrade mut] grade{SlotGrade{}}
   if(uncoveredAt >= 0) {
@@ -517,7 +532,7 @@ grade_slots([Course] course, [StringView] frame, [StringView] fillers, [StringVi
   }
   grade.verdict = slot_right()
   for([i32 mut] k{0}; k < size; ++k) {
-    if(sentence.isOpen[k] == 1 && grade.first.count() == 0) {
+    if(withSuggestions && sentence.isOpen[k] == 1 && grade.first.count() == 0) {
       [String] found{suggest_fillers(course, sentence, k, sentence.tokens[k].view(), taught, onlyTaught)}
       grade.first = list_piece(found.view(), " ", 0).toOwned()
     }

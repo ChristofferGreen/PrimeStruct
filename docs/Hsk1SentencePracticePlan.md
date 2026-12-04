@@ -198,6 +198,14 @@ Implementation (TODO-6584, engine_sentences.prime):
   `[person] 有 [number][measure][object]`) with an English template. The selector fills them with known words that the
   slot rules allow, so templates give variety without nonsense. Template sentences are marked as generated; each
   template is reviewed once, not each sentence.
+  Implemented (TODO-6593): `course/templates.json` holds 14 templates `{id, frame, english, excluded, band, patterns, note}`.
+  A frame slot is `[category]` or `[word/word]`; the English template has `{1}`, `{2}` for the glosses of the fills. The
+  selector (`template_fill` in `engine_templates.prime`) is used by `pick_sentence` only when no written sentence of the band
+  is fresh. A fill is a known word that `slots_verdict` calls right; the result carries `SentenceChoice.generated`. The
+  coverage page lists every template for review. `scripts/check_hsk1_course.py` enumerates every fill of every template
+  (minus `excluded`) with the grader's rules and fails the course when one fill has a refused pair, two actions, a
+  misplaced 吗 or a measure word its noun refuses, and when fewer than three fills are right; a fill the rules do not
+  cover is only unsure at run time and never offered.
 - A course check: every content word of a complete group has at least three sentences per length band it supports
   (written or template), every sentence keeps the building order, and every frame of section 3 that the word's part of
   speech allows has a sentence.

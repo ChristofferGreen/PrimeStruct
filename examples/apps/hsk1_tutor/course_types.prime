@@ -235,6 +235,22 @@ ApprovedPair() {
   [String mut] note{String{}}
 }
 
+// A sentence template (docs/Hsk1SentencePracticePlan.md section 7, course/templates.json). `frame` is words separated by spaces
+// where a slot is `[category]` (every vocabulary word with that category) or `[word/word/...]` (only those words); the
+// selector fills each slot with a word the learner knows that the slot rules allow. `english` is the English template with
+// `{1}`, `{2}` for the glosses of the slots in order. `excluded` lists words never used as a fill. `band` and `patterns`
+// tag the filled sentence like a written one. `note` tells the reviewer what to look for.
+[struct]
+SentenceTemplate() {
+  [String mut] id{String{}}
+  [String mut] frame{String{}}
+  [String mut] english{String{}}
+  [String mut] excluded{String{}}
+  [String mut] band{String{}}
+  [String mut] patterns{String{}}
+  [String mut] note{String{}}
+}
+
 // The whole course as the engine and the web app read it.
 [struct]
 Course() {
@@ -249,6 +265,7 @@ Course() {
   [vector<CharacterEntry> mut] characters{vector<CharacterEntry>()}
   [vector<SlotRule> mut] slots{vector<SlotRule>()}
   [vector<ApprovedPair> mut] approvedPairs{vector<ApprovedPair>()}
+  [vector<SentenceTemplate> mut] templates{vector<SentenceTemplate>()}
   // Every pair of neighbouring words in the course's checked sentences and the approved pairs, as `|left right|left right|`
   // (a name counts as `~`); derived when the course loads (course_pairs.prime), never stored in a file.
   [String mut] attested{String{}}

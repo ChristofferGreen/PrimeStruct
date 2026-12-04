@@ -241,6 +241,38 @@ write_review_list([/std/html/Writer mut] page, [Course] course) {
   page.endElement("section")
 }
 
+// The sentence templates (docs/Hsk1SentencePracticePlan.md section 7): the selector fills them with words the learner knows
+// and the slot rules allow, and marks the sentences it makes as generated. A native speaker reads each template once, not each
+// sentence it makes, so the page lists every template with its frame, English and what to look for.
+[effects(heap_alloc)]
+write_template_list([/std/html/Writer mut] page, [Course] course) {
+  open_tag(page, "section", "card")
+  page.attribute("aria-label", "Sentence templates for review")
+  text_tag(page, "h2", "", "Sentence templates waiting for a native-speaker review")
+  text_tag(page, "p", "muted", "Sentences made from these are marked as generated. A slot in brackets is filled with a word the learner knows that the slot rules allow; read each template once.")
+  open_tag(page, "ul", "")
+  for([i32 mut] n{0}; n < course.templates.count(); ++n) {
+    open_tag(page, "li", "")
+    open_tag(page, "span", "hanzi")
+    page.attribute("lang", "zh-Hans")
+    page.text(course.templates[n].frame.view())
+    page.endElement("span")
+    [String mut] line{stringFrom(" : ")}
+    line.appendString(course.templates[n].english)
+    line.append(" (")
+    line.appendString(course.templates[n].id)
+    line.append("). ")
+    line.appendString(course.templates[n].note)
+    page.text(line.view())
+    page.endElement("li")
+  }
+  page.endElement("ul")
+  if(course.templates.count() == 0) {
+    text_tag(page, "p", "muted", "There are no templates.")
+  }
+  page.endElement("section")
+}
+
 // The coverage audit page. `query` filters the inventory.
 [String effects(heap_alloc)]
 coverage_page([Course] course, [Learner] learner, [CoverageReport] report, [AssessmentGate] gate, [StringView] query) {
@@ -296,6 +328,7 @@ coverage_page([Course] course, [Learner] learner, [CoverageReport] report, [Asse
   page.endElement("section")
   write_review_list(page, course)
   write_pair_review(page, course, learner)
+  write_template_list(page, course)
   write_inventory(page, course, learner, query)
   layout_end(page)
   return(page.out)

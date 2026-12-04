@@ -72,6 +72,12 @@ use_sentence([Learner] learner, [Course] course, [StringView] hanzi) {
     return(UseSentence{})
   }
   [StringView] wanted{list_piece(ids, " ", count - 1)}
+  [TemplateFill] made{template_sentence(course, wanted)}
+  if(made.found) {
+    [String] joined{made.words.view().replaceAll(textOf(" "), textOf(""))}
+    return(UseSentence{[found] true, [id] wanted.toOwned(), [words] made.words, [text] joined, [meaning] made.meaning,
+                       [answers] joined})
+  }
   [i32] total{sentence_ref_total(course)}
   for([i32 mut] n{0}; n < total; ++n) {
     [SentenceRef] ref{sentence_ref_at(course, n)}

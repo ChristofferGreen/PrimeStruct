@@ -23,7 +23,7 @@ CourseLoad() {
   [Course mut] course{Course{}}
 }
 
-// The text of the thirteen files of a course folder (`slots` and `approved` may stay empty: no rules).
+// The text of the fourteen files of a course folder (`slots`, `approved` and `templates` may stay empty: no rules, no templates).
 [struct]
 CourseTexts() {
   [String mut] course{String{}}
@@ -39,6 +39,7 @@ CourseTexts() {
   [String mut] characters{String{}}
   [String mut] slots{String{}}
   [String mut] approved{String{}}
+  [String mut] templates{String{}}
 }
 
 // "<file>: entry N (id): <problem>" (the id is the entry's "id", "hanzi" or "number" when it has one).
@@ -464,6 +465,29 @@ read_slots([String] text, [Reference<Course> mut] course, [Reference<String> mut
   }
 }
 
+// Reads templates.json, an array of {id, frame, english, band, patterns, excluded, note} (`id`, `frame`, `english` and `band`
+// are required), into `course`.
+[effects(heap_alloc)]
+read_templates([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("templates.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(!need_list(doc, doc.root(), file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(doc.root()); ++n) {
+    [i32] entry{doc.at(doc.root(), n)}
+    [SentenceTemplate mut] row{SentenceTemplate{}}
+    read_text(doc, entry, "id", file, n, row.id, error)
+    read_text(doc, entry, "frame", file, n, row.frame, error)
+    read_text(doc, entry, "english", file, n, row.english, error)
+    read_text(doc, entry, "band", file, n, row.band, error)
+    read_optional_text(doc, entry, "patterns", row.patterns)
+    read_optional_text(doc, entry, "excluded", row.excluded)
+    read_optional_text(doc, entry, "note", row.note)
+    course.templates.push(row)
+  }
+}
+
 // Reads approved_pairs.json, an array of {left, right, note} (only `note` may be missing), into `course`.
 [effects(heap_alloc)]
 read_approved_pairs([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
@@ -530,6 +554,9 @@ parse_course([CourseTexts] texts) {
   if(error.count() == 0 && texts.slots.count() > 0) {
     read_slots(texts.slots, loaded.course, error)
   }
+  if(error.count() == 0 && texts.templates.count() > 0) {
+    read_templates(texts.templates, loaded.course, error)
+  }
   if(error.count() == 0 && texts.approved.count() > 0) {
     read_approved_pairs(texts.approved, loaded.course, error)
   }
@@ -562,6 +589,9 @@ problem_file([StringView] message) {
   }
   if(message.startsWith(textOf("slot "))) {
     return(stringFrom("slots.json"))
+  }
+  if(message.startsWith(textOf("template "))) {
+    return(stringFrom("templates.json"))
   }
   if(message.startsWith(textOf("approved "))) {
     return(stringFrom("approved_pairs.json"))

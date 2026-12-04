@@ -19,6 +19,12 @@ point of points.json with a `skill` (the skill whose level 2 unlocks it, one of 
 
 adds a report: for every word that is a target somewhere, how many sentences each length band has (the sentences the
 selector can offer: items with role check, group sentences and story lines).
+
+Sentence templates (TODO-6593, docs/Hsk1SentencePracticePlan.md section 7, templates.json): a template is a frame whose slots
+are `[category]` or `[word/word]`. The check enumerates every fill the slots allow (minus the template's excluded words) and
+mirrors the grader of engine_slots.prime without attested pairs: it fails a template when some fill has a pair a slot rule
+refuses or a broken pattern (two actions, 吗 not last, a measure word its noun refuses), and when fewer than three fills are
+right. A fill the rules do not cover is "unsure" at run time and is never offered, so it is not an error.
 """
 
 import json
@@ -37,6 +43,9 @@ CATEGORIES = set(
     "person animal food drink place time number measure object action quality adverb modal pronoun particle question "
     "expression locative conjunction preposition abstract language media vehicle quantity".split()
 )
+TEMPLATE_FIELDS = {"id", "frame", "english", "excluded", "band", "patterns", "note"}
+MAX_TEMPLATE_SLOTS = 4
+MIN_RIGHT_FILLS = 3
 SLOT_FIELDS = {"words", "before", "beforeNot", "after", "afterNot", "beforeHint", "afterHint", "phrase"}
 KINDS = {"origin_lost", "pictograph", "meaning_sound", "idea_compound"}
 PUNCT = set("。，、？！：；“”‘’（）《》…—,.?!:;\"'()-")
@@ -397,6 +406,168 @@ def check_slots(slots, approved, vocabulary, groups, items):
                 problem("slots.json", f"the course sentence pair {left} {right} is refused by a slot rule")
 
 
+def slot_rule_for(slots, word, side):
+    for rule in slots:
+        if word in str(rule.get("words", "")).split() and (rule.get(side) or rule.get(side + "Not")):
+            return rule
+    return None
+
+
+def slot_cats(vocab, token):
+    return ["person"] if token.startswith("~") else vocab.get(token, [])
+
+
+def slot_pair_state(slots, vocab, left, right, skip_right):
+    """The verdict of the pair (left, right), mirroring pair_verdict in engine_slots.prime without attested pairs."""
+    a_rule = slot_rule_for(slots, left, "after")
+    a = side_of(a_rule, "after", right, slot_cats(vocab, right)) if a_rule else "none"
+    b = "yes"
+    if not skip_right:
+        b_rule = slot_rule_for(slots, right, "before")
+        b = side_of(b_rule, "before", left, slot_cats(vocab, left)) if b_rule else "none"
+    if a == "no" or b == "no":
+        return "no"
+    if (a == "yes" and b != "unsure") or (b == "yes" and a != "unsure"):
+        return "yes"
+    return "unsure"
+
+
+def slot_after_state(slots, vocab, left, right):
+    rule = slot_rule_for(slots, left, "after")
+    return side_of(rule, "after", right, slot_cats(vocab, right)) if rule else "none"
+
+
+def fill_state(slots, vocab, tokens, is_open):
+    """right, unsure or a reason (text) for the filled frame `tokens`, mirroring grade_slots in engine_slots.prime."""
+    size = len(tokens)
+
+    def absorbed(index):
+        if index < 1:
+            return False
+        rule = slot_rule_for(slots, tokens[index - 1], "after")
+        return bool(rule) and rule.get("phrase") == "yes" and slot_after_state(slots, vocab, tokens[index - 1], tokens[index]) == "yes"
+
+    unsure = False
+    for i in range(size - 1):
+        if not (is_open[i] or is_open[i + 1]):
+            continue
+        state = slot_pair_state(slots, vocab, tokens[i], tokens[i + 1], absorbed(i))
+        if state == "no":
+            return f"{tokens[i]} {tokens[i + 1]} is refused by a slot rule"
+        unsure = unsure or state == "unsure"
+    if "吗" in tokens and tokens.index("吗") != size - 1:
+        return "吗 is not last"
+    actions = [i for i, t in enumerate(tokens) if "action" in vocab.get(t, [])]
+    kept = [i for i in actions if len(actions) < 2 or tokens[i] != "在"]
+    for first, second in zip(kept, kept[1:]):
+        if (is_open[first] or is_open[second]) and slot_after_state(slots, vocab, tokens[first], tokens[second]) == "no":
+            return f"two actions, {tokens[first]} and {tokens[second]}, do not go together"
+    for i, token in enumerate(tokens):
+        if "measure" in vocab.get(token, []) and slot_rule_for(slots, token, "after"):
+            j = i + 1
+            while j < size and "quality" in vocab.get(tokens[j], []):
+                j += 1
+            if j < size and any(is_open[i : j + 1]) and slot_after_state(slots, vocab, token, tokens[j]) == "no":
+                return f"measure word {token} does not go with {tokens[j]}"
+    return "unsure" if unsure else "right"
+
+
+def template_candidates(piece, vocab, excluded):
+    """The words a slot piece (a category or words separated by /) may be filled with."""
+    if piece in CATEGORIES:
+        words = [w for w, cats in vocab.items() if piece in cats]
+    else:
+        words = piece.split("/")
+    return [w for w in words if w not in excluded]
+
+
+def check_template_frame(where, entry, vocab, patterns):
+    """The shape of one template; returns (fixed tokens with None for a slot, the word list of each slot) or None."""
+    excluded = set(str(entry.get("excluded", "")).split())
+    for word in excluded:
+        if word not in vocab:
+            problem(where, f"excluded word {word!r} is not in vocabulary.json")
+    for pattern in str(entry.get("patterns", "")).split():
+        if pattern not in patterns:
+            problem(where, f"pattern {pattern!r} is not a grammar point with a skill")
+    frame = str(entry.get("frame", "")).split()
+    pieces, fixed = [], []
+    for token in frame:
+        if token.startswith("[") and token.endswith("]"):
+            pieces.append(token[1:-1])
+            fixed.append(None)
+        else:
+            if token not in vocab:
+                problem(where, f"word {token!r} is not in vocabulary.json")
+            fixed.append(token)
+    if not 1 <= len(pieces) <= MAX_TEMPLATE_SLOTS:
+        problem(where, f"needs 1 to {MAX_TEMPLATE_SLOTS} slots")
+        return None
+    english = str(entry.get("english", ""))
+    for number in range(1, len(pieces) + 1):
+        if "{" + str(number) + "}" not in english:
+            problem(where, f"the English template does not use {{{number}}}")
+    if "{" + str(len(pieces) + 1) + "}" in english:
+        problem(where, "the English template uses a slot the frame does not have")
+    lists = []
+    for piece in pieces:
+        words = template_candidates(piece, vocab, excluded)
+        for word in words:
+            if word not in vocab:
+                problem(where, f"slot [{piece}] names {word!r}, which is not in vocabulary.json")
+        if not words:
+            problem(where, f"slot [{piece}] has no words")
+        lists.append([w for w in words if w in vocab])
+    if any(not words for words in lists):
+        return None
+    if entry.get("band") != band_of(frame):
+        problem(where, f"band {entry.get('band')!r} does not match the frame ({band_of(frame)})")
+    return fixed, lists
+
+
+def check_templates(templates, slots, vocabulary, patterns):
+    """templates.json: well-formed, and no fill of any template breaks a slot rule (see the module docstring)."""
+    if not isinstance(templates, list):
+        problem("templates.json", "must be a JSON array")
+        return
+    vocab = {v["hanzi"]: str(v.get("categories", "")).split() for v in vocabulary}
+    seen = set()
+    for i, entry in enumerate(templates):
+        where = f"templates.json {entry.get('id', '#' + str(i + 1))}"
+        for key in entry:
+            if key not in TEMPLATE_FIELDS:
+                problem(where, f"unknown field {key!r}")
+        for key in ("id", "frame", "english", "band"):
+            if not isinstance(entry.get(key), str) or not entry.get(key):
+                problem(where, f"has no {key}")
+        if not str(entry.get("id", "")).startswith("T-") or " " in str(entry.get("id", "")):
+            problem(where, "id must start with T- and have no space (the selector remembers generated sentences by it)")
+        if entry.get("id") in seen:
+            problem(where, "id is used twice")
+        seen.add(entry.get("id"))
+        shape = check_template_frame(where, entry, vocab, patterns)
+        if shape is None:
+            continue
+        fixed, lists = shape
+        is_open = [f is None for f in fixed]
+        picks = [[]]
+        for words in lists:
+            picks = [pick + [w] for pick in picks for w in words]
+        right, wrong = 0, []
+        for pick in picks:
+            iterator = iter(pick)
+            tokens = [next(iterator) if f is None else f for f in fixed]
+            state = fill_state(slots, vocab, tokens, is_open)
+            if state == "right":
+                right += 1
+            elif state != "unsure":
+                wrong.append(f"{' '.join(tokens)} ({state})")
+        if wrong:
+            problem(where, f"{len(wrong)} fills break a slot rule, e.g. {'; '.join(wrong[:3])}")
+        if right < MIN_RIGHT_FILLS:
+            problem(where, f"only {right} fills are right; at least {MIN_RIGHT_FILLS} are needed")
+
+
 def main(report=False):
     course = load("course.json")
     vocabulary = load("vocabulary.json") or []
@@ -406,6 +577,7 @@ def main(report=False):
     points = load("points.json") or []
     slots = load("slots.json")
     approved = load("approved_pairs.json")
+    templates = load("templates.json")
     load("strokes.json")
     strokes_text = (COURSE / "strokes.json").read_text(encoding="utf-8") if (COURSE / "strokes.json").exists() else ""
 
@@ -534,6 +706,7 @@ def main(report=False):
 
     shortfalls = check_band_coverage(groups, counts)
     check_slots(slots if slots is not None else [], approved if approved is not None else [], vocabulary, groups, items)
+    check_templates(templates if templates is not None else [], slots if slots is not None else [], vocabulary, patterns)
 
     for line in problems:
         print(line)
