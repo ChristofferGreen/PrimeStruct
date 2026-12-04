@@ -158,7 +158,6 @@ of sync with them.
 | TODO-6571 | Learn on the Words page keeps teaching words instead of returning to the session mix | ready | hsk1-tutor |
 | TODO-6620 | Slot rules for the words of groups 6 to 29 | deferred | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
-| TODO-6648 | Question pages do not say a sentence was made from a template | ready | hsk1-tutor |
 | TODO-6615 | The word buttons of an order question do nothing without the script | ready | hsk1-tutor |
 | TODO-6670 | optcpp "cannot resolve struct layout: Course" appears on call-result method calls that compiled before an unrelated call was added | ready | optcpp-struct-layout |
 | TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` | ready | optcpp-struct-layout |
@@ -711,18 +710,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - web_tutor_check: a run for a known word starts with sentences; a miss steps down; two rights end the run
   - stop_rule: the run's sequence.
   - repro: practising a word only asks for the word itself.
-
-- [ ] TODO-6648: Question pages do not say a sentence was made from a template
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (found implementing TODO-6593)
-  - parallel_track: hsk1-tutor
-  - scope: `SentenceChoice.generated` is true for a sentence the selector made from a template (engine_templates.prime), and `use_sentence` (engine_use.prime) reads such a sentence back by its id (`template_sentence`), but `UseSentence` has no `generated` flag and no page (web_use.prime, web_tutor.prime) says so. Add the flag (true when the id starts with `T-`), show a small "made from a template" note beside a generated sentence, and let the flag of TODO-6450 name the template id (the part of the id before the colon).
-  - acceptance:
-    - a generated sentence shows the note on the question page and its meaning is the filled English
-  - stop_rule: the note and the flag's template id.
-  - repro: `grep generated examples/apps/hsk1_tutor/web_use.prime` finds nothing.
 
 - [ ] TODO-6612: The sentence tags were derived by rules and have not been read by a person
   - owner: human

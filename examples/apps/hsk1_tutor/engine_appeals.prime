@@ -34,12 +34,54 @@ appeal_pos([Learner] learner, [StringView] item, [StringView] answer) {
   return(-1)
 }
 
-// Whether `itemId` is something a flag can name: an item of the course, or a slot frame (`slot:` and the frame, engine_use_slots.prime,
+// The item id a flag of a sentence made from a template is kept under (TODO-6648): `template:` and the sentence id
+// (`<template id>:<fills joined by ->`, engine_templates.prime).
+[String effects(heap_alloc)]
+template_flag_item([StringView] sentenceId) {
+  [String mut] item{stringFrom("template:")}
+  item.appendBytes(sentenceId.data, sentenceId.count())
+  return(item)
+}
+
+// The id of the template a flag item names (the part of the sentence id before the colon), or an empty text when `item` is
+// not a template item.
+[StringView effects(none)]
+template_flag_template([StringView] item) {
+  if(!item.startsWith(textOf("template:T-"))) {
+    return(textOf(""))
+  }
+  [StringView] rest{item.slice(9, item.count())}
+  [i32] colon{rest.indexOf(textOf(":"))}
+  if(colon <= 0) {
+    return(textOf(""))
+  }
+  return(rest.slice(0, colon))
+}
+
+// The sentence id of a template flag item (without `template:`), or an empty text.
+[StringView effects(none)]
+template_flag_sentence([StringView] item) {
+  if(template_flag_template(item).count() == 0) {
+    return(textOf(""))
+  }
+  return(item.slice(9, item.count()))
+}
+
+// Whether `itemId` is something a flag can name: an item of the course, a sentence made from a template of the course, or a slot frame (`slot:` and the frame, engine_use_slots.prime,
 // TODO-6588) whose open slots the answer fills.
 [bool effects(none)]
 appeal_item_known([Course] course, [StringView] itemId) {
   if(item_index(course.items, itemId) >= 0) {
     return(true)
+  }
+  [StringView] templateId{template_flag_template(itemId)}
+  if(templateId.count() > 0) {
+    for([i32 mut] at{0}; at < course.templates.count(); ++at) {
+      if(course.templates[at].id.view().equals(templateId)) {
+        return(true)
+      }
+    }
+    return(false)
   }
   return(slot_open_count(slot_flag_frame(itemId)) > 0)
 }

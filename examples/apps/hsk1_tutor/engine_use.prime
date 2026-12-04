@@ -36,6 +36,8 @@ UseSentence() {
   [String mut] answers{String{}}
   [String mut] base{String{}}
   [i32 mut] task{0}
+  // True for a sentence the selector made from a template (its id starts with `T-`, engine_templates.prime).
+  [bool mut] generated{false}
 }
 
 // Whether the pending question is a use question.
@@ -78,7 +80,7 @@ use_sentence([Learner] learner, [Course] course, [StringView] hanzi) {
   if(made.found) {
     [String] joined{made.words.view().replaceAll(textOf(" "), textOf(""))}
     return(UseSentence{[found] true, [id] wanted.toOwned(), [words] made.words, [text] joined, [meaning] made.meaning,
-                       [answers] joined})
+                       [answers] joined, [generated] true})
   }
   [i32] total{sentence_ref_total(course)}
   for([i32 mut] n{0}; n < total; ++n) {
@@ -499,6 +501,10 @@ use_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, 
   [TutorTurn mut] missed{use_finish(learner, course, index, sentence, 1, tiles, reason.view(), day)}
   [String] usageWord{usage_word_for_answer(course, answer.view())}
   set_usage_link(course, missed, usageWord.view())
+  if(sentence.generated) {
+    missed.answeredItem = template_flag_item(sentence.id.view())
+    missed.answeredText = answer.view().toOwned()
+  }
   return(missed)
 }
 

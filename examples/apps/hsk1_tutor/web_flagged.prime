@@ -110,8 +110,41 @@ write_pair_review([/std/html/Writer mut] page, [Course] course, [Learner] learne
   page.endElement("section")
 }
 
+// A flag of a sentence made from a template (TODO-6648): the template it came from, the sentence and what the learner wrote.
+[effects(heap_alloc)]
+write_template_appeal([/std/html/Writer mut] page, [Course] course, [Appeal] appeal) {
+  open_tag(page, "li", "appeal")
+  [String mut] head{date_text(appeal.day)}
+  [StringView] templateId{template_flag_template(appeal.item.view())}
+  head.append(": made from the template ")
+  head.appendBytes(templateId.data, templateId.count())
+  text_tag(page, "h3", "", head.view())
+  [TemplateFill] made{template_sentence(course, template_flag_sentence(appeal.item.view()))}
+  if(made.found) {
+    [String] joined{made.words.view().replaceAll(textOf(" "), textOf(""))}
+    open_tag(page, "p", "")
+    page.attribute("lang", "zh-Hans")
+    page.text(joined.view())
+    page.endElement("p")
+    text_tag(page, "p", "muted", made.meaning.view())
+  }
+  [String mut] given{stringFrom("You wrote: ")}
+  open_tag(page, "p", "")
+  page.text(given.view())
+  open_tag(page, "strong", "")
+  page.attribute("lang", "zh-Hans")
+  page.text(appeal.answer.view())
+  page.endElement("strong")
+  page.endElement("p")
+  page.endElement("li")
+}
+
 [effects(heap_alloc)]
 write_appeal([/std/html/Writer mut] page, [Course] course, [Appeal] appeal) {
+  if(template_flag_template(appeal.item.view()).count() > 0) {
+    write_template_appeal(page, course, appeal)
+    return()
+  }
   [StringView] slotFrame{slot_flag_frame(appeal.item.view())}
   if(slotFrame.count() > 0) {
     write_slot_appeal(page, course, appeal, slotFrame)

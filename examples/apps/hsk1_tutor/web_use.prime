@@ -112,6 +112,9 @@ write_use_stem([/std/html/Writer mut] page, [Course] course, [Learner] learner, 
     page.text(stem.view())
     page.endElement("div")
   }
+  if(sentence.generated) {
+    text_tag(page, "p", "small", "Made from a template")
+  }
   [String] fresh{use_new_word_note(learner, course, sentence, entry.hanzi.view())}
   if(fresh.count() > 0) {
     [String mut] note{stringFrom("New in this sentence: ")}
