@@ -148,8 +148,6 @@ of sync with them.
 | TODO-6710 | Slot rules for the words of groups 6 to 14 | deferred | hsk1-tutor |
 | TODO-6711 | Slot rules for the words of groups 15 to 22 | deferred | hsk1-tutor |
 | TODO-6712 | Slot rules for the words of groups 23 to 29 | deferred | hsk1-tutor |
-| TODO-6713 | Usage notes for the measure, quantity, place and preposition words that have none | ready | hsk1-tutor |
-| TODO-6714 | Usage notes for the adverbs, particles and question words that have none | ready | hsk1-tutor |
 | TODO-6715 | Sentence templates for time, quality, measure, place and modal slots | deferred | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
@@ -736,31 +734,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: groups 23 to 29; closes TODO-6620 together with TODO-6710 and TODO-6711.
   - repro: `python3 scripts/check_hsk1_course.py --gaps`, the slots.json table: here-there 12 of 12 to weather-health 9 of 9.
 
-- [ ] TODO-6713: Usage notes for the measure, quantity, place and preposition words that have none
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor content gaps (docs/Hsk1WordPagePlan.md section 2; docs/Hsk1ContentGaps.md)
-  - parallel_track: hsk1-tutor
-  - scope: course/usage.json holds notes for 60 words; the word page plan expects 80 to 120. These measure, time-measure and place words have no note: 块 岁 件 口 些 只 杯 遍 元 分 分钟 年 月 号 日 天 星期 星期日 星期天 小时 有些 上 下 里 前 后 外 边 外边 上面 下面 里面 前面 后面 给 对. Write a note (wrong and right sentence, a one-line reason without grammar terms, or a shared `compare` note such as 里 and 里面, 块 and 元, 星期天 and 星期日) for each word that has a real learner mistake, using only course words and the building order, and skip words with none. Read-only report of the pitfall classes is in `--gaps`; whether a word needs a note is a content decision, so say in the commit which words were skipped and why. The notes join the native-review list (TODO-6612).
-  - acceptance:
-    - `python3 scripts/check_hsk1_course.py` reports 0 problems
-    - `--gaps` shows the pitfall-class words without a note falling by the number written
-  - stop_rule: these words only; the adverbs, particles and question words are TODO-6714.
-  - repro: `python3 scripts/check_hsk1_course.py --gaps`, usage.json: measure 20 of 23, locative 13 of 13 and preposition 2 of 2 have none.
-
-- [ ] TODO-6714: Usage notes for the adverbs, particles and question words that have none
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor content gaps (docs/Hsk1WordPagePlan.md section 2; docs/Hsk1ContentGaps.md)
-  - parallel_track: hsk1-tutor
-  - scope: these small grammar words have no usage note: 哪 哪个 哪里 哪些 怎么 怎么样 呢 吧 太 非常 真 还 再 有点儿 正在. Write notes where a learner makes a real mistake (太 needs a reason to say too; 还 and 再; 呢 for the same question back; 怎么 and 怎么样; 吧 for a soft suggestion; 有点儿 before a describing word), with wrong and right sentences from course words only, reasons in plain words and no grammar terms. Words whose group has no content yet (哪 in questions) may use only words their group may use. State in the commit which words were skipped and why; the notes join TODO-6612.
-  - acceptance:
-    - `python3 scripts/check_hsk1_course.py` reports 0 problems
-    - `--gaps` shows adverb, particle and question words without a note falling by the number written
-  - stop_rule: these words only.
-  - repro: `python3 scripts/check_hsk1_course.py --gaps`, usage.json: adverb 8 of 14, particle 2 of 6 and question 6 of 11 have none.
 
 - [ ] TODO-6715: Sentence templates for time, quality, measure, place and modal slots
   - owner: ai

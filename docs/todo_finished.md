@@ -2900,6 +2900,8 @@ are left unarchived.
 | TODO-6685 | Stroke counts of the traditional characters on the word page | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6704 | Goes with lists generic words picked by other words' broad rules | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6705 | The traditional form of a word is labelled "In Taiwan" beside a Taiwan note that names another word | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6713 | Usage notes for the measure, quantity, place and preposition words that have none | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6714 | Usage notes for the adverbs, particles and question words that have none | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->
 
