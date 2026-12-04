@@ -2,7 +2,7 @@
 
 Every question in StepByStep (course/items_*.json, course/placement.json, word reviews, scaffold probes, story
 questions and assessment questions) follows this guide. Authors and agents check new and changed questions against
-the checklist in section 9; `course_check.prime` enforces the rules in section 10 mechanically. Owner's request,
+the checklist in section 9; the course validator (`course_validate_*.prime`, run when the server loads the course) enforces the rules in section 10 mechanically. Owner's request,
 2026-12-03, after finding questions that tested nothing ("Which word is written with a neutral second syllable?
 māma / māmá / māmà").
 
@@ -158,7 +158,7 @@ A question that fails line 1, 3 or 10 is deleted or rewritten from scratch, not 
 
 ## 10. What the course check enforces
 
-`course_check.prime` fails the course when a question breaks any of these rules:
+The course validator refuses the course when a question breaks any of these rules:
 
 - words are used before their lesson (existing rule);
 - fewer than two non-audio checks per skill (existing rule);

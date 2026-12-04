@@ -49,17 +49,16 @@ strings; answer variants are separated by `|`. Item words are annotated tokens.
 
 `course_types.prime` holds the structs (`Course` and the records), `course_load.prime` turns the text of the files into a
 `Course` (no I/O, so the VM runs it: `parse_course`, `parse_valid_course`), `course_read_os.prime` reads the files from
-`COURSE_DIR` with `/std/os` for the server (`load_valid_course`), and `check_support.prime` reads them with `/std/file` for the
-VM checks (the working folder is the repository root, because `/std/file` opens a literal path). A file that cannot be read,
+`COURSE_DIR` with `/std/os` for the server (`load_valid_course`). A file that cannot be read,
 is not JSON, has an entry of the wrong shape or breaks a rule stops the server before it listens, with a message that names
 the file and the entry: `items_location.json: entry 2 (L1-c2): field "prompt" is missing or not a string`.
 
 The validator (`course_validate_*.prime`) checks the data: every token is in the inventory, no scored item uses a word
 before its lesson introduces it (a placement item may `probe` words, an item may `gloss` words), every Hanzi of a prompt or
 answer belongs to a token, the skill graph is acyclic, and every skill has two checks, a remediation item and two withheld
-items. `course_coverage.prime` reports which entries are taught and practised and lists the gaps. Run it from the
-repository root with `primevm examples/apps/hsk1_tutor/course_check.prime` (ctest `PrimeStruct_hsk1_course_vm`, which also
-runs `load_check.prime`: the counts and sample entries of the former struct literals, and broken files that must be refused).
+items. `course_coverage.prime` reports which entries are taught and practised and lists the gaps. The validator runs when the
+server loads the course. The VM check programs (`*_check.prime`, ctest `PrimeStruct_hsk1_course_vm`) were removed on
+2026-12-04 by the owner's decision; `scripts/check_hsk1_course.py` (ctest `PrimeStruct_hsk1_course`) checks the files.
 Every entry was compared with the official syllabus text by TODO-6407 (2026-12-03, H_DG_1110, published 2025-11) and is `verified`, or `outside` when the syllabus does not list it. Content
 authoring (TODO-6407 to TODO-6410) is editing these files.
 
@@ -95,8 +94,7 @@ Its rules are written at the top of `engine_evidence.prime` and `engine_tutor.pr
   pinyin with tone marks or numbers, word order, rubric answers; uncertain grading is inconclusive.
 - **State**: `export_state` / `import_state` write and validate version 1 JSON and answer a readable error.
 
-`engine_check.prime` holds the checks (ctest `PrimeStruct_hsk1_course_vm`, run on the VM:
-`primevm examples/apps/hsk1_tutor/engine_check.prime`).
+(The VM check programs were removed on 2026-12-04.)
 
 ## Web shell (TODO-6403, landed)
 
@@ -116,7 +114,7 @@ stdlib/std/net/native/net_shim.cpp --link-arg stdlib/std/os/os_posix.cpp`, then 
   720 px down to 390 px, focus is always visible, targets are 44 px, mastery has a text and a `progressbar`.
 - Not in the shell: TLS (put a proxy in front), listening and speech (pending).
 
-`web_check.prime` checks the pages and the stylesheet on the VM (ctest `PrimeStruct_hsk1_course_vm`).
+
 
 ## Tutor and Find my level (TODO-6404, landed)
 
@@ -139,7 +137,7 @@ is the one script, and `main.prime` holds the routes (`/tutor`, `/tutor/answer`,
 - Audio is deferred: a listening or speech item is shown without its question text, with a notice, and only Can't listen
   now applies, so those levels stay pending.
 
-`web_tutor_check.prime` checks the pages, the actions and a full placement on the VM.
+
 
 ## Assessment and coverage audit (TODO-6405, landed)
 
@@ -170,8 +168,6 @@ passes; a pass on the day of the previous review earns none.
 - **Coverage audit page**: the audit report as figures, gaps by kind, the unlock verdict and the inventory table with a
   server-side `?q=` search (Hanzi, pinyin, meaning, topic).
 
-`assessment_check.prime` plays whole attempts on the VM (pass, weak skill, scenario failure, preview, pending, resume
-through export and import, tampered state, coverage search).
 
 ## Acceptance run (TODO-6437, 2026-12-03)
 

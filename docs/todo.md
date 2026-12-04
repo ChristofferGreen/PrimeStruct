@@ -77,6 +77,11 @@ This file is the live open-work queue for PrimeStruct.
     the line, set `- [ ]` again and push. Finishing moves the block out as
     in rule 15.
 
+HSK 1 tutor (hsk1-tutor lane): the VM check programs (`course_check`, `load_check`, `engine_check`, `web_check`,
+`web_tutor_check`, `assessment_check`) were removed on 2026-12-04 by the owner's decision. An acceptance line that names
+one of them is met by `python3 scripts/check_hsk1_course.py` for data, `primec --emit=optcpp main.prime` for the code,
+and a check of the behaviour in the browser against the deployed app.
+
 ## Task Template
 
 ```md

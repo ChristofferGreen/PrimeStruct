@@ -118,7 +118,7 @@ Public License. The owner accepted these terms for commercial use. Only the subs
 
 - `course/characters.json`: per character the kind (`pictograph`, `meaning_sound`, `idea_compound`, `origin_lost`),
   `parts` (`part:role`, role `meaning` or `sound`), a one-line English hint and the stroke count; read at startup and
-  validated by `course_check` (a vocabulary character without a record fails it);
+  validated when the course loads and by `scripts/check_hsk1_course.py` (a vocabulary character without a record fails both);
 - `course/strokes.json`: outlines and medians for the stroke animation, about 500 KB, read only by the page that animates
   (TODO-6500), never at startup; checked by `scripts/check_hsk1_strokes.py`;
 - `course/licenses/`: `LGPL`, `APL-LICENSE`, `MAKEMEAHANZI-COPYING` and a README naming the sources and stating that the
@@ -172,7 +172,7 @@ files are the source).
 - Pictures are files under course/images/ (SVG), served by the app at /images/<file>.svg as `image/svg+xml` with
   `Cache-Control: public, max-age=2592000` (30 days), `X-Content-Type-Options: nosniff` and a content security policy that
   allows no script and no load, and copied into the container by deploy/prepare.sh and the Dockerfile.
-- Checks. course_check (on the VM) reads the vocabulary fields and fails a vocabulary entry with an unknown marking, an image
+- Checks. The course validator (when the server loads the course) reads the vocabulary fields and fails a vocabulary entry with an unknown marking, an image
   without alt text or the reverse, a badly formed or repeated file name, or an alt text over the limit; and, for every group
   marked `"contentComplete": true` in groups.json, a word that is marked neither picture nor contrast and a picture word without
   `image` or `imageAlt`. The VM cannot open a file by a computed name, so scripts/check_hsk1_images.py (a ctest) checks the files

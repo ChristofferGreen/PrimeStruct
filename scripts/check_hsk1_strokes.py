@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Checks the HSK 1 tutor's stroke data (examples/apps/hsk1_tutor/course/strokes.json) against characters.json.
 
-course_check validates characters.json on the VM; strokes.json is large, so the VM never reads it. This script checks it:
+The course validator checks characters.json when the server loads the course; strokes.json is large, so the VM never reads it. This script checks it:
 one entry per character of characters.json, as many median lines as outlines, as many strokes as characters.json says,
 and the licence files that must ship with the derived data. Exit code 0 when sound.
 """

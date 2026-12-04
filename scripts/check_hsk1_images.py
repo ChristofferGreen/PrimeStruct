@@ -4,7 +4,7 @@
     python3 scripts/check_hsk1_images.py            check the pictures and that the contact sheet is current
     python3 scripts/check_hsk1_images.py --write    rewrite examples/apps/hsk1_tutor/course/images/contact_sheet.html
 
-The course check (examples/apps/hsk1_tutor/course_check.prime, on the VM) validates the picture fields of the vocabulary.
+The course validator (course_validate_images.prime, run when the server loads the course) validates the picture fields.
 The VM cannot open a file by a computed name, so this script checks the files: each picture named by an entry exists, is
 under 3 KB, is a square 0 0 120 120 SVG with no text, script, raster image or external reference, and every file in the
 folder is named by some entry. The contact sheet is generated from the vocabulary and groups, so it cannot go stale

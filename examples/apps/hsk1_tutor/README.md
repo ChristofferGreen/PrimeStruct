@@ -63,16 +63,16 @@ unlock rules, does not ask the questions that need audio, and its result says "n
 
 ## Checks
 
-Run on the VM from the repository root (the ctest entry `PrimeStruct_hsk1_course_vm` runs all of them):
+The VM check programs were removed on 2026-12-04 (owner's decision: they were too slow). From the repository root:
 
 ```bash
-./build-release/primevm examples/apps/hsk1_tutor/course_check.prime
-./build-release/primevm examples/apps/hsk1_tutor/engine_check.prime
-./build-release/primevm examples/apps/hsk1_tutor/web_tutor_check.prime
-./build-release/primevm examples/apps/hsk1_tutor/assessment_check.prime
+python3 scripts/check_hsk1_course.py
 ```
 
-Each prints one `FAIL <name>` line per failed check and exits with their number.
+checks that every course file parses, ids are unique and references resolve (ctest `PrimeStruct_hsk1_course`, under a
+second); `scripts/check_hsk1_images.py` and `scripts/check_hsk1_strokes.py` check the pictures and the stroke data. The
+full course rules (`course_validate_*.prime`) run when the server loads the course: a course that breaks one stops the
+server before it listens. The code is checked by compiling it: `primec --emit=optcpp main.prime` from this folder.
 
 The VM checks the shipped course folder. To check a copy of the course, build `course_check_native.prime` (the link
 argument is the same as for the server) and run it with `COURSE_DIR` or the folder as its argument; see its header.

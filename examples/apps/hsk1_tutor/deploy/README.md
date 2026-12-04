@@ -51,8 +51,8 @@ container restart and a new session.
 
 Editing the course is editing those files and restarting. At startup the program reads `course.json`, `vocabulary.json`,
 `lessons.json`, `points.json`, `items_sound.json`, `items_sentence.json`, `items_location.json`, `items_reading.json`,
-`placement.json` and `groups.json` (the word groups), then checks the shape of every entry and then the course rules (`primevm examples/apps/hsk1_tutor/course_check.prime`
-runs the same rules and prints the coverage report). A file that is missing, is not JSON, has an entry of the wrong shape or
+`placement.json` and `groups.json` (the word groups), then checks the shape of every entry and then the course rules (`python3 scripts/check_hsk1_course.py` checks the files
+quickly before a deploy). A file that is missing, is not JSON, has an entry of the wrong shape or
 breaks a rule stops the server before it listens, with one line on standard error such as
 `/course: items_location.json: entry 2 (L1-c2): field "prompt" is missing or not a string`.
 

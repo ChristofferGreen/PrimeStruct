@@ -1,7 +1,7 @@
 // The shapes of the HSK 1 tutor's course data (docs/Hsk1TutorPlan.md). The course is plain structs in vectors that
 // course_load.prime reads from the JSON files in course/ at startup; nothing here does I/O. Lists inside a record
 // (prerequisites, words) are one `String` of items separated by single spaces, and the answer variants of an item are
-// separated by `|`, so a record reads on one line in the JSON; course_check.prime splits them when it validates the course.
+// separated by `|`, so a record reads on one line in the JSON; the validator splits them when it checks the course.
 
 // Where the course's entries come from: the syllabus edition and its source, stored with the data.
 [struct]

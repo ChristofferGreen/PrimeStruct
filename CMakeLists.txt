@@ -1801,7 +1801,6 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/backend_host/test_http.cpp
     tests/unit/backend_host/test_sessions.cpp
     tests/unit/backend_host/test_json.cpp
-    tests/unit/backend_host/test_hsk1_course.cpp
     tests/unit/backend_host/test_outline_display.cpp
     tests/unit/backend_host/test_path.cpp
     tests/unit/backend_host/test_file_listing.cpp
@@ -2114,12 +2113,6 @@ if(PRIMESTRUCT_BUILD_TESTS)
   set_tests_properties(PrimeStruct_json_wasm
                        PROPERTIES TIMEOUT 900 LABELS "parallel-safe")
 
-  # The HSK 1 tutor's course data (tests/unit/backend_host/test_hsk1_course.cpp): the validator, its rejection of broken
-  # data, the coverage audit, the engine and the StepByStep pages, all on the VM. Each of the 8 cases is a CTest entry of
-  # its own (each runs a whole program through primevm, and together they took 99 to 162 s alone and hit the hard cap in
-  # a loaded gate); the count must match the cases in the file.
-  primestructAddDoctestShards(PrimeStruct_hsk1_course_vm PrimeStruct_cpp_host_call_tests 8 1 600
-                              "--test-suite=primestruct.backend.hsk1_course")
 
   # /std/outline: the display description of an outline (tests/unit/backend_host/test_outline_display.cpp). The cases run
   # the description on the VM and compare it with the snapshots in tests/fixtures/display/; no window is opened.
@@ -5125,6 +5118,12 @@ if(PRIMESTRUCT_BUILD_TESTS)
     COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_hsk1_images.py
   )
   set_tests_properties(PrimeStruct_hsk1_images PROPERTIES TIMEOUT 60)
+  # The StepByStep course data (examples/apps/hsk1_tutor/course/*.json): every file parses, ids are unique and references
+  # resolve. It replaced the VM check programs on 2026-12-04 (owner's decision: fast JSON checks only).
+  add_test(
+    NAME PrimeStruct_hsk1_course
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_hsk1_course.py)
+  set_tests_properties(PrimeStruct_hsk1_course PROPERTIES TIMEOUT 60)
 
   # TODO-5368: docs/PrimeStruct.md is an index of docs/spec/*.md parts.
   add_test(
