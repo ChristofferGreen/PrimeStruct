@@ -385,13 +385,38 @@ tutor_probe_answer([Reference<Learner> mut] learner, [Course] course, [Item] ite
   return(explained)
 }
 
-// Grades `answer` for the pending question and moves the machine. `turnNumber` is the turn the page showed: a different one
-// is stale (a reload, a double submit or an old import) and changes nothing.
+// Grades the typed `answer` for the pending question and moves the machine. `turnNumber` is the turn the page showed: a
+// different one is stale (a reload, a double submit or an old import) and changes nothing.
 [TutorTurn effects(heap_alloc)]
 tutor_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [String] answer, [i64] day) {
   if(word_pending(learner)) {
     return(word_answer(learner, course, turnNumber, answer, day))
   }
+  return(tutor_grade(learner, course, turnNumber, answer, false, day))
+}
+
+// Grades the sentence built from the tiles in `built` (positions in the shown order, engine_tiles.prime) for the pending
+// question. It is graded like a typed answer, but a right one counts half as much (`tiles_halves()`) and a wrong one is a
+// full miss. Word questions have no tiles: a tile answer to one is an empty answer.
+[TutorTurn effects(heap_alloc)]
+tutor_answer_tiles([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [StringView] built, [i64] day) {
+  [i32] index{pending_index(learner, course)}
+  if(word_pending(learner) || index < 0 || turnNumber != learner.turn) {
+    return(tutor_answer(learner, course, turnNumber, String{}, day))
+  }
+  [String] spelled{tiles_answer(course, course.items[index], turnNumber, built)}
+  if(spelled.count() == 0) {
+    [TutorTurn mut] again{turn_of("again", stringFrom("Tap the words to build your sentence first, or press I don't know."))}
+    again.questionId = course.items[index].id.view().toOwned()
+    again.outcome = 2
+    return(again)
+  }
+  return(tutor_grade(learner, course, turnNumber, spelled, true, day))
+}
+
+// Grades `answer` of the pending skill question; `tiles` says it was built from tiles. A stale turn changes nothing.
+[TutorTurn effects(heap_alloc)]
+tutor_grade([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber, [String] answer, [bool] tiles, [i64] day) {
   [i32] index{pending_index(learner, course)}
   if(index < 0 || turnNumber != learner.turn) {
     [TutorTurn mut] stale{turn_of("stale", stringFrom("That question was already answered."))}
@@ -428,8 +453,9 @@ tutor_answer([Reference<Learner> mut] learner, [Course] course, [i32] turnNumber
     wrong.answeredText = answer.view().toOwned()
     return(wrong)
   }
-  record_evidence(learner, item, item.skill.view(), modality, 0, help, true, day)
-  [String] effect{evidence_effect(learner, item, 0, help, before)}
+  [i32] halves{if(tiles, then() { tiles_halves() }, else() { typed_halves() })}
+  record_evidence_weighted(learner, item, item.skill.view(), modality, 0, help, true, halves, day)
+  [String] effect{evidence_effect_weighted(learner, item, 0, help, halves, before)}
   [String] kindAsked{learner.askKind}
   if(kindAsked.view().equalsText("narrow") || learner.scaffold == 2) {
     [i32] fresh{pick_item(learner, course, item.skill.view(), "check", item.id.view())}

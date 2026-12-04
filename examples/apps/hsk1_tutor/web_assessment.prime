@@ -191,7 +191,7 @@ assessment_page([Course] course, [Learner] learner) {
     if(is_scenario_item(course.items[index])) {
       text_tag(page, "p", "eyebrow", "Integrative scenario")
     }
-    write_question(page, course.items[index], learner.assessTurn, "", QuestionMode.assessment)
+    write_question(page, course, learner, course.items[index], learner.assessTurn, "", QuestionMode.assessment)
   }
   focus_end(page)
   return(page.out)

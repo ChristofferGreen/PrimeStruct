@@ -109,6 +109,8 @@ write_evidence([Reference</std/json/Writer> mut] json, [Evidence] ev) {
   json.boolValue(ev.direct)
   json.key("supported")
   write_number(json, convert<i64>(ev.supported))
+  json.key("halves")
+  write_number(json, convert<i64>(ev.halves))
   json.endObject()
 }
 
@@ -151,6 +153,10 @@ export_state([Learner] learner, [Course] course) {
   write_number(json, convert<i64>(learner.minutes))
   json.key("guideSeen")
   json.boolValue(learner.guideSeen)
+  json.key("input")
+  json.stringValue(learner.inputMode.view())
+  json.key("hidePinyin")
+  json.boolValue(learner.hidePinyin)
   json.key("seq")
   write_number(json, convert<i64>(learner.seq))
   json.key("turn")
@@ -353,6 +359,10 @@ check_evidence([Document] doc, [i32] list, [Course] course) {
        !int_in_range(doc, doc.get(entry, "day"), 0, 99999999) || !int_in_range(doc, doc.get(entry, "supported"), 0, 5)) {
       return(stringFrom("A piece of evidence has a value out of range."))
     }
+    // The weight is optional (state saved before tile input has none); when present it is 1 (tiles) or 2 (typed).
+    if(doc.isValue(doc.get(entry, "halves")) && !int_in_range(doc, doc.get(entry, "halves"), 1, 2)) {
+      return(stringFrom("A piece of evidence has a weight out of range."))
+    }
   }
   return(String{})
 }
@@ -442,6 +452,15 @@ check_header([Document] doc, [i32] root, [Course] course) {
   if(doc.isValue(guide) && !doc.isBool(guide)) {
     return(stringFrom("The guide setting is not valid."))
   }
+  // How sentence questions are answered is optional (state saved before tile input has none): empty, "type" or "tiles".
+  [i32] input{doc.get(root, "input")}
+  if(doc.isValue(input) && !(doc.isString(input) && (doc.text(input).count() == 0 || doc.text(input).equalsText("type") || doc.text(input).equalsText("tiles")))) {
+    return(stringFrom("The answer mode setting is not valid."))
+  }
+  [i32] hidden{doc.get(root, "hidePinyin")}
+  if(doc.isValue(hidden) && !doc.isBool(hidden)) {
+    return(stringFrom("The tile pinyin setting is not valid."))
+  }
   [i32] tutor{doc.get(root, "tutor")}
   [StringView] phase{doc.text(doc.get(tutor, "phase"))}
   if(!doc.isObject(tutor) || !(phase.equalsText("idle") || phase.equalsText("asking") || phase.equalsText("done"))) {
@@ -501,7 +520,8 @@ load_log([Document] doc, [i32] root, [Reference<Learner> mut] learner) {
                               [modality] int_of(doc, doc.get(entry, "modality")), [day] doc.asI64Or(doc.get(entry, "day"), 0i64),
                               [seq] int_of(doc, doc.get(entry, "seq")), [outcome] int_of(doc, doc.get(entry, "outcome")),
                               [help] int_of(doc, doc.get(entry, "help")), [direct] doc.boolValue(doc.get(entry, "direct")),
-                              [supported] int_of(doc, doc.get(entry, "supported"))})
+                              [supported] int_of(doc, doc.get(entry, "supported")),
+                              [halves] convert<i32>(doc.asI64Or(doc.get(entry, "halves"), convert<i64>(typed_halves())))})
   }
   [i32] seen{doc.get(root, "exposure")}
   for([i32 mut] n{0}; n < doc.count(seen); ++n) {
@@ -587,6 +607,8 @@ import_state([StringView] text, [Course] course) {
   learner.minutes = int_of(doc, doc.get(root, "minutes"))
   // A state saved before the guide has no "guideSeen": the guide counts as not seen.
   learner.guideSeen = doc.boolValue(doc.get(root, "guideSeen"))
+  learner.inputMode = string_of(doc, doc.get(root, "input"))
+  learner.hidePinyin = doc.boolValue(doc.get(root, "hidePinyin"))
   learner.seq = int_of(doc, doc.get(root, "seq"))
   learner.turn = int_of(doc, doc.get(root, "turn"))
   learner.taught = string_of(doc, doc.get(root, "taught"))

@@ -66,14 +66,25 @@ item_answered_before([Learner] learner, [StringView] item, [i32] epoch) {
   return(false)
 }
 
-// The log position of the transfer evidence of the skill and modality after `epoch`, or -1: a qualifying level 4 check
-// (correct, direct, supporting level 4) on an item not answered before the epoch.
+// The log position of the transfer evidence of the skill and modality after `epoch`, or -1: qualifying level 4 checks (correct,
+// direct, supporting level 4) on items not answered before the epoch that together weigh a typed answer, so one typed transfer
+// answer is enough and a tile answer needs another new item beside it (an item counts once). The position is that of the check that completes the weight.
 [i32 effects(heap_alloc)]
 transfer_evidence_pos([Learner] learner, [StringView] skill, [i32] modality, [i32] epoch) {
   [vector<i32>] found{qualifying_checks(learner, skill, modality, 4, epoch)}
+  [i32 mut] weight{0}
   for([i32 mut] n{0}; n < found.count(); ++n) {
-    if(!item_answered_before(learner, learner.log[found[n]].item.view(), epoch)) {
-      return(found[n])
+    [bool mut] counted{false}
+    for([i32 mut] earlier{0}; earlier < n; ++earlier) {
+      if(learner.log[found[earlier]].item.view().equals(learner.log[found[n]].item.view())) {
+        counted = true
+      }
+    }
+    if(!counted && !item_answered_before(learner, learner.log[found[n]].item.view(), epoch)) {
+      weight = weight + learner.log[found[n]].halves
+      if(weight >= typed_halves()) {
+        return(found[n])
+      }
     }
   }
   return(-1)

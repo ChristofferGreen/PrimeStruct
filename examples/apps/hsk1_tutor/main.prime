@@ -11,6 +11,7 @@
 // Routes:
 //   GET  /                  Today          GET  /map           Skill Map (?skill=P1 selects a skill)
 //   GET  /tutor             the Tutor: resumes the pending question, else starts a session (?skill=P1 practises one skill)
+//   POST /tutor/tile        a tile tap, the Type / Tap words toggle or the pinyin switch of a sentence question
 //   POST /tutor/answer /tutor/dont-know /tutor/cant-listen /tutor/just-tell-me /tutor/easier /tutor/harder   one answer or action
 //   GET  /placement         Find my level: the introduction, or the pending question    GET /placement/result  the end page
 //   POST /placement/start /placement/answer /placement/dont-know /placement/cant-listen   (no feedback until the last one)
@@ -291,10 +292,56 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     }
     [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
     [i64] day{today_number()}
-    [TutorTurn] turn{tutor_answer(learner, app.course, turnNumber, request.formParam("answer"), day)}
+    // A sentence built from tiles (the mode field says so) is graded like a typed one but counts half as much.
+    [TutorTurn mut] turn{TutorTurn{}}
+    if(request.formParam("mode").view().equalsText("tiles")) {
+      turn = tutor_answer_tiles(learner, app.course, turnNumber, request.formParam("built").view(), day)
+    } else {
+      turn = tutor_answer(learner, app.course, turnNumber, request.formParam("answer"), day)
+    }
+    learner.draftTurn = -1
     [String] html{tutor_view_after(app.course, learner, turn, day)}
     save_learner(app, learner)
     response.html(html)
+  })
+  // Tiles, the Type / Tap words toggle and the pinyin switch of a sentence question (TODO-6585). The form posts here from the
+  // buttons themselves, so the tiles work without the script; `do` is "pick N" or "remove N" (a tile in the bank, a placed
+  // tile's position), "type" or "tiles" (the answer mode, remembered for the learner) or "hide" or "show" (pinyin under the
+  // tiles). The page comes back with the new state. The script sends the last two with `quiet` and does not need the page.
+  app.post("/tutor/tile", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    if(placement_active(learner)) {
+      response.redirect("/placement")
+      return()
+    }
+    [String] action{request.formParam("do")}
+    [i32] turnNumber{request.formParam("turn").view().parseI32Or(-1)}
+    [i32] index{pending_index(learner, app.course)}
+    if(action.view().equalsText("type") || action.view().equalsText("tiles")) {
+      learner.inputMode = action
+      learner.draftTurn = -1
+    }
+    if(action.view().equalsText("hide") || action.view().equalsText("show")) {
+      learner.hidePinyin = action.view().equalsText("hide")
+    }
+    [bool] picking{action.view().startsWith("pick ")}
+    [bool] removing{action.view().startsWith("remove ")}
+    if(index >= 0 && turnNumber == learner.turn && item_has_tiles(app.course.items[index]) && (picking || removing)) {
+      [i32] count{tile_words(app.course.items[index]).count()}
+      [i32] number{list_piece(action.view(), " ", 1).parseI32Or(-1)}
+      [i32] pick{if(picking, then() { number }, else() { -1 })}
+      [i32] remove{if(removing, then() { number }, else() { -1 })}
+      learner.draftBuilt = built_after_tap(request.formParam("built").view(), count, pick, remove)
+      learner.draftTurn = learner.turn
+      learner.inputMode = stringFrom("tiles")
+    }
+    save_learner(app, learner)
+    if(request.formParam("quiet").count() > 0) {
+      response.text("ok", "text/plain; charset=utf-8")
+      return()
+    }
+    response.html(tutor_view(app.course, learner, TutorTurn{}, TutorTurn{}))
   })
   app.post("/tutor/dont-know", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}

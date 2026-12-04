@@ -16,9 +16,21 @@ level_before([Learner] learner, [Item] item) {
   return(level_at(learner, skill, max_i32(0, modality_code(item.modality.view()))))
 }
 
-// The sentence for a right answer given with `help` (0 independent, 5 inside a correction loop).
+// A weight in halves as a number of checks: 1 is "0.5", 2 is "1", 3 is "1.5".
 [String effects(heap_alloc)]
-right_effect([Learner] learner, [Item] item, [i32] levelBefore, [i32] help) {
+halves_text([i32] halves) {
+  [String mut] text{String{}}
+  text.appendI64(convert<i64>(halves / 2))
+  if(halves - (halves / 2) * 2 == 1) {
+    text.append(".5")
+  }
+  return(text)
+}
+
+// The sentence for a right answer given with `help` (0 independent, 5 inside a correction loop) and the weight `halves` of the
+// answer (a tile answer counts half as much as a typed one, engine_tiles.prime).
+[String effects(heap_alloc)]
+right_effect([Learner] learner, [Item] item, [i32] levelBefore, [i32] help, [i32] halves) {
   [i32] skill{skill_pos(learner, item.skill.view())}
   [i32] modality{max_i32(0, modality_code(item.modality.view()))}
   if(skill < 0) {
@@ -30,7 +42,8 @@ right_effect([Learner] learner, [Item] item, [i32] levelBefore, [i32] help) {
   [i32] after{level_at(learner, skill, modality)}
   [String mut] text{stringFrom("Counted as independent ")}
   text.append(modality_name(modality))
-  text.append(" evidence. ")
+  text.append(" evidence")
+  text.append(if(halves < typed_halves(), then() { ", but half as much as typing it, because you used tiles. " }, else() { ". " }))
   if(after > levelBefore) {
     text.append("It earned level ")
     text.appendI64(convert<i64>(after))
@@ -60,11 +73,13 @@ right_effect([Learner] learner, [Item] item, [i32] levelBefore, [i32] help) {
   }
   [vector<i32>] found{qualifying_checks(learner, learner.skills[skill].id.view(), modality, want, learner.epochs[skill * 4 + modality])}
   text.append("Independent evidence ")
-  text.appendI64(convert<i64>(min_i32(2, found.count())))
-  text.append("/2 for level ")
+  text.appendString(halves_text(min_i32(halves_needed(want), check_halves(learner, found))))
+  text.append("/")
+  text.appendString(halves_text(halves_needed(want)))
+  text.append(" for level ")
   text.appendI64(convert<i64>(want))
   text.append(".")
-  if(found.count() >= 2) {
+  if(check_halves(learner, found) >= halves_needed(want) && want >= 2) {
     text.append(" A delayed check is still needed: on a later day, or after three answers on other skills.")
   }
   return(text)
@@ -75,8 +90,14 @@ right_effect([Learner] learner, [Item] item, [i32] levelBefore, [i32] help) {
 // modality before it was recorded.
 [String effects(heap_alloc)]
 evidence_effect([Learner] learner, [Item] item, [i32] outcome, [i32] help, [i32] levelBefore) {
+  return(evidence_effect_weighted(learner, item, outcome, help, typed_halves(), levelBefore))
+}
+
+// The same for an answer of weight `halves`: a right tile answer says that it counts half; a wrong one is a full miss.
+[String effects(heap_alloc)]
+evidence_effect_weighted([Learner] learner, [Item] item, [i32] outcome, [i32] help, [i32] halves, [i32] levelBefore) {
   if(outcome == 0) {
-    return(right_effect(learner, item, levelBefore, help))
+    return(right_effect(learner, item, levelBefore, help, halves))
   }
   if(outcome == 1) {
     if(help != 0) {

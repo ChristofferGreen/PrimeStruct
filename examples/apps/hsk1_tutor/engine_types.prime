@@ -21,6 +21,9 @@ Evidence() {
   [i32 mut] help{0}
   [bool mut] direct{true}
   [i32 mut] supported{0}
+  // How much the answer counts toward a level, in halves of a typed answer: 2 typed, 1 a tile answer (engine_tiles.prime). A
+  // state saved before tile input has none: every answer was typed.
+  [i32 mut] halves{2}
 }
 
 // How often an item has been shown, and when (the sequence number of the last time).
@@ -150,6 +153,14 @@ Learner() {
   [i32 mut] minutes{10}
   // The first-step guide to pinyin, tones and typing was read or skipped (web_pinyin.prime); not read keeps it first on Today.
   [bool mut] guideSeen{false}
+  // How sentence questions are answered (TODO-6585): "type", "tiles", or empty while the learner has not chosen (the script then
+  // picks tiles on a narrow screen); and whether the pinyin under the tiles is hidden. The tiles picked so far for the pending
+  // question (`draftBuilt`, positions in the shown order) and the turn they belong to are kept for a page without a script;
+  // they are not exported.
+  [String mut] inputMode{String{}}
+  [bool mut] hidePinyin{false}
+  [String mut] draftBuilt{String{}}
+  [i32 mut] draftTurn{-1}
   [vector<SkillState> mut] skills{vector<SkillState>()}
   [vector<i32> mut] levels{vector<i32>()}
   [vector<i32> mut] epochs{vector<i32>()}

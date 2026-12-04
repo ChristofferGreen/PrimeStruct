@@ -122,9 +122,23 @@ word_record_helped([Reference<Learner> mut] learner, [StringView] hanzi, [i32] d
   return(word_record_weighted(learner, hanzi, direction, outcome, help, full_pass_halves(), day))
 }
 
+// The `help` code of an answer built from tiles (TODO-6585): it is graded Hard like a scaffolded one but it is independent
+// evidence, so it earns the delayed pass it is given (half a pass, `tiles_halves()`).
+[i32 effects(none)]
+tile_help() {
+  return(6)
+}
+
+// Records a graded answer built from tiles: a right one is graded Hard and earns half a delayed pass (two tile passes equal one
+// typed pass toward mastery), a wrong one is a full miss like any other. Returns the days until the next review.
+[i64 effects(heap_alloc)]
+word_record_tiles([Reference<Learner> mut] learner, [StringView] hanzi, [i32] direction, [i32] outcome, [i64] day) {
+  return(word_record_weighted(learner, hanzi, direction, outcome, tile_help(), tiles_halves(), day))
+}
+
 // The same with the `help` the answer was given with and the `passHalves` a delayed pass earns (2 a full pass, 1 half a pass).
 // A right answer after the choice scaffold (`help` 1) is graded Hard and earns no delayed pass, since it is not independent
-// evidence. A use answer (direction 2) before the word has a recall track records nothing and returns 0.
+// evidence; a right answer with `tile_help()` is graded Hard and earns the pass it is given. A use answer (direction 2) before the word has a recall track records nothing and returns 0.
 [i64 effects(heap_alloc)]
 word_record_weighted([Reference<Learner> mut] learner, [StringView] hanzi, [i32] direction, [i32] outcome, [i32] help,
                      [i32] passHalves, [i64] day) {
@@ -142,7 +156,7 @@ word_record_weighted([Reference<Learner> mut] learner, [StringView] hanzi, [i32]
   learner.words[pos].dueDay = day + days
   learner.words[pos].seen = learner.words[pos].seen + 1
   if(outcome == 0) {
-    if(delayed && help == 0) {
+    if(delayed && (help == 0 || help == tile_help())) {
       learner.words[pos].halfPasses = learner.words[pos].halfPasses + passHalves
     }
   } else {

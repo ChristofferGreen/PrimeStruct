@@ -133,7 +133,9 @@ Grading:
 - Tiles are whole words as segmented in the content (我 · 在 · 家 · 喝 · 茶), not single characters. Tap a tile to
   add it, tap it in the answer row to remove it; tiles are buttons, reachable by Tab, and number keys pick them.
   Pinyin under the tiles can be shown or hidden.
-- Without a script the tiles are buttons that append their word to the answer field (the existing order chips).
+- Without a script the tiles are submit buttons that post to /tutor/tile, which adds or removes the tile and shows the question again
+  (implemented by TODO-6585; the existing order chips of word-order items stay script-only). The mode field of the answer form
+  says which way counts: the built tiles, or the typed field.
 - Extra wrong tiles grow with the level: none at first; then one to three tiles that tempt (不 against 没, a wrong
   measure word, 吗 against 什么, a word of the same category that does not fit the picture), from the generator of
   engine_probe_patterns.prime; at the top only typing.

@@ -1,0 +1,211 @@
+// Tile input (TODO-6585, docs/Hsk1SentencePracticePlan.md section 5). A sentence question can be answered by typing the
+// characters or by tapping word tiles. The tiles are the words of the item's first accepted answer, cut with the item's
+// `words` list (a word is never cut into characters) and shown in a shuffled order that depends on the item and the turn only,
+// so a reload shows the same tiles and the page and the grader agree on them without saving them.
+//
+// The weight of an answer is counted in halves: a typed answer is 2 halves, a tile answer 1. A right tile answer is graded
+// Hard instead of Good, adds half a delayed pass to a word track and counts as half a check toward a level (engine_evidence,
+// engine_words). A wrong tile answer is a full miss. The weights are named here so no rule repeats a bare number.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// What a typed answer is worth, in halves.
+[i32 effects(none)]
+typed_halves() {
+  return(2)
+}
+
+// What a tile answer is worth, in halves: half a typed answer.
+[i32 effects(none)]
+tiles_halves() {
+  return(1)
+}
+
+// The most tiles a question shows; a longer answer is typed.
+[i32 effects(none)]
+tile_limit() {
+  return(12)
+}
+
+// One tile: a word of the answer and its pinyin (empty when the word is not a vocabulary entry).
+[struct]
+Tile() {
+  [String mut] hanzi{String{}}
+  [String mut] pinyin{String{}}
+}
+
+// The longest word of the item's `words` list that starts at `at` in `points`, or an empty text.
+[String effects(heap_alloc)]
+tile_word_at([Item] item, [vector<i32>] points, [i32] at) {
+  [String mut] best{String{}}
+  [i32 mut] bestLength{0}
+  for([i32 mut] n{0}; n < list_count(item.words.view(), " "); ++n) {
+    [vector<i32>] word{code_points(list_piece(item.words.view(), " ", n))}
+    [bool mut] same{word.count() > bestLength && at + word.count() <= points.count()}
+    for([i32 mut] k{0}; same && k < word.count(); ++k) {
+      if(points[at + k] != word[k]) {
+        same = false
+      }
+    }
+    if(same) {
+      bestLength = word.count()
+      best = list_piece(item.words.view(), " ", n).toOwned()
+    }
+  }
+  return(best)
+}
+
+// The words of the item's first accepted answer, in the answer's order, without punctuation. The result is empty when a
+// character of the answer is in none of the item's words, so the item has no tiles and is typed.
+[vector<String> effects(heap_alloc)]
+tile_words([Item] item) {
+  [vector<String> mut] words{vector<String>()}
+  [vector<i32>] points{code_points(list_piece(item.answers.view(), "|", 0))}
+  [i32 mut] at{0}
+  while(at < points.count()) {
+    [i32] folded{fold_width(points[at])}
+    if(is_space_cp(folded) || is_punct_cp(folded)) {
+      at = at + 1
+    } else {
+      [String] word{tile_word_at(item, points, at)}
+      if(word.count() == 0) {
+        return(vector<String>())
+      }
+      [i32] width{code_points(word.view()).count()}
+      words.push(word)
+      at = at + width
+    }
+  }
+  return(words)
+}
+
+// Whether the question is answered by tiles as well as by typing: a typed or rubric production question whose answer is
+// Chinese and has between two and `tile_limit()` words. Order questions have their own word buttons; pinyin, choice,
+// listening and roleplay questions are not sentences to build.
+[bool effects(heap_alloc)]
+item_has_tiles([Item] item) {
+  [StringView] scoring{item.scoring.view()}
+  if(!(scoring.equalsText("typed") || scoring.equalsText("rubric")) || !item.format.view().equalsText("typed")) {
+    return(false)
+  }
+  if(!item.modality.view().equalsText("production") || !answer_needs_hanzi(item)) {
+    return(false)
+  }
+  [i32] count{tile_words(item).count()}
+  return(count >= 2 && count <= tile_limit())
+}
+
+// The tile positions 0..count-1 in the order they are shown: a shuffle of the item and the turn that never leaves the
+// words in their answer order.
+[vector<i32> effects(heap_alloc)]
+tile_order([Item] item, [i32] count, [i32] turn) {
+  [vector<i32> mut] order{shuffled_order(count, order_seed(item.id.view(), turn))}
+  [bool mut] inOrder{true}
+  for([i32 mut] n{0}; n < count; ++n) {
+    if(order[n] != n) {
+      inOrder = false
+    }
+  }
+  if(inOrder && count >= 2) {
+    order[0] = 1
+    order[1] = 0
+  }
+  return(order)
+}
+
+// The tiles of the item as shown on `turn`, with their pinyin from the vocabulary.
+[vector<Tile> effects(heap_alloc)]
+item_tiles([Course] course, [Item] item, [i32] turn) {
+  [vector<String>] words{tile_words(item)}
+  [vector<i32>] order{tile_order(item, words.count(), turn)}
+  [vector<Tile> mut] tiles{vector<Tile>()}
+  for([i32 mut] n{0}; n < order.count(); ++n) {
+    [String] hanzi{words[order[n]]}
+    [i32] at{vocab_index(course.vocabulary, hanzi.view())}
+    [String] pinyin{if(at >= 0, then() { course.vocabulary[at].pinyin.view().toOwned() }, else() { String{} })}
+    tiles.push(Tile{[hanzi] hanzi, [pinyin] pinyin})
+  }
+  return(tiles)
+}
+
+// The tile positions of a built list such as "3 0 2" (positions in the shown order, separated by spaces), without a
+// position that is out of range or repeated, so a forged list never reads past the tiles.
+[vector<i32> effects(heap_alloc)]
+built_slots([StringView] built, [i32] count) {
+  [vector<i32> mut] slots{vector<i32>()}
+  for([i32 mut] n{0}; n < list_count(built, " "); ++n) {
+    [i32] slot{list_piece(built, " ", n).parseI32Or(-1)}
+    [bool mut] taken{false}
+    for([i32 mut] k{0}; k < slots.count(); ++k) {
+      if(slots[k] == slot) {
+        taken = true
+      }
+    }
+    if(slot >= 0 && slot < count && !taken) {
+      slots.push(slot)
+    }
+  }
+  return(slots)
+}
+
+// The built list as text: the positions separated by single spaces.
+[String effects(heap_alloc)]
+built_text([vector<i32>] slots) {
+  [String mut] text{String{}}
+  for([i32 mut] n{0}; n < slots.count(); ++n) {
+    if(n > 0) {
+      text.append(" ")
+    }
+    text.appendI64(convert<i64>(slots[n]))
+  }
+  return(text)
+}
+
+// Whether tile position `slot` is in the built list.
+[bool effects(none)]
+built_has([vector<i32>] slots, [i32] slot) {
+  for([i32 mut] n{0}; n < slots.count(); ++n) {
+    if(slots[n] == slot) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The sentence the built tiles spell: their words joined without spaces. Empty when the item has no tiles or nothing is built.
+[String effects(heap_alloc)]
+tiles_answer([Course] course, [Item] item, [i32] turn, [StringView] built) {
+  if(!item_has_tiles(item)) {
+    return(String{})
+  }
+  [vector<Tile>] tiles{item_tiles(course, item, turn)}
+  [vector<i32>] slots{built_slots(built, tiles.count())}
+  [String mut] text{String{}}
+  for([i32 mut] n{0}; n < slots.count(); ++n) {
+    text.appendString(tiles[slots[n]].hanzi)
+  }
+  return(text)
+}
+
+// The built list after the tile at `slot` is tapped in the bank (added at the end) or `remove` is the position in the built
+// list of a placed tile that is tapped (removed). Tapping a tile that is already placed in the bank, or a position that does
+// not exist, changes nothing.
+[String effects(heap_alloc)]
+built_after_tap([StringView] built, [i32] count, [i32] pick, [i32] remove) {
+  [vector<i32> mut] slots{built_slots(built, count)}
+  if(remove >= 0 && remove < slots.count()) {
+    [vector<i32> mut] kept{vector<i32>()}
+    for([i32 mut] n{0}; n < slots.count(); ++n) {
+      if(n != remove) {
+        kept.push(slots[n])
+      }
+    }
+    return(built_text(kept))
+  }
+  if(pick >= 0 && pick < count && !built_has(slots, pick)) {
+    slots.push(pick)
+  }
+  return(built_text(slots))
+}

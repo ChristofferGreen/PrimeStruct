@@ -157,9 +157,10 @@ of sync with them.
 | TODO-6477 | The HSK 1 course teaches and practises the descriptions, questions, reference and social words | deferred | hsk1-tutor |
 | TODO-6571 | Learn on the Words page keeps teaching words instead of returning to the session mix | ready | hsk1-tutor |
 | TODO-6583 | Slot rules, attested pairs and slot grading (right, wrong, unsure) | ready | hsk1-tutor |
-| TODO-6585 | Tile input: type or tap words, for every sentence question | ready | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
-| TODO-6586 | Distractor tiles that grow with the use level | blocked | hsk1-tutor |
+| TODO-6615 | The word buttons of an order question do nothing without the script | ready | hsk1-tutor |
+| TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` | ready | optcpp-struct-layout |
+| TODO-6586 | Distractor tiles that grow with the use level | ready | hsk1-tutor |
 | TODO-6587 | Gap fill and build sentence questions grade the use track | ready | hsk1-tutor |
 | TODO-6588 | Slot frames: the word given, the learner fills the words around it | blocked | hsk1-tutor |
 | TODO-6589 | Answer and transform frames | blocked | hsk1-tutor |
@@ -649,27 +650,37 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the data, the check and the grading function; no page yet.
   - repro: nothing can grade a learner's filler for ＿＿ 喝 ＿＿.
 
-- [ ] TODO-6585: Tile input: type or tap words, for every sentence question
+- [ ] TODO-6615: The word buttons of an order question do nothing without the script
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (found while doing TODO-6585)
+  - parallel_track: hsk1-tutor
+  - scope: web_tutor.prime `write_answer_controls` writes the chips of an `order` item as `type="button"` buttons that only the script (web_script.prime) turns into appends to the answer field, although the file header, docs/Hsk1SentencePracticePlan.md section 5 and web_check say the field works alone without the script. Without the script a chip does nothing. Give the chips the same no-script path as the sentence tiles of TODO-6585 (submit buttons that post to /tutor/tile and show the question again with the word appended), or build the order question on the tiles themselves, and keep the script's append.
+  - acceptance:
+    - web_check: with the script off, tapping a chip of an order question adds its word to the answer, and Check grades it
+    - a chip tap in a placement or assessment question does not reveal feedback
+  - stop_rule: order questions' chips only.
+  - repro: open /tutor on a skill with an order item (for example A1-r1 after a miss), run with scripts disabled and tap a chip: the answer field stays empty.
+
+- [ ] TODO-6616: optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` inside a function that takes a Course
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: Compiler bug found while doing TODO-6585 (same family as TODO-6526, TODO-6557, TODO-6558)
+  - parallel_track: optcpp-struct-layout
+  - scope: `page.attribute("value", built_text(slots).view())` in `write_tiles_input` (examples/apps/hsk1_tutor/web_tutor.prime, which takes `[Course] course`) made `primec --emit=optcpp main.prime` stop with "optimized C++ backend cannot resolve struct layout: Course" at that argument; binding the String to a local first (`[String] builtValue{built_text(slots)}`) compiles. The error names the wrong struct and the argument, not the real cause (a view of a temporary String in a function with a Course parameter). Find the cause, fix it or give the real diagnostic.
+  - acceptance:
+    - a small repro with a temporary `.view()` argument in a function that takes a struct parameter compiles with optcpp
+  - stop_rule: this one pattern; the other layout bugs have their own leaves.
+  - repro: in the pre-fix tree of the commit that added engine_tiles.prime, `cd examples/apps/hsk1_tutor && primec --emit=optcpp main.prime -o x.cpp` with the local binding replaced by the inline `built_text(slots).view()` argument.
+
+- [ ] TODO-6586: Distractor tiles that grow with the use level
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1SentencePracticePlan.md section 5. A Type / Tap words toggle on sentence questions, remembered per learner (default tiles under 720 px). Tiles are whole words from the segmentation, buttons in the tab order, number keys pick them, tap again to remove; pinyin under tiles can be shown or hidden; without a script the tiles append to the answer field. A right tile answer counts half as much as a typed one (owner's decision, 2026-12-04): FSRS Hard, half a delayed pass (two tile passes equal one typed pass toward mastery), and 0.5 of a typed answer wherever a level counts evidence; a wrong tile answer is a full miss; a switch to typing mid-question makes it a typed answer; tiles after a typed miss are the scaffold and count as tiles. Passes become halves, so store them in a way that keeps old saves importable. Tell the learner: the first-step guide (/start/pinyin, its typing section) says that sentences can be typed or built from word tiles and that a tile answer counts half as much as typing the characters, and the toggle itself carries a short note ("Tiles count half").
-  - acceptance:
-    - web_tutor_check: a tile answer and a typed answer of the same sentence are graded Hard and Good, and two delayed tile passes count as one typed pass
-    - web_check: tiles are buttons with the word and pinyin, and the page works without the script
-    - web_check: the guide and the toggle say that a tile answer counts half
-  - stop_rule: the input and its grading weight; distractors are TODO-6586.
-  - repro: sentence questions can only be typed, which is slow on a phone and hard before a pinyin keyboard is set up.
-
-- [ ] TODO-6586: Distractor tiles that grow with the use level
-  - owner: ai
-  - status: blocked
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6585
   - scope: docs/Hsk1SentencePracticePlan.md section 5. Tile questions add wrong tiles as the use track grows: none at first, then one to three that tempt (不/没, a wrong measure word, 吗/什么, a word of the same category that does not fit), from engine_probe_patterns.prime; slot frames show per slot the right fillers mixed with fillers of other categories. No distractor may also be right (the slot grader decides).
   - acceptance:
     - engine_check: no distractor completes an accepted variant; the count follows the level
@@ -682,7 +693,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1SentencePracticePlan.md section 3, frames A and H. Frame A: the selected sentence with the word missing, with its English meaning; answer by choice, tiles or typing. Frame H: an English sentence to give in Chinese, typed or tiled (TODO-6585 when it lands, typed before), graded against accepted variants including word order. Both record the use track. Feedback per section 8.
+  - scope: docs/Hsk1SentencePracticePlan.md section 3, frames A and H. Frame A: the selected sentence with the word missing, with its English meaning; answer by choice, tiles or typing. Frame H: an English sentence to give in Chinese, typed or tiled (tiles: TODO-6585, done), graded against accepted variants including word order. Both record the use track. Feedback per section 8.
   - acceptance:
     - web_tutor_check: a learner gets frame A at use level new and frame H later, and both record the use track
   - stop_rule: frames A and H.

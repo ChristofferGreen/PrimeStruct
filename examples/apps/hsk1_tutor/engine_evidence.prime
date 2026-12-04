@@ -8,6 +8,10 @@
 //  * Level 1 needs one such check. A level above 1 needs two checks on different items, both after the last level change,
 //    and one of them delayed: it comes on a later day than an earlier one, or after at least three answers on other skills,
 //    and it was not a retest right after an explanation.
+//  * A check has a weight in halves of a typed answer (`Evidence.halves`, engine_tiles.prime): a typed answer is two halves, a
+//    tile answer one. Level 1 needs two halves of qualifying checks and a level above 1 needs four, besides the pair of
+//    different items with a delay, so one tile answer is half a check and two tile answers are one typed one. A right tile
+//    answer on a due skill is graded Hard.
 //  * A direct success on a skill whose review is due is graded (Good, Hard after a scaffold) and rescheduled by FSRS-6
 //    (engine_fsrs.prime); a valid failed review (a wrong independent answer on a due skill) lowers that modality by one
 //    level, grades it Again, reschedules it and creates a retry that a later success clears. Further misses during the retry do not lower the level again.
@@ -252,6 +256,25 @@ qualifying_checks([Learner] learner, [StringView] skill, [i32] modality, [i32] w
   return(found)
 }
 
+// The weight of the checks at `found` positions of the log, in halves of a typed answer.
+[i32 effects(none)]
+check_halves([Learner] learner, [vector<i32>] found) {
+  [i32 mut] total{0}
+  for([i32 mut] n{0}; n < found.count(); ++n) {
+    total = total + learner.log[found[n]].halves
+  }
+  return(total)
+}
+
+// The weight the checks of the next level need together, in halves: one typed check for level 1, two for a higher level.
+[i32 effects(none)]
+halves_needed([i32] want) {
+  if(want <= 1) {
+    return(typed_halves())
+  }
+  return(typed_halves() * 2)
+}
+
 // Whether the evidence so far justifies level `want` for the skill and modality (see the rules at the top).
 [bool effects(heap_alloc)]
 promotion_ready([Learner] learner, [i32] skill, [i32] modality, [i32] want) {
@@ -260,7 +283,7 @@ promotion_ready([Learner] learner, [i32] skill, [i32] modality, [i32] want) {
     return(level5_ready(learner, skill, modality))
   }
   [vector<i32>] checks{qualifying_checks(learner, id, modality, want, learner.epochs[skill * 4 + modality])}
-  if(checks.count() == 0) {
+  if(checks.count() == 0 || check_halves(learner, checks) < halves_needed(want)) {
     return(false)
   }
   if(want <= 1) {
@@ -357,11 +380,12 @@ try_promotion([Reference<Learner> mut] learner, [i32] skill, [i32] modality, [i3
 }
 
 // Records one answer for the skill and applies the rules. `outcome` is the evidence outcome (0 correct, 1 wrong, 2 skipped,
-// 3 inconclusive, 4 assisted, 5 partial), `help` what the answer was given with, `direct` false for indirect credit.
+// 3 inconclusive, 4 assisted, 5 partial), `help` what the answer was given with, `direct` false for indirect credit and
+// `halves` the weight of a right answer (`typed_halves()` or `tiles_halves()`; a wrong answer is a full miss at any weight).
 // Returns nothing; read the learner afterwards.
 [effects(heap_alloc)]
 record_evidence_core([Reference<Learner> mut] learner, [Item] item, [StringView] skillId, [i32] modality, [i32] outcome,
-                     [i32] help, [bool] direct, [i64] day) {
+                     [i32] help, [bool] direct, [i32] halves, [i64] day) {
   [i32] skill{skill_pos(learner, skillId)}
   if(skill < 0 || modality < 0 || modality > 3) {
     return()
@@ -370,7 +394,8 @@ record_evidence_core([Reference<Learner> mut] learner, [Item] item, [StringView]
   learner.seq = seq + 1
   [i32] supported{min_i32(item_support(item), help_cap(help))}
   [Evidence mut] ev{Evidence{[skill] stringFrom(""), [item] stringFrom(""), [modality] modality, [day] day, [seq] seq,
-                             [outcome] outcome, [help] help, [direct] direct, [supported] supported}}
+                             [outcome] outcome, [help] help, [direct] direct, [supported] supported,
+                             [halves] halves}}
   ev.skill.appendBytes(skillId.data, skillId.count())
   ev.item.appendString(item.id)
   learner.log.push(ev)
@@ -420,22 +445,31 @@ record_evidence_core([Reference<Learner> mut] learner, [Item] item, [StringView]
   }
   if(review || scaffoldedReview) {
     learner.skills[skill].step = learner.skills[skill].step + 1
-    schedule_review(learner, skill, day, fsrs_grade_for(0, help))
+    // A tile answer is graded Hard, a typed one Good (or Hard after a scaffold).
+    schedule_review(learner, skill, day, if(halves < typed_halves(), then() { 2 }, else() { fsrs_grade_for(0, help) }))
     learner.skills[skill].indirect = 0
   }
   try_promotion(learner, skill, modality, seq, day)
 }
 
-// Records one answer (record_evidence_core) and adds it to the practice history, with a line for a new skill level.
+// Records one typed answer (record_evidence_weighted).
 [effects(heap_alloc)]
 record_evidence([Reference<Learner> mut] learner, [Item] item, [StringView] skillId, [i32] modality, [i32] outcome,
                 [i32] help, [bool] direct, [i64] day) {
+  record_evidence_weighted(learner, item, skillId, modality, outcome, help, direct, typed_halves(), day)
+}
+
+// Records one answer of weight `halves` (record_evidence_core) and adds it to the practice history, with a line for a new skill
+// level.
+[effects(heap_alloc)]
+record_evidence_weighted([Reference<Learner> mut] learner, [Item] item, [StringView] skillId, [i32] modality, [i32] outcome,
+                         [i32] help, [bool] direct, [i32] halves, [i64] day) {
   [i32] skill{skill_pos(learner, skillId)}
   if(skill < 0 || modality < 0 || modality > 3) {
     return()
   }
   [i32] before{skill_level(learner, skill)}
-  record_evidence_core(learner, item, skillId, modality, outcome, help, direct, day)
+  record_evidence_core(learner, item, skillId, modality, outcome, help, direct, halves, day)
   [String] kind{if(help == 4, then() { stringFrom("placement") }, else() { stringFrom("answer") })}
   history_add(learner, kind.view(), item.id.view(), outcome, help, day)
   [i32] after{skill_level(learner, skill)}

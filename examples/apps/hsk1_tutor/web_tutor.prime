@@ -5,7 +5,8 @@
 // How an item is asked follows its scoring and modality: `choice` items are radio buttons (the options are read from the
 // prompt text: "A ... B ..." or "x / y"), typed, pinyin and rubric items are one text field (lang zh-Hans, so an input method
 // can compose into it), `order` items add one button per word that appends it to the field (the field works alone without the
-// script). A listening item needs audio, which this version does not have: it is shown without its question text (what
+// script). A typed sentence question of the Tutor also has word tiles (engine_tiles.prime, TODO-6585): a Type / Tap words toggle
+// and tiles that are buttons, so the page works without the script. A listening item needs audio, which this version does not have: it is shown without its question text (what
 // the audio says is the item's `script`, kept apart from the prompt) and the learner can only say they cannot listen now,
 // which leaves the listening evidence pending; likewise speech.
 
@@ -223,9 +224,154 @@ secondary_button([/std/html/Writer mut] page, [StringView] action, [StringView] 
   page.endElement("button")
 }
 
-// The answer controls of an item: radio buttons for a choice item, else one text field (with a button per word for word order).
+// The path of the form action that handles a tile tap, a mode switch or a pinyin switch without a script.
+[string effects(none)]
+tile_route() {
+  return("/tutor/tile")
+}
+
+// One tile button: the word and its pinyin. A tile in the bank has `placedAt` -1 and is hidden while it is placed; a placed tile
+// (`placedAt` is its position in the built list) removes itself when tapped. `slot` is the tile's position in the shown order.
 [effects(heap_alloc)]
-write_answer_controls([/std/html/Writer mut] page, [Item] item, [String] stem, [i32] turn) {
+write_tile_button([/std/html/Writer mut] page, [Tile] tile, [i32] slot, [i32] placedAt, [bool] hidden) {
+  [bool] placed{placedAt >= 0}
+  open_tag(page, "button", if(placed, then() { "tile placed" }, else() { "tile" }))
+  page.attribute("type", "submit")
+  page.attribute("formaction", tile_route())
+  page.booleanAttribute("formnovalidate")
+  page.attribute("name", "do")
+  [String mut] action{stringFrom(if(placed, then() { "remove " }, else() { "pick " }))}
+  action.appendString(number_string(if(placed, then() { placedAt }, else() { slot })))
+  page.attribute("value", action.view())
+  page.attribute("data-slot", number_string(slot).view())
+  if(placed) {
+    page.attribute("data-placed", number_string(placedAt).view())
+  }
+  [String mut] label{tile.hanzi.view().toOwned()}
+  if(tile.pinyin.count() > 0) {
+    label.append(", ")
+    label.appendString(tile.pinyin)
+  }
+  page.attribute("aria-label", label.view())
+  if(hidden) {
+    page.booleanAttribute("hidden")
+  }
+  if(!placed && slot < 9) {
+    page.attribute("data-key", number_string(slot + 1).view())
+    text_tag(page, "span", "num", number_string(slot + 1).view())
+  }
+  open_tag(page, "span", "w")
+  page.attribute("lang", "zh-Hans")
+  page.text(tile.hanzi.view())
+  page.endElement("span")
+  if(tile.pinyin.count() > 0) {
+    text_tag(page, "span", "py", tile.pinyin.view())
+  }
+  page.endElement("button")
+}
+
+// One mode button of the Type / Tap words toggle. Without a script it posts to the tile route, which remembers the choice.
+[effects(heap_alloc)]
+write_mode_button([/std/html/Writer mut] page, [StringView] mode, [StringView] label, [bool] pressed) {
+  open_tag(page, "button", "mode")
+  page.attribute("type", "submit")
+  page.attribute("formaction", tile_route())
+  page.booleanAttribute("formnovalidate")
+  page.attribute("name", "do")
+  page.attribute("value", mode)
+  page.attribute("data-mode", mode)
+  page.attribute("aria-pressed", if(pressed, then() { "true" }, else() { "false" }))
+  page.text(label)
+  page.endElement("button")
+}
+
+// The tiles of a sentence question and the toggle between them and the typed field (TODO-6585). `built` are the tiles placed
+// so far (positions in the shown order). Both ways of answering are in the page; the mode field says which one counts, and the
+// script switches them without a reload (web_script.prime).
+[effects(heap_alloc)]
+write_tiles_input([/std/html/Writer mut] page, [Course] course, [Learner] learner, [Item] item, [i32] turn, [StringView] built) {
+  [bool] tilesNow{learner.inputMode.view().equalsText("tiles")}
+  [vector<Tile>] tiles{item_tiles(course, item, turn)}
+  [vector<i32>] slots{built_slots(built, tiles.count())}
+  open_tag(page, "div", "inputmode")
+  page.attribute("role", "group")
+  page.attribute("aria-label", "How to answer")
+  write_mode_button(page, "type", "Type", !tilesNow)
+  write_mode_button(page, "tiles", "Tap words", tilesNow)
+  open_tag(page, "span", "small tilenote")
+  page.attribute("id", "tilenote")
+  page.text("Tiles count half")
+  page.endElement("span")
+  link_tag(page, "/start/pinyin#answering", "small", "Why?")
+  page.endElement("div")
+  open_tag(page, "div", if(learner.hidePinyin, then() { "tiles nopy" }, else() { "tiles" }))
+  page.attribute("data-tiles", "1")
+  if(!tilesNow) {
+    page.booleanAttribute("hidden")
+  }
+  page.voidElement("input")
+  page.attribute("type", "hidden")
+  page.attribute("name", "built")
+  [String] builtValue{built_text(slots)}
+  page.attribute("value", builtValue.view())
+  open_tag(page, "div", "placed")
+  page.attribute("role", "group")
+  page.attribute("aria-label", "Your sentence")
+  for([i32 mut] n{0}; n < slots.count(); ++n) {
+    [i32] slot{slots[n]}
+    [Tile] tile{tiles[slot]}
+    write_tile_button(page, tile, slot, n, false)
+  }
+  page.endElement("div")
+  open_tag(page, "div", "bank")
+  page.attribute("role", "group")
+  page.attribute("aria-label", "Words to tap")
+  for([i32 mut] n{0}; n < tiles.count(); ++n) {
+    [Tile] tile{tiles[n]}
+    [bool] used{built_has(slots, n)}
+    write_tile_button(page, tile, n, -1, used)
+  }
+  page.endElement("div")
+  open_tag(page, "button", "quiet")
+  page.attribute("type", "submit")
+  page.attribute("formaction", tile_route())
+  page.booleanAttribute("formnovalidate")
+  page.attribute("name", "do")
+  page.attribute("value", if(learner.hidePinyin, then() { "show" }, else() { "hide" }))
+  page.attribute("data-pinyin", "1")
+  page.text(if(learner.hidePinyin, then() { "Show pinyin" }, else() { "Hide pinyin" }))
+  page.endElement("button")
+  page.endElement("div")
+  page.voidElement("input")
+  page.attribute("type", "hidden")
+  page.attribute("name", "mode")
+  page.attribute("value", if(tilesNow, then() { "tiles" }, else() { "type" }))
+}
+
+// The typed answer field. `focus` gives it the focus when the page opens.
+[effects(heap_alloc)]
+write_typed_field([/std/html/Writer mut] page, [bool] focus) {
+  page.voidElement("input")
+  page.attribute("type", "text")
+  page.attribute("id", "answer")
+  page.attribute("aria-labelledby", "stem")
+  page.attribute("name", "answer")
+  page.attribute("lang", "zh-Hans")
+  page.attribute("autocomplete", "off")
+  page.attribute("autocapitalize", "off")
+  page.attribute("spellcheck", "false")
+  page.attribute("data-ime", "1")
+  page.attribute("aria-label", "Your answer")
+  if(focus) {
+    page.booleanAttribute("autofocus")
+  }
+}
+
+// The answer controls of an item: radio buttons for a choice item, else one text field (with a button per word for word order).
+// A sentence question of the Tutor (`tilesAllowed`, an item with tiles) also gets the tiles and the Type / Tap words toggle.
+[effects(heap_alloc)]
+write_answer_controls([/std/html/Writer mut] page, [Course] course, [Learner] learner, [Item] item, [String] stem, [i32] turn,
+                      [bool] tilesAllowed) {
   [StringView] prompt{item.prompt.view()}
   [vector<ChoiceOption>] options{shown_options(item, turn)}
   if(item.scoring.view().equalsText("choice") && options.count() >= 2) {
@@ -267,18 +413,25 @@ write_answer_controls([/std/html/Writer mut] page, [Item] item, [String] stem, [
     page.endElement("button")
     page.endElement("div")
   }
-  page.voidElement("input")
-  page.attribute("type", "text")
-  page.attribute("id", "answer")
-  page.attribute("aria-labelledby", "stem")
-  page.attribute("name", "answer")
-  page.attribute("lang", "zh-Hans")
-  page.attribute("autocomplete", "off")
-  page.attribute("autocapitalize", "off")
-  page.attribute("spellcheck", "false")
-  page.attribute("data-ime", "1")
-  page.attribute("aria-label", "Your answer")
-  page.booleanAttribute("autofocus")
+  if(tilesAllowed && item_has_tiles(item)) {
+    [String mut] built{String{}}
+    if(learner.draftTurn == turn) {
+      built = learner.draftBuilt
+    }
+    open_tag(page, "div", "answerbox")
+    page.attribute("data-answer", if(learner.inputMode.count() > 0, then() { "chosen" }, else() { "default" }))
+    write_tiles_input(page, course, learner, item, turn, built.view())
+    open_tag(page, "div", "typing")
+    page.attribute("data-typing", "1")
+    if(learner.inputMode.view().equalsText("tiles")) {
+      page.booleanAttribute("hidden")
+    }
+    write_typed_field(page, !learner.inputMode.view().equalsText("tiles"))
+    page.endElement("div")
+    page.endElement("div")
+    return()
+  }
+  write_typed_field(page, true)
 }
 
 // The notice that stands in for a question that needs audio or a microphone.
@@ -337,7 +490,8 @@ answer_route([QuestionMode] mode) {
 // Find my level and the assessment drop the tutor-only buttons (Just tell me, Easier, Harder) and say Next, not Check, because
 // they show no feedback.
 [effects(heap_alloc)]
-write_question([/std/html/Writer mut] page, [Item] item, [i32] turn, [StringView] askKind, [QuestionMode] mode) {
+write_question([/std/html/Writer mut] page, [Course] course, [Learner] learner, [Item] item, [i32] turn, [StringView] askKind,
+               [QuestionMode] mode) {
   [String] stem{question_text(item)}
   [bool] audio{needs_audio(item)}
   [bool] tutor{mode == QuestionMode.tutor}
@@ -350,6 +504,17 @@ write_question([/std/html/Writer mut] page, [Item] item, [i32] turn, [StringView
   page.beginForm("post", answerAction.view())
   page.attribute("class", "ask")
   page.input("hidden", "turn", number_string(turn).view())
+  [bool] tilesAllowed{tutor && !audio && item_has_tiles(item)}
+  if(tilesAllowed) {
+    // The first submit button of a form answers the Enter key: the tiles and the toggle come before Check, so this one
+    // stands first (off screen and out of the tab order) and a typed answer is still checked by Enter.
+    open_tag(page, "button", "defaultsubmit")
+    page.attribute("type", "submit")
+    page.attribute("tabindex", "-1")
+    page.attribute("aria-hidden", "true")
+    page.text("Check")
+    page.endElement("button")
+  }
   open_tag(page, "section", "card q")
   page.attribute("aria-label", "Question")
   [String] line{kind_line(askKind)}
@@ -359,7 +524,7 @@ write_question([/std/html/Writer mut] page, [Item] item, [i32] turn, [StringView
   if(audio) {
     write_audio_notice(page, item)
   } else {
-    write_answer_controls(page, item, stem, turn)
+    write_answer_controls(page, course, learner, item, stem, turn, tilesAllowed)
   }
   page.endElement("section")
   open_tag(page, "div", "row")
@@ -556,7 +721,7 @@ tutor_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] se
                          false)
   } else {
     if(index >= 0) {
-      write_question(page, course.items[index], learner.turn, shown_kind(learner).view(), QuestionMode.tutor)
+      write_question(page, course, learner, course.items[index], learner.turn, shown_kind(learner).view(), QuestionMode.tutor)
     }
   }
   if(learner.scaffold == 1 && wordIndex >= 0) {
@@ -797,7 +962,7 @@ placement_page([Course] course, [Learner] learner) {
   text_tag(page, "p", "muted", "No right or wrong until the end.")
   [i32] index{item_index(course.items, learner.itemId.view())}
   if(index >= 0) {
-    write_question(page, course.items[index], learner.turn, learner.askKind.view(), QuestionMode.placement)
+    write_question(page, course, learner, course.items[index], learner.turn, learner.askKind.view(), QuestionMode.placement)
   }
   focus_end(page)
   return(page.out)

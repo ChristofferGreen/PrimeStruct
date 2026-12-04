@@ -693,7 +693,7 @@ limiting_modality([Course] course, [Learner] learner, [i32] pos) {
   return(best)
 }
 
-// "Evidence 1/2 toward level 3 (reading)": the independent checks counted for the next level of the limiting modality.
+// "Evidence 1.5/2 toward level 3 (reading)": the independent checks counted for the next level of the limiting modality.
 [effects(heap_alloc)]
 write_evidence_progress([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i32] pos) {
   [i32] m{limiting_modality(course, learner, pos)}
@@ -711,12 +711,14 @@ write_evidence_progress([/std/html/Writer mut] page, [Course] course, [Learner] 
         [vector<i32>] found{qualifying_checks(learner, learner.skills[pos].id.view(), m, level + 1,
                                               learner.epochs[pos * 4 + m])}
         text.append("Evidence ")
-        text.appendString(number_string(min_i32(2, found.count())))
-        text.append("/2 toward level ")
+        text.appendString(halves_text(min_i32(halves_needed(level + 1), check_halves(learner, found))))
+        text.append("/")
+        text.appendString(halves_text(halves_needed(level + 1)))
+        text.append(" toward level ")
         text.appendString(number_string(level + 1))
         text.append(" (")
         text.append(modality_name(m))
-        text.append("). Two independent checks on different items are needed, one of them delayed.")
+        text.append("). Two independent checks on different items are needed, one of them delayed. A sentence built from tiles counts half as much as a typed one.")
       }
     }
   }

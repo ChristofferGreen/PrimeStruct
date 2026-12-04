@@ -447,6 +447,13 @@ pinyin_guide_page([Learner] learner, [i32] checked, [StringView] answer, [Grade]
   page.endElement("ul")
   text_tag(page, "p", "small", "Menu names change between versions of each system. If yours differ, search its settings for \"keyboard\".")
 
+  open_tag(page, "h2", "")
+  page.attribute("id", "answering")
+  page.text("Typing or tapping word tiles")
+  page.endElement("h2")
+  text_tag(page, "p", "", "A question that asks you to write a sentence can be answered in two ways: type the characters, or tap word tiles. Each tile is a whole word with its pinyin under it; tap it to put it in your sentence, and tap it again in your sentence to take it out. Switch between the two with Type and Tap words above the answer. The tiles are buttons, so Tab reaches them and the number keys pick them.")
+  text_tag(page, "p", "", "A sentence built from tiles counts half as much as a sentence you type: it still counts as a right answer, but your level moves half as fast, a word you only ever tap needs twice as many right answers before it counts as mastered, and its next review comes sooner. A wrong answer counts the same either way. Tiles are the quick way to start, before your pinyin keyboard is set up; typing the characters is what shows you can write them.")
+
   write_warmups(page, checked, answer, grade, next)
   write_guide_actions(page, learner, next)
   page.endElement("section")

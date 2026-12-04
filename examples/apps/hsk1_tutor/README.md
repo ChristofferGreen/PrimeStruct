@@ -26,6 +26,14 @@ listens, with a message naming the file and the entry. `deploy/` has the contain
   its lesson example; it opens no session, so the learner's state is unchanged.
 - **Skill Map**: the 24 skills in seven branches, levels 0 to 5, the target (Independent or Full mastery), focus.
 - **Tutor**: one question per turn, a choice probe, then the question again without options, after a first typed miss (a narrower question for choice items), explanation after two, retest with a fresh item.
+- **Tiles** (TODO-6585): a typed sentence question of the Tutor can also be answered by tapping word tiles (`engine_tiles.prime`).
+  The tiles are the words of the item's first accepted answer, shuffled the same way on every reload, buttons in the tab order
+  with the pinyin under them (it can be hidden), picked with the number keys and removed by tapping them in the sentence. A
+  Type / Tap words toggle above the answer is remembered per learner (tiles are the default under 720 px until the learner
+  chooses). The page works without the script: the tiles and the toggle post to `/tutor/tile`. A right tile answer counts half
+  as much as a typed one: graded Hard instead of Good, half a check toward a level (`Evidence.halves`), half a delayed pass for
+  a word track (`word_record_tiles`). A wrong tile answer is a full miss. The toggle says "Tiles count half" and the first-step
+  guide explains it.
 - **Level 5** (Skill Map detail, `/explain?skill=`): level 4 rises to 5 only with a transfer item (a new harder item, one that
   supports level 4, answered on your own after level 4 was earned) and a met explanation: the learner writes the skill's
   explanation prompt, sees the rubric and a model answer next to their text, and marks it met or not met. No reviewer
