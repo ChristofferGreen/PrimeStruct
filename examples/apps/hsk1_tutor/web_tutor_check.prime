@@ -204,6 +204,89 @@ check_practise_nothing([Reference<Checks> mut] c, [Course] course) {
   c.expect(has(page, "href=\"/tutor?skill="), "the page offers a related skill")
 }
 
+// The number of the lessons of `course` that `learner` has been taught.
+[i32 effects(heap_alloc)]
+taught_count([Learner] learner, [Course] course) {
+  [i32 mut] taught{0}
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    if(is_taught(learner, course.lessons[n].number)) {
+      taught = taught + 1
+    }
+  }
+  return(taught)
+}
+
+// A copy of `template` with its own id and the words `words`, no glosses, probes or lesson position.
+[Item effects(heap_alloc)]
+item_with_words([Item] template, [string] id, [StringView] words) {
+  [Item mut] copy{template}
+  copy.id = stringFrom(id)
+  copy.lesson = 0
+  copy.words = words.toOwned()
+  copy.glossed = String{}
+  copy.probed = String{}
+  return(copy)
+}
+
+// Practise now on a skill whose checks use words from ten lessons still asks a question (TODO-6525): the lessons of the
+// easiest check are taught, not the lowest ones of all the checks.
+[effects(heap_alloc)]
+check_practise_many_lessons([Reference<Checks> mut] c, [Course] course) {
+  [Item mut] template{Item{}}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    [Item] item{course.items[n]}
+    if(template.id.count() == 0 && item.skill.view().equalsText("C3") && item.role.view().equalsText("check") && !needs_audio(item)) {
+      template = item
+    }
+  }
+  c.expect(template.id.count() > 0, "C3 has a check that needs no audio")
+  [String mut] tenWords{String{}}
+  [StringView mut] last{textOf("")}
+  [i32 mut] found{0}
+  for([i32 mut] n{0}; n < course.lessons.count() && found < 10; ++n) {
+    if(course.lessons[n].introduces.count() > 0) {
+      last = list_piece(course.lessons[n].introduces.view(), " ", 0)
+      if(found > 0) {
+        tenWords.append(" ")
+      }
+      tenWords.appendBytes(last.data, last.count())
+      found = found + 1
+    }
+  }
+  c.expect(found == 10, "ten lessons introduce words")
+  [String] oneWord{last.toOwned()}
+  [i32] hardOnly{0}
+  [i32] both{1}
+  for([i32 mut] variant{hardOnly}; variant <= both; ++variant) {
+    [Course mut] cut{Course{}}
+    for([i32 mut] n{0}; n < course.branches.count(); ++n) {
+      cut.branches.push(course.branches[n])
+    }
+    for([i32 mut] n{0}; n < course.skills.count(); ++n) {
+      cut.skills.push(course.skills[n])
+    }
+    for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+      cut.lessons.push(course.lessons[n])
+    }
+    for([i32 mut] n{0}; n < course.items.count(); ++n) {
+      if(!course.items[n].skill.view().equalsText("C3")) {
+        cut.items.push(course.items[n])
+      }
+    }
+    cut.items.push(item_with_words(template, "C3-ten-lessons", tenWords.view()))
+    if(variant == both) {
+      cut.items.push(item_with_words(template, "C3-one-lesson", oneWord.view()))
+    }
+    [Learner mut] learner{new_learner(cut)}
+    [NextTask] task{task_for_skill(learner, cut, textOf("C3"), false, "you chose it", textOf(""))}
+    [TutorTurn] turn{tutor_begin(learner, cut, task)}
+    c.expect(pending_index(learner, cut) >= 0, "a skill whose checks use ten lessons still asks a question")
+    if(variant == both) {
+      c.expect(taught_count(learner, cut) <= 2, "only the lessons of the easiest check are taught first")
+    }
+  }
+}
+
 // Every choice item is shown as radio options, never as a text box.
 [effects(heap_alloc)]
 check_choice_items([Reference<Checks> mut] c, [Course] course) {
@@ -564,6 +647,7 @@ main() {
   check_pinyin_guide_link(checks, course)
   check_practise_every_skill(checks, course)
   check_practise_nothing(checks, course)
+  check_practise_many_lessons(checks, course)
   check_tutor_page(checks, course)
   check_word_pages(checks, course)
   check_probe_pages(checks, course)

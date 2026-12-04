@@ -106,6 +106,65 @@ words_lesson([Learner] learner, [Course] course, [StringView] skill) {
   return(best)
 }
 
+// The untaught lessons one check item waits for: those introducing its words and the lessons of its skill up to the one it
+// follows (what item_unlocked asks). `lowest` is the smallest of them, 0 when the item is unlocked.
+[i32 effects(heap_alloc)]
+item_missing_lessons([Learner] learner, [Course] course, [Item] item, [Reference<i32> mut] lowest) {
+  [vector<i32> mut] missing{vector<i32>()}
+  lowest = 0
+  for([i32 mut] w{0}; w < list_count(item.words.view(), " "); ++w) {
+    [StringView] word{list_piece(item.words.view(), " ", w)}
+    [i32] lesson{introduced_in(course.lessons, word)}
+    if(lesson > 0 && !list_has(item.glossed.view(), " ", word) && !list_has(item.probed.view(), " ", word) &&
+       !is_taught(learner, lesson)) {
+      missing.push(lesson)
+    }
+  }
+  for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
+    [Lesson] lesson{course.lessons[n]}
+    if(lesson.skill.view().equals(item.skill.view()) && lesson.number <= item.lesson && !is_taught(learner, lesson.number)) {
+      missing.push(lesson.number)
+    }
+  }
+  [i32 mut] distinct{0}
+  for([i32 mut] n{0}; n < missing.count(); ++n) {
+    [bool mut] seen{false}
+    for([i32 mut] k{0}; k < n; ++k) {
+      if(missing[k] == missing[n]) {
+        seen = true
+      }
+    }
+    if(!seen) {
+      distinct = distinct + 1
+      if(lowest == 0 || missing[n] < lowest) {
+        lowest = missing[n]
+      }
+    }
+  }
+  return(distinct)
+}
+
+// The lowest untaught lesson of the easiest playable check of the skill: the item that waits for the fewest lessons (the
+// earlier item on a tie). 0 when every such item is unlocked or the skill has none. Teaching it one lesson at a time
+// unlocks that item after as many lessons as it needs, however many other lessons the skill's other checks use (TODO-6525).
+[i32 effects(heap_alloc)]
+easiest_item_lesson([Learner] learner, [Course] course, [StringView] skill) {
+  [i32 mut] best{0}
+  [i32 mut] bestCount{0}
+  for([i32 mut] n{0}; n < course.items.count(); ++n) {
+    [Item] item{course.items[n]}
+    if(item.skill.view().equals(skill) && item.role.view().equalsText("check") && item_playable(learner, item)) {
+      [i32 mut] lowest{0}
+      [i32] count{item_missing_lessons(learner, course, item, lowest)}
+      if(count > 0 && (best == 0 || count < bestCount)) {
+        best = lowest
+        bestCount = count
+      }
+    }
+  }
+  return(best)
+}
+
 // Whether every prerequisite of the skill is at level 3 or above (the gate for recommended new work).
 [bool effects(none)]
 prerequisites_ready([Learner] learner, [Course] course, [i32] skill) {

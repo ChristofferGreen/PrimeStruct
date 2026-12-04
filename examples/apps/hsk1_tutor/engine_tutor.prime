@@ -151,16 +151,21 @@ tutor_start_task([Reference<Learner> mut] learner, [Course] course, [NextTask] t
     }
     mark_taught(learner, task.lesson)
     current = task_for_skill(learner, course, task.skill.view(), false, "", textOf(""))
-    // An item may still wait for the lesson of a word it uses (TODO-6479): teach those lessons too, in one page, so the
-    // lesson is followed by a question.
-    for([i32 mut] guard{0}; guard < 8 && current.kind.view().equalsText("lesson"); ++guard) {
+    // An item may still wait for the lesson of a word it uses (TODO-6479): teach the lessons of the easiest item of the
+    // skill (the one waiting for the fewest) too, in one page, so the lesson is followed by a question (TODO-6525). Each
+    // pass teaches one untaught lesson, so the loop ends within the number of lessons.
+    for([i32 mut] guard{0}; guard < course.lessons.count() && current.kind.view().equalsText("lesson"); ++guard) {
+      [i32 mut] next{easiest_item_lesson(learner, course, task.skill.view())}
+      if(next == 0) {
+        next = current.lesson
+      }
       for([i32 mut] n{0}; n < course.lessons.count(); ++n) {
-        if(course.lessons[n].number == current.lesson) {
+        if(course.lessons[n].number == next) {
           turn.explanation.append("\n\n")
-          turn.explanation.appendString(lesson_model(course, course.lessons[n].skill.view(), current.lesson))
+          turn.explanation.appendString(lesson_model(course, course.lessons[n].skill.view(), next))
         }
       }
-      mark_taught(learner, current.lesson)
+      mark_taught(learner, next)
       current = task_for_skill(learner, course, task.skill.view(), false, "", textOf(""))
     }
   }

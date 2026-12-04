@@ -138,7 +138,6 @@ of sync with them.
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
-| TODO-6525 | Practise now on a skill shows no question when more than nine lessons must be taught first | ready | hsk1-tutor |
 | TODO-6526 | `f(course, x).field.count()` on a call result fails VM lowering with "cannot resolve struct layout: Course" | ready | vm-lowering |
 | TODO-6464 | A plain float literal stays `f32` in an `f64` context and silently loses digits | ready | literal-inference |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
@@ -634,19 +633,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - docs/spec/host-and-core-library.md states the accuracy bound
   - stop_rule: pow, exp and log accuracy on the VM and native; other math functions get their own leaf.
   - repro: `import /std/math/*` `[int effects(none)] main() { [f64] r{pow(16.0f64, 0.5f64)}  if(r > 3.999f64 && r < 4.001f64) { return(0) }  return(1) }` with `primevm`: exits 1 (the value is 3.7203).
-
-- [ ] TODO-6525: Practise now on a skill shows no question when more than nine lessons must be taught first
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor (found while implementing TODO-6524)
-  - parallel_track: hsk1-tutor
-  - scope: `tutor_start_task` (engine_tutor.prime) teaches the lesson of the task and then at most eight more (`guard < 8`), in the order `words_lesson` returns: the lowest untaught lesson introducing a word of any playable check of the skill, not the lessons of one item. A skill without lessons of its own (C1 to C3) or whose items all follow its last lesson (A4) therefore shows "no question" once its checks use words from ten or more different lessons, however easy one item is. web_tutor_check's "Practise now on every skill asks a question while audio is off" fails for C3 and A4 as soon as one more lesson enters their word set, so new checks for them must reuse existing lessons. Teach the lessons of the easiest unlocked item (the one needing the fewest untaught lessons) instead of the lowest ones, or lift the guard.
-  - acceptance:
-    - a fresh learner who starts Practise now on any skill gets a question, whatever words its other checks use
-    - web_tutor_check pins a skill whose checks use words from ten lessons
-  - stop_rule: the order and number of lessons taught before the first question; no item changes.
-  - repro: add a C3 reading check that uses 我想买两本书，他想买三本书 (words from lessons 3, 6, 9, 10, 14 and 16) and an A4 check that uses 哪儿 (lesson 11), then `primevm examples/apps/hsk1_tutor/web_tutor_check.prime` from the repository root: "Practise now on every skill asks a question while audio is off" fails for C3 and A4 (the set of lessons their checks need grows past nine).
 
 - [ ] TODO-6526: `f(course, x).field.count()` on a call result fails VM lowering with "cannot resolve struct layout: Course"
   - owner: ai

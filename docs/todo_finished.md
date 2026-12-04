@@ -2851,6 +2851,7 @@ are left unarchived.
 | TODO-6521 | The first step is a guide to pinyin, the tones and typing | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6522 | The tutor page for the P1 lesson links the pinyin guide | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6524 | Most skills have too few harder checks to reach level 4, so level 5 is out of reach | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6525 | Practise now on a skill shows no question when more than nine lessons must be taught first | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6530 | PrimeStruct_hsk1_course_vm hits its 595 s hard cap in a loaded gate and takes 99 s alone | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6536 | PrimeStruct_hsk1_course_vm_8_8 is killed by the silence watchdog in a loaded gate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
