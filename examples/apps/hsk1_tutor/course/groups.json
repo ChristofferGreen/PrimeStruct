@@ -357,14 +357,14 @@
         {
           "word": "们",
           "a": {
-            "text": "他们",
-            "words": "他们",
-            "meaning": "They (men, or men and women)."
+            "text": "他",
+            "words": "他",
+            "meaning": "He (one person)."
           },
           "b": {
-            "text": "她们",
-            "words": "她们",
-            "meaning": "They (women)."
+            "text": "他们",
+            "words": "他们",
+            "meaning": "They (more than one): 们 makes a person word plural."
           }
         }
       ],
