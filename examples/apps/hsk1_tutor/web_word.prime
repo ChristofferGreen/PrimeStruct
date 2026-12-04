@@ -1,7 +1,7 @@
 // The word introduction page (TODO-6500, docs/Hsk1WordGroupsPlan.md section 2) and the word groups list.
 //
-// `GET /word?w=N` shows one word, `GET /group?id=ID` the introduction page of the learner's place in a batch (Next goes to the
-// next word and, after the last one, to the check, which is a run of word reviews in the Tutor). A page has the word in
+// `GET /word?w=N` shows one word, `GET /group?id=ID` the short card of the learner's place in a batch (TODO-6812: Got it goes to
+// the word's exercises, which are word reviews in the Tutor, then to the next word's card, and after the last word to the mixed check). A page has the word in
 // large characters, its pinyin with each syllable coloured by tone (the tone mark stays, so colour is never the only cue),
 // the meaning, the picture with its alt text, how each character is built with its stroke order, and the examples of the
 // group that use the word; tapping an example (a `details` element, so it works with the keyboard and without the script)
@@ -702,21 +702,6 @@ word_intro_page([Course] course, [i32] index, [StringView] eyebrow, [bool] inBat
   return(page.out)
 }
 
-// The title line of a batch page: "People and who they are · Batch 1 of 3 · Word 2 of 5".
-[String effects(heap_alloc)]
-batch_eyebrow([WordGroup] group, [i32] batch, [i32] word, [i32] size) {
-  [String mut] text{group.title.view().toOwned()}
-  text.append(" - batch ")
-  text.appendString(number_string(batch + 1))
-  text.append(" of ")
-  text.appendString(number_string(group_batch_count(group)))
-  text.append(" - word ")
-  text.appendString(number_string(word + 1))
-  text.append(" of ")
-  text.appendString(number_string(size))
-  return(text)
-}
-
 // The line above a word opened from the Words page: its group, when it has one.
 [String effects(heap_alloc)]
 standalone_eyebrow([Course] course, [StringView] word) {
@@ -729,26 +714,85 @@ standalone_eyebrow([Course] course, [StringView] word) {
   return(text)
 }
 
-// The introduction page of the learner's place in a batch, or an empty text when the learner is not at an introduction.
+// The short card of the learner's place in a batch (TODO-6812), or an empty text when the learner is not at a card. `notes` is
+// the feedback of the last answer, shown above the card. The card has the character, its pinyin, its meaning and its picture,
+// one "Got it" button (a POST of the step to /group/next, after which the word's exercises follow) and a small link to the full
+// word page. The long sections stay on /word.
 [String effects(heap_alloc)]
-group_intro_view([Course] course, [Learner] learner, [i64] day) {
+group_intro_view([Course] course, [Learner] learner, [TutorTurn] notes) {
   if(!group_intro_active(learner, course)) {
     return(String{})
   }
   [i32] pos{group_active(learner, course)}
   [WordGroup] group{course.groups[pos]}
   [i32] size{group_batch_size(group, learner.groupBatch)}
-  [i32] index{group_batch_word(course, group, learner.groupBatch, learner.groupStep)}
+  [i32] word{learner.groupStep / group_slots()}
+  [i32] index{group_batch_word(course, group, learner.groupBatch, word)}
   if(index < 0) {
     return(String{})
   }
-  [bool] last{learner.groupStep == size - 1}
-  [String] eyebrow{batch_eyebrow(group, learner.groupBatch, learner.groupStep, size)}
-  [String mut] label{stringFrom("Next word")}
-  if(last) {
-    label = stringFrom("Start the check")
+  [VocabEntry] entry{course.vocabulary[index]}
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  [String mut] title{entry.hanzi.view().toOwned()}
+  title.append(" ")
+  title.appendString(entry.pinyin)
+  focus_begin(page, learner, title.view(), "Back to the map", "Batch progress", group_percent(learner, course), Place.path)
+  write_turn_notes(page, notes)
+  open_tag(page, "article", "card wordintro wordcard")
+  page.attribute("aria-labelledby", "word-h")
+  [String mut] eyebrow{stringFrom("New word ")}
+  eyebrow.appendString(number_string(word + 1))
+  eyebrow.append(" of ")
+  eyebrow.appendString(number_string(size))
+  text_tag(page, "p", "eyebrow", eyebrow.view())
+  open_tag(page, "h1", "bigword")
+  page.attribute("id", "word-h")
+  page.attribute("lang", "zh-Hans")
+  page.text(entry.hanzi.view())
+  page.endElement("h1")
+  open_tag(page, "p", "pinyin")
+  page.attribute("lang", "zh-Latn-pinyin")
+  write_pinyin_tones(page, entry.pinyin.view())
+  page.endElement("p")
+  open_tag(page, "p", "meaning")
+  page.attribute("lang", "en")
+  page.text(entry.gloss.view())
+  page.endElement("p")
+  if(entry.pos.count() > 0) {
+    open_tag(page, "p", "pos")
+    page.attribute("lang", "en")
+    page.text(part_of_speech_text(entry.pos.view()).view())
+    page.endElement("p")
   }
-  return(word_intro_page(course, index, eyebrow.view(), true, label.view(), learner.groupStep, due_count(learner, day)))
+  if(entry.image.count() > 0) {
+    open_tag(page, "figure", "picture")
+    [String mut] src{stringFrom("/images/")}
+    src.appendString(entry.image)
+    page.voidElement("img")
+    page.attribute("class", "wordpic")
+    page.attribute("src", src.view())
+    page.attribute("alt", entry.imageAlt.view())
+    page.attribute("width", "160")
+    page.attribute("height", "160")
+    page.endElement("figure")
+  }
+  page.beginForm("post", "/group/next")
+  page.input("hidden", "step", number_string(learner.groupStep).view())
+  page.beginElement("button")
+  page.attribute("type", "submit")
+  page.attribute("class", "btn primary")
+  page.booleanAttribute("autofocus")
+  page.text("Got it")
+  page.endElement("button")
+  page.endForm()
+  [String mut] more{stringFrom("/word?w=")}
+  more.appendString(number_string(index))
+  open_tag(page, "p", "small")
+  link_tag(page, more.view(), "", "More about this word")
+  page.endElement("p")
+  page.endElement("article")
+  focus_end(page)
+  return(page.out)
 }
 
 // One group on the groups list: its title, goal, size and the batches the learner finished, and the button to start,
@@ -821,7 +865,7 @@ groups_page([Course] course, [Learner] learner, [i64] day) {
   text_tag(page, "h1", "big", "Word groups")
   link_tag(page, "/words", "btn", "All words")
   page.endElement("div")
-  text_tag(page, "p", "muted", "Each group has a few words about one topic. You meet 3 to 5 words at a time, one page each, then answer a short check. The pages are not graded; the check starts the review of those words.")
+  text_tag(page, "p", "muted", "Each group has a few words about one topic. You meet 3 to 5 words at a time: a short card for each word, then a few quick questions on it, and a short check of the batch. The cards are not graded; the questions start the review of those words.")
   if(course.groups.count() == 0) {
     text_tag(page, "p", "", "No word groups have been written yet.")
   }

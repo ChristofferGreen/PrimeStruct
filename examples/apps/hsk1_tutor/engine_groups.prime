@@ -1,12 +1,18 @@
-// Word group batches (TODO-6500, docs/Hsk1WordGroupsPlan.md section 1). A learner who enters a group works through its
-// batches (the `|` separated parts of `WordGroup.batches`, 3 to 5 words each). A batch has three parts, tracked by one
-// number, `Learner.groupStep`:
+// Word group batches (TODO-6500, docs/Hsk1WordGroupsPlan.md section 1; reshaped by TODO-6812: each word is practised right after
+// its card). A learner who enters a group works through its batches (the `|` separated parts of `WordGroup.batches`, 3 to 5
+// words each). A batch of `size` words is tracked by one number, `Learner.groupStep`, with five slots for each word (`word *
+// 5 + slot`):
 //
-//  * steps 0 to size-1: the introduction page of each word (not graded, nothing is recorded);
-//  * steps size to 3*size-1: the check, one question per word, first every word's recognition (what does it mean?), then
-//    every word's recall (write the Hanzi). Each is an ordinary word review (engine_words.prime), so the word's FSRS tracks
-//    start with the check and not with the introduction. A question counts as done when it is graded;
-//  * step 3*size: the batch is finished; `batches` of the group's progress goes up and the next batch begins.
+//  * slot 0: the short card of the word (character, pinyin, meaning, picture; not graded). A word the learner already has an
+//    answer for skips its card and goes to slot 4;
+//  * slot 1: recognition (what does it mean?); slot 2: recall (write the Hanzi); slot 3: a choice among the words of the batch
+//    seen so far, only from the second word on;
+//  * slot 4: the single quick exercise of a word that was known: that same choice, or recognition for the first word;
+//  * steps 5*size to 6*size-1: the mixed check, one question per word, alternating recall and recognition;
+//  * step 6*size: the batch is finished; `batches` of the group's progress goes up and the next batch begins.
+//
+// Each question is an ordinary word review (engine_words.prime), so the word's FSRS tracks start with its first exercise. A
+// question counts as done when it is graded.
 //
 // `groupId` and `groupBatch` say which batch; a batch number equal to the number of batches means the group is finished.
 // The position is saved and exported with the rest of the learner (engine_state.prime), so a reload or a restart resumes
@@ -17,10 +23,16 @@ import /std/json/*
 import /std/text/*
 import /std/text/view/*
 
-// The most steps a saved position may have (a batch has at most 5 words: 5 pages and 10 questions).
+// The most steps a saved position may have (a batch has at most 5 words: 25 slots, 5 check questions, the end).
 [i32 effects(none)]
 group_step_limit() {
   return(99)
+}
+
+// The slots of one word in `Learner.groupStep`.
+[i32 effects(none)]
+group_slots() {
+  return(5)
 }
 
 [i32 effects(none)]
@@ -80,18 +92,19 @@ group_active([Learner] learner, [Course] course) {
   return(pos)
 }
 
-// Whether the learner is reading the introduction pages of a batch.
+// Whether the learner is at the card of a word of a batch (the step is the first slot of a word).
 [bool effects(none)]
 group_intro_active([Learner] learner, [Course] course) {
   [i32] pos{group_active(learner, course)}
-  return(pos >= 0 && learner.groupStep >= 0 && learner.groupStep < group_batch_size(course.groups[pos], learner.groupBatch))
+  return(pos >= 0 && learner.groupStep >= 0 && learner.groupStep < group_batch_size(course.groups[pos], learner.groupBatch) * group_slots() &&
+         remainder_i32(learner.groupStep, group_slots()) == 0)
 }
 
-// Whether the learner is at the check of a batch (its questions are asked or waiting).
+// Whether the learner is at a question of a batch (an exercise of a word or the mixed check; asked or waiting).
 [bool effects(none)]
 group_check_active([Learner] learner, [Course] course) {
   [i32] pos{group_active(learner, course)}
-  return(pos >= 0 && learner.groupStep >= group_batch_size(course.groups[pos], learner.groupBatch))
+  return(pos >= 0 && !group_intro_active(learner, course))
 }
 
 // Whether every batch of group `pos` is finished.
@@ -219,18 +232,156 @@ group_start([Reference<Learner> mut] learner, [Course] course, [i32] pos) {
   learner.groupId = id.toOwned()
   learner.groupBatch = if(done >= group_batch_count(course.groups[pos]), then() { 0 }, else() { done })
   learner.groupStep = 0
+  group_settle(learner, course)
 }
 
-// Moves from one introduction page to the next, and from the last one to the check. A repeated request for the same page
-// (`step` is the page the form was shown for) does nothing.
+// Whether word `at` of the batch has an answer already (a recognition or recall track): its card is skipped.
+[bool effects(none)]
+group_word_known([Learner] learner, [Course] course, [WordGroup] group, [i32] at) {
+  [i32] word{group_batch_word(course, group, learner.groupBatch, at)}
+  if(word < 0) {
+    return(false)
+  }
+  [StringView] hanzi{course.vocabulary[word].hanzi.view()}
+  return(word_track_pos(learner, hanzi, 0) >= 0 || word_track_pos(learner, hanzi, 1) >= 0)
+}
+
+// Skips the card of a known word: the step goes to its single quick exercise.
 [effects(heap_alloc)]
-group_intro_next([Reference<Learner> mut] learner, [Course] course, [i32] step) {
-  if(group_intro_active(learner, course) && learner.groupStep == step) {
-    learner.groupStep = learner.groupStep + 1
+group_settle([Reference<Learner> mut] learner, [Course] course) {
+  if(!group_intro_active(learner, course)) {
+    return()
+  }
+  [i32] pos{group_active(learner, course)}
+  if(group_word_known(learner, course, course.groups[pos], learner.groupStep / group_slots())) {
+    learner.groupStep = learner.groupStep + 4
   }
 }
 
-// The word track the check asks next, as `vocabulary index * 2 + direction`, or -1 when the check is done or not under way.
+// Moves from the current step to the next one: a card to the first exercise of its word (or the quick exercise of a known word),
+// an exercise to the next exercise or the card of the next word, the last exercise to the mixed check.
+[effects(heap_alloc)]
+group_advance([Reference<Learner> mut] learner, [Course] course) {
+  [i32] slot{remainder_i32(learner.groupStep, group_slots())}
+  [i32] word{learner.groupStep / group_slots()}
+  if(learner.groupStep >= group_slots() * group_batch_size(course.groups[group_active(learner, course)], learner.groupBatch)) {
+    learner.groupStep = learner.groupStep + 1
+    return()
+  }
+  if(slot == 0 || slot == 1) {
+    learner.groupStep = learner.groupStep + 1
+  } else {
+    if(slot == 2 && word >= 1) {
+      learner.groupStep = learner.groupStep + 1
+    } else {
+      learner.groupStep = (word + 1) * group_slots()
+    }
+  }
+  group_settle(learner, course)
+}
+
+// "Got it" on a card (`step` is the step the form was shown for). A repeated request for the same card does nothing.
+[effects(heap_alloc)]
+group_intro_next([Reference<Learner> mut] learner, [Course] course, [i32] step) {
+  if(group_intro_active(learner, course) && learner.groupStep == step) {
+    group_advance(learner, course)
+  }
+}
+
+// Whether the question at the learner's step is a choice among the words of the batch seen so far (slot 3, or slot 4 of a word
+// after the first), and the word it asks about: the batch position, or -1 when it is not such a choice.
+[i32 effects(none)]
+group_choice_word([Learner] learner, [Course] course) {
+  [i32] pos{group_active(learner, course)}
+  if(pos < 0 || learner.groupStep >= group_batch_size(course.groups[pos], learner.groupBatch) * group_slots()) {
+    return(-1)
+  }
+  [i32] slot{remainder_i32(learner.groupStep, group_slots())}
+  [i32] word{learner.groupStep / group_slots()}
+  return(if((slot == 3 || slot == 4) && word >= 1, then() { word }, else() { -1 }))
+}
+
+// The vocabulary indexes of the words of the batch up to and including its word `last`, in batch order.
+[vector<i32> effects(heap_alloc)]
+group_seen_words([Learner] learner, [Course] course, [i32] last) {
+  [vector<i32> mut] seen{vector<i32>()}
+  [i32] pos{group_active(learner, course)}
+  if(pos < 0) {
+    return(seen)
+  }
+  for([i32 mut] n{0}; n <= last; ++n) {
+    [i32] word{group_batch_word(course, course.groups[pos], learner.groupBatch, n)}
+    if(word >= 0) {
+      seen.push(word)
+    }
+  }
+  return(seen)
+}
+
+// The options of a choice question of a batch (`group_choice_word`): the words of the batch seen so far, in a shuffled order
+// that depends on the word and the turn (so a reload shows the same options). Falls back to the usual options (engine_words.prime)
+// when fewer than two words with different meanings were seen.
+[vector<i32> effects(heap_alloc)]
+group_choice_options([Learner] learner, [Course] course, [i32] index, [i32] turn) {
+  [i32] last{group_choice_word(learner, course)}
+  [vector<i32> mut] pool{vector<i32>()}
+  [vector<i32>] seen{group_seen_words(learner, course, last)}
+  for([i32 mut] n{0}; n < seen.count(); ++n) {
+    [i32] word{seen[n]}
+    [bool mut] fresh{true}
+    for([i32 mut] k{0}; k < pool.count(); ++k) {
+      if(course.vocabulary[pool[k]].gloss.view().equals(course.vocabulary[word].gloss.view())) {
+        fresh = false
+      }
+    }
+    if(fresh) {
+      pool.push(word)
+    }
+  }
+  if(last < 0 || pool.count() < 2) {
+    return(word_options(course, index, turn))
+  }
+  [vector<i32> mut] options{vector<i32>()}
+  [vector<i32>] order{shuffled_order(pool.count(), order_seed(course.vocabulary[index].hanzi.view(), turn))}
+  for([i32 mut] n{0}; n < order.count(); ++n) {
+    options.push(pool[order[n]])
+  }
+  return(options)
+}
+
+// How far through its batch the learner is, 0 to 100 (the bar of the session screens).
+[i32 effects(none)]
+group_percent([Learner] learner, [Course] course) {
+  [i32] pos{group_active(learner, course)}
+  if(pos < 0) {
+    return(0)
+  }
+  [i32] total{group_batch_size(course.groups[pos], learner.groupBatch) * (group_slots() + 1)}
+  return(if(total <= 0, then() { 0 }, else() { min_i32(100, (learner.groupStep * 100) / total) }))
+}
+
+// The label of a batch question: "Practise: word 2 of 4 - what does it mean?" while the words are practised, "Check: ..." for
+// the mixed check.
+[String effects(heap_alloc)]
+group_question_label([Learner] learner, [Course] course, [i32] direction) {
+  [i32] pos{group_active(learner, course)}
+  [i32] size{group_batch_size(course.groups[pos], learner.groupBatch)}
+  [String mut] text{String{}}
+  if(learner.groupStep < size * group_slots()) {
+    text.append("Practise: word ")
+    text.appendString(number_string(learner.groupStep / group_slots() + 1))
+    text.append(" of ")
+    text.appendString(number_string(size))
+  } else {
+    text.append("Check: ")
+    text.appendString(course.groups[pos].title)
+  }
+  text.append(if(direction == 0, then() { " - what does it mean?" }, else() { " - write the Hanzi" }))
+  return(text)
+}
+
+// The word track the learner's step asks next, as `vocabulary index * 2 + direction`, or -1 when the step asks nothing (a card,
+// the batch is done or not under way).
 [i32 effects(none)]
 group_check_expected([Learner] learner, [Course] course) {
   [i32] pos{group_active(learner, course)}
@@ -238,19 +389,33 @@ group_check_expected([Learner] learner, [Course] course) {
     return(-1)
   }
   [i32] size{group_batch_size(course.groups[pos], learner.groupBatch)}
-  [i32] question{learner.groupStep - size}
-  if(question < 0 || question >= size * 2) {
-    return(-1)
+  [i32] step{learner.groupStep}
+  [i32 mut] at{-1}
+  [i32 mut] direction{0}
+  if(step < size * group_slots()) {
+    [i32] slot{remainder_i32(step, group_slots())}
+    if(slot == 0) {
+      return(-1)
+    }
+    at = step / group_slots()
+    direction = if(slot == 2, then() { 1 }, else() { 0 })
+  } else {
+    [i32] question{step - size * group_slots()}
+    if(question >= size) {
+      return(-1)
+    }
+    at = question
+    direction = remainder_i32(question + 1, 2)
   }
-  [i32] word{group_batch_word(course, course.groups[pos], learner.groupBatch, question - (question / size) * size)}
-  return(if(word < 0, then() { -1 }, else() { word * 2 + question / size }))
+  [i32] word{group_batch_word(course, course.groups[pos], learner.groupBatch, at)}
+  return(if(word < 0, then() { -1 }, else() { word * 2 + direction }))
 }
 
-// A word question was graded: when it is the check question the batch waits for, the check moves on.
+// A word question was graded: when it is the question the batch waits for, the batch moves on.
 [effects(heap_alloc)]
 group_check_answered([Reference<Learner> mut] learner, [Course] course, [i32] index, [i32] direction) {
   if(group_check_expected(learner, course) == index * 2 + direction) {
-    learner.groupStep = learner.groupStep + 1
+    group_advance(learner, course)
   }
 }
 
@@ -279,7 +444,7 @@ group_check_next([Reference<Learner> mut] learner, [Course] course) {
     return(turn_of("end", String{}))
   }
   [i32] size{group_batch_size(course.groups[pos], learner.groupBatch)}
-  if(learner.groupStep >= size * 3) {
+  if(learner.groupStep >= size * (group_slots() + 1)) {
     [TutorTurn mut] finished{turn_of("batch", String{})}
     finished.questionId = course.groups[pos].id.view().toOwned()
     group_finish_batch(learner, course, pos)
@@ -291,7 +456,7 @@ group_check_next([Reference<Learner> mut] learner, [Course] course) {
   [i32] next{group_check_expected(learner, course)}
   if(next < 0) {
     // A position that names no word (an edited course): skip the rest of the batch.
-    learner.groupStep = size * 3
+    learner.groupStep = size * (group_slots() + 1)
     return(group_check_next(learner, course))
   }
   return(word_ask(learner, course, next / 2, next - (next / 2) * 2))

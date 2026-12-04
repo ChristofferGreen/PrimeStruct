@@ -219,6 +219,10 @@ tutor_next([Reference<Learner> mut] learner, [Course] course, [i64] day) {
   if(group_check_active(learner, course)) {
     return(group_check_next(learner, course))
   }
+  // The batch waits at the card of its next word: the page shows the card.
+  if(group_intro_active(learner, course)) {
+    return(turn_of("card", String{}))
+  }
   // A word run (started from the Words page) goes on with the next word of the Words list, whatever the session's length.
   if(learner.wordRun) {
     return(word_run_next(learner, course, day))

@@ -183,7 +183,7 @@ Learner() {
   [bool mut] wordRun{false}
   [i32 mut] wordRunAt{-1}
   // The word group being learned: its id (empty when none), the batch within it and the step in that batch (engine_groups.prime):
-  // steps 0 to size-1 are the introduction pages, then 2*size check questions (recognition, then recall).
+  // five slots per word (card, recognition, recall, choice, quick exercise of a known word), then size check questions.
   [String mut] groupId{String{}}
   [i32 mut] groupBatch{0}
   [i32 mut] groupStep{0}

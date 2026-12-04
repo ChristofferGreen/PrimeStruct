@@ -34,8 +34,8 @@
 //   POST /session /target /focus /save     session length (5, 10 or 20), mastery target (4 or 5), focus skill, save now
 //   GET  /static/style.css /static/app.js  the stylesheet and the one script, static files compiled into the program     GET /healthz  "ok"
 //   GET  /word?w=N          the introduction page of one vocabulary entry (reads the course only)   GET /groups  the word groups
-//   GET  /group?id=ID       enters a group: the introduction page of the learner's place in its batch, or the batch check (/tutor)
-//   POST /group/next        step=N: Next on an introduction page; after the last one the check follows in the Tutor
+//   GET  /group?id=ID       enters a group: the short card of the learner's place in its batch, or its exercises (/tutor)
+//   POST /group/next        step=N: Got it on a card; the word's exercises follow in the Tutor, then the next card
 //   GET  /strokes/<char>    the strokes and median lines of one character as JSON (read from strokes.json when asked, never at startup)
 //   GET  /static/strokes.js the stroke animation script, loaded only by the word page
 //   GET  /images/<file>.svg the word picture course/images/<file>.svg (image/svg+xml, cached 30 days; 404 for any other name)
@@ -293,6 +293,13 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     // Opening the Tutor for a skill or for a session (not a reload of the open word question) ends a word run.
     if(chosen || (!wordChosen && !(learner.wordRun && word_pending(learner)))) {
       learner.wordRun = false
+    }
+    // A batch waiting at the card of its next word shows that card, not another question (engine_groups.prime).
+    if(!wordChosen && !chosen && !learner.phase.view().equalsText("asking") && group_intro_active(learner, app.course)) {
+      [String mut] card{stringFrom("/group?id=")}
+      card.appendString(learner.groupId)
+      response.redirect(card.view())
+      return()
     }
     // A chosen skill takes effect at once: an open question of another skill is set aside, a finished one is not continued.
     if(chosen && tutor_open(learner) && !pending_skill(learner, app.course).equals(skill.view())) {
@@ -876,8 +883,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     prepare(app, learner, request, response)
     response.html(groups_page(app.course, learner, today_number()))
   })
-  // Enters a group (or continues its batch): the introduction page of the learner's place, or the check when the
-  // introductions are read.
+  // Enters a group (or continues its batch): the card of the learner's place, or the exercises when the card is read.
   app.get("/group", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
     prepare(app, learner, request, response)
@@ -894,7 +900,7 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
       response.redirect("/tutor")
       return()
     }
-    [String] html{group_intro_view(app.course, learner, today_number())}
+    [String] html{group_intro_view(app.course, learner, TutorTurn{})}
     if(html.count() == 0) {
       response.redirect("/groups")
       return()

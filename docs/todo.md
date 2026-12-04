@@ -144,6 +144,7 @@ of sync with them.
 | TODO-6802 | A learner who began a region before gates existed finds its later stops locked until the gate is passed | ready | hsk1-tutor |
 | TODO-6803 | The last region has no gate on the map, so its check cannot be taken | ready | hsk1-tutor |
 | TODO-6808 | The syllabus owner decides whether 外国 and 国外 become vocabulary entries | deferred | hsk1-tutor |
+| TODO-6813 | word_intro_page still carries the batch variant (inBatch, Next button) that no route uses any more | ready | hsk1-tutor |
 | TODO-6788 | The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line | ready | hsk1-tutor |
 | TODO-6809 | Six contrast words of groups 1 to 5 have no contrast pair | ready | hsk1-tutor |
 | TODO-6811 | A template's `{s}` ending writes "studys" for a verb ending in a consonant and y | ready | hsk1-tutor |
@@ -599,6 +600,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the decision is written in docs/Hsk1ContentGaps.md, and if the words are added, each has a group, a slot rule and three sentences per band
   - stop_rule: these three words; no other word-list change.
   - repro: `grep -c "得" examples/apps/hsk1_tutor/course/vocabulary.json` finds no 得 entry; a line 他写得很好。 is refused as a word of no group.
+
+- [ ] TODO-6813: word_intro_page still carries the batch variant (inBatch, Next button) that no route uses any more
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor first experience (found with TODO-6812)
+  - parallel_track: hsk1-tutor
+  - scope: since TODO-6812 the group flow shows a short card (`group_intro_view`), so `word_intro_page` in web_word.prime is only called with `inBatch` false from `/word`; the `inBatch`, `nextLabel` and `step` parameters and the Next form branch are dead. Remove them and the caller's arguments. Left alone in TODO-6812 to avoid a conflict with the part-of-speech work (TODO-6555) on the same function.
+  - acceptance:
+    - `word_intro_page` takes only the course, the index, the eyebrow and the due count; the page for /word is unchanged
+    - the app emits with `--emit=optcpp` and `python3 scripts/check_hsk1_startup.py` passes
+  - stop_rule: this function and its one caller.
+  - repro: `grep -n "inBatch" examples/apps/hsk1_tutor/web_word.prime` lists the unused branch.
 
 - [ ] TODO-6808: The syllabus owner decides whether 外国 and 国外 become vocabulary entries
   - owner: human

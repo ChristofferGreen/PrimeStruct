@@ -598,9 +598,7 @@ write_word_question([/std/html/Writer mut] page, [Course] course, [Learner] lear
   page.attribute("aria-label", "Question")
   [i32] checkGroup{if(group_check_active(learner, course), then() { group_active(learner, course) }, else() { -1 })}
   if(checkGroup >= 0) {
-    [String mut] eyebrow{stringFrom("Check: ")}
-    eyebrow.appendString(course.groups[checkGroup].title)
-    eyebrow.append(if(direction == 0, then() { " - what does it mean?" }, else() { " - write the Hanzi" }))
+    [String] eyebrow{group_question_label(learner, course, direction)}
     text_tag(page, "p", "eyebrow", eyebrow.view())
   } else {
     text_tag(page, "p", "eyebrow", if(direction == 0, then() { "Word review: what does it mean?" }, else() { "Word review: write the Hanzi" }))
@@ -613,7 +611,7 @@ write_word_question([/std/html/Writer mut] page, [Course] course, [Learner] lear
     page.attribute("lang", "zh-Hans")
     page.text(entry.hanzi.view())
     page.endElement("p")
-    [vector<i32>] options{word_options(course, index, learner.turn)}
+    [vector<i32>] options{if(checkGroup >= 0 && group_choice_word(learner, course) >= 0, then() { group_choice_options(learner, course, index, learner.turn) }, else() { word_options(course, index, learner.turn) })}
     open_tag(page, "fieldset", "options")
     text_tag(page, "legend", "stem", "What does this word mean?")
     for([i32 mut] n{0}; n < options.count(); ++n) {
@@ -685,7 +683,7 @@ write_pinyin_guide_link([/std/html/Writer mut] page) {
 [String effects(heap_alloc)]
 tutor_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] second) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
-  [i32] percent{session_percent(learner)}
+  [i32] percent{if(group_check_active(learner, course), then() { group_percent(learner, course) }, else() { session_percent(learner) })}
   focus_begin(page, learner, "Tutor", "End the session and go back to the map", "Session progress", percent, Place.practice)
   write_turn_notes(page, first)
   write_lesson_words(page, course, first)
@@ -844,7 +842,8 @@ group_batch_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTu
   if(pos >= 0) {
     [String mut] href{stringFrom("/group?id=")}
     href.appendString(course.groups[pos].id)
-    link_tag(page, href.view(), "btn primary", if(more, then() { "Next words" }, else() { "Review the group" }))
+    link_tag(page, "/#here", "btn primary", "Back to the map")
+    link_tag(page, href.view(), "btn", if(more, then() { "Next words" }, else() { "Review the group" }))
     if(!more && course.groups[pos].story.count() > 0) {
       [String mut] story{stringFrom("/story?group=")}
       story.appendString(course.groups[pos].id)
@@ -852,7 +851,6 @@ group_batch_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTu
     }
   }
   link_tag(page, "/groups", "btn", "Word groups")
-  link_tag(page, "/#here", "btn", "Back to the map")
   page.endElement("div")
   page.endElement("section")
   focus_end(page)
@@ -865,6 +863,9 @@ group_batch_page([Course] course, [Learner] learner, [TutorTurn] first, [TutorTu
 tutor_view([Course] course, [Learner] learner, [TutorTurn] first, [TutorTurn] second) {
   if(second.kind.view().equalsText("batch")) {
     return(group_batch_page(course, learner, first, second))
+  }
+  if(second.kind.view().equalsText("card")) {
+    return(group_intro_view(course, learner, first))
   }
   if(second.kind.view().equalsText("intro")) {
     return(word_run_intro_page(course, learner, first, second))

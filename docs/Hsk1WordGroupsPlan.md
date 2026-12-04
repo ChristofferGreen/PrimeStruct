@@ -104,8 +104,11 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
   link to the rows of `/groups`, which stays as the list with goals; `/words?group=ID` browses one group's words in
   teaching order. A locked group can still be entered (the requirements are advice). Quick lessons in the Tutor link the
   words they introduce to their introduction pages.
-- Inside a group words are introduced in batches of 3 to 5; each batch ends with a short check (recognition, then
-  recall) before the next batch. A word's FSRS tracks start at that check, not at the introduction page.
+- Inside a group words are introduced in batches of 3 to 5. Each word gets a short card (character, pinyin, meaning,
+  picture, a Got it button and a link to the full page), then 2 or 3 quick exercises on it (recognition, recall and, from
+  the second word on, a choice among the words of the batch seen so far); a word the learner already has an answer for
+  skips its card and gets one quick exercise. A short mixed check of the batch (one question per word) ends it and the
+  learner returns to the map (TODO-6812). A word's FSRS tracks start at its first exercise, not at the card.
 - The course check enforces the building order: every Chinese word in a group's example sentences, story and questions
   is a word of this group or of a group it requires (directly or indirectly). A sentence needs its words segmented
   (section 4), so the check reads words, not characters.
@@ -129,7 +132,8 @@ only gates when the group opens.
 
 ## 2. The introduction page (one per word)
 
-Shown when a batch starts, and again from /words at any time:
+The full page, from /words at any time and from the card's "More about this word" link (a batch itself shows a short
+card, TODO-6812, with only the word, pinyin, meaning and picture):
 
 - the word in large characters, pinyin with tone marks, the tone of each syllable coloured, the part of speech and the
   meaning in English;
@@ -142,11 +146,12 @@ Shown when a batch starts, and again from /words at any time:
 
 Implementation (TODO-6500): `GET /word?w=N` is this page for one entry (the Words page links it as "Introduction");
 `GET /groups` lists the groups and `GET /group?id=ID` enters one. In a group the learner's place is `groupId`,
-`groupBatch` and `groupStep` (saved and exported, with `groupProgress`, the batches finished per group and, since TODO-6774, three optional counts for the steps after the batches: `sentences` asked, `story` opened and `questions` answered right, engine_group_steps.prime): steps 0 to
-size-1 are the introduction pages (`POST /group/next` moves on, nothing is recorded), then 2*size check questions in
-the Tutor (every word's recognition question, then every word's recall question; they are ordinary word reviews, so
-the FSRS tracks start there and a given-up question still moves the check on), then the batch is finished and the
-next one begins. The examples of a word are up to two sentences of its group that use it, as `details` elements.
+`groupBatch` and `groupStep` (saved and exported, with `groupProgress`, the batches finished per group and, since TODO-6774, three optional counts for the steps after the batches: `sentences` asked, `story` opened and `questions` answered right, engine_group_steps.prime): five slots
+per word (`step = word * 5 + slot`): slot 0 is the card (`POST /group/next` moves on, nothing is recorded), slots 1 to
+3 are recognition, recall and, from the second word on, a choice among the words seen so far, slot 4 is the one quick
+exercise of a known word (its card is skipped); then `size` mixed check questions in the Tutor (one per word,
+alternating recall and recognition). The questions are ordinary word reviews, so the FSRS tracks start there and a
+given-up question still moves the batch on; then the batch is finished and the next one begins. The examples of a word are up to two sentences of its group that use it, as `details` elements.
 Strokes come from `GET /strokes/<character>` (percent-encoded), which reads course/strokes.json when asked and answers
 one character's line, so startup does not load the 510 KB; `/static/strokes.js` is loaded by the word page only.
 Part of speech (TODO-6555): an optional `pos` of vocabulary.json, one or two of noun, verb, modal, adjective, adverb,

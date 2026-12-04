@@ -2958,6 +2958,7 @@ are left unarchived.
 | TODO-6797 | A startup course failure prints only its first problem and the process lingers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6798 | check_hsk1_course.py misses what the server's course validator rejects | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6810 | check_hsk1_course.py crashes with an IndexError on a template whose English names a slot the frame lacks | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6812 | A group batch shows one info page after another instead of a short card and its exercises | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->
 
