@@ -138,9 +138,10 @@ of sync with them.
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
 | TODO-6560 | Groups 1 and 5 can only hold lists of pronouns and numbers, not sentences or a story | ready | hsk1-tutor |
-| TODO-6561 | Write word groups 6 to 10: examples, story, questions and pictures | ready | hsk1-tutor |
 | TODO-6562 | Write word groups 11 to 29: examples, story, questions and pictures | deferred | hsk1-tutor |
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
+| TODO-6726 | Measure words and question words of groups 7 and 9 have no noun or verb to stand with in their own group | ready | hsk1-tutor |
+| TODO-6727 | Slot rules refuse 认识 followed by 吗 and 不 followed by 和 (with) | ready | hsk1-tutor |
 | TODO-6706 | Write word groups 11 to 15: family, days, clock, parts of the day, everyday actions | deferred | hsk1-tutor |
 | TODO-6707 | Write word groups 16 to 20: routine, food, meals, wants, shopping | deferred | hsk1-tutor |
 | TODO-6708 | Write word groups 21 to 25: towns, locations, getting around, school years | deferred | hsk1-tutor |
@@ -232,7 +233,6 @@ of sync with them.
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6561 (hsk1-tutor): write word groups 6 to 10: examples, story, questions and pictures
 
 ### Immediate Next 10
 
@@ -590,18 +590,32 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the decision and, if it changes requirements, groups 1 and 5 only.
   - repro: open /story?group=me-and-you: eight lines of pronouns joined by commas.
 
-- [ ] TODO-6561: Write word groups 6 to 10: examples, story, questions and pictures
+- [ ] TODO-6726: Measure words and question words of groups 7 and 9 have no noun or verb to stand with in their own group
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; follow-up of TODO-6502)
+  - phase: HSK 1 tutor word groups (found by TODO-6561)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordGroupsPlan.md sections 1, 3, 4 and 5 for this-and-that, questions, names-countries, counting-things and having: example sentences for every word (the page shows up to two per word and nothing for a word with none), the group story (5 to 10 sentences, about 95 percent known words), 2 or 3 comprehension questions that meet docs/Hsk1QuestionGuide.md, the hand-drawn pictures of the groups' picture words (section 3), the `pos` field where TODO-6555 has landed, then `contentComplete: true` so the course check enforces pictures, alt text and markings. Names are written `~王:wáng`. reviewed_by stays empty and the groups show on the coverage page's review list. Follow the format of groups 1 to 5 (course/groups.json).
+  - scope: A word page shows examples of the word's own group, and a line may use only words of the group and the groups it requires. counting-things requires numbers, this-and-that and people, so its only nouns are people: 本, 件, 只 and 杯 have no example of their own (本, 只 and 件 get theirs in having, which count for the band check but not for the page), 口 only the phrases 我们三口人, 些 and 遍 none. questions requires no group with a measure word or with 有, so 几 and 多少 have no sentence and 哪 only has 哪国人 in names-countries. Decide and apply one fix: add `questions` to the requirements of counting-things (then 几个, 几口人, 多少个 and 什么书 are possible in groups 9 and 10) and update the table in docs/Hsk1WordGroupsPlan.md, or show the examples of a later group on the page of a word that has none of its own.
   - acceptance:
-    - the course check passes with the five groups complete
-    - each group has an example for every word, a story and 2 or 3 questions
-  - stop_rule: groups 6 to 10; groups 11 onward are TODO-6562.
-  - repro: groups 6 to 10 have no content.
+    - each of 本 件 只 杯 口 几 多少 哪 has an example on its own page
+    - the EXEMPT entries of scripts/check_hsk1_course.py for 几, 多少, 口 and 杯 shrink to what is still not natural
+    - the course check passes
+  - stop_rule: the requirement or page change and the sentences of those eight words; 些 and 遍 stay exempt.
+  - repro: in course/groups.json counting-things has no sentence with 本, 件, 只 or 杯, and questions none with 几 or 多少.
+
+- [ ] TODO-6727: Slot rules refuse 认识 followed by 吗 and 不 followed by 和 (with)
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (found by TODO-6561)
+  - parallel_track: hsk1-tutor
+  - scope: course/slots.json refuses two pairs of natural Mandarin: 认识 then 吗 (这是什么？你认识吗？ with the object put first) because the rule of 认识 refuses particles after it, and 不 then 和 (你怎么不和朋友说话？) because 和 is only a conjunction in the rules and 不 refuses it. The course check reports "the course sentence pair ... is refused by a slot rule" when a group line uses them, so the lines were written around the pairs. Let the rules accept both and keep the template check green.
+  - acceptance:
+    - a group line with 你认识吗？ and one with 不和朋友说话 pass the course check
+    - the grader of engine_slots.prime and the templates check agree
+  - stop_rule: these two rules.
+  - repro: add the sentence 这是什么？你认识吗？ to the questions group and run `python3 scripts/check_hsk1_course.py`: it reports the pair 认识 吗.
 
 - [ ] TODO-6562: Write word groups 11 to 29: examples, story, questions and pictures
   - owner: ai

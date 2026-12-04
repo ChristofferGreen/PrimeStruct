@@ -72,6 +72,8 @@ LINE_TAGS = ("targets", "patterns", "band", "difficulty", "kind")
 # expression (谢谢！ is a complete utterance).
 LINE_KINDS = {"sentence", "phrase", "list"}
 SENTENCE_CARRIERS = {"action", "quality", "expression"}
+# Words that carry a sentence although their category is not one of those: 怎么样 is a predicate (他怎么样？).
+SENTENCE_CARRIER_WORDS = {"怎么样"}
 # Words the sentence-count check leaves out: the grammar particles are practised as contrasts (TODO-6556), not by counting
 # sentences (docs/Hsk1SentencePracticePlan.md section 7).
 PARTICLES = set("的 了 吗 呢 吧 们".split())
@@ -88,14 +90,41 @@ INVITATION_ONLY = "in groups 1 to 5 请 is only an invitation (请！ 请您！)
 # Words that cannot reach the minimum in a band yet, by the plan's rule: a content word of a complete group needs three
 # sentences of every band, except where the building order leaves no natural sentence. Every entry is {word: {band: reason}};
 # the check reports an exemption that is no longer needed, so the list shrinks as later groups complete.
+NO_NOUN_FOR_MEASURE = "counts a drink (一杯水), and no drink is among the words of the groups that have this measure word"
 EXEMPT = {
-    **{w: {b: NO_USE_SENTENCES for b in BANDS} for w in "零 二 三 四 五 六 七 八 九 十 百 千".split()},
-    "一": {"long": NO_USE_SENTENCES},  # 一 also appears in sentences of the course items, so only its long band is short
+    **{w: {b: NO_USE_SENTENCES for b in BANDS} for w in "零 六 七 八 九 十 百 千".split()},
+    "二": {"short": NO_USE_SENTENCES},
+    **{w: {b: NO_USE_SENTENCES for b in ("short", "long")} for w in "四 五".split()},
     "再": {b: ONLY_IN_ZAIJIAN for b in BANDS},
     "见": {b: ONLY_IN_ZAIJIAN for b in BANDS},
     "请": {
         "medium": INVITATION_ONLY.format("a sentence of 6 words"),
         "long": INVITATION_ONLY.format("a sentence of two clauses"),
+    },
+    "几": {
+        b: "needs a measure word (几个, 几口人) and the groups that have one (9, 10) do not require questions, the group of 几; "
+        "the groups that do (7, 8) have no measure word" for b in BANDS
+    },
+    "多少": {
+        b: "asks a quantity and needs a verb that takes one (有, 买): 有 is in a group that does not require questions; before "
+        "that only the verbless 多少人？ is natural, and it is kept as a phrase example" for b in BANDS
+    },
+    "口": {
+        b: "before group 11 it is only 三口人, the size of a family, which has no verb and so is a phrase; a sentence needs 家 "
+        "(group 11)" for b in BANDS
+    },
+    "杯": {b: NO_NOUN_FOR_MEASURE for b in ("medium", "long")},
+    "些": {
+        b: "does not stand alone at this level: it appears only inside 一些, 这些, 那些, 有些 and 哪些, which are words of "
+        "their own" for b in BANDS
+    },
+    "遍": {
+        b: "needs a verb of speaking, reading or listening (再说一遍), and 说 is in a group (8) that the group of 遍 does not "
+        "require" for b in BANDS
+    },
+    "没": {
+        b: "alone it needs a past-tense verb of a later group (没去, 没吃); before that it appears only inside 没有 and 没事, "
+        "which are words of their own" for b in BANDS
     },
 }
 
@@ -248,7 +277,7 @@ def check_tags(where, tags, tokens, vocab, patterns, required, counts, categorie
         kind = tags["kind"]
         if kind not in LINE_KINDS:
             problem(where, f"kind {kind!r} is not sentence, phrase or list")
-        elif kind == "sentence" and categories is not None and not any(SENTENCE_CARRIERS & categories.get(w, set()) for w in words):
+        elif kind == "sentence" and categories is not None and not any(SENTENCE_CARRIERS & categories.get(w, set()) or w in SENTENCE_CARRIER_WORDS for w in words):
             problem(where, "is tagged a sentence but has no verb, adjective or expression (a list or a phrase?)")
     if counts is not None and tags.get("kind", "sentence") == "sentence":
         text = tags.get("text") or spelled(tokens)

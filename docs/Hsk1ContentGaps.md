@@ -9,17 +9,17 @@ check still reports 0 problems: every gap below is missing content, not wrong co
 
 | File and field | Filled | Of | Plan says |
 |---|---|---|---|
-| vocabulary.json, pictures drawn | 24 | 124 picture words | one per picture word; groups 1 to 5 drawn, the rest with their content |
+| vocabulary.json, pictures drawn | 33 | 124 picture words | one per picture word; groups 1 to 10 drawn, the rest with their content |
 | vocabulary.json, categories | 309 | 309 | full |
 | vocabulary.json, part of speech | 0 | 309 | WordGroupsPlan section 2 (TODO-6555) |
 | vocabulary.json, contrast pair | 0 | 185 contrast words | WordGroupsPlan section 2 (TODO-6556) |
-| words that are the target of a sentence | 151 | 309 | every content word of a complete group has 3 per band |
-| words in no item and in no group line | 114 | 309 | every word practised (TODO-6408, TODO-6409) |
+| words that are the target of a sentence | 177 | 309 | every content word of a complete group has 3 per band |
+| words in no item and in no group line | 94 | 309 | every word practised (TODO-6408, TODO-6409) |
 | characters.json, told origin | 126 | 250 | 124 say "origin lost" by design where the source has none for the simplified shape |
-| groups.json, contentComplete | 5 | 29 | all 29 |
-| groups.json, words in complete groups | 67 | 309 | 309 |
+| groups.json, contentComplete | 10 | 29 | all 29 |
+| groups.json, words in complete groups | 116 | 309 | 309 |
 | groups.json, native review | 0 | 29 | TODO-6563 |
-| band shortfalls of complete groups | 0 missing | 45 exempt | the EXEMPT reasons stand |
+| band shortfalls of complete groups | 0 missing | 57 exempt | the EXEMPT reasons stand |
 | slots.json, words with a rule | 85 | 309 | content words of complete groups (TODO-6620) |
 | usage.json, words with a note | 60 | 80 to 120 | WordPagePlan section 2 |
 | items, skills at 2 checks, 1 remediation, 2 withheld | 24 | 24 | full |
@@ -32,9 +32,11 @@ check still reports 0 problems: every gap below is missing content, not wrong co
 | approved_pairs.json | 0 | - | nothing flagged has been read by a reviewer yet |
 
 Group table (words, written sentences per band, story lines, questions, pictures): me-and-you, greetings, people,
-very-also-all and numbers are complete (67 words, 3 questions and a story each; 24 pictures). Sentences per band of the
-others, from the report: me-and-you and numbers hold only lists (0 sentences, TODO-6560), greetings 21/0/0, people 29/0/15,
-very-also-all 76/85/67. Groups 6 to 29 have no sentence, no story, no question and no picture: 242 words.
+very-also-all, numbers, this-and-that, questions, names-countries, counting-things and having are complete (116 words,
+3 questions and a story each; 33 pictures). Sentences per band, from the report: me-and-you and numbers hold only lists
+(0 sentences, TODO-6560), greetings 21/0/0, people 29/0/15, very-also-all 76/85/67, this-and-that 26/26/19, questions
+36/26/20, names-countries 52/24/23, counting-things 18/19/13, having 47/39/34. Groups 11 to 29 have no sentence, no story,
+no question and no picture: 193 words.
 
 Items: every skill has at least 2 checks, 1 remediation item and 2 withheld items (A1 19 checks, G1 26, L2 17, A2 5,
 A4 4); checks per lesson run from 2 (lesson 4) to 21 (lesson 22), none is empty. Slot rules by group: groups 1 to 5 have
@@ -49,7 +51,7 @@ slots by category person 14, number 4, drink 4, food 2, place 2, animal 1.
 | Gap | Full means | Size | Leaf |
 |---|---|---|---|
 | Groups 1 and 5 hold lists only | sentences in all three bands, as groups 2 to 4 | 2 groups | TODO-6560 (open) |
-| Groups 6 to 10 | examples in 3 bands, story, 2 or 3 questions, 9 pictures, `contentComplete` | 5 groups, 49 words | TODO-6561 (open) |
+| Groups 6 to 10 | examples in 3 bands, story, 2 or 3 questions, 9 pictures, `contentComplete` | 5 groups, 49 words | TODO-6561 (done) |
 | Groups 11 to 15 | same | 5 groups, 54 words, 18 pictures | TODO-6706 |
 | Groups 16 to 20 | same | 5 groups, 55 words, 29 pictures | TODO-6707 |
 | Groups 21 to 25 | same | 5 groups, 48 words, 23 pictures | TODO-6708 |

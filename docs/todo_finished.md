@@ -2865,6 +2865,7 @@ are left unarchived.
 | TODO-6541 | A program with its own `File` struct cannot import `/std/file/*` | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6542 | A user struct named `Pointer` or `Reference` is read as the builtin wrapper | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6543 | PrimeStruct_hsk1_course_vm_5_5 needs 143 s of CPU and hits the 595 s cap in a loaded gate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6561 | Write word groups 6 to 10: examples, story, questions and pictures | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6565 | A new learner is offered no word group, because group 1 requires skill V1 and V1 needs evidence | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6570 | Selecting the question text in the tutor jumps the focus to the answer box | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6571 | Learn on the Words page keeps teaching words instead of returning to the session mix | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -2902,6 +2903,7 @@ are left unarchived.
 | TODO-6705 | The traditional form of a word is labelled "In Taiwan" beside a Taiwan note that names another word | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6713 | Usage notes for the measure, quantity, place and preposition words that have none | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6714 | Usage notes for the adverbs, particles and question words that have none | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6728 | Slot rules refused 有些 before a noun and 是, and 怎么样 sentences were counted as phrases | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->
 

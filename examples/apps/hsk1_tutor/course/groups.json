@@ -3830,9 +3830,810 @@
       "skills": "L1",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "这是我的老师。",
+          "words": "这 是 我 的 老师 。",
+          "meaning": "This is my teacher.",
+          "targets": "这 是 我 老师",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是我的朋友。",
+          "words": "那 是 我 的 朋友 。",
+          "meaning": "That is my friend.",
+          "targets": "那 是 我 朋友",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是王老师。",
+          "words": "这 是 ~王:wáng 老师 。",
+          "meaning": "This is Teacher Wang.",
+          "targets": "这 是 老师",
+          "patterns": "G-shi G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是李先生。",
+          "words": "那 是 ~李:lǐ 先生 。",
+          "meaning": "That is Mr. Li.",
+          "targets": "那 是 先生",
+          "patterns": "G-shi G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那不是学生。",
+          "words": "那 不 是 学生 。",
+          "meaning": "That is not a student.",
+          "targets": "那 不 是 学生",
+          "patterns": "G-shi G-bu G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个人是学生。",
+          "words": "这个 人 是 学生 。",
+          "meaning": "This person is a student.",
+          "targets": "这个 人 是 学生",
+          "patterns": "G-shi G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个人是医生。",
+          "words": "那个 人 是 医生 。",
+          "meaning": "That person is a doctor.",
+          "targets": "那个 人 是 医生",
+          "patterns": "G-shi G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个学生是我同学。",
+          "words": "这个 学生 是 我 同学 。",
+          "meaning": "This student is my classmate.",
+          "targets": "这个 学生 是 我 同学",
+          "patterns": "G-shi G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个人是老师。",
+          "words": "那个 人 是 老师 。",
+          "meaning": "That person is a teacher.",
+          "targets": "那个 人 是 老师",
+          "patterns": "G-shi G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个医生是我朋友。",
+          "words": "这个 医生 是 我 朋友 。",
+          "meaning": "This doctor is my friend.",
+          "targets": "这个 医生 是 我 朋友",
+          "patterns": "G-shi G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个学生是你同学。",
+          "words": "那个 学生 是 你 同学 。",
+          "meaning": "That student is your classmate.",
+          "targets": "那个 学生 是 你 同学",
+          "patterns": "G-shi G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些人是学生。",
+          "words": "这些 人 是 学生 。",
+          "meaning": "These people are students.",
+          "targets": "这些 人 是 学生",
+          "patterns": "G-shi G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些人是老师。",
+          "words": "那些 人 是 老师 。",
+          "meaning": "Those people are teachers.",
+          "targets": "那些 人 是 老师",
+          "patterns": "G-shi G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些是我的朋友。",
+          "words": "这些 是 我 的 朋友 。",
+          "meaning": "These are my friends.",
+          "targets": "这些 是 我 朋友",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些是他的同学。",
+          "words": "那些 是 他 的 同学 。",
+          "meaning": "Those are his classmates.",
+          "targets": "那些 是 他 同学",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些是老师。",
+          "words": "这些 是 老师 。",
+          "meaning": "These are teachers.",
+          "targets": "这些 是 老师",
+          "patterns": "G-shi G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "有的人是学生。",
+          "words": "有的 人 是 学生 。",
+          "meaning": "Some of the people are students.",
+          "targets": "有的 人 是 学生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "有的人是老师。",
+          "words": "有的 人 是 老师 。",
+          "meaning": "Some of the people are teachers.",
+          "targets": "有的 人 是 老师",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "有的是医生。",
+          "words": "有的 是 医生 。",
+          "meaning": "Some of them are doctors.",
+          "targets": "有的 是 医生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "有些人是医生。",
+          "words": "有些 人 是 医生 。",
+          "meaning": "Some people are doctors.",
+          "targets": "有些 人 是 医生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "有些人不是学生。",
+          "words": "有些 人 不 是 学生 。",
+          "meaning": "Some people are not students.",
+          "targets": "有些 人 不 是 学生",
+          "patterns": "G-shi G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "有些是男同学。",
+          "words": "有些 是 男 同学 。",
+          "meaning": "Some of them are male classmates.",
+          "targets": "有些 是 男 同学",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "一些学生是我朋友。",
+          "words": "一些 学生 是 我 朋友 。",
+          "meaning": "Some of the students are my friends.",
+          "targets": "一些 学生 是 我 朋友",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "一些人是医生。",
+          "words": "一些 人 是 医生 。",
+          "meaning": "Some people are doctors.",
+          "targets": "一些 人 是 医生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "一些人是老师。",
+          "words": "一些 人 是 老师 。",
+          "meaning": "Some people are teachers.",
+          "targets": "一些 人 是 老师",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的老师，王先生。",
+          "words": "这 是 我 的 老师 ， ~王:wáng 先生 。",
+          "meaning": "This is my teacher, Mr. Wang.",
+          "targets": "这 是 我 老师 先生",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的朋友，李女士。",
+          "words": "这 是 我 的 朋友 ， ~李:lǐ 女士 。",
+          "meaning": "This is my friend, Ms. Li.",
+          "targets": "这 是 我 朋友 女士",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这不是我的同学。",
+          "words": "这 不 是 我 的 同学 。",
+          "meaning": "This is not my classmate.",
+          "targets": "这 不 是 我 同学",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我朋友的朋友。",
+          "words": "这 是 我 朋友 的 朋友 。",
+          "meaning": "This is a friend of my friend.",
+          "targets": "这 是 我 朋友",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那不是我的老师。",
+          "words": "那 不 是 我 的 老师 。",
+          "meaning": "That is not my teacher.",
+          "targets": "那 不 是 我 老师",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是我同学的朋友。",
+          "words": "那 是 我 同学 的 朋友 。",
+          "meaning": "That is my classmate's friend.",
+          "targets": "那 是 我 同学 朋友",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是你朋友的老师。",
+          "words": "那 是 你 朋友 的 老师 。",
+          "meaning": "That is your friend's teacher.",
+          "targets": "那 是 你 朋友 老师",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个人是我的老师。",
+          "words": "这个 人 是 我 的 老师 。",
+          "meaning": "This person is my teacher.",
+          "targets": "这个 人 是 我 老师",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个人不是我的朋友。",
+          "words": "这个 人 不 是 我 的 朋友 。",
+          "meaning": "This person is not my friend.",
+          "targets": "这个 人 不 是 我 朋友",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个医生是我的朋友。",
+          "words": "这个 医生 是 我 的 朋友 。",
+          "meaning": "This doctor is my friend.",
+          "targets": "这个 医生 是 我 朋友",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个人是你的朋友。",
+          "words": "那个 人 是 你 的 朋友 。",
+          "meaning": "That person is your friend.",
+          "targets": "那个 人 是 你 朋友",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个学生是我们的同学。",
+          "words": "那个 学生 是 我们 的 同学 。",
+          "meaning": "That student is our classmate.",
+          "targets": "那个 学生 是 我们 同学",
+          "patterns": "G-shi G-de G-demonstrative G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个人不是医生，是老师。",
+          "words": "那个 人 不 是 医生 ， 是 老师 。",
+          "meaning": "That person is not a doctor, but a teacher.",
+          "targets": "那个 人 不 是 医生 老师",
+          "patterns": "G-shi G-bu G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些学生是我的同学。",
+          "words": "这些 学生 是 我 的 同学 。",
+          "meaning": "These students are my classmates.",
+          "targets": "这些 学生 是 我 同学",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些人不是学生，是老师。",
+          "words": "这些 人 不 是 学生 ， 是 老师 。",
+          "meaning": "These people are not students, but teachers.",
+          "targets": "这些 人 不 是 学生 老师",
+          "patterns": "G-shi G-bu G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些人是我们的老师。",
+          "words": "那些 人 是 我们 的 老师 。",
+          "meaning": "Those people are our teachers.",
+          "targets": "那些 人 是 我们 老师",
+          "patterns": "G-shi G-de G-demonstrative G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些人不是我的朋友。",
+          "words": "那些 人 不 是 我 的 朋友 。",
+          "meaning": "Those people are not my friends.",
+          "targets": "那些 人 不 是 我 朋友",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友有的是医生。",
+          "words": "我 的 朋友 有的 是 医生 。",
+          "meaning": "Some of my friends are doctors.",
+          "targets": "我 朋友 有的 是 医生",
+          "patterns": "G-shi G-de",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们有的是我的同学。",
+          "words": "他们 有的 是 我 的 同学 。",
+          "meaning": "Some of them are my classmates.",
+          "targets": "他们 有的 是 我 同学",
+          "patterns": "G-shi G-de G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些人有的是我的朋友。",
+          "words": "这些 人 有的 是 我 的 朋友 。",
+          "meaning": "Some of these people are my friends.",
+          "targets": "这些 人 有的 是 我 朋友",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "有些人是我的朋友。",
+          "words": "有些 人 是 我 的 朋友 。",
+          "meaning": "Some people are my friends.",
+          "targets": "有些 人 是 我 朋友",
+          "patterns": "G-shi G-de",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "有些学生不是我的同学。",
+          "words": "有些 学生 不 是 我 的 同学 。",
+          "meaning": "Some students are not my classmates.",
+          "targets": "有些 学生 不 是 我 同学",
+          "patterns": "G-shi G-bu G-de",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些人有些是医生。",
+          "words": "那些 人 有些 是 医生 。",
+          "meaning": "Some of those people are doctors.",
+          "targets": "那些 人 有些 是 医生",
+          "patterns": "G-shi G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些人有些是我的朋友。",
+          "words": "那些 人 有些 是 我 的 朋友 。",
+          "meaning": "Some of those people are my friends.",
+          "targets": "那些 人 有些 是 我 朋友",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们是我的一些朋友。",
+          "words": "他们 是 我 的 一些 朋友 。",
+          "meaning": "They are some of my friends.",
+          "targets": "他们 是 我 一些 朋友",
+          "patterns": "G-shi G-de G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是我同学的一些朋友。",
+          "words": "那 是 我 同学 的 一些 朋友 。",
+          "meaning": "Those are some friends of my classmate.",
+          "targets": "那 是 我 同学 一些 朋友",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是一些学生的老师。",
+          "words": "他 是 一些 学生 的 老师 。",
+          "meaning": "He is the teacher of some students.",
+          "targets": "他 是 一些 学生 老师",
+          "patterns": "G-shi G-de",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的老师，那是我的朋友。",
+          "words": "这 是 我 的 老师 ， 那 是 我 的 朋友 。",
+          "meaning": "This is my teacher, and that is my friend.",
+          "targets": "这 是 我 老师 那 朋友",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我们的同学，那是你们的同学。",
+          "words": "这 是 我们 的 同学 ， 那 是 你们 的 同学 。",
+          "meaning": "This is our classmate, and that is your classmate.",
+          "targets": "这 是 我们 同学 那 你们",
+          "patterns": "G-shi G-de G-demonstrative G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这不是我的老师，这是我的朋友。",
+          "words": "这 不 是 我 的 老师 ， 这 是 我 的 朋友 。",
+          "meaning": "This is not my teacher, this is my friend.",
+          "targets": "这 不 是 我 老师 朋友",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那不是我的同学，那是我的老师。",
+          "words": "那 不 是 我 的 同学 ， 那 是 我 的 老师 。",
+          "meaning": "That is not my classmate, that is my teacher.",
+          "targets": "那 不 是 我 同学 老师",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个人是医生，那个人是老师。",
+          "words": "这个 人 是 医生 ， 那个 人 是 老师 。",
+          "meaning": "This person is a doctor, and that person is a teacher.",
+          "targets": "这个 人 是 医生 那个 老师",
+          "patterns": "G-shi G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个人是我的朋友，那个人是我的同学。",
+          "words": "这个 人 是 我 的 朋友 ， 那个 人 是 我 的 同学 。",
+          "meaning": "This person is my friend, and that person is my classmate.",
+          "targets": "这个 人 是 我 朋友 那个 同学",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个学生不是我同学，那个学生是我同学。",
+          "words": "这个 学生 不 是 我 同学 ， 那个 学生 是 我 同学 。",
+          "meaning": "This student is not my classmate, but that student is.",
+          "targets": "这个 学生 不 是 我 同学 那个",
+          "patterns": "G-shi G-bu G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些人是学生，那些人是老师。",
+          "words": "这些 人 是 学生 ， 那些 人 是 老师 。",
+          "meaning": "These people are students, and those people are teachers.",
+          "targets": "这些 人 是 学生 那些 老师",
+          "patterns": "G-shi G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些是我的同学，那些是我的朋友。",
+          "words": "这些 是 我 的 同学 ， 那些 是 我 的 朋友 。",
+          "meaning": "These are my classmates, and those are my friends.",
+          "targets": "这些 是 我 同学 那些 朋友",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些人不是学生，那些人不是老师。",
+          "words": "这些 人 不 是 学生 ， 那些 人 不 是 老师 。",
+          "meaning": "These people are not students, and those people are not teachers.",
+          "targets": "这些 人 不 是 学生 那些 老师",
+          "patterns": "G-shi G-bu G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "有的人是学生，有的人是老师。",
+          "words": "有的 人 是 学生 ， 有的 人 是 老师 。",
+          "meaning": "Some of the people are students, and some are teachers.",
+          "targets": "有的 人 是 学生 老师",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "有的是男同学，有的是女同学。",
+          "words": "有的 是 男 同学 ， 有的 是 女 同学 。",
+          "meaning": "Some are male classmates, and some are female classmates.",
+          "targets": "有的 是 男 同学 女",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些人有的是医生，有的是老师。",
+          "words": "那些 人 有的 是 医生 ， 有的 是 老师 。",
+          "meaning": "Of those people, some are doctors and some are teachers.",
+          "targets": "那些 人 有的 是 医生 老师",
+          "patterns": "G-shi G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "有些人是我的朋友，有些人是我的同学。",
+          "words": "有些 人 是 我 的 朋友 ， 有些 人 是 我 的 同学 。",
+          "meaning": "Some people are my friends, and some are my classmates.",
+          "targets": "有些 人 是 我 朋友 同学",
+          "patterns": "G-shi G-de",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些人有些是学生，有些是老师。",
+          "words": "这些 人 有些 是 学生 ， 有些 是 老师 。",
+          "meaning": "Of these people, some are students and some are teachers.",
+          "targets": "这些 人 有些 是 学生 老师",
+          "patterns": "G-shi G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "有些人是男学生，有些人是女学生。",
+          "words": "有些 人 是 男 学生 ， 有些 人 是 女 学生 。",
+          "meaning": "Some people are male students, and some are female students.",
+          "targets": "有些 人 是 男 学生 女",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "一些人是我的朋友，一些人是我的同学。",
+          "words": "一些 人 是 我 的 朋友 ， 一些 人 是 我 的 同学 。",
+          "meaning": "A few of the people are my friends, and a few are my classmates.",
+          "targets": "一些 人 是 我 朋友 同学",
+          "patterns": "G-shi G-de",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些人，一些是医生，一些是老师。",
+          "words": "那些 人 ， 一些 是 医生 ， 一些 是 老师 。",
+          "meaning": "Of those people, a few are doctors and a few are teachers.",
+          "targets": "那些 人 一些 是 医生 老师",
+          "patterns": "G-shi G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些学生，一些是男同学，一些是女同学。",
+          "words": "这些 学生 ， 一些 是 男 同学 ， 一些 是 女 同学 。",
+          "meaning": "Of these students, a few are male classmates and a few are female classmates.",
+          "targets": "这些 学生 一些 是 男 同学 女",
+          "patterns": "G-shi G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        }
+      ],
+      "story": [
+        {
+          "text": "这是我的老师。",
+          "words": "这 是 我 的 老师 。",
+          "meaning": "This is my teacher.",
+          "targets": "这 是 我 老师",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是我的同学。",
+          "words": "那 是 我 的 同学 。",
+          "meaning": "That is my classmate.",
+          "targets": "那 是 我 同学",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些人是我的朋友。",
+          "words": "这些 人 是 我 的 朋友 。",
+          "meaning": "These people are my friends.",
+          "targets": "这些 人 是 我 朋友",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "有的是男同学，有的是女同学。",
+          "words": "有的 是 男 同学 ， 有的 是 女 同学 。",
+          "meaning": "Some are male classmates, and some are female classmates.",
+          "targets": "有的 是 男 同学 女",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些人不是学生，是老师。",
+          "words": "那些 人 不 是 学生 ， 是 老师 。",
+          "meaning": "Those people are not students, but teachers.",
+          "targets": "那些 人 不 是 学生 老师",
+          "patterns": "G-shi G-bu G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个人是我。",
+          "words": "这个 人 是 我 。",
+          "meaning": "This person is me.",
+          "targets": "这个 人 是 我",
+          "patterns": "G-shi G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        }
+      ],
+      "questions": [
+        {
+          "id": "this-and-that-q1",
+          "kind": "choice",
+          "prompt": "In the story, the speaker points to someone farther away and says 那. Who is it?",
+          "options": "同学 / 老师 / 医生 / 朋友",
+          "answers": "同学",
+          "words": "那 同学 老师 医生 朋友",
+          "why": "那 is that one, farther away: 那是我的同学, that is my classmate. The teacher is 这, this one, close by, and the friends are 这些人, these people."
+        },
+        {
+          "id": "this-and-that-q2",
+          "kind": "choice",
+          "prompt": "In the story, who are the people the speaker calls 那些人 (those people)?",
+          "options": "老师 / 学生 / 朋友 / 同学",
+          "answers": "老师",
+          "words": "那些 人 老师 学生 朋友 同学",
+          "why": "那些人不是学生，是老师: those people are not students but teachers. The friends are 这些人, these people, and the classmate is 那, that one."
+        },
+        {
+          "id": "this-and-that-q3",
+          "kind": "typed",
+          "prompt": "Write in characters: That is my teacher.",
+          "options": "",
+          "answers": "那是我的老师|那是我老师",
+          "words": "那 是 我 的 老师",
+          "why": "Use 那 for something farther away: 那是我的老师. The story says 这是我的老师 for a teacher who is close by. 的 joins my and teacher, and it can be left out before a person you are close to."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "questions",
@@ -3843,9 +4644,970 @@
       "skills": "G2",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "这是什么？",
+          "words": "这 是 什么 ？",
+          "meaning": "What is this?",
+          "targets": "这 是 什么",
+          "patterns": "G-shi G-demonstrative G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是什么？",
+          "words": "那 是 什么 ？",
+          "meaning": "What is that?",
+          "targets": "那 是 什么",
+          "patterns": "G-shi G-demonstrative G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个是什么？",
+          "words": "这个 是 什么 ？",
+          "meaning": "What is this one?",
+          "targets": "这个 是 什么",
+          "patterns": "G-shi G-demonstrative G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些是什么？",
+          "words": "那些 是 什么 ？",
+          "meaning": "What are those?",
+          "targets": "那些 是 什么",
+          "patterns": "G-shi G-demonstrative G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些是什么？",
+          "words": "这些 是 什么 ？",
+          "meaning": "What are these?",
+          "targets": "这些 是 什么",
+          "patterns": "G-shi G-demonstrative G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请问，这是什么？",
+          "words": "请问 ， 这 是 什么 ？",
+          "meaning": "Excuse me, what is this?",
+          "targets": "请问 这 是 什么",
+          "patterns": "G-shi G-demonstrative G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是什么？我不认识。",
+          "words": "那 是 什么 ？ 我 不 认识 。",
+          "meaning": "What is that? I do not know it.",
+          "targets": "那 是 什么 我 不 认识",
+          "patterns": "G-shi G-bu G-demonstrative G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是什么？我不认识它。",
+          "words": "这 是 什么 ？ 我 不 认识 它 。",
+          "meaning": "What is this? I do not know it.",
+          "targets": "这 是 什么 我 不 认识 它",
+          "patterns": "G-shi G-bu G-demonstrative G-question-word G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些是什么？我不认识它们。",
+          "words": "这些 是 什么 ？ 我 不 认识 它们 。",
+          "meaning": "What are these? I do not know them.",
+          "targets": "这些 是 什么 我 不 认识 它们",
+          "patterns": "G-shi G-bu G-demonstrative G-question-word G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个是什么？我也不认识。",
+          "words": "那个 是 什么 ？ 我 也 不 认识 。",
+          "meaning": "What is that one? I do not know it either.",
+          "targets": "那个 是 什么 我 也 不 认识",
+          "patterns": "G-shi G-bu G-demonstrative G-ye-dou G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是什么，你认识它吗？",
+          "words": "这 是 什么 ， 你 认识 它 吗 ？",
+          "meaning": "What is this, do you know it?",
+          "targets": "这 是 什么 你 认识 它",
+          "patterns": "G-shi G-demonstrative G-ma G-question-word G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是什么，我不认识它。",
+          "words": "那 是 什么 ， 我 不 认识 它 。",
+          "meaning": "What is that, I do not know it.",
+          "targets": "那 是 什么 我 不 认识 它",
+          "patterns": "G-shi G-bu G-demonstrative G-question-word G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些是什么，你们认识它们吗？",
+          "words": "这些 是 什么 ， 你们 认识 它们 吗 ？",
+          "meaning": "What are these, do you all know them?",
+          "targets": "这些 是 什么 你们 认识 它们",
+          "patterns": "G-shi G-demonstrative G-ma G-question-word G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "对不起，请问，这个是什么，你认识它吗？",
+          "words": "对不起 ， 请问 ， 这个 是 什么 ， 你 认识 它 吗 ？",
+          "meaning": "Sorry, excuse me, what is this one, do you know it?",
+          "targets": "对不起 请问 这个 是 什么 你 认识 它",
+          "patterns": "G-shi G-demonstrative G-ma G-question-word G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你是谁？",
+          "words": "你 是 谁 ？",
+          "meaning": "Who are you?",
+          "targets": "你 是 谁",
+          "patterns": "G-shi G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是谁？",
+          "words": "他 是 谁 ？",
+          "meaning": "Who is he?",
+          "targets": "他 是 谁",
+          "patterns": "G-shi G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她是谁？",
+          "words": "她 是 谁 ？",
+          "meaning": "Who is she?",
+          "targets": "她 是 谁",
+          "patterns": "G-shi G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是谁？",
+          "words": "那 是 谁 ？",
+          "meaning": "Who is that?",
+          "targets": "那 是 谁",
+          "patterns": "G-shi G-demonstrative G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是谁？",
+          "words": "这 是 谁 ？",
+          "meaning": "Who is this?",
+          "targets": "这 是 谁",
+          "patterns": "G-shi G-demonstrative G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "谁是老师？",
+          "words": "谁 是 老师 ？",
+          "meaning": "Who is the teacher?",
+          "targets": "谁 是 老师",
+          "patterns": "G-shi G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "谁是学生？",
+          "words": "谁 是 学生 ？",
+          "meaning": "Who is the student?",
+          "targets": "谁 是 学生",
+          "patterns": "G-shi G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "谁是你的朋友？",
+          "words": "谁 是 你 的 朋友 ？",
+          "meaning": "Who is your friend?",
+          "targets": "谁 是 你 朋友",
+          "patterns": "G-shi G-de G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个人是谁？",
+          "words": "那个 人 是 谁 ？",
+          "meaning": "Who is that person?",
+          "targets": "那个 人 是 谁",
+          "patterns": "G-shi G-demonstrative G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "谁是你们的老师？",
+          "words": "谁 是 你们 的 老师 ？",
+          "meaning": "Who is your teacher?",
+          "targets": "谁 是 你们 老师",
+          "patterns": "G-shi G-de G-question-word G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你是谁？我认识你吗？",
+          "words": "你 是 谁 ？ 我 认识 你 吗 ？",
+          "meaning": "Who are you? Do I know you?",
+          "targets": "你 是 谁 我 认识",
+          "patterns": "G-shi G-ma G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个人是谁？我不认识他。",
+          "words": "那个 人 是 谁 ？ 我 不 认识 他 。",
+          "meaning": "Who is that person? I do not know him.",
+          "targets": "那个 人 是 谁 我 不 认识 他",
+          "patterns": "G-shi G-bu G-demonstrative G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的朋友是谁？我认识他吗？",
+          "words": "你 的 朋友 是 谁 ？ 我 认识 他 吗 ？",
+          "meaning": "Who is your friend? Do I know him?",
+          "targets": "你 朋友 是 谁 我 认识 他",
+          "patterns": "G-shi G-de G-ma G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "谁是你的同学？我认识他吗？",
+          "words": "谁 是 你 的 同学 ？ 我 认识 他 吗 ？",
+          "meaning": "Who is your classmate? Do I know him?",
+          "targets": "谁 是 你 同学 我 认识 他",
+          "patterns": "G-shi G-de G-ma G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "对不起，请问那个人是谁？",
+          "words": "对不起 ， 请问 那个 人 是 谁 ？",
+          "meaning": "Sorry, excuse me, who is that person?",
+          "targets": "对不起 请问 那个 人 是 谁",
+          "patterns": "G-shi G-demonstrative G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "喂，你是谁？我是他的朋友。",
+          "words": "喂 ， 你 是 谁 ？ 我 是 他 的 朋友 。",
+          "meaning": "Hello? Who is this? I am his friend.",
+          "targets": "喂 你 是 谁 我 他 朋友",
+          "patterns": "G-shi G-de G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "喂，请问您是谁？我是李老师的学生。",
+          "words": "喂 ， 请问 您 是 谁 ？ 我 是 ~李:lǐ 老师 的 学生 。",
+          "meaning": "Hello? Excuse me, who is this? I am Teacher Li's student.",
+          "targets": "喂 请问 您 是 谁 我 老师 学生",
+          "patterns": "G-shi G-de G-question-word G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "对不起，请问，那个人是谁，你认识他吗？",
+          "words": "对不起 ， 请问 ， 那个 人 是 谁 ， 你 认识 他 吗 ？",
+          "meaning": "Sorry, excuse me, who is that person, do you know him?",
+          "targets": "对不起 请问 那个 人 是 谁 你 认识 他",
+          "patterns": "G-shi G-demonstrative G-ma G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的朋友是谁，我认识他吗？",
+          "words": "你 的 朋友 是 谁 ， 我 认识 他 吗 ？",
+          "meaning": "Who is your friend, do I know him?",
+          "targets": "你 朋友 是 谁 我 认识 他",
+          "patterns": "G-shi G-de G-ma G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "谁是老师，谁是学生？",
+          "words": "谁 是 老师 ， 谁 是 学生 ？",
+          "meaning": "Who is the teacher, and who is the student?",
+          "targets": "谁 是 老师 学生",
+          "patterns": "G-shi G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "哪个是你的老师？",
+          "words": "哪个 是 你 的 老师 ？",
+          "meaning": "Which one is your teacher?",
+          "targets": "哪个 是 你 老师",
+          "patterns": "G-shi G-de G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "哪个是你朋友？",
+          "words": "哪个 是 你 朋友 ？",
+          "meaning": "Which one is your friend?",
+          "targets": "哪个 是 你 朋友",
+          "patterns": "G-shi G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "哪个人是医生？",
+          "words": "哪个 人 是 医生 ？",
+          "meaning": "Which person is the doctor?",
+          "targets": "哪个 人 是 医生",
+          "patterns": "G-shi G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的朋友是哪个？",
+          "words": "你 的 朋友 是 哪个 ？",
+          "meaning": "Which one is your friend?",
+          "targets": "你 朋友 是 哪个",
+          "patterns": "G-shi G-de G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "哪个是学生？",
+          "words": "哪个 是 学生 ？",
+          "meaning": "Which one is the student?",
+          "targets": "哪个 是 学生",
+          "patterns": "G-shi G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "哪个人是你们的老师？",
+          "words": "哪个 人 是 你们 的 老师 ？",
+          "meaning": "Which person is your teacher?",
+          "targets": "哪个 人 是 你们 老师",
+          "patterns": "G-shi G-de G-question-word G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "哪个学生是你的同学？",
+          "words": "哪个 学生 是 你 的 同学 ？",
+          "meaning": "Which student is your classmate?",
+          "targets": "哪个 学生 是 你 同学",
+          "patterns": "G-shi G-de G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些人，哪个是你朋友？",
+          "words": "那些 人 ， 哪个 是 你 朋友 ？",
+          "meaning": "Of those people, which one is your friend?",
+          "targets": "那些 人 哪个 是 你 朋友",
+          "patterns": "G-shi G-demonstrative G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们的老师是哪个人？",
+          "words": "你们 的 老师 是 哪个 人 ？",
+          "meaning": "Which person is your teacher?",
+          "targets": "你们 老师 是 哪个 人",
+          "patterns": "G-shi G-de G-question-word G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "哪个是你的老师，哪个是你的朋友？",
+          "words": "哪个 是 你 的 老师 ， 哪个 是 你 的 朋友 ？",
+          "meaning": "Which one is your teacher, and which one is your friend?",
+          "targets": "哪个 是 你 老师 朋友",
+          "patterns": "G-shi G-de G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我不认识这些人，哪个是你的朋友？",
+          "words": "我 不 认识 这些 人 ， 哪个 是 你 的 朋友 ？",
+          "meaning": "I do not know these people, which one is your friend?",
+          "targets": "我 不 认识 这些 人 哪个 是 你 朋友",
+          "patterns": "G-shi G-bu G-de G-demonstrative G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些人我都不认识，哪个是你的老师？",
+          "words": "这些 人 我 都 不 认识 ， 哪个 是 你 的 老师 ？",
+          "meaning": "I do not know any of these people, which one is your teacher?",
+          "targets": "这些 人 我 都 不 认识 哪个 是 你 老师",
+          "patterns": "G-shi G-bu G-de G-demonstrative G-ye-dou G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "哪些是学生？",
+          "words": "哪些 是 学生 ？",
+          "meaning": "Which ones are students?",
+          "targets": "哪些 是 学生",
+          "patterns": "G-shi G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "哪些是老师？",
+          "words": "哪些 是 老师 ？",
+          "meaning": "Which ones are teachers?",
+          "targets": "哪些 是 老师",
+          "patterns": "G-shi G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "哪些是你的朋友？",
+          "words": "哪些 是 你 的 朋友 ？",
+          "meaning": "Which ones are your friends?",
+          "targets": "哪些 是 你 朋友",
+          "patterns": "G-shi G-de G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "哪些人是医生？",
+          "words": "哪些 人 是 医生 ？",
+          "meaning": "Which people are doctors?",
+          "targets": "哪些 人 是 医生",
+          "patterns": "G-shi G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "哪些人是你们的老师？",
+          "words": "哪些 人 是 你们 的 老师 ？",
+          "meaning": "Which people are your teachers?",
+          "targets": "哪些 人 是 你们 老师",
+          "patterns": "G-shi G-de G-question-word G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的朋友是哪些人？",
+          "words": "你 的 朋友 是 哪些 人 ？",
+          "meaning": "Which people are your friends?",
+          "targets": "你 朋友 是 哪些 人",
+          "patterns": "G-shi G-de G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些人，哪些是你朋友？",
+          "words": "那些 人 ， 哪些 是 你 朋友 ？",
+          "meaning": "Of those people, which ones are your friends?",
+          "targets": "那些 人 哪些 是 你 朋友",
+          "patterns": "G-shi G-demonstrative G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些人，哪些是你的同学？",
+          "words": "这些 人 ， 哪些 是 你 的 同学 ？",
+          "meaning": "Of these people, which ones are your classmates?",
+          "targets": "这些 人 哪些 是 你 同学",
+          "patterns": "G-shi G-de G-demonstrative G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "哪些人是学生，哪些人是老师？",
+          "words": "哪些 人 是 学生 ， 哪些 人 是 老师 ？",
+          "meaning": "Which people are students, and which are teachers?",
+          "targets": "哪些 人 是 学生 老师",
+          "patterns": "G-shi G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些人我不认识，哪些是你的朋友？",
+          "words": "那些 人 我 不 认识 ， 哪些 是 你 的 朋友 ？",
+          "meaning": "I do not know those people, which ones are your friends?",
+          "targets": "那些 人 我 不 认识 哪些 是 你 朋友",
+          "patterns": "G-shi G-bu G-de G-demonstrative G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些人，哪些是你的同学，哪些是你的朋友？",
+          "words": "这些 人 ， 哪些 是 你 的 同学 ， 哪些 是 你 的 朋友 ？",
+          "meaning": "Of these people, which are your classmates, and which are your friends?",
+          "targets": "这些 人 哪些 是 你 同学 朋友",
+          "patterns": "G-shi G-de G-demonstrative G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你怎么不高兴？",
+          "words": "你 怎么 不 高兴 ？",
+          "meaning": "Why are you not happy?",
+          "targets": "你 怎么 不 高兴",
+          "patterns": "G-bu G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他怎么不高兴？",
+          "words": "他 怎么 不 高兴 ？",
+          "meaning": "Why is he not happy?",
+          "targets": "他 怎么 不 高兴",
+          "patterns": "G-bu G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她怎么不高兴？",
+          "words": "她 怎么 不 高兴 ？",
+          "meaning": "Why is she not happy?",
+          "targets": "她 怎么 不 高兴",
+          "patterns": "G-bu G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你怎么不认识我？",
+          "words": "你 怎么 不 认识 我 ？",
+          "meaning": "How come you do not know me?",
+          "targets": "你 怎么 不 认识 我",
+          "patterns": "G-bu G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "大家怎么都不高兴？",
+          "words": "大家 怎么 都 不 高兴 ？",
+          "meaning": "Why is everyone unhappy?",
+          "targets": "大家 怎么 都 不 高兴",
+          "patterns": "G-bu G-ye-dou G-question-word G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你怎么不认识这个人？",
+          "words": "你 怎么 不 认识 这个 人 ？",
+          "meaning": "How come you do not know this person?",
+          "targets": "你 怎么 不 认识 这个 人",
+          "patterns": "G-bu G-demonstrative G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你怎么也不认识他们？",
+          "words": "你 怎么 也 不 认识 他们 ？",
+          "meaning": "How come you do not know them either?",
+          "targets": "你 怎么 也 不 认识 他们",
+          "patterns": "G-bu G-ye-dou G-question-word G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友怎么不高兴？",
+          "words": "我 的 朋友 怎么 不 高兴 ？",
+          "meaning": "Why is my friend not happy?",
+          "targets": "我 朋友 怎么 不 高兴",
+          "patterns": "G-bu G-de G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们怎么都不认识我？",
+          "words": "你们 怎么 都 不 认识 我 ？",
+          "meaning": "How come none of you know me?",
+          "targets": "你们 怎么 都 不 认识 我",
+          "patterns": "G-bu G-ye-dou G-question-word G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你怎么不认识他，他是我的朋友。",
+          "words": "你 怎么 不 认识 他 ， 他 是 我 的 朋友 。",
+          "meaning": "How come you do not know him, he is my friend.",
+          "targets": "你 怎么 不 认识 他 是 我 朋友",
+          "patterns": "G-shi G-bu G-de G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你怎么不认识她，她是我们的老师。",
+          "words": "你 怎么 不 认识 她 ， 她 是 我们 的 老师 。",
+          "meaning": "How come you do not know her, she is our teacher.",
+          "targets": "你 怎么 不 认识 她 是 我们 老师",
+          "patterns": "G-shi G-bu G-de G-question-word G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他怎么不认识我，我是他的同学。",
+          "words": "他 怎么 不 认识 我 ， 我 是 他 的 同学 。",
+          "meaning": "How come he does not know me, I am his classmate.",
+          "targets": "他 怎么 不 认识 我 是 同学",
+          "patterns": "G-shi G-bu G-de G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你怎么样？",
+          "words": "你 怎么样 ？",
+          "meaning": "How are you doing?",
+          "targets": "你 怎么样",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他怎么样？",
+          "words": "他 怎么样 ？",
+          "meaning": "How is he?",
+          "targets": "他 怎么样",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的朋友怎么样？",
+          "words": "你 的 朋友 怎么样 ？",
+          "meaning": "How is your friend?",
+          "targets": "你 朋友 怎么样",
+          "patterns": "G-de G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个人怎么样？",
+          "words": "这个 人 怎么样 ？",
+          "meaning": "What is this person like?",
+          "targets": "这个 人 怎么样",
+          "patterns": "G-demonstrative G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个老师怎么样？",
+          "words": "那个 老师 怎么样 ？",
+          "meaning": "What is that teacher like?",
+          "targets": "那个 老师 怎么样",
+          "patterns": "G-demonstrative G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我很好，你怎么样？",
+          "words": "我 很 好 ， 你 怎么样 ？",
+          "meaning": "I am fine, how about you?",
+          "targets": "我 很 好 你 怎么样",
+          "patterns": "G-hen G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我不太好，你怎么样？",
+          "words": "我 不 太 好 ， 你 怎么样 ？",
+          "meaning": "I am not so well, how about you?",
+          "targets": "我 不 太 好 你 怎么样",
+          "patterns": "G-bu G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你认识他吗？他怎么样？",
+          "words": "你 认识 他 吗 ？ 他 怎么样 ？",
+          "meaning": "Do you know him? What is he like?",
+          "targets": "你 认识 他 怎么样",
+          "patterns": "G-ma G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你认识那个老师吗？他怎么样？",
+          "words": "你 认识 那个 老师 吗 ？ 他 怎么样 ？",
+          "meaning": "Do you know that teacher? What is he like?",
+          "targets": "你 认识 那个 老师 他 怎么样",
+          "patterns": "G-demonstrative G-ma G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有点儿不高兴，你怎么样？",
+          "words": "我 有点儿 不 高兴 ， 你 怎么样 ？",
+          "meaning": "I am a little unhappy, how about you?",
+          "targets": "我 有点儿 不 高兴 你 怎么样",
+          "patterns": "G-bu G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个同学怎么样，你认识他吗？",
+          "words": "这个 同学 怎么样 ， 你 认识 他 吗 ？",
+          "meaning": "What is this classmate like, do you know him?",
+          "targets": "这个 同学 怎么样 你 认识 他",
+          "patterns": "G-demonstrative G-ma G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我很好，你怎么样，你的朋友怎么样？",
+          "words": "我 很 好 ， 你 怎么样 ， 你 的 朋友 怎么样 ？",
+          "meaning": "I am fine, how are you, and how is your friend?",
+          "targets": "我 很 好 你 怎么样 朋友",
+          "patterns": "G-de G-hen G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的老师怎么样，你们都很高兴吗？",
+          "words": "你 的 老师 怎么样 ， 你们 都 很 高兴 吗 ？",
+          "meaning": "How is your teacher, are you all very happy?",
+          "targets": "你 老师 怎么样 你们 都 很 高兴",
+          "patterns": "G-de G-hen G-ye-dou G-ma G-question-word G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "多少人？",
+          "words": "多少 人 ？",
+          "meaning": "How many people?",
+          "targets": "多少 人",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase"
+        },
+        {
+          "text": "你们多少人？",
+          "words": "你们 多少 人 ？",
+          "meaning": "How many of you are there?",
+          "targets": "你们 多少 人",
+          "patterns": "G-question-word G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase"
+        },
+        {
+          "text": "他们多少人？",
+          "words": "他们 多少 人 ？",
+          "meaning": "How many of them are there?",
+          "targets": "他们 多少 人",
+          "patterns": "G-question-word G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase"
+        }
+      ],
+      "story": [
+        {
+          "text": "对不起，请问您是谁？",
+          "words": "对不起 ， 请问 您 是 谁 ？",
+          "meaning": "Sorry, excuse me, who are you?",
+          "targets": "对不起 请问 您 是 谁",
+          "patterns": "G-shi G-question-word G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我是王先生。",
+          "words": "我 是 ~王:wáng 先生 。",
+          "meaning": "I am Mr. Wang.",
+          "targets": "我 是 先生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "您是医生吗？",
+          "words": "您 是 医生 吗 ？",
+          "meaning": "Are you a doctor?",
+          "targets": "您 是 医生",
+          "patterns": "G-shi G-ma G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "不是，我是老师。",
+          "words": "不 是 ， 我 是 老师 。",
+          "meaning": "No, I am a teacher.",
+          "targets": "不 是 我 老师",
+          "patterns": "G-shi G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "哪个是您的学生？",
+          "words": "哪个 是 您 的 学生 ？",
+          "meaning": "Which one is your student?",
+          "targets": "哪个 是 您 学生",
+          "patterns": "G-shi G-de G-question-word G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个人是我的学生。",
+          "words": "那个 人 是 我 的 学生 。",
+          "meaning": "That person is my student.",
+          "targets": "那个 人 是 我 学生",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他怎么样？",
+          "words": "他 怎么样 ？",
+          "meaning": "How is he?",
+          "targets": "他 怎么样",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他很好，谢谢！",
+          "words": "他 很 好 ， 谢谢 ！",
+          "meaning": "He is fine, thank you!",
+          "targets": "他 很 好 谢谢",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        }
+      ],
+      "questions": [
+        {
+          "id": "questions-q1",
+          "kind": "choice",
+          "prompt": "In the story, what is Mr. Wang?",
+          "options": "老师 / 医生 / 学生 / 朋友",
+          "answers": "老师",
+          "words": "老师 医生 学生 朋友",
+          "why": "He answers 我是老师: I am a teacher. The other person only asks whether he is a doctor, and the student is the one he points at."
+        },
+        {
+          "id": "questions-q2",
+          "kind": "choice",
+          "prompt": "Which question means \"Who is that?\"",
+          "options": "那是谁？ / 那是什么？ / 那些是谁？ / 那些是什么？",
+          "answers": "那是谁？",
+          "words": "那 是 谁 什么 那些",
+          "why": "谁 asks about a person and 什么 asks about a thing. 那 is one, 那些 is several: 那是谁 asks about one person."
+        },
+        {
+          "id": "questions-q3",
+          "kind": "typed",
+          "prompt": "Write in characters: Who is he?",
+          "options": "",
+          "answers": "他是谁",
+          "words": "他 是 谁",
+          "why": "The question word 谁 stands where the answer would be: 他是老师 becomes 他是谁. It does not move to the front as who does in English."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "names-countries",
@@ -3856,9 +5618,1120 @@
       "skills": "",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "我叫李明。",
+          "words": "我 叫 ~李明:lǐmíng 。",
+          "meaning": "My name is Li Ming.",
+          "targets": "我 叫",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她叫王红。",
+          "words": "她 叫 ~王红:wánghóng 。",
+          "meaning": "Her name is Wang Hong.",
+          "targets": "她 叫",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他叫张伟。",
+          "words": "他 叫 ~张伟:zhāngwěi 。",
+          "meaning": "His name is Zhang Wei.",
+          "targets": "他 叫",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你叫什么名字？",
+          "words": "你 叫 什么 名字 ？",
+          "meaning": "What is your name?",
+          "targets": "你 叫 什么 名字",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他叫什么名字？",
+          "words": "他 叫 什么 名字 ？",
+          "meaning": "What is his name?",
+          "targets": "他 叫 什么 名字",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她叫什么名字？",
+          "words": "她 叫 什么 名字 ？",
+          "meaning": "What is her name?",
+          "targets": "她 叫 什么 名字",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "您叫什么名字？",
+          "words": "您 叫 什么 名字 ？",
+          "meaning": "What is your name? (polite)",
+          "targets": "您 叫 什么 名字",
+          "patterns": "G-question-word G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师叫什么名字？",
+          "words": "老师 叫 什么 名字 ？",
+          "meaning": "What is the teacher's name?",
+          "targets": "老师 叫 什么 名字",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的老师叫李明。",
+          "words": "我 的 老师 叫 ~李明:lǐmíng 。",
+          "meaning": "My teacher is called Li Ming.",
+          "targets": "我 老师 叫",
+          "patterns": "G-de",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的名字是什么？",
+          "words": "你 的 名字 是 什么 ？",
+          "meaning": "What is your name?",
+          "targets": "你 名字 是 什么",
+          "patterns": "G-shi G-de G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的名字是李明。",
+          "words": "我 的 名字 是 ~李明:lǐmíng 。",
+          "meaning": "My name is Li Ming.",
+          "targets": "我 名字 是",
+          "patterns": "G-shi G-de",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他的名字是什么？",
+          "words": "他 的 名字 是 什么 ？",
+          "meaning": "What is his name?",
+          "targets": "他 名字 是 什么",
+          "patterns": "G-shi G-de G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的名字。",
+          "words": "这 是 我 的 名字 。",
+          "meaning": "This is my name.",
+          "targets": "这 是 我 名字",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的名字真好。",
+          "words": "你 的 名字 真 好 。",
+          "meaning": "Your name is really nice.",
+          "targets": "你 名字 真 好",
+          "patterns": "G-de",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的朋友叫什么名字？",
+          "words": "你 的 朋友 叫 什么 名字 ？",
+          "meaning": "What is your friend's name?",
+          "targets": "你 朋友 叫 什么 名字",
+          "patterns": "G-de G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "请问，您的老师叫什么名字？",
+          "words": "请问 ， 您 的 老师 叫 什么 名字 ？",
+          "meaning": "Excuse me, what is your teacher's name?",
+          "targets": "请问 您 老师 叫 什么 名字",
+          "patterns": "G-de G-question-word G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你认识那个叫李明的人吗？",
+          "words": "你 认识 那个 叫 ~李明:lǐmíng 的 人 吗 ？",
+          "meaning": "Do you know the person called Li Ming?",
+          "targets": "你 认识 那个 叫 人",
+          "patterns": "G-de G-demonstrative G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "对不起，请问您的名字是什么？",
+          "words": "对不起 ， 请问 您 的 名字 是 什么 ？",
+          "meaning": "Sorry, excuse me, what is your name?",
+          "targets": "对不起 请问 您 名字 是 什么",
+          "patterns": "G-shi G-de G-question-word G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的朋友的名字是什么？",
+          "words": "你 的 朋友 的 名字 是 什么 ？",
+          "meaning": "What is your friend's name?",
+          "targets": "你 朋友 名字 是 什么",
+          "patterns": "G-shi G-de G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们老师的名字是什么？",
+          "words": "你们 老师 的 名字 是 什么 ？",
+          "meaning": "What is your teacher's name?",
+          "targets": "你们 老师 名字 是 什么",
+          "patterns": "G-shi G-de G-question-word G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好，我叫李明，你呢？",
+          "words": "你好 ， 我 叫 ~李明:lǐmíng ， 你 呢 ？",
+          "meaning": "Hello, my name is Li Ming, and you?",
+          "targets": "你好 我 叫 你",
+          "patterns": "G-ne",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的名字是李明，你呢？",
+          "words": "我 的 名字 是 ~李明:lǐmíng ， 你 呢 ？",
+          "meaning": "My name is Li Ming, and you?",
+          "targets": "我 名字 是 你",
+          "patterns": "G-shi G-de G-ne",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好，我叫李明，我是中国人。",
+          "words": "你好 ， 我 叫 ~李明:lǐmíng ， 我 是 中国 人 。",
+          "meaning": "Hello, my name is Li Ming, and I am Chinese.",
+          "targets": "你好 我 叫 是 中国 人",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我是学生，我叫王红。",
+          "words": "我 是 学生 ， 我 叫 ~王红:wánghóng 。",
+          "meaning": "I am a student, and my name is Wang Hong.",
+          "targets": "我 是 学生 叫",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他叫什么名字，你认识他吗？",
+          "words": "他 叫 什么 名字 ， 你 认识 他 吗 ？",
+          "meaning": "What is his name, do you know him?",
+          "targets": "他 叫 什么 名字 你 认识",
+          "patterns": "G-ma G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我不认识你，你的名字是什么？",
+          "words": "我 不 认识 你 ， 你 的 名字 是 什么 ？",
+          "meaning": "I do not know you, what is your name?",
+          "targets": "我 不 认识 你 名字 是 什么",
+          "patterns": "G-shi G-bu G-de G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好，我的名字是李明，你叫什么名字？",
+          "words": "你好 ， 我 的 名字 是 ~李明:lǐmíng ， 你 叫 什么 名字 ？",
+          "meaning": "Hello, my name is Li Ming, what is your name?",
+          "targets": "你好 我 名字 是 你 叫 什么",
+          "patterns": "G-shi G-de G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的名字是李明，他的名字是王红。",
+          "words": "我 的 名字 是 ~李明:lǐmíng ， 他 的 名字 是 ~王红:wánghóng 。",
+          "meaning": "My name is Li Ming, and his name is Wang Hong.",
+          "targets": "我 名字 是 他",
+          "patterns": "G-shi G-de",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我是中国人。",
+          "words": "我 是 中国 人 。",
+          "meaning": "I am Chinese.",
+          "targets": "我 是 中国 人",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是中国人。",
+          "words": "他 是 中国 人 。",
+          "meaning": "He is Chinese.",
+          "targets": "他 是 中国 人",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她不是中国人。",
+          "words": "她 不 是 中国 人 。",
+          "meaning": "She is not Chinese.",
+          "targets": "她 不 是 中国 人",
+          "patterns": "G-shi G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你是中国人吗？",
+          "words": "你 是 中国 人 吗 ？",
+          "meaning": "Are you Chinese?",
+          "targets": "你 是 中国 人",
+          "patterns": "G-shi G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师是中国人。",
+          "words": "老师 是 中国 人 。",
+          "meaning": "The teacher is Chinese.",
+          "targets": "老师 是 中国 人",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们都是中国人。",
+          "words": "我们 都 是 中国 人 。",
+          "meaning": "We are all Chinese.",
+          "targets": "我们 都 是 中国 人",
+          "patterns": "G-shi G-ye-dou G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你是哪国人？",
+          "words": "你 是 哪 国 人 ？",
+          "meaning": "Which country are you from?",
+          "targets": "你 是 哪 国 人",
+          "patterns": "G-shi G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是哪国人？",
+          "words": "他 是 哪 国 人 ？",
+          "meaning": "Which country is he from?",
+          "targets": "他 是 哪 国 人",
+          "patterns": "G-shi G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她是哪国人？",
+          "words": "她 是 哪 国 人 ？",
+          "meaning": "Which country is she from?",
+          "targets": "她 是 哪 国 人",
+          "patterns": "G-shi G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "您是哪国人？",
+          "words": "您 是 哪 国 人 ？",
+          "meaning": "Which country are you from? (polite)",
+          "targets": "您 是 哪 国 人",
+          "patterns": "G-shi G-question-word G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友是中国人。",
+          "words": "我 的 朋友 是 中国 人 。",
+          "meaning": "My friend is Chinese.",
+          "targets": "我 朋友 是 中国 人",
+          "patterns": "G-shi G-de",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个学生不是中国人。",
+          "words": "那个 学生 不 是 中国 人 。",
+          "meaning": "That student is not Chinese.",
+          "targets": "那个 学生 不 是 中国 人",
+          "patterns": "G-shi G-bu G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你认识那个中国人吗？",
+          "words": "你 认识 那个 中国 人 吗 ？",
+          "meaning": "Do you know that Chinese person?",
+          "targets": "你 认识 那个 中国 人",
+          "patterns": "G-demonstrative G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的朋友是哪国人？",
+          "words": "你 的 朋友 是 哪 国 人 ？",
+          "meaning": "Which country is your friend from?",
+          "targets": "你 朋友 是 哪 国 人",
+          "patterns": "G-shi G-de G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个学生是哪国人？",
+          "words": "那个 学生 是 哪 国 人 ？",
+          "meaning": "Which country is that student from?",
+          "targets": "那个 学生 是 哪 国 人",
+          "patterns": "G-shi G-demonstrative G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们的老师是哪国人？",
+          "words": "你们 的 老师 是 哪 国 人 ？",
+          "meaning": "Which country is your teacher from?",
+          "targets": "你们 老师 是 哪 国 人",
+          "patterns": "G-shi G-de G-question-word G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我是中国人，你是哪国人？",
+          "words": "我 是 中国 人 ， 你 是 哪 国 人 ？",
+          "meaning": "I am Chinese, which country are you from?",
+          "targets": "我 是 中国 人 你 哪 国",
+          "patterns": "G-shi G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我是中国人，我的朋友也是中国人。",
+          "words": "我 是 中国 人 ， 我 的 朋友 也 是 中国 人 。",
+          "meaning": "I am Chinese, and my friend is Chinese too.",
+          "targets": "我 是 中国 人 朋友 也",
+          "patterns": "G-shi G-de G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好，我是中国人，你是哪国人？",
+          "words": "你好 ， 我 是 中国 人 ， 你 是 哪 国 人 ？",
+          "meaning": "Hello, I am Chinese, which country are you from?",
+          "targets": "你好 我 是 中国 人 你 哪 国",
+          "patterns": "G-shi G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "请问，您是哪国人，您说汉语吗？",
+          "words": "请问 ， 您 是 哪 国 人 ， 您 说 汉语 吗 ？",
+          "meaning": "Excuse me, which country are you from, do you speak Chinese?",
+          "targets": "请问 您 是 哪 国 人 说 汉语",
+          "patterns": "G-shi G-ma G-question-word G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是我的同学，他是哪国人？",
+          "words": "他 是 我 的 同学 ， 他 是 哪 国 人 ？",
+          "meaning": "He is my classmate, which country is he from?",
+          "targets": "他 是 我 同学 哪 国 人",
+          "patterns": "G-shi G-de G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我说汉语。",
+          "words": "我 说 汉语 。",
+          "meaning": "I speak Chinese.",
+          "targets": "我 说 汉语",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你说汉语吗？",
+          "words": "你 说 汉语 吗 ？",
+          "meaning": "Do you speak Chinese?",
+          "targets": "你 说 汉语",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他不说汉语。",
+          "words": "他 不 说 汉语 。",
+          "meaning": "He does not speak Chinese.",
+          "targets": "他 不 说 汉语",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的汉语很好。",
+          "words": "我 的 汉语 很 好 。",
+          "meaning": "My Chinese is very good.",
+          "targets": "我 汉语 很 好",
+          "patterns": "G-de G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的汉语真好！",
+          "words": "你 的 汉语 真 好 ！",
+          "meaning": "Your Chinese is really good!",
+          "targets": "你 汉语 真 好",
+          "patterns": "G-de",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们说汉语。",
+          "words": "我们 说 汉语 。",
+          "meaning": "We speak Chinese.",
+          "targets": "我们 说 汉语",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她的汉语不太好。",
+          "words": "她 的 汉语 不 太 好 。",
+          "meaning": "Her Chinese is not very good.",
+          "targets": "她 汉语 不 太 好",
+          "patterns": "G-bu G-de",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的汉语怎么样？",
+          "words": "你 的 汉语 怎么样 ？",
+          "meaning": "How is your Chinese?",
+          "targets": "你 汉语 怎么样",
+          "patterns": "G-de G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的朋友都说汉语吗？",
+          "words": "你 的 朋友 都 说 汉语 吗 ？",
+          "meaning": "Do your friends all speak Chinese?",
+          "targets": "你 朋友 都 说 汉语",
+          "patterns": "G-de G-ye-dou G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的汉语不太好，你呢？",
+          "words": "我 的 汉语 不 太 好 ， 你 呢 ？",
+          "meaning": "My Chinese is not very good, and yours?",
+          "targets": "我 汉语 不 太 好 你",
+          "patterns": "G-bu G-de G-ne",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我是中国人，我说汉语。",
+          "words": "我 是 中国 人 ， 我 说 汉语 。",
+          "meaning": "I am Chinese, and I speak Chinese.",
+          "targets": "我 是 中国 人 说 汉语",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的汉语不太好，你的汉语很好。",
+          "words": "我 的 汉语 不 太 好 ， 你 的 汉语 很 好 。",
+          "meaning": "My Chinese is not very good, but your Chinese is.",
+          "targets": "我 汉语 不 太 好 你 很",
+          "patterns": "G-bu G-de G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他不是中国人，他也说汉语。",
+          "words": "他 不 是 中国 人 ， 他 也 说 汉语 。",
+          "meaning": "He is not Chinese, but he speaks Chinese too.",
+          "targets": "他 不 是 中国 人 也 说 汉语",
+          "patterns": "G-shi G-bu G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师说汉语，学生也说汉语。",
+          "words": "老师 说 汉语 ， 学生 也 说 汉语 。",
+          "meaning": "The teacher speaks Chinese, and the students speak Chinese too.",
+          "targets": "老师 说 汉语 学生 也",
+          "patterns": "G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我说中文。",
+          "words": "我 说 中文 。",
+          "meaning": "I speak Chinese.",
+          "targets": "我 说 中文",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你说中文吗？",
+          "words": "你 说 中文 吗 ？",
+          "meaning": "Do you speak Chinese?",
+          "targets": "你 说 中文",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他的中文很好。",
+          "words": "他 的 中文 很 好 。",
+          "meaning": "His Chinese is very good.",
+          "targets": "他 中文 很 好",
+          "patterns": "G-de G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的中文不太好。",
+          "words": "我 的 中文 不 太 好 。",
+          "meaning": "My Chinese is not very good.",
+          "targets": "我 中文 不 太 好",
+          "patterns": "G-bu G-de",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "她们都说中文。",
+          "words": "她们 都 说 中文 。",
+          "meaning": "They all speak Chinese.",
+          "targets": "她们 都 说 中文",
+          "patterns": "G-ye-dou G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我不说中文。",
+          "words": "我 不 说 中文 。",
+          "meaning": "I do not speak Chinese.",
+          "targets": "我 不 说 中文",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友都说中文。",
+          "words": "我 的 朋友 都 说 中文 。",
+          "meaning": "My friends all speak Chinese.",
+          "targets": "我 朋友 都 说 中文",
+          "patterns": "G-de G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们都说中文吗？",
+          "words": "你们 都 说 中文 吗 ？",
+          "meaning": "Do you all speak Chinese?",
+          "targets": "你们 都 说 中文",
+          "patterns": "G-ye-dou G-ma G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "对不起，我的中文不太好。",
+          "words": "对不起 ， 我 的 中文 不 太 好 。",
+          "meaning": "Sorry, my Chinese is not very good.",
+          "targets": "对不起 我 中文 不 太 好",
+          "patterns": "G-bu G-de",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好，你们都说中文吗？",
+          "words": "你好 ， 你们 都 说 中文 吗 ？",
+          "meaning": "Hello, do you all speak Chinese?",
+          "targets": "你好 你们 都 说 中文",
+          "patterns": "G-ye-dou G-ma G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我是中国人，我说中文。",
+          "words": "我 是 中国 人 ， 我 说 中文 。",
+          "meaning": "I am Chinese, and I speak Chinese.",
+          "targets": "我 是 中国 人 说 中文",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的中文不太好，你的中文很好。",
+          "words": "我 的 中文 不 太 好 ， 你 的 中文 很 好 。",
+          "meaning": "My Chinese is not very good, but your Chinese is.",
+          "targets": "我 中文 不 太 好 你 很",
+          "patterns": "G-bu G-de G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好，我叫李明，我说中文。",
+          "words": "你好 ， 我 叫 ~李明:lǐmíng ， 我 说 中文 。",
+          "meaning": "Hello, my name is Li Ming, and I speak Chinese.",
+          "targets": "你好 我 叫 说 中文",
+          "patterns": "",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你说什么？",
+          "words": "你 说 什么 ？",
+          "meaning": "What did you say?",
+          "targets": "你 说 什么",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他说什么？",
+          "words": "他 说 什么 ？",
+          "meaning": "What does he say?",
+          "targets": "他 说 什么",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "谁说汉语？",
+          "words": "谁 说 汉语 ？",
+          "meaning": "Who speaks Chinese?",
+          "targets": "谁 说 汉语",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请你说。",
+          "words": "请 你 说 。",
+          "meaning": "Please, go on and speak.",
+          "targets": "请 你 说",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们都说什么？",
+          "words": "你们 都 说 什么 ？",
+          "meaning": "What are you all saying?",
+          "targets": "你们 都 说 什么",
+          "patterns": "G-ye-dou G-question-word G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你怎么不说汉语？",
+          "words": "你 怎么 不 说 汉语 ？",
+          "meaning": "Why do you not speak Chinese?",
+          "targets": "你 怎么 不 说 汉语",
+          "patterns": "G-bu G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请您说中文。",
+          "words": "请 您 说 中文 。",
+          "meaning": "Please speak Chinese.",
+          "targets": "请 您 说 中文",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "谁说汉语，谁不说汉语？",
+          "words": "谁 说 汉语 ， 谁 不 说 汉语 ？",
+          "meaning": "Who speaks Chinese, and who does not?",
+          "targets": "谁 说 汉语 不",
+          "patterns": "G-bu G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们是中国人，都说汉语。",
+          "words": "他们 是 中国 人 ， 都 说 汉语 。",
+          "meaning": "They are Chinese, and they all speak Chinese.",
+          "targets": "他们 是 中国 人 都 说 汉语",
+          "patterns": "G-shi G-ye-dou G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他不说话。",
+          "words": "他 不 说话 。",
+          "meaning": "He does not say anything.",
+          "targets": "他 不 说话",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "小朋友不说话。",
+          "words": "小朋友 不 说话 。",
+          "meaning": "The child does not say anything.",
+          "targets": "小朋友 不 说话",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你怎么不说话？",
+          "words": "你 怎么 不 说话 ？",
+          "meaning": "Why are you not saying anything?",
+          "targets": "你 怎么 不 说话",
+          "patterns": "G-bu G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和朋友说话。",
+          "words": "我 和 朋友 说话 。",
+          "meaning": "I am talking with my friend.",
+          "targets": "我 和 朋友 说话",
+          "patterns": "G-conj-he",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师和学生说话。",
+          "words": "老师 和 学生 说话 。",
+          "meaning": "The teacher is talking with the students.",
+          "targets": "老师 和 学生 说话",
+          "patterns": "G-conj-he",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他和同学说话。",
+          "words": "他 和 同学 说话 。",
+          "meaning": "He is talking with his classmates.",
+          "targets": "他 和 同学 说话",
+          "patterns": "G-conj-he",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "大家都不说话。",
+          "words": "大家 都 不 说话 。",
+          "meaning": "Nobody is talking.",
+          "targets": "大家 都 不 说话",
+          "patterns": "G-bu G-ye-dou G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个小朋友怎么不说话？",
+          "words": "那个 小朋友 怎么 不 说话 ？",
+          "meaning": "Why does that child not say anything?",
+          "targets": "那个 小朋友 怎么 不 说话",
+          "patterns": "G-bu G-demonstrative G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友和我的老师说话。",
+          "words": "我 的 朋友 和 我 的 老师 说话 。",
+          "meaning": "My friend is talking with my teacher.",
+          "targets": "我 朋友 和 老师 说话",
+          "patterns": "G-de G-conj-he",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你和朋友怎么都不说话？",
+          "words": "你 和 朋友 怎么 都 不 说话 ？",
+          "meaning": "Why are you and your friend both not saying anything?",
+          "targets": "你 和 朋友 怎么 都 不 说话",
+          "patterns": "G-bu G-ye-dou G-conj-he G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们大家都不太说话。",
+          "words": "我们 大家 都 不 太 说话 。",
+          "meaning": "None of us talks very much.",
+          "targets": "我们 大家 都 不 太 说话",
+          "patterns": "G-bu G-ye-dou G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你怎么不说话，你不高兴吗？",
+          "words": "你 怎么 不 说话 ， 你 不 高兴 吗 ？",
+          "meaning": "Why are you not saying anything, are you unhappy?",
+          "targets": "你 怎么 不 说话 高兴",
+          "patterns": "G-bu G-ma G-question-word",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他不高兴，他不说话。",
+          "words": "他 不 高兴 ， 他 不 说话 。",
+          "meaning": "He is unhappy, he does not say anything.",
+          "targets": "他 不 高兴 说话",
+          "patterns": "G-bu",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "小朋友不高兴，也不说话。",
+          "words": "小朋友 不 高兴 ， 也 不 说话 。",
+          "meaning": "The child is unhappy and does not say anything.",
+          "targets": "小朋友 不 高兴 也 说话",
+          "patterns": "G-bu G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        }
+      ],
+      "story": [
+        {
+          "text": "她叫王红。",
+          "words": "她 叫 ~王红:wánghóng 。",
+          "meaning": "Her name is Wang Hong.",
+          "targets": "她 叫",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她是中国人。",
+          "words": "她 是 中国 人 。",
+          "meaning": "She is Chinese.",
+          "targets": "她 是 中国 人",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她的汉语很好。",
+          "words": "她 的 汉语 很 好 。",
+          "meaning": "Her Chinese is very good.",
+          "targets": "她 汉语 很 好",
+          "patterns": "G-de G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他叫李明。",
+          "words": "他 叫 ~李明:lǐmíng 。",
+          "meaning": "His name is Li Ming.",
+          "targets": "他 叫",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他不是中国人。",
+          "words": "他 不 是 中国 人 。",
+          "meaning": "He is not Chinese.",
+          "targets": "他 不 是 中国 人",
+          "patterns": "G-shi G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他的汉语不太好。",
+          "words": "他 的 汉语 不 太 好 。",
+          "meaning": "His Chinese is not very good.",
+          "targets": "他 汉语 不 太 好",
+          "patterns": "G-bu G-de",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "她和他是同学。",
+          "words": "她 和 他 是 同学 。",
+          "meaning": "She and he are classmates.",
+          "targets": "她 和 他 是 同学",
+          "patterns": "G-shi G-conj-he",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们说话。",
+          "words": "他们 说话 。",
+          "meaning": "They talk.",
+          "targets": "他们 说话",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "大家都很高兴。",
+          "words": "大家 都 很 高兴 。",
+          "meaning": "Everyone is very happy.",
+          "targets": "大家 都 很 高兴",
+          "patterns": "G-hen G-ye-dou G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        }
+      ],
+      "questions": [
+        {
+          "id": "names-countries-q1",
+          "kind": "choice",
+          "prompt": "In the story, who is not Chinese?",
+          "options": "他 / 她 / 他们",
+          "answers": "他",
+          "words": "他 她 他们",
+          "why": "The story says 他不是中国人: he is not Chinese. 她是中国人, so she is Chinese, and 他们 means both of them."
+        },
+        {
+          "id": "names-countries-q2",
+          "kind": "choice",
+          "prompt": "In the story, what are the two people to each other?",
+          "options": "同学 / 老师 / 医生 / 朋友",
+          "answers": "同学",
+          "words": "同学 老师 医生 朋友",
+          "why": "The story says 她和他是同学: she and he are classmates. Nothing says they are teachers or doctors."
+        },
+        {
+          "id": "names-countries-q3",
+          "kind": "typed",
+          "prompt": "Write in characters: What is your name?",
+          "options": "",
+          "answers": "你叫什么名字|你的名字是什么",
+          "words": "你 叫 什么 名字 的 是",
+          "why": "Ask for a name with 叫 and 什么: 你叫什么名字. 你的名字是什么 means the same."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "counting-things",
@@ -3869,9 +6742,640 @@
       "skills": "Q2",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "他们是两个学生。",
+          "words": "他们 是 两 个 学生 。",
+          "meaning": "They are two students.",
+          "targets": "他们 是 两 个 学生",
+          "patterns": "G-shi G-measure G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是两个学生。",
+          "words": "这 是 两 个 学生 。",
+          "meaning": "These are two students.",
+          "targets": "这 是 两 个 学生",
+          "patterns": "G-shi G-demonstrative G-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那两个人是老师。",
+          "words": "那 两 个 人 是 老师 。",
+          "meaning": "Those two people are teachers.",
+          "targets": "那 两 个 人 是 老师",
+          "patterns": "G-shi G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们是两个人。",
+          "words": "我们 是 两 个 人 。",
+          "meaning": "There are two of us.",
+          "targets": "我们 是 两 个 人",
+          "patterns": "G-shi G-measure G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她是一个老师。",
+          "words": "她 是 一 个 老师 。",
+          "meaning": "She is a teacher.",
+          "targets": "她 是 一 个 老师",
+          "patterns": "G-shi G-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是一个医生。",
+          "words": "他 是 一 个 医生 。",
+          "meaning": "He is a doctor.",
+          "targets": "他 是 一 个 医生",
+          "patterns": "G-shi G-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我是一个学生。",
+          "words": "我 是 一 个 学生 。",
+          "meaning": "I am a student.",
+          "targets": "我 是 一 个 学生",
+          "patterns": "G-shi G-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是一个小朋友。",
+          "words": "这 是 一 个 小朋友 。",
+          "meaning": "This is a child.",
+          "targets": "这 是 一 个 小朋友",
+          "patterns": "G-shi G-demonstrative G-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们是三个人。",
+          "words": "他们 是 三 个 人 。",
+          "meaning": "There are three of them.",
+          "targets": "他们 是 三 个 人",
+          "patterns": "G-shi G-measure G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们是三个医生。",
+          "words": "他们 是 三 个 医生 。",
+          "meaning": "They are three doctors.",
+          "targets": "他们 是 三 个 医生",
+          "patterns": "G-shi G-measure G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们两个人是朋友。",
+          "words": "我们 两 个 人 是 朋友 。",
+          "meaning": "The two of us are friends.",
+          "targets": "我们 两 个 人 是 朋友",
+          "patterns": "G-shi G-measure G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们三个人是同学。",
+          "words": "他们 三 个 人 是 同学 。",
+          "meaning": "The three of them are classmates.",
+          "targets": "他们 三 个 人 是 同学",
+          "patterns": "G-shi G-measure G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这两个人是我的老师。",
+          "words": "这 两 个 人 是 我 的 老师 。",
+          "meaning": "These two people are my teachers.",
+          "targets": "这 两 个 人 是 我 老师",
+          "patterns": "G-shi G-de G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那两个学生是我同学。",
+          "words": "那 两 个 学生 是 我 同学 。",
+          "meaning": "Those two students are my classmates.",
+          "targets": "那 两 个 学生 是 我 同学",
+          "patterns": "G-shi G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这三个人是我的同学。",
+          "words": "这 三 个 人 是 我 的 同学 。",
+          "meaning": "These three people are my classmates.",
+          "targets": "这 三 个 人 是 我 同学",
+          "patterns": "G-shi G-de G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们五个人是我的朋友。",
+          "words": "他们 五 个 人 是 我 的 朋友 。",
+          "meaning": "The five of them are my friends.",
+          "targets": "他们 五 个 人 是 我 朋友",
+          "patterns": "G-shi G-de G-measure G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们四个人是同学。",
+          "words": "我们 四 个 人 是 同学 。",
+          "meaning": "The four of us are classmates.",
+          "targets": "我们 四 个 人 是 同学",
+          "patterns": "G-shi G-measure G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友是一个医生。",
+          "words": "我 的 朋友 是 一 个 医生 。",
+          "meaning": "My friend is a doctor.",
+          "targets": "我 朋友 是 一 个 医生",
+          "patterns": "G-shi G-de G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们是两个人，他们是三个人。",
+          "words": "我们 是 两 个 人 ， 他们 是 三 个 人 。",
+          "meaning": "There are two of us, and there are three of them.",
+          "targets": "我们 是 两 个 人 他们 三",
+          "patterns": "G-shi G-measure G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这两个人是学生，那三个人是老师。",
+          "words": "这 两 个 人 是 学生 ， 那 三 个 人 是 老师 。",
+          "meaning": "These two people are students, and those three people are teachers.",
+          "targets": "这 两 个 人 是 学生 那 三 老师",
+          "patterns": "G-shi G-demonstrative G-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们两个人是同学，他们两个人是朋友。",
+          "words": "我们 两 个 人 是 同学 ， 他们 两 个 人 是 朋友 。",
+          "meaning": "We two are classmates, and they two are friends.",
+          "targets": "我们 两 个 人 是 同学 他们 朋友",
+          "patterns": "G-shi G-measure G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我是一个学生，他是一个老师。",
+          "words": "我 是 一 个 学生 ， 他 是 一 个 老师 。",
+          "meaning": "I am a student, and he is a teacher.",
+          "targets": "我 是 一 个 学生 他 老师",
+          "patterns": "G-shi G-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是一个医生，她是一个老师。",
+          "words": "他 是 一 个 医生 ， 她 是 一 个 老师 。",
+          "meaning": "He is a doctor, and she is a teacher.",
+          "targets": "他 是 一 个 医生 她 老师",
+          "patterns": "G-shi G-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那两个人是我的朋友，这三个人是我的同学。",
+          "words": "那 两 个 人 是 我 的 朋友 ， 这 三 个 人 是 我 的 同学 。",
+          "meaning": "Those two people are my friends, and these three people are my classmates.",
+          "targets": "那 两 个 人 是 我 朋友 这 三 同学",
+          "patterns": "G-shi G-de G-demonstrative G-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们三口人。",
+          "words": "我们 三 口 人 。",
+          "meaning": "There are three of us in the family.",
+          "targets": "我们 三 口 人",
+          "patterns": "G-measure G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase"
+        },
+        {
+          "text": "他们五口人。",
+          "words": "他们 五 口 人 。",
+          "meaning": "There are five of them in the family.",
+          "targets": "他们 五 口 人",
+          "patterns": "G-measure G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase"
+        },
+        {
+          "text": "他们四口人。",
+          "words": "他们 四 口 人 。",
+          "meaning": "There are four of them in the family.",
+          "targets": "他们 四 口 人",
+          "patterns": "G-measure G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase"
+        },
+        {
+          "text": "我是第一个。",
+          "words": "我 是 第 一 个 。",
+          "meaning": "I am the first.",
+          "targets": "我 是 第 一 个",
+          "patterns": "G-shi G-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是第二个。",
+          "words": "他 是 第 二 个 。",
+          "meaning": "He is the second.",
+          "targets": "他 是 第 二 个",
+          "patterns": "G-shi G-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她是第三个。",
+          "words": "她 是 第 三 个 。",
+          "meaning": "She is the third.",
+          "targets": "她 是 第 三 个",
+          "patterns": "G-shi G-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是第四个。",
+          "words": "那 是 第 四 个 。",
+          "meaning": "That is the fourth.",
+          "targets": "那 是 第 四 个",
+          "patterns": "G-shi G-demonstrative G-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是第二个人。",
+          "words": "他 是 第 二 个 人 。",
+          "meaning": "He is the second person.",
+          "targets": "他 是 第 二 个 人",
+          "patterns": "G-shi G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "第一个人是老师。",
+          "words": "第 一 个 人 是 老师 。",
+          "meaning": "The first person is a teacher.",
+          "targets": "第 一 个 人 是 老师",
+          "patterns": "G-shi G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "第一个人是我的老师。",
+          "words": "第 一 个 人 是 我 的 老师 。",
+          "meaning": "The first person is my teacher.",
+          "targets": "第 一 个 人 是 我 老师",
+          "patterns": "G-shi G-de G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是第三个学生。",
+          "words": "他 是 第 三 个 学生 。",
+          "meaning": "He is the third student.",
+          "targets": "他 是 第 三 个 学生",
+          "patterns": "G-shi G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "她是第二个老师。",
+          "words": "她 是 第 二 个 老师 。",
+          "meaning": "She is the second teacher.",
+          "targets": "她 是 第 二 个 老师",
+          "patterns": "G-shi G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是我的第一个老师。",
+          "words": "他 是 我 的 第 一 个 老师 。",
+          "meaning": "He was my first teacher.",
+          "targets": "他 是 我 第 一 个 老师",
+          "patterns": "G-shi G-de G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "她是我们的第二个老师。",
+          "words": "她 是 我们 的 第 二 个 老师 。",
+          "meaning": "She is our second teacher.",
+          "targets": "她 是 我们 第 二 个 老师",
+          "patterns": "G-shi G-de G-measure G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我是第一个，你是第二个。",
+          "words": "我 是 第 一 个 ， 你 是 第 二 个 。",
+          "meaning": "I am the first, and you are the second.",
+          "targets": "我 是 第 一 个 你 二",
+          "patterns": "G-shi G-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是第三个，她是第四个。",
+          "words": "他 是 第 三 个 ， 她 是 第 四 个 。",
+          "meaning": "He is the third, and she is the fourth.",
+          "targets": "他 是 第 三 个 她 四",
+          "patterns": "G-shi G-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "第一个人是医生，第二个人是老师。",
+          "words": "第 一 个 人 是 医生 ， 第 二 个 人 是 老师 。",
+          "meaning": "The first person is a doctor, and the second person is a teacher.",
+          "targets": "第 一 个 人 是 医生 二 老师",
+          "patterns": "G-shi G-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "第五个人是我，第六个人是他。",
+          "words": "第 五 个 人 是 我 ， 第 六 个 人 是 他 。",
+          "meaning": "The fifth person is me, and the sixth person is him.",
+          "targets": "第 五 个 人 是 我 六 他",
+          "patterns": "G-shi G-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "一半是男同学。",
+          "words": "一半 是 男 同学 。",
+          "meaning": "Half are male classmates.",
+          "targets": "一半 是 男 同学",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "一半是女同学。",
+          "words": "一半 是 女 同学 。",
+          "meaning": "Half are female classmates.",
+          "targets": "一半 是 女 同学",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "一半是学生。",
+          "words": "一半 是 学生 。",
+          "meaning": "Half are students.",
+          "targets": "一半 是 学生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "一半是老师。",
+          "words": "一半 是 老师 。",
+          "meaning": "Half are teachers.",
+          "targets": "一半 是 老师",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "一半的人是学生。",
+          "words": "一半 的 人 是 学生 。",
+          "meaning": "Half of the people are students.",
+          "targets": "一半 人 是 学生",
+          "patterns": "G-shi G-de",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "一半的学生是女同学。",
+          "words": "一半 的 学生 是 女 同学 。",
+          "meaning": "Half of the students are female classmates.",
+          "targets": "一半 学生 是 女 同学",
+          "patterns": "G-shi G-de",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些人一半是我的朋友。",
+          "words": "这些 人 一半 是 我 的 朋友 。",
+          "meaning": "Half of these people are my friends.",
+          "targets": "这些 人 一半 是 我 朋友",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些学生一半是男同学。",
+          "words": "那些 学生 一半 是 男 同学 。",
+          "meaning": "Half of those students are male classmates.",
+          "targets": "那些 学生 一半 是 男 同学",
+          "patterns": "G-shi G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "一半是男同学，一半是女同学。",
+          "words": "一半 是 男 同学 ， 一半 是 女 同学 。",
+          "meaning": "Half are male classmates, and half are female classmates.",
+          "targets": "一半 是 男 同学 女",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些人一半是学生，一半是老师。",
+          "words": "这些 人 一半 是 学生 ， 一半 是 老师 。",
+          "meaning": "Half of these people are students, and half are teachers.",
+          "targets": "这些 人 一半 是 学生 老师",
+          "patterns": "G-shi G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些人，一半是医生，一半是老师。",
+          "words": "那些 人 ， 一半 是 医生 ， 一半 是 老师 。",
+          "meaning": "Of those people, half are doctors and half are teachers.",
+          "targets": "那些 人 一半 是 医生 老师",
+          "patterns": "G-shi G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        }
+      ],
+      "story": [
+        {
+          "text": "这些人是我的同学。",
+          "words": "这些 人 是 我 的 同学 。",
+          "meaning": "These people are my classmates.",
+          "targets": "这些 人 是 我 同学",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们是六个人。",
+          "words": "我们 是 六 个 人 。",
+          "meaning": "There are six of us.",
+          "targets": "我们 是 六 个 人",
+          "patterns": "G-shi G-measure G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "一半是男同学，一半是女同学。",
+          "words": "一半 是 男 同学 ， 一半 是 女 同学 。",
+          "meaning": "Half are male classmates, and half are female classmates.",
+          "targets": "一半 是 男 同学 女",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我是第一个。",
+          "words": "我 是 第 一 个 。",
+          "meaning": "I am the first.",
+          "targets": "我 是 第 一 个",
+          "patterns": "G-shi G-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你是第二个。",
+          "words": "你 是 第 二 个 。",
+          "meaning": "You are the second.",
+          "targets": "你 是 第 二 个",
+          "patterns": "G-shi G-measure",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是第三个，她是第四个。",
+          "words": "他 是 第 三 个 ， 她 是 第 四 个 。",
+          "meaning": "He is the third, and she is the fourth.",
+          "targets": "他 是 第 三 个 她 四",
+          "patterns": "G-shi G-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那两个人是我们的老师。",
+          "words": "那 两 个 人 是 我们 的 老师 。",
+          "meaning": "Those two people are our teachers.",
+          "targets": "那 两 个 人 是 我们 老师",
+          "patterns": "G-shi G-de G-demonstrative G-measure G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        }
+      ],
+      "questions": [
+        {
+          "id": "counting-things-q1",
+          "kind": "choice",
+          "prompt": "In the story, how many people are classmates?",
+          "options": "六个人 / 三个人 / 两个人 / 八个人",
+          "answers": "六个人",
+          "words": "六 个 人 三 两 八",
+          "why": "The speaker says 我们是六个人: we are six people, and they are all classmates. 两个人 are the two teachers, and 八个人 would count the teachers too."
+        },
+        {
+          "id": "counting-things-q2",
+          "kind": "choice",
+          "prompt": "In the story, what place does the speaker take?",
+          "options": "第一个 / 第二个 / 第三个 / 第四个",
+          "answers": "第一个",
+          "words": "第 一 个 二 三 四",
+          "why": "The speaker says 我是第一个: I am the first. 第 before a number makes it an order: 第二个 is the second, which is the person spoken to."
+        },
+        {
+          "id": "counting-things-q3",
+          "kind": "typed",
+          "prompt": "Write in characters: two people.",
+          "options": "",
+          "answers": "两个人",
+          "words": "两 个 人",
+          "why": "Before a measure word such as 个, two is 两, not 二: 两个人. 二 is for counting and for numbers like 二十."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "having",
@@ -3882,9 +7386,1300 @@
       "skills": "L3 G3",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "我有两个朋友。",
+          "words": "我 有 两 个 朋友 。",
+          "meaning": "I have two friends.",
+          "targets": "我 有 两 个 朋友",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他有一只猫。",
+          "words": "他 有 一 只 猫 。",
+          "meaning": "He has a cat.",
+          "targets": "他 有 一 只 猫",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她有一只狗。",
+          "words": "她 有 一 只 狗 。",
+          "meaning": "She has a dog.",
+          "targets": "她 有 一 只 狗",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一本书。",
+          "words": "我 有 一 本 书 。",
+          "meaning": "I have a book.",
+          "targets": "我 有 一 本 书",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有电话。",
+          "words": "我 有 电话 。",
+          "meaning": "I have a phone.",
+          "targets": "我 有 电话",
+          "patterns": "G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们有两只狗。",
+          "words": "他们 有 两 只 狗 。",
+          "meaning": "They have two dogs.",
+          "targets": "他们 有 两 只 狗",
+          "patterns": "G-measure G-you G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师有两本书。",
+          "words": "老师 有 两 本 书 。",
+          "meaning": "The teacher has two books.",
+          "targets": "老师 有 两 本 书",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们有三个老师。",
+          "words": "我们 有 三 个 老师 。",
+          "meaning": "We have three teachers.",
+          "targets": "我们 有 三 个 老师",
+          "patterns": "G-measure G-you G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个杯子。",
+          "words": "我 有 一 个 杯子 。",
+          "meaning": "I have a cup.",
+          "targets": "我 有 一 个 杯子",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友有两只猫。",
+          "words": "我 的 朋友 有 两 只 猫 。",
+          "meaning": "My friend has two cats.",
+          "targets": "我 朋友 有 两 只 猫",
+          "patterns": "G-de G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的老师有一只狗。",
+          "words": "我 的 老师 有 一 只 狗 。",
+          "meaning": "My teacher has a dog.",
+          "targets": "我 老师 有 一 只 狗",
+          "patterns": "G-de G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个学生有三本书。",
+          "words": "那个 学生 有 三 本 书 。",
+          "meaning": "That student has three books.",
+          "targets": "那个 学生 有 三 本 书",
+          "patterns": "G-demonstrative G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个小朋友有一只猫。",
+          "words": "这个 小朋友 有 一 只 猫 。",
+          "meaning": "This child has a cat.",
+          "targets": "这个 小朋友 有 一 只 猫",
+          "patterns": "G-demonstrative G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个朋友是医生。",
+          "words": "我 有 一 个 朋友 是 医生 。",
+          "meaning": "I have a friend who is a doctor.",
+          "targets": "我 有 一 个 朋友 是 医生",
+          "patterns": "G-shi G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友有两个杯子。",
+          "words": "我 的 朋友 有 两 个 杯子 。",
+          "meaning": "My friend has two cups.",
+          "targets": "我 朋友 有 两 个 杯子",
+          "patterns": "G-de G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一只猫，他有一只狗。",
+          "words": "我 有 一 只 猫 ， 他 有 一 只 狗 。",
+          "meaning": "I have a cat, and he has a dog.",
+          "targets": "我 有 一 只 猫 他 狗",
+          "patterns": "G-measure G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有两本书，他有三本书。",
+          "words": "我 有 两 本 书 ， 他 有 三 本 书 。",
+          "meaning": "I have two books, and he has three books.",
+          "targets": "我 有 两 本 书 他 三",
+          "patterns": "G-measure G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "她有一个电话，我有两个电话。",
+          "words": "她 有 一 个 电话 ， 我 有 两 个 电话 。",
+          "meaning": "She has one phone, and I have two phones.",
+          "targets": "她 有 一 个 电话 我 两",
+          "patterns": "G-measure G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个杯子，他有两个杯子。",
+          "words": "我 有 一 个 杯子 ， 他 有 两 个 杯子 。",
+          "meaning": "I have one cup, and he has two cups.",
+          "targets": "我 有 一 个 杯子 他 两",
+          "patterns": "G-measure G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个朋友，他是医生。",
+          "words": "我 有 一 个 朋友 ， 他 是 医生 。",
+          "meaning": "I have a friend, and he is a doctor.",
+          "targets": "我 有 一 个 朋友 他 是 医生",
+          "patterns": "G-shi G-measure G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我没有电话。",
+          "words": "我 没有 电话 。",
+          "meaning": "I do not have a phone.",
+          "targets": "我 没有 电话",
+          "patterns": "G-meiyou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他没有朋友。",
+          "words": "他 没有 朋友 。",
+          "meaning": "He has no friends.",
+          "targets": "他 没有 朋友",
+          "patterns": "G-meiyou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你没有书。",
+          "words": "你 没有 书 。",
+          "meaning": "You do not have a book.",
+          "targets": "你 没有 书",
+          "patterns": "G-meiyou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们没有狗。",
+          "words": "我们 没有 狗 。",
+          "meaning": "We do not have a dog.",
+          "targets": "我们 没有 狗",
+          "patterns": "G-meiyou G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她没有猫。",
+          "words": "她 没有 猫 。",
+          "meaning": "She does not have a cat.",
+          "targets": "她 没有 猫",
+          "patterns": "G-meiyou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友没有电话。",
+          "words": "我 的 朋友 没有 电话 。",
+          "meaning": "My friend does not have a phone.",
+          "targets": "我 朋友 没有 电话",
+          "patterns": "G-de G-meiyou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师没有那本书。",
+          "words": "老师 没有 那 本 书 。",
+          "meaning": "The teacher does not have that book.",
+          "targets": "老师 没有 那 本 书",
+          "patterns": "G-demonstrative G-measure G-meiyou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的同学没有这本书。",
+          "words": "我 的 同学 没有 这 本 书 。",
+          "meaning": "My classmate does not have this book.",
+          "targets": "我 同学 没有 这 本 书",
+          "patterns": "G-de G-demonstrative G-measure G-meiyou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友没有那只狗。",
+          "words": "我 的 朋友 没有 那 只 狗 。",
+          "meaning": "My friend does not have that dog.",
+          "targets": "我 朋友 没有 那 只 狗",
+          "patterns": "G-de G-demonstrative G-measure G-meiyou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个小朋友没有狗，没有猫。",
+          "words": "那个 小朋友 没有 狗 ， 没有 猫 。",
+          "meaning": "That child has no dog and no cat.",
+          "targets": "那个 小朋友 没有 狗 猫",
+          "patterns": "G-demonstrative G-meiyou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一只猫，我没有狗。",
+          "words": "我 有 一 只 猫 ， 我 没有 狗 。",
+          "meaning": "I have a cat, and I do not have a dog.",
+          "targets": "我 有 一 只 猫 没有 狗",
+          "patterns": "G-measure G-you G-meiyou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他有电话，他没有书。",
+          "words": "他 有 电话 ， 他 没有 书 。",
+          "meaning": "He has a phone, but he does not have a book.",
+          "targets": "他 有 电话 没有 书",
+          "patterns": "G-you G-meiyou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我没有电话，我的朋友有电话。",
+          "words": "我 没有 电话 ， 我 的 朋友 有 电话 。",
+          "meaning": "I do not have a phone, but my friend does.",
+          "targets": "我 没有 电话 朋友 有",
+          "patterns": "G-de G-you G-meiyou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "她有两个朋友，我没有朋友。",
+          "words": "她 有 两 个 朋友 ， 我 没有 朋友 。",
+          "meaning": "She has two friends, but I have no friends.",
+          "targets": "她 有 两 个 朋友 我 没有",
+          "patterns": "G-measure G-you G-meiyou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师有一个电话，学生没有电话。",
+          "words": "老师 有 一 个 电话 ， 学生 没有 电话 。",
+          "meaning": "The teacher has a phone, but the students do not have a phone.",
+          "targets": "老师 有 一 个 电话 学生 没有",
+          "patterns": "G-measure G-you G-meiyou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有事。",
+          "words": "我 有 事 。",
+          "meaning": "I have something to do.",
+          "targets": "我 有 事",
+          "patterns": "G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他有事。",
+          "words": "他 有 事 。",
+          "meaning": "He has something to do.",
+          "targets": "他 有 事",
+          "patterns": "G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师有事。",
+          "words": "老师 有 事 。",
+          "meaning": "The teacher has something to do.",
+          "targets": "老师 有 事",
+          "patterns": "G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的事。",
+          "words": "这 是 我 的 事 。",
+          "meaning": "This is my business.",
+          "targets": "这 是 我 事",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是他的事。",
+          "words": "那 是 他 的 事 。",
+          "meaning": "That is his business.",
+          "targets": "那 是 他 事",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这不是我的事。",
+          "words": "这 不 是 我 的 事 。",
+          "meaning": "This is not my business.",
+          "targets": "这 不 是 我 事",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一件事。",
+          "words": "我 有 一 件 事 。",
+          "meaning": "I have something to say.",
+          "targets": "我 有 一 件 事",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他有一件事。",
+          "words": "他 有 一 件 事 。",
+          "meaning": "He has something to say.",
+          "targets": "他 有 一 件 事",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有两件事。",
+          "words": "我 有 两 件 事 。",
+          "meaning": "I have two things to say.",
+          "targets": "我 有 两 件 事",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这件事是我的事。",
+          "words": "这 件 事 是 我 的 事 。",
+          "meaning": "This matter is my business.",
+          "targets": "这 件 事 是 我",
+          "patterns": "G-shi G-de G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那件事是他的事。",
+          "words": "那 件 事 是 他 的 事 。",
+          "meaning": "That matter is his business.",
+          "targets": "那 件 事 是 他",
+          "patterns": "G-shi G-de G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这不是你的事。",
+          "words": "这 不 是 你 的 事 。",
+          "meaning": "This is not your business.",
+          "targets": "这 不 是 你 事",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那不是我朋友的事。",
+          "words": "那 不 是 我 朋友 的 事 。",
+          "meaning": "That is not my friend's business.",
+          "targets": "那 不 是 我 朋友 事",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这件事是我们大家的事。",
+          "words": "这 件 事 是 我们 大家 的 事 。",
+          "meaning": "This matter is everyone's business.",
+          "targets": "这 件 事 是 我们 大家",
+          "patterns": "G-shi G-de G-demonstrative G-measure G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那件事是我朋友的事。",
+          "words": "那 件 事 是 我 朋友 的 事 。",
+          "meaning": "That matter is my friend's business.",
+          "targets": "那 件 事 是 我 朋友",
+          "patterns": "G-shi G-de G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那件事不是我同学的事。",
+          "words": "那 件 事 不 是 我 同学 的 事 。",
+          "meaning": "That matter is not my classmate's business.",
+          "targets": "那 件 事 不 是 我 同学",
+          "patterns": "G-shi G-bu G-de G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是你的事，不是我的事。",
+          "words": "这 是 你 的 事 ， 不 是 我 的 事 。",
+          "meaning": "This is your business, not mine.",
+          "targets": "这 是 你 事 不 我",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那件事是他们的事，不是我们的事。",
+          "words": "那 件 事 是 他们 的 事 ， 不 是 我们 的 事 。",
+          "meaning": "That matter is their business, not ours.",
+          "targets": "那 件 事 是 他们 不 我们",
+          "patterns": "G-shi G-bu G-de G-demonstrative G-measure G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一件事，他有两件事。",
+          "words": "我 有 一 件 事 ， 他 有 两 件 事 。",
+          "meaning": "I have one thing to say, and he has two.",
+          "targets": "我 有 一 件 事 他 两",
+          "patterns": "G-measure G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这件事是我们的事，不是你们的事。",
+          "words": "这 件 事 是 我们 的 事 ， 不 是 你们 的 事 。",
+          "meaning": "This matter is our business, not yours.",
+          "targets": "这 件 事 是 我们 不 你们",
+          "patterns": "G-shi G-bu G-de G-demonstrative G-measure G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的书。",
+          "words": "这 是 我 的 书 。",
+          "meaning": "This is my book.",
+          "targets": "这 是 我 书",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是你的书。",
+          "words": "那 是 你 的 书 。",
+          "meaning": "That is your book.",
+          "targets": "那 是 你 书",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这本书是老师的。",
+          "words": "这 本 书 是 老师 的 。",
+          "meaning": "This book is the teacher's.",
+          "targets": "这 本 书 是 老师",
+          "patterns": "G-shi G-de G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些书是学生的。",
+          "words": "那些 书 是 学生 的 。",
+          "meaning": "Those books are the students'.",
+          "targets": "那些 书 是 学生",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那本书是我同学的。",
+          "words": "那 本 书 是 我 同学 的 。",
+          "meaning": "That book is my classmate's.",
+          "targets": "那 本 书 是 我 同学",
+          "patterns": "G-shi G-de G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这本书不是我的。",
+          "words": "这 本 书 不 是 我 的 。",
+          "meaning": "This book is not mine.",
+          "targets": "这 本 书 不 是 我",
+          "patterns": "G-shi G-bu G-de G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些是我朋友的书。",
+          "words": "这些 是 我 朋友 的 书 。",
+          "meaning": "These are my friend's books.",
+          "targets": "这些 是 我 朋友 书",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是老师的书，不是我的。",
+          "words": "那 是 老师 的 书 ， 不 是 我 的 。",
+          "meaning": "That is the teacher's book, not mine.",
+          "targets": "那 是 老师 书 不 我",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这本书是我的，那本书是老师的。",
+          "words": "这 本 书 是 我 的 ， 那 本 书 是 老师 的 。",
+          "meaning": "This book is mine, and that book is the teacher's.",
+          "targets": "这 本 书 是 我 那 老师",
+          "patterns": "G-shi G-de G-demonstrative G-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有三本书，我的朋友有两本书。",
+          "words": "我 有 三 本 书 ， 我 的 朋友 有 两 本 书 。",
+          "meaning": "I have three books, and my friend has two books.",
+          "targets": "我 有 三 本 书 朋友 两",
+          "patterns": "G-de G-measure G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的书，那是你的书。",
+          "words": "这 是 我 的 书 ， 那 是 你 的 书 。",
+          "meaning": "This is my book, and that is your book.",
+          "targets": "这 是 我 书 那 你",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是我的猫。",
+          "words": "那 是 我 的 猫 。",
+          "meaning": "That is my cat.",
+          "targets": "那 是 我 猫",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这只猫是我的。",
+          "words": "这 只 猫 是 我 的 。",
+          "meaning": "This cat is mine.",
+          "targets": "这 只 猫 是 我",
+          "patterns": "G-shi G-de G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他没有猫。",
+          "words": "他 没有 猫 。",
+          "meaning": "He does not have a cat.",
+          "targets": "他 没有 猫",
+          "patterns": "G-meiyou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们有两只猫。",
+          "words": "我们 有 两 只 猫 。",
+          "meaning": "We have two cats.",
+          "targets": "我们 有 两 只 猫",
+          "patterns": "G-measure G-you G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那只猫是我朋友的。",
+          "words": "那 只 猫 是 我 朋友 的 。",
+          "meaning": "That cat is my friend's.",
+          "targets": "那 只 猫 是 我 朋友",
+          "patterns": "G-shi G-de G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这不是我的猫。",
+          "words": "这 不 是 我 的 猫 。",
+          "meaning": "This is not my cat.",
+          "targets": "这 不 是 我 猫",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这只猫是我的，那只猫是你的。",
+          "words": "这 只 猫 是 我 的 ， 那 只 猫 是 你 的 。",
+          "meaning": "This cat is mine, and that cat is yours.",
+          "targets": "这 只 猫 是 我 那 你",
+          "patterns": "G-shi G-de G-demonstrative G-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一只猫，我朋友有两只猫。",
+          "words": "我 有 一 只 猫 ， 我 朋友 有 两 只 猫 。",
+          "meaning": "I have one cat, and my friend has two cats.",
+          "targets": "我 有 一 只 猫 朋友 两",
+          "patterns": "G-measure G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的猫，那是他的猫。",
+          "words": "这 是 我 的 猫 ， 那 是 他 的 猫 。",
+          "meaning": "This is my cat, and that is his cat.",
+          "targets": "这 是 我 猫 那 他",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一只狗。",
+          "words": "我 有 一 只 狗 。",
+          "meaning": "I have a dog.",
+          "targets": "我 有 一 只 狗",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是他的狗。",
+          "words": "那 是 他 的 狗 。",
+          "meaning": "That is his dog.",
+          "targets": "那 是 他 狗",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那只狗是我的。",
+          "words": "那 只 狗 是 我 的 。",
+          "meaning": "That dog is mine.",
+          "targets": "那 只 狗 是 我",
+          "patterns": "G-shi G-de G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我没有狗。",
+          "words": "我 没有 狗 。",
+          "meaning": "I do not have a dog.",
+          "targets": "我 没有 狗",
+          "patterns": "G-meiyou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她有两只狗。",
+          "words": "她 有 两 只 狗 。",
+          "meaning": "She has two dogs.",
+          "targets": "她 有 两 只 狗",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这只狗是我同学的。",
+          "words": "这 只 狗 是 我 同学 的 。",
+          "meaning": "This dog is my classmate's.",
+          "targets": "这 只 狗 是 我 同学",
+          "patterns": "G-shi G-de G-demonstrative G-measure",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的老师有两只狗。",
+          "words": "我 的 老师 有 两 只 狗 。",
+          "meaning": "My teacher has two dogs.",
+          "targets": "我 老师 有 两 只 狗",
+          "patterns": "G-de G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这不是我的狗。",
+          "words": "这 不 是 我 的 狗 。",
+          "meaning": "This is not my dog.",
+          "targets": "这 不 是 我 狗",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这只狗是你的，那只狗是我的。",
+          "words": "这 只 狗 是 你 的 ， 那 只 狗 是 我 的 。",
+          "meaning": "This dog is yours, and that dog is mine.",
+          "targets": "这 只 狗 是 你 那 我",
+          "patterns": "G-shi G-de G-demonstrative G-measure",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的狗，那是我朋友的狗。",
+          "words": "这 是 我 的 狗 ， 那 是 我 朋友 的 狗 。",
+          "meaning": "This is my dog, and that is my friend's dog.",
+          "targets": "这 是 我 狗 那 朋友",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的杯子。",
+          "words": "这 是 我 的 杯子 。",
+          "meaning": "This is my cup.",
+          "targets": "这 是 我 杯子",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是你的杯子。",
+          "words": "那 是 你 的 杯子 。",
+          "meaning": "That is your cup.",
+          "targets": "那 是 你 杯子",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个杯子是老师的。",
+          "words": "这个 杯子 是 老师 的 。",
+          "meaning": "This cup is the teacher's.",
+          "targets": "这个 杯子 是 老师",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些杯子是我的。",
+          "words": "那些 杯子 是 我 的 。",
+          "meaning": "Those cups are mine.",
+          "targets": "那些 杯子 是 我",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个杯子是我同学的。",
+          "words": "那个 杯子 是 我 同学 的 。",
+          "meaning": "That cup is my classmate's.",
+          "targets": "那个 杯子 是 我 同学",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这不是我的杯子。",
+          "words": "这 不 是 我 的 杯子 。",
+          "meaning": "This is not my cup.",
+          "targets": "这 不 是 我 杯子",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个杯子是我的，那个杯子是你的。",
+          "words": "这个 杯子 是 我 的 ， 那个 杯子 是 你 的 。",
+          "meaning": "This cup is mine, and that cup is yours.",
+          "targets": "这个 杯子 是 我 那个 你",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的杯子，那是老师的杯子。",
+          "words": "这 是 我 的 杯子 ， 那 是 老师 的 杯子 。",
+          "meaning": "This is my cup, and that is the teacher's cup.",
+          "targets": "这 是 我 杯子 那 老师",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的桌子。",
+          "words": "这 是 我 的 桌子 。",
+          "meaning": "This is my table.",
+          "targets": "这 是 我 桌子",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是老师的桌子。",
+          "words": "那 是 老师 的 桌子 。",
+          "meaning": "That is the teacher's table.",
+          "targets": "那 是 老师 桌子",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些是学生的桌子。",
+          "words": "这些 是 学生 的 桌子 。",
+          "meaning": "These are the students' tables.",
+          "targets": "这些 是 学生 桌子",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是我同学的桌子。",
+          "words": "那 是 我 同学 的 桌子 。",
+          "meaning": "That is my classmate's table.",
+          "targets": "那 是 我 同学 桌子",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这不是我的桌子。",
+          "words": "这 不 是 我 的 桌子 。",
+          "meaning": "This is not my table.",
+          "targets": "这 不 是 我 桌子",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是你们老师的桌子。",
+          "words": "那 是 你们 老师 的 桌子 。",
+          "meaning": "That is your teacher's table.",
+          "targets": "那 是 你们 老师 桌子",
+          "patterns": "G-shi G-de G-demonstrative G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是老师的桌子，那是学生的桌子。",
+          "words": "这 是 老师 的 桌子 ， 那 是 学生 的 桌子 。",
+          "meaning": "This is the teacher's table, and that is the student's table.",
+          "targets": "这 是 老师 桌子 那 学生",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的桌子，那是我朋友的桌子。",
+          "words": "这 是 我 的 桌子 ， 那 是 我 朋友 的 桌子 。",
+          "meaning": "This is my table, and that is my friend's table.",
+          "targets": "这 是 我 桌子 那 朋友",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这不是我的桌子，这是老师的桌子。",
+          "words": "这 不 是 我 的 桌子 ， 这 是 老师 的 桌子 。",
+          "meaning": "This is not my table, this is the teacher's table.",
+          "targets": "这 不 是 我 桌子 老师",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的椅子。",
+          "words": "这 是 我 的 椅子 。",
+          "meaning": "This is my chair.",
+          "targets": "这 是 我 椅子",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是你的椅子。",
+          "words": "那 是 你 的 椅子 。",
+          "meaning": "That is your chair.",
+          "targets": "那 是 你 椅子",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那些椅子是学生的。",
+          "words": "那些 椅子 是 学生 的 。",
+          "meaning": "Those chairs are the students'.",
+          "targets": "那些 椅子 是 学生",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是我同学的椅子。",
+          "words": "那 是 我 同学 的 椅子 。",
+          "meaning": "That is my classmate's chair.",
+          "targets": "那 是 我 同学 椅子",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这不是我的椅子。",
+          "words": "这 不 是 我 的 椅子 。",
+          "meaning": "This is not my chair.",
+          "targets": "这 不 是 我 椅子",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是你们老师的椅子。",
+          "words": "那 是 你们 老师 的 椅子 。",
+          "meaning": "That is your teacher's chair.",
+          "targets": "那 是 你们 老师 椅子",
+          "patterns": "G-shi G-de G-demonstrative G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是老师的椅子，那是学生的椅子。",
+          "words": "这 是 老师 的 椅子 ， 那 是 学生 的 椅子 。",
+          "meaning": "This is the teacher's chair, and that is the student's chair.",
+          "targets": "这 是 老师 椅子 那 学生",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的椅子，那是我朋友的椅子。",
+          "words": "这 是 我 的 椅子 ， 那 是 我 朋友 的 椅子 。",
+          "meaning": "This is my chair, and that is my friend's chair.",
+          "targets": "这 是 我 椅子 那 朋友",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这不是我的椅子，这是老师的椅子。",
+          "words": "这 不 是 我 的 椅子 ， 这 是 老师 的 椅子 。",
+          "meaning": "This is not my chair, this is the teacher's chair.",
+          "targets": "这 不 是 我 椅子 老师",
+          "patterns": "G-shi G-bu G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他有电话。",
+          "words": "他 有 电话 。",
+          "meaning": "He has a phone.",
+          "targets": "他 有 电话",
+          "patterns": "G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的电话。",
+          "words": "这 是 我 的 电话 。",
+          "meaning": "This is my phone.",
+          "targets": "这 是 我 电话",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是他的电话。",
+          "words": "那 是 他 的 电话 。",
+          "meaning": "That is his phone.",
+          "targets": "那 是 他 电话",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的电话是五六七八九。",
+          "words": "我 的 电话 是 五 六 七 八 九 。",
+          "meaning": "My phone number is 5 6 7 8 9.",
+          "targets": "我 电话 是 五 六 七 八 九",
+          "patterns": "G-shi G-de",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师的电话是三二一四五。",
+          "words": "老师 的 电话 是 三 二 一 四 五 。",
+          "meaning": "The teacher's phone number is 3 2 1 4 5.",
+          "targets": "老师 电话 是 三 二 一 四 五",
+          "patterns": "G-shi G-de",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那是我朋友的电话。",
+          "words": "那 是 我 朋友 的 电话 。",
+          "meaning": "That is my friend's phone.",
+          "targets": "那 是 我 朋友 电话",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的电话是一二三四五，你的电话是六七八九零。",
+          "words": "我 的 电话 是 一 二 三 四 五 ， 你 的 电话 是 六 七 八 九 零 。",
+          "meaning": "My phone number is 1 2 3 4 5, and yours is 6 7 8 9 0.",
+          "targets": "我 电话 是 一 二 三 四 五 你 六 七 八 九 零",
+          "patterns": "G-shi G-de",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这是我的电话，那是老师的电话。",
+          "words": "这 是 我 的 电话 ， 那 是 老师 的 电话 。",
+          "meaning": "This is my phone, and that is the teacher's phone.",
+          "targets": "这 是 我 电话 那 老师",
+          "patterns": "G-shi G-de G-demonstrative",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个电话，他没有电话。",
+          "words": "我 有 一 个 电话 ， 他 没有 电话 。",
+          "meaning": "I have a phone, but he does not have a phone.",
+          "targets": "我 有 一 个 电话 他 没有",
+          "patterns": "G-measure G-you G-meiyou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        }
+      ],
+      "story": [
+        {
+          "text": "我有两个朋友。",
+          "words": "我 有 两 个 朋友 。",
+          "meaning": "I have two friends.",
+          "targets": "我 有 两 个 朋友",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "一个朋友有一只猫。",
+          "words": "一 个 朋友 有 一 只 猫 。",
+          "meaning": "One friend has a cat.",
+          "targets": "一 个 朋友 有 只 猫",
+          "patterns": "G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "一个朋友有一只狗。",
+          "words": "一 个 朋友 有 一 只 狗 。",
+          "meaning": "The other friend has a dog.",
+          "targets": "一 个 朋友 有 只 狗",
+          "patterns": "G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我没有猫，我没有狗。",
+          "words": "我 没有 猫 ， 我 没有 狗 。",
+          "meaning": "I do not have a cat, and I do not have a dog.",
+          "targets": "我 没有 猫 狗",
+          "patterns": "G-meiyou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个电话。",
+          "words": "我 有 一 个 电话 。",
+          "meaning": "I have a phone.",
+          "targets": "我 有 一 个 电话",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友没有电话。",
+          "words": "我 的 朋友 没有 电话 。",
+          "meaning": "My friends do not have phones.",
+          "targets": "我 朋友 没有 电话",
+          "patterns": "G-de G-meiyou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        }
+      ],
+      "questions": [
+        {
+          "id": "having-q1",
+          "kind": "choice",
+          "prompt": "In the story, one friend has a pet that is not a dog. What is it?",
+          "options": "猫 / 狗 / 书 / 杯子",
+          "answers": "猫",
+          "words": "猫 狗 书 杯子",
+          "why": "The story says 一个朋友有一只猫: one friend has a cat. The other friend has the dog."
+        },
+        {
+          "id": "having-q2",
+          "kind": "choice",
+          "prompt": "In the story, what does the speaker have that the friends do not?",
+          "options": "电话 / 猫 / 狗 / 书",
+          "answers": "电话",
+          "words": "电话 猫 狗 书",
+          "why": "The speaker says 我有一个电话, and then 我的朋友没有电话: the friends have no phone. The cat and the dog belong to the friends."
+        },
+        {
+          "id": "having-q3",
+          "kind": "typed",
+          "prompt": "Write in characters: I do not have a book.",
+          "options": "",
+          "answers": "我没有书",
+          "words": "我 没有 书",
+          "why": "Put 没有 right before what you do not have: 我没有书. 有 is the opposite: 我有书."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "family",

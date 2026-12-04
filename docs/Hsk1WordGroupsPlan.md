@@ -158,7 +158,7 @@ files are the source).
 - A drawn picture is named on the entry: `"image": "ren.svg"` (a file name of lower-case letters, digits, - and _, unique, in
   course/images/) and `"imageAlt": "A person standing and smiling"` (what the picture shows, in a sentence of at most 140
   bytes, no "picture of"). An entry has both or neither, and only picture entries have them. Words not drawn yet stay marked
-  `picture` without an image: the first five groups are drawn (24 pictures, see below); later groups are drawn with their
+  `picture` without an image: groups 1 to 10 are drawn (33 pictures, see below); later groups are drawn with their
   content leaves.
 - The style guide, for all pictures:
   - square, `viewBox="0 0 120 120"`, no width or height; each picture is its own rounded card (a 120 by 120 rounded
@@ -189,7 +189,7 @@ files are the source).
   raster image or external reference; every file in the folder is named by an entry; the contact sheet is current.
 - The first five groups: me-and-you has 人; greetings has 你好, 好, 谢谢, 对不起, 再见, 高兴; people has 学生, 老师, 朋友, 医生,
   同学, 大家, 小朋友; very-also-all has no concrete word (all contrast); numbers has 一 to 十 (零, 百 and 千 are contrast).
-  That is 24 pictures. The pronouns, 请, 请问, 认识, 见, 没关系 and 没事 are contrast: none has a scene that cannot be read as another
+  That is 24 pictures. Groups 6 to 10 add 说, 口, 书, 猫, 狗, 杯子, 桌子, 椅子 and 电话 (33 in all). The pronouns, 请, 请问, 认识, 见, 没关系 and 没事 are contrast: none has a scene that cannot be read as another
   word.
 
 ## 4. Stories
