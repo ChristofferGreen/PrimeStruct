@@ -2834,4 +2834,94 @@ TEST_CASE("String plus a non-String still reports a numeric-operand error with o
   CHECK(script.diagnostics().find("arithmetic operators require numeric operands") != std::string::npos);
 }
 
+// ---- text chains with literals and views ------------------------------------------------------------------------------
+
+namespace {
+struct ConcatCase {
+  const char *expression;
+  const char *expected;
+  int allocations;
+};
+
+// Each chain has the text it is written to give and allocates once for the whole chain (stringFromI32 inside a chain
+// is one more block of its own). Only the text module is imported.
+const ConcatCase ConcatCases[] = {
+    {"a + \"!\"", "ab!", 1},
+    {"\"<\" + a", "<ab", 1},
+    {"a + \"-\" + b", "ab-42", 1},
+    {"\"[\" + a + b + \"]\"", "[ab42]", 1},
+    {"v + \"?\"", "ab?", 1},
+    {"\"<\" + v", "<ab", 1},
+    {"v + v", "abab", 1},
+    {"\".\" + v + b + \"/x\"", ".ab42/x", 1},
+    {"\"/todos/\" + stringFromI32(7) + \"/toggle\"", "/todos/7/toggle", 2},
+    {"a + (\"-\" + b) + \"-\" + a", "ab-42-ab", 1},
+    {"a + \"\"", "ab", 1},
+};
+
+std::string textConcatProgram() {
+  std::string body = "import /std/text/*\n\n"
+                     "[return<void> effects(heap_alloc, io_out)]\nreport([String] got, [String] "
+                     "want, [u64] used) {\n"
+                     "  print_line(got.count())\n"
+                     "  print_line(if(got == want, then() { 1i32 }, else() { 0i32 }))\n"
+                     "  print_line(convert<i32>(used))\n}\n\n"
+                     "[return<int> effects(heap_alloc, io_out)]\nmain() {\n"
+                     "  [String] a{stringFrom(\"ab\")}\n  [String] b{stringFromI32(42)}\n"
+                     "  [/std/text/view/StringView] v{a.view()}\n";
+  int index = 0;
+  for (const ConcatCase &item : ConcatCases) {
+    const std::string n = std::to_string(index++);
+    body += std::string("  [String] want") + n + "{stringFrom(\"" + item.expected + "\")}\n";
+    body += "  [u64] before" + n + "{stringHeapAllocations()}\n";
+    body += std::string("  [String] got") + n + "{" + item.expression + "}\n";
+    body += "  [u64] used" + n + "{stringHeapAllocations() - before" + n + "}\n";
+    body += "  report(got" + n + ", want" + n + ", used" + n + ")\n";
+  }
+  // Two literals still fold to one literal at compile time.
+  body += "  print_line(\"ab\" + \"cd\")\n";
+  return body + "  return(0i32)\n}\n";
+}
+
+std::string textConcatExpected() {
+  std::string out;
+  for (const ConcatCase &item : ConcatCases) {
+    out += std::to_string(std::strlen(item.expected)) + "\n1\n" + std::to_string(item.allocations) +
+           "\n";
+  }
+  return out + "abcd\n";
+}
+
+bool compilesWithOnlyTextModule(const std::string &main) {
+  ScriptEngine engine;
+  const auto script =
+      engine.compileSource("/text_concat_negative.prime", "import /std/text/*\n\n" + main);
+  return script.valid();
+}
+} // namespace
+
+TEST_CASE("chains of Strings, literals and views allocate once on the VM") {
+  CHECK(vmOutput(textConcatProgram()) == textConcatExpected());
+}
+
+TEST_CASE("chains of Strings, literals and views allocate once through optexe") {
+  CHECK(optexeOutput("text_concat", textConcatProgram()) == textConcatExpected());
+}
+
+TEST_CASE("a text chain with a number or without heap_alloc is still an error") {
+  const std::string head =
+      "[return<int> effects(heap_alloc)]\nmain() {\n  [String] a{stringFrom(\"ab\")}\n";
+  CHECK_FALSE(compilesWithOnlyTextModule(
+      head + "  [String] r{\"x\" + a + 1i32}\n  return(r.count())\n}\n"));
+  CHECK_FALSE(
+      compilesWithOnlyTextModule(head + "  [String] r{1i32 + a}\n  return(r.count())\n}\n"));
+  CHECK_FALSE(
+      compilesWithOnlyTextModule(head + "  [String] r{\"x\" + 1i32}\n  return(r.count())\n}\n"));
+  CHECK(compilesWithOnlyTextModule(head + "  [String] r{\"x\" + a}\n  return(r.count())\n}\n"));
+  // The chain allocates, so the function must say so.
+  CHECK_FALSE(compilesWithOnlyTextModule("[return<int> effects(none)]\nmeasure([String] a) {\n  "
+                                         "[String] r{\"x\" + a}\n  return(r.count())\n}\n\n"
+                                         "[return<int>]\nmain() {\n  return(0i32)\n}\n"));
+}
+
 TEST_SUITE_END();

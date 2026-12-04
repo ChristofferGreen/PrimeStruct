@@ -184,7 +184,6 @@ of sync with them.
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
-| TODO-6415 | `String + "literal"` and `"literal" + String` concatenate | ready | string-concat |
 | TODO-6421 | A `string` field or literal does not convert to a `StringView` parameter | ready | string-surface |
 | TODO-6422 | A handler lambda cannot declare its own effects | ready | web-handlers |
 | TODO-6423 | /std/html `beginPage` has no `lang` and no viewport | ready | html-writer |
@@ -1135,20 +1134,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - every rewritten app still builds (`--emit=optexe`) and its existing tests pass (focused ctest cases, not the full suite: the owner's machine is slow)
     - the docs/CodeExamples.md app sample is re-checked with the current compiler
   - stop_rule: style only; no API or behaviour change. A plain literal that fails to compile gets a bug leaf, not a workaround in the compiler here.
-
-- [ ] TODO-6415: `String + "literal"` and `"literal" + String` concatenate
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: Strings (docs/spec/strings-and-views.md)
-  - parallel_track: string-concat
-  - scope: the owner's direction (2026-12-03): `str1 + str2 + str3` must work for any mix of `String`, string literals and `StringView`, since building text is constant work in app code (for example `"/todos/" + stringFromI32(id) + "/toggle"`). Today a literal operand fails with "arithmetic operators require numeric operands". Extend the `opPlus`/`opPlusMany` rewrite so literal and view operands join a chain (one allocation, left to right, as for Strings); a chain of only literals keeps folding to one literal. Update docs/spec/strings-and-views.md and docs/CodeExamples.md with the form, and use it in examples/apps/todo_web `todo_route`.
-  - acceptance:
-    - `a + "lit"`, `"lit" + a`, `a + "lit" + b`, `"lit" + view + a` give the right text with one allocation on the VM and `optexe` (allocation count checked as in the existing fused-chain test)
-    - an all-literal chain still folds at compile time
-    - focused tests only unless the rewrite touches shared semantics broadly
-  - stop_rule: concatenation of text operands; numbers are still converted explicitly (`stringFromI32`), and `formatText` stays as is.
-  - repro: with `import /std/text/*` and `import /std/text/view/*`: `[String] a{stringFrom("x")}`, `[String] r{a + "lit"}` reports PSC1005 "arithmetic operators require numeric operands"; so do `"lit" + a` and `a + b + "lit"`.
 
 - [ ] TODO-6429: Enums compare with `==` and `!=` without `generate(Equal, NotEqual)`
   - owner: ai

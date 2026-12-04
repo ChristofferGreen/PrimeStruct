@@ -5,6 +5,7 @@
 #include "TemplateMonomorphBindingBlockInference.h"
 #include "TemplateMonomorphBindingCallInference.h"
 #include "TemplateMonomorphCallableRewrites.h"
+#include "TemplateMonomorphTextConcat.h"
 #include "TemplateMonomorphTextViewConversions.h"
 #include "TemplateMonomorphDefinitionBindingSetup.h"
 #include "TemplateMonomorphDefinitionExperimentalCollectionRewrites.h"
@@ -546,9 +547,14 @@ bool rewriteStructOperatorCallToMethod(Expr &expr,
                                     !operand.isFieldAccess && !operand.args.empty() &&
                                     operand.args.front().kind == Expr::Kind::Name;
     if (!operatorResult && !plainOperand && !namedMethodOperand &&
-        operand.kind != Expr::Kind::Literal) {
+        operand.kind != Expr::Kind::Literal && operand.kind != Expr::Kind::StringLiteral) {
       return false;
     }
+  }
+  // A chain with a string literal or a StringView in it (`"/todos/" + id_text + "/toggle"`) is one opPlusMany call.
+  if (name == "plus" &&
+      rewriteTextConcatChain(expr, namespacePrefix, ctx, locals, params, allowMathBare)) {
+    return true;
   }
   semantics::BindingInfo receiverInfo;
   if (!inferBindingTypeForMonomorph(

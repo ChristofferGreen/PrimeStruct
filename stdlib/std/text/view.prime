@@ -1309,6 +1309,24 @@ namespace std {
     return(out)
   }
 
+  // The same for a chain that starts with a StringView or a string literal (`"/todos/" + id_text + "/toggle"` is
+  // `textOf("/todos/").opPlusMany(id_text.view(), textOf("/toggle"))`): one block for the whole chain.
+  [public return<String> effects(heap_alloc)]
+  /std/text/view/StringView/opPlusMany([/std/text/view/StringView] self, [args</std/text/view/StringView>] parts) {
+    [i32 mut] total{self.fieldLength}
+    for([i32 mut] i{0i32}, i < parts.count(), i++) {
+      [/std/text/view/StringView] part{parts[i]}
+      total = total + part.fieldLength
+    }
+    [String mut] out{stringWithCapacity(total)}
+    out.appendBytes(self.data, self.fieldLength)
+    for([i32 mut] i{0i32}, i < parts.count(), i++) {
+      [/std/text/view/StringView] part{parts[i]}
+      out.appendBytes(part.data, part.fieldLength)
+    }
+    return(out)
+  }
+
   [public return<bool> effects(none)]
   /std/text/String/opEqual([/std/text/String] self, [/std/text/String] other) {
     [i32] order{self.view().compare(other.view())}

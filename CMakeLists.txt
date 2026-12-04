@@ -255,6 +255,7 @@ set(PRIMESTRUCT_FRONTEND_SOURCES
   src/semantics/TemplateMonomorphImplicitTemplateInferenceSoa.cpp
   src/semantics/TemplateMonomorphBorrowedVectorRewrites.cpp
   src/semantics/TemplateMonomorphExpressionRewrite.cpp
+  src/semantics/TemplateMonomorphTextConcat.cpp
   src/semantics/TemplateMonomorphCallableRewrites.cpp
   src/semantics/TemplateMonomorphExpectedTypeSites.cpp
   src/semantics/TemplateMonomorphIntegerLiteralConversion.cpp
@@ -1842,10 +1843,10 @@ if(PRIMESTRUCT_BUILD_TESTS)
   # The String / StringView differential suite (tests/unit/backend_host/test_string_conformance.cpp). Most of its time is
   # the host C++ compiler building optexe programs, so the cases that go through optexe are entries of their own and
   # run beside the VM ones.
-  primestructAddDoctestShards(PrimeStruct_string_conformance_vm PrimeStruct_cpp_host_call_tests 52 3 600
+  primestructAddDoctestShards(PrimeStruct_string_conformance_vm PrimeStruct_cpp_host_call_tests 54 3 600
                               "--test-suite=primestruct.backend.string_conformance"
                               "--test-case-exclude=*through optexe*")
-  primestructAddDoctestShards(PrimeStruct_string_conformance_optexe PrimeStruct_cpp_host_call_tests 40 2 600
+  primestructAddDoctestShards(PrimeStruct_string_conformance_optexe PrimeStruct_cpp_host_call_tests 41 2 600
                               "--test-suite=primestruct.backend.string_conformance"
                               "--test-case=*through optexe*")
   primestructAddDoctestShards(PrimeStruct_cpp_native_ui PrimeStruct_cpp_host_call_tests 9 1 600

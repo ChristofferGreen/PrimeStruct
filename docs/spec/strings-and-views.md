@@ -170,7 +170,7 @@ a `Vector<u8>` or an `array<u8>` runs the same lowered loops, which keeps byteco
 | Lines and words | `lines()`, `split(string)`, `trim()`, `trimStart()`, `trimEnd()` |
 | Case (ASCII) | `toAsciiLower() -> String`, `toAsciiUpper() -> String`, `equalsIgnoreAsciiCase(string)` |
 | Parsing | `parseI32()`, `parseI64()`, `parseF64()`, each `Result<T, TextError>` |
-| Building | `+` with another `string` or `String` returns a new `String`; `repeat(n) -> String`; `toOwned() -> String` |
+| Building | `+` with another `string`, `StringView` or `String` returns a new `String`, in any mix (`"/todos/" + stringFromI32(id) + "/toggle"`); `repeat(n) -> String`; `toOwned() -> String` |
 
 - Comparison is byte-wise (`==`, `<`), which orders UTF-8 text by code point. Printing takes a `string`.
 
@@ -313,7 +313,7 @@ the other entries are specified here and tracked by the TODO named.
 | `push_back`, `pop_back` | `pushByte`, `popByte`, `pop()` (a code point); `pushCodePoint` | done |
 | `append(sv)`, `append(n, ch)`, `operator+=` | `append("lit")`, `appendView`, `appendBytes`, `appendFilled`; `+=` | `a = a + b` done; `+=` has no token in the language |
 | `insert`, `erase`, `replace` | `insert`, `erase`, `replace` (byte ranges), `insertFilled`, `insertByte`, `replaceFilled` | done |
-| `operator+` | `a + b` | done (`opPlus`); chains of three or more are one allocation (`opPlusMany`) |
+| `operator+` | `a + b` | done (`opPlus`); chains of three or more, or with a literal or a view in them, are one allocation (`opPlusMany`) |
 | `swap` | `swap(other)` | done |
 | `copy(dst, n, pos)` | `view.copyTo(destination)` | done |
 | `compare`, `==`, `<=>` | `compare(other)`, `equals`; `==` and `<` operators | done (`opEqual`, `opLessThan`, ...) |
@@ -514,6 +514,16 @@ to compile the view code. `TextView` is taken by the native-UI widget.
   deliberate: a member named `plus` would capture every bare `plus(a, b)` inside the struct. Operands must be names, calls of
   free functions or operator results; bind a field or method-chain result to a local first. `+=` has no token yet, write
   `a = a + b`.
+  Text chains: a `+` chain whose operands are `String`s, `StringView`s and string literals in any mix and order (the
+  first operand may be a literal) is one `String`, built left to right with one allocation, as the call
+  `opPlusMany` on its first operand (`"/todos/" + stringFromI32(id) + "/toggle"` is
+  `textOf("/todos/").opPlusMany(stringFromI32(id).view(), textOf("/toggle"))`). The chain allocates, so the function
+  that builds it declares `effects(heap_alloc)`, like any call of `opPlus`. Rules:
+  - at least one operand must not be a literal: a chain of only literals (`"ab" + "cd"`) is folded at compile time to
+    one literal of type `string`, as before, and takes no allocation or effect;
+  - every operand must be text: `a + 1`, `"x" + 1` and `1 + a` stay compile errors (convert a number explicitly, for
+    example with `stringFromI32`; `format` is unchanged);
+  - a chain with a literal or a `StringView` and no `String` still gives a `String` (`view + "x"`, `view + view`).
   The `String` operators are members defined in the view module. A program that imports only `/std/text/*` needs no
   `import /std/text/view/*` to use them: when the compiler meets an operator on a `String` whose member is not
   defined, it imports the view module and compiles the program again. A program with no operator on a `String` never
