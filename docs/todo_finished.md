@@ -2898,6 +2898,8 @@ are left unarchived.
 | TODO-6679 | Easy to confuse: look-alike and sound-alike characters, and the same component | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6680 | Wrong-answer feedback links to the usage note that explains the mistake | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6685 | Stroke counts of the traditional characters on the word page | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6704 | Goes with lists generic words picked by other words' broad rules | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6705 | The traditional form of a word is labelled "In Taiwan" beside a Taiwan note that names another word | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->
 

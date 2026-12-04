@@ -374,8 +374,9 @@ index_listed([vector<i32>] found, [i32] n) {
 }
 
 // The course words that commonly stand right after `word` (`afterSide`) or right before it, at most `goes_with_limit()`, as
-// vocabulary indexes. Words that stand beside it in a checked sentence come first (the attested pairs), then the words its
-// slot rules accept; particles are left out because they only end a sentence.
+// vocabulary indexes. Words that stand beside it in a checked sentence come first (the attested pairs), then the words the
+// word's own slot rule accepts on that side (another word's broad rule, such as 很 before any noun, says nothing about this
+// word, TODO-6704); particles are left out because they only end a sentence.
 [vector<i32> effects(heap_alloc)]
 neighbour_words([Course] course, [StringView] word, [bool] afterSide) {
   [vector<i32> mut] found{vector<i32>()}
@@ -390,7 +391,11 @@ neighbour_words([Course] course, [StringView] word, [bool] afterSide) {
           right = word
         }
         [bool] attested{pair_attested(course, left, right)}
-        [bool] accepted{pair_verdict(course, left, right, false) == side_accept()}
+        [i32 mut] own{after_side(course, word, other)}
+        if(!afterSide) {
+          own = before_side(course, other, word)
+        }
+        [bool] accepted{own == side_accept() && pair_verdict(course, left, right, false) == side_accept()}
         if((pass == 0 && attested) || (pass == 1 && accepted)) {
           found.push(n)
         }

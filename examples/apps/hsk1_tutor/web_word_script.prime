@@ -221,7 +221,7 @@ write_traditional_part([/std/html/Writer mut] page, [Course] course, [VocabEntry
   [i32] wordAt{traditional_word_index(course, entry.hanzi.view())}
   open_tag(page, "p", "")
   if(wordAt >= 0) {
-    page.text("In Taiwan: ")
+    page.text("In traditional characters: ")
     write_script_span(page, "tradword", "zh-Hant", course.traditionalWords[wordAt].traditional.view())
   } else {
     page.text("Written the same in traditional characters.")
