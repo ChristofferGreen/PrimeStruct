@@ -95,6 +95,7 @@ layout_begin([/std/html/Writer mut] page, [StringView] title, [StringView] curre
   page.beginElement("nav")
   page.attribute("class", "main")
   page.attribute("aria-label", "Main")
+  nav_item(page, "/path", "Path", current)
   nav_item(page, "/", "Today", current)
   nav_item(page, "/map", "Skill Map", current)
   nav_item(page, "/tutor", "Tutor", current)

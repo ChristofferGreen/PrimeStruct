@@ -2908,6 +2908,7 @@ are left unarchived.
 | TODO-6734 | Groups 6 to 10 had padded and unnatural sentences | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6735 | Slot rules refused 的 before a number, 天 and 小时 before 是, and particles after 去, 吃 and 喝 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6740 | Learning path data: regions, order and gate skills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6741 | The learning path map page | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->
 

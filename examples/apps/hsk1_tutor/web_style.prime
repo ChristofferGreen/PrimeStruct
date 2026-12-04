@@ -135,6 +135,7 @@ stylesheet_text() {
   css(out, "ul.groupchips{display:flex;flex-wrap:wrap;gap:0 12px;padding-bottom:8px}ul.groupchips a,ul.wordlinks a{display:inline-flex;align-items:center;min-height:44px;padding:0 4px}ul.groupchips a[aria-current='true']{color:var(--ink);font-weight:700}")
   css(out, "section.lessonwords{display:flex;flex-direction:column;gap:2px;padding:0 4px}ul.wordlinks{display:flex;flex-wrap:wrap;gap:0 8px}ul.wordlinks a{font-size:20px}")
   css(out, "@media (max-width:420px){.wordintro h1.bigword{font-size:52px}.wordintro .pinyin{font-size:26px}article.char{grid-template-columns:minmax(0,1fr)}.card.wordintro{padding:20px}}")
+  path_css(out)
   css(out, "@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}")
   return(out)
 }

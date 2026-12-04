@@ -1,0 +1,35 @@
+// The style of the learning path map (web_path.prime, docs/Hsk1PathPlan.md): the mockup's palette as `--m-*` custom
+// properties (docs/mockups/path_map.html), light and dark, and the rules for the road, the stops and the list version.
+// `stylesheet_text` (web_style.prime) calls `path_css` once.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+[effects(heap_alloc)]
+path_css([Reference<String> mut] out) {
+  css(out, ":root{--m-ol:#1F2430;--m-sky:#8FD8FF;--m-grass:#A6E06B;--m-alp:#C6EBCF;--m-paddy:#D2F291;--m-plaza:#FFDDA6;--m-stone:#D5DAE3;--m-mtn:#A99BF5;--m-board:#FFE9B8;--m-boardink:#3B2412;--m-wood:#93582B;--m-road:#FFE48F;--m-roadnew:#F7EDD3;--m-gold:#FFC83D;--m-mastered:#FFC83D;--m-mastered2:#DE9A14;--m-done:#62D47F;--m-done2:#2FA35A;--m-progress:#74CEFF;--m-progress2:#2E93D6;--m-ready:#FF8F63;--m-ready2:#E0562B;--m-locked:#D3D7DE;--m-locked2:#A1A8B4;--m-lockedink:#565C69;--m-tileink:#16181D;--m-ring:#0E6B66;--m-flag:#C92A1B;--m-labelbg:#FFFFFF;--m-labelink:#16181D;--m-labelsub:#3D424D;--m-numbg:#16181D;--m-numink:#FFFFFF}")
+  css(out, "@media (prefers-color-scheme:dark){:root{--m-ol:#080A10;--m-sky:#1A2352;--m-grass:#2C6A49;--m-alp:#2B4F52;--m-paddy:#3E8A5C;--m-plaza:#6A4A3C;--m-stone:#69728A;--m-mtn:#5B50A8;--m-board:#E9CF98;--m-boardink:#2B1A0C;--m-wood:#6B3F1F;--m-road:#E8C76E;--m-roadnew:#8C8470;--m-gold:#FFD05A;--m-mastered2:#B87C0C;--m-done:#58C674;--m-done2:#237F45;--m-progress:#69C2F2;--m-progress2:#2377B3;--m-ready2:#C2461F;--m-locked:#4C5363;--m-locked2:#333948;--m-lockedink:#D0D4DC;--m-ring:#4FC3BB;--m-labelbg:#1C1F26;--m-labelink:#ECEAE4;--m-labelsub:#C3C0B8;--m-numbg:#ECEAE4;--m-numink:#121418}}")
+  css(out, ".pathwrap{max-width:560px;width:100%;margin:0 auto;border:3px solid var(--m-ol);border-radius:16px;overflow:hidden;background:var(--m-grass);line-height:0}")
+  css(out, "@media (max-width:720px){.pathwrap{max-width:none;width:auto;margin:0 -16px;border-width:3px 0;border-radius:0}}")
+  css(out, "svg.pathmap{display:block;width:100%;height:auto;font-family:Inter,system-ui,-apple-system,'Segoe UI',sans-serif}svg.pathmap text{stroke:none}")
+  css(out, "svg.pathmap .band0{fill:var(--m-sky)}svg.pathmap .band1{fill:var(--m-grass)}svg.pathmap .band2{fill:var(--m-alp)}svg.pathmap .band3{fill:var(--m-paddy)}svg.pathmap .band4{fill:var(--m-plaza)}svg.pathmap .band5{fill:var(--m-stone)}svg.pathmap .band6{fill:var(--m-mtn)}")
+  css(out, "svg.pathmap .bandedge{fill:none;stroke:var(--m-ol);stroke-width:3}svg.pathmap .boardsh{fill:var(--m-wood);stroke:var(--m-ol);stroke-width:3}svg.pathmap .board{fill:var(--m-board);stroke:var(--m-ol);stroke-width:3}")
+  css(out, "svg.pathmap .kick{font-size:10px;font-weight:800;letter-spacing:1.5px;fill:var(--m-boardink)}svg.pathmap .title{font-size:19px;font-weight:800;fill:var(--m-boardink)}")
+  css(out, "svg.pathmap .rd-o{fill:none;stroke:var(--m-ol);stroke-width:54;stroke-linejoin:round}svg.pathmap .rd-new{fill:none;stroke:var(--m-roadnew);stroke-width:44;stroke-linejoin:round}svg.pathmap .rd-done{fill:none;stroke:var(--m-road);stroke-width:44;stroke-linejoin:round;stroke-linecap:butt}")
+  css(out, "svg.pathmap .o *{stroke:var(--m-ol);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}svg.pathmap .o .n{stroke:none}svg.pathmap .o text{stroke:none}")
+  css(out, "a.stop{--tile:var(--m-locked);--tile2:var(--m-locked2);--tink:var(--m-lockedink);cursor:pointer}")
+  css(out, "a.stop.ready{--tile:var(--m-ready);--tile2:var(--m-ready2);--tink:var(--m-tileink)}a.stop.progress{--tile:var(--m-progress);--tile2:var(--m-progress2);--tink:var(--m-tileink)}")
+  css(out, "a.stop.done{--tile:var(--m-done);--tile2:var(--m-done2);--tink:var(--m-tileink)}a.stop.mastered{--tile:var(--m-mastered);--tile2:var(--m-mastered2);--tink:var(--m-tileink)}")
+  css(out, "svg.pathmap .o .tile{fill:var(--tile)}svg.pathmap .o .tile2{fill:var(--tile2)}svg.pathmap .ch{fill:var(--tink);font-weight:800}svg.pathmap .ch1{font-size:36px}svg.pathmap .ch2{font-size:27px}svg.pathmap .ch3{font-size:20px}")
+  css(out, "svg.pathmap .o .gloss{fill:none;stroke:#fff;stroke-width:5;opacity:.55}a.stop.locked .gloss{opacity:.25}svg.pathmap .o .pole{fill:none;stroke-width:5}")
+  css(out, "svg.pathmap .o .ringout{fill:none;stroke-width:14}svg.pathmap .o .ringtrack{fill:none;stroke:var(--m-labelbg);stroke-width:8}svg.pathmap .o .ringfill{fill:none;stroke:var(--m-ring);stroke-width:8;stroke-linecap:butt}")
+  css(out, "svg.pathmap .o .ringready{fill:none;stroke:var(--m-ready);stroke-width:5;opacity:.5;animation:pathpulse 1.8s ease-in-out infinite}svg.pathmap .o .ringready2{fill:none;stroke:#fff;stroke-width:6}@keyframes pathpulse{0%,100%{opacity:.2}50%{opacity:.75}}")
+  css(out, "svg.pathmap .o .shackle{fill:none;stroke:var(--m-labelink);stroke-width:2.5}svg.pathmap .o .lockbody{fill:var(--m-labelink)}svg.pathmap .o .flag{fill:var(--m-flag)}svg.pathmap .o .gold,svg.pathmap .o .crown{fill:var(--m-gold)}svg.pathmap .o .spark{fill:#fff}")
+  css(out, "svg.pathmap .onflag{fill:#fff;font-size:12px;font-weight:800}svg.pathmap .o .labelbg{fill:var(--m-labelbg)}svg.pathmap .o .numbg{fill:var(--m-numbg)}svg.pathmap .numink{fill:var(--m-numink);font-size:11px;font-weight:800}")
+  css(out, "svg.pathmap .pt{fill:var(--m-labelink);font-size:13px;font-weight:800}svg.pathmap .ps{fill:var(--m-labelsub);font-size:11px}")
+  css(out, "svg.pathmap a.stop:hover .labelbg{fill:var(--m-board)}svg.pathmap a.stop:hover .pt,svg.pathmap a.stop:hover .ps{fill:var(--m-boardink)}")
+  css(out, "a.skiplist{display:inline-flex;align-items:center;min-height:44px}section.pathlist{display:flex;flex-direction:column;gap:12px}section.pathlist section{display:flex;flex-direction:column;gap:4px}")
+  css(out, "ol.pathstops{display:flex;flex-direction:column;margin:0;padding-left:28px}ol.pathstops li{padding:4px 0}ol.pathstops li a{display:inline-flex;align-items:center;gap:6px 12px;min-height:44px;padding-right:8px}ol.pathstops li a .zh{font-size:20px;font-weight:700}")
+  css(out, "ol.pathstops li[aria-current='step'] a{font-weight:700}")
+}

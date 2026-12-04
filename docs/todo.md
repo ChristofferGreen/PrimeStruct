@@ -143,13 +143,12 @@ of sync with them.
 | TODO-6726 | Measure words and question words of groups 7 and 9 have no noun or verb to stand with in their own group | ready | hsk1-tutor |
 | TODO-6727 | Slot rules refuse 认识 followed by 吗 and 不 followed by 和 (with) | ready | hsk1-tutor |
 | TODO-6736 | Slot rules refuse a number after 星期 before a pronoun, verb or 都, and a person word before 星期, 月 or 天 | ready | hsk1-tutor |
-| TODO-6741 | The learning path map page | ready | hsk1-tutor |
-| TODO-6742 | Step dots between stops and forks in the path | blocked | hsk1-tutor |
-| TODO-6743 | Region gates: a mixed skill check that opens the next region | blocked | hsk1-tutor |
-| TODO-6744 | Review camp and the Continue bar on the map | blocked | hsk1-tutor |
+| TODO-6742 | Step dots between stops and forks in the path | ready | hsk1-tutor |
+| TODO-6743 | Region gates: a mixed skill check that opens the next region | ready | hsk1-tutor |
+| TODO-6744 | Review camp and the Continue bar on the map | ready | hsk1-tutor |
 | TODO-6745 | The learning path map becomes the home page | blocked | hsk1-tutor |
-| TODO-6746 | Region landscape art for the learning path | blocked | hsk1-tutor |
-| TODO-6753 | StepByStep menu: Path, Practice, Words, Progress, More | blocked | hsk1-tutor |
+| TODO-6746 | Region landscape art for the learning path | ready | hsk1-tutor |
+| TODO-6753 | StepByStep menu: Path, Practice, Words, Progress, More | ready | hsk1-tutor |
 | TODO-6754 | StepByStep Words page: Ask search and a Stories switch | ready | hsk1-tutor |
 | TODO-6755 | StepByStep Progress page: skills, assessment, history | blocked | hsk1-tutor |
 | TODO-6756 | StepByStep focused header inside sessions | blocked | hsk1-tutor |
@@ -1836,26 +1835,12 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: nouns only.
   - repro: practise 茶 on the use track: it gets the gap, the slot frames and the build, never an answer question.
 
-- [ ] TODO-6741: The learning path map page
+- [ ] TODO-6742: Step dots between stops and forks in the path
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1PathPlan.md sections 1 and 2, in the look of docs/mockups/path_map.html: a server-rendered SVG path, top to bottom, with one stop per group (big character icon, title under it, state locked/ready/in progress/done/mastered from the learner's progress), a you-are-here marker, links on every stop, and an ordered list of the same stops after the map. Works at 375 px without sideways scrolling, without script, in dark mode. Regions are plain bands until TODO-6746.
-  - acceptance:
-    - the map shows every group in path.json order with the right state for a fresh and a progressed learner
-    - the page reads at 375 px and with the script off
-  - stop_rule: the map and its stops.
-  - repro: the app has no overview of the road through the course.
-
-- [ ] TODO-6742: Step dots between stops and forks in the path
-  - owner: ai
-  - status: blocked
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6741
   - scope: docs/Hsk1PathPlan.md section 1: dots between stops for the steps of a group (word batches, sentences, story, questions), filled when done; a side loop where `requires` allows another order (numbers).
   - acceptance:
     - a group with two batches done shows two filled dots
@@ -1865,11 +1850,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6743: Region gates: a mixed skill check that opens the next region
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6741
   - scope: docs/Hsk1PathPlan.md section 1: a gate at the end of each region tied to its gate skills; a short mixed check (items of those skills) recorded as skill evidence; passing opens the next region's stops; the gate links to the Skill Map.
   - acceptance:
     - a learner who passes the Hello gate sees the Asking stops unlocked
@@ -1878,11 +1862,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6744: Review camp and the Continue bar on the map
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6741
   - scope: docs/Hsk1PathPlan.md section 1: a camp beside the current stop with the count of due reviews, linking to the review session; a Continue bar that opens due reviews first when many are due, else the next step of the current stop.
   - acceptance:
     - with reviews due the camp shows the count; Continue opens the right next thing
@@ -1904,11 +1887,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6746: Region landscape art for the learning path
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6741
   - scope: docs/Hsk1PathPlan.md section 2, in the style of docs/mockups/path_map.html (bright, chunky, rounded, thick outlines, original art only, no imitation of any game's assets): one hand-drawn flat SVG landscape per region (Hello, Asking, Time, Daily life, Town, School and work), light and dark, checked like the word pictures.
   - acceptance:
     - every region in path.json has its art and passes the image check
@@ -1917,11 +1899,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6753: StepByStep menu: Path, Practice, Words, Progress, More
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor menu (docs/Hsk1NavPlan.md; owner's request, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6741
   - scope: docs/Hsk1NavPlan.md: the header menu becomes Path · Practice · Words · Progress · More (a `<details>` dropdown with Sounds guide, Flagged, Save and restore, About, Coverage); Tutor renamed Practice with a due-review badge; Today removed once TODO-6745 lands (Path points at `/path` until then); the Skill Map moves to `/progress` and `/map` redirects; every page lights the place it belongs to; one row at 375 px with the mark alone.
   - acceptance:
     - every page in the plan's table lights its item; `/map` redirects to `/progress`

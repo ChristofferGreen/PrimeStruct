@@ -10,6 +10,7 @@
 // compiles it statically (deploy/README.md).
 // Routes:
 //   GET  /                  Today          GET  /map           Skill Map (?skill=P1 selects a skill)
+//   GET  /path              the learning path map: a serpentine SVG road, a stop per word group, then the same as a list
 //   GET  /tutor             the Tutor: resumes the pending question, else starts a session (?skill=P1 practises one skill)
 //   POST /tutor/tile        a tile tap, the Type / Tap words toggle or the pinyin switch of a sentence question
 //   POST /tutor/answer /tutor/dont-know /tutor/cant-listen /tutor/just-tell-me /tutor/easier /tutor/harder   one answer or action
@@ -41,6 +42,8 @@
 import<"./engine_course.prime">
 import<"./course_read_os.prime">
 import<"./web_style.prime">
+import<"./web_path_style.prime">
+import<"./web_path.prime">
 import<"./web_pages.prime">
 import<"./web_script.prime">
 import<"./web_tutor.prime">
@@ -173,6 +176,12 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     prepare(app, learner, request, response)
     learner.wordRun = false
     response.html(today_page(app.course, learner, today_number()))
+  })
+  // The learning path map (TODO-6741): the course as one road, a stop per word group, from the learner's progress.
+  app.get("/path", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    [Reference<Learner> mut] learner{app.sessions.open(request, response)}
+    prepare(app, learner, request, response)
+    response.html(path_page(app.course, learner))
   })
   // A quick question reads the course only: no session is opened, so nothing about the learner can change.
   app.get("/ask", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
