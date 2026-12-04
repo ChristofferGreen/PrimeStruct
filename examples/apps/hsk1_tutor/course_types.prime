@@ -101,6 +101,16 @@ Item() {
   [String mut] tasks{String{}}
   [String mut] rationales{String{}}
   [String mut] script{String{}}
+  // The sentence tags of an item whose first answer is a sentence (docs/Hsk1SentencePracticePlan.md section 6), empty for
+  // any other item: `sentence` is that answer cut into words (the group `words` form), `targets` the content words a
+  // learner can practise in it, `patterns` the grammar point ids it needs (points.json), `band` "short" (up to 5 words),
+  // "medium" (6 to 9) or "long" (10 or more, or two clauses of 3 or more words), and `meaning` its English translation.
+  // `answers` are its accepted variants and `difficulty` its difficulty. engine_sentences.prime picks from them.
+  [String mut] sentence{String{}}
+  [String mut] targets{String{}}
+  [String mut] patterns{String{}}
+  [String mut] band{String{}}
+  [String mut] meaning{String{}}
 }
 
 // A syllabus grammar point or communicative task the coverage audit expects some item or lesson to cover.
@@ -110,6 +120,8 @@ SyllabusPoint() {
   [String mut] kind{String{}}
   [String mut] text{String{}}
   [String mut] status{String{}}
+  // For a grammar point a sentence can be tagged with: the skill whose level 2 unlocks it (engine_sentences.prime).
+  [String mut] skill{String{}}
 }
 
 // One line of the coverage report: a syllabus entry nothing covers yet.
@@ -128,6 +140,12 @@ GroupLine() {
   [String mut] text{String{}}
   [String mut] words{String{}}
   [String mut] meaning{String{}}
+  // The sentence tags, as on an `Item` (docs/Hsk1SentencePracticePlan.md section 6): `targets` and `patterns` separated by
+  // spaces, `band` "short", "medium" or "long", `difficulty` 1 to 3 (the band's number). The words are `words`.
+  [String mut] targets{String{}}
+  [String mut] patterns{String{}}
+  [String mut] band{String{}}
+  [i32 mut] difficulty{0}
 }
 
 // A comprehension question of a group. `kind` is "choice" (`options` separated by ` / `) or "typed"; `answers` are the

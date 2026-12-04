@@ -1,0 +1,361 @@
+// The sentence selector (TODO-6584, docs/Hsk1SentencePracticePlan.md sections 6 and 7): for a word and a learner it picks a
+// course sentence that fits what the learner knows. The sentences are the tagged ones in the course data: the items whose first
+// answer is a sentence (`Item.sentence`, role "check" only; withheld, placement and remediation items are never offered), the
+// sentences of every word group and its story lines (`GroupLine`). A sentence is offered for `word` only when
+//
+//  * `word` is one of its target words (`targets`);
+//  * every other word of it is known, at most one is new, and that one is returned in `SentenceChoice.newWord` so the page
+//    can gloss it. A word is known when its recognition track has an answer or a lesson the learner was taught introduces it
+//    (`word_taught`); names, punctuation and other tokens that are not vocabulary entries need nothing;
+//  * every pattern tag it carries is unlocked: the grammar point (points.json) names the skill that teaches it, and the pattern
+//    opens when that skill is at level 2 or more (`skill_level`);
+//  * its length band is the one asked for: 0 short (up to 5 words), 1 medium (6 to 9), 2 long (10 or more, or two clauses of
+//    three or more words). `use_band` gives the band for a word's use track: a new use track and one with no delayed pass is
+//    short, one delayed pass is medium, two or more is long. `pick_sentence_for_use` steps down to a shorter band when the
+//    wanted one has nothing that fits, never up;
+//  * it is not among the last `sentence_recent_limit()` sentences asked for the word (`Learner.sentenceRecent`, saved as
+//    "sentences"). When every fitting sentence was asked recently, the one asked longest ago is returned and `repeated` is set.
+//
+// Among fitting sentences that were not asked recently the one with no new word comes first, then course order (items, then
+// group sentences, then story lines), so the choice is deterministic. The caller records the sentence it asks with
+// `sentence_remember`.
+
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// How many sentences the state remembers per word.
+[i32 effects(none)]
+sentence_recent_limit() {
+  return(3)
+}
+
+// 0 short, 1 medium, 2 long; -1 for any other text.
+[i32 effects(none)]
+sentence_band_index([StringView] band) {
+  if(band.equalsText("short")) {
+    return(0)
+  }
+  if(band.equalsText("medium")) {
+    return(1)
+  }
+  if(band.equalsText("long")) {
+    return(2)
+  }
+  return(-1)
+}
+
+// Where a sentence lives: kind 0 is item `at`, kind 1 is sentence `line` of group `at`, kind 2 is story line `line` of group `at`.
+[struct]
+SentenceRef() {
+  [i32 mut] kind{-1}
+  [i32 mut] at{0}
+  [i32 mut] line{0}
+}
+
+// The sentence the selector chose. `found` is false when nothing fits. `id` is the item id, or `<group id>:s<n>` /
+// `<group id>:t<n>`; `words` is the sentence cut into tokens (see GroupLine.words); `newWord` is the one word the learner
+// does not know yet (empty when none); `repeated` says every fitting sentence was asked recently.
+[struct]
+SentenceChoice() {
+  [bool mut] found{false}
+  [String mut] id{String{}}
+  [String mut] words{String{}}
+  [String mut] meaning{String{}}
+  [String mut] band{String{}}
+  [String mut] newWord{String{}}
+  [bool mut] repeated{false}
+}
+
+// How many places `sentence_ref_at` can name: every item, then every group's sentences and story lines.
+[i32 effects(none)]
+sentence_ref_total([Course] course) {
+  [i32 mut] total{course.items.count()}
+  for([i32 mut] g{0}; g < course.groups.count(); ++g) {
+    total = total + course.groups[g].sentences.count() + course.groups[g].story.count()
+  }
+  return(total)
+}
+
+// Place number `number` (0 to `sentence_ref_total` - 1) in course order.
+[SentenceRef effects(none)]
+sentence_ref_at([Course] course, [i32] number) {
+  if(number < course.items.count()) {
+    return(SentenceRef{[kind] 0, [at] number})
+  }
+  [i32 mut] left{number - course.items.count()}
+  for([i32 mut] g{0}; g < course.groups.count(); ++g) {
+    [i32] sentences{course.groups[g].sentences.count()}
+    if(left < sentences) {
+      return(SentenceRef{[kind] 1, [at] g, [line] left})
+    }
+    left = left - sentences
+    [i32] story{course.groups[g].story.count()}
+    if(left < story) {
+      return(SentenceRef{[kind] 2, [at] g, [line] left})
+    }
+    left = left - story
+  }
+  return(SentenceRef{})
+}
+
+// Tag `field` of a word group line: 0 words, 1 targets, 2 patterns, 3 band, 4 meaning.
+[StringView effects(none)]
+group_line_field([GroupLine] line, [i32] field) {
+  if(field == 0) {
+    return(line.words.view())
+  }
+  if(field == 1) {
+    return(line.targets.view())
+  }
+  if(field == 2) {
+    return(line.patterns.view())
+  }
+  if(field == 3) {
+    return(line.band.view())
+  }
+  return(line.meaning.view())
+}
+
+// The same tag of an item (its `sentence` is the words).
+[StringView effects(none)]
+item_sentence_field([Item] item, [i32] field) {
+  if(field == 0) {
+    return(item.sentence.view())
+  }
+  if(field == 1) {
+    return(item.targets.view())
+  }
+  if(field == 2) {
+    return(item.patterns.view())
+  }
+  if(field == 3) {
+    return(item.band.view())
+  }
+  return(item.meaning.view())
+}
+
+// Tag `field` of the sentence at `ref`: 0 words, 1 targets, 2 patterns, 3 band, 4 meaning. Empty when `ref` is not valid.
+[StringView effects(none)]
+sentence_field([Course] course, [SentenceRef] ref, [i32] field) {
+  if(ref.kind == 0) {
+    return(item_sentence_field(course.items[ref.at], field))
+  }
+  if(ref.kind == 1) {
+    return(group_line_field(course.groups[ref.at].sentences[ref.line], field))
+  }
+  if(ref.kind == 2) {
+    return(group_line_field(course.groups[ref.at].story[ref.line], field))
+  }
+  return(textOf(""))
+}
+
+// Whether the sentence at `ref` can be offered at all: an item must be an ordinary check item with a sentence, and any
+// sentence needs a band tag.
+[bool effects(none)]
+sentence_ref_usable([Course] course, [SentenceRef] ref) {
+  if(ref.kind < 0) {
+    return(false)
+  }
+  if(ref.kind == 0 && (!course.items[ref.at].role.view().equalsText("check") || course.items[ref.at].sentence.count() == 0)) {
+    return(false)
+  }
+  return(sentence_band_index(sentence_field(course, ref, 3)) >= 0)
+}
+
+[String effects(heap_alloc)]
+sentence_ref_id([Course] course, [SentenceRef] ref) {
+  if(ref.kind == 0) {
+    return(course.items[ref.at].id.view().toOwned())
+  }
+  [String mut] id{course.groups[ref.at].id.view().toOwned()}
+  id.append(if(ref.kind == 1, then() { ":s" }, else() { ":t" }))
+  id.appendI64(convert<i64>(ref.line))
+  return(id)
+}
+
+// Whether the learner knows `hanzi`: its recognition track has an answer, or a lesson the learner was taught introduces it.
+[bool effects(heap_alloc)]
+sentence_word_known([Learner] learner, [Course] course, [StringView] hanzi) {
+  return(word_track_pos(learner, hanzi, 0) >= 0 || word_taught(learner, course, hanzi))
+}
+
+// Whether the grammar point `pattern` is unlocked: its skill (points.json `skill`) is at level 2 or more. An unknown point, or
+// one without a skill, stays locked.
+[bool effects(none)]
+pattern_unlocked([Learner] learner, [Course] course, [StringView] pattern) {
+  [i32] point{point_index(course.points, pattern)}
+  if(point < 0) {
+    return(false)
+  }
+  [i32] skill{skill_index(course.skills, course.points[point].skill.view())}
+  if(skill < 0 || skill >= learner.skills.count()) {
+    return(false)
+  }
+  return(skill_level(learner, skill) >= 2)
+}
+
+// Whether the sentence at `ref` fits the learner for `word`: -1 when it does not (`word` is not a target, a pattern is locked,
+// or two words are unknown), else the number of new words, 0 or 1, with that word in `newWord`.
+[i32 effects(heap_alloc)]
+sentence_fit([Learner] learner, [Course] course, [SentenceRef] ref, [StringView] word, [Reference<String> mut] newWord) {
+  if(!list_has(sentence_field(course, ref, 1), " ", word)) {
+    return(-1)
+  }
+  [StringView] patterns{sentence_field(course, ref, 2)}
+  for([i32 mut] n{0}; n < list_count(patterns, " "); ++n) {
+    if(!pattern_unlocked(learner, course, list_piece(patterns, " ", n))) {
+      return(-1)
+    }
+  }
+  [StringView] words{sentence_field(course, ref, 0)}
+  [i32 mut] fresh{0}
+  for([i32 mut] n{0}; n < list_count(words, " "); ++n) {
+    [StringView] token{list_piece(words, " ", n)}
+    if(vocab_index(course.vocabulary, token) >= 0 && !token.equals(word) && !sentence_word_known(learner, course, token)) {
+      if(fresh == 0) {
+        newWord = token.toOwned()
+        fresh = 1
+      } else {
+        if(!token.equals(newWord.view())) {
+          return(-1)
+        }
+      }
+    }
+  }
+  return(fresh)
+}
+
+// The place of `word` in the learner's recent list, or -1.
+[i32 effects(none)]
+sentence_recent_pos([Learner] learner, [StringView] word) {
+  for([i32 mut] n{0}; n < learner.sentenceRecent.count(); ++n) {
+    if(learner.sentenceRecent[n].word.view().equals(word)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// How far back `id` is in the space separated `ids` (0 is the oldest), or -1 when it is not there.
+[i32 effects(none)]
+sentence_recent_rank([StringView] ids, [StringView] id) {
+  for([i32 mut] n{0}; n < list_count(ids, " "); ++n) {
+    if(list_piece(ids, " ", n).equals(id)) {
+      return(n)
+    }
+  }
+  return(-1)
+}
+
+// The sentence for `word` at length band `band` (0, 1 or 2), by the rules at the top of this file. `found` is false when
+// no sentence of that band fits.
+[SentenceChoice effects(heap_alloc)]
+pick_sentence([Learner] learner, [Course] course, [StringView] word, [i32] band) {
+  [i32] recent{sentence_recent_pos(learner, word)}
+  [String mut] recentIds{String{}}
+  if(recent >= 0) {
+    recentIds = learner.sentenceRecent[recent].ids.view().toOwned()
+  }
+  [i32 mut] freshAt{-1}
+  [i32 mut] freshNew{0}
+  [i32 mut] repeatAt{-1}
+  [i32 mut] repeatRank{0}
+  [i32] total{sentence_ref_total(course)}
+  for([i32 mut] n{0}; n < total; ++n) {
+    [SentenceRef] ref{sentence_ref_at(course, n)}
+    if(sentence_ref_usable(course, ref) && sentence_band_index(sentence_field(course, ref, 3)) == band) {
+      [String mut] newWord{String{}}
+      [i32] fresh{sentence_fit(learner, course, ref, word, newWord)}
+      if(fresh >= 0) {
+        [String] id{sentence_ref_id(course, ref)}
+        [i32] rank{sentence_recent_rank(recentIds.view(), id.view())}
+        if(rank < 0) {
+          if(freshAt < 0 || fresh < freshNew) {
+            freshAt = n
+            freshNew = fresh
+          }
+        } else {
+          if(repeatAt < 0 || rank < repeatRank) {
+            repeatAt = n
+            repeatRank = rank
+          }
+        }
+      }
+    }
+  }
+  [i32] chosen{if(freshAt >= 0, then() { freshAt }, else() { repeatAt })}
+  if(chosen < 0) {
+    return(SentenceChoice{})
+  }
+  [SentenceRef] ref{sentence_ref_at(course, chosen)}
+  [String mut] newWord{String{}}
+  sentence_fit(learner, course, ref, word, newWord)
+  return(SentenceChoice{[found] true, [id] sentence_ref_id(course, ref), [words] sentence_field(course, ref, 0).toOwned(),
+                        [meaning] sentence_field(course, ref, 4).toOwned(), [band] sentence_field(course, ref, 3).toOwned(),
+                        [newWord] newWord, [repeated] freshAt < 0})
+}
+
+// The length band of the word's use track: 0 while it is new or has no delayed pass, 1 after one delayed pass, 2 after two or more.
+[i32 effects(none)]
+use_band([Learner] learner, [StringView] hanzi) {
+  [i32] pos{word_track_pos(learner, hanzi, 2)}
+  if(pos < 0) {
+    return(0)
+  }
+  return(min_i32(learner.words[pos].halfPasses / full_pass_halves(), 2))
+}
+
+// The sentence for the word's use track: the band of `use_band`, else the next shorter band that has a fitting sentence.
+[SentenceChoice effects(heap_alloc)]
+pick_sentence_for_use([Learner] learner, [Course] course, [StringView] word) {
+  [i32] start{use_band(learner, word)}
+  for([i32 mut] step{0}; step <= start; ++step) {
+    [SentenceChoice] choice{pick_sentence(learner, course, word, start - step)}
+    if(choice.found) {
+      return(choice)
+    }
+  }
+  return(SentenceChoice{})
+}
+
+// `ids` with `id` as the newest entry (an older copy of it removed), keeping the last `sentence_recent_limit()`.
+[String effects(heap_alloc)]
+sentence_recent_with([StringView] ids, [StringView] id) {
+  [i32] total{list_count(ids, " ")}
+  [i32 mut] kept{0}
+  for([i32 mut] n{0}; n < total; ++n) {
+    if(!list_piece(ids, " ", n).equals(id)) {
+      kept = kept + 1
+    }
+  }
+  [i32 mut] skip{0}
+  if(kept + 1 > sentence_recent_limit()) {
+    skip = kept + 1 - sentence_recent_limit()
+  }
+  [String mut] out{String{}}
+  [i32 mut] seen{0}
+  for([i32 mut] n{0}; n < total; ++n) {
+    [StringView] piece{list_piece(ids, " ", n)}
+    if(!piece.equals(id)) {
+      if(seen >= skip) {
+        words_add(out, piece)
+      }
+      seen = seen + 1
+    }
+  }
+  words_add(out, id)
+  return(out)
+}
+
+// Records that sentence `id` was asked for `word`, so the selector rotates to another next time.
+[effects(heap_alloc)]
+sentence_remember([Reference<Learner> mut] learner, [StringView] word, [StringView] id) {
+  [i32 mut] pos{sentence_recent_pos(learner, word)}
+  if(pos < 0) {
+    learner.sentenceRecent.push(WordSentences{[word] word.toOwned()})
+    pos = learner.sentenceRecent.count() - 1
+  }
+  [String] merged{sentence_recent_with(learner.sentenceRecent[pos].ids.view(), id)}
+  learner.sentenceRecent[pos].ids = merged
+}

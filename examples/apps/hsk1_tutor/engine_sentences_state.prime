@@ -1,0 +1,68 @@
+// The sentences last asked per word in the saved state (engine_sentences.prime): an array `sentences` of objects with `word` and
+// `ids` (sentence ids separated by spaces, the oldest first). A state saved before sentence practice has no `sentences` entry
+// and imports with none. An id the course no longer has is kept: it never matches a sentence, so it only fills a rotation slot.
+
+import /std/collections/*
+import /std/json/*
+import /std/text/*
+import /std/text/view/*
+
+[effects(heap_alloc)]
+write_sentence_recent([Reference</std/json/Writer> mut] json, [Learner] learner) {
+  json.key("sentences")
+  json.beginArray()
+  for([i32 mut] n{0}; n < learner.sentenceRecent.count(); ++n) {
+    json.beginObject()
+    json.key("word")
+    json.stringValue(learner.sentenceRecent[n].word.view())
+    json.key("ids")
+    json.stringValue(learner.sentenceRecent[n].ids.view())
+    json.endObject()
+  }
+  json.endArray()
+}
+
+// The problem with the optional `sentences` array, or an empty text.
+[String effects(heap_alloc)]
+check_sentence_recent([Document] doc, [i32] list, [Course] course) {
+  if(!doc.isValue(list)) {
+    return(String{})
+  }
+  if(!doc.isArray(list)) {
+    return(stringFrom("The sentences entry is not a list."))
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    [StringView] word{doc.text(doc.get(entry, "word"))}
+    if(!doc.isObject(entry) || vocab_index(course.vocabulary, word) < 0 || !doc.isString(doc.get(entry, "ids"))) {
+      return(stringFrom("A sentence entry in the state is not in this course."))
+    }
+    for([i32 mut] before{0}; before < n; ++before) {
+      if(doc.text(doc.get(doc.at(list, before), "word")).equals(word)) {
+        return(stringFrom("A word appears twice in the sentences of the state."))
+      }
+    }
+  }
+  return(String{})
+}
+
+// Copies the validated entries into `learner`, keeping the newest `sentence_recent_limit()` ids of each word.
+[effects(heap_alloc)]
+load_sentence_recent([Document] doc, [i32] list, [Reference<Learner> mut] learner) {
+  if(!doc.isArray(list)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(list); ++n) {
+    [i32] entry{doc.at(list, n)}
+    [StringView] word{doc.text(doc.get(entry, "word"))}
+    [StringView] ids{doc.text(doc.get(entry, "ids"))}
+    [String mut] kept{String{}}
+    [i32] total{list_count(ids, " ")}
+    for([i32 mut] at{0}; at < total; ++at) {
+      if(total - at <= sentence_recent_limit()) {
+        words_add(kept, list_piece(ids, " ", at))
+      }
+    }
+    learner.sentenceRecent.push(WordSentences{[word] word.toOwned(), [ids] kept})
+  }
+}

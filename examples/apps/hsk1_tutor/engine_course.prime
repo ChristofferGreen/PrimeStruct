@@ -26,6 +26,8 @@ import<"./engine_placement.prime">
 import<"./engine_assessment.prime">
 import<"./engine_assessment_vocab.prime">
 import<"./engine_words_state.prime">
+import<"./engine_sentences.prime">
+import<"./engine_sentences_state.prime">
 import<"./engine_groups.prime">
 import<"./engine_story.prime">
 import<"./engine_appeals.prime">

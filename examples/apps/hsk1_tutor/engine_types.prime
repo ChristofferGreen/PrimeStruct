@@ -68,6 +68,15 @@ WordTrack() {
   [i32 mut] lapses{0}
 }
 
+// The sentences last asked for one word (engine_sentences.prime): `ids` are sentence ids separated by spaces, the oldest
+// first, at most `sentence_recent_limit()`. A sentence id is an item id, or `<group id>:s<n>` / `<group id>:t<n>` for the
+// n-th sentence or story line of a word group.
+[struct]
+WordSentences() {
+  [String mut] word{String{}}
+  [String mut] ids{String{}}
+}
+
 // How many batches of a word group the learner has finished (introduced and checked), engine_groups.prime.
 [struct]
 GroupProgress() {
@@ -149,6 +158,9 @@ Learner() {
   [vector<Exposure> mut] exposure{vector<Exposure>()}
   // The word review tracks asked so far, in the order they began (engine_words.prime).
   [vector<WordTrack> mut] words{vector<WordTrack>()}
+  // The last few sentences asked per word, so a word comes back in new sentences (engine_sentences.prime). Saved and
+  // exported as "sentences"; a state saved before sentence practice has none and imports with none.
+  [vector<WordSentences> mut] sentenceRecent{vector<WordSentences>()}
   // A word run (TODO-6571): practice started from the Words page keeps asking the next word of the Words list that needs
   // work, and `wordRunAt` is the vocabulary index of the word asked last. Not exported: a run lasts while the app keeps the
   // session, and a restored or restarted learner is back in the normal session mix.

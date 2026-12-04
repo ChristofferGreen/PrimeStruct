@@ -14,94 +14,166 @@
         {
           "text": "我，你，他，她。",
           "words": "我 ， 你 ， 他 ， 她 。",
-          "meaning": "I, you, he, she."
+          "meaning": "I, you, he, she.",
+          "targets": "我 你 他 她",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "它，它们。",
           "words": "它 ， 它们 。",
-          "meaning": "It, they (things)."
+          "meaning": "It, they (things).",
+          "targets": "它 它们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我们，你们。",
           "words": "我们 ， 你们 。",
-          "meaning": "We, you (all)."
+          "meaning": "We, you (all).",
+          "targets": "我们 你们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他们，她们，它们。",
           "words": "他们 ， 她们 ， 它们 。",
-          "meaning": "They (men or mixed), they (women), they (things)."
+          "meaning": "They (men or mixed), they (women), they (things).",
+          "targets": "他们 她们 它们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我，我们。",
           "words": "我 ， 我们 。",
-          "meaning": "I, we."
+          "meaning": "I, we.",
+          "targets": "我 我们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "你，你们。",
           "words": "你 ， 你们 。",
-          "meaning": "You, you (all)."
+          "meaning": "You, you (all).",
+          "targets": "你 你们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他，他们。",
           "words": "他 ， 他们 。",
-          "meaning": "He, they."
+          "meaning": "He, they.",
+          "targets": "他 他们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "她，她们。",
           "words": "她 ， 她们 。",
-          "meaning": "She, they (women)."
+          "meaning": "She, they (women).",
+          "targets": "她 她们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "人，人们。",
           "words": "人 ， 人 们 。",
-          "meaning": "Person, people."
+          "meaning": "Person, people.",
+          "targets": "人",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "人，我，你。",
           "words": "人 ， 我 ， 你 。",
-          "meaning": "A person, me, you."
+          "meaning": "A person, me, you.",
+          "targets": "人 我 你",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         }
       ],
       "story": [
         {
           "text": "我，你。",
           "words": "我 ， 你 。",
-          "meaning": "I, you."
+          "meaning": "I, you.",
+          "targets": "我 你",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他，她，它。",
           "words": "他 ， 她 ， 它 。",
-          "meaning": "He, she, it."
+          "meaning": "He, she, it.",
+          "targets": "他 她 它",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我们，你们。",
           "words": "我们 ， 你们 。",
-          "meaning": "We, you (all)."
+          "meaning": "We, you (all).",
+          "targets": "我们 你们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他们，她们，它们。",
           "words": "他们 ， 她们 ， 它们 。",
-          "meaning": "They (men or mixed), they (women), they (things)."
+          "meaning": "They (men or mixed), they (women), they (things).",
+          "targets": "他们 她们 它们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "人，人们。",
           "words": "人 ， 人 们 。",
-          "meaning": "Person, people."
+          "meaning": "Person, people.",
+          "targets": "人",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我，我们。",
           "words": "我 ， 我们 。",
-          "meaning": "I, we."
+          "meaning": "I, we.",
+          "targets": "我 我们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "你，你们。",
           "words": "你 ， 你们 。",
-          "meaning": "You, you (all)."
+          "meaning": "You, you (all).",
+          "targets": "你 你们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他，他们。",
           "words": "他 ， 他们 。",
-          "meaning": "He, they."
+          "meaning": "He, they.",
+          "targets": "他 他们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         }
       ],
       "questions": [
@@ -148,144 +220,256 @@
         {
           "text": "你好！",
           "words": "你好 ！",
-          "meaning": "Hello!"
+          "meaning": "Hello!",
+          "targets": "你好",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "你们好！",
           "words": "你们 好 ！",
-          "meaning": "Hello, you all!"
+          "meaning": "Hello, you all!",
+          "targets": "你们 好",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "好，谢谢！",
           "words": "好 ， 谢谢 ！",
-          "meaning": "Good, thank you!"
+          "meaning": "Good, thank you!",
+          "targets": "好 谢谢",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "谢谢！",
           "words": "谢谢 ！",
-          "meaning": "Thank you!"
+          "meaning": "Thank you!",
+          "targets": "谢谢",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "谢谢你们。",
           "words": "谢谢 你们 。",
-          "meaning": "Thank you all."
+          "meaning": "Thank you all.",
+          "targets": "谢谢 你们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "不客气！",
           "words": "不客气 ！",
-          "meaning": "You are welcome!"
+          "meaning": "You are welcome!",
+          "targets": "不客气",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "对不起！",
           "words": "对不起 ！",
-          "meaning": "Sorry!"
+          "meaning": "Sorry!",
+          "targets": "对不起",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "对不起，请问！",
           "words": "对不起 ， 请问 ！",
-          "meaning": "Sorry, excuse me!"
+          "meaning": "Sorry, excuse me!",
+          "targets": "对不起 请问",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "对不起！没关系。",
           "words": "对不起 ！ 没关系 。",
-          "meaning": "Sorry! It does not matter."
+          "meaning": "Sorry! It does not matter.",
+          "targets": "对不起 没关系",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "对不起！没事。",
           "words": "对不起 ！ 没事 。",
-          "meaning": "Sorry! It is nothing."
+          "meaning": "Sorry! It is nothing.",
+          "targets": "对不起 没事",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "没事！",
           "words": "没事 ！",
-          "meaning": "It is nothing!"
+          "meaning": "It is nothing!",
+          "targets": "没事",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "再见！",
           "words": "再见 ！",
-          "meaning": "Goodbye!"
+          "meaning": "Goodbye!",
+          "targets": "再见",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "再见，你们！",
           "words": "再见 ， 你们 ！",
-          "meaning": "Goodbye, you all!"
+          "meaning": "Goodbye, you all!",
+          "targets": "再见 你们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我见他。",
           "words": "我 见 他 。",
-          "meaning": "I am meeting him."
+          "meaning": "I am meeting him.",
+          "targets": "我 见 他",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "请！",
           "words": "请 ！",
-          "meaning": "Please, go ahead!"
+          "meaning": "Please, go ahead!",
+          "targets": "请",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "喂，你好！",
           "words": "喂 ， 你好 ！",
-          "meaning": "Hello? Hello! (on the phone)"
+          "meaning": "Hello? Hello! (on the phone)",
+          "targets": "喂 你好",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我认识他。",
           "words": "我 认识 他 。",
-          "meaning": "I know him."
+          "meaning": "I know him.",
+          "targets": "我 认识 他",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我认识你们。",
           "words": "我 认识 你们 。",
-          "meaning": "I know you all."
+          "meaning": "I know you all.",
+          "targets": "我 认识 你们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "认识你们，高兴！",
           "words": "认识 你们 ， 高兴 ！",
-          "meaning": "Glad to know you all!"
+          "meaning": "Glad to know you all!",
+          "targets": "认识 你们 高兴",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1
         }
       ],
       "story": [
         {
           "text": "对不起！",
           "words": "对不起 ！",
-          "meaning": "Sorry!"
+          "meaning": "Sorry!",
+          "targets": "对不起",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "没关系。",
           "words": "没关系 。",
-          "meaning": "It does not matter."
+          "meaning": "It does not matter.",
+          "targets": "没关系",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "请！",
           "words": "请 ！",
-          "meaning": "Please, go ahead!"
+          "meaning": "Please, go ahead!",
+          "targets": "请",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "谢谢！",
           "words": "谢谢 ！",
-          "meaning": "Thank you!"
+          "meaning": "Thank you!",
+          "targets": "谢谢",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "不客气。",
           "words": "不客气 。",
-          "meaning": "You are welcome."
+          "meaning": "You are welcome.",
+          "targets": "不客气",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "喂，你好！",
           "words": "喂 ， 你好 ！",
-          "meaning": "Hello? Hello!"
+          "meaning": "Hello? Hello!",
+          "targets": "喂 你好",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "你好！我认识你。",
           "words": "你好 ！ 我 认识 你 。",
-          "meaning": "Hello! I know you."
+          "meaning": "Hello! I know you.",
+          "targets": "你好 我 认识 你",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "再见！",
           "words": "再见 ！",
-          "meaning": "Goodbye!"
+          "meaning": "Goodbye!",
+          "targets": "再见",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "再见！",
           "words": "再见 ！",
-          "meaning": "Goodbye!"
+          "meaning": "Goodbye!",
+          "targets": "再见",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         }
       ],
       "questions": [
@@ -332,154 +516,274 @@
         {
           "text": "我是学生。",
           "words": "我 是 学生 。",
-          "meaning": "I am a student."
+          "meaning": "I am a student.",
+          "targets": "我 是 学生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "你不是老师。",
           "words": "你 不 是 老师 。",
-          "meaning": "You are not a teacher."
+          "meaning": "You are not a teacher.",
+          "targets": "你 不 是 老师",
+          "patterns": "G-bu G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他们是朋友。",
           "words": "他们 是 朋友 。",
-          "meaning": "They are friends."
+          "meaning": "They are friends.",
+          "targets": "他们 是 朋友",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "她是医生。",
           "words": "她 是 医生 。",
-          "meaning": "She is a doctor."
+          "meaning": "She is a doctor.",
+          "targets": "她 是 医生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我们是同学。",
           "words": "我们 是 同学 。",
-          "meaning": "We are classmates."
+          "meaning": "We are classmates.",
+          "targets": "我们 是 同学",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他是男学生。",
           "words": "他 是 男 学生 。",
-          "meaning": "He is a male student."
+          "meaning": "He is a male student.",
+          "targets": "他 是 男 学生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "她是女学生。",
           "words": "她 是 女 学生 。",
-          "meaning": "She is a female student."
+          "meaning": "She is a female student.",
+          "targets": "她 是 女 学生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "您是老师。",
           "words": "您 是 老师 。",
-          "meaning": "You are a teacher (polite)."
+          "meaning": "You are a teacher (polite).",
+          "targets": "您 是 老师",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "大家是朋友。",
           "words": "大家 是 朋友 。",
-          "meaning": "We are all friends."
+          "meaning": "We are all friends.",
+          "targets": "大家 是 朋友",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他们是小朋友。",
           "words": "他们 是 小朋友 。",
-          "meaning": "They are children."
+          "meaning": "They are children.",
+          "targets": "他们 是 小朋友",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "王先生是老师。",
           "words": "~王:wáng 先生 是 老师 。",
-          "meaning": "Mr. Wang is a teacher."
+          "meaning": "Mr. Wang is a teacher.",
+          "targets": "先生 是 老师",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我不是王先生。",
           "words": "我 不 是 ~王:wáng 先生 。",
-          "meaning": "I am not Mr. Wang."
+          "meaning": "I am not Mr. Wang.",
+          "targets": "我 不 是 先生",
+          "patterns": "G-bu G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "李女士是医生。",
           "words": "~李:lǐ 女士 是 医生 。",
-          "meaning": "Ms. Li is a doctor."
+          "meaning": "Ms. Li is a doctor.",
+          "targets": "女士 是 医生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "她不是李女士。",
           "words": "她 不 是 ~李:lǐ 女士 。",
-          "meaning": "She is not Ms. Li."
+          "meaning": "She is not Ms. Li.",
+          "targets": "她 不 是 女士",
+          "patterns": "G-bu G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "您是医生，不是老师。",
           "words": "您 是 医生 ， 不 是 老师 。",
-          "meaning": "You are a doctor, not a teacher (polite)."
+          "meaning": "You are a doctor, not a teacher (polite).",
+          "targets": "您 是 医生 不 老师",
+          "patterns": "G-personal-pronoun G-shi G-bu",
+          "band": "long",
+          "difficulty": 3
         },
         {
           "text": "你们是同学。",
           "words": "你们 是 同学 。",
-          "meaning": "You are classmates."
+          "meaning": "You are classmates.",
+          "targets": "你们 是 同学",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他是男同学，她是女同学。",
           "words": "他 是 男 同学 ， 她 是 女 同学 。",
-          "meaning": "He is a male classmate and she is a female classmate."
+          "meaning": "He is a male classmate and she is a female classmate.",
+          "targets": "他 是 男 同学 她 女",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3
         },
         {
           "text": "你是我朋友。",
           "words": "你 是 我 朋友 。",
-          "meaning": "You are my friend."
+          "meaning": "You are my friend.",
+          "targets": "你 是 我 朋友",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我们大家是同学。",
           "words": "我们 大家 是 同学 。",
-          "meaning": "All of us are classmates."
+          "meaning": "All of us are classmates.",
+          "targets": "我们 大家 是 同学",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "小朋友不是学生。",
           "words": "小朋友 不 是 学生 。",
-          "meaning": "The child is not a student."
+          "meaning": "The child is not a student.",
+          "targets": "小朋友 不 是 学生",
+          "patterns": "G-bu G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我是李老师。",
           "words": "我 是 ~李:lǐ 老师 。",
-          "meaning": "I am Teacher Li."
+          "meaning": "I am Teacher Li.",
+          "targets": "我 是 老师",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他不是医生。",
           "words": "他 不 是 医生 。",
-          "meaning": "He is not a doctor."
+          "meaning": "He is not a doctor.",
+          "targets": "他 不 是 医生",
+          "patterns": "G-bu G-shi",
+          "band": "short",
+          "difficulty": 1
         }
       ],
       "story": [
         {
           "text": "我是学生。",
           "words": "我 是 学生 。",
-          "meaning": "I am a student."
+          "meaning": "I am a student.",
+          "targets": "我 是 学生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "你是老师。",
           "words": "你 是 老师 。",
-          "meaning": "You are a teacher."
+          "meaning": "You are a teacher.",
+          "targets": "你 是 老师",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他不是学生。",
           "words": "他 不 是 学生 。",
-          "meaning": "He is not a student."
+          "meaning": "He is not a student.",
+          "targets": "他 不 是 学生",
+          "patterns": "G-bu G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他是医生。",
           "words": "他 是 医生 。",
-          "meaning": "He is a doctor."
+          "meaning": "He is a doctor.",
+          "targets": "他 是 医生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他是王先生。",
           "words": "他 是 ~王:wáng 先生 。",
-          "meaning": "He is Mr. Wang."
+          "meaning": "He is Mr. Wang.",
+          "targets": "他 是 先生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "她是学生。",
           "words": "她 是 学生 。",
-          "meaning": "She is a student."
+          "meaning": "She is a student.",
+          "targets": "她 是 学生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "她是我同学。",
           "words": "她 是 我 同学 。",
-          "meaning": "She is my classmate."
+          "meaning": "She is my classmate.",
+          "targets": "她 是 我 同学",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "大家是朋友。",
           "words": "大家 是 朋友 。",
-          "meaning": "We are all friends."
+          "meaning": "We are all friends.",
+          "targets": "大家 是 朋友",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "short",
+          "difficulty": 1
         }
       ],
       "questions": [
@@ -526,204 +830,364 @@
         {
           "text": "我很好。",
           "words": "我 很 好 。",
-          "meaning": "I am very well."
+          "meaning": "I am very well.",
+          "targets": "我 很 好",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他很高兴。",
           "words": "他 很 高兴 。",
-          "meaning": "He is very glad."
+          "meaning": "He is very glad.",
+          "targets": "他 很 高兴",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我不太好。",
           "words": "我 不 太 好 。",
-          "meaning": "I am not so well."
+          "meaning": "I am not so well.",
+          "targets": "我 不 太 好",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "她不太高兴。",
           "words": "她 不 太 高兴 。",
-          "meaning": "She is not very glad."
+          "meaning": "She is not very glad.",
+          "targets": "她 不 太 高兴",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我非常高兴。",
           "words": "我 非常 高兴 。",
-          "meaning": "I am extremely glad."
+          "meaning": "I am extremely glad.",
+          "targets": "我 非常 高兴",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "她非常好。",
           "words": "她 非常 好 。",
-          "meaning": "She is extremely good."
+          "meaning": "She is extremely good.",
+          "targets": "她 非常 好",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "你真好！",
           "words": "你 真 好 ！",
-          "meaning": "You are so good!"
+          "meaning": "You are so good!",
+          "targets": "你 真 好",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "真高兴！",
           "words": "真 高兴 ！",
-          "meaning": "How glad!"
+          "meaning": "How glad!",
+          "targets": "真 高兴",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我们都是学生。",
           "words": "我们 都 是 学生 。",
-          "meaning": "We are all students."
+          "meaning": "We are all students.",
+          "targets": "我们 都 是 学生",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他们都是朋友。",
           "words": "他们 都 是 朋友 。",
-          "meaning": "They are all friends."
+          "meaning": "They are all friends.",
+          "targets": "他们 都 是 朋友",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "大家都很高兴。",
           "words": "大家 都 很 高兴 。",
-          "meaning": "Everyone is very glad."
+          "meaning": "Everyone is very glad.",
+          "targets": "大家 都 很 高兴",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我也是学生。",
           "words": "我 也 是 学生 。",
-          "meaning": "I am also a student."
+          "meaning": "I am also a student.",
+          "targets": "我 也 是 学生",
+          "patterns": "G-ye-dou G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "她也不是老师。",
           "words": "她 也 不 是 老师 。",
-          "meaning": "She is not a teacher either."
+          "meaning": "She is not a teacher either.",
+          "targets": "她 也 不 是 老师",
+          "patterns": "G-ye-dou G-bu G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他也很高兴。",
           "words": "他 也 很 高兴 。",
-          "meaning": "He is also very glad."
+          "meaning": "He is also very glad.",
+          "targets": "他 也 很 高兴",
+          "patterns": "G-ye-dou G-hen",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我和你是同学。",
           "words": "我 和 你 是 同学 。",
-          "meaning": "You and I are classmates."
+          "meaning": "You and I are classmates.",
+          "targets": "我 和 你 是 同学",
+          "patterns": "G-conj-he G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "老师和学生都很高兴。",
           "words": "老师 和 学生 都 很 高兴 。",
-          "meaning": "The teacher and the students are all very glad."
+          "meaning": "The teacher and the students are all very glad.",
+          "targets": "老师 和 学生 都 很 高兴",
+          "patterns": "G-conj-he G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2
         },
         {
           "text": "他还是学生。",
           "words": "他 还 是 学生 。",
-          "meaning": "He is still a student."
+          "meaning": "He is still a student.",
+          "targets": "他 还 是 学生",
+          "patterns": "G-hai G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "她还是小朋友。",
           "words": "她 还 是 小朋友 。",
-          "meaning": "She is still a child."
+          "meaning": "She is still a child.",
+          "targets": "她 还 是 小朋友",
+          "patterns": "G-hai G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我还认识她。",
           "words": "我 还 认识 她 。",
-          "meaning": "I also know her."
+          "meaning": "I also know her.",
+          "targets": "我 还 认识 她",
+          "patterns": "G-hai",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "你是学生吗？",
           "words": "你 是 学生 吗 ？",
-          "meaning": "Are you a student?"
+          "meaning": "Are you a student?",
+          "targets": "你 是 学生",
+          "patterns": "G-shi G-ma",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他是医生吗？",
           "words": "他 是 医生 吗 ？",
-          "meaning": "Is he a doctor?"
+          "meaning": "Is he a doctor?",
+          "targets": "他 是 医生",
+          "patterns": "G-shi G-ma",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "你好吗？",
           "words": "你好 吗 ？",
-          "meaning": "How are you?"
+          "meaning": "How are you?",
+          "targets": "你好",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我是学生，你呢？",
           "words": "我 是 学生 ， 你 呢 ？",
-          "meaning": "I am a student, and you?"
+          "meaning": "I am a student, and you?",
+          "targets": "我 是 学生 你",
+          "patterns": "G-shi G-ne",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我很好，你呢？",
           "words": "我 很 好 ， 你 呢 ？",
-          "meaning": "I am very well, and you?"
+          "meaning": "I am very well, and you?",
+          "targets": "我 很 好 你",
+          "patterns": "G-hen G-ne",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "你是老师吧？",
           "words": "你 是 老师 吧 ？",
-          "meaning": "You are a teacher, I guess?"
+          "meaning": "You are a teacher, I guess?",
+          "targets": "你 是 老师",
+          "patterns": "G-shi G-ba",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "好吧！",
           "words": "好 吧 ！",
-          "meaning": "All right then!"
+          "meaning": "All right then!",
+          "targets": "好",
+          "patterns": "G-ba",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我们再见他吧。",
           "words": "我们 再 见 他 吧 。",
-          "meaning": "Let us see him again."
+          "meaning": "Let us see him again.",
+          "targets": "我们 再 见 他",
+          "patterns": "G-personal-pronoun G-ba",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "你高兴一点儿。",
           "words": "你 高兴 一点儿 。",
-          "meaning": "Cheer up a little."
+          "meaning": "Cheer up a little.",
+          "targets": "你 高兴 一点儿",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我好一点儿。",
           "words": "我 好 一点儿 。",
-          "meaning": "I am a little better."
+          "meaning": "I am a little better.",
+          "targets": "我 好 一点儿",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他有点儿不高兴。",
           "words": "他 有点儿 不 高兴 。",
-          "meaning": "He is a little unhappy."
+          "meaning": "He is a little unhappy.",
+          "targets": "他 有点儿 不 高兴",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "你有点儿不高兴吧？",
           "words": "你 有点儿 不 高兴 吧 ？",
-          "meaning": "You are a little unhappy, are you?"
+          "meaning": "You are a little unhappy, are you?",
+          "targets": "你 有点儿 不 高兴",
+          "patterns": "G-bu G-ba",
+          "band": "short",
+          "difficulty": 1
         }
       ],
       "story": [
         {
           "text": "你好吗？",
           "words": "你好 吗 ？",
-          "meaning": "How are you?"
+          "meaning": "How are you?",
+          "targets": "你好",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我很好，你呢？",
           "words": "我 很 好 ， 你 呢 ？",
-          "meaning": "I am very well, and you?"
+          "meaning": "I am very well, and you?",
+          "targets": "我 很 好 你",
+          "patterns": "G-hen G-ne",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "我也很好。",
           "words": "我 也 很 好 。",
-          "meaning": "I am also very well."
+          "meaning": "I am also very well.",
+          "targets": "我 也 很 好",
+          "patterns": "G-ye-dou G-hen",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "他是老师吗？",
           "words": "他 是 老师 吗 ？",
-          "meaning": "Is he a teacher?"
+          "meaning": "Is he a teacher?",
+          "targets": "他 是 老师",
+          "patterns": "G-shi G-ma",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "是，他是老师。",
           "words": "是 ， 他 是 老师 。",
-          "meaning": "Yes, he is a teacher."
+          "meaning": "Yes, he is a teacher.",
+          "targets": "是 他 老师",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "老师和学生都很高兴。",
           "words": "老师 和 学生 都 很 高兴 。",
-          "meaning": "The teacher and the students are all very glad."
+          "meaning": "The teacher and the students are all very glad.",
+          "targets": "老师 和 学生 都 很 高兴",
+          "patterns": "G-conj-he G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2
         },
         {
           "text": "你们是朋友吧？",
           "words": "你们 是 朋友 吧 ？",
-          "meaning": "You are friends, I guess?"
+          "meaning": "You are friends, I guess?",
+          "targets": "你们 是 朋友",
+          "patterns": "G-personal-pronoun G-shi G-ba",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "是，我们是朋友，也是同学。",
           "words": "是 ， 我们 是 朋友 ， 也 是 同学 。",
-          "meaning": "Yes, we are friends and also classmates."
+          "meaning": "Yes, we are friends and also classmates.",
+          "targets": "是 我们 朋友 也 同学",
+          "patterns": "G-shi G-personal-pronoun G-ye-dou",
+          "band": "long",
+          "difficulty": 3
         },
         {
           "text": "谢谢，再见！",
           "words": "谢谢 ， 再见 ！",
-          "meaning": "Thank you, goodbye!"
+          "meaning": "Thank you, goodbye!",
+          "targets": "谢谢 再见",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         }
       ],
       "questions": [
@@ -770,119 +1234,211 @@
         {
           "text": "一，二，三，四，五。",
           "words": "一 ， 二 ， 三 ， 四 ， 五 。",
-          "meaning": "1, 2, 3, 4, 5."
+          "meaning": "1, 2, 3, 4, 5.",
+          "targets": "一 二 三 四 五",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "六，七，八，九，十。",
           "words": "六 ， 七 ， 八 ， 九 ， 十 。",
-          "meaning": "6, 7, 8, 9, 10."
+          "meaning": "6, 7, 8, 9, 10.",
+          "targets": "六 七 八 九 十",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "五，四，三，二，一，零。",
           "words": "五 ， 四 ， 三 ， 二 ， 一 ， 零 。",
-          "meaning": "5, 4, 3, 2, 1, 0."
+          "meaning": "5, 4, 3, 2, 1, 0.",
+          "targets": "五 四 三 二 一 零",
+          "patterns": "",
+          "band": "medium",
+          "difficulty": 2
         },
         {
           "text": "二，四，六，八，十。",
           "words": "二 ， 四 ， 六 ， 八 ， 十 。",
-          "meaning": "2, 4, 6, 8, 10."
+          "meaning": "2, 4, 6, 8, 10.",
+          "targets": "二 四 六 八 十",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "一，三，五，七，九。",
           "words": "一 ， 三 ， 五 ， 七 ， 九 。",
-          "meaning": "1, 3, 5, 7, 9."
+          "meaning": "1, 3, 5, 7, 9.",
+          "targets": "一 三 五 七 九",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "十一",
           "words": "十 一",
-          "meaning": "Eleven."
+          "meaning": "Eleven.",
+          "targets": "十 一",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "十二",
           "words": "十 二",
-          "meaning": "Twelve."
+          "meaning": "Twelve.",
+          "targets": "十 二",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "二十",
           "words": "二 十",
-          "meaning": "Twenty."
+          "meaning": "Twenty.",
+          "targets": "二 十",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "三十五",
           "words": "三 十 五",
-          "meaning": "Thirty-five."
+          "meaning": "Thirty-five.",
+          "targets": "三 十 五",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "九十九",
           "words": "九 十 九",
-          "meaning": "Ninety-nine."
+          "meaning": "Ninety-nine.",
+          "targets": "九 十",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "一百",
           "words": "一 百",
-          "meaning": "One hundred."
+          "meaning": "One hundred.",
+          "targets": "一 百",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "一百零五",
           "words": "一 百 零 五",
-          "meaning": "One hundred and five."
+          "meaning": "One hundred and five.",
+          "targets": "一 百 零 五",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "三百六十",
           "words": "三 百 六 十",
-          "meaning": "Three hundred and sixty."
+          "meaning": "Three hundred and sixty.",
+          "targets": "三 百 六 十",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "一千",
           "words": "一 千",
-          "meaning": "One thousand."
+          "meaning": "One thousand.",
+          "targets": "一 千",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "一千零一",
           "words": "一 千 零 一",
-          "meaning": "One thousand and one."
+          "meaning": "One thousand and one.",
+          "targets": "一 千 零",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "五千八百",
           "words": "五 千 八 百",
-          "meaning": "Five thousand eight hundred."
+          "meaning": "Five thousand eight hundred.",
+          "targets": "五 千 八 百",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         }
       ],
       "story": [
         {
           "text": "一，二，三！",
           "words": "一 ， 二 ， 三 ！",
-          "meaning": "1, 2, 3!"
+          "meaning": "1, 2, 3!",
+          "targets": "一 二 三",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "四，五，六！",
           "words": "四 ， 五 ， 六 ！",
-          "meaning": "4, 5, 6!"
+          "meaning": "4, 5, 6!",
+          "targets": "四 五 六",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "七，八，九，十！",
           "words": "七 ， 八 ， 九 ， 十 ！",
-          "meaning": "7, 8, 9, 10!"
+          "meaning": "7, 8, 9, 10!",
+          "targets": "七 八 九 十",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "十，二十，三十。",
           "words": "十 ， 二 十 ， 三 十 。",
-          "meaning": "10, 20, 30."
+          "meaning": "10, 20, 30.",
+          "targets": "十 二 三",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1
         },
         {
           "text": "一百，二百，三百。",
           "words": "一 百 ， 二 百 ， 三 百 。",
-          "meaning": "100, 200, 300."
+          "meaning": "100, 200, 300.",
+          "targets": "一 百 二 三",
+          "patterns": "",
+          "band": "medium",
+          "difficulty": 2
         },
         {
           "text": "一千，二千，三千。",
           "words": "一 千 ， 二 千 ， 三 千 。",
-          "meaning": "1000, 2000, 3000."
+          "meaning": "1000, 2000, 3000.",
+          "targets": "一 千 二 三",
+          "patterns": "",
+          "band": "medium",
+          "difficulty": 2
         },
         {
           "text": "五，四，三，二，一，零！",
           "words": "五 ， 四 ， 三 ， 二 ， 一 ， 零 ！",
-          "meaning": "5, 4, 3, 2, 1, 0!"
+          "meaning": "5, 4, 3, 2, 1, 0!",
+          "targets": "五 四 三 二 一 零",
+          "patterns": "",
+          "band": "medium",
+          "difficulty": 2
         }
       ],
       "questions": [

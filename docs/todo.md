@@ -157,10 +157,12 @@ of sync with them.
 | TODO-6477 | The HSK 1 course teaches and practises the descriptions, questions, reference and social words | deferred | hsk1-tutor |
 | TODO-6571 | Learn on the Words page keeps teaching words instead of returning to the session mix | ready | hsk1-tutor |
 | TODO-6583 | Slot rules, attested pairs and slot grading (right, wrong, unsure) | ready | hsk1-tutor |
-| TODO-6584 | Sentence tags and a selector that fits sentences to the learner | ready | hsk1-tutor |
 | TODO-6585 | Tile input: type or tap words, for every sentence question | ready | hsk1-tutor |
+| TODO-6610 | List-like and fragment course lines are tagged as sentences, so the selector can offer them for use practice | ready | hsk1-tutor |
+| TODO-6611 | Most words have no sentence in the medium or long band, and 151 words have none at all | ready | hsk1-tutor |
+| TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6586 | Distractor tiles that grow with the use level | blocked | hsk1-tutor |
-| TODO-6587 | Gap fill and build sentence questions grade the use track | blocked | hsk1-tutor |
+| TODO-6587 | Gap fill and build sentence questions grade the use track | ready | hsk1-tutor |
 | TODO-6588 | Slot frames: the word given, the learner fills the words around it | blocked | hsk1-tutor |
 | TODO-6589 | Answer and transform frames | blocked | hsk1-tutor |
 | TODO-6590 | Picture frame: fill the slots to match the word's picture | blocked | hsk1-tutor |
@@ -650,19 +652,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the data, the check and the grading function; no page yet.
   - repro: nothing can grade a learner's filler for ＿＿ 喝 ＿＿.
 
-- [ ] TODO-6584: Sentence tags and a selector that fits sentences to the learner
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1SentencePracticePlan.md sections 6 and 7. Every course sentence (items with sentence answers, group examples, stories) carries target words, pattern tags, length band, difficulty, English meaning and accepted variants; course_check enforces them. A selector picks, for a word and a learner, a sentence whose other words are known (at most one new, glossed), whose patterns are unlocked by the grammar skills at level 2 or more, in the use track's length band, not among the word's last few sentences. Report per word how many sentences each band has.
-  - acceptance:
-    - engine_check: the selector never returns a sentence with two unknown words or a locked pattern, and rotates
-    - course_check fails an untagged sentence
-  - stop_rule: tags, their check and the selector.
-  - repro: the course has no way to pick a sentence that fits what the learner knows.
-
 - [ ] TODO-6585: Tile input: type or tap words, for every sentence question
   - owner: ai
   - status: ready
@@ -692,11 +681,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6587: Gap fill and build sentence questions grade the use track
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6584
   - scope: docs/Hsk1SentencePracticePlan.md section 3, frames A and H. Frame A: the selected sentence with the word missing, with its English meaning; answer by choice, tiles or typing. Frame H: an English sentence to give in Chinese, typed or tiled (TODO-6585 when it lands, typed before), graded against accepted variants including word order. Both record the use track. Feedback per section 8.
   - acceptance:
     - web_tutor_check: a learner gets frame A at use level new and frame H later, and both record the use track
@@ -775,13 +763,51 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6583, TODO-6584
+  - blocked_on: TODO-6583
   - scope: docs/Hsk1SentencePracticePlan.md section 7. A small curated list of templates (`[person] 喝 [drink]`, `[person] 在 [place] [action]`, `[person] 有 [number][measure][object]`) with English templates; the selector fills them with known words the slot rules allow; generated sentences are marked; each template is listed for native-speaker review. course_check fails a template whose fills can break a slot rule.
   - acceptance:
     - engine_check: templates never produce a sentence the slot grader calls wrong
     - the coverage page lists templates for review
   - stop_rule: templates and their check.
   - repro: each word has only the few sentences written for it, so reviews repeat them.
+
+- [ ] TODO-6610: List-like and fragment course lines are tagged as sentences, so the selector can offer them for use practice
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (found implementing TODO-6584)
+  - parallel_track: hsk1-tutor
+  - scope: The sentences of the entry groups (me-and-you, greetings, numbers) include lines that are lists or single words (我，你，他，她。, 一，二，三，四，五。, 十 一, 谢谢！). course_check tags them like any sentence (band short, targets the words in them), so `pick_sentence` can return a list as "a sentence that uses 我". Add a line kind tag (`list` or `phrase` against `sentence`) to groups.json lines, require it in course_check, and make the selector skip list lines for the use frames (a list stays valid for recognition and for the story page).
+  - acceptance:
+    - course_check refuses a group line without a kind and a list line tagged as a sentence (a line with no verb, adjective or question word and a comma between the same kind of words)
+    - `pick_sentence` never returns a list line
+  - stop_rule: the tag, its check and the selector filter; rewriting the lines is not part of it.
+  - repro: `python3 scripts/check_hsk1_course.py --sentences` counts 我，你，他，她。 as a short sentence of 我, 你, 他 and 她.
+
+- [ ] TODO-6611: Most words have no sentence in the medium or long band, and 151 words have none at all
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (found implementing TODO-6584)
+  - parallel_track: hsk1-tutor
+  - scope: docs/Hsk1SentencePracticePlan.md section 7. `python3 scripts/check_hsk1_course.py --sentences` shows 774 word-sentence pairs: 666 short, 104 medium, 22 long, and 151 vocabulary words (the particles 的 了 吗 呢 吧, 吃饭 like words, 爸爸 妈妈 会 住 工作 学习 天气 and the words of groups 6 and later) that are the target of no sentence. Write the sentences (group examples and stories, TODO-6561 and later), and add the plan's course check: every content word of a complete group has at least three sentences in each band its part of speech supports, with a threshold report in `--sentences`. Particles are reached by TODO-6556.
+  - acceptance:
+    - course_check fails a complete group whose content word has fewer than three short sentences
+    - `--sentences` lists the words below the threshold per band
+  - stop_rule: the check and the report; the sentences themselves arrive with the groups' content leaves.
+  - repro: `python3 scripts/check_hsk1_course.py --sentences | tail -3`.
+
+- [ ] TODO-6612: The sentence tags were derived by rules and have not been read by a person
+  - owner: human
+  - status: deferred
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (found implementing TODO-6584)
+  - parallel_track: hsk1-tutor
+  - scope: The `patterns` tags of the 274 course sentences and the `meaning` of the item sentences were written by a rule list (token to grammar point) and from the item prompts, then checked only for consistency (a known grammar point with a skill, a band that fits the words). Borderline cases: 在 before a verb is tagged G-progressive and 在 before a place G-zai (我在学校学习 is G-zai only, as no point covers a place before the verb), 有 after a location word also G-existence, and 一遍, 一下 and 有点儿 carry no pattern. A native speaker or the owner reads the tags with the groups' review (reviewedBy) and corrects them.
+  - acceptance:
+    - a reviewer signs the tags off or lists corrections
+  - stop_rule: the review of the tags.
+  - repro: `grep patterns examples/apps/hsk1_tutor/course/items_sentence.json | head`.
 
 - [ ] TODO-6594: Own sentence at the top level, never evidence
   - owner: ai

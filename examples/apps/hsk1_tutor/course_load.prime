@@ -254,6 +254,7 @@ read_points([Document] doc, [i32] list, [StringView] file, [Reference<String> mu
     read_text(doc, entry, "kind", file, n, point.kind, error)
     read_text(doc, entry, "text", file, n, point.text, error)
     read_text(doc, entry, "status", file, n, point.status, error)
+    read_optional_text(doc, entry, "skill", point.skill)
     points.push(point)
   }
   return(points)
@@ -289,6 +290,12 @@ read_items([String] text, [string] name, [Reference<vector<Item>> mut] items, [R
     read_text(doc, entry, "tasks", file, n, items[at].tasks, error)
     read_text(doc, entry, "rationales", file, n, items[at].rationales, error)
     read_optional_text(doc, entry, "script", items[at].script)
+    // The sentence tags of an item that has a sentence answer (docs/Hsk1SentencePracticePlan.md section 6).
+    read_optional_text(doc, entry, "sentence", items[at].sentence)
+    read_optional_text(doc, entry, "targets", items[at].targets)
+    read_optional_text(doc, entry, "patterns", items[at].patterns)
+    read_optional_text(doc, entry, "band", items[at].band)
+    read_optional_text(doc, entry, "meaning", items[at].meaning)
   }
 }
 
@@ -325,6 +332,11 @@ read_group_lines([Document] doc, [i32] entry, [string] name, [StringView] file, 
     read_text(doc, doc.at(list, n), "text", where.view(), n, line.text, error)
     read_text(doc, doc.at(list, n), "words", where.view(), n, line.words, error)
     read_text(doc, doc.at(list, n), "meaning", where.view(), n, line.meaning, error)
+    read_optional_text(doc, doc.at(list, n), "targets", line.targets)
+    read_optional_text(doc, doc.at(list, n), "patterns", line.patterns)
+    read_optional_text(doc, doc.at(list, n), "band", line.band)
+    [i32] difficulty{convert<i32>(doc.asI64Or(doc.get(doc.at(list, n), textOf("difficulty")), 0i64))}
+    line.difficulty = difficulty
     lines.push(line)
   }
   return(lines)

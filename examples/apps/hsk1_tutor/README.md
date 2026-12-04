@@ -69,8 +69,9 @@ The VM check programs were removed on 2026-12-04 (owner's decision: they were to
 python3 scripts/check_hsk1_course.py
 ```
 
-checks that every course file parses, ids are unique and references resolve (ctest `PrimeStruct_hsk1_course`, under a
-second); `scripts/check_hsk1_images.py` and `scripts/check_hsk1_strokes.py` check the pictures and the stroke data. The
+checks that every course file parses, ids are unique and references resolve, and that every sentence carries its tags
+(targets, patterns, length band; docs/Hsk1SentencePracticePlan.md section 6; ctest `PrimeStruct_hsk1_course`, under a
+second). `python3 scripts/check_hsk1_course.py --sentences` also prints how many sentences each word has per length band; `scripts/check_hsk1_images.py` and `scripts/check_hsk1_strokes.py` check the pictures and the stroke data. The
 full course rules (`course_validate_*.prime`) run when the server loads the course: a course that breaks one stops the
 server before it listens. The code is checked by compiling it: `primec --emit=optcpp main.prime` from this folder.
 

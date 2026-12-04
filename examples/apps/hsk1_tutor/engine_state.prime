@@ -208,6 +208,7 @@ export_state([Learner] learner, [Course] course) {
   }
   json.endArray()
   write_words(json, learner)
+  write_sentence_recent(json, learner)
   write_group_state(json, learner)
   write_story_lookups(json, learner)
   write_story_answers(json, learner)
@@ -551,6 +552,10 @@ import_state([StringView] text, [Course] course) {
   if(words.count() > 0) {
     return(import_failed(words))
   }
+  [String] sentences{check_sentence_recent(doc, doc.get(root, "sentences"), course)}
+  if(sentences.count() > 0) {
+    return(import_failed(sentences))
+  }
   [String] groups{check_group_state(doc, doc.get(root, "group"), doc.get(root, "groupProgress"), course)}
   if(groups.count() > 0) {
     return(import_failed(groups))
@@ -610,6 +615,7 @@ import_state([StringView] text, [Course] course) {
   learner.sessionAssisted = int_of(doc, doc.get(tutor, "assisted"))
   load_skills(doc, doc.get(root, "skills"), learner)
   load_words(doc, doc.get(root, "words"), learner)
+  load_sentence_recent(doc, doc.get(root, "sentences"), learner)
   load_group_state(doc, doc.get(root, "group"), doc.get(root, "groupProgress"), learner)
   load_story_lookups(doc, doc.get(root, "lookups"), learner)
   load_story_answers(doc, doc.get(root, "storyAnswers"), learner)

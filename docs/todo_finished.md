@@ -2868,6 +2868,7 @@ are left unarchived.
 | TODO-6580 | A word with a repeated character shows its character card twice | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6581 | Each word has a use track: a third FSRS card for sentences | [2026-12.md](todo_archive/2026-12.md) | - |
 | TODO-6582 | Vocabulary entries carry category tags for slot grading | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6584 | Sentence tags and a selector that fits sentences to the learner | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->
 

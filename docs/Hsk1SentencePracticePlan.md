@@ -160,6 +160,25 @@ A sentence or frame is offered only when:
 Every sentence in the course carries: target words, pattern tags, length band, difficulty, English meaning, accepted
 variants (including word-order variants) and its segmentation.
 
+Implementation (TODO-6584, engine_sentences.prime):
+- Tags live on the existing records, not in a new file. An item whose first answer is a sentence (items_*.json, typed,
+  order or roleplay) has `sentence` (the first answer cut into words), `targets`, `patterns`, `band` and `meaning`; its
+  `difficulty` and `answers` (the accepted variants) already exist. A group sentence or story line (groups.json) has
+  `targets`, `patterns`, `band` and `difficulty` (1 short, 2 medium, 3 long) beside `words` and `meaning`. Targets are the
+  content words (every vocabulary word except the particles 的 了 吗 呢 吧 and 们, which the plan treats as TODO-6556
+  contrast words), so 3 to 5 words of a sentence are practised in it.
+- Pattern tags are grammar point ids of points.json. A grammar point that can tag a sentence has a `skill`: the skill whose
+  level 2 unlocks it. The course check requires that skill to be one of the skills of the lessons that name the point.
+- The band is computed from the words: short is up to 5, medium 6 to 9, long 10 or more or two comma-separated clauses of
+  3 or more words. The use track's band: new or no delayed pass short, one delayed pass medium, two or more long
+  (`use_band`); `pick_sentence_for_use` steps down to a shorter band when the wanted one has nothing that fits.
+- Only items with role `check` are offered. Withheld, placement and remediation items are tagged but never selected.
+- Known words: a recognition answer or a taught lesson. At most one unknown word per sentence, returned as `newWord` for the
+  gloss. Rotation: the last 3 sentence ids per word are kept in `Learner.sentenceRecent` (saved as `sentences`; an old
+  save imports with none); when every fitting sentence is recent, the one asked longest ago comes back with `repeated`.
+- `python3 scripts/check_hsk1_course.py` refuses an untagged sentence, a band that does not match, a target that is not in
+  the sentence and an unknown pattern; `--sentences` prints how many sentences each word has per band.
+
 ## 7. Where the sentences come from
 
 - Written sentences: the group examples and stories (TODO-6502 and later groups) and the course items. They are the
