@@ -139,7 +139,6 @@ of sync with them.
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
 | TODO-6560 | Groups 1 and 5 can only hold lists of pronouns and numbers, not sentences or a story | ready | hsk1-tutor |
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
-| TODO-6799 | check_hsk1_course.py does not yet mirror the leak, level, wording, picture and pinyin-option rules | ready | hsk1-tutor |
 | TODO-6800 | A container whose course failed shows Up with a 502, but the exit path does not linger | ready | hsk1-tutor |
 | TODO-6802 | A learner who began a region before gates existed finds its later stops locked until the gate is passed | ready | hsk1-tutor |
 | TODO-6803 | The last region has no gate on the map, so its check cannot be taken | ready | hsk1-tutor |
@@ -1547,18 +1546,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - engine_check: a met food or drink noun gets an answer question naming a met verb that accepts it; 茶 right, a word the verb refuses wrong
   - stop_rule: nouns only.
   - repro: practise 茶 on the use track: it gets the gap, the slot frames and the build, never an answer question.
-
-- [ ] TODO-6799: check_hsk1_course.py does not yet mirror the leak, level, wording, picture and pinyin-option rules of the course validator
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor course (found with TODO-6798)
-  - parallel_track: hsk1-tutor
-  - scope: course_validate_leaks.prime (listening script, lesson example, centroid, pronunciation words), course_validate_levels.prime, course_validate_wording.prime, course_validate_images.prime, the pinyin-syllable rule of course_validate_options.prime (`check_pinyin_options`, needs the syllable table) and the item rules of course_validate_items.prime (tags, vocabulary, annotation, points, skill items) were not compared with the script rule by rule; the startup script (TODO-6798) catches them. Mirror each or record in the script why it cannot be.
-  - acceptance:
-    - each listed rule is mirrored in check_hsk1_course.py or named there with the reason it is only checked by check_hsk1_startup.py
-  - stop_rule: the rules of those six files.
-  - repro: put a pinyin option that is no syllable into a scratch items_sound.json: the script passes, the app refuses to start.
 
 - [ ] TODO-6800: A container whose course failed shows Up with the site answering 502, but the exit path does not linger
   - owner: ai
