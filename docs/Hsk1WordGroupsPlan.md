@@ -158,7 +158,7 @@ files are the source).
 - A drawn picture is named on the entry: `"image": "ren.svg"` (a file name of lower-case letters, digits, - and _, unique, in
   course/images/) and `"imageAlt": "A person standing and smiling"` (what the picture shows, in a sentence of at most 140
   bytes, no "picture of"). An entry has both or neither, and only picture entries have them. Words not drawn yet stay marked
-  `picture` without an image: groups 1 to 15 are drawn (51 pictures, see below); later groups are drawn with their
+  `picture` without an image: groups 1 to 20 are drawn (80 pictures, see below); later groups are drawn with their
   content leaves.
 - The style guide, for all pictures:
   - square, `viewBox="0 0 120 120"`, no width or height; each picture is its own rounded card (a 120 by 120 rounded
@@ -196,6 +196,10 @@ files are the source).
   the man with the child, 弟弟 and 哥哥 are the same two boys with the arrow on the younger and on the older one); the
   alt text says which figure carries the arrow. A part of the day is a sky drawn as an inset rounded panel, clipped to it
   (`clipPath` is allowed, with `url(#id)` only), because there is no other way to show light and dark.
+  Groups 16 to 20 add 29 (80 in all): six for the routine (起床, 睡, 睡觉, 穿, 找, 打电话), the twelve foods and drinks, 饭, the
+  three meals, 做饭, and 买, 钱, 衣服, 手机, 电脑 and 电视. 睡 is a face on a pillow and 睡觉 a person in bed under a night
+  window; 饭 is a laid table, and 早饭, 午饭 and 晚饭 reuse the sky panel (sunrise, high sun, night with a candle) above the
+  food, which is how a meal is told from the time of day.
 
 ## 4. Stories
 

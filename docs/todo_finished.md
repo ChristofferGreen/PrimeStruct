@@ -2906,6 +2906,7 @@ are left unarchived.
 | TODO-6704 | Goes with lists generic words picked by other words' broad rules | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6705 | The traditional form of a word is labelled "In Taiwan" beside a Taiwan note that names another word | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6706 | Write word groups 11 to 15: family, days, clock, parts of the day, everyday actions | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6707 | Write word groups 16 to 20: routine, food, meals, wants, shopping | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6713 | Usage notes for the measure, quantity, place and preposition words that have none | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6714 | Usage notes for the adverbs, particles and question words that have none | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6728 | Slot rules refused 有些 before a noun and 是, and 怎么样 sentences were counted as phrases | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
@@ -2919,6 +2920,7 @@ are left unarchived.
 | TODO-6753 | StepByStep menu: Path, Practice, Words, Progress, More | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6756 | StepByStep session progress bar inside the normal header | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6769 | The pinyin guide becomes a side quest off stop 1 instead of the Sounds start stop | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6776 | Slot rules refused 了 or 一下 before 吗, 吧 and a person, 想 before a person, 一点儿 before a food or drink and othe... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->
 

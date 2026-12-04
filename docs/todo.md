@@ -147,8 +147,9 @@ of sync with them.
 | TODO-6743 | Region gates: a mixed skill check that opens the next region | ready | hsk1-tutor |
 | TODO-6754 | StepByStep Words page: Ask search and a Stories switch | ready | hsk1-tutor |
 | TODO-6755 | StepByStep Progress page: skills, assessment, history | ready | hsk1-tutor |
-| TODO-6707 | Write word groups 16 to 20: routine, food, meals, wants, shopping | ready | hsk1-tutor |
-| TODO-6708 | Write word groups 21 to 25: towns, locations, getting around, school years | deferred | hsk1-tutor |
+| TODO-6775 | 开 (to open, turn on) has no group line because its objects are in groups that do not require its group | ready | hsk1-tutor |
+| TODO-6777 | Slot rules still refuse four natural pairs that the groups 16 to 20 lines were written around | ready | hsk1-tutor |
+| TODO-6708 | Write word groups 21 to 25: towns, locations, getting around, school years | ready | hsk1-tutor |
 | TODO-6709 | Write word groups 26 to 29: class, work and leisure, describing, weather and health | deferred | hsk1-tutor |
 | TODO-6710 | Slot rules for the words of groups 6 to 14 | ready | hsk1-tutor |
 | TODO-6711 | Slot rules for the words of groups 15 to 22 | deferred | hsk1-tutor |
@@ -657,27 +658,38 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the five groups; later groups get their own review leaf.
   - repro: open /coverage: the five groups are listed as waiting for a native-speaker review.
 
-- [ ] TODO-6707: Write word groups 16 to 20: routine, food, meals, wants, shopping
+- [ ] TODO-6775: 开 (to open, turn on) has no group line because its objects are in groups that do not require its group
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor content gaps (found by TODO-6707)
+  - parallel_track: hsk1-tutor
+  - scope: 开 is a word of daily-routine (16), but it takes 电视 (group 20) or 车 (group 24), and neither of those groups requires daily-routine, so no natural line fits the words 16 may use (there is no word for a door or a light). scripts/check_hsk1_course.py lists 开 in EXEMPT for all three bands with a pointer to this leaf. Let a group that has 电视 see 开: either add daily-routine to the requires of shopping (and update the table in docs/Hsk1WordGroupsPlan.md) or write the lines in a later group whose scope holds both. Then write 3 lines per band (我开电视, 开电视吧, ...), and remove the EXEMPT entry.
+  - acceptance:
+    - 开 has 3 sentences in each band and EXEMPT has no 开 entry
+    - the course check reports 0 problems
+  - stop_rule: the word 开 only.
+  - repro: `python3 scripts/check_hsk1_course.py --gaps` and read the EXEMPT entry for 开 in scripts/check_hsk1_course.py; remove it and the check reports 开 with 1 short, 0 medium and 0 long sentences.
+
+- [ ] TODO-6777: Slot rules still refuse four natural pairs that the groups 16 to 20 lines were written around
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (found by TODO-6707)
+  - parallel_track: hsk1-tutor
+  - scope: course/slots.json refuses (a) a thing before 要 meaning "costs" (这个电脑要五千块, 这些水果要二十元) because 要 only accepts a person, an animal or an adverb before it, (b) 饭 then 好 and 饭 then 做 and 做 then 好 (饭好了, 饭做好了: 好 as a result complement), (c) 吃 then 我 (来吃我做的饺子: the pronoun starts a relative clause) and (d) 吃 then a place word (吃中国菜). The groups use 卖 for prices (这个电脑卖五千块), 来吃饭吧 and 喜欢中国菜 instead, which are natural but narrower. A fix needs the cost sense of 要 to be told from the wanting sense, which the pairwise rules cannot do alone; decide whether to accept the pairs (and weaken the wanting rule) or keep refusing them, and write the decision in the rules.
+  - acceptance:
+    - the four repro lines pass the course check, or the leaf is closed with the reason they stay refused
+    - the grader of engine_slots.prime and the templates check agree
+  - stop_rule: these four pairs.
+  - repro: add the line 这个电脑要五千块。 to shopping and run `python3 scripts/check_hsk1_course.py`: it reports the pair 电脑 要. 来吃我做的饺子 gives 吃 我, 饭做好了 gives 饭 做 and 做 好.
+
+- [ ] TODO-6708: Write word groups 21 to 25: towns, locations, getting around, school years
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6562)
   - parallel_track: hsk1-tutor
-  - scope: The work of TODO-6561 for daily-routine, food-drink, meals-liking, wants-abilities and shopping (55 words, 29 picture words): sentences in all three bands, a story, 2 or 3 questions, the 29 pictures, `contentComplete: true`.
-  - acceptance:
-    - the five groups are `contentComplete` and the course check reports 0 problems
-    - `--gaps` shows every picture of these groups drawn
-  - stop_rule: these five groups, at most one commit per group when the pictures make a commit large; next is TODO-6708.
-  - repro: `python3 scripts/check_hsk1_course.py --gaps` lists daily-routine to shopping with 0/0/0 sentences and no story.
-
-- [ ] TODO-6708: Write word groups 21 to 25: towns, locations, getting around, school years
-  - owner: ai
-  - status: deferred
-  - deferred_reason: waits for TODO-6707
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6562)
-  - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6707
   - scope: The work of TODO-6561 for places-town, where-things-are, here-there, getting-around and school-years (48 words, 23 picture words): sentences in all three bands, a story, 2 or 3 questions, the 23 pictures, `contentComplete: true`.
   - acceptance:
     - the five groups are `contentComplete` and the course check reports 0 problems

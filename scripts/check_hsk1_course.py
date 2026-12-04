@@ -75,15 +75,13 @@ LINE_TAGS = ("targets", "patterns", "band", "difficulty", "kind")
 LINE_KINDS = {"sentence", "phrase", "list"}
 SENTENCE_CARRIERS = {"action", "quality", "expression"}
 # Words that carry a sentence although their category is not one of those: 怎么样 is a predicate (他怎么样？).
-SENTENCE_CARRIER_WORDS = {"怎么样"}
+# 想 (我想你), 要 (我要这个), 不要 (我不要这个) and 可以 (可以！) are the main verb or the whole answer when no other verb follows.
+SENTENCE_CARRIER_WORDS = {"怎么样", "想", "要", "不要", "可以"}
 # Words the sentence-count check leaves out: the grammar particles are practised as contrasts (TODO-6556), not by counting
 # sentences (docs/Hsk1SentencePracticePlan.md section 7).
 PARTICLES = set("的 了 吗 呢 吧 们".split())
 # How many sentences of each length band a content word of a complete group needs (TODO-6611, plan section 7).
 MIN_PER_BAND = 3
-NO_USE_SENTENCES = (
-    "needs a verb or a measure word to stand in a sentence, and none of those is in the words this group may use"
-)
 ONLY_IN_ZAIJIAN = (
     "stands alone only with a verb (再说, 再来, 见面) of a later group; in groups 1 to 5 it is natural only inside 再见, "
     "and 再见 is a farewell, not a verb (TODO-6637)"
@@ -94,7 +92,6 @@ INVITATION_ONLY = "in groups 1 to 5 请 is only an invitation (请！ 请您！)
 # the check reports an exemption that is no longer needed, so the list shrinks as later groups complete.
 NO_NOUN_FOR_MEASURE = "counts a drink (一杯水), and no drink is among the words of the groups that have this measure word"
 EXEMPT = {
-    **{w: {b: NO_USE_SENTENCES for b in BANDS} for w in "百 千".split()},
     "零": {"short": "stands only inside a year (二零二六年) or a minute (九点零五分), and both need six words or more"},
     "件": {"long": "counts only 事 until 衣服 is taught; two clauses around 一件事 read as padding (TODO-6728)"},
     "再": {b: ONLY_IN_ZAIJIAN for b in BANDS},
@@ -102,13 +99,13 @@ EXEMPT = {
     "请": {
         "long": INVITATION_ONLY.format("a sentence of two clauses"),
     },
-    "多少": {
-        b: "asks a quantity and needs a verb that takes one (有, 买): 有 is in a group that does not require questions; before "
-        "that only the verbless 多少人？ is natural, and it is kept as a phrase example" for b in BANDS
-    },
     "口": {
         b: "before group 11 it is only 三口人, the size of a family, which has no verb and so is a phrase; a sentence needs 家 "
         "(group 11)" for b in BANDS
+    },
+    "开": {
+        b: "takes a television or a car (电视, 车; there is no word for a door or a light), and those are in groups 20 and 24, "
+        "which do not require this group, so no natural line fits yet (TODO-6775)" for b in BANDS
     },
     "杯": {b: NO_NOUN_FOR_MEASURE for b in ("medium", "long")},
     "些": {
