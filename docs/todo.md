@@ -141,7 +141,8 @@ of sync with them.
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6726 | Measure words and question words of groups 7 and 9 have no noun or verb to stand with in their own group | ready | hsk1-tutor |
 | TODO-6743 | Region gates: a mixed skill check that opens the next region | ready | hsk1-tutor |
-| TODO-6773 | The path map on a wide screen: two stops per row with scenery at the sides, as in the mockup | ready | hsk1-tutor |
+| TODO-6790 | The list version of the path overflows a 375 px screen for the current stop | ready | hsk1-tutor |
+| TODO-6791 | The phone map road is wider than the mockup's | ready | hsk1-tutor |
 | TODO-6754 | StepByStep Words page: Ask search and a Stories switch | ready | hsk1-tutor |
 | TODO-6755 | StepByStep Progress page: skills, assessment, history | ready | hsk1-tutor |
 | TODO-6781 | 外 has no use of its own at HSK 1: its group 22 lines cut 外国 and 国外 into 外 and 国 | ready | hsk1-tutor |
@@ -1781,18 +1782,29 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - repro: regions have no checkpoint.
 
 
-- [ ] TODO-6773: The path map on a wide screen: two stops per row with scenery at the sides, as in the mockup
+- [ ] TODO-6790: The list version of the path overflows a 375 px screen for the current stop
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; found with TODO-6772)
+  - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; found with TODO-6773)
   - parallel_track: hsk1-tutor
-  - scope: the live map is one 375-unit phone layout scaled to at most 560 px, a narrow centred column on a desktop. docs/mockups/gen_path_map.py draws a second 960-unit layout (`mode == "desk"`: rows 220 to 740 with two stops per row, scenery at both sides). Compute the same second layout from the data (stop positions, forks, walls, dots, camp, banner) in web_path.prime and show it above 720 px (CSS switch between the two SVGs, one `id="here"`), keeping the list version and the Continue bar.
+  - scope: at 375 px the page scrolls sideways (scrollWidth 415) because the current stop's link line in `ol.pathstops` does not wrap. Found with TODO-6773; not caused by it.
   - acceptance:
-    - at 1000 px the map fills the page like the mockup's desktop frame, with two stops per row and nothing overlapping a label, art, camp, banner, gate or the pinyin side quest, light and dark
-    - at 375 px nothing changes
-  - stop_rule: the wide layout only.
-  - repro: open `/` at 1000 px: a narrow column in the middle of the page.
+    - at 375 px the page has no horizontal scroll with the current stop in the list
+  - stop_rule: the list version's current stop line.
+  - repro: import a mid-course state, open `/` at 375 px: document.body.scrollWidth is 415.
+
+- [ ] TODO-6791: The phone map road is wider than the mockup's
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor learning path (docs/Hsk1PathPlan.md; found with TODO-6773)
+  - parallel_track: hsk1-tutor
+  - scope: the phone svg draws the road 44 units wide (loops 48 and 38) where docs/mockups/gen_path_map.py uses 26 and 33 (the wide layout follows the mockup since TODO-6773). Decide whether the phone road should be thinned too, and check the stop rings and labels still clear it.
+  - acceptance:
+    - the phone road matches the mockup at 375 px or the plan says why it stays wider
+  - stop_rule: the phone road widths.
+  - repro: compare `/` at 375 px with docs/mockups/path_map.html: the live road is visibly fatter.
 
 - [ ] TODO-6757: The menu's Practice badge is missing on the pages that open no session
   - owner: ai

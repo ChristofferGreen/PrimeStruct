@@ -11,19 +11,28 @@ import /std/html/*
 import /std/text/*
 import /std/text/view/*
 
-// The wall, a band 54 units high across the 375 wide map with a tiled roof along its top, centred on y = `wy`.
+// The wall, a band 54 units high across the map (`width` 375 on the phone, 960 wide) with a tiled roof along its top, centred on
+// y = `wy`.
 [String effects(heap_alloc)]
-wall_band_text([i32] wy) {
+wall_band_text([i32] wy, [i32] width) {
   [String mut] out{String{}}
   out.append("<rect class='a-wall' x='-8' y='")
   art_num(out, wy - 30)
-  out.append("' width='391' height='54'/><path class='a-thin wl' d='M-8,")
+  out.append("' width='")
+  art_num(out, width + 16)
+  out.append("' height='54'/><path class='a-thin wl' d='M-8,")
   art_num(out, wy + 10)
-  out.append("H383'/><rect class='a-roof' x='-8' y='")
+  out.append("H")
+  art_num(out, width + 8)
+  out.append("'/><rect class='a-roof' x='-8' y='")
   art_num(out, wy - 44)
-  out.append("' width='391' height='16' rx='5'/><path class='a-tiles' d='M4,")
+  out.append("' width='")
+  art_num(out, width + 16)
+  out.append("' height='16' rx='5'/><path class='a-tiles' d='M4,")
   art_num(out, wy - 36)
-  out.append("H375'/>")
+  out.append("H")
+  art_num(out, width)
+  out.append("'/>")
   return(out)
 }
 
@@ -101,16 +110,17 @@ write_gate_plaque([Reference<String> mut] out, [Learner] learner, [StringView] s
   }
 }
 
-// One wall with its gate across the map at y = `wy`; the road crosses at x = `roadX` (345 or 30), the gate stands on it (kept
-// inside the map) and the plaque on the other side of the wall. `skills` are the gate skills of the region the wall closes.
+// One wall with its gate across the map at y = `wy`; the road crosses at x = `roadX` (345 or 30 on the phone), the gate stands
+// on it (kept inside the map on the phone) and the plaque on the other side of the wall. `skills` are the gate skills of the
+// region the wall closes. `width` is the map's width and `wide` selects the wide layout's places.
 [effects(heap_alloc)]
-write_path_wall([/std/html/Writer mut] page, [Learner] learner, [StringView] skills, [i32] roadX, [i32] wy) {
-  [bool] right{roadX > 187}
-  [i32] gateX{if(right, then() { 337 }, else() { 38 })}
+write_path_wall([/std/html/Writer mut] page, [Learner] learner, [StringView] skills, [i32] roadX, [i32] wy, [i32] width, [bool] wide) {
+  [bool] right{roadX > width / 2}
+  [i32] gateX{if(wide, then() { roadX }, else() { if(right, then() { 337 }, else() { 38 }) })}
   [i32] count{list_count(skills, " ")}
   [bool] open{count > 0 && gate_met(learner, skills) == count}
   [String mut] out{stringFrom("<g class='o'>")}
-  out.appendString(wall_band_text(wy))
+  out.appendString(wall_band_text(wy, width))
   out.append("<g transform='translate(")
   art_num(out, gateX)
   out.append(" ")
@@ -121,7 +131,8 @@ write_path_wall([/std/html/Writer mut] page, [Learner] learner, [StringView] ski
   art_put(out, art_lantern(), gateX - 32, wy - 30, 70)
   art_put(out, art_lantern(), gateX + 32, wy - 30, 70)
   if(count > 0) {
-    write_gate_plaque(out, learner, skills, if(right, then() { 150 }, else() { 225 }), wy)
+    [i32] plaque{if(wide, then() { if(right, then() { 560 }, else() { 400 }) }, else() { if(right, then() { 150 }, else() { 225 }) })}
+    write_gate_plaque(out, learner, skills, plaque, wy)
   }
   out.append("</g>")
   page.raw(out.view())

@@ -1,0 +1,59 @@
+// The first screen of the wide layout of the learning path map (TODO-6773, docs/Hsk1PathPlan.md): the mockup's desktop sun,
+// clouds, terrace, welcome arch and river (docs/mockups/gen_path_map.py, `build("desk")`), drawn with the parts of
+// web_path_art.prime in the 960 unit wide map. The phone's first screen is `art_header` and `art_landmarks` there.
+
+import<"./web_path_art.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// The river of the wide layout: down from the hills, under the bridge at x = 150 on the first row and out at the left edge.
+[String effects(heap_alloc)]
+art_river_data_wide([i32] row) {
+  [String mut] out{stringFrom("M250,96C246,150 162,150 150,")}
+  art_num(out, row)
+  out.append("C140,")
+  art_num(out, row + 50)
+  out.append(" 70,")
+  art_num(out, row + 56)
+  out.append(" -16,")
+  art_num(out, row + 78)
+  return(out)
+}
+
+// The scene around the start of the wide road: the sun that becomes a moon, three clouds, a terrace, the welcome arch and the river.
+[effects(heap_alloc)]
+art_header_wide([Reference<String> mut] out, [i32] row) {
+  out.append("<g class='o'>")
+  [String] river{art_river_data_wide(row)}
+  out.append("<path class='a-rvo' d='")
+  out.appendString(river)
+  out.append("'/><path class='a-rv' d='")
+  out.appendString(river)
+  out.append("'/><path class='a-rvs' d='")
+  out.appendString(river)
+  out.append("'/>")
+  art_put(out, art_sun(), 868, 46, 100)
+  art_put(out, art_cloud(), 240, 48, 90)
+  art_put(out, art_cloud(), 744, 40, 70)
+  art_put(out, art_cloud(), 700, 96, 60)
+  art_put_part(out, art_terrace(130, 4), 880, 176, 100)
+  art_put(out, "<rect class='a-lantern' x='-34' y='-56' width='8' height='56' rx='2'/><rect class='a-lantern' x='26' y='-56' width='8' height='56' rx='2'/><rect class='a-lantern' x='-38' y='-62' width='76' height='9' rx='3'/><rect class='a-gold' x='-14' y='-52' width='28' height='12' rx='3'/><path class='a-roof' d='M-40,-60q11,-3 15,-17h50q4,14 15,17q-40,9 -80,0z'/>", 62, 84, 80)
+  art_put(out, art_lantern(), 51, 39, 50)
+  art_put(out, art_lantern(), 73, 39, 50)
+  out.append("</g>")
+}
+
+// The stone bridge on the first row (x = 150) and the Start post left of it, drawn over the wide road.
+[effects(heap_alloc)]
+art_landmarks_wide([Reference<String> mut] out, [i32] row) {
+  out.append("<g class='o'>")
+  art_put(out, art_bridge(), 150, row, 100)
+  out.append("<path class='pole' d='M70,")
+  art_num(out, row - 24)
+  out.append("v-44'/><rect class='board' x='68' y='")
+  art_num(out, row - 66)
+  out.append("' width='50' height='22' rx='6'/><text class='pt2' x='93' y='")
+  art_num(out, row - 50)
+  out.append("'>Start</text></g>")
+}

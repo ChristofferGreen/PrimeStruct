@@ -1,0 +1,310 @@
+// The wide layout of the learning path map (TODO-6773, docs/Hsk1PathPlan.md), shown above 720 px: the same course, 960 units
+// wide, as the mockup's desktop frame (docs/mockups/gen_path_map.py, `build("desk")`). The phone layout (web_path.prime) puts one
+// stop on each row; this one puts two, so the road is a serpentine of long rows joined by the same half-circle turns, a fork
+// takes a row of its own (its loop hangs below the road), and a region still ends at a row's end, where the road goes down
+// through the garden wall's moon gate. Scenery stands in the two side columns and in the pocket the bend leaves free
+// (`write_path_scenery_wide`).
+//
+// The placement works on a second copy of the stops (`path_stops_wide`): the same data and states, with `x`, `y`, `row`,
+// `lane`, `distance`, `start100`, `side`, `low` and `high` of this layout. Everything that draws a stop, a dot, a wall or the
+// road takes the `PathFrame` (web_path.prime) that says which layout it is drawing. `write_path_maps` writes the two svgs in one
+// wrapper; CSS shows one of them.
+//
+// The wrapper also holds the one element with `id="here"` (the page's "back to the map" links go to `/#here`): an empty span
+// whose `top` is a percentage of the wrapper's height, given by two custom properties, one per layout, so it stands at the
+// current stop whichever svg is shown.
+
+import<"./web_pages.prime">
+import<"./web_path.prime">
+import<"./web_path_camp.prime">
+import<"./web_path_art.prime">
+import<"./web_path_scene.prime">
+import<"./web_path_wide_art.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// ---- placement ----
+
+// Whether lane `lane` (a row of the road, counted from 0) runs to the right.
+[bool effects(none)]
+wide_goes_right([i32] lane) {
+  return(lane - (lane / 2) * 2 == 0)
+}
+
+// How much lower than a normal row the row after a fork is: the loop hangs `wide_fork_drop()` below its row (as on the phone,
+// so the "You are here" banner fits between the loop's arms) and the next row has to clear the tile's label.
+[i32 effects(none)]
+wide_fork_extra() {
+  return(120)
+}
+
+[i32 effects(none)]
+wide_fork_drop() {
+  return(120)
+}
+
+// The x of a stop on its lane, from the mockup's desktop positions: two stops of a lane stand 340 apart (a little less on
+// every other pair of lanes, so the road does not look ruled), a single stop stands in the middle of its lane, a fork's tile in
+// the middle of its loop. `slot` is the stop's place along the lane (0 first), `pair` whether the lane holds two stops.
+[i32 effects(none)]
+wide_stop_x([i32] lane, [i32] slot, [bool] pair, [bool] fork) {
+  [bool] right{wide_goes_right(lane)}
+  [i32] pairs{lane / 2}
+  [bool] tight{pairs - (pairs / 2) * 2 == 1}
+  if(fork) {
+    return(if(right, then() { 460 }, else() { 500 }))
+  }
+  if(!pair) {
+    return(if(right, then() { 420 }, else() { 540 }))
+  }
+  if(right) {
+    if(slot == 0) {
+      return(340)
+    }
+    return(if(tight, then() { 640 }, else() { 680 }))
+  }
+  if(slot == 0) {
+    return(if(tight, then() { 620 }, else() { 560 }))
+  }
+  return(if(tight, then() { 330 }, else() { 300 }))
+}
+
+// Puts each stop of a copy of the stops on its lane, as `path_place` does for the phone layout: `row` is the road's y, `y` the
+// tile's (a fork's hangs below its row), `lane` the lane's number, `distance` how far along the road the stop stands and
+// `start100` the distance, in hundredths, at which its lane begins. A lane holds two stops of one region that are not forks;
+// a fork has a lane to itself, and so has the last stop of a region with an odd count.
+[effects(heap_alloc)]
+path_place_wide([Reference<vector<PathStop>> mut] stops) {
+  [PathFrame] frame{path_frame_wide()}
+  [i32 mut] row{path_top()}
+  [i32 mut] start{0}
+  [i32 mut] lane{-1}
+  [i32 mut] slot{0}
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    [bool] fork{stops[n].fork == 1}
+    [bool] opens{n == 0 || stops[n].region != stops[n - 1].region || fork || stops[n - 1].fork == 1 || slot == 2}
+    if(opens) {
+      lane = lane + 1
+      slot = 0
+      if(n > 0) {
+        [i32 mut] extra{if(stops[n].region != stops[n - 1].region, then() { path_region_gap() }, else() { 0 })}
+        if(stops[n - 1].fork == 1) {
+          extra = extra + wide_fork_extra()
+        }
+        [i32] previousRow{if(lane == 1, then() { frame.right + 20 }, else() { frame.right - frame.left })}
+        row = row + path_row_height() + extra
+        start = start + previousRow * 100 + 23562 + (path_row_height() + extra - 150) * 100
+      }
+    }
+    [bool] pair{slot == 1 || (!fork && n + 1 < stops.count() && stops[n + 1].region == stops[n].region && stops[n + 1].fork == 0)}
+    [bool] right{wide_goes_right(lane)}
+    [i32] x{wide_stop_x(lane, slot, pair, fork)}
+    [i32 mut] along{0}
+    if(lane == 0) {
+      along = x + 20
+    } else {
+      along = if(right, then() { x - frame.left }, else() { frame.right - x })
+    }
+    stops[n].x = x
+    stops[n].row = row
+    stops[n].y = row + (if(fork, then() { wide_fork_drop() }, else() { 0 }))
+    stops[n].lane = lane
+    stops[n].start100 = start
+    stops[n].distance = (start + along * 100) / 100
+    stops[n].side = (if(right, then() { 1 }, else() { -1 })) * (if(slot == 0 && n > 0, then() { 1 }, else() { -1 }))
+    stops[n].low = if(right, then() { 14 }, else() { frame.left - 30 })
+    stops[n].high = if(right, then() { frame.right + 30 }, else() { frame.width - 14 })
+    slot = slot + 1
+  }
+}
+
+// The stops placed for the wide layout.
+[vector<PathStop> effects(heap_alloc)]
+path_stops_wide([Course] course, [Learner] learner) {
+  [vector<PathStop> mut] stops{path_stops_unplaced(course, learner)}
+  path_place_wide(stops)
+  return(stops)
+}
+
+// The index of the last stop on the lane of stop `n`.
+[i32 effects(none)]
+wide_lane_last([vector<PathStop>] stops, [i32] n) {
+  [i32 mut] last{n}
+  while(last + 1 < stops.count() && stops[last + 1].lane == stops[n].lane) {
+    last = last + 1
+  }
+  return(last)
+}
+
+// The x of the review camp's tea house for the "here" stop: a first stop has the pocket behind it on its lane to itself (below
+// the row, on the side the next bend does not use), a second stop stands beside the first, so the camp goes between the two
+// tiles (a little toward the lane's start, clear of the next lane's tiles); a fork's camp stands ahead of it, beside its loop;
+// the first stop's camp goes between the tiles too (the river runs behind it).
+[i32 effects(none)]
+wide_camp_x([vector<PathStop>] stops, [i32] here) {
+  [PathStop] stop{stops[here]}
+  [i32] dir{if(wide_goes_right(stop.lane), then() { 1 }, else() { -1 })}
+  if(here > 0 && stops[here - 1].lane == stop.lane) {
+    return((stops[here - 1].x + stop.x) / 2 - dir * 25)
+  }
+  if(here == 0 && here + 1 < stops.count() && stops[here + 1].lane == stop.lane) {
+    return((stop.x + stops[here + 1].x) / 2 - dir * 25)
+  }
+  return(if(stop.fork == 1, then() { stop.x + dir * 210 }, else() { stop.x - dir * 210 }))
+}
+
+// ---- the scenery ----
+
+[SceneSide effects(none)]
+wide_side([bool] mirror, [i32] shift) {
+  [SceneSide mut] side{SceneSide{}}
+  side.mirror = mirror
+  side.width = 960
+  side.shift = shift
+  return(side)
+}
+
+// Scenery (web_path_scene.prime) for the wide map. Below every lane stand two lists of parts, one in each side column (x up to
+// about 115 from the map's edge, clear of the road's bends), and a third in the pocket between the road's bend side and the
+// stops' labels, on the side the next bend does not use; each list is one of the five motifs of the region's landscape, a
+// different one for each (the phone layout's lists, mirrored for the right column). The last lane of a region has its end
+// scene above the wall, the lane after a wall its start scene beside the sign, and the last lane of the map its tail. The
+// first lane's left side is bare (the river and the bridge run there), and so is the side of the camp's tea house.
+[effects(heap_alloc)]
+write_path_scenery_wide([/std/html/Writer mut] page, [Course] course, [vector<PathStop>] stops, [i32] here, [i32] due) {
+  [String mut] out{String{}}
+  art_header_wide(out, stops[0].row)
+  out.append("<g class='o'>")
+  [i32] campX{if(here >= 0, then() { wide_camp_x(stops, here) }, else() { 0 })}
+  [i32 mut] variant{0}
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    if(n == 0 || stops[n].lane != stops[n - 1].lane) {
+      if(n == 0 || stops[n].region != stops[n - 1].region) {
+        variant = 0
+      }
+      [i32] last{wide_lane_last(stops, n)}
+      [StringView] landscape{course.pathRegions[stops[n].region].landscape.view()}
+      [i32] r{stops[n].row}
+      [bool] right{wide_goes_right(stops[n].lane)}
+      [bool] fork{stops[n].fork == 1}
+      [bool] mapEnds{last + 1 == stops.count()}
+      [bool] ends{!mapEnds && stops[last + 1].region != stops[n].region}
+      [bool] camp{due > 0 && here >= n && here <= last}
+      [bool] skipLeft{n == 0 || (camp && campX < 480)}
+      [bool] skipRight{camp && campX >= 480}
+      [SceneSide] left{wide_side(false, -8)}
+      [SceneSide] rightColumn{wide_side(true, -8)}
+      [SceneSide] pocket{wide_side(!right, 112)}
+      [i32] drop{if(fork, then() { if(ends, then() { 100 }, else() { wide_fork_extra() }) }, else() { 0 })}
+      if(mapEnds) {
+        if(!skipLeft) {
+          scene_tail(out, landscape, r, left)
+        }
+        if(!skipRight) {
+          scene_tail(out, landscape, r, rightColumn)
+        }
+      } else {
+        if(ends) {
+          if(!skipLeft) {
+            scene_end(out, landscape, r + drop, left)
+          }
+          if(!skipRight) {
+            scene_end(out, landscape, r + drop, rightColumn)
+          }
+        } else {
+          if(!skipLeft) {
+            scene_margin(out, landscape, variant, r + drop, left)
+          }
+          if(!skipRight) {
+            scene_margin(out, landscape, variant + 2, r + drop, rightColumn)
+          }
+          if(!(if(right, then() { skipLeft }, else() { skipRight }))) {
+            scene_margin(out, landscape, variant + 3, r + drop, pocket)
+          }
+          if(!fork && last > n && !camp && !(last + 1 < stops.count() && here > last && here <= wide_lane_last(stops, last + 1))) {
+            scene_strip(out, landscape, variant, r, wide_side(false, 258))
+          }
+        }
+        if(ends) {
+          [StringView] next{course.pathRegions[stops[last + 1].region].landscape.view()}
+          scene_start(out, next, stops[last + 1].row, wide_side(false, -6), true)
+          scene_start(out, next, stops[last + 1].row, wide_side(true, -6), true)
+        }
+      }
+      variant = variant + 1
+    }
+  }
+  out.append("</g>")
+  page.raw(out.view())
+}
+
+// ---- the map ----
+
+// The wide layout: one svg, 960 units wide.
+[effects(heap_alloc)]
+write_path_map_wide([/std/html/Writer mut] page, [Course] course, [Learner] learner, [vector<PathStop>] stops, [i32] here, [i32] due) {
+  [PathFrame] frame{path_frame_wide()}
+  [i32] height{stops[stops.count() - 1].row + 130}
+  open_tag(page, "svg", "pathmap pathwide")
+  [String mut] box{stringFrom("0 0 960 ")}
+  path_put(box, height)
+  page.attribute("viewBox", box.view())
+  page.attribute("role", "group")
+  page.attribute("aria-label", "Learning path map")
+  write_path_bands(page, course, stops, frame, height)
+  write_path_scenery_wide(page, course, stops, here, due)
+  write_path_road(page, stops, frame, path_travelled(stops, here))
+  [String mut] landmarks{String{}}
+  art_landmarks_wide(landmarks, stops[0].row)
+  page.raw(landmarks.view())
+  write_path_walls(page, course, learner, stops, frame)
+  write_path_dots(page, stops, frame)
+  write_path_fork_marks(page, stops, frame)
+  if(path_has_side(course)) {
+    [PathStop] side{path_side_stop(course, learner, stops, 440)}
+    write_path_side(page, side, stops[0])
+  }
+  if(here >= 0) {
+    write_path_camp_at(page, stops[here].x, stops[here].y, wide_camp_x(stops, here), due)
+  }
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    write_path_stop(page, stops, n, n == here)
+  }
+  page.endElement("svg")
+}
+
+// `value` of `total` as a percentage with one decimal ("12.3%"), 0 when negative.
+[String effects(heap_alloc)]
+wide_percent([i32] value, [i32] total) {
+  [i32] tenths{if(value < 0, then() { 0 }, else() { value * 1000 / total })}
+  [String mut] out{String{}}
+  path_put(out, tenths / 10)
+  out.append(".")
+  path_put(out, tenths - (tenths / 10) * 10)
+  out.append("%")
+  return(out)
+}
+
+// The two maps in one wrapper (CSS shows the phone svg up to 720 px and the wide one above), and the "here" marker: an empty
+// span above the current stop, placed by a percentage of the wrapper's height per layout.
+[effects(heap_alloc)]
+write_path_maps([/std/html/Writer mut] page, [Course] course, [Learner] learner, [vector<PathStop>] stops, [vector<PathStop>] wide, [i32] here, [i32] due) {
+  open_tag(page, "div", "pathwrap")
+  write_path_map_phone(page, course, learner, stops, here, due)
+  write_path_map_wide(page, course, learner, wide, here, due)
+  if(here >= 0) {
+    [String] phone{wide_percent(stops[here].y - 100, stops[stops.count() - 1].row + 130)}
+    [String] desktop{wide_percent(wide[here].y - 100, wide[wide.count() - 1].row + 130)}
+    [String mut] style{stringFrom("--ht:")}
+    style.appendString(phone)
+    style.append(";--hw:")
+    style.appendString(desktop)
+    open_tag(page, "span", "heremark")
+    page.attribute("id", "here")
+    page.attribute("style", style.view())
+    page.endElement("span")
+  }
+  page.endElement("div")
+}

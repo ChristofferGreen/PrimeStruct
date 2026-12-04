@@ -13,34 +13,57 @@ import /std/collections/*
 import /std/text/*
 import /std/text/view/*
 
+// Which margin a list of parts is drawn in: the left margin as written (x counted from the map's left edge), moved right by
+// `shift`, or mirrored into the right margin of a map `width` units wide (the phone's 375, the wide layout's 960).
+[struct]
+SceneSide() {
+  [bool mut] mirror{false}
+  [i32 mut] width{375}
+  [i32 mut] shift{0}
+}
+
+[SceneSide effects(none)]
+scene_side([bool] mirror) {
+  [SceneSide mut] side{SceneSide{}}
+  side.mirror = mirror
+  return(side)
+}
+
+// The x of a part written for the left margin at `x`.
+[i32 effects(none)]
+scene_x([SceneSide] side, [i32] x) {
+  [i32] at{x + side.shift}
+  return(if(side.mirror, then() { side.width - at }, else() { at }))
+}
+
 // A part with a base at (`x`, `y`), where `x` is given for the left margin.
 [effects(heap_alloc)]
-scene_spot([Reference<String> mut] out, [bool] flip, [i32] x, [i32] y, [i32] percent, [string] shape) {
+scene_spot([Reference<String> mut] out, [SceneSide] flip, [i32] x, [i32] y, [i32] percent, [string] shape) {
   out.append("<g class='sc'>")
-  art_put(out, shape, if(flip, then() { 375 - x }, else() { x }), y, percent)
+  art_put(out, shape, scene_x(flip, x), y, percent)
   out.append("</g>")
 }
 
 // The same for a part built at run time (a terrace or a mountain).
 [effects(heap_alloc)]
-scene_spot_part([Reference<String> mut] out, [bool] flip, [i32] x, [i32] y, [String] shape) {
+scene_spot_part([Reference<String> mut] out, [SceneSide] flip, [i32] x, [i32] y, [String] shape) {
   out.append("<g class='sc'>")
-  art_put_part(out, shape, if(flip, then() { 375 - x }, else() { x }), y, 100)
+  art_put_part(out, shape, scene_x(flip, x), y, 100)
   out.append("</g>")
 }
 
 // A lantern string whose left post stands at `x` in the left margin (its right post is `span` further right).
 [effects(heap_alloc)]
-scene_lanterns([Reference<String> mut] out, [bool] flip, [i32] x, [i32] y, [i32] span, [i32] count) {
+scene_lanterns([Reference<String> mut] out, [SceneSide] flip, [i32] x, [i32] y, [i32] span, [i32] count) {
   out.append("<g class='sc'>")
-  art_put_part(out, art_lantern_string(span, count), if(flip, then() { 375 - x - span }, else() { x }), y, 100)
+  art_put_part(out, art_lantern_string(span, count), if(flip.mirror, then() { flip.width - x - flip.shift - span }, else() { x + flip.shift }), y, 100)
   out.append("</g>")
 }
 
 // ---- one function per region: the margin below the row at `r` (variant 0 to 4) ----
 
 [effects(heap_alloc)]
-scene_rice([Reference<String> mut] out, [i32] variant, [i32] r, [bool] flip) {
+scene_rice([Reference<String> mut] out, [i32] variant, [i32] r, [SceneSide] flip) {
   if(variant == 0) {
     scene_spot_part(out, flip, 36, r + 140, art_terrace(96, 3))
     scene_spot(out, flip, 24, r + 96, 90, art_bamboo())
@@ -69,7 +92,7 @@ scene_rice([Reference<String> mut] out, [i32] variant, [i32] r, [bool] flip) {
 }
 
 [effects(heap_alloc)]
-scene_street([Reference<String> mut] out, [i32] variant, [i32] r, [bool] flip) {
+scene_street([Reference<String> mut] out, [i32] variant, [i32] r, [SceneSide] flip) {
   if(variant == 0) {
     scene_spot(out, flip, 53, r + 120, 100, art_stall_red())
     scene_spot(out, flip, 98, r + 131, 100, art_crate())
@@ -93,7 +116,7 @@ scene_street([Reference<String> mut] out, [i32] variant, [i32] r, [bool] flip) {
 }
 
 [effects(heap_alloc)]
-scene_clock([Reference<String> mut] out, [i32] variant, [i32] r, [bool] flip) {
+scene_clock([Reference<String> mut] out, [i32] variant, [i32] r, [SceneSide] flip) {
   if(variant == 0) {
     scene_spot(out, flip, 40, r + 126, 100, art_clock_tower())
     scene_spot(out, flip, 40, r + 93, 100, art_clock_coin())
@@ -120,7 +143,7 @@ scene_clock([Reference<String> mut] out, [i32] variant, [i32] r, [bool] flip) {
 }
 
 [effects(heap_alloc)]
-scene_market([Reference<String> mut] out, [i32] variant, [i32] r, [bool] flip) {
+scene_market([Reference<String> mut] out, [i32] variant, [i32] r, [SceneSide] flip) {
   if(variant == 0) {
     scene_spot(out, flip, 48, r + 126, 100, art_stall_red())
     scene_spot(out, flip, 100, r + 128, 100, art_crate())
@@ -145,7 +168,7 @@ scene_market([Reference<String> mut] out, [i32] variant, [i32] r, [bool] flip) {
 }
 
 [effects(heap_alloc)]
-scene_town([Reference<String> mut] out, [i32] variant, [i32] r, [bool] flip) {
+scene_town([Reference<String> mut] out, [i32] variant, [i32] r, [SceneSide] flip) {
   if(variant == 0) {
     scene_spot(out, flip, 46, r + 126, 108, art_house_blue())
     scene_spot(out, flip, 100, r + 126, 70, art_tree())
@@ -170,7 +193,7 @@ scene_town([Reference<String> mut] out, [i32] variant, [i32] r, [bool] flip) {
 }
 
 [effects(heap_alloc)]
-scene_pass([Reference<String> mut] out, [i32] variant, [i32] r, [bool] flip) {
+scene_pass([Reference<String> mut] out, [i32] variant, [i32] r, [SceneSide] flip) {
   if(variant == 0) {
     scene_spot_part(out, flip, 46, r + 128, art_mountain(100, 76, true))
     scene_spot(out, flip, 96, r + 126, 80, art_pine())
@@ -196,7 +219,7 @@ scene_pass([Reference<String> mut] out, [i32] variant, [i32] r, [bool] flip) {
 
 // The margin below the row at `r`, for the `variant`th row (0 to 4) of a region of `landscape` (a key of path.json).
 [effects(heap_alloc)]
-scene_margin([Reference<String> mut] out, [StringView] landscape, [i32] row, [i32] r, [bool] flip) {
+scene_margin([Reference<String> mut] out, [StringView] landscape, [i32] row, [i32] r, [SceneSide] flip) {
   [i32] variant{row - (row / 5) * 5}
   if(landscape.equals("rice-terraces")) {
     scene_rice(out, variant, r, flip)
@@ -223,7 +246,7 @@ scene_margin([Reference<String> mut] out, [StringView] landscape, [i32] row, [i3
 // One small part in the pocket inside the bend, under the label of the stop on the row at `r` (x = 222 in the left margin
 // is clear of the label, of the next stop's ring and of the bend).
 [effects(heap_alloc)]
-scene_strip([Reference<String> mut] out, [StringView] landscape, [i32] row, [i32] r, [bool] flip) {
+scene_strip([Reference<String> mut] out, [StringView] landscape, [i32] row, [i32] r, [SceneSide] flip) {
   [bool] odd{row - (row / 2) * 2 == 1}
   if(landscape.equals("river-bridge") || landscape.equals("market-street")) {
     scene_spot(out, flip, 222, r + 131, 100, art_crate())
@@ -242,7 +265,7 @@ scene_strip([Reference<String> mut] out, [StringView] landscape, [i32] row, [i32
 
 // The last margin of a region, above its garden wall (the wall's roof is 114 below the row), two parts at most 108 high.
 [effects(heap_alloc)]
-scene_end([Reference<String> mut] out, [StringView] landscape, [i32] r, [bool] flip) {
+scene_end([Reference<String> mut] out, [StringView] landscape, [i32] r, [SceneSide] flip) {
   if(landscape.equals("rice-terraces")) {
     scene_spot(out, flip, 26, r + 108, 90, art_bamboo())
     scene_spot(out, flip, 86, r + 106, 75, art_tree())
@@ -272,7 +295,7 @@ scene_end([Reference<String> mut] out, [StringView] landscape, [i32] r, [bool] f
 // Under the wall that opens a region (`r` is the region's first row): parts beside its sign, on the side the road does not
 // come down on (`flip` is set for the right side). `wide` is set when the sign leaves room for two.
 [effects(heap_alloc)]
-scene_start([Reference<String> mut] out, [StringView] landscape, [i32] r, [bool] flip, [bool] wide) {
+scene_start([Reference<String> mut] out, [StringView] landscape, [i32] r, [SceneSide] flip, [bool] wide) {
   if(landscape.equals("rice-terraces")) {
     scene_spot(out, flip, 52, r - 34, 85, art_tree())
     if(wide) {
@@ -307,7 +330,7 @@ scene_start([Reference<String> mut] out, [StringView] landscape, [i32] r, [bool]
 
 // Below the last row of the map (`r`): the closing scene, at most 118 below the row.
 [effects(heap_alloc)]
-scene_tail([Reference<String> mut] out, [StringView] landscape, [i32] r, [bool] flip) {
+scene_tail([Reference<String> mut] out, [StringView] landscape, [i32] r, [SceneSide] flip) {
   if(landscape.equals("mountain-pass")) {
     scene_spot_part(out, flip, 50, r + 118, art_mountain(100, 70, true))
     scene_spot(out, flip, 20, r + 118, 100, art_pine())

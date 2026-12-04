@@ -33,8 +33,7 @@ camp_badge_text([i32] due) {
 
 // The dotted footpath from the stop's side to the tea house door.
 [String effects(heap_alloc)]
-camp_trail([i32] stopX, [i32] stopY, [i32] row) {
-  [i32] campX{camp_x(row)}
+camp_trail([i32] stopX, [i32] stopY, [i32] campX) {
   [bool] right{campX > stopX}
   [i32] startX{if(right, then() { stopX + 46 }, else() { stopX - 46 })}
   [i32] endX{if(right, then() { campX - 34 }, else() { campX + 34 })}
@@ -63,12 +62,18 @@ camp_house() {
 // Draws the camp for the stop at (`stopX`, `stopY`) that is stop number `row`, with `due` reviews waiting. Nothing when none.
 [effects(heap_alloc)]
 write_path_camp([/std/html/Writer mut] page, [i32] stopX, [i32] stopY, [i32] row, [i32] due) {
+  write_path_camp_at(page, stopX, stopY, camp_x(row), due)
+}
+
+// The same with the tea house's centre at `campX` (the wide layout chooses it from the free pockets around its stops).
+[effects(heap_alloc)]
+write_path_camp_at([/std/html/Writer mut] page, [i32] stopX, [i32] stopY, [i32] campX, [i32] due) {
   if(due <= 0) {
     return()
   }
   [String] label{camp_badge_text(due)}
   [i32] width{label.count() * 66 / 10 + 22}
-  [String] trail{camp_trail(stopX, stopY, row)}
+  [String] trail{camp_trail(stopX, stopY, campX)}
   page.raw(trail.view())
   page.beginElement("a")
   page.attribute("class", "camp")
@@ -80,7 +85,7 @@ write_path_camp([/std/html/Writer mut] page, [i32] stopX, [i32] stopY, [i32] row
   page.beginElement("g")
   page.attribute("class", "o")
   [String mut] move{stringFrom("translate(")}
-  move.appendString(number_string(camp_x(row)))
+  move.appendString(number_string(campX))
   move.append(" ")
   move.appendString(number_string(stopY + camp_drop()))
   move.append(")")

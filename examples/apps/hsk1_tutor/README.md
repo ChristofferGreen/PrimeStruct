@@ -20,7 +20,8 @@ listens, with a message naming the file and the entry. `deploy/` has the contain
 
 ## Screens
 
-- **Path** (`/`, the home page; `/path` redirects here): the learning path map with the Continue bar and the review camp,
+- **Path** (`/`, the home page; `/path` redirects here): the learning path map with the Continue bar and the review camp
+  (one stop per row on a phone, two per row above 720 px, TODO-6773),
   then three progress figures, what is due (or how the tutor works), 5/10/20 minute sessions, Find my level, Ask a quick
   question and course mastery.
 - **Ask a quick question** (`/ask?q=`): a word (Hanzi, pinyin or English) or a grammar point answered from the course data with

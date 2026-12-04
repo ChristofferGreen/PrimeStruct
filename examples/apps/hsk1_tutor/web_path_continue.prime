@@ -17,6 +17,7 @@
 
 import<"./web_pages.prime">
 import<"./web_path.prime">
+import<"./web_path_wide.prime">
 import /std/collections/*
 import /std/html/*
 import /std/text/*
@@ -236,7 +237,7 @@ write_path_day([/std/html/Writer mut] page, [Course] course, [Learner] learner, 
 path_page([Course] course, [Learner] learner, [i64] day) {
   [/std/html/Writer mut] page{/std/html/Writer{}}
   [vector<i32>] due{due_skills(learner, day)}
-  layout_begin(page, "Learning path", Place.path, due.count(), false)
+  layout_begin(page, "Learning path", Place.path, due.count(), true)
   text_tag(page, "h1", "srh", "Your path")
   [vector<PathStop>] stops{path_stops(course, learner)}
   if(stops.count() == 0) {
@@ -253,7 +254,8 @@ path_page([Course] course, [Learner] learner, [i64] day) {
       page.endElement("p")
     }
     link_tag(page, "#pathlist", "skip", "Skip the map to the list")
-    write_path_map(page, course, learner, stops, here, due.count())
+    [vector<PathStop>] wide{path_stops_wide(course, learner)}
+    write_path_maps(page, course, learner, stops, wide, here, due.count())
     text_tag(page, "p", "muted pathhelp", "Follow the road from the first word group to the last. A bright road is walked, a lock means a group asks for another one first. The dots after a group are its word batches, filled when finished; a group on a side loop marked Any order can be done at any time.")
     open_tag(page, "div", "gobarpad")
     page.endElement("div")
