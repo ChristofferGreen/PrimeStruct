@@ -2,7 +2,7 @@
  "compare": [
   {"id": "er-liang", "words": "二 两", "title": "二 and 两", "note": "二 is the number itself: counting (一, 二, 三), 十二, 二十, 第二 and 二月. 两 is two of something and comes before a measure word: 两个人, 两杯茶."},
   {"id": "bu-mei", "words": "不 没 没有 有", "title": "不 and 没", "note": "不 says no to what is, or what you do or will do: 我不是学生, 我不去. 没 says something did not happen: 我昨天没去学校. 没有 is the no of 有: 我没有钱. Never 不有, and never 没是."},
-  {"id": "xiang-yao", "words": "想 要", "title": "想 and 要", "note": "想 is softer: would like to, or miss someone (我想喝茶, 我想妈妈), and a verb follows it. 要 is stronger: want, need, or am going to, and it can take a thing straight away (我要一杯茶). 不想去 means I do not want to go. 不要去 means don't go."},
+  {"id": "xiang-yao", "words": "想 要", "title": "想 and 要", "note": "想 is softer: would like to, with a verb after it (我想喝茶), or to miss someone (我想妈妈). 要 is stronger: want, need, or am going to, and it can take a thing straight away (我要一杯茶). 不想去 means I do not want to go. 不要去 means don't go."},
   {"id": "renshi-zhidao", "words": "认识 知道", "title": "认识 and 知道", "note": "认识 is to know a person, a place or a character: 我认识他, 我认识这个字. 知道 is to know a fact: 我知道他叫什么名字. Not knowing is 我不知道."},
   {"id": "hui-neng-keyi", "words": "会 能 可以", "title": "会, 能 and 可以", "note": "会 is knowing how, from learning: 我会说汉语. 会 also says what will happen: 明天会冷. 能 is being able to, when nothing stops you: 我今天不能去. 可以 is being allowed or fine: 这儿可以坐吗？"},
   {"id": "kan-kanjian", "words": "看 看见 听 听见", "title": "看 and 看见, 听 and 听见", "note": "看 is to look, watch or read: 看书, 看电视. 听 is to listen: 听歌. Add 见 for the result, the thing reaching you: 我没看见他. 我没听见."},
