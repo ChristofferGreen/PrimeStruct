@@ -43,5 +43,5 @@ group_of([string] id, [string] batches, [string] requires) {
 // A sentence cut into tokens.
 [GroupLine effects(heap_alloc)]
 line_of([string] text, [string] words) {
-  return(GroupLine{[text] stringFrom(text), [words] stringFrom(words), [meaning] stringFrom("meaning")})
+  return(GroupLine{[text] stringFrom(text), [words] stringFrom(words), [meaning] stringFrom("meaning"), [kind] stringFrom("sentence")})
 }

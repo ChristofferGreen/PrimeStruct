@@ -150,14 +150,21 @@ sentence_field([Course] course, [SentenceRef] ref, [i32] field) {
   return(textOf(""))
 }
 
-// Whether the sentence at `ref` can be offered at all: an item must be an ordinary check item with a sentence, and any
-// sentence needs a band tag.
+// Whether the sentence at `ref` can be offered at all: an item must be an ordinary check item with a sentence, a group line
+// must be of kind "sentence" (a list or a phrase is never offered for use practice, TODO-6610), and any sentence needs a band
+// tag.
 [bool effects(none)]
 sentence_ref_usable([Course] course, [SentenceRef] ref) {
   if(ref.kind < 0) {
     return(false)
   }
   if(ref.kind == 0 && (!course.items[ref.at].role.view().equalsText("check") || course.items[ref.at].sentence.count() == 0)) {
+    return(false)
+  }
+  if(ref.kind == 1 && !course.groups[ref.at].sentences[ref.line].kind.view().equalsText("sentence")) {
+    return(false)
+  }
+  if(ref.kind == 2 && !course.groups[ref.at].story[ref.line].kind.view().equalsText("sentence")) {
     return(false)
   }
   return(sentence_band_index(sentence_field(course, ref, 3)) >= 0)

@@ -191,6 +191,33 @@ Implementation (TODO-6584, engine_sentences.prime):
   (written or template), every sentence keeps the building order, and every frame of section 3 that the word's part of
   speech allows has a sentence.
 
+Line kinds (TODO-6610). Every line of a group (sentence or story line) has a `kind`: `sentence` (a complete utterance,
+also a greeting such as 谢谢！), `phrase` (a fragment such as the number 十一) or `list` (an enumeration such as
+我，你，他，她。). `pick_sentence` offers only `sentence` lines; lists and phrases stay on the group page and the story
+page and count for reading. `scripts/check_hsk1_course.py` refuses a line without a kind, an unknown kind, and a
+`sentence` that has no action, quality or expression word.
+
+Coverage check (TODO-6611, `check_band_coverage` in `scripts/check_hsk1_course.py`). Counted are distinct selectable
+sentences (items with role check, group sentences and story lines of kind `sentence`) per target word and band. Every
+content word of a group with `contentComplete` needs three in each band it supports:
+- A content word is every vocabulary word of the group except the particles 的 了 吗 呢 吧 们. Particles are
+  contrast words (TODO-6556) and are not counted.
+- Verbs, nouns, adjectives, adverbs, pronouns, the conjunction 和 and set expressions (你好, 谢谢, 对不起, 再见, 请问,
+  喂) support all three bands. An expression stands in a longer sentence as an opener clause (谢谢，老师，我很高兴认识你。).
+- A number word supports a band only where a verb or a measure word can stand beside it. The first group's words (零 到
+  千) are in a group that requires nothing, so every line there is a list or a phrase and no sentence is possible; they
+  are exempt in all bands until counting-things, days-dates and prices complete (一 reaches short and medium through
+  the course items, so only its long band is exempt).
+- 请 is exempt in medium and long: with the words of groups 1 to 5 it is only an invitation (请！ 请您！).
+- The exemptions are the `EXEMPT` table of the script, by word and band with a reason. The check also fails when an
+  exempt word reaches three, so the table shrinks as later groups complete. `--sentences` lists every word below the
+  minimum, exempt or not.
+- Sentences keep the building order: the script refuses a group line that uses a word of a group the line's group does
+  not require (the same rule as `check_word_in_scope` in `course_validate_group_content.prime`).
+
+Medium, long and short are counted by `band_of`: a clause is a run of words between commas, so a sentence with an
+opener such as 你好， is still medium when only one clause has three words or more.
+
 ## 8. Feedback
 
 - Right: the sentence with pinyin and meaning, and for slot frames one other right filler ("also: 他喝水").

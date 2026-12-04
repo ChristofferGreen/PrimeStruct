@@ -146,6 +146,10 @@ GroupLine() {
   [String mut] patterns{String{}}
   [String mut] band{String{}}
   [i32 mut] difficulty{0}
+  // What the line is (TODO-6610): "sentence" (a complete utterance, also a greeting such as 谢谢！), "phrase" (a fragment such
+  // as a number, 十一) or "list" (an enumeration, 我，你，他，她。). Only a "sentence" is offered for use practice; every line
+  // may still be shown for reading and on the story page.
+  [String mut] kind{String{}}
 }
 
 // A comprehension question of a group. `kind` is "choice" (`options` separated by ` / `) or "typed"; `answers` are the

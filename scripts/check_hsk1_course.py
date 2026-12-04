@@ -43,7 +43,32 @@ SENTENCE_FORMATS = {"typed", "order", "roleplay"}
 SENTENCE_MODALITIES = {"production", "reading"}
 NUMERALS = set("零一二三四五六七八九十百千")
 ITEM_TAGS = ("sentence", "targets", "patterns", "band", "meaning")
-LINE_TAGS = ("targets", "patterns", "band", "difficulty")
+LINE_TAGS = ("targets", "patterns", "band", "difficulty", "kind")
+# What a group line is (TODO-6610): only a "sentence" is offered for use practice; a "phrase" is a fragment (a number such as
+# 十一) and a "list" an enumeration (我，你，他，她。). A sentence needs a word that can carry it: an action, a quality or an
+# expression (谢谢！ is a complete utterance).
+LINE_KINDS = {"sentence", "phrase", "list"}
+SENTENCE_CARRIERS = {"action", "quality", "expression"}
+# Words the sentence-count check leaves out: the grammar particles are practised as contrasts (TODO-6556), not by counting
+# sentences (docs/Hsk1SentencePracticePlan.md section 7).
+PARTICLES = set("的 了 吗 呢 吧 们".split())
+# How many sentences of each length band a content word of a complete group needs (TODO-6611, plan section 7).
+MIN_PER_BAND = 3
+NO_USE_SENTENCES = (
+    "needs a verb or a measure word to stand in a sentence, and none of those is in the words this group may use"
+)
+INVITATION_ONLY = "in groups 1 to 5 请 is only an invitation (请！ 请您！); {} around it needs a verb of a later group"
+# Words that cannot reach the minimum in a band yet, by the plan's rule: a content word of a complete group needs three
+# sentences of every band, except where the building order leaves no natural sentence. Every entry is {word: {band: reason}};
+# the check reports an exemption that is no longer needed, so the list shrinks as later groups complete.
+EXEMPT = {
+    **{w: {b: NO_USE_SENTENCES for b in BANDS} for w in "零 二 三 四 五 六 七 八 九 十 百 千".split()},
+    "一": {"long": NO_USE_SENTENCES},  # 一 also appears in sentences of the course items, so only its long band is short
+    "请": {
+        "medium": INVITATION_ONLY.format("a sentence of 6 words"),
+        "long": INVITATION_ONLY.format("a sentence of two clauses"),
+    },
+}
 
 problems = []
 
@@ -152,7 +177,7 @@ def looks_like_sentence(item, vocab):
     return len(words) >= 2 and not all(w in NUMERALS for w in words)
 
 
-def check_tags(where, tags, tokens, vocab, patterns, required, counts):
+def check_tags(where, tags, tokens, vocab, patterns, required, counts, categories=None):
     """Checks the tags of one sentence (a dict) whose words are `tokens`; counts it per target word and band when `counts`."""
     missing = [name for name in required if name not in tags]
     for name in missing:
@@ -179,9 +204,16 @@ def check_tags(where, tags, tokens, vocab, patterns, required, counts):
         problem(where, "sentence has no English meaning")
     if "difficulty" in required and tags["difficulty"] != BANDS.index(tags["band"]) + 1:
         problem(where, "difficulty is not the number of the band (1 short, 2 medium, 3 long)")
-    if counts is not None:
+    if "kind" in required:
+        kind = tags["kind"]
+        if kind not in LINE_KINDS:
+            problem(where, f"kind {kind!r} is not sentence, phrase or list")
+        elif kind == "sentence" and categories is not None and not any(SENTENCE_CARRIERS & categories.get(w, set()) for w in words):
+            problem(where, "is tagged a sentence but has no verb, adjective or expression (a list or a phrase?)")
+    if counts is not None and tags.get("kind", "sentence") == "sentence":
+        text = tags.get("text") or spelled(tokens)
         for target in targets:
-            counts.setdefault(target, [0, 0, 0])[BANDS.index(tags["band"])] += 1
+            counts.setdefault(target, [set(), set(), set()])[BANDS.index(tags["band"])].add(text)
 
 
 def valid_patterns(points, lessons, skills):
@@ -204,15 +236,64 @@ def valid_patterns(points, lessons, skills):
     return valid
 
 
+def group_scopes(groups):
+    """For each group id, the words a line of that group may use: the group's own and those of the groups it requires."""
+    by_id = {g.get("id"): g for g in groups}
+    scopes = {}
+    for gid in by_id:
+        seen, todo = {gid}, [gid]
+        while todo:
+            for req in by_id[todo.pop()].get("requires", "").split():
+                if req in by_id and req not in seen:
+                    seen.add(req)
+                    todo.append(req)
+        scopes[gid] = {w for s in seen for batch in by_id[s].get("batches", "").split("|") for w in batch.split()}
+    return scopes
+
+
+def check_band_coverage(groups, counts):
+    """The plan's course check (section 7): every content word of a group with contentComplete has at least MIN_PER_BAND
+    sentences in every band, except the words and bands listed in EXEMPT. Reports a shortfall as a problem, and an exemption
+    that is no longer needed (the word reaches the minimum, or is in no complete group) as a problem too, so the list shrinks.
+    Returns the shortfalls as (word, band, count, exempt reason or None) for the report."""
+    shortfalls = []
+    words = []
+    for g in groups:
+        if g.get("contentComplete"):
+            for batch in g.get("batches", "").split("|"):
+                words += [w for w in batch.split() if w not in PARTICLES and w not in words]
+    for word in words:
+        row = counts.get(word, [set(), set(), set()])
+        for band, name in enumerate(BANDS):
+            have = len(row[band])
+            reason = EXEMPT.get(word, {}).get(name)
+            if have < MIN_PER_BAND:
+                shortfalls.append((word, name, have, reason))
+                if reason is None:
+                    problem("groups.json", f"{word} has {have} {name} sentences, {MIN_PER_BAND} are needed (TODO-6611)")
+            elif reason is not None:
+                problem("scripts/check_hsk1_course.py", f"EXEMPT lists {word} {name}, but it has {have} sentences: remove the exemption")
+    for word, bands in EXEMPT.items():
+        if word not in words:
+            problem("scripts/check_hsk1_course.py", f"EXEMPT lists {word}, which is in no group with contentComplete")
+    return shortfalls
+
+
+def print_shortfalls(shortfalls):
+    print(f"content words of complete groups below {MIN_PER_BAND} sentences in a band (exempt ones give the reason):")
+    for word, band, have, reason in shortfalls:
+        print(f"  {word:<8}{band:<7}{have}  {'exempt: ' + reason if reason else 'MISSING'}")
+
+
 def print_sentence_report(counts, vocabulary):
     print("sentences per word:   short medium  long")
     total = [0, 0, 0]
     for entry in vocabulary:
         row = counts.get(entry.get("hanzi"))
         if row:
-            print(f"  {entry['hanzi']:<8}{row[0]:>8}{row[1]:>7}{row[2]:>6}")
+            print(f"  {entry['hanzi']:<8}{len(row[0]):>8}{len(row[1]):>7}{len(row[2]):>6}")
             for band in range(3):
-                total[band] += row[band]
+                total[band] += len(row[band])
     bare = [e["hanzi"] for e in vocabulary if e.get("hanzi") not in counts]
     print(f"{len(counts)} words are a target (word-sentence pairs: {total[0]} short, {total[1]} medium, {total[2]} long); {len(bare)} have no sentence")
     print("no sentence: " + " ".join(bare))
@@ -229,6 +310,7 @@ def main(report=False):
     strokes_text = (COURSE / "strokes.json").read_text(encoding="utf-8") if (COURSE / "strokes.json").exists() else ""
 
     vocab = unique("vocabulary.json", [v.get("hanzi", "") for v in vocabulary], "hanzi")
+    categories = {v.get("hanzi"): set(str(v.get("categories", "")).split()) for v in vocabulary}
     for v in vocabulary:
         where = f"vocabulary.json {v.get('hanzi', '?')}"
         for field in ("hanzi", "pinyin", "gloss"):
@@ -317,6 +399,7 @@ def main(report=False):
 
     groups = groups_doc.get("groups", [])
     group_ids = unique("groups.json", [g.get("id") for g in groups], "group")
+    scopes = group_scopes(groups)
     for g in groups:
         where = f"groups.json {g.get('id', '?')}"
         for batch in g.get("batches", "").split("|"):
@@ -337,7 +420,11 @@ def main(report=False):
                     problem(where, f"name {token!r} has no pinyin (write ~王:wáng)")
             if not line.get("meaning"):
                 problem(where, f"{line.get('text', '?')!r} has no meaning")
-            check_tags(f"{where} {line.get('text', '?')}", line, line.get("words", "").split(), vocab, patterns, LINE_TAGS, counts)
+            check_tags(f"{where} {line.get('text', '?')}", line, line.get("words", "").split(), vocab, patterns, LINE_TAGS, counts,
+                       categories)
+            for token in line.get("words", "").split():
+                if token in vocab and token not in scopes[g.get("id")]:
+                    problem(f"{where} {line.get('text', '?')}", f"uses {token!r}, a word of a group it does not require")
         for q in g.get("questions", []):
             check_tokens(where, q.get("words", ""), vocab)
             if q.get("kind") == "choice":
@@ -345,9 +432,11 @@ def main(report=False):
                 if q.get("answers", "").strip() not in options:
                     problem(f"{where} {q.get('id')}", "the answer is not among the options")
 
+    shortfalls = check_band_coverage(groups, counts)
     for line in problems:
         print(line)
     if report:
+        print_shortfalls(shortfalls)
         print_sentence_report(counts, vocabulary)
     print(f"{len(items)} items, {len(vocabulary)} words, {len(groups)} groups checked, {len(problems)} problems")
     return 1 if problems else 0

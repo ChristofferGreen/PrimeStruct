@@ -158,8 +158,6 @@ of sync with them.
 | TODO-6571 | Learn on the Words page keeps teaching words instead of returning to the session mix | ready | hsk1-tutor |
 | TODO-6583 | Slot rules, attested pairs and slot grading (right, wrong, unsure) | ready | hsk1-tutor |
 | TODO-6585 | Tile input: type or tap words, for every sentence question | ready | hsk1-tutor |
-| TODO-6610 | List-like and fragment course lines are tagged as sentences, so the selector can offer them for use practice | ready | hsk1-tutor |
-| TODO-6611 | Most words have no sentence in the medium or long band, and 151 words have none at all | ready | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6586 | Distractor tiles that grow with the use level | blocked | hsk1-tutor |
 | TODO-6587 | Gap fill and build sentence questions grade the use track | ready | hsk1-tutor |
@@ -769,32 +767,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the coverage page lists templates for review
   - stop_rule: templates and their check.
   - repro: each word has only the few sentences written for it, so reviews repeat them.
-
-- [ ] TODO-6610: List-like and fragment course lines are tagged as sentences, so the selector can offer them for use practice
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (found implementing TODO-6584)
-  - parallel_track: hsk1-tutor
-  - scope: The sentences of the entry groups (me-and-you, greetings, numbers) include lines that are lists or single words (我，你，他，她。, 一，二，三，四，五。, 十 一, 谢谢！). course_check tags them like any sentence (band short, targets the words in them), so `pick_sentence` can return a list as "a sentence that uses 我". Add a line kind tag (`list` or `phrase` against `sentence`) to groups.json lines, require it in course_check, and make the selector skip list lines for the use frames (a list stays valid for recognition and for the story page).
-  - acceptance:
-    - course_check refuses a group line without a kind and a list line tagged as a sentence (a line with no verb, adjective or question word and a comma between the same kind of words)
-    - `pick_sentence` never returns a list line
-  - stop_rule: the tag, its check and the selector filter; rewriting the lines is not part of it.
-  - repro: `python3 scripts/check_hsk1_course.py --sentences` counts 我，你，他，她。 as a short sentence of 我, 你, 他 and 她.
-
-- [ ] TODO-6611: Most words have no sentence in the medium or long band, and 151 words have none at all
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (found implementing TODO-6584)
-  - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1SentencePracticePlan.md section 7. `python3 scripts/check_hsk1_course.py --sentences` shows 774 word-sentence pairs: 666 short, 104 medium, 22 long, and 151 vocabulary words (the particles 的 了 吗 呢 吧, 吃饭 like words, 爸爸 妈妈 会 住 工作 学习 天气 and the words of groups 6 and later) that are the target of no sentence. Write the sentences (group examples and stories, TODO-6561 and later), and add the plan's course check: every content word of a complete group has at least three sentences in each band its part of speech supports, with a threshold report in `--sentences`. Particles are reached by TODO-6556.
-  - acceptance:
-    - course_check fails a complete group whose content word has fewer than three short sentences
-    - `--sentences` lists the words below the threshold per band
-  - stop_rule: the check and the report; the sentences themselves arrive with the groups' content leaves.
-  - repro: `python3 scripts/check_hsk1_course.py --sentences | tail -3`.
 
 - [ ] TODO-6612: The sentence tags were derived by rules and have not been read by a person
   - owner: human

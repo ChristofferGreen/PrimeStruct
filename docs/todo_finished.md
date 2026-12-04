@@ -2870,6 +2870,8 @@ are left unarchived.
 | TODO-6581 | Each word has a use track: a third FSRS card for sentences | [2026-12.md](todo_archive/2026-12.md) | - |
 | TODO-6582 | Vocabulary entries carry category tags for slot grading | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6584 | Sentence tags and a selector that fits sentences to the learner | [2026-12.md](todo_archive/2026-12.md) | - |
+| TODO-6610 | List-like and fragment course lines are tagged as sentences, so the selector can offer them for use practice | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6611 | Most words have no sentence in the medium or long band, and 151 words have none at all | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6636 | Browsers keep the old stylesheet for an hour after a deploy | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->

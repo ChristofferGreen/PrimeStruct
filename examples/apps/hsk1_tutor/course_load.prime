@@ -335,6 +335,7 @@ read_group_lines([Document] doc, [i32] entry, [string] name, [StringView] file, 
     read_optional_text(doc, doc.at(list, n), "targets", line.targets)
     read_optional_text(doc, doc.at(list, n), "patterns", line.patterns)
     read_optional_text(doc, doc.at(list, n), "band", line.band)
+    read_optional_text(doc, doc.at(list, n), "kind", line.kind)
     [i32] difficulty{convert<i32>(doc.asI64Or(doc.get(doc.at(list, n), textOf("difficulty")), 0i64))}
     line.difficulty = difficulty
     lines.push(line)

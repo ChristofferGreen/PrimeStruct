@@ -18,7 +18,8 @@
           "targets": "我 你 他 她",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "它，它们。",
@@ -27,7 +28,8 @@
           "targets": "它 它们",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "我们，你们。",
@@ -36,7 +38,8 @@
           "targets": "我们 你们",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "他们，她们，它们。",
@@ -45,7 +48,8 @@
           "targets": "他们 她们 它们",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "我，我们。",
@@ -54,7 +58,8 @@
           "targets": "我 我们",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "你，你们。",
@@ -63,7 +68,8 @@
           "targets": "你 你们",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "他，他们。",
@@ -72,7 +78,8 @@
           "targets": "他 他们",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "她，她们。",
@@ -81,7 +88,8 @@
           "targets": "她 她们",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "人，人们。",
@@ -90,7 +98,8 @@
           "targets": "人",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "人，我，你。",
@@ -99,7 +108,8 @@
           "targets": "人 我 你",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         }
       ],
       "story": [
@@ -110,7 +120,8 @@
           "targets": "我 你",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "他，她，它。",
@@ -119,7 +130,8 @@
           "targets": "他 她 它",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "我们，你们。",
@@ -128,7 +140,8 @@
           "targets": "我们 你们",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "他们，她们，它们。",
@@ -137,7 +150,8 @@
           "targets": "他们 她们 它们",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "人，人们。",
@@ -146,7 +160,8 @@
           "targets": "人",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "我，我们。",
@@ -155,7 +170,8 @@
           "targets": "我 我们",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "你，你们。",
@@ -164,7 +180,8 @@
           "targets": "你 你们",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "他，他们。",
@@ -173,7 +190,8 @@
           "targets": "他 他们",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         }
       ],
       "questions": [
@@ -224,7 +242,8 @@
           "targets": "你好",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "你们好！",
@@ -233,7 +252,8 @@
           "targets": "你们 好",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "好，谢谢！",
@@ -242,7 +262,8 @@
           "targets": "好 谢谢",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "谢谢！",
@@ -251,7 +272,8 @@
           "targets": "谢谢",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "谢谢你们。",
@@ -260,7 +282,8 @@
           "targets": "谢谢 你们",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "不客气！",
@@ -269,7 +292,8 @@
           "targets": "不客气",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "对不起！",
@@ -278,7 +302,8 @@
           "targets": "对不起",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "对不起，请问！",
@@ -287,7 +312,8 @@
           "targets": "对不起 请问",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "对不起！没关系。",
@@ -296,7 +322,8 @@
           "targets": "对不起 没关系",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "对不起！没事。",
@@ -305,7 +332,8 @@
           "targets": "对不起 没事",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "没事！",
@@ -314,7 +342,8 @@
           "targets": "没事",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "再见！",
@@ -323,7 +352,8 @@
           "targets": "再见",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "再见，你们！",
@@ -332,7 +362,8 @@
           "targets": "再见 你们",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我见他。",
@@ -341,7 +372,8 @@
           "targets": "我 见 他",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "请！",
@@ -350,7 +382,8 @@
           "targets": "请",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "喂，你好！",
@@ -359,7 +392,8 @@
           "targets": "喂 你好",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我认识他。",
@@ -368,7 +402,8 @@
           "targets": "我 认识 他",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我认识你们。",
@@ -377,7 +412,8 @@
           "targets": "我 认识 你们",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "认识你们，高兴！",
@@ -386,7 +422,38 @@
           "targets": "认识 你们 高兴",
           "patterns": "G-personal-pronoun",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "谢谢！不客气！",
+          "words": "谢谢 ！ 不客气 ！",
+          "meaning": "Thank you! You are welcome!",
+          "targets": "谢谢 不客气",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他没事。",
+          "words": "他 没事 。",
+          "meaning": "He is all right.",
+          "targets": "他 没事",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请你们！",
+          "words": "请 你们 ！",
+          "meaning": "Please, all of you, go ahead!",
+          "targets": "请 你们",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
         }
       ],
       "story": [
@@ -397,7 +464,8 @@
           "targets": "对不起",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "没关系。",
@@ -406,7 +474,8 @@
           "targets": "没关系",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "请！",
@@ -415,7 +484,8 @@
           "targets": "请",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "谢谢！",
@@ -424,7 +494,8 @@
           "targets": "谢谢",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "不客气。",
@@ -433,7 +504,8 @@
           "targets": "不客气",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "喂，你好！",
@@ -442,7 +514,8 @@
           "targets": "喂 你好",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "你好！我认识你。",
@@ -451,7 +524,8 @@
           "targets": "你好 我 认识 你",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "再见！",
@@ -460,7 +534,8 @@
           "targets": "再见",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "再见！",
@@ -469,7 +544,8 @@
           "targets": "再见",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         }
       ],
       "questions": [
@@ -520,7 +596,8 @@
           "targets": "我 是 学生",
           "patterns": "G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "你不是老师。",
@@ -529,7 +606,8 @@
           "targets": "你 不 是 老师",
           "patterns": "G-bu G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "他们是朋友。",
@@ -538,7 +616,8 @@
           "targets": "他们 是 朋友",
           "patterns": "G-personal-pronoun G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "她是医生。",
@@ -547,7 +626,8 @@
           "targets": "她 是 医生",
           "patterns": "G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我们是同学。",
@@ -556,7 +636,8 @@
           "targets": "我们 是 同学",
           "patterns": "G-personal-pronoun G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "他是男学生。",
@@ -565,7 +646,8 @@
           "targets": "他 是 男 学生",
           "patterns": "G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "她是女学生。",
@@ -574,7 +656,8 @@
           "targets": "她 是 女 学生",
           "patterns": "G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "您是老师。",
@@ -583,7 +666,8 @@
           "targets": "您 是 老师",
           "patterns": "G-personal-pronoun G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "大家是朋友。",
@@ -592,7 +676,8 @@
           "targets": "大家 是 朋友",
           "patterns": "G-personal-pronoun G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "他们是小朋友。",
@@ -601,7 +686,8 @@
           "targets": "他们 是 小朋友",
           "patterns": "G-personal-pronoun G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "王先生是老师。",
@@ -610,7 +696,8 @@
           "targets": "先生 是 老师",
           "patterns": "G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我不是王先生。",
@@ -619,7 +706,8 @@
           "targets": "我 不 是 先生",
           "patterns": "G-bu G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "李女士是医生。",
@@ -628,7 +716,8 @@
           "targets": "女士 是 医生",
           "patterns": "G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "她不是李女士。",
@@ -637,7 +726,8 @@
           "targets": "她 不 是 女士",
           "patterns": "G-bu G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "您是医生，不是老师。",
@@ -646,7 +736,8 @@
           "targets": "您 是 医生 不 老师",
           "patterns": "G-personal-pronoun G-shi G-bu",
           "band": "long",
-          "difficulty": 3
+          "difficulty": 3,
+          "kind": "sentence"
         },
         {
           "text": "你们是同学。",
@@ -655,7 +746,8 @@
           "targets": "你们 是 同学",
           "patterns": "G-personal-pronoun G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "他是男同学，她是女同学。",
@@ -664,7 +756,8 @@
           "targets": "他 是 男 同学 她 女",
           "patterns": "G-shi",
           "band": "long",
-          "difficulty": 3
+          "difficulty": 3,
+          "kind": "sentence"
         },
         {
           "text": "你是我朋友。",
@@ -673,7 +766,8 @@
           "targets": "你 是 我 朋友",
           "patterns": "G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我们大家是同学。",
@@ -682,7 +776,8 @@
           "targets": "我们 大家 是 同学",
           "patterns": "G-personal-pronoun G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "小朋友不是学生。",
@@ -691,7 +786,8 @@
           "targets": "小朋友 不 是 学生",
           "patterns": "G-bu G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我是李老师。",
@@ -700,7 +796,8 @@
           "targets": "我 是 老师",
           "patterns": "G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "他不是医生。",
@@ -709,7 +806,228 @@
           "targets": "他 不 是 医生",
           "patterns": "G-bu G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我是学生，你是老师。",
+          "words": "我 是 学生 ， 你 是 老师 。",
+          "meaning": "I am a student and you are a teacher.",
+          "targets": "我 是 学生 你 老师",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他不是医生，他是老师。",
+          "words": "他 不 是 医生 ， 他 是 老师 。",
+          "meaning": "He is not a doctor, he is a teacher.",
+          "targets": "他 不 是 医生 老师",
+          "patterns": "G-bu G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "她是老师，他是医生。",
+          "words": "她 是 老师 ， 他 是 医生 。",
+          "meaning": "She is a teacher and he is a doctor.",
+          "targets": "她 是 老师 他 医生",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们是朋友，你们是同学。",
+          "words": "我们 是 朋友 ， 你们 是 同学 。",
+          "meaning": "We are friends and you are classmates.",
+          "targets": "我们 是 朋友 你们 同学",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们不是学生，他们是老师。",
+          "words": "他们 不 是 学生 ， 他们 是 老师 。",
+          "meaning": "They are not students, they are teachers.",
+          "targets": "他们 不 是 学生 老师",
+          "patterns": "G-personal-pronoun G-bu G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "您是老师，我是学生。",
+          "words": "您 是 老师 ， 我 是 学生 。",
+          "meaning": "You are a teacher and I am a student.",
+          "targets": "您 是 老师 我 学生",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是王先生，她是李女士。",
+          "words": "他 是 ~王:wáng 先生 ， 她 是 ~李:lǐ 女士 。",
+          "meaning": "He is Mr. Wang and she is Ms. Li.",
+          "targets": "他 是 先生 她 女士",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我不是小朋友，我是学生。",
+          "words": "我 不 是 小朋友 ， 我 是 学生 。",
+          "meaning": "I am not a child, I am a student.",
+          "targets": "我 不 是 小朋友 学生",
+          "patterns": "G-bu G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "她是女学生，他是男学生。",
+          "words": "她 是 女 学生 ， 他 是 男 学生 。",
+          "meaning": "She is a female student and he is a male student.",
+          "targets": "她 是 女 学生 他 男",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你是我朋友，她是他朋友。",
+          "words": "你 是 我 朋友 ， 她 是 他 朋友 。",
+          "meaning": "You are my friend and she is his friend.",
+          "targets": "你 是 我 朋友 她 他",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们是同学，大家是朋友。",
+          "words": "你们 是 同学 ， 大家 是 朋友 。",
+          "meaning": "You are classmates and we are all friends.",
+          "targets": "你们 是 同学 大家 朋友",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "她们是老师，他们是学生。",
+          "words": "她们 是 老师 ， 他们 是 学生 。",
+          "meaning": "They (the women) are teachers and they (the men) are students.",
+          "targets": "她们 是 老师 他们 学生",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我是老师，你是学生，他是医生。",
+          "words": "我 是 老师 ， 你 是 学生 ， 他 是 医生 。",
+          "meaning": "I am a teacher, you are a student and he is a doctor.",
+          "targets": "我 是 老师 你 学生 他 医生",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "她们是老师。",
+          "words": "她们 是 老师 。",
+          "meaning": "They are teachers.",
+          "targets": "她们 是 老师",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她们是学生。",
+          "words": "她们 是 学生 。",
+          "meaning": "They are students.",
+          "targets": "她们 是 学生",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "李女士是老师。",
+          "words": "~李:lǐ 女士 是 老师 。",
+          "meaning": "Ms. Li is a teacher.",
+          "targets": "女士 是 老师",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是男医生。",
+          "words": "他 是 男 医生 。",
+          "meaning": "He is a male doctor.",
+          "targets": "他 是 男 医生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是男老师。",
+          "words": "他 是 男 老师 。",
+          "meaning": "He is a male teacher.",
+          "targets": "他 是 男 老师",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她是女医生。",
+          "words": "她 是 女 医生 。",
+          "meaning": "She is a female doctor.",
+          "targets": "她 是 女 医生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她是女老师。",
+          "words": "她 是 女 老师 。",
+          "meaning": "She is a female teacher.",
+          "targets": "她 是 女 老师",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她们是女同学。",
+          "words": "她们 是 女 同学 。",
+          "meaning": "They are female classmates.",
+          "targets": "她们 是 女 同学",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "您是医生。",
+          "words": "您 是 医生 。",
+          "meaning": "You are a doctor.",
+          "targets": "您 是 医生",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
         }
       ],
       "story": [
@@ -720,7 +1038,8 @@
           "targets": "我 是 学生",
           "patterns": "G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "你是老师。",
@@ -729,7 +1048,8 @@
           "targets": "你 是 老师",
           "patterns": "G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "他不是学生。",
@@ -738,7 +1058,8 @@
           "targets": "他 不 是 学生",
           "patterns": "G-bu G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "他是医生。",
@@ -747,7 +1068,8 @@
           "targets": "他 是 医生",
           "patterns": "G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "他是王先生。",
@@ -756,7 +1078,8 @@
           "targets": "他 是 先生",
           "patterns": "G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "她是学生。",
@@ -765,7 +1088,8 @@
           "targets": "她 是 学生",
           "patterns": "G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "她是我同学。",
@@ -774,7 +1098,8 @@
           "targets": "她 是 我 同学",
           "patterns": "G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "大家是朋友。",
@@ -783,7 +1108,8 @@
           "targets": "大家 是 朋友",
           "patterns": "G-personal-pronoun G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         }
       ],
       "questions": [
@@ -834,7 +1160,8 @@
           "targets": "我 很 好",
           "patterns": "G-hen",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "他很高兴。",
@@ -843,7 +1170,8 @@
           "targets": "他 很 高兴",
           "patterns": "G-hen",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我不太好。",
@@ -852,7 +1180,8 @@
           "targets": "我 不 太 好",
           "patterns": "G-bu",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "她不太高兴。",
@@ -861,7 +1190,8 @@
           "targets": "她 不 太 高兴",
           "patterns": "G-bu",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我非常高兴。",
@@ -870,7 +1200,8 @@
           "targets": "我 非常 高兴",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "她非常好。",
@@ -879,7 +1210,8 @@
           "targets": "她 非常 好",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "你真好！",
@@ -888,7 +1220,8 @@
           "targets": "你 真 好",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "真高兴！",
@@ -897,7 +1230,8 @@
           "targets": "真 高兴",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我们都是学生。",
@@ -906,7 +1240,8 @@
           "targets": "我们 都 是 学生",
           "patterns": "G-personal-pronoun G-ye-dou G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "他们都是朋友。",
@@ -915,7 +1250,8 @@
           "targets": "他们 都 是 朋友",
           "patterns": "G-personal-pronoun G-ye-dou G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "大家都很高兴。",
@@ -924,7 +1260,8 @@
           "targets": "大家 都 很 高兴",
           "patterns": "G-personal-pronoun G-ye-dou G-hen",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我也是学生。",
@@ -933,7 +1270,8 @@
           "targets": "我 也 是 学生",
           "patterns": "G-ye-dou G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "她也不是老师。",
@@ -942,7 +1280,8 @@
           "targets": "她 也 不 是 老师",
           "patterns": "G-ye-dou G-bu G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "他也很高兴。",
@@ -951,7 +1290,8 @@
           "targets": "他 也 很 高兴",
           "patterns": "G-ye-dou G-hen",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我和你是同学。",
@@ -960,7 +1300,8 @@
           "targets": "我 和 你 是 同学",
           "patterns": "G-conj-he G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "老师和学生都很高兴。",
@@ -969,7 +1310,8 @@
           "targets": "老师 和 学生 都 很 高兴",
           "patterns": "G-conj-he G-ye-dou G-hen",
           "band": "medium",
-          "difficulty": 2
+          "difficulty": 2,
+          "kind": "sentence"
         },
         {
           "text": "他还是学生。",
@@ -978,7 +1320,8 @@
           "targets": "他 还 是 学生",
           "patterns": "G-hai G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "她还是小朋友。",
@@ -987,7 +1330,8 @@
           "targets": "她 还 是 小朋友",
           "patterns": "G-hai G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我还认识她。",
@@ -996,7 +1340,8 @@
           "targets": "我 还 认识 她",
           "patterns": "G-hai",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "你是学生吗？",
@@ -1005,7 +1350,8 @@
           "targets": "你 是 学生",
           "patterns": "G-shi G-ma",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "他是医生吗？",
@@ -1014,7 +1360,8 @@
           "targets": "他 是 医生",
           "patterns": "G-shi G-ma",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "你好吗？",
@@ -1023,7 +1370,8 @@
           "targets": "你好",
           "patterns": "G-ma",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我是学生，你呢？",
@@ -1032,7 +1380,8 @@
           "targets": "我 是 学生 你",
           "patterns": "G-shi G-ne",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我很好，你呢？",
@@ -1041,7 +1390,8 @@
           "targets": "我 很 好 你",
           "patterns": "G-hen G-ne",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "你是老师吧？",
@@ -1050,7 +1400,8 @@
           "targets": "你 是 老师",
           "patterns": "G-shi G-ba",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "好吧！",
@@ -1059,7 +1410,8 @@
           "targets": "好",
           "patterns": "G-ba",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我们再见他吧。",
@@ -1068,7 +1420,8 @@
           "targets": "我们 再 见 他",
           "patterns": "G-personal-pronoun G-ba",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "你高兴一点儿。",
@@ -1077,7 +1430,8 @@
           "targets": "你 高兴 一点儿",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我好一点儿。",
@@ -1086,7 +1440,8 @@
           "targets": "我 好 一点儿",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "他有点儿不高兴。",
@@ -1095,7 +1450,8 @@
           "targets": "他 有点儿 不 高兴",
           "patterns": "G-bu",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "你有点儿不高兴吧？",
@@ -1104,7 +1460,2068 @@
           "targets": "你 有点儿 不 高兴",
           "patterns": "G-bu G-ba",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们大家都是好朋友。",
+          "words": "我们 大家 都 是 好 朋友 。",
+          "meaning": "We are all good friends.",
+          "targets": "我们 大家 都 是 好 朋友",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师和医生都很高兴认识你。",
+          "words": "老师 和 医生 都 很 高兴 认识 你 。",
+          "meaning": "The teacher and the doctor are both very glad to meet you.",
+          "targets": "老师 和 医生 都 很 高兴 认识 你",
+          "patterns": "G-conj-he G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和你都是好同学。",
+          "words": "我 和 你 都 是 好 同学 。",
+          "meaning": "You and I are both good classmates.",
+          "targets": "我 和 你 都 是 好 同学",
+          "patterns": "G-conj-he G-ye-dou G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "她和他都不是老师。",
+          "words": "她 和 他 都 不 是 老师 。",
+          "meaning": "Neither she nor he is a teacher.",
+          "targets": "她 和 他 都 不 是 老师",
+          "patterns": "G-conj-he G-ye-dou G-bu G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们都非常高兴认识你们。",
+          "words": "我们 都 非常 高兴 认识 你们 。",
+          "meaning": "We are all extremely glad to meet you.",
+          "targets": "我们 都 非常 高兴 认识 你们",
+          "patterns": "G-personal-pronoun G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "小朋友和学生都很高兴认识您。",
+          "words": "小朋友 和 学生 都 很 高兴 认识 您 。",
+          "meaning": "The children and the students are all very glad to meet you.",
+          "targets": "小朋友 和 学生 都 很 高兴 认识 您",
+          "patterns": "G-conj-he G-ye-dou G-hen G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "王先生和李女士都是医生。",
+          "words": "~王:wáng 先生 和 ~李:lǐ 女士 都 是 医生 。",
+          "meaning": "Mr. Wang and Ms. Li are both doctors.",
+          "targets": "先生 和 女士 都 是 医生",
+          "patterns": "G-conj-he G-ye-dou G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们都非常高兴认识您。",
+          "words": "他们 都 非常 高兴 认识 您 。",
+          "meaning": "They are all extremely glad to meet you.",
+          "targets": "他们 都 非常 高兴 认识 您",
+          "patterns": "G-personal-pronoun G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "学生和老师都是我朋友。",
+          "words": "学生 和 老师 都 是 我 朋友 。",
+          "meaning": "The students and the teachers are all my friends.",
+          "targets": "学生 和 老师 都 是 我 朋友",
+          "patterns": "G-conj-he G-ye-dou G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我还认识你和她。",
+          "words": "我 还 认识 你 和 她 。",
+          "meaning": "I also know you and her.",
+          "targets": "我 还 认识 你 和 她",
+          "patterns": "G-hai G-conj-he",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你也认识老师和同学吗？",
+          "words": "你 也 认识 老师 和 同学 吗 ？",
+          "meaning": "Do you also know the teacher and the classmates?",
+          "targets": "你 也 认识 老师 和 同学",
+          "patterns": "G-ye-dou G-conj-he G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们都认识王先生吗？",
+          "words": "你们 都 认识 ~王:wáng 先生 吗 ？",
+          "meaning": "Do you all know Mr. Wang?",
+          "targets": "你们 都 认识 先生",
+          "patterns": "G-personal-pronoun G-ye-dou G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和她都不认识李女士。",
+          "words": "我 和 她 都 不 认识 ~李:lǐ 女士 。",
+          "meaning": "She and I both do not know Ms. Li.",
+          "targets": "我 和 她 都 不 认识 女士",
+          "patterns": "G-conj-he G-ye-dou G-bu",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "同学和朋友都很高兴认识他。",
+          "words": "同学 和 朋友 都 很 高兴 认识 他 。",
+          "meaning": "His classmates and friends are all very glad to know him.",
+          "targets": "同学 和 朋友 都 很 高兴 认识 他",
+          "patterns": "G-conj-he G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你和他都是医生吗？",
+          "words": "你 和 他 都 是 医生 吗 ？",
+          "meaning": "Are you and he both doctors?",
+          "targets": "你 和 他 都 是 医生",
+          "patterns": "G-conj-he G-ye-dou G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "大家都不太认识王先生。",
+          "words": "大家 都 不 太 认识 ~王:wáng 先生 。",
+          "meaning": "Not everyone knows Mr. Wang very well.",
+          "targets": "大家 都 不 太 认识 先生",
+          "patterns": "G-personal-pronoun G-ye-dou G-bu",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我真高兴认识你和你朋友。",
+          "words": "我 真 高兴 认识 你 和 你 朋友 。",
+          "meaning": "I am really glad to meet you and your friend.",
+          "targets": "我 真 高兴 认识 你 和 朋友",
+          "patterns": "G-conj-he",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们都是男学生吗？",
+          "words": "他们 都 是 男 学生 吗 ？",
+          "meaning": "Are they all male students?",
+          "targets": "他们 都 是 男 学生",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "她们都是女同学吗？",
+          "words": "她们 都 是 女 同学 吗 ？",
+          "meaning": "Are they all female classmates?",
+          "targets": "她们 都 是 女 同学",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "您和王先生都是医生吗？",
+          "words": "您 和 ~王:wáng 先生 都 是 医生 吗 ？",
+          "meaning": "Are you and Mr. Wang both doctors?",
+          "targets": "您 和 先生 都 是 医生",
+          "patterns": "G-personal-pronoun G-conj-he G-ye-dou G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "她们和他们都是好朋友。",
+          "words": "她们 和 他们 都 是 好 朋友 。",
+          "meaning": "They (the women) and they (the men) are all good friends.",
+          "targets": "她们 和 他们 都 是 好 朋友",
+          "patterns": "G-personal-pronoun G-conj-he G-ye-dou G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们大家都很高兴再见你们。",
+          "words": "我们 大家 都 很 高兴 再 见 你们 。",
+          "meaning": "We are all very glad to see you again.",
+          "targets": "我们 大家 都 很 高兴 再 见 你们",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师也很高兴再见你们。",
+          "words": "老师 也 很 高兴 再 见 你们 。",
+          "meaning": "The teacher is also glad to see you again.",
+          "targets": "老师 也 很 高兴 再 见 你们",
+          "patterns": "G-ye-dou G-hen G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我非常高兴再见老师和同学。",
+          "words": "我 非常 高兴 再 见 老师 和 同学 。",
+          "meaning": "I am very glad to see the teacher and the classmates again.",
+          "targets": "我 非常 高兴 再 见 老师 和 同学",
+          "patterns": "G-conj-he",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师和学生都有点儿不高兴。",
+          "words": "老师 和 学生 都 有点儿 不 高兴 。",
+          "meaning": "The teacher and the students are all a little unhappy.",
+          "targets": "老师 和 学生 都 有点儿 不 高兴",
+          "patterns": "G-conj-he G-ye-dou G-bu",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们大家都有点儿不高兴。",
+          "words": "我们 大家 都 有点儿 不 高兴 。",
+          "meaning": "We are all a little unhappy.",
+          "targets": "我们 大家 都 有点儿 不 高兴",
+          "patterns": "G-personal-pronoun G-ye-dou G-bu",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "小朋友和同学都有点儿不高兴。",
+          "words": "小朋友 和 同学 都 有点儿 不 高兴 。",
+          "meaning": "The children and the classmates are all a little unhappy.",
+          "targets": "小朋友 和 同学 都 有点儿 不 高兴",
+          "patterns": "G-conj-he G-ye-dou G-bu",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们大家都高兴一点儿吧。",
+          "words": "我们 大家 都 高兴 一点儿 吧 。",
+          "meaning": "Let us all cheer up a little.",
+          "targets": "我们 大家 都 高兴 一点儿",
+          "patterns": "G-personal-pronoun G-ye-dou G-ba",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你和他都好一点儿吗？",
+          "words": "你 和 他 都 好 一点儿 吗 ？",
+          "meaning": "Are you and he both a little better?",
+          "targets": "你 和 他 都 好 一点儿",
+          "patterns": "G-conj-he G-ye-dou G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师和医生都好一点儿吗？",
+          "words": "老师 和 医生 都 好 一点儿 吗 ？",
+          "meaning": "Are the teacher and the doctor both a little better?",
+          "targets": "老师 和 医生 都 好 一点儿",
+          "patterns": "G-conj-he G-ye-dou G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们都是真好朋友！",
+          "words": "你们 都 是 真 好 朋友 ！",
+          "meaning": "You are all such good friends!",
+          "targets": "你们 都 是 真 好 朋友",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们都真高兴认识你。",
+          "words": "他们 都 真 高兴 认识 你 。",
+          "meaning": "They are all really glad to meet you.",
+          "targets": "他们 都 真 高兴 认识 你",
+          "patterns": "G-personal-pronoun G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们大家都不太高兴。",
+          "words": "我们 大家 都 不 太 高兴 。",
+          "meaning": "None of us is very happy.",
+          "targets": "我们 大家 都 不 太 高兴",
+          "patterns": "G-personal-pronoun G-ye-dou G-bu",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师和学生都不太好。",
+          "words": "老师 和 学生 都 不 太 好 。",
+          "meaning": "The teacher and the students are both not very well.",
+          "targets": "老师 和 学生 都 不 太 好",
+          "patterns": "G-conj-he G-ye-dou G-bu",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "她们都是女学生吗？",
+          "words": "她们 都 是 女 学生 吗 ？",
+          "meaning": "Are they all female students?",
+          "targets": "她们 都 是 女 学生",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你和他都是男学生。",
+          "words": "你 和 他 都 是 男 学生 。",
+          "meaning": "You and he are both male students.",
+          "targets": "你 和 他 都 是 男 学生",
+          "patterns": "G-conj-he G-ye-dou G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们都是女同学吗？",
+          "words": "你们 都 是 女 同学 吗 ？",
+          "meaning": "Are you all female classmates?",
+          "targets": "你们 都 是 女 同学",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们都是男同学吗？",
+          "words": "他们 都 是 男 同学 吗 ？",
+          "meaning": "Are they all male classmates?",
+          "targets": "他们 都 是 男 同学",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和她都认识您。",
+          "words": "我 和 她 都 认识 您 。",
+          "meaning": "She and I both know you.",
+          "targets": "我 和 她 都 认识 您",
+          "patterns": "G-conj-he G-ye-dou G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你认识李女士和王先生吗？",
+          "words": "你 认识 ~李:lǐ 女士 和 ~王:wáng 先生 吗 ？",
+          "meaning": "Do you know Ms. Li and Mr. Wang?",
+          "targets": "你 认识 女士 和 先生",
+          "patterns": "G-conj-he G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和她都是他同学。",
+          "words": "我 和 她 都 是 他 同学 。",
+          "meaning": "She and I are both his classmates.",
+          "targets": "我 和 她 都 是 他 同学",
+          "patterns": "G-conj-he G-ye-dou G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他也认识你和我吗？",
+          "words": "他 也 认识 你 和 我 吗 ？",
+          "meaning": "Does he know you and me too?",
+          "targets": "他 也 认识 你 和 我",
+          "patterns": "G-ye-dou G-conj-he G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "她也认识老师和医生。",
+          "words": "她 也 认识 老师 和 医生 。",
+          "meaning": "She also knows the teacher and the doctor.",
+          "targets": "她 也 认识 老师 和 医生",
+          "patterns": "G-ye-dou G-conj-he",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你还认识她和他吗？",
+          "words": "你 还 认识 她 和 他 吗 ？",
+          "meaning": "Do you also know her and him?",
+          "targets": "你 还 认识 她 和 他",
+          "patterns": "G-hai G-conj-he G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我还认识老师和同学。",
+          "words": "我 还 认识 老师 和 同学 。",
+          "meaning": "I also know the teacher and the classmates.",
+          "targets": "我 还 认识 老师 和 同学",
+          "patterns": "G-hai G-conj-he",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师和医生都是好人。",
+          "words": "老师 和 医生 都 是 好 人 。",
+          "meaning": "The teacher and the doctor are both good people.",
+          "targets": "老师 和 医生 都 是 好 人",
+          "patterns": "G-conj-he G-ye-dou G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们大家都是好人。",
+          "words": "我们 大家 都 是 好 人 。",
+          "meaning": "We are all good people.",
+          "targets": "我们 大家 都 是 好 人",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你和你朋友都是好人。",
+          "words": "你 和 你 朋友 都 是 好 人 。",
+          "meaning": "You and your friend are both good people.",
+          "targets": "你 和 朋友 都 是 好 人",
+          "patterns": "G-conj-he G-ye-dou G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们大家都很高兴认识它。",
+          "words": "我们 大家 都 很 高兴 认识 它 。",
+          "meaning": "We are all very glad to know it.",
+          "targets": "我们 大家 都 很 高兴 认识 它",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你和我都认识它吗？",
+          "words": "你 和 我 都 认识 它 吗 ？",
+          "meaning": "Do you and I both know it?",
+          "targets": "你 和 我 都 认识 它",
+          "patterns": "G-conj-he G-ye-dou G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "朋友和同学都认识它吗？",
+          "words": "朋友 和 同学 都 认识 它 吗 ？",
+          "meaning": "Do your friends and classmates all know it?",
+          "targets": "朋友 和 同学 都 认识 它",
+          "patterns": "G-conj-he G-ye-dou G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师和同学都认识它们吗？",
+          "words": "老师 和 同学 都 认识 它们 吗 ？",
+          "meaning": "Do the teacher and the classmates all know them?",
+          "targets": "老师 和 同学 都 认识 它们",
+          "patterns": "G-conj-he G-ye-dou G-personal-pronoun G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和你都不认识它们。",
+          "words": "我 和 你 都 不 认识 它们 。",
+          "meaning": "You and I both do not know them.",
+          "targets": "我 和 你 都 不 认识 它们",
+          "patterns": "G-conj-he G-ye-dou G-bu G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们大家都很高兴认识它们。",
+          "words": "我们 大家 都 很 高兴 认识 它们 。",
+          "meaning": "We are all very glad to know them.",
+          "targets": "我们 大家 都 很 高兴 认识 它们",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和他都认识她们。",
+          "words": "我 和 他 都 认识 她们 。",
+          "meaning": "He and I both know them (the women).",
+          "targets": "我 和 他 都 认识 她们",
+          "patterns": "G-conj-he G-ye-dou G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你认识她们和他们吗？",
+          "words": "你 认识 她们 和 他们 吗 ？",
+          "meaning": "Do you know them (the women) and them (the men)?",
+          "targets": "你 认识 她们 和 他们",
+          "patterns": "G-personal-pronoun G-conj-he G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们和她们都是老师吗？",
+          "words": "他们 和 她们 都 是 老师 吗 ？",
+          "meaning": "Are they (the men) and they (the women) all teachers?",
+          "targets": "他们 和 她们 都 是 老师",
+          "patterns": "G-personal-pronoun G-conj-he G-ye-dou G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们大家都认识王先生吗？",
+          "words": "你们 大家 都 认识 ~王:wáng 先生 吗 ？",
+          "meaning": "Do you all know Mr. Wang?",
+          "targets": "你们 大家 都 认识 先生",
+          "patterns": "G-personal-pronoun G-ye-dou G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好，老师，我是你学生。",
+          "words": "你好 ， 老师 ， 我 是 你 学生 。",
+          "meaning": "Hello, teacher, I am your student.",
+          "targets": "你好 老师 我 是 你 学生",
+          "patterns": "G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "谢谢，老师，我很高兴认识你。",
+          "words": "谢谢 ， 老师 ， 我 很 高兴 认识 你 。",
+          "meaning": "Thank you, teacher, I am glad to know you.",
+          "targets": "谢谢 老师 我 很 高兴 认识 你",
+          "patterns": "G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "不客气，我也很高兴认识你。",
+          "words": "不客气 ， 我 也 很 高兴 认识 你 。",
+          "meaning": "You are welcome, I am glad to know you too.",
+          "targets": "不客气 我 也 很 高兴 认识 你",
+          "patterns": "G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "对不起，王先生，我不认识您。",
+          "words": "对不起 ， ~王:wáng 先生 ， 我 不 认识 您 。",
+          "meaning": "Sorry, Mr. Wang, I do not know you.",
+          "targets": "对不起 先生 我 不 认识 您",
+          "patterns": "G-bu G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "没关系，老师和同学都很高兴。",
+          "words": "没关系 ， 老师 和 同学 都 很 高兴 。",
+          "meaning": "It does not matter, the teacher and the classmates are all glad.",
+          "targets": "没关系 老师 和 同学 都 很 高兴",
+          "patterns": "G-conj-he G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "没事，我们大家都很好。",
+          "words": "没事 ， 我们 大家 都 很 好 。",
+          "meaning": "It is nothing, we are all well.",
+          "targets": "没事 我们 大家 都 很 好",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "再见，老师，我很高兴认识您。",
+          "words": "再见 ， 老师 ， 我 很 高兴 认识 您 。",
+          "meaning": "Goodbye, teacher, I am glad to know you.",
+          "targets": "再见 老师 我 很 高兴 认识 您",
+          "patterns": "G-hen G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "请问，您是王先生吗？",
+          "words": "请问 ， 您 是 ~王:wáng 先生 吗 ？",
+          "meaning": "Excuse me, are you Mr. Wang?",
+          "targets": "请问 您 是 先生",
+          "patterns": "G-personal-pronoun G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "请问，您是李女士吗？",
+          "words": "请问 ， 您 是 ~李:lǐ 女士 吗 ？",
+          "meaning": "Excuse me, are you Ms. Li?",
+          "targets": "请问 您 是 女士",
+          "patterns": "G-personal-pronoun G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "请问，你们都是学生吗？",
+          "words": "请问 ， 你们 都 是 学生 吗 ？",
+          "meaning": "Excuse me, are you all students?",
+          "targets": "请问 你们 都 是 学生",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "喂，你好，我是王老师。",
+          "words": "喂 ， 你好 ， 我 是 ~王:wáng 老师 。",
+          "meaning": "Hello? Hello, this is Teacher Wang.",
+          "targets": "喂 你好 我 是 老师",
+          "patterns": "G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "喂，你好，请问您是李女士吗？",
+          "words": "喂 ， 你好 ， 请问 您 是 ~李:lǐ 女士 吗 ？",
+          "meaning": "Hello? Hello, excuse me, are you Ms. Li?",
+          "targets": "喂 你好 请问 您 是 女士",
+          "patterns": "G-personal-pronoun G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "喂，你是王先生吗？",
+          "words": "喂 ， 你 是 ~王:wáng 先生 吗 ？",
+          "meaning": "Hello? Are you Mr. Wang?",
+          "targets": "喂 你 是 先生",
+          "patterns": "G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "喂，你好，我是你同学。",
+          "words": "喂 ， 你好 ， 我 是 你 同学 。",
+          "meaning": "Hello? Hello, it is your classmate.",
+          "targets": "喂 你好 我 是 你 同学",
+          "patterns": "G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "对不起，请问，您是医生吗？",
+          "words": "对不起 ， 请问 ， 您 是 医生 吗 ？",
+          "meaning": "Sorry, excuse me, are you a doctor?",
+          "targets": "对不起 请问 您 是 医生",
+          "patterns": "G-personal-pronoun G-shi G-ma",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "对不起，老师，我有点儿不高兴。",
+          "words": "对不起 ， 老师 ， 我 有点儿 不 高兴 。",
+          "meaning": "Sorry, teacher, I am a little unhappy.",
+          "targets": "对不起 老师 我 有点儿 不 高兴",
+          "patterns": "G-bu",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "没关系，你们都很好，我也很好。",
+          "words": "没关系 ， 你们 都 很 好 ， 我 也 很 好 。",
+          "meaning": "It does not matter, you are all well and I am well too.",
+          "targets": "没关系 你们 都 很 好 我 也",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和你是同学，他和她是朋友。",
+          "words": "我 和 你 是 同学 ， 他 和 她 是 朋友 。",
+          "meaning": "You and I are classmates, he and she are friends.",
+          "targets": "我 和 你 是 同学 他 她 朋友",
+          "patterns": "G-conj-he G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好，我是学生，你是老师。",
+          "words": "你好 ， 我 是 学生 ， 你 是 老师 。",
+          "meaning": "Hello, I am a student and you are a teacher.",
+          "targets": "你好 我 是 学生 你 老师",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好，我不是老师，我是医生。",
+          "words": "你好 ， 我 不 是 老师 ， 我 是 医生 。",
+          "meaning": "Hello, I am not a teacher, I am a doctor.",
+          "targets": "你好 我 不 是 老师 医生",
+          "patterns": "G-bu G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "谢谢，我很好，我也很高兴认识你。",
+          "words": "谢谢 ， 我 很 好 ， 我 也 很 高兴 认识 你 。",
+          "meaning": "Thanks, I am well, and I am glad to meet you too.",
+          "targets": "谢谢 我 很 好 也 高兴 认识 你",
+          "patterns": "G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "谢谢你们，我们都很好，老师也很好。",
+          "words": "谢谢 你们 ， 我们 都 很 好 ， 老师 也 很 好 。",
+          "meaning": "Thank you all, we are all well and the teacher is well too.",
+          "targets": "谢谢 你们 我们 都 很 好 老师 也",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "谢谢，老师，我很高兴，大家都很高兴。",
+          "words": "谢谢 ， 老师 ， 我 很 高兴 ， 大家 都 很 高兴 。",
+          "meaning": "Thank you, teacher, I am glad and everyone is glad.",
+          "targets": "谢谢 老师 我 很 高兴 大家 都",
+          "patterns": "G-hen G-personal-pronoun G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "对不起，我不是医生，我是学生。",
+          "words": "对不起 ， 我 不 是 医生 ， 我 是 学生 。",
+          "meaning": "Sorry, I am not a doctor, I am a student.",
+          "targets": "对不起 我 不 是 医生 学生",
+          "patterns": "G-bu G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "对不起，我不认识您，您是老师吗？",
+          "words": "对不起 ， 我 不 认识 您 ， 您 是 老师 吗 ？",
+          "meaning": "Sorry, I do not know you, are you a teacher?",
+          "targets": "对不起 我 不 认识 您 是 老师",
+          "patterns": "G-bu G-personal-pronoun G-shi G-ma",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "对不起，我不太好，我有点儿不高兴。",
+          "words": "对不起 ， 我 不 太 好 ， 我 有点儿 不 高兴 。",
+          "meaning": "Sorry, I am not very well, I am a little unhappy.",
+          "targets": "对不起 我 不 太 好 有点儿 高兴",
+          "patterns": "G-bu",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "没关系，我很好，老师也很好。",
+          "words": "没关系 ， 我 很 好 ， 老师 也 很 好 。",
+          "meaning": "It does not matter, I am well and the teacher is well too.",
+          "targets": "没关系 我 很 好 老师 也",
+          "patterns": "G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "没关系，我们都是朋友，也是同学。",
+          "words": "没关系 ， 我们 都 是 朋友 ， 也 是 同学 。",
+          "meaning": "It does not matter, we are friends and also classmates.",
+          "targets": "没关系 我们 都 是 朋友 也 同学",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "没关系，你不高兴，我也有点儿不高兴。",
+          "words": "没关系 ， 你 不 高兴 ， 我 也 有点儿 不 高兴 。",
+          "meaning": "It does not matter, you are unhappy and I am a little unhappy too.",
+          "targets": "没关系 你 不 高兴 我 也 有点儿",
+          "patterns": "G-bu G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "没事，我很好，你也很好。",
+          "words": "没事 ， 我 很 好 ， 你 也 很 好 。",
+          "meaning": "It is nothing, I am well and you are well too.",
+          "targets": "没事 我 很 好 你 也",
+          "patterns": "G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "没事，我有点儿不高兴，他也有点儿不高兴。",
+          "words": "没事 ， 我 有点儿 不 高兴 ， 他 也 有点儿 不 高兴 。",
+          "meaning": "It is nothing, I am a little unhappy and he is a little unhappy too.",
+          "targets": "没事 我 有点儿 不 高兴 他 也",
+          "patterns": "G-bu G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "没事，你们都很好，我们也都很好。",
+          "words": "没事 ， 你们 都 很 好 ， 我们 也 都 很 好 。",
+          "meaning": "It is nothing, you are all well and we are all well too.",
+          "targets": "没事 你们 都 很 好 我们 也",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "再见，老师，我很高兴认识您，我们再见吧。",
+          "words": "再见 ， 老师 ， 我 很 高兴 认识 您 ， 我们 再 见 吧 。",
+          "meaning": "Goodbye, teacher, I am glad to know you, let us meet again.",
+          "targets": "再见 老师 我 很 高兴 认识 您 我们 再 见",
+          "patterns": "G-hen G-personal-pronoun G-ba",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "再见，朋友，我很好，你也很好。",
+          "words": "再见 ， 朋友 ， 我 很 好 ， 你 也 很 好 。",
+          "meaning": "Goodbye, friend, I am well and you are well too.",
+          "targets": "再见 朋友 我 很 好 你 也",
+          "patterns": "G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "再见，同学们，我们都很高兴，你们也很好。",
+          "words": "再见 ， 同学 们 ， 我们 都 很 高兴 ， 你们 也 很 好 。",
+          "meaning": "Goodbye, classmates, we are all glad and you are well too.",
+          "targets": "再见 同学 我们 都 很 高兴 你们 也 好",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "请问，您和老师都认识李女士，也认识王先生吗？",
+          "words": "请问 ， 您 和 老师 都 认识 ~李:lǐ 女士 ， 也 认识 ~王:wáng 先生 吗 ？",
+          "meaning": "Excuse me, do you and the teacher both know Ms. Li and also Mr. Wang?",
+          "targets": "请问 您 和 老师 都 认识 女士 也 先生",
+          "patterns": "G-personal-pronoun G-conj-he G-ye-dou G-ma",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "请问，你们都是学生，他们都是老师吗？",
+          "words": "请问 ， 你们 都 是 学生 ， 他们 都 是 老师 吗 ？",
+          "meaning": "Excuse me, are you all students and are they all teachers?",
+          "targets": "请问 你们 都 是 学生 他们 老师",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi G-ma",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "请问，您认识王先生，也认识李女士吗？",
+          "words": "请问 ， 您 认识 ~王:wáng 先生 ， 也 认识 ~李:lǐ 女士 吗 ？",
+          "meaning": "Excuse me, do you know Mr. Wang and also Ms. Li?",
+          "targets": "请问 您 认识 先生 也 女士",
+          "patterns": "G-personal-pronoun G-ye-dou G-ma",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "喂，你好，我是王老师，你是李女士吗？",
+          "words": "喂 ， 你好 ， 我 是 ~王:wáng 老师 ， 你 是 ~李:lǐ 女士 吗 ？",
+          "meaning": "Hello? Hello, this is Teacher Wang, are you Ms. Li?",
+          "targets": "喂 你好 我 是 老师 你 女士",
+          "patterns": "G-shi G-ma",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "喂，你好，我是你同学，你认识我吗？",
+          "words": "喂 ， 你好 ， 我 是 你 同学 ， 你 认识 我 吗 ？",
+          "meaning": "Hello? Hello, it is your classmate, do you know me?",
+          "targets": "喂 你好 我 是 你 同学 认识",
+          "patterns": "G-shi G-ma",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "喂，你好，我不是王先生，我是他朋友。",
+          "words": "喂 ， 你好 ， 我 不 是 ~王:wáng 先生 ， 我 是 他 朋友 。",
+          "meaning": "Hello? Hello, I am not Mr. Wang, I am his friend.",
+          "targets": "喂 你好 我 不 是 先生 他 朋友",
+          "patterns": "G-bu G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我很好，你也很好。",
+          "words": "我 很 好 ， 你 也 很 好 。",
+          "meaning": "I am well and you are well too.",
+          "targets": "我 很 好 你 也",
+          "patterns": "G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他很高兴，她也很高兴。",
+          "words": "他 很 高兴 ， 她 也 很 高兴 。",
+          "meaning": "He is glad and she is glad too.",
+          "targets": "他 很 高兴 她 也",
+          "patterns": "G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我非常高兴，你也非常高兴。",
+          "words": "我 非常 高兴 ， 你 也 非常 高兴 。",
+          "meaning": "I am extremely glad and you are extremely glad too.",
+          "targets": "我 非常 高兴 你 也",
+          "patterns": "G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师真高兴，学生也都很高兴。",
+          "words": "老师 真 高兴 ， 学生 也 都 很 高兴 。",
+          "meaning": "The teacher is really glad and the students are all glad too.",
+          "targets": "老师 真 高兴 学生 也 都 很",
+          "patterns": "G-ye-dou G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他不太好，我也不太好。",
+          "words": "他 不 太 好 ， 我 也 不 太 好 。",
+          "meaning": "He is not very well and I am not very well either.",
+          "targets": "他 不 太 好 我 也",
+          "patterns": "G-bu G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "她有点儿不高兴，我也有点儿不高兴。",
+          "words": "她 有点儿 不 高兴 ， 我 也 有点儿 不 高兴 。",
+          "meaning": "She is a little unhappy and I am a little unhappy too.",
+          "targets": "她 有点儿 不 高兴 我 也",
+          "patterns": "G-bu G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好一点儿，我也好一点儿。",
+          "words": "你 好 一点儿 ， 我 也 好 一点儿 。",
+          "meaning": "You are a little better and I am a little better too.",
+          "targets": "你 好 一点儿 我 也",
+          "patterns": "G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你高兴一点儿，他也高兴一点儿吧。",
+          "words": "你 高兴 一点儿 ， 他 也 高兴 一点儿 吧 。",
+          "meaning": "You cheer up a little and he cheers up a little too.",
+          "targets": "你 高兴 一点儿 他 也",
+          "patterns": "G-ye-dou G-ba",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们都是学生，他们都是老师。",
+          "words": "我们 都 是 学生 ， 他们 都 是 老师 。",
+          "meaning": "We are all students and they are all teachers.",
+          "targets": "我们 都 是 学生 他们 老师",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们都是学生，我们也都是学生。",
+          "words": "你们 都 是 学生 ， 我们 也 都 是 学生 。",
+          "meaning": "You are all students and we are all students too.",
+          "targets": "你们 都 是 学生 我们 也",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我还是学生，他还是小朋友。",
+          "words": "我 还 是 学生 ， 他 还 是 小朋友 。",
+          "meaning": "I am still a student and he is still a child.",
+          "targets": "我 还 是 学生 他 小朋友",
+          "patterns": "G-hai G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我还认识他，也认识她。",
+          "words": "我 还 认识 他 ， 也 认识 她 。",
+          "meaning": "I also know him and I know her too.",
+          "targets": "我 还 认识 他 也 她",
+          "patterns": "G-hai G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你认识王先生，我也认识王先生。",
+          "words": "你 认识 ~王:wáng 先生 ， 我 也 认识 ~王:wáng 先生 。",
+          "meaning": "You know Mr. Wang and I know Mr. Wang too.",
+          "targets": "你 认识 先生 我 也",
+          "patterns": "G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我不认识她，她也不认识我。",
+          "words": "我 不 认识 她 ， 她 也 不 认识 我 。",
+          "meaning": "I do not know her and she does not know me either.",
+          "targets": "我 不 认识 她 也",
+          "patterns": "G-bu G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "她们都是女学生，他们都是男学生。",
+          "words": "她们 都 是 女 学生 ， 他们 都 是 男 学生 。",
+          "meaning": "They (the women) are all female students and they (the men) are all male students.",
+          "targets": "她们 都 是 女 学生 他们 男",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "男同学都很高兴，女同学也都很高兴。",
+          "words": "男 同学 都 很 高兴 ， 女 同学 也 都 很 高兴 。",
+          "meaning": "The male classmates are all glad and the female classmates are all glad too.",
+          "targets": "男 同学 都 很 高兴 女 也",
+          "patterns": "G-ye-dou G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "王先生是医生，李女士也是医生。",
+          "words": "~王:wáng 先生 是 医生 ， ~李:lǐ 女士 也 是 医生 。",
+          "meaning": "Mr. Wang is a doctor and Ms. Li is a doctor too.",
+          "targets": "先生 是 医生 女士 也",
+          "patterns": "G-shi G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我非常高兴认识您，您是好老师。",
+          "words": "我 非常 高兴 认识 您 ， 您 是 好 老师 。",
+          "meaning": "I am extremely glad to meet you, you are a good teacher.",
+          "targets": "我 非常 高兴 认识 您 是 好 老师",
+          "patterns": "G-personal-pronoun G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "小朋友都很高兴，老师也很高兴。",
+          "words": "小朋友 都 很 高兴 ， 老师 也 很 高兴 。",
+          "meaning": "The children are all glad and the teacher is glad too.",
+          "targets": "小朋友 都 很 高兴 老师 也",
+          "patterns": "G-ye-dou G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "小朋友不是学生，他们还是小朋友。",
+          "words": "小朋友 不 是 学生 ， 他们 还 是 小朋友 。",
+          "meaning": "The children are not students, they are still children.",
+          "targets": "小朋友 不 是 学生 他们 还",
+          "patterns": "G-bu G-shi G-personal-pronoun G-hai",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "大家都是朋友，我们也都是同学。",
+          "words": "大家 都 是 朋友 ， 我们 也 都 是 同学 。",
+          "meaning": "We are all friends and we are all classmates too.",
+          "targets": "大家 都 是 朋友 我们 也 同学",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "大家好，我是王老师，你们都是我学生。",
+          "words": "大家 好 ， 我 是 ~王:wáng 老师 ， 你们 都 是 我 学生 。",
+          "meaning": "Hello everyone, I am Teacher Wang and you are all my students.",
+          "targets": "大家 好 我 是 老师 你们 都 学生",
+          "patterns": "G-personal-pronoun G-shi G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你是好人，他也是好人。",
+          "words": "你 是 好 人 ， 他 也 是 好 人 。",
+          "meaning": "You are a good person and he is a good person too.",
+          "targets": "你 是 好 人 他 也",
+          "patterns": "G-shi G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "她是医生，也是好人。",
+          "words": "她 是 医生 ， 也 是 好 人 。",
+          "meaning": "She is a doctor and also a good person.",
+          "targets": "她 是 医生 也 好 人",
+          "patterns": "G-shi G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师是好人，医生也是好人。",
+          "words": "老师 是 好 人 ， 医生 也 是 好 人 。",
+          "meaning": "The teacher is a good person and the doctor is a good person too.",
+          "targets": "老师 是 好 人 医生 也",
+          "patterns": "G-shi G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我很好，它也很好。",
+          "words": "我 很 好 ， 它 也 很 好 。",
+          "meaning": "I am well and it is well too.",
+          "targets": "我 很 好 它 也",
+          "patterns": "G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "它很好，我也很高兴。",
+          "words": "它 很 好 ， 我 也 很 高兴 。",
+          "meaning": "It is good and I am glad too.",
+          "targets": "它 很 好 我 也 高兴",
+          "patterns": "G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "它不太好，我有点儿不高兴。",
+          "words": "它 不 太 好 ， 我 有点儿 不 高兴 。",
+          "meaning": "It is not very well and I am a little unhappy.",
+          "targets": "它 不 太 好 我 有点儿 高兴",
+          "patterns": "G-bu",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "它们都很好，我非常高兴。",
+          "words": "它们 都 很 好 ， 我 非常 高兴 。",
+          "meaning": "They are all well and I am extremely glad.",
+          "targets": "它们 都 很 好 我 非常 高兴",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "它们不太好，我们都不高兴。",
+          "words": "它们 不 太 好 ， 我们 都 不 高兴 。",
+          "meaning": "They are not very well and we are all unhappy.",
+          "targets": "它们 不 太 好 我们 都 高兴",
+          "patterns": "G-personal-pronoun G-bu G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们很好，它们也都很好。",
+          "words": "你们 很 好 ， 它们 也 都 很 好 。",
+          "meaning": "You are well and they are all well too.",
+          "targets": "你们 很 好 它们 也 都",
+          "patterns": "G-personal-pronoun G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "她们都很高兴，我们也都很高兴。",
+          "words": "她们 都 很 高兴 ， 我们 也 都 很 高兴 。",
+          "meaning": "They (the women) are all glad and we are all glad too.",
+          "targets": "她们 都 很 高兴 我们 也",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我认识她们，也认识他们。",
+          "words": "我 认识 她们 ， 也 认识 他们 。",
+          "meaning": "I know them (the women) and I know them (the men) too.",
+          "targets": "我 认识 她们 也 他们",
+          "patterns": "G-personal-pronoun G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我很高兴再见你，你也很高兴吗？",
+          "words": "我 很 高兴 再 见 你 ， 你 也 很 高兴 吗 ？",
+          "meaning": "I am glad to see you again, are you glad too?",
+          "targets": "我 很 高兴 再 见 你 也",
+          "patterns": "G-hen G-ye-dou G-ma",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师很高兴再见你们，你们也很高兴吗？",
+          "words": "老师 很 高兴 再 见 你们 ， 你们 也 很 高兴 吗 ？",
+          "meaning": "The teacher is glad to see you again, are you glad too?",
+          "targets": "老师 很 高兴 再 见 你们 也",
+          "patterns": "G-hen G-personal-pronoun G-ye-dou G-ma",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们再见他吧，我们再见她吧。",
+          "words": "你们 再 见 他 吧 ， 我们 再 见 她 吧 。",
+          "meaning": "You see him again, and we will see her again.",
+          "targets": "你们 再 见 他 我们 她",
+          "patterns": "G-personal-pronoun G-ba",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师非常好，同学们也非常好。",
+          "words": "老师 非常 好 ， 同学 们 也 非常 好 。",
+          "meaning": "The teacher is extremely good and the classmates are extremely good too.",
+          "targets": "老师 非常 好 同学 也",
+          "patterns": "G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你真好，你朋友也真好。",
+          "words": "你 真 好 ， 你 朋友 也 真 好 。",
+          "meaning": "You are so good and your friend is so good too.",
+          "targets": "你 真 好 朋友 也",
+          "patterns": "G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师不太高兴，学生也不太高兴。",
+          "words": "老师 不 太 高兴 ， 学生 也 不 太 高兴 。",
+          "meaning": "The teacher is not very happy and the students are not very happy either.",
+          "targets": "老师 不 太 高兴 学生 也",
+          "patterns": "G-bu G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "它很好。",
+          "words": "它 很 好 。",
+          "meaning": "It is good.",
+          "targets": "它 很 好",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "它真好！",
+          "words": "它 真 好 ！",
+          "meaning": "It is so good!",
+          "targets": "它 真 好",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "它不太好。",
+          "words": "它 不 太 好 。",
+          "meaning": "It is not very good.",
+          "targets": "它 不 太 好",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "它也很好。",
+          "words": "它 也 很 好 。",
+          "meaning": "It is good too.",
+          "targets": "它 也 很 好",
+          "patterns": "G-ye-dou G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "它们都很好。",
+          "words": "它们 都 很 好 。",
+          "meaning": "They are all good.",
+          "targets": "它们 都 很 好",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "它们也很好。",
+          "words": "它们 也 很 好 。",
+          "meaning": "They are good too.",
+          "targets": "它们 也 很 好",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "它们不太好。",
+          "words": "它们 不 太 好 。",
+          "meaning": "They are not very good.",
+          "targets": "它们 不 太 好",
+          "patterns": "G-personal-pronoun G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "它们非常好。",
+          "words": "它们 非常 好 。",
+          "meaning": "They are extremely good.",
+          "targets": "它们 非常 好",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她们都很高兴。",
+          "words": "她们 都 很 高兴 。",
+          "meaning": "They are all very glad.",
+          "targets": "她们 都 很 高兴",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她们也是医生。",
+          "words": "她们 也 是 医生 。",
+          "meaning": "They are doctors too.",
+          "targets": "她们 也 是 医生",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是好人。",
+          "words": "他 是 好 人 。",
+          "meaning": "He is a good person.",
+          "targets": "他 是 好 人",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你是好人。",
+          "words": "你 是 好 人 。",
+          "meaning": "You are a good person.",
+          "targets": "你 是 好 人",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "大家都是好人。",
+          "words": "大家 都 是 好 人 。",
+          "meaning": "We are all good people.",
+          "targets": "大家 都 是 好 人",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "不客气，老师！",
+          "words": "不客气 ， 老师 ！",
+          "meaning": "You are welcome, teacher!",
+          "targets": "不客气 老师",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "不客气，大家。",
+          "words": "不客气 ， 大家 。",
+          "meaning": "You are welcome, everyone.",
+          "targets": "不客气 大家",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "没关系，老师！",
+          "words": "没关系 ， 老师 ！",
+          "meaning": "It does not matter, teacher!",
+          "targets": "没关系 老师",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "没关系，我很好。",
+          "words": "没关系 ， 我 很 好 。",
+          "meaning": "It does not matter, I am fine.",
+          "targets": "没关系 我 很 好",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你不高兴，没关系。",
+          "words": "你 不 高兴 ， 没关系 。",
+          "meaning": "You are unhappy, it does not matter.",
+          "targets": "你 不 高兴 没关系",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "没事，老师！",
+          "words": "没事 ， 老师 ！",
+          "meaning": "It is nothing, teacher!",
+          "targets": "没事 老师",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "没事，我很好。",
+          "words": "没事 ， 我 很 好 。",
+          "meaning": "It is nothing, I am fine.",
+          "targets": "没事 我 很 好",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你没事吗？",
+          "words": "你 没事 吗 ？",
+          "meaning": "Are you all right?",
+          "targets": "你 没事",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我见老师。",
+          "words": "我 见 老师 。",
+          "meaning": "I am meeting the teacher.",
+          "targets": "我 见 老师",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你见他吗？",
+          "words": "你 见 他 吗 ？",
+          "meaning": "Are you meeting him?",
+          "targets": "你 见 他",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我再见她。",
+          "words": "我 再 见 她 。",
+          "meaning": "I will meet her again.",
+          "targets": "我 再 见 她",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请您！",
+          "words": "请 您 ！",
+          "meaning": "Please, after you!",
+          "targets": "请 您",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请老师！",
+          "words": "请 老师 ！",
+          "meaning": "Please, teacher, go ahead!",
+          "targets": "请 老师",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请问，你是老师吗？",
+          "words": "请问 ， 你 是 老师 吗 ？",
+          "meaning": "Excuse me, are you a teacher?",
+          "targets": "请问 你 是 老师",
+          "patterns": "G-shi G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请问，他是医生吗？",
+          "words": "请问 ， 他 是 医生 吗 ？",
+          "meaning": "Excuse me, is he a doctor?",
+          "targets": "请问 他 是 医生",
+          "patterns": "G-shi G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请问，你是学生吗？",
+          "words": "请问 ， 你 是 学生 吗 ？",
+          "meaning": "Excuse me, are you a student?",
+          "targets": "请问 你 是 学生",
+          "patterns": "G-shi G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "喂，是王老师吗？",
+          "words": "喂 ， 是 ~王:wáng 老师 吗 ？",
+          "meaning": "Hello? Is that Teacher Wang?",
+          "targets": "喂 是 老师",
+          "patterns": "G-shi G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "喂，我是学生。",
+          "words": "喂 ， 我 是 学生 。",
+          "meaning": "Hello? This is a student.",
+          "targets": "喂 我 是 学生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好，女士！",
+          "words": "你好 ， 女士 ！",
+          "meaning": "Hello, madam!",
+          "targets": "你好 女士",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "您好！",
+          "words": "您 好 ！",
+          "meaning": "Hello! (polite)",
+          "targets": "您 好",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "谢谢您！",
+          "words": "谢谢 您 ！",
+          "meaning": "Thank you! (polite)",
+          "targets": "谢谢 您",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我不太高兴。",
+          "words": "我 不 太 高兴 。",
+          "meaning": "I am not very happy.",
+          "targets": "我 不 太 高兴",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们不太高兴。",
+          "words": "你们 不 太 高兴 。",
+          "meaning": "You are not very happy.",
+          "targets": "你们 不 太 高兴",
+          "patterns": "G-personal-pronoun G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他非常好。",
+          "words": "他 非常 好 。",
+          "meaning": "He is extremely good.",
+          "targets": "他 非常 好",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师非常高兴。",
+          "words": "老师 非常 高兴 。",
+          "meaning": "The teacher is extremely glad.",
+          "targets": "老师 非常 高兴",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们非常好。",
+          "words": "你们 非常 好 。",
+          "meaning": "You are extremely good.",
+          "targets": "你们 非常 好",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他真好！",
+          "words": "他 真 好 ！",
+          "meaning": "He is so good!",
+          "targets": "他 真 好",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师真高兴。",
+          "words": "老师 真 高兴 。",
+          "meaning": "The teacher is really glad.",
+          "targets": "老师 真 高兴",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们真好！",
+          "words": "你们 真 好 ！",
+          "meaning": "You are so good!",
+          "targets": "你们 真 好",
+          "patterns": "G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他和她是朋友。",
+          "words": "他 和 她 是 朋友 。",
+          "meaning": "He and she are friends.",
+          "targets": "他 和 她 是 朋友",
+          "patterns": "G-conj-he G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你和我都好。",
+          "words": "你 和 我 都 好 。",
+          "meaning": "You and I are both well.",
+          "targets": "你 和 我 都 好",
+          "patterns": "G-conj-he G-ye-dou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我高兴一点儿。",
+          "words": "我 高兴 一点儿 。",
+          "meaning": "I am a little happier.",
+          "targets": "我 高兴 一点儿",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他高兴一点儿。",
+          "words": "他 高兴 一点儿 。",
+          "meaning": "He is a little happier.",
+          "targets": "他 高兴 一点儿",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好一点儿吗？",
+          "words": "你 好 一点儿 吗 ？",
+          "meaning": "Are you a little better?",
+          "targets": "你 好 一点儿",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有点儿不高兴。",
+          "words": "我 有点儿 不 高兴 。",
+          "meaning": "I am a little unhappy.",
+          "targets": "我 有点儿 不 高兴",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他有点儿不好。",
+          "words": "他 有点儿 不 好 。",
+          "meaning": "He is a little unwell.",
+          "targets": "他 有点儿 不 好",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你有点儿不高兴吗？",
+          "words": "你 有点儿 不 高兴 吗 ？",
+          "meaning": "Are you a little unhappy?",
+          "targets": "你 有点儿 不 高兴",
+          "patterns": "G-bu G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "不客气，我们都是好朋友。",
+          "words": "不客气 ， 我们 都 是 好 朋友 。",
+          "meaning": "You are welcome, we are all good friends.",
+          "targets": "不客气 我们 都 是 好 朋友",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "不客气，我也很高兴认识你们。",
+          "words": "不客气 ， 我 也 很 高兴 认识 你们 。",
+          "meaning": "You are welcome, I am glad to meet you all too.",
+          "targets": "不客气 我 也 很 高兴 认识 你们",
+          "patterns": "G-ye-dou G-hen G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "不客气，我们大家都是同学。",
+          "words": "不客气 ， 我们 大家 都 是 同学 。",
+          "meaning": "You are welcome, we are all classmates.",
+          "targets": "不客气 我们 大家 都 是 同学",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "不客气，我也很高兴，你们都很好。",
+          "words": "不客气 ， 我 也 很 高兴 ， 你们 都 很 好 。",
+          "meaning": "You are welcome, I am glad too and you are all well.",
+          "targets": "不客气 我 也 很 高兴 你们 都 好",
+          "patterns": "G-ye-dou G-hen G-personal-pronoun",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "不客气，我们是朋友，也是同学。",
+          "words": "不客气 ， 我们 是 朋友 ， 也 是 同学 。",
+          "meaning": "You are welcome, we are friends and also classmates.",
+          "targets": "不客气 我们 是 朋友 也 同学",
+          "patterns": "G-personal-pronoun G-shi G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "不客气，老师，我是你学生，我很高兴。",
+          "words": "不客气 ， 老师 ， 我 是 你 学生 ， 我 很 高兴 。",
+          "meaning": "You are welcome, teacher, I am your student and I am glad.",
+          "targets": "不客气 老师 我 是 你 学生 很 高兴",
+          "patterns": "G-shi G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "没关系，你们都是我好朋友。",
+          "words": "没关系 ， 你们 都 是 我 好 朋友 。",
+          "meaning": "It does not matter, you are all my good friends.",
+          "targets": "没关系 你们 都 是 我 好 朋友",
+          "patterns": "G-personal-pronoun G-ye-dou G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "没关系，我们大家都很高兴。",
+          "words": "没关系 ， 我们 大家 都 很 高兴 。",
+          "meaning": "It does not matter, we are all very glad.",
+          "targets": "没关系 我们 大家 都 很 高兴",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "没事，我和你都是好朋友。",
+          "words": "没事 ， 我 和 你 都 是 好 朋友 。",
+          "meaning": "It is nothing, you and I are good friends.",
+          "targets": "没事 我 和 你 都 是 好 朋友",
+          "patterns": "G-conj-he G-ye-dou G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "没事，老师和同学都很高兴。",
+          "words": "没事 ， 老师 和 同学 都 很 高兴 。",
+          "meaning": "It is nothing, the teacher and the classmates are all glad.",
+          "targets": "没事 老师 和 同学 都 很 高兴",
+          "patterns": "G-conj-he G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "再见，我们大家都很高兴认识你。",
+          "words": "再见 ， 我们 大家 都 很 高兴 认识 你 。",
+          "meaning": "Goodbye, we are all very glad to know you.",
+          "targets": "再见 我们 大家 都 很 高兴 认识 你",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "再见，老师和同学都很高兴。",
+          "words": "再见 ， 老师 和 同学 都 很 高兴 。",
+          "meaning": "Goodbye, the teacher and the classmates are all glad.",
+          "targets": "再见 老师 和 同学 都 很 高兴",
+          "patterns": "G-conj-he G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师真高兴，我也真高兴。",
+          "words": "老师 真 高兴 ， 我 也 真 高兴 。",
+          "meaning": "The teacher is really glad and I am really glad too.",
+          "targets": "老师 真 高兴 我 也",
+          "patterns": "G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师和医生是朋友，学生和同学也是朋友。",
+          "words": "老师 和 医生 是 朋友 ， 学生 和 同学 也 是 朋友 。",
+          "meaning": "The teacher and the doctor are friends, and the student and the classmate are friends too.",
+          "targets": "老师 和 医生 是 朋友 学生 同学 也",
+          "patterns": "G-conj-he G-shi G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师好一点儿，医生也好一点儿。",
+          "words": "老师 好 一点儿 ， 医生 也 好 一点儿 。",
+          "meaning": "The teacher is a little better and the doctor is a little better too.",
+          "targets": "老师 好 一点儿 医生 也",
+          "patterns": "G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "小朋友和老师都很高兴认识你。",
+          "words": "小朋友 和 老师 都 很 高兴 认识 你 。",
+          "meaning": "The children and the teacher are all very glad to meet you.",
+          "targets": "小朋友 和 老师 都 很 高兴 认识 你",
+          "patterns": "G-conj-he G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "谢谢，老师和同学都很高兴。",
+          "words": "谢谢 ， 老师 和 同学 都 很 高兴 。",
+          "meaning": "Thank you, the teacher and the classmates are all glad.",
+          "targets": "谢谢 老师 和 同学 都 很 高兴",
+          "patterns": "G-conj-he G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "谢谢，我们大家都很高兴认识你。",
+          "words": "谢谢 ， 我们 大家 都 很 高兴 认识 你 。",
+          "meaning": "Thank you, we are all very glad to meet you.",
+          "targets": "谢谢 我们 大家 都 很 高兴 认识 你",
+          "patterns": "G-personal-pronoun G-ye-dou G-hen",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
         }
       ],
       "story": [
@@ -1115,7 +3532,8 @@
           "targets": "你好",
           "patterns": "G-ma",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我很好，你呢？",
@@ -1124,7 +3542,8 @@
           "targets": "我 很 好 你",
           "patterns": "G-hen G-ne",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "我也很好。",
@@ -1133,7 +3552,8 @@
           "targets": "我 也 很 好",
           "patterns": "G-ye-dou G-hen",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "他是老师吗？",
@@ -1142,7 +3562,8 @@
           "targets": "他 是 老师",
           "patterns": "G-shi G-ma",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "是，他是老师。",
@@ -1151,7 +3572,8 @@
           "targets": "是 他 老师",
           "patterns": "G-shi",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "老师和学生都很高兴。",
@@ -1160,7 +3582,8 @@
           "targets": "老师 和 学生 都 很 高兴",
           "patterns": "G-conj-he G-ye-dou G-hen",
           "band": "medium",
-          "difficulty": 2
+          "difficulty": 2,
+          "kind": "sentence"
         },
         {
           "text": "你们是朋友吧？",
@@ -1169,7 +3592,8 @@
           "targets": "你们 是 朋友",
           "patterns": "G-personal-pronoun G-shi G-ba",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         },
         {
           "text": "是，我们是朋友，也是同学。",
@@ -1178,7 +3602,8 @@
           "targets": "是 我们 朋友 也 同学",
           "patterns": "G-shi G-personal-pronoun G-ye-dou",
           "band": "long",
-          "difficulty": 3
+          "difficulty": 3,
+          "kind": "sentence"
         },
         {
           "text": "谢谢，再见！",
@@ -1187,7 +3612,8 @@
           "targets": "谢谢 再见",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "sentence"
         }
       ],
       "questions": [
@@ -1238,7 +3664,8 @@
           "targets": "一 二 三 四 五",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "六，七，八，九，十。",
@@ -1247,7 +3674,8 @@
           "targets": "六 七 八 九 十",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "五，四，三，二，一，零。",
@@ -1256,7 +3684,8 @@
           "targets": "五 四 三 二 一 零",
           "patterns": "",
           "band": "medium",
-          "difficulty": 2
+          "difficulty": 2,
+          "kind": "list"
         },
         {
           "text": "二，四，六，八，十。",
@@ -1265,7 +3694,8 @@
           "targets": "二 四 六 八 十",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "一，三，五，七，九。",
@@ -1274,7 +3704,8 @@
           "targets": "一 三 五 七 九",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "十一",
@@ -1283,7 +3714,8 @@
           "targets": "十 一",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "phrase"
         },
         {
           "text": "十二",
@@ -1292,7 +3724,8 @@
           "targets": "十 二",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "phrase"
         },
         {
           "text": "二十",
@@ -1301,7 +3734,8 @@
           "targets": "二 十",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "phrase"
         },
         {
           "text": "三十五",
@@ -1310,7 +3744,8 @@
           "targets": "三 十 五",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "phrase"
         },
         {
           "text": "九十九",
@@ -1319,7 +3754,8 @@
           "targets": "九 十",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "phrase"
         },
         {
           "text": "一百",
@@ -1328,7 +3764,8 @@
           "targets": "一 百",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "phrase"
         },
         {
           "text": "一百零五",
@@ -1337,7 +3774,8 @@
           "targets": "一 百 零 五",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "phrase"
         },
         {
           "text": "三百六十",
@@ -1346,7 +3784,8 @@
           "targets": "三 百 六 十",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "phrase"
         },
         {
           "text": "一千",
@@ -1355,7 +3794,8 @@
           "targets": "一 千",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "phrase"
         },
         {
           "text": "一千零一",
@@ -1364,7 +3804,8 @@
           "targets": "一 千 零",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "phrase"
         },
         {
           "text": "五千八百",
@@ -1373,7 +3814,8 @@
           "targets": "五 千 八 百",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "phrase"
         }
       ],
       "story": [
@@ -1384,7 +3826,8 @@
           "targets": "一 二 三",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "四，五，六！",
@@ -1393,7 +3836,8 @@
           "targets": "四 五 六",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "七，八，九，十！",
@@ -1402,7 +3846,8 @@
           "targets": "七 八 九 十",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "十，二十，三十。",
@@ -1411,7 +3856,8 @@
           "targets": "十 二 三",
           "patterns": "",
           "band": "short",
-          "difficulty": 1
+          "difficulty": 1,
+          "kind": "list"
         },
         {
           "text": "一百，二百，三百。",
@@ -1420,7 +3866,8 @@
           "targets": "一 百 二 三",
           "patterns": "",
           "band": "medium",
-          "difficulty": 2
+          "difficulty": 2,
+          "kind": "list"
         },
         {
           "text": "一千，二千，三千。",
@@ -1429,7 +3876,8 @@
           "targets": "一 千 二 三",
           "patterns": "",
           "band": "medium",
-          "difficulty": 2
+          "difficulty": 2,
+          "kind": "list"
         },
         {
           "text": "五，四，三，二，一，零！",
@@ -1438,7 +3886,8 @@
           "targets": "五 四 三 二 一 零",
           "patterns": "",
           "band": "medium",
-          "difficulty": 2
+          "difficulty": 2,
+          "kind": "list"
         }
       ],
       "questions": [
