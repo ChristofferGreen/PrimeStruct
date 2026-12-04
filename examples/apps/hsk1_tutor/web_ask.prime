@@ -111,7 +111,7 @@ ask_page([Course] course, [StringView] query) {
       [String mut] none{stringFrom("Nothing in the course matches ")}
       none.append("\"")
       none.appendBytes(asked.data, asked.count())
-      none.append("\". Try a Hanzi such as 在, pinyin such as zai, or an English word such as where.")
+      none.append("\". Try a Hanzi such as 在, pinyin such as zai (tone numbers work too: zai4), or an English word such as where.")
       text_tag(page, "p", "muted", none.view())
     }
     if(answer.words.count() > 0) {

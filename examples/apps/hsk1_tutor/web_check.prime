@@ -102,6 +102,10 @@ check_ask([Reference<Checks> mut] c, [Course] course) {
   [String] where{ask_page(course, textOf("where"))}
   c.expect(has(where, "哪儿") && has(where, "在 and location words") && has(where, "爸爸在家"), "a question on where gives 哪儿 and the grammar point")
   c.expect(has(ask_page(course, textOf("zai")), "在") && has(ask_page(course, textOf("Zài")), "在"), "pinyin finds the word with or without tone marks")
+  [String] ni3{ask_page(course, textOf("ni3"))}
+  c.expect(has(ni3, "你") && !has(ni3, "呢"), "pinyin with a tone number finds the word with that tone")
+  c.expect(has(ask_page(course, textOf("zai4")), "在") && has(ask_page(course, textOf("nv3")), "女"), "zai4 finds 在 and nv3 finds 女")
+  c.expect(!has(ask_page(course, textOf("ni2")), "你"), "a wrong tone number does not find the word")
   [String] keyword{ask_page(course, textOf("question words"))}
   c.expect(has(keyword, "question words in place"), "a keyword finds the grammar point")
   c.expect(has(ask_page(course, textOf("qqzzxx")), "Nothing in the course matches"), "an unknown question says nothing matched")

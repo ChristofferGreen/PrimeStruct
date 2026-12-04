@@ -132,7 +132,6 @@ of sync with them.
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
-| TODO-6462 | Quick question accepts pinyin with tone numbers | ready | hsk1-tutor |
 | TODO-6465 | Words search matches inside topic names | ready | hsk1-tutor |
 | TODO-6468 | Character data: how each HSK 1 character is built and its stroke order | ready | hsk1-tutor |
 | TODO-6469 | Illustration pipeline: generated pictures with a style guide, prompts and alt text | ready | hsk1-tutor |
@@ -556,18 +555,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - course_check fails a listening item that has no `audio` text
   - stop_rule: playback of listening items; speech capture is TODO-6438.
   - repro: on the live site every listening item shows "This question needs listening" with no way to play it.
-
-- [ ] TODO-6462: Quick question accepts pinyin with tone numbers
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; found on the live site after TODO-6453)
-  - parallel_track: hsk1-tutor
-  - scope: /ask matches Hanzi, English and pinyin with or without tone marks (`ni`, `nǐ`), but learners without a pinyin keyboard often type tone numbers (`ni3`, `zai4`, `nv3`), and `ni3` finds nothing. Accept tone numbers 1-5 after each syllable in engine_lookup.prime (match the marked syllable, so `ni3` finds 你 and not 呢), and mention them in the no-match hint.
-  - acceptance:
-    - web_check: `ni3` finds 你, `zai4` finds 在, `ni2` does not find 你
-  - stop_rule: the lookup only.
-  - repro: https://stepbystep.heuristics.art/ask?q=ni3 says nothing in the course matches.
 
 - [ ] TODO-6506: 8 choice items still have two options; the question guide asks for three or four
   - owner: ai

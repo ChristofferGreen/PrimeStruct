@@ -61,14 +61,27 @@ trim_spaces([StringView] text) {
 }
 
 // How well the word matches the query: 0 exact (the Hanzi, the pinyin or one meaning), 1 contained in them, -1 not at all.
-// `hanzi` says the query has Chinese characters; `fold` and `compact` are the query folded with and without its spaces.
+// `hanzi` says the query has Chinese characters; `fold` and `compact` are the query folded with and without its spaces;
+// `numbered` is the query's canonical pinyin when it has tone numbers 1 to 4 (empty otherwise).
 [i32 effects(heap_alloc)]
-word_match([VocabEntry] entry, [StringView] query, [bool] hanzi, [StringView] fold, [StringView] compact) {
+word_match([VocabEntry] entry, [StringView] query, [bool] hanzi, [StringView] fold, [StringView] compact,
+           [StringView] numbered) {
   if(hanzi) {
     if(entry.hanzi.view().equals(query)) {
       return(0)
     }
     if(entry.hanzi.view().contains(query)) {
+      return(1)
+    }
+    return(-1)
+  }
+  if(numbered.count() > 0) {
+    // A query with tone numbers (ni3) matches the entry's canonical pinyin, so the tone has to be the marked one.
+    [String] canon{pinyin_canonical(entry.pinyin.view())}
+    if(canon.view().equals(numbered)) {
+      return(0)
+    }
+    if(numbered.count() >= 3 && canon.view().contains(numbered)) {
       return(1)
     }
     return(-1)
@@ -90,6 +103,27 @@ word_match([VocabEntry] entry, [StringView] query, [bool] hanzi, [StringView] fo
     return(1)
   }
   return(-1)
+}
+
+// The canonical pinyin (pinyin_canonical) of `query` when it has a tone number 1 to 4 and nothing but letters, digits and
+// spaces; an empty String otherwise.
+[String effects(heap_alloc)]
+tone_numbered_pinyin([StringView] query) {
+  [bool mut] digit{false}
+  for([i32 mut] n{0}; n < query.count(); ++n) {
+    [i32] byte{convert<i32>(query.byteAt(n))}
+    [bool] toneDigit{byte >= 49 && byte <= 52}
+    if(toneDigit) {
+      digit = true
+    }
+    if(!toneDigit && !((byte >= 97 && byte <= 122) || (byte >= 65 && byte <= 90) || byte == 32 || byte == 48 || byte == 53)) {
+      return(String{})
+    }
+  }
+  if(!digit) {
+    return(String{})
+  }
+  return(pinyin_canonical(query))
 }
 
 // Whether `position` is already listed.
@@ -143,10 +177,11 @@ quick_answer([Course] course, [StringView] rawQuery) {
   [bool] hanzi{has_hanzi(query)}
   [String] fold{fold_for_search(query, false)}
   [String] compact{fold_for_search(query, true)}
+  [String] numbered{tone_numbered_pinyin(query)}
   for([i32 mut] pass{0}; pass < 2; ++pass) {
     for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
       if(answer.words.count() < quick_word_limit() &&
-         word_match(course.vocabulary[n], query, hanzi, fold.view(), compact.view()) == pass) {
+         word_match(course.vocabulary[n], query, hanzi, fold.view(), compact.view(), numbered.view()) == pass) {
         answer.words.push(n)
       }
     }
