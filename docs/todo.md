@@ -165,7 +165,6 @@ of sync with them.
 | TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | blocked | hsk1-tutor |
 | TODO-6594 | Own sentence at the top level, never evidence | ready | hsk1-tutor |
 | TODO-6650 | Slot frames for time words and for words whose neighbours are other little words | ready | hsk1-tutor |
-| TODO-6651 | Typed slot answers without spaces are split by the vocabulary | ready | hsk1-tutor |
 | TODO-6655 | Answer frame for a noun: the question names the verb, the learner answers with the noun | ready | hsk1-tutor |
 | TODO-6652 | Slot frame search runs again on every request; keep it per turn | ready | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
@@ -747,18 +746,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - engine_check: a met time word with a rule gets a frame whose trial filling grades right; a particle gets none
   - stop_rule: time words only.
   - repro: practise 今天 on the use track: it gets the gap and then the build, never a slot frame.
-
-- [ ] TODO-6651: Typed slot answers without spaces are split by the vocabulary
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6588)
-  - parallel_track: hsk1-tutor
-  - scope: use_slot_answer takes the typed words separated by spaces, commas or full-width spaces (slot_typed_fillers). A learner using a Chinese input method types "我 茶" with a space only when told to. When the count of words does not match the slots and the text has no separator, cut it into the longest vocabulary words (as tile_word_at cuts) and use that when it gives exactly one word for each slot.
-  - acceptance:
-    - engine_check: "我茶" for "_ 喝 _" is read as 我 and 茶 and graded; text that does not cut cleanly still asks again
-  - stop_rule: the typed splitting.
-  - repro: type 我茶 in a ＿＿ 喝 ＿＿ question: the card asks for one word per gap, separated by spaces.
 
 - [ ] TODO-6652: Slot frame search runs again on every request; keep it per turn
   - owner: ai

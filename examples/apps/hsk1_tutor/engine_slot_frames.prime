@@ -455,6 +455,34 @@ slot_typed_fillers([StringView] answer) {
   return(text)
 }
 
+// `text` cut into course words by longest match against the vocabulary, separated by single spaces. The result is empty when
+// some part of the text starts no vocabulary word, so a typo is never guessed at. A learner using a Chinese input method types
+// "我茶" without spaces (TODO-6651).
+[String effects(heap_alloc)]
+slot_cut_by_vocabulary([Course] course, [StringView] text) {
+  [String mut] cut{String{}}
+  [i32 mut] at{0}
+  while(at < text.count()) {
+    [StringView] rest{text.slice(at, text.count())}
+    [i32 mut] best{-1}
+    for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+      [StringView] hanzi{course.vocabulary[n].hanzi.view()}
+      if(hanzi.count() > 0 && rest.startsWith(hanzi) && (best < 0 || hanzi.count() > course.vocabulary[best].hanzi.count())) {
+        best = n
+      }
+    }
+    if(best < 0) {
+      return(String{})
+    }
+    if(cut.count() > 0) {
+      cut.append(" ")
+    }
+    cut.appendString(course.vocabulary[best].hanzi)
+    at = at + course.vocabulary[best].hanzi.count()
+  }
+  return(cut)
+}
+
 // The frame as shown: each slot is ＿＿, or the word placed in it, and the words are separated by spaces.
 [String effects(heap_alloc)]
 slot_frame_text([StringView] frame, [StringView] fillers) {

@@ -2886,6 +2886,7 @@ are left unarchived.
 | TODO-6645 | A plain integer literal and an explicit `i32` suffix are indistinguishable, so `[i64] x{5i32}` now compiles | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6647 | The slot rule of the measure word 个 accepts any object, so 一个衣服 grades right | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6648 | Question pages do not say a sentence was made from a template | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6651 | Typed slot answers without spaces are split by the vocabulary | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6660 | Template English reads "drink(s)" instead of agreeing with the person | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6669 | Tutor sentence questions at the top level are typed only, with no tiles | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6673 | Traditional forms of the course words from OpenCC | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
