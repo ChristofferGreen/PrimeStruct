@@ -1,0 +1,240 @@
+// The Continue bar and the page of the learning path map (`GET /path`, TODO-6744, docs/Hsk1PathPlan.md). The bar says where
+// the learner is ("Hello · 3 of 5 stops" with one segment per stop of the region), what comes next in one line and has one
+// big Continue button. It sits under the header on a desktop and at the bottom of the screen on a phone.
+//
+// Where Continue goes (the same targets Today offers):
+//  * `path_many_due()` or more skill reviews due: the tutor session (`/tutor`), which starts with the reviews;
+//  * a learner who has done nothing yet, with the pinyin guide unseen: the Sounds guide (`/start/pinyin`);
+//  * the stop the learner is at, when it is a word group that is ready or in progress: its next step (`/group?id=`, the
+//    introduction or batch check of the learner's place, the group offer of Today);
+//  * otherwise a practice session (`/tutor`).
+// The review camp (web_path_camp.prime) is always there when anything at all is due, so fewer than the threshold stay one tap
+// away without taking the button.
+//
+// Today's other content moves into the section below the map (`write_path_day`): the three figures, what is due (or how the
+// tutor works for a new learner), the session length, the quick-question box, "Find my level" and the Skill Map link.
+
+import<"./web_pages.prime">
+import<"./web_path.prime">
+import /std/collections/*
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+// How many due skill reviews make Continue open the review session before the next step of the current stop.
+[i32 effects(none)]
+path_many_due() {
+  return(3)
+}
+
+// The stop the bar describes: "you are here", else the first stop that is ready or started, else the last stop.
+[i32 effects(none)]
+path_focus([vector<PathStop>] stops, [i32] here) {
+  if(here >= 0) {
+    return(here)
+  }
+  for([i32 mut] n{0}; n < stops.count(); ++n) {
+    if(stops[n].state == 1 || stops[n].state == 2) {
+      return(n)
+    }
+  }
+  return(stops.count() - 1)
+}
+
+// The first stop of the region that stop `n` belongs to.
+[i32 effects(none)]
+path_region_start([vector<PathStop>] stops, [i32] n) {
+  [i32 mut] start{n}
+  while(start > 0 && stops[start - 1].region == stops[n].region) {
+    start = start - 1
+  }
+  return(start)
+}
+
+// Whether the bar sends the learner to the Sounds guide: a new learner, standing at the guide stop.
+[bool effects(none)]
+path_continue_guide([vector<PathStop>] stops, [i32] focus, [bool] fresh) {
+  return(fresh && stops[focus].group < 0 && stops[focus].state == 1)
+}
+
+// Whether Continue opens the next step of the focus stop (a word group that is ready or in progress).
+[bool effects(none)]
+path_continue_group([vector<PathStop>] stops, [i32] focus) {
+  return(stops[focus].group >= 0 && (stops[focus].state == 1 || stops[focus].state == 2))
+}
+
+// The link Continue opens.
+[String effects(heap_alloc)]
+path_continue_href([vector<PathStop>] stops, [i32] focus, [bool] fresh, [i32] due) {
+  if(due >= path_many_due()) {
+    return(stringFrom("/tutor"))
+  }
+  if(path_continue_guide(stops, focus, fresh)) {
+    return(stops[focus].href.view().toOwned())
+  }
+  if(path_continue_group(stops, focus)) {
+    return(stops[focus].href.view().toOwned())
+  }
+  return(stringFrom("/tutor"))
+}
+
+// "Next: ..." in a few words.
+[String effects(heap_alloc)]
+path_next_line([vector<PathStop>] stops, [i32] focus, [bool] fresh, [i32] due) {
+  [String mut] line{stringFrom("Next: ")}
+  if(due >= path_many_due()) {
+    line.appendString(number_string(due))
+    line.append(" reviews due")
+    return(line)
+  }
+  if(path_continue_guide(stops, focus, fresh)) {
+    line.append("the Sounds guide")
+    return(line)
+  }
+  if(path_continue_group(stops, focus)) {
+    line.appendString(stops[focus].title)
+    if(stops[focus].state == 2 && stops[focus].done < stops[focus].total) {
+      line.append(" · batch ")
+      line.appendString(number_string(stops[focus].done + 1))
+      line.append(" of ")
+      line.appendString(number_string(stops[focus].total))
+    } else {
+      line.append(if(stops[focus].state == 1, then() { " · new word group" }, else() { " · review the group" }))
+    }
+    return(line)
+  }
+  line.append("a practice session")
+  return(line)
+}
+
+// "Hello · 3 of 5 stops".
+[String effects(heap_alloc)]
+path_where_text([Course] course, [vector<PathStop>] stops, [i32] focus) {
+  [i32] start{path_region_start(stops, focus)}
+  [i32] count{path_region_end(stops, focus) - start}
+  [String mut] text{String{}}
+  text.appendString(course.pathRegions[stops[focus].region].title)
+  text.append(" · ")
+  text.appendString(number_string(focus - start + 1))
+  text.append(" of ")
+  text.appendString(number_string(count))
+  text.append(if(count == 1, then() { " stop" }, else() { " stops" }))
+  return(text)
+}
+
+// One segment per stop of the focus region: finished, begun or not yet.
+[effects(heap_alloc)]
+write_path_track([/std/html/Writer mut] page, [vector<PathStop>] stops, [i32] focus) {
+  [i32] start{path_region_start(stops, focus)}
+  [i32] end{path_region_end(stops, focus)}
+  [i32 mut] finished{0}
+  for([i32 mut] n{start}; n < end; ++n) {
+    if(stops[n].state >= 3) {
+      finished = finished + 1
+    }
+  }
+  open_tag(page, "span", "track")
+  page.attribute("role", "img")
+  [String mut] spoken{String{}}
+  spoken.appendString(number_string(finished))
+  spoken.append(" of ")
+  spoken.appendString(number_string(end - start))
+  spoken.append(" stops finished")
+  page.attribute("aria-label", spoken.view())
+  for([i32 mut] n{start}; n < end; ++n) {
+    text_tag(page, "i", if(stops[n].state >= 3, then() { "on" }, else() { if(stops[n].state == 2, then() { "half" }, else() { "" }) }), "")
+  }
+  page.endElement("span")
+}
+
+// The Continue bar.
+[effects(heap_alloc)]
+write_path_bar([/std/html/Writer mut] page, [Course] course, [vector<PathStop>] stops, [i32] here, [bool] fresh, [i32] due) {
+  [i32] focus{path_focus(stops, here)}
+  [String] where{path_where_text(course, stops, focus)}
+  [String] next{path_next_line(stops, focus, fresh, due)}
+  [String] href{path_continue_href(stops, focus, fresh, due)}
+  open_tag(page, "div", "gobar")
+  page.attribute("role", "region")
+  page.attribute("aria-label", "Continue")
+  open_tag(page, "div", "where")
+  text_tag(page, "strong", "", where.view())
+  write_path_track(page, stops, focus)
+  text_tag(page, "span", "next", next.view())
+  page.endElement("div")
+  open_tag(page, "a", "go")
+  page.attribute("href", href.view())
+  [String mut] spoken{stringFrom("Continue. ")}
+  spoken.appendString(next)
+  page.attribute("aria-label", spoken.view())
+  page.text("Continue ")
+  open_tag(page, "span", "")
+  page.attribute("aria-hidden", "true")
+  page.text("→")
+  page.endElement("span")
+  page.endElement("a")
+  page.endElement("div")
+}
+
+// What Today showed that the map does not: the figures, what is due, the ways in and the Skill Map.
+[effects(heap_alloc)]
+write_path_day([/std/html/Writer mut] page, [Course] course, [Learner] learner, [i64] day, [bool] fresh, [vector<i32>] due) {
+  open_tag(page, "div", "pathday")
+  write_figures(page, course, learner, due.count())
+  if(fresh) {
+    write_how_it_works(page)
+  } else {
+    write_due_list(page, course, learner, day, due)
+  }
+  page.beginElement("section")
+  page.attribute("aria-labelledby", "ways-h")
+  page.beginElement("h2")
+  page.attribute("id", "ways-h")
+  page.text("More ways in")
+  page.endElement("h2")
+  text_tag(page, "p", "small", "Session length for practice")
+  open_tag(page, "div", "group")
+  page.attribute("role", "group")
+  page.attribute("aria-label", "Session length")
+  choice_form(page, "/session", "minutes", "5", "5 min", learner.minutes == 5)
+  choice_form(page, "/session", "minutes", "10", "10 min", learner.minutes == 10)
+  choice_form(page, "/session", "minutes", "20", "20 min", learner.minutes == 20)
+  page.endElement("div")
+  open_tag(page, "div", "row")
+  link_tag(page, "/tutor", "btn", "Practice now")
+  link_tag(page, "/progress", "btn", "Pick something else")
+  if(!placement_taken(learner)) {
+    link_tag(page, if(learner.guideSeen, then() { "/placement" }, else() { "/start/pinyin?next=placement" }), "btn", "Find my level")
+  }
+  page.endElement("div")
+  write_ask_form(page, "", "Ask a quick question")
+  page.endElement("section")
+  write_mastery(page, learner)
+  page.endElement("div")
+}
+
+// The learning path page: the Continue bar, the map with the review camp, Today's other content, then the list.
+[String effects(heap_alloc)]
+path_page([Course] course, [Learner] learner, [i64] day) {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  [vector<i32>] due{due_skills(learner, day)}
+  layout_begin(page, "Learning path", Place.path, due.count(), false)
+  text_tag(page, "h1", "big", "Your path")
+  [vector<PathStop>] stops{path_stops(course, learner)}
+  if(stops.count() == 0) {
+    text_tag(page, "p", "muted", "The course has no learning path yet.")
+  } else {
+    [i32] here{path_here(stops, course, learner)}
+    [bool] fresh{learner_is_new(learner, day)}
+    write_path_bar(page, course, stops, here, fresh, due.count())
+    text_tag(page, "p", "muted", "Follow the road from the sounds of Mandarin to the last word group. A bright road is walked, a lock means a group asks for another one first.")
+    link_tag(page, "#pathlist", "skiplist", "Skip the map to the list")
+    write_path_map(page, course, stops, here, due.count())
+    open_tag(page, "div", "gobarpad")
+    page.endElement("div")
+    write_path_day(page, course, learner, day, fresh, due)
+    write_path_list(page, course, stops, here)
+  }
+  layout_end(page)
+  return(page.out)
+}

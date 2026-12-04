@@ -10,7 +10,7 @@
 // compiles it statically (deploy/README.md).
 // Routes:
 //   GET  /                  Today          GET  /progress      Skill Map (?skill=P1 selects a skill); /map redirects here
-//   GET  /path              the learning path map: a serpentine SVG road, a stop per word group, then the same as a list
+//   GET  /path              the learning path map: a serpentine SVG road, a stop per word group, the review camp and the Continue bar, then the same as a list
 //   GET  /tutor             the Tutor: resumes the pending question, else starts a session (?skill=P1 practises one skill)
 //   POST /tutor/tile        a tile tap, the Type / Tap words toggle or the pinyin switch of a sentence question
 //   POST /tutor/answer /tutor/dont-know /tutor/cant-listen /tutor/just-tell-me /tutor/easier /tutor/harder   one answer or action
@@ -44,6 +44,7 @@ import<"./course_read_os.prime">
 import<"./web_style.prime">
 import<"./web_path_style.prime">
 import<"./web_path.prime">
+import<"./web_path_continue.prime">
 import<"./web_pages.prime">
 import<"./web_script.prime">
 import<"./web_tutor.prime">

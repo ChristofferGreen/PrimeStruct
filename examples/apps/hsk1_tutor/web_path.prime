@@ -15,12 +15,14 @@
 // learner is in the middle of, else at the Sounds stop while the guide is unseen, else at the group Today offers. The
 // road behind that stop (and behind any started stop) is drawn brighter, with one stroke-dasharray on the same path.
 // Regions are flat coloured bands with a sign; the landscape art is TODO-6746, step dots and forks TODO-6742, gates
-// TODO-6743, the camp and the Continue bar TODO-6744. The same stops follow as an ordered list for screen readers.
+// TODO-6743; the review camp beside the "here" stop (web_path_camp.prime) and the Continue bar (web_path_continue.prime,
+// which also holds `path_page`) are TODO-6744. The same stops follow as an ordered list for screen readers.
 //
 // Layout (one phone-width layout, 375 units, scaled by the page): one stop per row, rows joined by half-circle turns on
 // alternating sides; a row that opens a region has a taller turn so the region sign fits in the gap.
 
 import<"./web_pages.prime">
+import<"./web_path_camp.prime">
 import<"./engine_groups.prime">
 import<"./engine_words.prime">
 import /std/collections/*
@@ -620,7 +622,7 @@ write_path_stop([/std/html/Writer mut] page, [vector<PathStop>] stops, [i32] n, 
 // ---- the page ----
 
 [effects(heap_alloc)]
-write_path_map([/std/html/Writer mut] page, [Course] course, [vector<PathStop>] stops, [i32] here) {
+write_path_map([/std/html/Writer mut] page, [Course] course, [vector<PathStop>] stops, [i32] here, [i32] due) {
   [i32] height{stops[stops.count() - 1].y + 130}
   open_tag(page, "div", "pathwrap")
   open_tag(page, "svg", "pathmap")
@@ -631,6 +633,9 @@ write_path_map([/std/html/Writer mut] page, [Course] course, [vector<PathStop>] 
   page.attribute("aria-label", "Learning path map")
   write_path_bands(page, course, stops, height)
   write_path_road(page, stops, path_travelled(stops, here))
+  if(here >= 0) {
+    write_path_camp(page, stops[here].x, stops[here].y, here, due)
+  }
   for([i32 mut] n{0}; n < stops.count(); ++n) {
     write_path_stop(page, stops, n, n == here)
   }
@@ -699,24 +704,4 @@ write_path_list([/std/html/Writer mut] page, [Course] course, [vector<PathStop>]
     }
   }
   page.endElement("section")
-}
-
-// The learning path page: the map, then the list.
-[String effects(heap_alloc)]
-path_page([Course] course, [Learner] learner, [i64] day) {
-  [/std/html/Writer mut] page{/std/html/Writer{}}
-  layout_begin(page, "Learning path", Place.path, due_count(learner, day), false)
-  text_tag(page, "h1", "big", "Your path")
-  [vector<PathStop>] stops{path_stops(course, learner)}
-  if(stops.count() == 0) {
-    text_tag(page, "p", "muted", "The course has no learning path yet.")
-  } else {
-    text_tag(page, "p", "muted", "Follow the road from the sounds of Mandarin to the last word group. A bright road is walked, a lock means a group asks for another one first.")
-    link_tag(page, "#pathlist", "skiplist", "Skip the map to the list")
-    [i32] here{path_here(stops, course, learner)}
-    write_path_map(page, course, stops, here)
-    write_path_list(page, course, stops, here)
-  }
-  layout_end(page)
-  return(page.out)
 }
