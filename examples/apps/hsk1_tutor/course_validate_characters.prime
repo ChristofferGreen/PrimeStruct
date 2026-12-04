@@ -1,0 +1,106 @@
+// Rules for the character data (characters.json, docs/Hsk1WordGroupsPlan.md section 2a): every character a vocabulary entry
+// uses has one record, the record is well formed, and nothing else is listed. Each rule is one small function that reports
+// into `Problems`; `validate_characters` runs them.
+
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./course_validate_structure.prime">
+import<"./engine_text.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// Whether `kind` is one of the four kinds a character record may have.
+[bool effects(none)]
+valid_character_kind([StringView] kind) {
+  return(kind.equalsText("pictograph") || kind.equalsText("meaning_sound") || kind.equalsText("idea_compound") ||
+         kind.equalsText("origin_lost"))
+}
+
+// A character record names exactly one character, a known kind, a hint and a stroke count.
+[effects(heap_alloc)]
+check_character_record([CharacterEntry] character, [Reference<Problems>] problems) {
+  if(code_points(character.hanzi.view()).count() != 1) {
+    problems.report("character", character.hanzi.view(), "hanzi must be exactly one character")
+  }
+  if(!valid_character_kind(character.kind.view())) {
+    problems.report("character", character.hanzi.view(), "kind is not pictograph, meaning_sound, idea_compound or origin_lost")
+  }
+  if(character.hint.count() == 0) {
+    problems.report("character", character.hanzi.view(), "hint is required")
+  }
+  if(character.strokes < 1 || character.strokes > 40) {
+    problems.report("character", character.hanzi.view(), "strokes must be between 1 and 40")
+  }
+}
+
+// The parts of a record are `part:role` pairs (one character, then meaning or sound). A pictograph and a character whose
+// origin is lost have none; the other kinds have at least one, and a meaning-and-sound character has a meaning part.
+[effects(heap_alloc)]
+check_character_parts([CharacterEntry] character, [Reference<Problems>] problems) {
+  [StringView] kind{character.kind.view()}
+  [i32] count{list_count(character.parts.view(), " ")}
+  if((kind.equalsText("pictograph") || kind.equalsText("origin_lost")) && count > 0) {
+    problems.report("character", character.hanzi.view(), "a pictograph or a character with a lost origin has no parts")
+  }
+  if((kind.equalsText("meaning_sound") || kind.equalsText("idea_compound")) && count == 0) {
+    problems.report("character", character.hanzi.view(), "parts are required for this kind")
+  }
+  [bool mut] hasMeaning{false}
+  for([i32 mut] n{0}; n < count; ++n) {
+    [StringView] pair{list_piece(character.parts.view(), " ", n)}
+    [StringView] part{list_piece(pair, ":", 0)}
+    [StringView] role{list_piece(pair, ":", 1)}
+    if(list_count(pair, ":") != 2 || code_points(part).count() != 1) {
+      problems.reportWord("character", character.hanzi.view(), "part is not one character, a colon and a role:", pair)
+    }
+    if(!role.equalsText("meaning") && !role.equalsText("sound")) {
+      problems.reportWord("character", character.hanzi.view(), "part role is not meaning or sound:", pair)
+    }
+    if(role.equalsText("meaning")) {
+      hasMeaning = true
+    }
+  }
+  if(kind.equalsText("meaning_sound") && count > 0 && !hasMeaning) {
+    problems.report("character", character.hanzi.view(), "a meaning-and-sound character needs a meaning part")
+  }
+}
+
+// Every character of every vocabulary entry has a record, and every record is used by some entry. `known` is the
+// characters that have a record, written one after another, so the lookup is one scan of a short text.
+[effects(heap_alloc)]
+check_character_coverage([vector<CharacterEntry>] characters, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  [String mut] known{String{}}
+  [String mut] used{String{}}
+  for([i32 mut] n{0}; n < characters.count(); ++n) {
+    if(known.view().contains(characters[n].hanzi.view())) {
+      problems.report("character", characters[n].hanzi.view(), "listed twice")
+    }
+    known.appendString(characters[n].hanzi)
+  }
+  for([i32 mut] n{0}; n < vocab.count(); ++n) {
+    [vector<i32>] points{code_points(vocab[n].hanzi.view())}
+    for([i32 mut] p{0}; p < points.count(); ++p) {
+      [String mut] one{String{}}
+      one.pushCodePoint(points[p])
+      if(!known.view().contains(one.view())) {
+        problems.reportWord("character", vocab[n].hanzi.view(), "has no record in characters.json:", one.view())
+      }
+      used.appendString(one)
+    }
+  }
+  for([i32 mut] n{0}; n < characters.count(); ++n) {
+    if(!used.view().contains(characters[n].hanzi.view())) {
+      problems.report("character", characters[n].hanzi.view(), "is not used by any vocabulary entry")
+    }
+  }
+}
+
+[effects(heap_alloc)]
+validate_characters([vector<CharacterEntry>] characters, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < characters.count(); ++n) {
+    check_character_record(characters[n], problems)
+    check_character_parts(characters[n], problems)
+  }
+  check_character_coverage(characters, vocab, problems)
+}

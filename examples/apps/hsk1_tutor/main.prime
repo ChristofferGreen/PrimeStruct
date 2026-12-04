@@ -46,6 +46,7 @@ import<"./web_ask.prime">
 import<"./web_story.prime">
 import<"./web_pinyin.prime">
 import<"./web_images.prime">
+import<"./web_about.prime">
 import<"./web_flagged.prime">
 import<"./web_explain.prime">
 import /std/collections/*
@@ -167,7 +168,11 @@ hsk_app([String copy] dataDir, [String copy] courseDir, [Course copy] course) {
     [String] query{request.queryParam("q")}
     response.html(ask_page(app.course, query.view()))
   })
-  app.get("/start/pinyin", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+  // The credits read nothing about the learner: no session is opened.
+  app.get("/about", []([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
+    response.html(about_page())
+  })
+  app.get("/start/pinyin",[]([Reference<HskApp>] app, [Request] request, [Reference<Response>] response) {
     [Reference<Learner> mut] learner{app.sessions.open(request, response)}
     prepare(app, learner, request, response)
     [String] next{request.queryParam("next")}

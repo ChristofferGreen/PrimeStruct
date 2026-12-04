@@ -1,4 +1,4 @@
-// Reads the ten JSON files of a course folder with /std/os and builds the course (course_load.prime). The server uses it
+// Reads the eleven JSON files of a course folder with /std/os and builds the course (course_load.prime). The server uses it
 // at startup; it needs the native os runtime (the VM has none, so the checks read the same files with /std/file).
 
 import /std/collections/*
@@ -27,7 +27,7 @@ read_course_file([StringView] folder, [string] name, [Reference<String> mut] out
   }
 }
 
-// The text of the ten files in `folder`, or the first read problem in `error`.
+// The text of the eleven files in `folder`, or the first read problem in `error`.
 [CourseTexts effects(heap_alloc, file_read)]
 read_course_texts([StringView] folder, [Reference<String> mut] error) {
   [CourseTexts mut] texts{CourseTexts{}}
@@ -41,6 +41,7 @@ read_course_texts([StringView] folder, [Reference<String> mut] error) {
   read_course_file(folder, "items_reading.json", texts.reading, error)
   read_course_file(folder, "placement.json", texts.placement, error)
   read_course_file(folder, "groups.json", texts.groups, error)
+  read_course_file(folder, "characters.json", texts.characters, error)
   return(texts)
 }
 

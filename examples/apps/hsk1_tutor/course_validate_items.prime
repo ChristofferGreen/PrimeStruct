@@ -9,6 +9,7 @@ import<"./course_validate_wording.prime">
 import<"./course_validate_levels.prime">
 import<"./course_validate_groups.prime">
 import<"./course_validate_images.prime">
+import<"./course_validate_characters.prime">
 import /std/collections/*
 import /std/text/*
 import /std/text/view/*
@@ -220,5 +221,6 @@ validate_course([Course] course) {
   check_items(course.items, course.skills, course.vocabulary, course.lessons, course.points, problems)
   validate_groups(course.groups, course.skills, course.vocabulary, course.groupsComplete, problems)
   validate_pictures(course.groups, course.vocabulary, problems)
+  validate_characters(course.characters, course.vocabulary, problems)
   return(problems)
 }

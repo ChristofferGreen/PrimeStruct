@@ -2829,6 +2829,7 @@ are left unarchived.
 | TODO-6465 | Words search matches inside topic names | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6466 | Word groups load from course data and the course check enforces their building order | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6467 | Assign all 309 vocabulary entries to ordered word groups | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6468 | Character data: how each HSK 1 character is built and its stroke order | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6469 | Illustration pipeline: hand-drawn SVG pictures with a style guide and alt text | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6470 | The HSK 1 course teaches and practises the family and people words | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6471 | The HSK 1 course teaches and practises the daily action verbs and everyday things | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |

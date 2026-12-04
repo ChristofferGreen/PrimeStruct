@@ -1,7 +1,7 @@
 # Deploying StepByStep
 
 StepByStep is one static executable that serves HTTP on `PORT` (default 8080). The stylesheet and the page script are compiled
-in; the course is data: ten JSON files that the program reads and validates at startup from `COURSE_DIR` (`/course` in the
+in; the course is data: JSON files that the program reads and validates at startup from `COURSE_DIR` (`/course` in the
 image). The learners' state files are written to `DATA_DIR`.
 
 ## Build inputs
@@ -16,6 +16,7 @@ image). The learners' state files are written to `DATA_DIR`.
 | `src/net_common.h` | `stdlib/std/net/native/net_common.h` (included by `net_shim.cpp`) |
 | `course/*.json` | `examples/apps/hsk1_tutor/course/*.json` (copied by `prepare.sh`; the image puts them in `/course`) |
 | `course/images/*.svg` | `examples/apps/hsk1_tutor/course/images/*.svg`, the word pictures the app serves at `/images/<file>.svg` (copied by `prepare.sh`, without the contact sheet) |
+| `course/licenses/*` | licence texts of the character data (`characters.json`, `strokes.json`: modified subsets of Make Me a Hanzi, LGPL and Arphic Public License); they ship in the image next to the data |
 
 Stage 1 of the `Dockerfile` (`gcc:14`) compiles them statically:
 

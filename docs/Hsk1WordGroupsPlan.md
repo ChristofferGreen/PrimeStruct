@@ -98,9 +98,29 @@ part (妈 = 女 woman + 马 mǎ for the sound; 吗 = 口 + 马). The page says w
 - idea compound (休 = 人 beside 木, a person resting by a tree);
 - simplified form whose origin is lost: say so instead of telling a story.
 
-Candidate source: Make Me a Hanzi (decomposition, etymology type and hint, and stroke data for animation). Its
-licence is checked before any of it is copied into the repository (TODO-6468); if it does not fit, the same fields
-are filled from Unihan (radicals) plus a hand-checked line per character.
+Source and licence decision (owner, 2026-12-04; TODO-6468): Make Me a Hanzi
+(https://github.com/skishore/makemeahanzi). Its `dictionary.txt` (decomposition, etymology type and hint; derived from
+Unihan and CJKlib) is under the GNU LGPL v3 or later, with the Unicode/Unihan notice in the repository's LGPL file; its
+`graphics.txt` (stroke outlines and medians; derived from Arphic PL KaitiM GB and Arphic PL UKai) is under the Arphic
+Public License. The owner accepted these terms for commercial use. Only the subset for the 250 characters of
+`vocabulary.json` is committed, as modified derived files that stay under the same licences:
+
+- `course/characters.json`: per character the kind (`pictograph`, `meaning_sound`, `idea_compound`, `origin_lost`),
+  `parts` (`part:role`, role `meaning` or `sound`), a one-line English hint and the stroke count; read at startup and
+  validated by `course_check` (a vocabulary character without a record fails it);
+- `course/strokes.json`: outlines and medians for the stroke animation, about 500 KB, read only by the page that animates
+  (TODO-6500), never at startup; checked by `scripts/check_hsk1_strokes.py`;
+- `course/licenses/`: `LGPL`, `APL-LICENSE`, `MAKEMEAHANZI-COPYING` and a README naming the sources and stating that the
+  files are modified subsets; the container image ships them next to the data. The credits are on the app's `/about`
+  page (footer link "About and credits").
+
+Mapping from the source: `pictographic` is `pictograph`, `ideographic` is `idea_compound` (parts are the components the
+hint names), `pictophonetic` is `meaning_sound` (semantic part is the meaning, phonetic part is the sound; a sound part
+whose syllable no longer matches the character's is described as an old, loose sound part). A character is
+`origin_lost` when the source has no etymology (29 of the 250), when the source's parts do not match the character, or
+when the source's story is a folk reading or does not fit the simplified form (the rest of the 124 `origin_lost`
+records, chosen by the curated list in the import script, which was reviewed by hand: no origin is ever invented, the
+hint then says that none is told, or what the source says about the traditional form it was simplified from).
 
 ## 3. Illustrations
 

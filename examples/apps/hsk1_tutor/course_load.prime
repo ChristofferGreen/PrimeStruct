@@ -5,8 +5,8 @@
 // I/O, so the VM runs its checks: course_read_os.prime reads the files for the server, the checks read them with /std/file.
 //
 // Files (all in the folder): course.json {syllabus, branches, skills}, vocabulary.json, lessons.json, points.json, the
-// item banks items_sound.json, items_sentence.json, items_location.json, items_reading.json, placement.json, and groups.json (an
-// object {complete, groups}, see course_types.prime WordGroup). Each of
+// item banks items_sound.json, items_sentence.json, items_location.json, items_reading.json, placement.json, groups.json (an
+// object {complete, groups}, see course_types.prime WordGroup) and characters.json (see CharacterEntry). Each of
 // the others is one array of objects whose fields are strings (and, for lesson, difficulty and number, integers).
 
 import /std/collections/*
@@ -22,7 +22,7 @@ CourseLoad() {
   [Course mut] course{Course{}}
 }
 
-// The text of the ten files of a course folder.
+// The text of the eleven files of a course folder.
 [struct]
 CourseTexts() {
   [String mut] course{String{}}
@@ -35,6 +35,7 @@ CourseTexts() {
   [String mut] reading{String{}}
   [String mut] placement{String{}}
   [String mut] groups{String{}}
+  [String mut] characters{String{}}
 }
 
 // "<file>: entry N (id): <problem>" (the id is the entry's "id", "hanzi" or "number" when it has one).
@@ -379,6 +380,26 @@ read_groups([Document] doc, [i32] list, [StringView] file, [Reference<String> mu
   return(groups)
 }
 
+// Reads characters.json, an array of {hanzi, kind, parts, hint, strokes}, into `course`.
+[effects(heap_alloc)]
+read_characters([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("characters.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(!need_list(doc, doc.root(), file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(doc.root()); ++n) {
+    [i32] entry{doc.at(doc.root(), n)}
+    [CharacterEntry mut] character{CharacterEntry{}}
+    read_text(doc, entry, "hanzi", file, n, character.hanzi, error)
+    read_text(doc, entry, "kind", file, n, character.kind, error)
+    read_text(doc, entry, "parts", file, n, character.parts, error)
+    read_text(doc, entry, "hint", file, n, character.hint, error)
+    character.strokes = read_number(doc, entry, "strokes", file, n, error)
+    course.characters.push(character)
+  }
+}
+
 // Reads groups.json, an object {"complete": true or false, "groups": [...]}, into `course`.
 [effects(heap_alloc)]
 read_group_file([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
@@ -444,6 +465,9 @@ parse_course([CourseTexts] texts) {
   if(error.count() == 0) {
     read_group_file(texts.groups, loaded.course, error)
   }
+  if(error.count() == 0) {
+    read_characters(texts.characters, loaded.course, error)
+  }
   loaded.error = error
   loaded.ok = error.count() == 0
   return(loaded)
@@ -461,6 +485,9 @@ problem_file([StringView] message) {
   }
   if(message.startsWith(textOf("lesson "))) {
     return(stringFrom("lessons.json"))
+  }
+  if(message.startsWith(textOf("character "))) {
+    return(stringFrom("characters.json"))
   }
   if(message.startsWith(textOf("group "))) {
     return(stringFrom("groups.json"))

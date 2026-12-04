@@ -118,6 +118,7 @@ layout_end([/std/html/Writer mut] page) {
   link_tag(page, "/flagged", "", "Flagged answers")
   link_tag(page, "/export", "", "Save and restore")
   link_tag(page, "/map/text", "", "Progress as text")
+  link_tag(page, "/about", "", "About and credits")
   page.endElement("footer")
   page.endPage()
 }

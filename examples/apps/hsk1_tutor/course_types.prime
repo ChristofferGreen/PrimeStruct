@@ -165,6 +165,22 @@ WordGroup() {
   [vector<GroupQuestion> mut] questions{vector<GroupQuestion>()}
 }
 
+// How one character of the vocabulary is built (docs/Hsk1WordGroupsPlan.md section 2a), from characters.json. `kind` is
+// "pictograph", "meaning_sound" (a meaning part and a sound part), "idea_compound" (parts that together suggest the
+// meaning) or "origin_lost" (the source gives no origin, or the story is not reliable for the simplified form: the hint
+// says so and no story is told). `parts` are `part:role` pairs separated by spaces, the role being "meaning" or "sound";
+// only the first two kinds and idea compounds have parts. `hint` is one plain English line. `strokes` is the stroke count;
+// the stroke paths for the animation are in strokes.json, which the app reads only when a page needs them.
+// Derived from Make Me a Hanzi (course/licenses/README.md).
+[struct]
+CharacterEntry() {
+  [String mut] hanzi{String{}}
+  [String mut] kind{String{}}
+  [String mut] parts{String{}}
+  [String mut] hint{String{}}
+  [i32 mut] strokes{0}
+}
+
 // The whole course as the engine and the web app read it.
 [struct]
 Course() {
@@ -176,6 +192,7 @@ Course() {
   [vector<SyllabusPoint> mut] points{vector<SyllabusPoint>()}
   [vector<Item> mut] items{vector<Item>()}
   [vector<WordGroup> mut] groups{vector<WordGroup>()}
+  [vector<CharacterEntry> mut] characters{vector<CharacterEntry>()}
   // False while groups.json lists only some groups: then each entry may be in at most one group; once true, every
   // vocabulary entry is in exactly one.
   [bool mut] groupsComplete{false}

@@ -10,7 +10,8 @@ FROM alpine:3.22
 WORKDIR /data
 COPY --from=build /build/hsk1_tutor /usr/local/bin/hsk1_tutor
 # The course content: the JSON files read and validated at startup (a bad file stops the container with a message that names
-# the file and the entry) and course/images/*.svg, the word pictures the app serves at /images/<file>.svg.
+# the file and the entry; strokes.json is read only by pages that animate strokes), course/images/*.svg, the word pictures
+# the app serves at /images/<file>.svg, and licenses/, the licence texts of the character data.
 COPY course/ /course/
 # The learners' state files live in DATA_DIR; mount a volume at /data to keep them across restarts.
 ENV PORT=8080

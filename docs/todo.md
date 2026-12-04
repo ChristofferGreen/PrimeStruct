@@ -132,8 +132,7 @@ of sync with them.
 | TODO-6438 | Audio playback and a microphone so listening and speech evidence can leave pending | deferred | hsk1-tutor |
 | TODO-6439 | A plain negative literal does not initialize an `[i64 mut]` binding | ready | literal-inference |
 | TODO-6446 | Listening items play Mandarin through the browser's speech synthesis | deferred | hsk1-tutor |
-| TODO-6468 | Character data: how each HSK 1 character is built and its stroke order | ready | hsk1-tutor |
-| TODO-6500 | Word introduction page and the batch flow | blocked | hsk1-tutor |
+| TODO-6500 | Word introduction page and the batch flow | ready | hsk1-tutor |
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
@@ -206,7 +205,7 @@ of sync with them.
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6468 (hsk1-tutor): character data, how each HSK 1 character is built and its stroke order
+- TODO-6500 (hsk1-tutor): word introduction page and the batch flow
 
 ### Immediate Next 10
 
@@ -549,28 +548,13 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 
 
-- [ ] TODO-6468: Character data: how each HSK 1 character is built and its stroke order
+
+- [ ] TODO-6500: Word introduction page and the batch flow
   - owner: ai
   - status: ready
   - created_at: 2026-12-03
   - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordGroupsPlan.md section 2a. For each of the HSK 1 characters, record its kind (pictograph, meaning plus sound, idea compound, origin lost in simplification), its parts with the role of each (meaning or sound) and a one-line checked hint, plus stroke data for an animation. First check the licence of Make Me a Hanzi (dictionary and graphics) for inclusion in this repository and a served app, and record the result in the plan; if it fits, import the needed subset with attribution; if not, use Unihan radicals and write the lines by hand from a cited source. Never invent an origin story: a character whose origin is lost says so.
-  - acceptance:
-    - course/characters.json covers every character used by vocabulary.json; course_check fails a missing one
-    - the licence decision and attribution are in docs/Hsk1WordGroupsPlan.md and in the app's about text
-    - spot check of 20 characters against the source listed in the commit
-  - stop_rule: data and its check; the page is TODO-6500.
-  - repro: no character data exists; the tutor shows characters without any explanation of their parts.
-
-- [ ] TODO-6500: Word introduction page and the batch flow
-  - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6468
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md; owner's direction, 2026-12-03)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6468
   - scope: docs/Hsk1WordGroupsPlan.md section 2. A page per word: large characters, pinyin with each syllable's tone coloured, part of speech and meaning, the illustration or the contrast pair, each character's build and an animated stroke order, one or two example sentences that show pinyin and meaning when tapped, Next. In the tutor, an open group runs its batches: introduce 3 to 5 words, then a short check (recognition, then recall) that starts each word's FSRS tracks (TODO-6447); the introduction itself is not graded. Reachable again from /words. Keyboard usable, 390 px wide, works without the script except the stroke animation.
   - acceptance:
     - web_tutor_check: a learner entering a group sees the batch's introductions, then the check; the word tracks start only after the check

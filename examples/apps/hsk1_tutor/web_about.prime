@@ -1,0 +1,26 @@
+// The About page (/about): what the app is made from and the credits and licences of the character data (how a character
+// is built and its stroke order, from Make Me a Hanzi). Plain HTML, no script, no learner state. The route is in main.prime.
+
+import<"./web_pages.prime">
+import /std/html/*
+import /std/text/*
+import /std/text/view/*
+
+[String effects(heap_alloc)]
+about_page() {
+  [/std/html/Writer mut] page{/std/html/Writer{}}
+  layout_begin(page, "About", "Today", false)
+  open_tag(page, "section", "card")
+  text_tag(page, "h1", "", "About StepByStep")
+  text_tag(page, "p", "", "StepByStep is an adaptive HSK 1 Mandarin tutor. It follows the HSK 3.0 Level 1 syllabus and is written in PrimeStruct.")
+  text_tag(page, "h2", "", "Credits for the character data")
+  text_tag(page, "p", "", "How each character is built and its stroke order come from the Make Me a Hanzi project (github.com/skishore/makemeahanzi). The files here are modified subsets: only the characters this course uses, with the hints rewritten for beginners and the origin marked as lost where the source gives none or it is not reliable for the simplified form.")
+  open_tag(page, "ul", "how")
+  text_tag(page, "li", "", "Character structure and hints: derived from dictionary.txt, which Make Me a Hanzi derived from Unihan and CJKlib. GNU Lesser General Public License, version 3 or later.")
+  text_tag(page, "li", "", "Stroke shapes and order: derived from graphics.txt, which Make Me a Hanzi derived from the fonts Arphic PL KaitiM GB and Arphic PL UKai. Arphic Public License.")
+  page.endElement("ul")
+  text_tag(page, "p", "small", "The licence texts ship with the course data in the licenses folder (LGPL, which includes the Unicode notice for Unihan, and APL-LICENSE).")
+  page.endElement("section")
+  layout_end(page)
+  return(page.out)
+}

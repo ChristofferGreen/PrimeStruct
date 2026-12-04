@@ -17,4 +17,8 @@ cp "$root/examples/apps/hsk1_tutor/course/"*.json "$here/course/"
 mkdir -p "$here/course/images"
 rm -f "$here/course/images/"*.svg
 cp "$root/examples/apps/hsk1_tutor/course/images/"*.svg "$here/course/images/"
+# The licence texts of the character data (a derived subset of Make Me a Hanzi) ship with it.
+mkdir -p "$here/course/licenses"
+rm -f "$here/course/licenses/"*
+cp "$root/examples/apps/hsk1_tutor/course/licenses/"* "$here/course/licenses/"
 echo "deploy/src and deploy/course are ready: docker build -t stepbystep $here"

@@ -1,0 +1,19 @@
+# Sources and licences of the character data
+
+`../characters.json` and `../strokes.json` are **modified, derived subsets** of data from the Make Me a Hanzi project
+(https://github.com/skishore/makemeahanzi). They hold only the 250 characters used by `../vocabulary.json`.
+
+- `../characters.json` is derived from `dictionary.txt`, which Make Me a Hanzi derived from Unihan
+  (http://unicode.org/charts/unihan.html) and CJKlib (https://github.com/cburgmer/cjklib). It is under the GNU Lesser
+  General Public License version 3 or later (`LGPL` in this folder, which also holds the Unicode/Unihan notice). Changes
+  made here: kept only the characters above; mapped the etymology type (pictographic, ideographic, pictophonetic) to the
+  kinds pictograph, idea_compound and meaning_sound; rewrote the hints in plain English for beginners; and replaced the
+  etymology with "origin lost" where the source has none or it is not reliable for the simplified form.
+- `../strokes.json` is derived from `graphics.txt` (stroke outlines and median lines), which Make Me a Hanzi derived from
+  the fonts Arphic PL KaitiM GB and Arphic PL UKai (https://apps.ubuntu.com/cat/applications/fonts-arphic-ukai/). It is
+  under the Arphic Public License (`APL-LICENSE` in this folder; the upstream text is also at
+  http://ftp.gnu.org/non-gnu/chinese-fonts-truetype/LICENSE). Change made here: kept only the characters above.
+- `MAKEMEAHANZI-COPYING` is the upstream statement of which licence covers which file.
+
+The files were not otherwise altered. The app reads `characters.json` at start-up
+and `strokes.json` only when a page shows a stroke animation.

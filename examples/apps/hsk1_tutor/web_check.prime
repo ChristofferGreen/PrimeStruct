@@ -9,6 +9,7 @@ import<"./web_style.prime">
 import<"./web_pages.prime">
 import<"./web_ask.prime">
 import<"./web_pinyin.prime">
+import<"./web_about.prime">
 import<"./web_explain.prime">
 import<"./web_images.prime">
 import /std/collections/*
@@ -322,6 +323,10 @@ check_guide_today([Reference<Checks> mut] c, [Course] course) {
   c.expect(first.view().indexOf(textOf("Step 1")) < first.view().indexOf(textOf("Where would you like to begin?")), "the guide comes before the three starts")
   c.expect(has(first, "href=\"/start/pinyin?next=placement\"") && has(first, "href=\"/start/pinyin?next=beginning\"") && !has(first, "href=\"/placement\""), "Find my level and Start from the beginning go through the guide until it is seen")
   c.expect(has(first, "Ask a quick question") && has(first, "Guide to pinyin"), "the quick question stays and the footer links the guide")
+  c.expect(has(first, "href=\"/about\""), "the footer links the About and credits page")
+  [String] about{about_page()}
+  c.expect(has(about, "Make Me a Hanzi") && has(about, "Lesser General Public License") && has(about, "Arphic Public License"),
+           "the About page credits the character data and names both licences")
   learner.guideSeen = true
   [String] seen{today_page(course, learner, 20000i64)}
   c.expect(!has(seen, "Step 1") && !has(seen, "Read the guide"), "once seen the guide step is gone from Today")

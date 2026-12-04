@@ -60,6 +60,45 @@ check_shipped([Reference<Checks> mut] c) {
   c.expect(course.lessons[10].number == 11 && course.lessons[10].id.view().equalsText("where-is-it"), "lesson 11")
 }
 
+// characters.json: one record per character the vocabulary uses (TODO-6468), read field by field.
+[effects(heap_alloc, file_read)]
+check_characters_loaded([Reference<Checks> mut] c) {
+  [Course] course{load_shipped_course().course}
+  c.expect(course.characters.count() == 250, "characters.json has the 250 characters of the vocabulary")
+  [i32 mut] mother{-1}
+  [i32 mut] person{-1}
+  for([i32 mut] n{0}; n < course.characters.count(); ++n) {
+    if(course.characters[n].hanzi.view().equalsText("妈")) {
+      mother = n
+    }
+    if(course.characters[n].hanzi.view().equalsText("人")) {
+      person = n
+    }
+  }
+  c.expect(mother >= 0 && course.characters[mother].kind.view().equalsText("meaning_sound") &&
+           course.characters[mother].parts.view().equalsText("女:meaning 马:sound") && course.characters[mother].strokes == 6,
+           "妈 is a meaning part 女 plus a sound part 马 in six strokes")
+  c.expect(person >= 0 && course.characters[person].kind.view().equalsText("pictograph") && course.characters[person].strokes == 2,
+           "人 is a pictograph of two strokes")
+}
+
+// A vocabulary character without a record, or a record that is malformed, is refused with the character named.
+[effects(heap_alloc, file_read)]
+check_character_rules([Reference<Checks> mut] c) {
+  [CourseTexts mut] texts{read_shipped_course_texts()}
+  texts.characters = texts.characters.view().replaceAll(textOf("{\"hanzi\": \"妈\""), textOf("{\"hanzi\": \"妈妈\""))
+  c.expect(fails_with(parse_valid_course(texts), "character", "hanzi must be exactly one character", ""), "a record for two characters is refused")
+  texts = read_shipped_course_texts()
+  texts.characters = texts.characters.view().replaceAll(textOf("\"kind\": \"meaning_sound\", \"parts\": \"女:meaning 马:sound\""), textOf("\"kind\": \"poem\", \"parts\": \"\""))
+  c.expect(fails_with(parse_valid_course(texts), "character 妈", "kind is not", ""), "an unknown kind is refused")
+  texts = read_shipped_course_texts()
+  texts.characters = texts.characters.view().replaceAll(textOf("女:meaning 马:sound"), textOf("女:meaning 马:tone"))
+  c.expect(fails_with(parse_valid_course(texts), "character 妈", "part role is not meaning or sound", ""), "an unknown part role is refused")
+  texts = read_shipped_course_texts()
+  texts.characters = texts.characters.view().replaceAll(textOf("\"hanzi\": \"慢\""), textOf("\"hanzi\": \"漫\""))
+  c.expect(fails_with(parse_valid_course(texts), "characters.json", "has no record", "慢"), "a vocabulary character without a record is refused")
+}
+
 [bool effects(none)]
 fails_with([CourseLoad] loaded, [string] a, [string] b, [string] d) {
   return(!loaded.ok && mentions(loaded.error, a) && mentions(loaded.error, b) && mentions(loaded.error, d))
@@ -248,6 +287,8 @@ main() {
   check_lesson_wording_rule(checks)
   check_groups_loaded(checks)
   check_group_rules(checks)
+  check_characters_loaded(checks)
+  check_character_rules(checks)
   [String mut] out{String{}}
   for([i32 mut] n{0}; n < checks.failures.count(); ++n) {
     out.append("FAIL ")
