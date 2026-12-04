@@ -3,22 +3,65 @@
 // (`?q=`), so it works without the script. Built from the course and the learner; it changes neither.
 
 import<"./web_pages.prime">
+import<"./engine_lookup.prime">
 import /std/collections/*
 import /std/html/*
 import /std/text/*
 import /std/text/view/*
 
-// The text the search looks in for one vocabulary entry.
-[String effects(heap_alloc)]
-word_haystack([VocabEntry] entry) {
-  [String mut] text{entry.hanzi.view().toOwned()}
-  text.append(" ")
-  text.appendString(entry.pinyin)
-  text.append(" ")
-  text.appendString(entry.gloss)
-  text.append(" ")
-  text.appendString(entry.topic)
-  return(normalize_text(text.view()))
+// Whether `needle` occurs in `text` at the start of a word (at the start or after a space or other non-alphanumeric byte);
+// with `whole` the word must also end there.
+[bool effects(none)]
+starts_a_word([StringView] text, [StringView] needle, [bool] whole) {
+  [i32 mut] from{0}
+  while(from <= text.count() - needle.count()) {
+    [i32] at{text.indexOfFrom(needle, from)}
+    if(at < 0) {
+      return(false)
+    }
+    [i32] before{if(at == 0, then() { 32 }, else() { convert<i32>(text.byteAt(at - 1)) })}
+    [bool] letter{(before >= 97 && before <= 122) || (before >= 48 && before <= 57)}
+    [i32] end{at + needle.count()}
+    [i32] after{if(end >= text.count(), then() { 32 }, else() { convert<i32>(text.byteAt(end)) })}
+    [bool] trailing{(after >= 97 && after <= 122) || (after >= 48 && after <= 57)}
+    if(!letter && !(whole && trailing)) {
+      return(true)
+    }
+    from = at + 1
+  }
+  return(false)
+}
+
+// How well the entry answers the Words search: 0 exact (the Hanzi, the pinyin or one meaning is the query), 1 a match, -1
+// none. Hanzi and pinyin match anywhere inside; English meanings match on whole words and the topic on word starts, so
+// "cat" finds 猫 and not every word whose topic is "location". `fold` and `compact` are the query folded with and without
+// its spaces (fold_for_search); a query with Chinese characters looks at the Hanzi only.
+[i32 effects(heap_alloc)]
+word_search_rank([VocabEntry] entry, [StringView] query, [bool] hanzi, [StringView] fold, [StringView] compact) {
+  if(hanzi) {
+    if(entry.hanzi.view().equals(query)) {
+      return(0)
+    }
+    return(if(entry.hanzi.view().contains(query), then() { 1 }, else() { -1 }))
+  }
+  [String] pinyin{fold_for_search(entry.pinyin.view(), true)}
+  if(compact.count() > 0 && pinyin.view().equals(compact)) {
+    return(0)
+  }
+  [String] gloss{fold_for_search(entry.gloss.view(), false)}
+  for([i32 mut] n{0}; n < list_count(gloss.view(), ", "); ++n) {
+    if(list_piece(gloss.view(), ", ", n).equals(fold)) {
+      return(0)
+    }
+  }
+  if(compact.count() >= 2 && pinyin.view().contains(compact)) {
+    return(1)
+  }
+  if(starts_a_word(gloss.view(), fold, true)) {
+    return(1)
+  }
+  [String] topic{fold_for_search(entry.topic.view(), false)}
+  return(if(starts_a_word(topic.view(), fold, false), then() { 1 }, else() { -1 }))
 }
 
 [effects(heap_alloc)]
@@ -130,7 +173,10 @@ words_page([Course] course, [Learner] learner, [i64] day, [StringView] query) {
   page.attribute("autocomplete", "off")
   page.button("Search")
   page.endForm()
-  [String] wanted{normalize_text(query)}
+  [StringView] wanted{trim_spaces(query)}
+  [bool] hanzi{has_hanzi(wanted)}
+  [String] fold{fold_for_search(wanted, false)}
+  [String] compact{fold_for_search(wanted, true)}
   [i32 mut] shown{0}
   open_tag(page, "div", "tablewrap")
   open_tag(page, "table", "inventory")
@@ -145,10 +191,14 @@ words_page([Course] course, [Learner] learner, [i64] day, [StringView] query) {
   page.endElement("tr")
   page.endElement("thead")
   page.beginElement("tbody")
-  for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
-    if(wanted.count() == 0 || word_haystack(course.vocabulary[n]).view().contains(wanted.view())) {
-      write_word_row(page, learner, course.vocabulary[n], n, day)
-      shown = shown + 1
+  // Exact matches first, then the other matches, each in vocabulary order; with no query every word is listed once.
+  for([i32 mut] pass{0}; pass < 2; ++pass) {
+    for([i32 mut] n{0}; n < course.vocabulary.count(); ++n) {
+      [i32] rank{if(wanted.count() == 0, then() { 1 }, else() { word_search_rank(course.vocabulary[n], wanted, hanzi, fold.view(), compact.view()) })}
+      if(rank == pass) {
+        write_word_row(page, learner, course.vocabulary[n], n, day)
+        shown = shown + 1
+      }
     }
   }
   page.endElement("tbody")

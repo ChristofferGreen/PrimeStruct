@@ -397,6 +397,13 @@ check_word_pages([Reference<Checks> mut] c, [Course] course) {
   [StringView] hanzi{course.vocabulary[0].hanzi.view()}
   [String] found{words_page(course, learner, 5i64, hanzi)}
   c.expect(has(found, "match.") && found.view().contains(hanzi), "the search finds a word by its Hanzi")
+  [String] cat{words_page(course, learner, 5i64, textOf("cat"))}
+  c.expect(has(cat, "1 of ") && has(cat, "猫") && !has(cat, "那边"), "searching cat finds the cat and not the location words")
+  [String] place{words_page(course, learner, 5i64, textOf("loc"))}
+  c.expect(has(place, "那边") && has(place, "里") && has(place, "match.") && !has(place, "猫"), "a word start of the topic finds its words")
+  c.expect(has(words_page(course, learner, 5i64, textOf("location")), "那边"), "the whole topic name finds its words")
+  [String] you{words_page(course, learner, 5i64, textOf("你"))}
+  c.expect(has(you, "你们") && has(you, "你好"), "a Hanzi query still matches inside words")
   word_record(learner, hanzi, 0, 0, 5i64)
   word_record(learner, hanzi, 1, 1, 5i64)
   [String] status{words_page(course, learner, 5i64, textOf(""))}
