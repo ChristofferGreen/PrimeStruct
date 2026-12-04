@@ -63,7 +63,7 @@ KINDS = {"origin_lost", "pictograph", "meaning_sound", "idea_compound"}
 PUNCT = set("。，、？！：；“”‘’（）《》…—,.?!:;\"'()-")
 BANDS = ("short", "medium", "long")
 # The landscapes web_path_art.prime draws (course/path.json `landscape`).
-LANDSCAPES = {"sounds", "rice-terraces", "river-bridge", "clock-tower", "market-street", "old-town", "mountain-pass"}
+LANDSCAPES = {"rice-terraces", "river-bridge", "clock-tower", "market-street", "old-town", "mountain-pass"}
 SENTENCE_FORMATS = {"typed", "order", "roleplay"}
 SENTENCE_MODALITIES = {"production", "reading"}
 NUMERALS = set("零一二三四五六七八九十百千")
@@ -856,8 +856,14 @@ def check_path(regions, groups, skills):
         if r.get("id") in seen_regions:
             problem(where, "appears twice")
         seen_regions.add(r.get("id"))
-        if not r.get("groups", "").split() and not r.get("link"):
-            problem(where, "has neither groups nor a link")
+        if not r.get("groups", "").split():
+            problem(where, "has no groups")
+        side = r.get("side")
+        if side is not None:
+            if not isinstance(side, dict) or not all(side.get(k) for k in ("after", "title", "icon", "link")):
+                problem(where, "side quest needs after, title, icon and link")
+            elif regions.index(r) != 0 or side["after"] != (r.get("groups", "").split() or [None])[0]:
+                problem(where, "side quest must hang off the first group of the first region")
         for skill in r.get("gates", "").split():
             if skill not in skills:
                 problem(where, f"gate skill {skill} does not exist")

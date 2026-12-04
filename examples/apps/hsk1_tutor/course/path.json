@@ -1,6 +1,6 @@
 [
-  {"id": "sounds", "title": "Sounds", "landscape": "sounds", "link": "/start/pinyin", "groups": "", "gates": ""},
-  {"id": "hello", "title": "Hello", "landscape": "rice-terraces", "link": "", "groups": "me-and-you greetings people very-also-all numbers", "gates": "G1 G2"},
+  {"id": "hello", "title": "Hello", "landscape": "rice-terraces", "link": "", "groups": "me-and-you greetings people very-also-all numbers", "gates": "G1 G2",
+   "side": {"after": "me-and-you", "title": "Sounds", "icon": "拼音", "link": "/start/pinyin"}},
   {"id": "asking", "title": "Asking", "landscape": "river-bridge", "link": "", "groups": "this-and-that questions names-countries counting-things having", "gates": "L1 G2 Q2 L3 G3"},
   {"id": "time", "title": "Time", "landscape": "clock-tower", "link": "", "groups": "family days-dates clock-time parts-of-day everyday-actions", "gates": "Q3 G1 G3"},
   {"id": "daily-life", "title": "Daily life", "landscape": "market-street", "link": "", "groups": "daily-routine food-drink meals-liking wants-abilities shopping", "gates": "G3 G4 Q4"},

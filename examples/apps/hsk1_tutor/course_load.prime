@@ -604,7 +604,8 @@ read_confusables([String] text, [Reference<Course> mut] course, [Reference<Strin
   }
 }
 
-// Reads path.json, an array of {id, title, landscape, link, groups, gates}, into `course`; `link` may be missing.
+// Reads path.json, an array of {id, title, landscape, groups, gates}, into `course`; an entry may have a `side` object
+// {after, title, icon, link}: its side quest.
 [effects(heap_alloc)]
 read_path([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
   [StringView] file{textOf("path.json")}
@@ -618,9 +619,15 @@ read_path([String] text, [Reference<Course> mut] course, [Reference<String> mut]
     read_text(doc, entry, "id", file, n, row.id, error)
     read_text(doc, entry, "title", file, n, row.title, error)
     read_text(doc, entry, "landscape", file, n, row.landscape, error)
-    read_optional_text(doc, entry, "link", row.link)
     read_text(doc, entry, "groups", file, n, row.groups, error)
     read_text(doc, entry, "gates", file, n, row.gates, error)
+    [i32] side{doc.get(entry, textOf("side"))}
+    if(doc.isObject(side)) {
+      read_text(doc, side, "after", file, n, row.sideAfter, error)
+      read_text(doc, side, "title", file, n, row.sideTitle, error)
+      read_text(doc, side, "icon", file, n, row.sideIcon, error)
+      read_text(doc, side, "link", file, n, row.sideLink, error)
+    }
     course.pathRegions.push(row)
   }
 }

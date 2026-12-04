@@ -4,9 +4,10 @@
 //
 // Where Continue goes (the targets the old Today screen offered):
 //  * `path_many_due()` or more skill reviews due: the tutor session (`/tutor`), which starts with the reviews;
-//  * a learner who has done nothing yet, with the pinyin guide unseen: the Sounds guide (`/start/pinyin`);
 //  * the stop the learner is at, when it is a word group that is ready or in progress: its next step (`/group?id=`, the
-//    introduction or batch check of the learner's place, the group offer of the old Today screen);
+//    introduction or batch check of the learner's place, the group offer of the old Today screen); a new learner is at
+//    stop 1, so Continue opens its group page and never forces the pinyin guide, a side quest (TODO-6769): while the guide
+//    is unseen the page shows a "New to pinyin? Read the Sounds guide first" hint under the title, above the map;
 //  * otherwise a practice session (`/tutor`).
 // The review camp (web_path_camp.prime) is always there when anything at all is due, so fewer than the threshold stay one tap
 // away without taking the button.
@@ -51,17 +52,10 @@ path_region_start([vector<PathStop>] stops, [i32] n) {
   return(start)
 }
 
-// Whether the bar sends the learner to the Sounds guide: the learner stands at the guide stop (the guide is unseen), a new
-// learner or one who has practised before, so the map and the bar agree.
-[bool effects(none)]
-path_continue_guide([vector<PathStop>] stops, [i32] focus) {
-  return(stops[focus].group < 0 && stops[focus].state == 1)
-}
-
 // Whether Continue opens the next step of the focus stop (a word group that is ready or in progress).
 [bool effects(none)]
 path_continue_group([vector<PathStop>] stops, [i32] focus) {
-  return(stops[focus].group >= 0 && (stops[focus].state == 1 || stops[focus].state == 2))
+  return(stops[focus].state == 1 || stops[focus].state == 2)
 }
 
 // The link Continue opens.
@@ -69,9 +63,6 @@ path_continue_group([vector<PathStop>] stops, [i32] focus) {
 path_continue_href([vector<PathStop>] stops, [i32] focus, [i32] due) {
   if(due >= path_many_due()) {
     return(stringFrom("/tutor"))
-  }
-  if(path_continue_guide(stops, focus)) {
-    return(stops[focus].href.view().toOwned())
   }
   if(path_continue_group(stops, focus)) {
     return(stops[focus].href.view().toOwned())
@@ -87,10 +78,6 @@ path_next_line([vector<PathStop>] stops, [i32] focus, [i32] due, [StringView] pr
   if(due >= path_many_due()) {
     line.appendString(number_string(due))
     line.append(" reviews due")
-    return(line)
-  }
-  if(path_continue_guide(stops, focus)) {
-    line.append("the Sounds guide")
     return(line)
   }
   if(path_continue_group(stops, focus)) {
@@ -258,13 +245,20 @@ path_page([Course] course, [Learner] learner, [i64] day) {
     [i32] here{path_here(stops, course, learner)}
     [bool] fresh{learner_is_new(learner, day)}
     write_path_bar(page, course, learner, day, stops, here, due.count())
-    text_tag(page, "p", "muted", "Follow the road from the sounds of Mandarin to the last word group. A bright road is walked, a lock means a group asks for another one first.")
+    text_tag(page, "p", "muted", "Follow the road from the first word group to the last. A bright road is walked, a lock means a group asks for another one first.")
+    if(path_has_side(course) && !learner.guideSeen) {
+      open_tag(page, "p", "sidehint")
+      page.text("New to pinyin? ")
+      link_tag(page, course.pathRegions[0].sideLink.view(), "", "Read the Sounds guide first")
+      page.text(". It is a side quest off the first stop and never locks anything.")
+      page.endElement("p")
+    }
     link_tag(page, "#pathlist", "skiplist", "Skip the map to the list")
-    write_path_map(page, course, stops, here, due.count())
+    write_path_map(page, course, learner, stops, here, due.count())
     open_tag(page, "div", "gobarpad")
     page.endElement("div")
     write_path_day(page, course, learner, day, fresh, due)
-    write_path_list(page, course, stops, here)
+    write_path_list(page, course, learner, stops, here)
   }
   layout_end(page)
   return(page.out)

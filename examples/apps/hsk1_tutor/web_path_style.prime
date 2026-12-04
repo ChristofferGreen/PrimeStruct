@@ -31,6 +31,8 @@ path_css([Reference<String> mut] out) {
   css(out, "svg.pathmap .onflag{fill:#fff;font-size:12px;font-weight:800}svg.pathmap .o .labelbg{fill:var(--m-labelbg)}svg.pathmap .o .numbg{fill:var(--m-numbg)}svg.pathmap .numink{fill:var(--m-numink);font-size:11px;font-weight:800}")
   css(out, "svg.pathmap .pt{fill:var(--m-labelink);font-size:13px;font-weight:800}svg.pathmap .ps{fill:var(--m-labelsub);font-size:11px}")
   css(out, "svg.pathmap a.stop:hover .labelbg{fill:var(--m-board)}svg.pathmap a.stop:hover .pt,svg.pathmap a.stop:hover .ps{fill:var(--m-boardink)}")
+  css(out, "svg.pathmap .sidetrail{fill:none;stroke:var(--m-wood);stroke-width:5;stroke-dasharray:1 9;stroke-linecap:round}svg.pathmap .o .board{fill:var(--m-board)}svg.pathmap .pt2{fill:var(--m-boardink);font-size:12px;font-weight:800;text-anchor:middle}svg.pathmap a.side:hover .board{fill:var(--m-gold)}")
+  css(out, "p.sidehint{margin:0 0 12px;line-height:1.45}ol.pathstops li.side{list-style:none;margin-left:-4px}ol.pathstops li.side a{font-weight:400}")
   css(out, "a.skiplist{display:inline-flex;align-items:center;min-height:44px}section.pathlist{display:flex;flex-direction:column;gap:12px}section.pathlist section{display:flex;flex-direction:column;gap:4px}")
   css(out, "ol.pathstops{display:flex;flex-direction:column;margin:0;padding-left:28px}ol.pathstops li{padding:4px 0}ol.pathstops li a{display:inline-flex;align-items:center;gap:6px 12px;min-height:44px;padding-right:8px}ol.pathstops li a .zh{font-size:20px;font-weight:700}")
   css(out, "ol.pathstops li[aria-current='step'] a{font-weight:700}")

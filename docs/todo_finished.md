@@ -2916,6 +2916,7 @@ are left unarchived.
 | TODO-6746 | Region landscape art for the learning path | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6753 | StepByStep menu: Path, Practice, Words, Progress, More | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6756 | StepByStep session progress bar inside the normal header | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6769 | The pinyin guide becomes a side quest off stop 1 instead of the Sounds start stop | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->
 

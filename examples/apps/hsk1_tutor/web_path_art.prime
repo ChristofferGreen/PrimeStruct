@@ -206,13 +206,6 @@ art_pine() {
 // ---- one function per region ----
 
 [effects(heap_alloc)]
-art_sounds([Reference<String> mut] out, [i32] variant, [bool] small) {
-  art_put(out, art_bush(), -14, 0, 100)
-  art_put(out, art_rock(), 16, 0, 100)
-  art_put(out, art_lantern(), 28, -26, 70)
-}
-
-[effects(heap_alloc)]
 art_hello([Reference<String> mut] out, [i32] variant, [bool] small) {
   if(small) {
     art_put(out, art_terrace2(), 0, 0, 100)
@@ -396,17 +389,14 @@ art_school([Reference<String> mut] out, [i32] variant, [bool] small) {
 
 // ---- placing ----
 
-// The scene drawn once around the Sounds start stop: a welcome arch (the mockup's roof and pagoda parts), a sun that becomes
+// The scene drawn once around the start of the road (the first stop and the side quest): a welcome arch (the mockup's roof and pagoda parts), a sun that becomes
 // a moon at night, clouds and lanterns, in map coordinates, in the free sky around the region sign and above the road.
 [effects(heap_alloc)]
 art_header([Reference<String> mut] out, [StringView] landscape) {
-  if(!landscape.equals("sounds")) {
-    return()
-  }
   out.append("<g class='o'>")
   art_put(out, art_sun(), 322, 46, 100)
   art_put(out, art_cloud(), 338, 92, 70)
-  art_put(out, art_cloud(), 90, 196, 80)
+  art_put(out, art_cloud(), 300, 168, 60)
   art_put(out, "<rect class='a-lantern' x='-34' y='-56' width='8' height='56' rx='2'/><rect class='a-lantern' x='26' y='-56' width='8' height='56' rx='2'/><rect class='a-lantern' x='-38' y='-62' width='76' height='9' rx='3'/><rect class='a-gold' x='-14' y='-52' width='28' height='12' rx='3'/><path class='a-roof' d='M-40,-60q11,-3 15,-17h50q4,14 15,17q-40,9 -80,0z'/>", 62, 76, 80)
   art_put(out, art_lantern(), 51, 31, 50)
   art_put(out, art_lantern(), 73, 31, 50)
@@ -425,9 +415,6 @@ art_place([Reference<String> mut] out, [StringView] landscape, [i32] variant, [b
     out.append(" scale(-1 1)")
   }
   out.append("'>")
-  if(landscape.equals("sounds")) {
-    art_sounds(out, variant, small)
-  }
   if(landscape.equals("rice-terraces")) {
     art_hello(out, variant, small)
   }

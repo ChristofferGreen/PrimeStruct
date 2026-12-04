@@ -14,8 +14,14 @@ is always the next stop.
   current stop.
 - **Regions** are themed bands with their own flat landscape (rice terraces, a river with a bridge, a market street, a
   mountain pass with a pagoda, and so on). Proposed split of the 29 groups: Hello (groups 1 to 5), Asking (6 to 10),
-  Time (11 to 15), Daily life (16 to 20), Town (21 to 24), School and work (25 to 29). The first stop of all is
-  "Sounds": the pinyin guide.
+  Time (11 to 15), Daily life (16 to 20), Town (21 to 24), School and work (25 to 29). The road starts at stop 1,
+  "Me and you". The pinyin guide ("Sounds", 拼音) is not a stop of the road but a **side quest** (decided 2026-12-04, TODO-6769): a short dotted branch
+  leaves the road at stop 1 and leads to a small optional stop with a "Side quest" board, in the mockup's side-loop style.
+  It links to `/start/pinyin`, shows done once the guide is seen, and never locks anything. It is the `side` object of the
+  Hello region in `path.json` (`after`, `title`, `icon`, `link`); `after` must be the first group of the first region, the only place the layout
+  draws it. A new learner stands at stop 1 and Continue opens that group page; the guide is never forced, and while it is
+  unseen a "New to pinyin? Read the Sounds guide first" hint stands above the map. "Find my level" and "Start from the
+  beginning" still go through the guide (`next=`), and the More menu keeps its "Sounds guide" entry.
 - **Stops** are the word groups, each with one big character as its icon. States: locked, ready (pulsing ring), in
   progress (ring filling), done (flag), mastered (star). Under each stop its title, always visible.
 - **Step dots** between stops show the steps inside a group (word batches, sentences, story, questions), filled as done.
@@ -54,3 +60,4 @@ is always the next stop.
 | TODO-6744 | Review camp and the Continue bar |
 | TODO-6745 | The map becomes the home page |
 | TODO-6746 | Region landscape art in the mockup's style |
+| TODO-6769 | The pinyin guide becomes a side quest off stop 1 instead of the Sounds start stop |

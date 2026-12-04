@@ -1,6 +1,6 @@
 // Rules for the learning path (path.json, docs/Hsk1PathPlan.md section 2): a region has an id no other region has, a title,
-// a landscape, and either groups or a link; its groups exist and its gate skills exist; every group is in exactly one
-// region; and walking the regions in order, then each region's groups in order, never reaches a group before the groups it
+// a landscape and groups; its groups exist and its gate skills exist; every group is in exactly one region; the one side
+// quest (an optional pinyin-guide stop) is on the first region, has a title, an icon and a link, and hangs off its first group; and walking the regions in order, then each region's groups in order, never reaches a group before the groups it
 // requires. Each rule is one small function that reports into `Problems`; `validate_path` runs them.
 // scripts/check_hsk1_course.py checks the same things.
 
@@ -43,11 +43,11 @@ path_mentions([vector<PathRegion>] regions, [StringView] id) {
 // Whether `key` names a landscape that web_path_art.prime draws (`art_place`).
 [bool effects(none)]
 path_landscape_known([StringView] key) {
-  return(key.equals("sounds") || key.equals("rice-terraces") || key.equals("river-bridge") || key.equals("clock-tower") ||
+  return(key.equals("rice-terraces") || key.equals("river-bridge") || key.equals("clock-tower") ||
          key.equals("market-street") || key.equals("old-town") || key.equals("mountain-pass"))
 }
 
-// A region has an id no earlier region has, a title, a landscape, and groups or a link.
+// A region has an id no earlier region has, a title, a landscape and groups.
 [effects(heap_alloc)]
 check_path_regions([vector<PathRegion>] regions, [Reference<Problems>] problems) {
   for([i32 mut] n{0}; n < regions.count(); ++n) {
@@ -58,13 +58,31 @@ check_path_regions([vector<PathRegion>] regions, [Reference<Problems>] problems)
     if(regions[n].landscape.count() > 0 && !path_landscape_known(regions[n].landscape.view())) {
       problems.reportWord("path region", id, "has no art for the landscape", regions[n].landscape.view())
     }
-    if(regions[n].groups.count() == 0 && regions[n].link.count() == 0) {
-      problems.report("path region", id, "has neither groups nor a link")
+    if(regions[n].groups.count() == 0) {
+      problems.report("path region", id, "has no groups")
     }
     for([i32 mut] k{0}; k < n; ++k) {
       if(regions[k].id.view().equals(id)) {
         problems.report("path region", id, "appears twice")
       }
+    }
+  }
+}
+
+// A side quest is whole (title, icon, link and the group it hangs off) and hangs off the first group of the first region.
+[effects(heap_alloc)]
+check_path_side([vector<PathRegion>] regions, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < regions.count(); ++n) {
+    [StringView] id{regions[n].id.view()}
+    [bool] whole{regions[n].sideAfter.count() > 0 && regions[n].sideTitle.count() > 0 && regions[n].sideIcon.count() > 0 &&
+                 regions[n].sideLink.count() > 0}
+    [bool] any{regions[n].sideAfter.count() > 0 || regions[n].sideTitle.count() > 0 || regions[n].sideIcon.count() > 0 ||
+               regions[n].sideLink.count() > 0}
+    if(any && !whole) {
+      problems.report("path region", id, "has a side quest that needs after, title, icon and link")
+    }
+    if(any && (n != 0 || !regions[n].sideAfter.view().equals(list_piece(regions[n].groups.view(), " ", 0)))) {
+      problems.report("path region", id, "has a side quest that is not on the first group of the first region")
     }
   }
 }
@@ -126,6 +144,7 @@ check_path_order([vector<PathRegion>] regions, [vector<WordGroup>] groups, [Refe
 validate_path([vector<PathRegion>] regions, [vector<WordGroup>] groups, [vector<SkillNode>] skills,
               [Reference<Problems>] problems) {
   check_path_regions(regions, problems)
+  check_path_side(regions, problems)
   check_path_references(regions, groups, skills, problems)
   check_path_covers_groups(regions, groups, problems)
   check_path_order(regions, groups, problems)
