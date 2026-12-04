@@ -1,95 +1,18 @@
 // Validates the HSK 1 tutor's course data and prints its coverage report. Run on the VM:
-//   primevm examples/apps/hsk1_tutor/course_check.prime      (COURSE_DIR names the folder of JSON files; the default is
-//   examples/apps/hsk1_tutor/course, so run it from the repository root)
+//   primevm examples/apps/hsk1_tutor/course_check.prime      (reads examples/apps/hsk1_tutor/course, so run it from the
+//   repository root; the VM has no environment and opens only literal paths, so it cannot check another folder: for a copy
+//   of the course build course_check_native.prime, which honours COURSE_DIR or a folder argument)
 // The exit code is the number of problems the validator found (at most 100), so 0 means the course is sound: the skill
 // graph is acyclic, every prerequisite exists, every item names an existing skill and existing vocabulary, no scored item
 // uses a word before a lesson has introduced it, and every skill has its checks, remediation and withheld items. The
 // coverage report follows: how much of the syllabus the lessons teach and the items practise, and the gaps. A gap is
-// not a problem; the follow-up leaves in docs/todo.md (hsk1-tutor lane) close them.
+// not a problem; the follow-up leaves in docs/todo.md (hsk1-tutor lane) close them. The rules are run by
+// course_check_report.prime.
 import<"./course_types.prime">
-import<"./course_lookup.prime">
-import<"./course_validate_structure.prime">
-import<"./course_validate_items.prime">
-import<"./course_coverage.prime">
-import<"./course_load.prime">
+import<"./course_check_report.prime">
 import<"./check_support.prime">
-import /std/collections/*
-import /std/file/*
-import /std/text/*
-import /std/text/view/*
-
-[effects(heap_alloc)]
-add_count([Reference<String>] out, [string] label, [i32] value) {
-  out.append(label)
-  out.appendI64(convert<i64>(value))
-  out.pushByte(10u8)
-}
-
-[effects(heap_alloc)]
-add_coverage([Reference<String>] out, [Reference<CoverageReport>] report) {
-  add_count(out, "vocabulary entries listed: ", report.vocabularyListed)
-  add_count(out, "vocabulary entries in the syllabus: ", report.vocabularyTotal)
-  add_count(out, "vocabulary entries not listed yet: ", report.unlisted())
-  add_count(out, "vocabulary taught by a lesson: ", report.vocabularyIntroduced)
-  add_count(out, "vocabulary practised by a graded item: ", report.vocabularyPractised)
-  add_count(out, "grammar points and tasks: ", report.pointsTotal)
-  add_count(out, "grammar points and tasks covered: ", report.pointsCovered)
-  add_count(out, "recognition characters: ", report.charactersTotal)
-  add_count(out, "recognition characters practised: ", report.charactersPractised)
-  for([i32 mut] n{0i32}; n < report.gaps.count(); ++n) {
-    out.append("gap ")
-    out.appendString(report.gaps[n].kind)
-    out.append(" ")
-    out.appendString(report.gaps[n].id)
-    out.pushByte(10u8)
-  }
-}
-
-// The word groups line of the report: how many groups, how many vocabulary entries they list, and whether groups.json is
-// marked complete (every entry grouped once).
-[effects(heap_alloc)]
-add_groups([Reference<String> mut] out, [Course] course) {
-  [i32 mut] listed{0}
-  for([i32 mut] n{0i32}; n < course.groups.count(); ++n) {
-    [String] words{group_words(course.groups[n])}
-    listed = listed + list_count(words.view(), " ")
-  }
-  add_count(out, "word groups: ", course.groups.count())
-  add_count(out, "vocabulary entries in word groups: ", listed)
-  if(course.groupsComplete) {
-    out.append("word groups complete: yes")
-  } else {
-    out.append("word groups complete: no")
-  }
-  out.pushByte(10u8)
-}
 
 [return<int> effects(heap_alloc, file_read, file_write)]
 main() {
-  [CourseLoad] loaded{parse_course(read_shipped_course_texts())}
-  if(!loaded.ok) {
-    [String mut] failed{String{}}
-    failed.appendString(loaded.error)
-    failed.pushByte(10u8)
-    write_stdout(failed)
-    return(100)
-  }
-  [Course] course{loaded.course}
-  [Problems] problems{validate_course(course)}
-  [String mut] out{String{}}
-  for([i32 mut] n{0i32}; n < problems.count(); ++n) {
-    out.appendString(problems.messages[n])
-    out.pushByte(10u8)
-  }
-  [CoverageReport] report{course_coverage(course)}
-  add_coverage(out, report)
-  add_groups(out, course)
-  [Result<FileError>] written{write_stdout(out)}
-  if(Result.error(written)) {
-    return(101i32)
-  }
-  if(problems.count() > 100i32) {
-    return(100i32)
-  }
-  return(problems.count())
+  return(check_course_texts(read_shipped_course_texts()))
 }

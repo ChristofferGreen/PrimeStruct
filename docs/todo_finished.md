@@ -2833,6 +2833,7 @@ are left unarchived.
 | TODO-6512 | The first quick lesson asks the learner to hear tones the app cannot play | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6513 | Story questions count as evidence and explain their answers | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6514 | Teach 很, 也, 都 and 和 early instead of in group 28 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6515 | course_check ignores COURSE_DIR and always reads the shipped course | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6520 | The probe after a miss offers other scenes' answers, so the right one is obvious | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6521 | The first step is a guide to pinyin, the tones and typing | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6522 | The tutor page for the P1 lesson links the pinyin guide | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |

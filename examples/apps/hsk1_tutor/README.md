@@ -63,3 +63,6 @@ Run on the VM from the repository root (the ctest entry `PrimeStruct_hsk1_course
 ```
 
 Each prints one `FAIL <name>` line per failed check and exits with their number.
+
+The VM checks the shipped course folder. To check a copy of the course, build `course_check_native.prime` (the link
+argument is the same as for the server) and run it with `COURSE_DIR` or the folder as its argument; see its header.
