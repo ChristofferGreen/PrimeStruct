@@ -171,10 +171,55 @@ check_progress_pages([Reference<Checks> mut] c, [Course] course) {
   c.expect(has(later, "Coming soon") && has(later, "aria-current=\"page\">Tutor"), "placeholders keep the nav")
 }
 
+[bool effects(none)]
+is_hex_digit([u8] b) {
+  return((b >= 48u8 && b <= 57u8) || (b >= 65u8 && b <= 70u8) || (b >= 97u8 && b <= 102u8))
+}
+
+// True when a stylesheet line holds a colour written as #RRGGBB.
+[bool effects(heap_alloc)]
+line_has_hex_colour([StringView] line) {
+  for([i32 mut] i{0}, i + 6 < line.count(), i++) {
+    if(line.byteAt(i) == 35u8) {
+      [bool mut] all{true}
+      for([i32 mut] k{1}, k <= 6, k++) {
+        if(!is_hex_digit(line.byteAt(i + k))) {
+          all = false
+        }
+      }
+      if(all) {
+        return(true)
+      }
+    }
+  }
+  return(false)
+}
+
+// How many stylesheet lines outside the two palette lines (light and dark) hard-code a colour.
+[i32 effects(heap_alloc)]
+hard_coded_colour_lines([String] css) {
+  [i32 mut] found{0}
+  [i32 mut] start{0}
+  [StringView] all{css.view()}
+  for([i32 mut] i{0}, i <= all.count(), i++) {
+    if(i == all.count() || all.byteAt(i) == 10u8) {
+      [StringView] line{all.slice(start, i)}
+      [bool] palette{line.startsWith(textOf(":root{")) || line.startsWith(textOf("@media (prefers-color-scheme:dark)"))}
+      if(!palette && line_has_hex_colour(line)) {
+        found = found + 1
+      }
+      start = i + 1
+    }
+  }
+  return(found)
+}
+
 [effects(heap_alloc)]
 check_style([Reference<Checks> mut] c) {
   [String] css{stylesheet_text()}
   c.expect(has(css, "#16181D") && has(css, "#F1EFEA") && has(css, "#D3D0C8") && has(css, "#B42318"), "the palette")
+  c.expect(has(css, "@media (prefers-color-scheme:dark)") && has(css, "color-scheme:light dark"), "a dark palette follows the system")
+  c.expect(hard_coded_colour_lines(css) == 0, "no colour is hard-coded outside the palette variables")
   c.expect(has(css, ":focus-visible"), "focus is visible")
   c.expect(has(css, "@media (max-width:720px)") && has(css, "@media (max-width:420px)"), "narrow layouts down to 390 px")
   c.expect(has(css, "min-height:44px"), "targets are at least 44 px")
