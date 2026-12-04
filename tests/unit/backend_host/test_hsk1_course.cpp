@@ -3,16 +3,12 @@
 // item before its words are introduced, every skill with checks, remediation and withheld items), rejects broken data
 // (tests/fixtures/hsk1/broken_course.prime), and the coverage audit reports what is taught, practised and still a gap.
 // The engine (examples/apps/hsk1_tutor/engine_*.prime, TODO-6402) has its own checks in engine_check.prime.
+#include "primec/testing/ChildProgress.h"
 #include "primec/testing/TestScratch.h"
 
 #include "third_party/doctest.h"
 
-#include <sys/wait.h>
-
-#include <cstdlib>
 #include <filesystem>
-#include <fstream>
-#include <iterator>
 #include <string>
 
 TEST_SUITE_BEGIN("primestruct.backend.hsk1_course");
@@ -23,31 +19,18 @@ const std::string SourceDir = PRIMESTRUCT_SOURCE_DIR;
 const std::string Primevm =
     (std::filesystem::path(PRIMESTRUCT_PRIMEC_PATH).parent_path() / "primevm").string();
 
-struct CourseRun {
-  int exitCode = -1;
-  std::string output;
-};
-
-std::string readFile(const std::string &path) {
-  std::ifstream file(path, std::ios::binary);
-  return std::string((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-}
+using CourseRun = primec::testing::ChildRun;
 
 // Runs the program at `relative` (a path from the repository root) on the VM, with the repository root as the working
 // folder because the programs read the JSON course files from examples/apps/hsk1_tutor/course by relative path (the VM has
-// no /std/os; /std/file opens a literal path). Collects what it writes to standard output (the programs write it through
-// /dev/stdout, so it is read from a redirected file).
+// no /std/os; /std/file opens a literal path). Collects what it writes to standard output and standard error (the
+// programs write it through /dev/stdout, so it is read from a redirected file). The program prints nothing until it
+// ends, so the wait beats with the child's CPU time (primec/testing/ChildProgress.h).
 CourseRun runProgram(const std::string &relative, const std::string &name) {
   const std::filesystem::path dir = primec::testing::testScratchDir("hsk1_course");
   std::filesystem::create_directories(dir);
-  const std::string out = (dir / (name + ".out")).string();
-  const int status = std::system(
-      ("cd '" + SourceDir + "' && '" + Primevm + "' '" + relative + "' > '" + out + "' 2>&1")
-          .c_str());
-  CourseRun run;
-  run.exitCode = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
-  run.output = readFile(out);
-  return run;
+  return primec::testing::runChildWithBeats(
+      Primevm, {relative}, SourceDir, (dir / (name + ".out")).string(), "primevm " + relative);
 }
 
 bool hasLine(const std::string &output, const std::string &line) {
