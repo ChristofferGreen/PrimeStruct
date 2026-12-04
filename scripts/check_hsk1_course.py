@@ -10,6 +10,13 @@ categories (and no slot rule refuses a pair the course's own sentences use). It 
 2026-12-04): it runs in well under a second. The app's own validators (course_validate_*.prime) still run when the course
 loads. Exit status 0 when the data is consistent, 1 otherwise, with one line per problem.
 
+Mirrored rules of the app's startup validator (TODO-6799): course_validate_leaks.prime (listening script, quick-lesson
+example, centroid, pronunciation words), _levels (three level-4 checks per asked modality), _wording (no hear/listen in a
+lesson while the app has no audio), _images (picture fields and complete-group pictures), the pinyin-option rule of _options
+(its syllable table is read from course_syllables.prime) and the item rules of _items (tags, vocabulary, annotation, points,
+items per skill). The app still refuses to start on anything the script misses: check_hsk1_startup.py runs the app itself.
+What stays app-only: the picture files (scripts/check_hsk1_images.py) and the other validate files not listed here.
+
 Sentence tags (TODO-6584, docs/Hsk1SentencePracticePlan.md section 6): every item whose first answer is a sentence and every
 group sentence and story line must carry targets, patterns, a length band and, for an item, a meaning; the check refuses a
 missing tag, a band that does not match the words, a target that is not in the sentence and a pattern that is not a grammar
@@ -1169,7 +1176,7 @@ def choice_options(prompt):
 
 
 def check_choice_item(where, item, vocab):
-    """course_validate_choices.prime and course_validate_options.prime, except the syllable table of the pinyin options."""
+    """course_validate_choices.prime and course_validate_options.prime, and its pinyin options (check_pinyin_options below)."""
     answers = str(item.get("answers", "")).split("|")
     prompt = str(item.get("prompt", ""))
     scoring = item.get("scoring")
@@ -1189,6 +1196,7 @@ def check_choice_item(where, item, vocab):
         for n, first in enumerate(options):
             if first in options[n + 1:]:
                 problem(where, "two options are the same")
+        check_pinyin_options(where, prompt, options)
         if prompt.startswith(("Which word", "Which character")):
             for option in options:
                 is_part = len(option) == 1 and any(option in word for word in vocab)
@@ -1458,6 +1466,337 @@ def print_gaps(d):
     gap_script(d, d["traditional"], pictures)
 
 
+# ---- Mirror of the startup validator rules (TODO-6799): course_validate_leaks, _levels, _wording, _images, the pinyin
+# option rule of _options and the item rules of _items. The messages follow the .prime ones; each function reads the same
+# JSON key the app reads. The app stays the authority (scripts/check_hsk1_startup.py).
+# check_pinyin_options reads the syllable table out of course_syllables.prime (so the two cannot drift); the picture files
+# themselves are checked by scripts/check_hsk1_images.py, as in the app.
+
+SYLLABLE_SOURCE = ROOT / "examples" / "apps" / "hsk1_tutor" / "course_syllables.prime"
+GUIDE_WORDS = "妈 三 十 人 我 好 是 四 吗 的".split()
+ITEM_MODALITIES = {"listening", "reading", "production", "speech"}
+ITEM_FORMATS = {"audio-choice", "audio-typed", "choice", "typed", "order", "roleplay", "explain", "contour-card"}
+COURSE_HAS_AUDIO = False  # course_has_audio() in course_validate_wording.prime
+MAX_IMAGE_ALT_BYTES = 140
+# The vowels of a pinyin letter with a mark (engine_text.prime pinyin_base / pinyin_tone): code point -> (letter, tone).
+MARKED_VOWELS = {}
+for _letter, _tones in (("a", "āáǎà"), ("e", "ēéěè"), ("i", "īíǐì"), ("o", "ōóǒò"), ("u", "ūúǔù"), ("v", "ǖǘǚǜ")):
+    for _tone, _mark in enumerate(_tones, 1):
+        MARKED_VOWELS[ord(_mark)] = (_letter, _tone)
+MARKED_VOWELS[ord("ü")] = ("v", 0)
+_syllable_table = []
+
+
+def pieces(text, separator):
+    """list_count / list_piece: the non-empty pieces of text split at separator."""
+    return [piece for piece in str(text).split(separator) if piece]
+
+
+def first_answer(item):
+    found = pieces(item.get("answers", ""), "|")
+    return found[0] if found else ""
+
+
+def syllable_table():
+    """The syllable table of course_syllables.prime as {letters: tones}."""
+    if not _syllable_table:
+        table = {}
+        try:
+            source = SYLLABLE_SOURCE.read_text(encoding="utf-8")
+        except OSError as err:
+            problem(str(SYLLABLE_SOURCE), f"cannot be read ({err}); the pinyin option rule has no syllable table")
+            source = ""
+        for entry in "".join(re.findall(r'table\.append\("([^"]*)"\)', source)).split():
+            letters, _, tones = entry.partition(":")
+            table[letters] = tones
+        _syllable_table.append(table)
+    return _syllable_table[0]
+
+
+def emit_syllable(letters, tone):
+    last = max((k for k, c in enumerate(letters) if c in "aeiouv"), default=-1)
+    out = []
+    for k, c in enumerate(letters):
+        out.append(c)
+        if k == last and tone > 0:
+            out.append(str(tone))
+    if last < 0 and tone > 0:
+        out.append(str(tone))
+    return "".join(out)
+
+
+def syllable_cut(letters):
+    tail = max((k for k, c in enumerate(letters) if c in "aeiouv"), default=-1) + 1
+    rest = len(letters) - tail
+    if rest >= 3 and letters[tail] == "n" and letters[tail + 1] == "g":
+        return tail + 2
+    if rest >= 2 and letters[tail] == "n" and letters[tail + 1] != "g":
+        return tail + 1
+    if rest >= 2 and letters[tail] == "r":
+        return tail + 1
+    return tail
+
+
+def pinyin_canonical(text):
+    """engine_text.prime pinyin_canonical: lower case, tone digit after the last vowel, u-umlaut as v, no spaces."""
+    out, letters, tone = [], "", 0
+    for n in range(len(text) + 1):
+        cp = 32
+        if n < len(text):
+            cp = ord(text[n])
+            if 65281 <= cp <= 65374:
+                cp -= 65248
+            if 65 <= cp <= 90:
+                cp += 32
+        base, marked = MARKED_VOWELS.get(cp, ("", -1))
+        digit = 48 <= cp <= 57
+        if 97 <= cp <= 122 or base:
+            if marked > 0 and tone > 0:
+                cut = syllable_cut(letters)
+                out.append(emit_syllable(letters[:cut], tone))
+                letters, tone = letters[cut:], 0
+            if base:
+                letters += base
+                if marked > 0:
+                    tone = marked
+            else:
+                letters += chr(cp)
+        else:
+            if digit and 49 <= cp <= 52:
+                tone = cp - 48
+            if digit or cp in (32, 9, 10, 13, 12, 160, 12288) or cp in PUNCT_CP or n == len(text):
+                if letters:
+                    out.append(emit_syllable(letters, tone))
+                    letters, tone = "", 0
+    return "".join(out)
+
+
+def syllable_letters(text):
+    return "".join(c for c in pinyin_canonical(text) if not "0" <= c <= "9")
+
+
+def syllable_tone(text):
+    for c in text:
+        if MARKED_VOWELS.get(ord(c), ("", -1))[1] > 0:
+            return MARKED_VOWELS[ord(c)][1]
+        if "1" <= c <= "4":
+            return int(c)
+    return 0
+
+
+def check_pinyin_options(where, prompt, options):
+    """check_pinyin_options: a pronunciation option is a syllable of standard Mandarin with a tone it takes."""
+    if "pinyin of" not in prompt and "spelling" not in prompt:
+        return
+    table = syllable_table()
+    for option in options:
+        for syllable in pieces(option, " "):
+            if has_hanzi(option):
+                continue
+            letters = syllable_letters(syllable)
+            tone = syllable_tone(syllable)
+            if not letters or letters not in table:
+                problem(where, "a pronunciation option is not a syllable of standard Mandarin")
+            elif tone > 0 and str(tone) not in table[letters]:
+                problem(where, "a pronunciation option is a syllable with a tone it does not take")
+
+
+def question_stem(prompt):
+    ascii_mark, wide_mark = prompt.rfind("?"), prompt.rfind("？")
+    if ascii_mark >= 0 and ascii_mark + 1 > wide_mark:
+        return prompt[:ascii_mark + 1]
+    if wide_mark >= 0:
+        return prompt[:wide_mark + 1]
+    return prompt
+
+
+def option_tokens(option):
+    return option.split(" ") if " " in option else list(option)
+
+
+def introduced_in(lessons, word):
+    for lesson in lessons:
+        if word in pieces(lesson.get("introduces", ""), " "):
+            return lesson.get("number", 0)
+    return 0
+
+
+def check_leak_rules(where, item, vocab, lessons):
+    """course_validate_leaks.prime: listening script, lesson example, centroid and pronunciation words of one item."""
+    listening = item.get("modality") == "listening"
+    script = str(item.get("script", ""))
+    prompt = str(item.get("prompt", ""))
+    if not listening and script:
+        problem(where, "only a listening item has a script")
+    elif listening and not script:
+        problem(where, "a listening item has no script")
+    elif listening:
+        stem = question_stem(prompt)
+        for piece in pieces(script, "; "):
+            if len(piece) >= 2 and piece in stem:
+                problem(where, "the prompt prints the script of a listening item")
+    number = item.get("lesson", 0)
+    if item.get("role") != "placement" and isinstance(number, int) and 1 <= number <= len(lessons):
+        answer = first_answer(item)
+        copyable = len(answer) >= 2 and (answer not in vocab if has_hanzi(answer) else any(ord(c) in TONE_MARKED for c in answer))
+        if copyable and answer in str(lessons[number - 1].get("model", "")):
+            problem(where, "the quick lesson before it contains its model answer")
+    if item.get("scoring") == "choice":
+        options = choice_options(prompt)
+        answer = first_answer(item)
+        at = options.index(answer) if answer in options else -1
+        if len(options) >= 3 and at >= 0:
+            mine, places = option_tokens(options[at]), []
+            for n, other in enumerate(options):
+                if n == at:
+                    continue
+                tokens = option_tokens(other)
+                diff = [k for k in range(len(mine)) if mine[k] != tokens[k]] if len(tokens) == len(mine) else []
+                if len(diff) != 1 or diff[0] in places:
+                    break
+                places.append(diff[0])
+            else:
+                problem(where, "the answer is the centroid of its options: each wrong option changes another detail")
+    if "pinyin of" in prompt:
+        for word in pieces(item.get("glossed", ""), " "):
+            introduced = introduced_in(lessons, word)
+            if word not in GUIDE_WORDS and (introduced < 1 or introduced > number):
+                problem(where, f"asks for the pinyin of a word the learner has not met: {word}")
+
+
+def check_level_four(skills, items):
+    """course_validate_levels.prime: a modality a skill asks needs three checks that can support level 4."""
+    for skill in sorted(skills):
+        mine = [item for _, item in items if item.get("skill") == skill]
+        for modality in ["reading", "production"] + (["listening"] if COURSE_HAS_AUDIO else []):
+            asked = any(i.get("modality") == modality and i.get("role") not in ("placement", "remediation") for i in mine)
+            support = sum(1 for i in mine if i.get("modality") == modality and i.get("role") == "check"
+                          and i.get("scoring") not in ("choice", "pinyin") and i.get("difficulty", 0) >= 3)
+            if asked and support < 3:
+                problem(f"skill {skill}", f"has fewer than three checks that support level 4 for: {modality}")
+
+
+def uses_verb(text, verb):
+    parts = text.split(verb)
+    return any(not parts[n].endswith("to ") for n in range(len(parts) - 1))
+
+
+def asks_to_hear(text):
+    return any(uses_verb(text, v) for v in ("hear", "Hear", "listen", "Listen")) or "by ear" in text
+
+
+def check_lesson_wording(lessons):
+    """course_validate_wording.prime: while the app has no audio, no lesson tells the learner to hear or listen."""
+    if COURSE_HAS_AUDIO:
+        return
+    for lesson in lessons:
+        if asks_to_hear(str(lesson.get("objective", ""))) or asks_to_hear(str(lesson.get("model", ""))):
+            problem(f"lesson {lesson.get('id', lesson.get('number'))}",
+                    "tells the learner to hear or listen but the app has no audio")
+
+
+def image_name_valid(name):
+    return (name.endswith(".svg") and 5 <= len(name.encode("utf-8")) <= 48
+            and all(c in "abcdefghijklmnopqrstuvwxyz0123456789-_" for c in name[:-4]))
+
+
+def check_pictures(vocabulary, groups):
+    """course_validate_images.prime: the picture fields of an entry, and the pictures of a content-complete group."""
+    seen = set()
+    for entry in vocabulary:
+        where = f"vocabulary {entry.get('hanzi', '')}"
+        image, alt, mark = entry.get("image", ""), entry.get("imageAlt", ""), entry.get("illustration", "")
+        if mark not in ("", "picture", "contrast"):
+            problem(where, "illustration is not picture or contrast")
+        if (image or alt) and mark != "picture":
+            problem(where, "has an image or alt text but is not marked picture")
+        if bool(image) != bool(alt):
+            problem(where, "image and imageAlt go together")
+        if image and not image_name_valid(image):
+            problem(where, "image is not a file name of lower-case letters, digits, - and _ ending in .svg")
+        if len(alt.encode("utf-8")) > MAX_IMAGE_ALT_BYTES:
+            problem(where, "imageAlt is longer than 140 bytes")
+        if image:
+            if image in seen:
+                problem(where, f"uses an image another entry uses: {image}")
+            seen.add(image)
+    by_word = {entry.get("hanzi"): entry for entry in vocabulary}
+    for g in groups:
+        if not g.get("contentComplete"):
+            continue
+        where = f"group {g.get('id', '?')}"
+        for word in pieces(str(g.get("batches", "")).replace("|", " "), " "):
+            entry = by_word.get(word)
+            if entry is None:
+                continue
+            mark = entry.get("illustration", "")
+            if not mark:
+                problem(where, f"is complete but has a word marked neither picture nor contrast: {word}")
+            if mark == "picture" and not entry.get("image"):
+                problem(where, f"is complete but a picture word has no image: {word}")
+            if mark == "picture" and not entry.get("imageAlt"):
+                problem(where, f"is complete but a picture word has no alt text: {word}")
+
+
+def check_item_rules(where, item, lessons, vocabulary, points):
+    """course_validate_items.prime: tags, vocabulary, annotation and points of one item (those not checked elsewhere)."""
+    if not item.get("id"):
+        problem(where, "has no id")
+    if item.get("modality") not in ITEM_MODALITIES:
+        problem(where, "modality is not listening, reading, production or speech")
+    if item.get("format") not in ITEM_FORMATS:
+        problem(where, "format is not a known format")
+    difficulty = item.get("difficulty")
+    if not isinstance(difficulty, int) or not 1 <= difficulty <= 5:
+        problem(where, "difficulty is outside 1 to 5")
+    if not (item.get("prompt") and item.get("answers") and item.get("rationales")):
+        problem(where, "prompt, answers and rationales are required")
+    number = item.get("lesson", 0)
+    placement = item.get("role") == "placement"
+    if placement and number != 0:
+        problem(where, "a placement item runs before every lesson")
+    if not placement and not (isinstance(number, int) and 1 <= number <= len(lessons)):
+        problem(where, "lesson does not exist")
+    if not placement and item.get("probed"):
+        problem(where, "only a placement item probes words")
+    vocab = {v.get("hanzi") for v in vocabulary}
+    glossed, probed = pieces(item.get("glossed", ""), " "), pieces(item.get("probed", ""), " ")
+    for word in pieces(item.get("words", ""), " "):
+        if word not in vocab:
+            problem(where, f"uses a word the inventory lacks: {word}")
+            continue
+        introduced = introduced_in(lessons, word)
+        if not (0 < introduced <= number) and not (word in glossed or (placement and word in probed)):
+            problem(where, f"uses a word not introduced yet: {word}")
+    tokens = str(item.get("words", ""))
+    for text in (str(item.get("prompt", "")), first_answer(item), str(item.get("script", ""))):
+        for ch in text:
+            if 0x4000 <= ord(ch) <= 0x9FFF and ch not in tokens:
+                problem(where, f"has a Hanzi no word token covers: {ch}")
+    kinds = {p.get("id"): p.get("kind") for p in points}
+    for field, kind, label in (("grammar", "grammar", "grammar point"), ("tasks", "task", "task")):
+        for ident in pieces(item.get(field, ""), " "):
+            if kinds.get(ident) != kind:
+                problem(where, f"names an unknown {label}: {ident}")
+
+
+def check_skill_items(skills, items):
+    """check_skill_items: items per skill and role, and exactly five placement items."""
+    for skill in sorted(skills):
+        mine = [i for _, i in items if i.get("skill") == skill]
+        checks = [i for i in mine if i.get("role") == "check"]
+        if len(checks) < 2:
+            problem(f"skill {skill}", "has fewer than two check items")
+        if sum(1 for i in checks if i.get("modality") not in ("listening", "speech")) < 2:
+            problem(f"skill {skill}", "has fewer than two check items that need no audio")
+        if not any(i.get("role") == "remediation" for i in mine):
+            problem(f"skill {skill}", "has no remediation item")
+        if sum(1 for i in mine if i.get("role") == "withheld") < 2:
+            problem(f"skill {skill}", "has fewer than two withheld items")
+    if sum(1 for _, i in items if i.get("role") == "placement") != 5:
+        problem("placement items", "there must be exactly five placement items")
+
+
 def vocab_words(vocab):
     return [v["hanzi"] for v in vocab]
 
@@ -1577,6 +1916,14 @@ def main(report=False, gaps=False):
 
 
     for name, item in items:
+        where = f"{name} {item.get('id', '?')}"
+        check_item_rules(where, item, lessons, vocabulary, points)
+        check_leak_rules(where, item, vocab, lessons)
+    check_skill_items(sorted(skills), items)
+    check_level_four(skills, items)
+    check_lesson_wording(lessons)
+
+    for name, item in items:
         check_choice_item(f"{name} {item.get('id', '?')}", item, vocab)
     check_answer_positions(items, sorted(skills))
 
@@ -1617,6 +1964,7 @@ def main(report=False, gaps=False):
     check_script_notes(script_notes if script_notes is not None else [], forms, course_chars)
     check_confusables(confusables if confusables is not None else [], course_chars)
     check_path(path if path is not None else [], groups, skills)
+    check_pictures(vocabulary, groups)
     check_taiwan(taiwan if taiwan is not None else [], vocab)
     if usage is not None:
         check_usage(usage, vocab)
