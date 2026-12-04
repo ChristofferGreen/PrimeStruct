@@ -1,0 +1,109 @@
+// The attested pairs of the course (docs/Hsk1SentencePracticePlan.md section 4): every two neighbouring words of a checked
+// sentence, and every approved pair, are known to go together. The pairs are derived once when the course loads, as one
+// string `|left right|left right|` that engine_slots.prime searches. Nothing here is stored in a file.
+//
+// Checked sentences are the lines of the group sentences and stories (their words are cut into tokens) and the items whose
+// `words` spell one of their answers in order (a typed, ordered or rubric item); an item whose `words` mix a prompt and
+// distractors is not a sentence and gives no pairs. Punctuation breaks a sentence in two, a name (`~王:wáng`) counts as the
+// token `~`, which is a person.
+
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// Whether `token` is a word of a sentence: a vocabulary word (its first byte starts a Chinese character) or a `~name:pinyin`
+// name. Punctuation and anything else is not. Reads the first byte only, so it allocates nothing.
+[bool effects(none)]
+token_is_word([StringView] token) {
+  if(token.count() == 0) {
+    return(false)
+  }
+  [i32] lead{convert<i32>(token.byteAt(0))}
+  return(lead == 126 || (lead >= 228 && lead <= 233))
+}
+
+// The token a pair is stored under: a name is `~`.
+[StringView effects(none)]
+pair_token([StringView] token) {
+  if(token.startsWith(textOf("~"))) {
+    return(textOf("~"))
+  }
+  return(token)
+}
+
+// Appends `left right|` to `pairs`.
+[effects(heap_alloc)]
+add_pair([StringView] left, [StringView] right, [Reference<String> mut] pairs) {
+  [StringView] first{pair_token(left)}
+  [StringView] second{pair_token(right)}
+  pairs.appendBytes(first.data, first.count())
+  pairs.append(" ")
+  pairs.appendBytes(second.data, second.count())
+  pairs.append("|")
+}
+
+// Appends every pair of neighbouring words of the tokens `words` (separated by single spaces) to `pairs`.
+[effects(heap_alloc)]
+add_line_pairs([StringView] words, [Reference<String> mut] pairs) {
+  [StringView] whole{words}
+  [StringView] cut{textOf(" ")}
+  [i32] total{whole.splitCount(cut)}
+  [bool mut] hasPrevious{false}
+  [StringView mut] previous{textOf("")}
+  for([i32 mut] n{0}; n < total; ++n) {
+    [StringView] token{whole.splitPart(cut, n)}
+    if(token.count() > 0) {
+      if(token_is_word(token)) {
+        if(hasPrevious) {
+          add_pair(previous, token, pairs)
+        }
+        previous = token
+        hasPrevious = true
+      } else {
+        hasPrevious = false
+      }
+    }
+  }
+}
+
+// Whether the `words` of `item` are one of its answers cut into tokens, so they are a sentence in order.
+[bool effects(heap_alloc)]
+item_words_are_sentence([Item] item) {
+  if(item.words.count() == 0 || item.answers.count() == 0) {
+    return(false)
+  }
+  [StringView] whole{item.words.view()}
+  [StringView] cut{textOf(" ")}
+  [String mut] joined{String{}}
+  for([i32 mut] n{0}; n < whole.splitCount(cut); ++n) {
+    [StringView] token{whole.splitPart(cut, n)}
+    joined.appendBytes(token.data, token.count())
+  }
+  return(list_has(item.answers.view(), "|", joined.view()))
+}
+
+// The attested pairs of the course as `|left right|left right|`. One pass over the sentences, linear in their words; a pair
+// that several sentences have is stored once per sentence (searching does not care).
+[String effects(heap_alloc)]
+derive_attested_pairs([vector<Item>] items, [vector<WordGroup>] groups, [vector<ApprovedPair>] approved) {
+  [String mut] pairs{stringFrom("|")}
+  for([i32 mut] n{0}; n < items.count(); ++n) {
+    if(item_words_are_sentence(items[n])) {
+      add_line_pairs(items[n].words.view(), pairs)
+    }
+  }
+  for([i32 mut] g{0}; g < groups.count(); ++g) {
+    for([i32 mut] n{0}; n < groups[g].sentences.count(); ++n) {
+      add_line_pairs(groups[g].sentences[n].words.view(), pairs)
+    }
+    for([i32 mut] n{0}; n < groups[g].story.count(); ++n) {
+      add_line_pairs(groups[g].story[n].words.view(), pairs)
+    }
+  }
+  for([i32 mut] n{0}; n < approved.count(); ++n) {
+    add_pair(approved[n].left.view(), approved[n].right.view(), pairs)
+  }
+  return(pairs)
+}

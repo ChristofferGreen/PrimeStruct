@@ -6,8 +6,9 @@
 //
 // Files (all in the folder): course.json {syllabus, branches, skills}, vocabulary.json, lessons.json, points.json, the
 // item banks items_sound.json, items_sentence.json, items_location.json, items_reading.json, placement.json, groups.json (an
-// object {complete, groups}, see course_types.prime WordGroup) and characters.json (see CharacterEntry). Each of
-// the others is one array of objects whose fields are strings (and, for lesson, difficulty and number, integers).
+// object {complete, groups}, see course_types.prime WordGroup), characters.json (see CharacterEntry), slots.json and
+// approved_pairs.json (see SlotRule and ApprovedPair; the attested pairs are derived by course_pairs.prime). Each of the
+// others is one array of objects whose fields are strings (and, for lesson, difficulty and number, integers).
 
 import /std/collections/*
 import /std/json/*
@@ -22,7 +23,7 @@ CourseLoad() {
   [Course mut] course{Course{}}
 }
 
-// The text of the eleven files of a course folder.
+// The text of the thirteen files of a course folder (`slots` and `approved` may stay empty: no rules).
 [struct]
 CourseTexts() {
   [String mut] course{String{}}
@@ -36,6 +37,8 @@ CourseTexts() {
   [String mut] placement{String{}}
   [String mut] groups{String{}}
   [String mut] characters{String{}}
+  [String mut] slots{String{}}
+  [String mut] approved{String{}}
 }
 
 // "<file>: entry N (id): <problem>" (the id is the entry's "id", "hanzi" or "number" when it has one).
@@ -437,6 +440,48 @@ read_group_file([String] text, [Reference<Course> mut] course, [Reference<String
   course.groups = read_groups(doc, doc.get(doc.root(), "groups"), file, error)
 }
 
+// Reads slots.json, an array of {words, before, beforeNot, after, afterNot, beforeHint, afterHint, phrase} (only `words` is
+// required), into `course`.
+[effects(heap_alloc)]
+read_slots([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("slots.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(!need_list(doc, doc.root(), file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(doc.root()); ++n) {
+    [i32] entry{doc.at(doc.root(), n)}
+    [SlotRule mut] rule{SlotRule{}}
+    read_text(doc, entry, "words", file, n, rule.words, error)
+    read_optional_text(doc, entry, "before", rule.before)
+    read_optional_text(doc, entry, "beforeNot", rule.beforeNot)
+    read_optional_text(doc, entry, "after", rule.after)
+    read_optional_text(doc, entry, "afterNot", rule.afterNot)
+    read_optional_text(doc, entry, "beforeHint", rule.beforeHint)
+    read_optional_text(doc, entry, "afterHint", rule.afterHint)
+    read_optional_text(doc, entry, "phrase", rule.phrase)
+    course.slots.push(rule)
+  }
+}
+
+// Reads approved_pairs.json, an array of {left, right, note} (only `note` may be missing), into `course`.
+[effects(heap_alloc)]
+read_approved_pairs([String] text, [Reference<Course> mut] course, [Reference<String> mut] error) {
+  [StringView] file{textOf("approved_pairs.json")}
+  [Document] doc{parse_text(text, file, error)}
+  if(!need_list(doc, doc.root(), file, error)) {
+    return()
+  }
+  for([i32 mut] n{0}; n < doc.count(doc.root()); ++n) {
+    [i32] entry{doc.at(doc.root(), n)}
+    [ApprovedPair mut] pair{ApprovedPair{}}
+    read_text(doc, entry, "left", file, n, pair.left, error)
+    read_text(doc, entry, "right", file, n, pair.right, error)
+    read_optional_text(doc, entry, "note", pair.note)
+    course.approvedPairs.push(pair)
+  }
+}
+
 // Builds the course from the text of its files. Stops at the first problem: `ok` is false and `error` names the file and
 // the entry.
 [CourseLoad effects(heap_alloc)]
@@ -482,6 +527,15 @@ parse_course([CourseTexts] texts) {
   if(error.count() == 0) {
     read_characters(texts.characters, loaded.course, error)
   }
+  if(error.count() == 0 && texts.slots.count() > 0) {
+    read_slots(texts.slots, loaded.course, error)
+  }
+  if(error.count() == 0 && texts.approved.count() > 0) {
+    read_approved_pairs(texts.approved, loaded.course, error)
+  }
+  if(error.count() == 0) {
+    loaded.course.attested = derive_attested_pairs(loaded.course.items, loaded.course.groups, loaded.course.approvedPairs)
+  }
   loaded.error = error
   loaded.ok = error.count() == 0
   return(loaded)
@@ -505,6 +559,12 @@ problem_file([StringView] message) {
   }
   if(message.startsWith(textOf("group "))) {
     return(stringFrom("groups.json"))
+  }
+  if(message.startsWith(textOf("slot "))) {
+    return(stringFrom("slots.json"))
+  }
+  if(message.startsWith(textOf("approved "))) {
+    return(stringFrom("approved_pairs.json"))
   }
   if(message.startsWith(textOf("item ")) || message.startsWith(textOf("placement "))) {
     return(stringFrom("items_*.json or placement.json"))

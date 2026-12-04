@@ -5,7 +5,8 @@
 
 Checks that every file parses, ids are unique, and references resolve: skills to branches and prerequisites, lessons and
 items to skills, item and sentence words to the vocabulary, groups to their words, groups and skills, every vocabulary
-character to characters.json and strokes.json, pictures to files. It replaces the VM check programs (owner's decision,
+character to characters.json and strokes.json, pictures to files, slot rules and approved pairs to the vocabulary and its
+categories (and no slot rule refuses a pair the course's own sentences use). It replaces the VM check programs (owner's decision,
 2026-12-04): it runs in well under a second. The app's own validators (course_validate_*.prime) still run when the course
 loads. Exit status 0 when the data is consistent, 1 otherwise, with one line per problem.
 
@@ -36,6 +37,7 @@ CATEGORIES = set(
     "person animal food drink place time number measure object action quality adverb modal pronoun particle question "
     "expression locative conjunction preposition abstract language media vehicle quantity".split()
 )
+SLOT_FIELDS = {"words", "before", "beforeNot", "after", "afterNot", "beforeHint", "afterHint", "phrase"}
 KINDS = {"origin_lost", "pictograph", "meaning_sound", "idea_compound"}
 PUNCT = set("。，、？！：；“”‘’（）《》…—,.?!:;\"'()-")
 BANDS = ("short", "medium", "long")
@@ -299,6 +301,96 @@ def print_sentence_report(counts, vocabulary):
     print("no sentence: " + " ".join(bare))
 
 
+def side_of(rule, side, token, cats):
+    """What one side of a slot rule says about a neighbour: yes, no or unsure (mirrors side_verdict in engine_slots.prime)."""
+    allowed = rule.get(side, "").split()
+    refused = rule.get(side + "Not", "").split()
+    if token in refused:
+        return "no"
+    if token in allowed or any(c in allowed for c in cats):
+        return "yes"
+    if any(c in refused for c in cats):
+        return "no"
+    return "unsure"
+
+
+def check_slots(slots, approved, vocabulary, groups, items):
+    """slots.json and approved_pairs.json against the vocabulary and the categories, and the rules against the sentences."""
+    vocab = {v["hanzi"]: str(v.get("categories", "")).split() for v in vocabulary}
+    if not isinstance(slots, list):
+        problem("slots.json", "must be a JSON array")
+        return
+    sets = {"before": {}, "after": {}}
+    for i, rule in enumerate(slots):
+        words = str(rule.get("words", "")).split()
+        where = f"slots.json {words[0] if words else '#' + str(i + 1)}"
+        for key in rule:
+            if key not in SLOT_FIELDS:
+                problem(where, f"unknown field {key!r}")
+        for key in SLOT_FIELDS:
+            if key in rule and not isinstance(rule[key], str):
+                problem(where, f"field {key!r} must be a string")
+        if not words:
+            problem(where, "has no words")
+        if not any(rule.get(k) for k in ("before", "beforeNot", "after", "afterNot")):
+            problem(where, "sets no list (before, beforeNot, after or afterNot)")
+        if rule.get("phrase", "") not in ("", "yes"):
+            problem(where, "phrase must be yes or left out")
+        for word in words:
+            if word not in vocab:
+                problem(where, f"word {word!r} is not in vocabulary.json")
+        for key in ("before", "beforeNot", "after", "afterNot"):
+            for piece in str(rule.get(key, "")).split():
+                if piece not in CATEGORIES and piece not in vocab:
+                    problem(where, f"{key} has {piece!r}, which is neither a category nor a vocabulary word")
+            if rule.get(key):
+                side = "before" if key.startswith("before") else "after"
+                for word in words:
+                    if sets[side].get(word, i) != i:
+                        problem(where, f"word {word!r} has two {side} rules")
+                    sets[side][word] = i
+    seen = set()
+    for i, pair in enumerate(approved if isinstance(approved, list) else []):
+        where = f"approved_pairs.json entry {i + 1}"
+        for side in ("left", "right"):
+            if pair.get(side) not in vocab:
+                problem(where, f"{side} {pair.get(side)!r} is not in vocabulary.json")
+        key = (pair.get("left"), pair.get("right"))
+        if key in seen:
+            problem(where, f"pair {key[0]} {key[1]} is listed twice")
+        seen.add(key)
+    if not isinstance(approved, list):
+        problem("approved_pairs.json", "must be a JSON array")
+    # A rule must not refuse a pair the course's own sentences use (the grader accepts such a pair anyway, so a refusal
+    # means the rule is wrong).
+    lines = []
+    for group in groups:
+        lines += [line.get("words", "") for line in group.get("sentences", []) + group.get("story", [])]
+    for _, item in items:
+        for answer in str(item.get("answers", "")).split("|"):
+            if item.get("words") and "".join(item["words"].split()) == answer:
+                lines.append(item["words"])
+
+    def rule_for(word, side):
+        for rule in slots:
+            if word in str(rule.get("words", "")).split() and (rule.get(side) or rule.get(side + "Not")):
+                return rule
+        return None
+
+    reported = set()
+    for line in lines:
+        tokens = line.split()
+        for left, right in zip(tokens, tokens[1:]):
+            lc = ["person"] if left.startswith("~") else vocab.get(left)
+            rc = ["person"] if right.startswith("~") else vocab.get(right)
+            if lc is None or rc is None or (left, right) in reported:
+                continue
+            a_rule, b_rule = rule_for(left, "after"), rule_for(right, "before")
+            if (a_rule and side_of(a_rule, "after", right, rc) == "no") or (b_rule and side_of(b_rule, "before", left, lc) == "no"):
+                reported.add((left, right))
+                problem("slots.json", f"the course sentence pair {left} {right} is refused by a slot rule")
+
+
 def main(report=False):
     course = load("course.json")
     vocabulary = load("vocabulary.json") or []
@@ -306,6 +398,8 @@ def main(report=False):
     lessons = load("lessons.json") or []
     groups_doc = load("groups.json") or {}
     points = load("points.json") or []
+    slots = load("slots.json")
+    approved = load("approved_pairs.json")
     load("strokes.json")
     strokes_text = (COURSE / "strokes.json").read_text(encoding="utf-8") if (COURSE / "strokes.json").exists() else ""
 
@@ -433,6 +527,8 @@ def main(report=False):
                     problem(f"{where} {q.get('id')}", "the answer is not among the options")
 
     shortfalls = check_band_coverage(groups, counts)
+    check_slots(slots if slots is not None else [], approved if approved is not None else [], vocabulary, groups, items)
+
     for line in problems:
         print(line)
     if report:

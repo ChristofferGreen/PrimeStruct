@@ -156,7 +156,7 @@ of sync with them.
 | TODO-6476 | The HSK 1 course teaches and practises the health, leisure and wants words | deferred | hsk1-tutor |
 | TODO-6477 | The HSK 1 course teaches and practises the descriptions, questions, reference and social words | deferred | hsk1-tutor |
 | TODO-6571 | Learn on the Words page keeps teaching words instead of returning to the session mix | ready | hsk1-tutor |
-| TODO-6583 | Slot rules, attested pairs and slot grading (right, wrong, unsure) | ready | hsk1-tutor |
+| TODO-6620 | Slot rules for the words of groups 6 to 29 | deferred | hsk1-tutor |
 | TODO-6612 | The sentence tags were derived by rules and have not been read by a person | deferred | hsk1-tutor |
 | TODO-6615 | The word buttons of an order question do nothing without the script | ready | hsk1-tutor |
 | TODO-6616 | optcpp reports "cannot resolve struct layout: Course" for a call argument `f(x).view()` | ready | optcpp-struct-layout |
@@ -167,7 +167,7 @@ of sync with them.
 | TODO-6590 | Picture frame: fill the slots to match the word's picture | blocked | hsk1-tutor |
 | TODO-6591 | The word run: from introduction to sentences, stopping early and stepping down | blocked | hsk1-tutor |
 | TODO-6592 | Due use reviews in the session mix | blocked | hsk1-tutor |
-| TODO-6593 | Sentence templates with category slots | blocked | hsk1-tutor |
+| TODO-6593 | Sentence templates with category slots | ready | hsk1-tutor |
 | TODO-6594 | Own sentence at the top level, never evidence | blocked | hsk1-tutor |
 | TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
@@ -637,18 +637,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the field, its check, groups 1 to 5 and the display; the other groups are filled with their content leaves.
   - repro: open /word?w=11 (学生): the page has no part of speech.
 
-- [ ] TODO-6583: Slot rules, attested pairs and slot grading (right, wrong, unsure)
+- [ ] TODO-6620: Slot rules for the words of groups 6 to 29
   - owner: ai
-  - status: ready
+  - status: deferred
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6583)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1SentencePracticePlan.md section 4. course/slots.json: per word, the allowed fillers before and after (categories or word lists); attested pairs derived from all checked sentences (neighbouring words); approved pairs from course/approved_pairs.json. A grading function takes a frame (given words and open slots) and the learner's fillers and returns right, wrong (with a plain-words reason and two right fillers) or unsure, plus the whole-sentence pattern checks (one verb per clause, 吗 only at the end, measure word agrees). Slot rules for the words of groups 1 to 5 first. course_check validates slots.json against the vocabulary and the tags.
+  - blocked_on: TODO-6588
+  - scope: course/slots.json covers the content words of groups 1 to 5 and the verbs 是 在 有 喝 吃 看 去 想 要 买 叫 做 (TODO-6583). Add rules for the words of the later groups as their content lands (nouns that take measure words, 喜欢 学习 工作 住 听 说 写 来 到 回 给 问, time words, place words, 的 了 呢), and approve flagged pairs into course/approved_pairs.json once a reviewer has read them. Every rule must pass scripts/check_hsk1_course.py, which also fails a rule that refuses a pair the course's own sentences use.
   - acceptance:
-    - engine_check: 我 喝 茶 right, 我 喝 椅子 wrong with a reason, a taught but uncovered pair unsure
-    - course_check refuses a rule naming an unknown word or tag
-  - stop_rule: the data, the check and the grading function; no page yet.
-  - repro: nothing can grade a learner's filler for ＿＿ 喝 ＿＿.
+    - every word of a group with `contentComplete` has a rule for the side its part of speech needs, or is only ever a given word in frames
+    - scripts/check_hsk1_course.py reports 0 problems
+  - stop_rule: the rules for the groups whose content is complete; later groups follow their content leaves.
+  - repro: a frame for 喜欢 or 学习 has no rule, so every filler is unsure.
 
 - [ ] TODO-6615: The word buttons of an order question do nothing without the script
   - owner: ai
@@ -705,7 +706,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6583, TODO-6587
+  - blocked_on: TODO-6587
   - scope: docs/Hsk1SentencePracticePlan.md sections 3 and 4, frames B to E (owner's idea, 2026-12-04): slot after, slot before, both sides, and frames with grammar words (＿＿ 在 ＿＿ 喝 ＿＿, ＿＿ 不 喝 ＿＿, ＿＿ 想 喝 ＿＿ 吗？). The frames a word gets follow its part of speech. Grading by TODO-6583: right and wrong record the use track; unsure records nothing, says it cannot check, shows model sentences and offers the flag (TODO-6450). Flagged pairs appear in a review list on /flagged and the coverage page; an approved pair goes into course/approved_pairs.json by hand.
   - acceptance:
     - web_tutor_check: 我 喝 茶 right, 喝 椅子 wrong with a reason, an uncovered pair unsure with the flag
@@ -767,11 +768,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6593: Sentence templates with category slots
   - owner: ai
-  - status: blocked
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6583
   - scope: docs/Hsk1SentencePracticePlan.md section 7. A small curated list of templates (`[person] 喝 [drink]`, `[person] 在 [place] [action]`, `[person] 有 [number][measure][object]`) with English templates; the selector fills them with known words the slot rules allow; generated sentences are marked; each template is listed for native-speaker review. course_check fails a template whose fills can break a slot rule.
   - acceptance:
     - engine_check: templates never produce a sentence the slot grader calls wrong

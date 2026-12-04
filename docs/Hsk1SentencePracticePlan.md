@@ -110,6 +110,15 @@ Data:
 - Slot rules per word in course/slots.json: for 喝, before: person, animal, adverb (不, 也, 都, 很 not allowed),
   modal (想, 要, 能); after: drink. For 在: before: person, animal, object; after: place. Each rule names the
   category or a list of words.
+  File format (TODO-6583): `course/slots.json` is an array of rules `{"words": "喝 吃", "before": ..., "beforeNot": ..., "after": ...,
+  "afterNot": ..., "beforeHint": ..., "afterHint": ..., "phrase": "yes"}`. `words` are vocabulary words; each list is
+  categories and vocabulary words separated by spaces. A neighbour is accepted when its word or a category is in the
+  allowed list and its word is not in the refused list, refused when its word is in the refused list or (not allowed)
+  one of its categories is, and otherwise not covered, which is what makes an answer unsure. The hints say in plain words
+  what is wrong ("喝 needs something to drink after it"). `phrase` marks 在, whose word after it (the place) is not judged
+  against the next word. A word has at most one rule for each side. `scripts/check_hsk1_course.py` checks the file against
+  the vocabulary and the categories and fails when a rule refuses a pair the course's own sentences use. The grader is
+  `grade_slots` in `engine_slots.prime`: frames are words separated by spaces with `_` for a slot.
 - Attested pairs: every pair of neighbouring words in the course's checked sentences (items, group examples, stories)
   is accepted automatically, so 喝 + 茶 is right as soon as one sentence has it.
 - Picture fillers: a picture frame lists the fillers that match the picture (a person drinking tea: 茶, 水).

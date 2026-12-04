@@ -1,0 +1,89 @@
+// Rules for the slot data (course/slots.json and course/approved_pairs.json, docs/Hsk1SentencePracticePlan.md section 4):
+// a rule names vocabulary words, and the lists of what may stand before and after them name vocabulary words or categories
+// (`vocabulary_categories()`); an approved pair is two vocabulary words. scripts/check_hsk1_course.py checks the same things.
+
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./course_validate_structure.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// Reports each piece of `list` (separated by spaces) that is neither a category nor a vocabulary word, with `detail`.
+[effects(heap_alloc)]
+check_slot_list([vector<VocabEntry>] vocab, [StringView] rule, [string] detail, [StringView] list, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < list_count(list, " "); ++n) {
+    [StringView] piece{list_piece(list, " ", n)}
+    if(!valid_category(piece) && vocab_index(vocab, piece) < 0) {
+      problems.reportWord("slot", rule, detail, piece)
+    }
+  }
+}
+
+// A slot rule names vocabulary words, sets at least one list, and no word has two rules for the same side.
+[effects(heap_alloc)]
+check_slot_rules([vector<SlotRule>] rules, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < rules.count(); ++n) {
+    [StringView] label{list_piece(rules[n].words.view(), " ", 0)}
+    if(list_count(rules[n].words.view(), " ") == 0) {
+      problems.report("slot", textOf("(no word)"), "a rule has no words")
+    }
+    [bool] setsBefore{rules[n].before.count() > 0 || rules[n].beforeNot.count() > 0}
+    [bool] setsAfter{rules[n].after.count() > 0 || rules[n].afterNot.count() > 0}
+    if(!setsBefore && !setsAfter) {
+      problems.report("slot", label, "sets no list (before, beforeNot, after or afterNot)")
+    }
+    if(rules[n].phrase.count() > 0 && !rules[n].phrase.view().equalsText("yes")) {
+      problems.report("slot", label, "has a phrase value that is not yes")
+    }
+    check_slot_list(vocab, label, "the before list has a piece that is no category or vocabulary word:", rules[n].before.view(), problems)
+    check_slot_list(vocab, label, "the beforeNot list has a piece that is no category or vocabulary word:", rules[n].beforeNot.view(), problems)
+    check_slot_list(vocab, label, "the after list has a piece that is no category or vocabulary word:", rules[n].after.view(), problems)
+    check_slot_list(vocab, label, "the afterNot list has a piece that is no category or vocabulary word:", rules[n].afterNot.view(), problems)
+    for([i32 mut] w{0}; w < list_count(rules[n].words.view(), " "); ++w) {
+      [StringView] word{list_piece(rules[n].words.view(), " ", w)}
+      if(vocab_index(vocab, word) < 0) {
+        problems.reportWord("slot", label, "names a word that is not in the vocabulary:", word)
+      }
+      for([i32 mut] m{n + 1}; m < rules.count(); ++m) {
+        if(list_has(rules[m].words.view(), " ", word)) {
+          [bool] otherBefore{rules[m].before.count() > 0 || rules[m].beforeNot.count() > 0}
+          [bool] otherAfter{rules[m].after.count() > 0 || rules[m].afterNot.count() > 0}
+          if(setsBefore && otherBefore) {
+            problems.reportWord("slot", label, "has two before rules for the word:", word)
+          }
+          if(setsAfter && otherAfter) {
+            problems.reportWord("slot", label, "has two after rules for the word:", word)
+          }
+        }
+      }
+    }
+  }
+}
+
+// An approved pair is two vocabulary words, listed once.
+[effects(heap_alloc)]
+check_approved_pairs([vector<ApprovedPair>] pairs, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < pairs.count(); ++n) {
+    [StringView] left{pairs[n].left.view()}
+    [StringView] right{pairs[n].right.view()}
+    if(vocab_index(vocab, left) < 0) {
+      problems.reportWord("approved pair", left, "names a word that is not in the vocabulary:", left)
+    }
+    if(vocab_index(vocab, right) < 0) {
+      problems.reportWord("approved pair", left, "names a word that is not in the vocabulary:", right)
+    }
+    for([i32 mut] m{n + 1}; m < pairs.count(); ++m) {
+      if(pairs[m].left.view().equals(left) && pairs[m].right.view().equals(right)) {
+        problems.reportWord("approved pair", left, "is listed twice with:", right)
+      }
+    }
+  }
+}
+
+// The slot rules and approved pairs of the course.
+[effects(heap_alloc)]
+validate_slots([vector<SlotRule>] rules, [vector<ApprovedPair>] pairs, [vector<VocabEntry>] vocab, [Reference<Problems>] problems) {
+  check_slot_rules(rules, vocab, problems)
+  check_approved_pairs(pairs, vocab, problems)
+}

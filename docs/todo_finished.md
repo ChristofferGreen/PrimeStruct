@@ -2869,6 +2869,7 @@ are left unarchived.
 | TODO-6580 | A word with a repeated character shows its character card twice | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6581 | Each word has a use track: a third FSRS card for sentences | [2026-12.md](todo_archive/2026-12.md) | - |
 | TODO-6582 | Vocabulary entries carry category tags for slot grading | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6583 | Slot rules, attested pairs and slot grading (right, wrong, unsure) | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6584 | Sentence tags and a selector that fits sentences to the learner | [2026-12.md](todo_archive/2026-12.md) | - |
 | TODO-6585 | Tile input: type or tap words, for every sentence question | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6610 | List-like and fragment course lines are tagged as sentences, so the selector can offer them for use practice | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
