@@ -1016,6 +1016,39 @@ main() {
                     0);
 }
 
+// A field of a struct local is a place: a `Reference<i32> mut` or `[i32 mut]` parameter bound to `box.number` takes
+// the field's address, so a write through it changes the field instead of a temporary copy (TODO-6431).
+TEST_CASE("a Reference parameter bound to an integer field writes through") {
+  runClosureProgram("closure_reference_param_struct_field",
+                    R"(
+[struct]
+Box() {
+  [i32 mut] number{0}
+  [i32 mut] other{1}
+}
+
+[effects(none)]
+set_number([Reference<i32> mut] out, [i32] value) {
+  out = value
+}
+
+[effects(none)]
+bump([i32 mut] count) {
+  count = count + 4
+}
+
+[i32]
+main() {
+  [Box mut] box{Box{}}
+  set_number(box.number, 3)
+  bump(box.number)
+  bump(box.other)
+  return(box.number + box.other - 5)
+}
+)",
+                    7);
+}
+
 // A lambda, and a method of a struct, written in a namespace name its structs without the namespace
 // (`[Reference<Job>] j` in `namespace zed`); the `call` method of a closure is a member of the closure struct, which
 // is not a scope of names of its own (TODO-5935).

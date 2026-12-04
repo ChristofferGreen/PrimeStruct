@@ -167,7 +167,6 @@ of sync with them.
 | TODO-6427 | A program with a large constant table emits megabytes of C++ and compiles for minutes | ready | emit-size |
 | TODO-6429 | Enums compare with `==` and `!=` without `generate(Equal, NotEqual)` | ready | enum-equality |
 | TODO-6430 | Range `for([T] item : items) { ... }` as a transform that lowers to an index loop | ready | range-for |
-| TODO-6431 | A `Reference<i32> mut` parameter bound to an integer field of a local struct does not write through | ready | vm-references |
 | TODO-6432 | A long check function that takes a struct parameter fails VM lowering with "cannot resolve struct layout" | ready | vm-lowering |
 | TODO-6433 | `/std/file` opens a path that is not a literal and reads a whole file | ready | file-surface |
 | TODO-6434 | `primevm` binds the `/std/os` host functions (`readFile`, `fileSize`, `envOr`, `makeDirectories`) | ready | vm-host-os |
@@ -1504,19 +1503,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: emission size for struct literals in pushes; no new optimisation passes elsewhere.
   - repro: `primec --emit=optcpp examples/apps/hsk1_tutor/main.prime -o app.cpp; wc -c app.cpp` prints about 13,400,000 and `c++ -std=c++23 -O2 -pthread app.cpp stdlib/std/net/native/net_shim.cpp stdlib/std/os/os_posix.cpp` runs for minutes.
   - measurement (2026-12-03, StepByStep at fa00e143e, `--emit=optcpp`): 27.3 MB, 1,168,632 lines, 601 functions. Most of it is a few inlined bodies: `/parse_course` is 40 source lines (examples/apps/hsk1_tutor/course_load.prime) and emits one 111,793-line C++ function with a 25,912-slot `frame`; `/hsk_app` 79,694 lines (16,339 slots); `/main` 59,411; `serveWorkersUntil` 28,351; each `hsk_app` route lambda 14,000-25,000. Line shapes across the file: `sN = frame[N]` 320,796; `frame[N] = sN` 200,529; constant loads 177,813; address adds 127,342; `*ps_resolve(...) =` 65,004 and `= *ps_resolve(...)` 56,163 (a resolved load or store per field), 43,420 labels. The size comes from inlining field-wise struct copies and destroys (16-field `Item`, `String` fields) at every use instead of calling one copy/destroy helper per type, plus one C++ statement per stack-machine IR op with no copy propagation. Directions to weigh: an inlining budget (do not inline a callee past N IR ops or into a body past M), out-of-line copy/destroy helpers per struct type, and peephole folding of `s = frame[a]; frame[b] = s` pairs in the optcpp emitter. Reproduce: `examples/apps/hsk1_tutor/deploy/prepare.sh`, then measure `deploy/src/app.cpp`.
-
-- [ ] TODO-6431: A `Reference<i32> mut` parameter bound to an integer field of a local struct does not write through
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
-  - parallel_track: vm-references
-  - scope: passing `box.number` (an `[i32 mut]` field of a `[Box mut]` local) to a `[Reference<i32> mut]` parameter and assigning to the parameter leaves the field unchanged on the VM, with no diagnostic; the same call with a plain `[i32 mut]` local works, and a `String` field works because it is a pointer. The JSON loader (examples/apps/hsk1_tutor/course_load.prime, `read_number`) returns the integer instead.
-  - acceptance:
-    - the repro exits 7, on the VM and in the C++ emitters, or the call is refused with a diagnostic
-    - focused tests only (the owner's machine is slow)
-  - stop_rule: reference arguments of struct fields; no new reference syntax.
-  - repro: `[struct] Box() { [i32 mut] number{0} }`, `[effects(none)] set_number([Reference<i32> mut] out, [i32] value) { out = value }`, and `main` doing `[Box mut] box{Box{}}`, `set_number(box.number, 7)`, `return(box.number)`; `primevm file.prime; echo $?` prints 0.
 
 - [ ] TODO-6432: A long check function that takes a struct parameter fails VM lowering with "cannot resolve struct layout"
   - owner: ai

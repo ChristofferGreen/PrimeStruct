@@ -587,6 +587,22 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
       continue;
     }
 
+    // `box.number` names a place inside a struct local: a scalar reference parameter takes its address (as
+    // `location(box.number)` does) instead of borrowing a temporary copy, so a write reaches the field.
+    auto isStructFieldPlaceExpr = [&](const Expr &arg, const auto &locals) -> bool {
+      return arg.kind == Expr::Kind::Call && arg.isFieldAccess && arg.args.size() == 1 &&
+             !inferStructExprPath(arg.args.front(), locals).empty();
+    };
+    auto emitFieldPlaceAddress = [&](const Expr &arg, const auto &locals) -> bool {
+      Expr locationCall;
+      locationCall.kind = Expr::Kind::Call;
+      locationCall.name = "location";
+      locationCall.sourceLine = arg.sourceLine;
+      locationCall.sourceColumn = arg.sourceColumn;
+      locationCall.args.push_back(arg);
+      return emitExpr(locationCall, locals);
+    };
+
     if (paramInfo.kind == LocalInfo::Kind::Value && paramInfo.isMutable && !isCopyParam &&
         paramInfo.structTypeName.empty() && !paramInfo.isFileHandle && !paramInfo.isFileError &&
         !paramInfo.isResult && paramInfo.valueKind != LocalInfo::ValueKind::Unknown &&
@@ -618,6 +634,9 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
         if (isReferenceReturningCallExpr(arg, resolveDefinitionCall)) {
           ReferenceCallAddressScope addressScope;
           return emitExpr(arg, callerLocals);
+        }
+        if (isStructFieldPlaceExpr(arg, callerLocals)) {
+          return emitFieldPlaceAddress(arg, callerLocals);
         }
 
         if (!emitExpr(arg, callerLocals)) {
@@ -966,6 +985,9 @@ bool emitInlineDefinitionCallParameters(const InlineDefinitionCallParameters &pa
             isReferenceReturningCallExpr(arg, resolveDefinitionCall)) {
           ReferenceCallAddressScope addressScope;
           return emitExpr(arg, callerLocals);
+        }
+        if (isStructFieldPlaceExpr(arg, callerLocals)) {
+          return emitFieldPlaceAddress(arg, callerLocals);
         }
 
         if (!emitExpr(arg, callerLocals)) {
