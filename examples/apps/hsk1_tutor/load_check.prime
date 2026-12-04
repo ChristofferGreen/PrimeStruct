@@ -99,12 +99,15 @@ check_invalid_data([Reference<Checks> mut] c) {
 [effects(heap_alloc, file_read)]
 check_option_rules([Reference<Checks> mut] c) {
   [CourseTexts mut] texts{read_shipped_course_texts()}
-  texts.location = texts.location.view().replaceAll(textOf("这 / 那\", \"answers\""), textOf("这 / 那 / 那\", \"answers\""))
-  c.expect(fails_with(parse_valid_course(texts), "item L1-c1", "two options are the same", ""), "a duplicate option is refused")
+  texts.location = texts.location.view().replaceAll(textOf("大家 / 家人 / 朋友"), textOf("大家 / 家人 / 家人"))
+  c.expect(fails_with(parse_valid_course(texts), "item L1-c10", "two options are the same", ""), "a duplicate option is refused")
   texts = read_shipped_course_texts()
-  texts.location = texts.location.view().replaceAll(textOf("这 / 那\", \"answers\""), textOf("this / here / 那\", \"answers\""))
-  c.expect(fails_with(parse_valid_course(texts), "item L1-c1", "only option that differs in script", ""),
+  texts.location = texts.location.view().replaceAll(textOf("大家 / 家人 / 朋友"), textOf("大家 / jiaren / pengyou"))
+  c.expect(fails_with(parse_valid_course(texts), "item L1-c10", "only option that differs in script", ""),
            "an answer that is the only option in its script is refused")
+  texts = read_shipped_course_texts()
+  texts.location = texts.location.view().replaceAll(textOf("男 / 女 / 好"), textOf("男 / 女"))
+  c.expect(fails_with(parse_valid_course(texts), "item L1-c12", "only two options", ""), "a reading choice item with two options is refused")
   texts = read_shipped_course_texts()
   texts.location = texts.location.view().replaceAll(textOf("大家 / 家人 / 朋友"), textOf("大家 / 家人 / 朋朋"))
   c.expect(fails_with(parse_valid_course(texts), "item L1-c10", "not a vocabulary entry", ""), "an option that is no word is refused")

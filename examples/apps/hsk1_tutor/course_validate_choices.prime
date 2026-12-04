@@ -27,6 +27,16 @@ check_answer_is_an_option([Item] item, [Reference<Problems>] problems) {
   }
 }
 
+// A choice item that is not a listening item offers three or more options (two is a 50 percent guess); a listening item may
+// keep two when the confusion it tests is binary (TODO-6506).
+[effects(heap_alloc)]
+check_option_count([Item] item, [Reference<Problems>] problems) {
+  if(item.scoring.view().equalsText("choice") && !item.modality.view().equalsText("listening") &&
+     choice_options(item.prompt.view()).count() == 2) {
+    problems.report("item", item.id.view(), "a choice item that is not a listening item has only two options")
+  }
+}
+
 // More than half of a skill's choice items (when it has four or more) keep the answer in one written position.
 [effects(heap_alloc)]
 check_answer_positions([vector<Item>] items, [vector<SkillNode>] skills, [Reference<Problems>] problems) {
@@ -58,6 +68,7 @@ check_answer_positions([vector<Item>] items, [vector<SkillNode>] skills, [Refere
 validate_choice_items([vector<Item>] items, [vector<SkillNode>] skills, [Reference<Problems>] problems) {
   for([i32 mut] n{0}; n < items.count(); ++n) {
     check_answer_is_an_option(items[n], problems)
+    check_option_count(items[n], problems)
   }
   check_answer_positions(items, skills, problems)
 }

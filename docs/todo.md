@@ -137,7 +137,6 @@ of sync with them.
 | TODO-6500 | Word introduction page and the batch flow | blocked | hsk1-tutor |
 | TODO-6502 | Write word groups 1 to 5: introductions, examples, story and questions | blocked | hsk1-tutor |
 | TODO-6503 | Today, the Skill Map and the Words page show word groups | blocked | hsk1-tutor |
-| TODO-6506 | 8 choice items still have two options; the question guide asks for three or four | ready | hsk1-tutor |
 | TODO-6507 | Typed items without a location or existence pattern have no scaffold probe | ready | hsk1-tutor |
 | TODO-6508 | The pronunciation option rule checks letters against vocabulary pinyin, not a real syllable table | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
@@ -552,19 +551,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - course_check fails a listening item that has no `audio` text
   - stop_rule: playback of listening items; speech capture is TODO-6438.
   - repro: on the live site every listening item shows "This question needs listening" with no way to play it.
-
-- [ ] TODO-6506: 8 choice items still have two options; the question guide asks for three or four
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1QuestionGuide.md section 4; found by the TODO-6505 audit)
-  - parallel_track: hsk1-tutor
-  - scope: items such as 这 / 那, 他 / 她, 上午 / 下午 and the A / B clip items have exactly two options, a 50 percent guess. Add a real third option where one exists (他 / 她 / 它, 上午 / 下午 / 中午, a clip C) or turn the item into a typed one, then let a course_check rule require three or more options for every non-audio choice item. Audio items keep two options only when the confusion is binary. Update 2026-12-04 (TODO-6511): 28 items got a real third option or became 2x2; eight keep two because the confusion is binary: P1-c2 (neutral or full tone), V2-c2 (他 or 她; 它 is taught in lesson 20), L1-c1 and L1-r1 (这 or 那), L3-r1 (在 or 有), C1-c2 and C1-r1 (yes or no) and A3-c7 (we or they). Of these only the listening ones (P1-c2, V2-c2, C1-c2) may stay as they are; turn the other five into typed or scene items or give them a third option, then add the rule.
-  - acceptance:
-    - course_check refuses a choice item with fewer than three options unless it is a listening item
-    - the six check programs pass
-  - stop_rule: the existing two-option items.
-  - repro: `grep -c` of two-option choice items in course/items_*.json (36 on 2026-12-03, 8 after TODO-6511).
 
 - [ ] TODO-6507: Typed items without a location or existence pattern have no scaffold probe
   - owner: ai

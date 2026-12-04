@@ -2830,6 +2830,7 @@ are left unarchived.
 | TODO-6501 | Story reader with tap-to-translate and lookup scoring | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6504 | Choice options are shown in authored order, so the answer is usually first | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6505 | Audit every question for learning value and rewrite or delete the weak ones | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6506 | 8 choice items still have two options; the question guide asks for three or four | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6509 | Typed answers reject correct variants that use words not yet taught | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6510 | Fix the must-fix findings of the independent question review | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6511 | Fix the should-fix and minor findings of the independent question review | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |

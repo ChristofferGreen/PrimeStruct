@@ -169,6 +169,8 @@ A question that fails line 1, 3 or 10 is deleted or rewritten from scratch, not 
 - a word-item option is not a vocabulary entry or a valid pinyin syllable (TODO-6505);
 - a typed prompt contains its own answer (TODO-6505);
 - duplicate options;
+- a choice item that is not a listening item has only two options (TODO-6506; a listening item may keep two when the
+  confusion is binary);
 - a listening item has no `script`, or its prompt (up to the last question mark) prints the script (TODO-6510);
 - the quick lesson numbered like an item contains the item's first accepted answer, when that is a phrase or sentence
   of Hanzi or a tone-marked pinyin string (a single vocabulary word is exempt) (TODO-6510);
