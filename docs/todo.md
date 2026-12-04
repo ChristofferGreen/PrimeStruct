@@ -169,7 +169,6 @@ of sync with them.
 | TODO-6651 | Typed slot answers without spaces are split by the vocabulary | ready | hsk1-tutor |
 | TODO-6655 | Answer frame for a noun: the question names the verb, the learner answers with the noun | ready | hsk1-tutor |
 | TODO-6675 | How to use it: usage notes with common mistakes, comparisons, tone changes and register | ready | hsk1-tutor |
-| TODO-6676 | Goes with: words that pair with this one, its measure word, and words containing the character | blocked | hsk1-tutor |
 | TODO-6677 | Traditional form, simplification patterns and merged characters in the Advanced section | ready | hsk1-tutor |
 | TODO-6678 | Taiwan differences: other words, other readings and false friends | blocked | hsk1-tutor |
 | TODO-6679 | Easy to confuse: look-alike and sound-alike characters, and the same component | ready | hsk1-tutor |
@@ -1719,19 +1718,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - check_hsk1_course.py fails a note naming an unknown word
   - stop_rule: the notes, their check and the section; feedback links are TODO-6680.
   - repro: the app never tells a learner 我是高兴 is wrong or why.
-
-- [ ] TODO-6676: Goes with: words that pair with this one, its measure word, and words containing the character
-  - owner: ai
-  - status: blocked
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor word page sections (docs/Hsk1WordPagePlan.md; owner's direction, 2026-12-04)
-  - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6674
-  - scope: docs/Hsk1WordPagePlan.md section 4. Generate from slots.json and the attested pairs: the course words that commonly stand before and after the word, a noun's measure word, and the course words that contain each character, each linking to its word page.
-  - acceptance:
-    - the page of 喝 lists 茶 and 水 after it; the page of 书 names 本; the page of 好 lists 你好
-  - stop_rule: the generated section only.
-  - repro: the page does not say what a word goes with.
 
 - [ ] TODO-6677: Traditional form, simplification patterns and merged characters in the Advanced section
   - owner: ai

@@ -13,6 +13,7 @@
 
 import<"./web_pages.prime">
 import<"./engine_text.prime">
+import<"./engine_slots.prime">
 import<"./course_syllables.prime">
 import /std/collections/*
 import /std/html/*
@@ -352,6 +353,157 @@ write_examples([/std/html/Writer mut] page, [Course] course, [StringView] word) 
   page.endElement("section")
 }
 
+// How many course words a "Goes with" list shows at most.
+[i32 effects(none)]
+goes_with_limit() {
+  return(6)
+}
+
+// Whether vocabulary entry `n` is already in `found`.
+[bool effects(none)]
+index_listed([vector<i32>] found, [i32] n) {
+  for([i32 mut] k{0}; k < found.count(); ++k) {
+    if(found[k] == n) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// The course words that commonly stand right after `word` (`afterSide`) or right before it, at most `goes_with_limit()`, as
+// vocabulary indexes. Words that stand beside it in a checked sentence come first (the attested pairs), then the words its
+// slot rules accept; particles are left out because they only end a sentence.
+[vector<i32> effects(heap_alloc)]
+neighbour_words([Course] course, [StringView] word, [bool] afterSide) {
+  [vector<i32> mut] found{vector<i32>()}
+  for([i32 mut] pass{0}; pass < 2; ++pass) {
+    for([i32 mut] n{0}; n < course.vocabulary.count() && found.count() < goes_with_limit(); ++n) {
+      [StringView] other{course.vocabulary[n].hanzi.view()}
+      if(!other.equals(word) && !list_has(course.vocabulary[n].categories.view(), " ", "particle") && !index_listed(found, n)) {
+        [StringView mut] left{word}
+        [StringView mut] right{other}
+        if(!afterSide) {
+          left = other
+          right = word
+        }
+        [bool] attested{pair_attested(course, left, right)}
+        [bool] accepted{pair_verdict(course, left, right, false) == side_accept()}
+        if((pass == 0 && attested) || (pass == 1 && accepted)) {
+          found.push(n)
+        }
+      }
+    }
+  }
+  return(found)
+}
+
+// The measure words that count `word`: the course words of category measure whose slot rule accepts it after them
+// (书 gives 本, 茶 gives 杯).
+[vector<i32> effects(heap_alloc)]
+measure_words([Course] course, [StringView] word) {
+  [vector<i32> mut] found{vector<i32>()}
+  if(list_has(course.vocabulary[vocab_index(course.vocabulary, word)].categories.view(), " ", "measure")) {
+    return(found)
+  }
+  for([i32 mut] n{0}; n < course.vocabulary.count() && found.count() < goes_with_limit(); ++n) {
+    if(list_has(course.vocabulary[n].categories.view(), " ", "measure") && after_side(course, course.vocabulary[n].hanzi.view(), word) == side_accept()) {
+      found.push(n)
+    }
+  }
+  return(found)
+}
+
+// The course words other than `word` whose spelling contains the character `character`, at most `goes_with_limit()`.
+[vector<i32> effects(heap_alloc)]
+words_with_character([Course] course, [StringView] word, [StringView] character) {
+  [vector<i32> mut] found{vector<i32>()}
+  for([i32 mut] n{0}; n < course.vocabulary.count() && found.count() < goes_with_limit(); ++n) {
+    [StringView] other{course.vocabulary[n].hanzi.view()}
+    if(!other.equals(word) && other.contains(character)) {
+      found.push(n)
+    }
+  }
+  return(found)
+}
+
+// Whether some course word other than `entry` contains one of its characters.
+[bool effects(heap_alloc)]
+any_word_with_characters([Course] course, [VocabEntry] entry) {
+  [vector<i32>] points{code_points(entry.hanzi.view())}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    [String mut] one{String{}}
+    one.pushCodePoint(points[n])
+    if(words_with_character(course, entry.hanzi.view(), one.view()).count() > 0) {
+      return(true)
+    }
+  }
+  return(false)
+}
+
+// One line of the "Goes with" section: the `label` and a link to the word page of every entry of `found`. Nothing is written
+// for an empty list.
+[effects(heap_alloc)]
+write_goes_line([/std/html/Writer mut] page, [Course] course, [StringView] label, [vector<i32>] found) {
+  if(found.count() == 0) {
+    return()
+  }
+  open_tag(page, "li", "goesline")
+  text_tag(page, "span", "goeslabel", label)
+  open_tag(page, "span", "goeswords")
+  for([i32 mut] n{0}; n < found.count(); ++n) {
+    [String mut] href{stringFrom("/word?w=")}
+    href.appendString(number_string(found[n]))
+    open_tag(page, "a", "goesword")
+    page.attribute("href", href.view())
+    page.attribute("lang", "zh-Hans")
+    page.text(course.vocabulary[found[n]].hanzi.view())
+    page.endElement("a")
+  }
+  page.endElement("span")
+  page.endElement("li")
+}
+
+// The "Goes with" section (docs/Hsk1WordPagePlan.md section 4), generated from the slot rules and the attested pairs: the
+// course words that commonly stand before and after the word, its measure word, and the course words with each of its
+// characters. Every word links to its page; a line with no words is left out, and so is the section.
+[effects(heap_alloc)]
+write_goes_with_section([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry) {
+  [vector<i32>] before{neighbour_words(course, entry.hanzi.view(), false)}
+  [vector<i32>] after{neighbour_words(course, entry.hanzi.view(), true)}
+  [vector<i32>] measures{measure_words(course, entry.hanzi.view())}
+  if(before.count() == 0 && after.count() == 0 && measures.count() == 0 && !any_word_with_characters(course, entry)) {
+    return()
+  }
+  open_tag(page, "section", "goeswith")
+  page.attribute("aria-labelledby", "goes-h")
+  open_tag(page, "h2", "")
+  page.attribute("id", "goes-h")
+  page.text("Goes with")
+  page.endElement("h2")
+  open_tag(page, "ul", "plain goes")
+  write_goes_line(page, course, "Often before it", before)
+  write_goes_line(page, course, "Often after it", after)
+  write_goes_line(page, course, "Measure word", measures)
+  [vector<i32>] points{code_points(entry.hanzi.view())}
+  for([i32 mut] n{0}; n < points.count(); ++n) {
+    [String mut] one{String{}}
+    one.pushCodePoint(points[n])
+    [bool mut] repeated{false}
+    for([i32 mut] k{0}; k < n; ++k) {
+      if(points[k] == points[n]) {
+        repeated = true
+      }
+    }
+    if(!repeated) {
+      [String mut] label{stringFrom("Words with ")}
+      label.appendString(one)
+      write_goes_line(page, course, label.view(), words_with_character(course, entry.hanzi.view(), one.view()))
+    }
+  }
+  page.endElement("ul")
+  page.endElement("section")
+}
+
 // The "How to use it" section (docs/Hsk1WordPagePlan.md section 2). Only a hook for now: no word has usage notes yet, so it
 // writes nothing and the page shows no heading (TODO-6675 fills it).
 [effects(heap_alloc)]
@@ -429,6 +581,7 @@ word_intro_page([Course] course, [i32] index, [StringView] eyebrow, [bool] inBat
     page.endElement("figure")
   }
   write_usage_section(page, course, entry)
+  write_goes_with_section(page, course, entry)
   write_examples(page, course, entry.hanzi.view())
   write_build_section(page, course, entry.hanzi.view())
   write_advanced_section(page, course, entry)
