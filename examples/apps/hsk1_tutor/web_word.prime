@@ -241,7 +241,14 @@ write_build_section([/std/html/Writer mut] page, [Course] course, [StringView] h
     [String mut] one{String{}}
     one.pushCodePoint(points[n])
     [i32] at{character_index(course.characters, one.view())}
-    if(at >= 0) {
+    // A character that repeats in the word (妈妈) gets one card.
+    [bool mut] repeated{false}
+    for([i32 mut] k{0}; k < n; ++k) {
+      if(points[k] == points[n]) {
+        repeated = true
+      }
+    }
+    if(at >= 0 && !repeated) {
       write_character_card(page, course.characters[at])
     }
   }

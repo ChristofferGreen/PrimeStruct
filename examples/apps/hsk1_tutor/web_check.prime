@@ -482,6 +482,10 @@ check_word_intro([Reference<Checks> mut] c, [Course] course) {
   [String] bare{word_intro_page(course, me, textOf("Word"), false, textOf(""), 0)}
   c.expect(!has(bare, "<img") && !has(bare, "class=\"examples\"") && has(bare, "<span class=\"tone3\">wǒ</span>"),
            "a word without a picture or an example shows neither")
+  [String] mama{word_intro_page(course, vocab_index(course.vocabulary, textOf("妈妈")), textOf("Word"), false, textOf(""), 0)}
+  [i32] firstCard{mama.view().indexOf("<article class=\"char\">")}
+  c.expect(firstCard >= 0 && !mama.view().slice(firstCard + 1, mama.count()).contains(textOf("<article class=\"char\">")),
+           "a character that repeats in a word gets one card")
   [String] inBatch{word_intro_page(course, student, textOf("People - batch 1 of 3 - word 3 of 5"), true, textOf("Next word"), 2)}
   c.expect(has(inBatch, "action=\"/group/next\"") && has(inBatch, "name=\"step\" value=\"2\"") && has(inBatch, ">Next word</button>") &&
            has(inBatch, "batch 1 of 3"), "a page in a batch posts Next with its step")
