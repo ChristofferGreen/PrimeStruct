@@ -245,6 +245,52 @@
       }
       return emitExpr(methodExpr, readLocals);
     }
+    // A method call on a field of a call result (`make().text.view()`): the view is a loan on the field, which is
+    // a place inside the temporary, so the temporary becomes a hidden local that lives to the end of the
+    // statement and is destroyed there, after the view was read (docs/spec/value-lifecycle.md, Ownership).
+    if (expr.kind == Expr::Kind::Call && expr.isMethodCall && !expr.isBinding &&
+        !expr.isFieldAccess && !expr.args.empty() && expr.args.front().isFieldAccess &&
+        !fileScopeStack.empty() && setupStage.statementNesting > 0) {
+      const Expr *base = &expr.args.front();
+      while (base->isFieldAccess && base->args.size() == 1) {
+        base = &base->args.front();
+      }
+      if (base->kind == Expr::Kind::Call && !base->isFieldAccess && !base->isBinding &&
+          !ownedTemporaryStructPath(*base, localsIn).empty() &&
+          isTemporaryStructCopySource(*base, localsIn)) {
+        Expr hiddenBinding;
+        hiddenBinding.kind = Expr::Kind::Call;
+        hiddenBinding.isBinding = true;
+        hiddenBinding.name = "__temporary_receiver_" + std::to_string(allocTempLocal());
+        hiddenBinding.namespacePrefix = base->namespacePrefix;
+        hiddenBinding.sourceLine = base->sourceLine;
+        hiddenBinding.sourceColumn = base->sourceColumn;
+        hiddenBinding.args.push_back(*base);
+        Expr methodExpr = expr;
+        Expr *rewrite = &methodExpr.args.front();
+        while (rewrite->isFieldAccess && rewrite->args.size() == 1 &&
+               rewrite->args.front().isFieldAccess) {
+          rewrite = &rewrite->args.front();
+        }
+        Expr &receiverName = rewrite->args.front();
+        receiverName = Expr{};
+        receiverName.kind = Expr::Kind::Name;
+        receiverName.name = hiddenBinding.name;
+        receiverName.namespacePrefix = base->namespacePrefix;
+        const size_t scopeDepth = fileScopeStack.size() - 1;
+        const size_t entriesBefore = fileScopeStack[scopeDepth].size();
+        LocalMap readLocals = localsIn;
+        if (!emitStatement(hiddenBinding, readLocals)) {
+          return false;
+        }
+        for (size_t entry = entriesBefore; entry < fileScopeStack[scopeDepth].size(); ++entry) {
+          if (fileScopeStack[scopeDepth][entry] < 0) {
+            setupStage.statementTemporaryDrops.push_back(fileScopeStack[scopeDepth][entry]);
+          }
+        }
+        return emitExpr(methodExpr, readLocals);
+      }
+    }
     const auto matchesGeneratedSpecializedType =
         [&](std::string_view path, std::string_view collectionName,
             std::string_view typeName) {

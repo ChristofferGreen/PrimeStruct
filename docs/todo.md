@@ -149,7 +149,6 @@ of sync with them.
 | TODO-6452 | The final assessment samples vocabulary and a failed real attempt lowers the failed skills | ready | hsk1-tutor |
 | TODO-6463 | The VM's `pow` and `exp` are far off for ordinary arguments | ready | math-accuracy |
 | TODO-6464 | A plain float literal stays `f32` in an `f64` context and silently loses digits | ready | literal-inference |
-| TODO-6458 | A view of a String field of a temporary struct reads freed text | ready | lifecycle-slots |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | ready | hsk1-tutor |
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | ready | hsk1-tutor |
 | TODO-6473 | The HSK 1 course teaches and practises the food, measure words and shopping words | deferred | hsk1-tutor |
@@ -787,20 +786,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a test pins each form; docs/spec/literals-and-composite-construction.md describes the rule
   - stop_rule: float literal typing from context; integer literals are TODO-6439.
   - repro: `[int effects(none)] main() { [f64] y{0.1}  [f64] z{0.1f64}  if(y == z) { return(0) }  return(1) }` with `primevm`: exits 1.
-
-- [ ] TODO-6458: A view of a String field of a temporary struct reads freed text
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: Lifecycle slots (found with TODO-6440 in the HSK 1 tutor's check programs)
-  - parallel_track: lifecycle-slots
-  - scope: `grade(course, 1).reason.view().contains(textOf("order"))` is false on the VM while the same call on a local (`[Grade] g{grade(course, 1)}` then `g.reason.view().contains(...)`) is true: the temporary `Grade` (and its `String` field) appears to be destroyed before the view is read, so the program silently computes a wrong answer. In the app's engine_check the same shape failed instead with `vm backend cannot resolve struct layout: Course`. Keep a temporary alive to the end of the full expression that uses a view of it (as C++ does), or reject the view of a temporary with a diagnostic; never read freed text.
-  - acceptance:
-    - the repro returns 1 on the VM and optcpp, or fails to compile with a diagnostic naming the temporary
-    - a test pins it
-    - full release gate green
-  - stop_rule: views of fields of temporaries; other temporary lifetimes get their own leaf.
-  - repro: `[struct] Course() { [i32] size{3} }` `[struct] Grade() { [i32] outcome{0}  [String] reason{String{}} }` `[Grade effects(heap_alloc)] grade([Course] course, [i32] n) { return(Grade{[outcome] n, [reason] stringFrom("the order is wrong")}) }` `[int effects(heap_alloc)] main() { [Course] course{Course{}}  if(grade(course, 1).reason.view().contains(textOf("order"))) { return(1) }  return(0) }` with `import /std/text/*` and `import /std/text/view/*`: `primevm` exits 0, the local form exits 1.
 
 - [ ] TODO-6408: Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised
   - owner: ai
@@ -1694,4 +1679,3 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - focused tests only (the owner's machine is slow)
   - stop_rule: bare names that match a root definition; no change to call resolution.
   - repro: `[return<int> effects(none)] helper() { [i32] main{3} return(main) }` and `[return<int> effects(none)] main() { return(helper()) }`; `primevm` reports the ambiguity.
-

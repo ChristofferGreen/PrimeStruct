@@ -3167,6 +3167,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/compile_run/vm/test_compile_run_vm_outputs.cpp
     tests/unit/compile_run/vm/test_compile_run_vm_outputs_part2.cpp
     tests/unit/compile_run/vm/test_compile_run_vm_uninitialized.cpp
+    tests/unit/compile_run/vm/test_compile_run_vm_temporaries.cpp
   )
 
   set(PrimeStructBackendRuntimeTestSources
@@ -4311,6 +4312,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     primestruct.compile.run.vm.math
     primestruct.compile.run.vm.outputs
     primestruct.compile.run.vm.uninitialized
+    primestruct.compile.run.vm.temporaries
     primestruct.compile.run.vm.maybe
     primestruct.compile.run.vm.gpu
     primestruct.compile.run.emitters.cpp

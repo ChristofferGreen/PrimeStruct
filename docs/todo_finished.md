@@ -2814,6 +2814,7 @@ are left unarchived.
 | TODO-6455 | The Find my level result lists each answer and explains the recommendation | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6456 | The Skill Map detail shows what a skill unlocks, the evidence it needs and its lesson | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6457 | Save and restore shows the practice history and what the app cannot check | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
+| TODO-6458 | A view of a String field of a temporary struct reads freed text | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6459 | Quick lessons of most skills show the exact answer of the check that follows | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6460 | Practising a skill whose checks all need audio ends at once with "Nice work" | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6461 | Reviews are scheduled with FSRS-6 instead of a fixed ladder | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
