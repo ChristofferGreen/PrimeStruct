@@ -142,6 +142,7 @@ of sync with them.
 | TODO-6506 | 8 choice items still have two options; the question guide asks for three or four | ready | hsk1-tutor |
 | TODO-6507 | Typed items without a location or existence pattern have no scaffold probe | ready | hsk1-tutor |
 | TODO-6508 | The pronunciation option rule checks letters against vocabulary pinyin, not a real syllable table | ready | hsk1-tutor |
+| TODO-6515 | course_check ignores COURSE_DIR and always reads the shipped course | ready | hsk1-tutor |
 | TODO-6449 | Level 5 needs a transfer item and a checked explanation | ready | hsk1-tutor |
 | TODO-6450 | A learner can flag an answer they think is right | ready | hsk1-tutor |
 | TODO-6451 | StepByStep follows the system's dark mode | ready | hsk1-tutor |
@@ -610,6 +611,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 
 
+
+- [ ] TODO-6515: course_check ignores COURSE_DIR and always reads the shipped course
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor (found by the TODO-6513 agent)
+  - parallel_track: hsk1-tutor
+  - scope: course_check.prime's header says COURSE_DIR names the folder of JSON files, but the program always reads examples/apps/hsk1_tutor/course, unlike the server (main.prime). Testing a rule against a modified copy of the course then means editing the shipped files. Read COURSE_DIR the way the server does (the VM has no /std/os: if the VM cannot read the environment, take the folder as a program argument or document that only the native build honours it, and fix the header).
+  - acceptance:
+    - course_check run against a copy of the course folder with one broken item reports that item; the header matches the behaviour
+  - stop_rule: the course folder setting of the check program.
+  - repro: COURSE_DIR=/some/copy primevm examples/apps/hsk1_tutor/course_check.prime still reads examples/apps/hsk1_tutor/course.
 
 - [ ] TODO-6468: Character data: how each HSK 1 character is built and its stroke order
   - owner: ai
