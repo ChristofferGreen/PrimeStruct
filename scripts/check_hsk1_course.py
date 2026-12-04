@@ -92,19 +92,13 @@ INVITATION_ONLY = "in groups 1 to 5 请 is only an invitation (请！ 请您！)
 # the check reports an exemption that is no longer needed, so the list shrinks as later groups complete.
 NO_NOUN_FOR_MEASURE = "counts a drink (一杯水), and no drink is among the words of the groups that have this measure word"
 EXEMPT = {
-    **{w: {b: NO_USE_SENTENCES for b in BANDS} for w in "零 六 七 八 九 十 百 千".split()},
-    "二": {"short": NO_USE_SENTENCES},
-    **{w: {b: NO_USE_SENTENCES for b in ("short", "long")} for w in "四 五".split()},
+    **{w: {b: NO_USE_SENTENCES for b in BANDS} for w in "百 千".split()},
+    "零": {"short": "stands only inside a year (二零二六年) or a minute (九点零五分), and both need six words or more"},
     "件": {"long": "counts only 事 until 衣服 is taught; two clauses around 一件事 read as padding (TODO-6728)"},
     "再": {b: ONLY_IN_ZAIJIAN for b in BANDS},
     "见": {b: ONLY_IN_ZAIJIAN for b in BANDS},
     "请": {
-        "medium": INVITATION_ONLY.format("a sentence of 6 words"),
         "long": INVITATION_ONLY.format("a sentence of two clauses"),
-    },
-    "几": {
-        b: "needs a measure word (几个, 几口人) and the groups that have one (9, 10) do not require questions, the group of 几; "
-        "the groups that do (7, 8) have no measure word" for b in BANDS
     },
     "多少": {
         b: "asks a quantity and needs a verb that takes one (有, 买): 有 is in a group that does not require questions; before "
@@ -126,6 +120,25 @@ EXEMPT = {
     "没": {
         b: "alone it needs a past-tense verb of a later group (没去, 没吃); before that it appears only inside 没有 and 没事, "
         "which are words of their own" for b in BANDS
+    },
+    "岁": {
+        "short": "an age with no verb (我二十岁) is a phrase, and 有 or 是 would be wrong in it; a sentence with a carrier "
+        "(我弟弟十岁，是学生) needs a second clause, so the sentences with 岁 start at medium"
+    },
+    "日": {
+        "short": "is the written form of 号 and stands after a month (五月三日), so a sentence with it has six words or more; "
+        "a bare 三日 is said 三号"
+    },
+    "年": {
+        "short": "a year is read digit by digit (二零二六年), so every sentence that names one has six words or more, and "
+        "一年有十二个月 needs 有 and 个, which the days-dates group does not require"
+    },
+    "分": {
+        "short": "a time with minutes (三点十分) needs 现在是 in front of it, which makes six words, and 分 alone is not a time"
+    },
+    "住": {
+        b: "needs a place to live (住在学校, 住在这儿), and 在 and the places come in groups 21 and 22; before that only 中国 is "
+        "left, and 我住中国 is stiff where 住在中国 is said" for b in BANDS
     },
 }
 

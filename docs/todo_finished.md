@@ -2901,10 +2901,12 @@ are left unarchived.
 | TODO-6685 | Stroke counts of the traditional characters on the word page | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6704 | Goes with lists generic words picked by other words' broad rules | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6705 | The traditional form of a word is labelled "In Taiwan" beside a Taiwan note that names another word | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6706 | Write word groups 11 to 15: family, days, clock, parts of the day, everyday actions | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6713 | Usage notes for the measure, quantity, place and preposition words that have none | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6714 | Usage notes for the adverbs, particles and question words that have none | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6728 | Slot rules refused 有些 before a noun and 是, and 怎么样 sentences were counted as phrases | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6734 | Groups 6 to 10 had padded and unnatural sentences | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6735 | Slot rules refused 的 before a number, 天 and 小时 before 是, and particles after 去, 吃 and 喝 | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6740 | Learning path data: regions, order and gate skills | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 
 <!-- INDEX-END -->

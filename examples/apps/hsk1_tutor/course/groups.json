@@ -8680,9 +8680,1120 @@
       "skills": "",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "我爸爸是医生。",
+          "words": "我 爸爸 是 医生 。",
+          "meaning": "My father is a doctor.",
+          "targets": "我 爸爸 是 医生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我爸爸很高兴。",
+          "words": "我 爸爸 很 高兴 。",
+          "meaning": "My father is very happy.",
+          "targets": "我 爸爸 很 高兴",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "爸爸有一只狗。",
+          "words": "爸爸 有 一 只 狗 。",
+          "meaning": "Dad has a dog.",
+          "targets": "爸爸 有 一 只 狗",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我爸爸不是老师。",
+          "words": "我 爸爸 不 是 老师 。",
+          "meaning": "My father is not a teacher.",
+          "targets": "我 爸爸 不 是 老师",
+          "patterns": "G-bu G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妈妈是老师。",
+          "words": "我 妈妈 是 老师 。",
+          "meaning": "My mother is a teacher.",
+          "targets": "我 妈妈 是 老师",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妈妈也是医生。",
+          "words": "我 妈妈 也 是 医生 。",
+          "meaning": "My mother is a doctor too.",
+          "targets": "我 妈妈 也 是 医生",
+          "patterns": "G-shi G-ye-dou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妈妈很好。",
+          "words": "我 妈妈 很 好 。",
+          "meaning": "My mother is very well.",
+          "targets": "我 妈妈 很 好",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妈妈有一只猫。",
+          "words": "我 妈妈 有 一 只 猫 。",
+          "meaning": "My mother has a cat.",
+          "targets": "我 妈妈 有 一 只 猫",
+          "patterns": "G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我哥哥是学生。",
+          "words": "我 哥哥 是 学生 。",
+          "meaning": "My older brother is a student.",
+          "targets": "我 哥哥 是 学生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有两个哥哥。",
+          "words": "我 有 两 个 哥哥 。",
+          "meaning": "I have two older brothers.",
+          "targets": "我 有 两 个 哥哥",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我哥哥有一只狗。",
+          "words": "我 哥哥 有 一 只 狗 。",
+          "meaning": "My older brother has a dog.",
+          "targets": "我 哥哥 有 一 只 狗",
+          "patterns": "G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我弟弟是学生。",
+          "words": "我 弟弟 是 学生 。",
+          "meaning": "My younger brother is a student.",
+          "targets": "我 弟弟 是 学生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个弟弟。",
+          "words": "我 有 一 个 弟弟 。",
+          "meaning": "I have a younger brother.",
+          "targets": "我 有 一 个 弟弟",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我弟弟有一只猫。",
+          "words": "我 弟弟 有 一 只 猫 。",
+          "meaning": "My younger brother has a cat.",
+          "targets": "我 弟弟 有 一 只 猫",
+          "patterns": "G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我姐姐是老师。",
+          "words": "我 姐姐 是 老师 。",
+          "meaning": "My older sister is a teacher.",
+          "targets": "我 姐姐 是 老师",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个姐姐。",
+          "words": "我 有 一 个 姐姐 。",
+          "meaning": "I have an older sister.",
+          "targets": "我 有 一 个 姐姐",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我姐姐很高兴。",
+          "words": "我 姐姐 很 高兴 。",
+          "meaning": "My older sister is very happy.",
+          "targets": "我 姐姐 很 高兴",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妹妹是学生。",
+          "words": "我 妹妹 是 学生 。",
+          "meaning": "My younger sister is a student.",
+          "targets": "我 妹妹 是 学生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有两个妹妹。",
+          "words": "我 有 两 个 妹妹 。",
+          "meaning": "I have two younger sisters.",
+          "targets": "我 有 两 个 妹妹",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妹妹很高兴。",
+          "words": "我 妹妹 很 高兴 。",
+          "meaning": "My younger sister is very happy.",
+          "targets": "我 妹妹 很 高兴",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个儿子。",
+          "words": "我 有 一 个 儿子 。",
+          "meaning": "I have a son.",
+          "targets": "我 有 一 个 儿子",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我儿子是学生。",
+          "words": "我 儿子 是 学生 。",
+          "meaning": "My son is a student.",
+          "targets": "我 儿子 是 学生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他儿子很高兴。",
+          "words": "他 儿子 很 高兴 。",
+          "meaning": "His son is very happy.",
+          "targets": "他 儿子 很 高兴",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个女儿。",
+          "words": "我 有 一 个 女儿 。",
+          "meaning": "I have a daughter.",
+          "targets": "我 有 一 个 女儿",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我女儿是学生。",
+          "words": "我 女儿 是 学生 。",
+          "meaning": "My daughter is a student.",
+          "targets": "我 女儿 是 学生",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她女儿很高兴。",
+          "words": "她 女儿 很 高兴 。",
+          "meaning": "Her daughter is very happy.",
+          "targets": "她 女儿 很 高兴",
+          "patterns": "G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有两个孩子。",
+          "words": "我 有 两 个 孩子 。",
+          "meaning": "I have two children.",
+          "targets": "我 有 两 个 孩子",
+          "patterns": "G-measure G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个孩子是学生。",
+          "words": "那个 孩子 是 学生 。",
+          "meaning": "That child is a student.",
+          "targets": "那个 孩子 是 学生",
+          "patterns": "G-demonstrative G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个孩子很好。",
+          "words": "这个 孩子 很 好 。",
+          "meaning": "This child is very good.",
+          "targets": "这个 孩子 很 好",
+          "patterns": "G-demonstrative G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的孩子是学生。",
+          "words": "我 的 孩子 是 学生 。",
+          "meaning": "My child is a student.",
+          "targets": "我 孩子 是 学生",
+          "patterns": "G-de G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的家人很好。",
+          "words": "我 的 家人 很 好 。",
+          "meaning": "My family is well.",
+          "targets": "我 家人 很 好",
+          "patterns": "G-de G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他是我的家人。",
+          "words": "他 是 我 的 家人 。",
+          "meaning": "He is a member of my family.",
+          "targets": "他 是 我 家人",
+          "patterns": "G-de G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的家人都好。",
+          "words": "我 的 家人 都 好 。",
+          "meaning": "My family are all well.",
+          "targets": "我 家人 都 好",
+          "patterns": "G-de G-ye-dou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "她有男朋友。",
+          "words": "她 有 男朋友 。",
+          "meaning": "She has a boyfriend.",
+          "targets": "她 有 男朋友",
+          "patterns": "G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你有男朋友吗？",
+          "words": "你 有 男朋友 吗 ？",
+          "meaning": "Do you have a boyfriend?",
+          "targets": "你 有 男朋友",
+          "patterns": "G-ma G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我没有男朋友。",
+          "words": "我 没有 男朋友 。",
+          "meaning": "I do not have a boyfriend.",
+          "targets": "我 没有 男朋友",
+          "patterns": "G-meiyou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他有女朋友。",
+          "words": "他 有 女朋友 。",
+          "meaning": "He has a girlfriend.",
+          "targets": "他 有 女朋友",
+          "patterns": "G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你有女朋友吗？",
+          "words": "你 有 女朋友 吗 ？",
+          "meaning": "Do you have a girlfriend?",
+          "targets": "你 有 女朋友",
+          "patterns": "G-ma G-you",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他没有女朋友。",
+          "words": "他 没有 女朋友 。",
+          "meaning": "He does not have a girlfriend.",
+          "targets": "他 没有 女朋友",
+          "patterns": "G-meiyou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我二十岁。",
+          "words": "我 二 十 岁 。",
+          "meaning": "I am twenty years old.",
+          "targets": "我 二 十 岁",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase"
+        },
+        {
+          "text": "他三岁。",
+          "words": "他 三 岁 。",
+          "meaning": "He is three years old.",
+          "targets": "他 三 岁",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase"
+        },
+        {
+          "text": "我儿子两岁。",
+          "words": "我 儿子 两 岁 。",
+          "meaning": "My son is two years old.",
+          "targets": "我 儿子 两 岁",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase"
+        },
+        {
+          "text": "我爸爸和我妈妈都是医生。",
+          "words": "我 爸爸 和 我 妈妈 都 是 医生 。",
+          "meaning": "My father and my mother are both doctors.",
+          "targets": "我 爸爸 和 妈妈 都 是 医生",
+          "patterns": "G-conj-he G-shi G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我爸爸妈妈都很好。",
+          "words": "我 爸爸 妈妈 都 很 好 。",
+          "meaning": "My parents are both well.",
+          "targets": "我 爸爸 妈妈 都 很 好",
+          "patterns": "G-hen G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妈妈和爸爸都很高兴。",
+          "words": "我 妈妈 和 爸爸 都 很 高兴 。",
+          "meaning": "My mother and father are both very happy.",
+          "targets": "我 妈妈 和 爸爸 都 很 高兴",
+          "patterns": "G-conj-he G-hen G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我哥哥和姐姐都是学生。",
+          "words": "我 哥哥 和 姐姐 都 是 学生 。",
+          "meaning": "My older brother and older sister are both students.",
+          "targets": "我 哥哥 和 姐姐 都 是 学生",
+          "patterns": "G-conj-he G-shi G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我弟弟和妹妹都很好。",
+          "words": "我 弟弟 和 妹妹 都 很 好 。",
+          "meaning": "My younger brother and younger sister are both very good.",
+          "targets": "我 弟弟 和 妹妹 都 很 好",
+          "patterns": "G-conj-he G-hen G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个哥哥和一个姐姐。",
+          "words": "我 有 一 个 哥哥 和 一 个 姐姐 。",
+          "meaning": "I have an older brother and an older sister.",
+          "targets": "我 有 一 个 哥哥 和 姐姐",
+          "patterns": "G-conj-he G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个弟弟和一个妹妹。",
+          "words": "我 有 一 个 弟弟 和 一 个 妹妹 。",
+          "meaning": "I have a younger brother and a younger sister.",
+          "targets": "我 有 一 个 弟弟 和 妹妹",
+          "patterns": "G-conj-he G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他有一个儿子和一个女儿。",
+          "words": "他 有 一 个 儿子 和 一 个 女儿 。",
+          "meaning": "He has a son and a daughter.",
+          "targets": "他 有 一 个 儿子 和 女儿",
+          "patterns": "G-conj-he G-measure G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的女儿和儿子都是学生。",
+          "words": "我 的 女儿 和 儿子 都 是 学生 。",
+          "meaning": "My daughter and son are both students.",
+          "targets": "我 女儿 和 儿子 都 是 学生",
+          "patterns": "G-conj-he G-de G-shi G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个孩子是我的儿子。",
+          "words": "那个 孩子 是 我 的 儿子 。",
+          "meaning": "That child is my son.",
+          "targets": "那个 孩子 是 我 儿子",
+          "patterns": "G-de G-demonstrative G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个孩子是我的女儿。",
+          "words": "这个 孩子 是 我 的 女儿 。",
+          "meaning": "This child is my daughter.",
+          "targets": "这个 孩子 是 我 女儿",
+          "patterns": "G-de G-demonstrative G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的家人都很高兴。",
+          "words": "我 的 家人 都 很 高兴 。",
+          "meaning": "My family are all very happy.",
+          "targets": "我 家人 都 很 高兴",
+          "patterns": "G-de G-hen G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们都是我的家人。",
+          "words": "他们 都 是 我 的 家人 。",
+          "meaning": "They are all my family.",
+          "targets": "他们 都 是 我 家人",
+          "patterns": "G-de G-personal-pronoun G-shi G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的家人都很好吗？",
+          "words": "你 的 家人 都 很 好 吗 ？",
+          "meaning": "Is your family all well?",
+          "targets": "你 家人 都 很 好",
+          "patterns": "G-de G-hen G-ma G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "她的男朋友是我的同学。",
+          "words": "她 的 男朋友 是 我 的 同学 。",
+          "meaning": "Her boyfriend is my classmate.",
+          "targets": "她 男朋友 是 我 同学",
+          "patterns": "G-de G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的男朋友是医生吗？",
+          "words": "你 的 男朋友 是 医生 吗 ？",
+          "meaning": "Is your boyfriend a doctor?",
+          "targets": "你 男朋友 是 医生",
+          "patterns": "G-de G-ma G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "她有一个男朋友，是医生。",
+          "words": "她 有 一 个 男朋友 ， 是 医生 。",
+          "meaning": "She has a boyfriend, who is a doctor.",
+          "targets": "她 有 一 个 男朋友 是 医生",
+          "patterns": "G-measure G-shi G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他的女朋友是我的朋友。",
+          "words": "他 的 女朋友 是 我 的 朋友 。",
+          "meaning": "His girlfriend is my friend.",
+          "targets": "他 女朋友 是 我 朋友",
+          "patterns": "G-de G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的女朋友是学生吗？",
+          "words": "你 的 女朋友 是 学生 吗 ？",
+          "meaning": "Is your girlfriend a student?",
+          "targets": "你 女朋友 是 学生",
+          "patterns": "G-de G-ma G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他有一个女朋友，是老师。",
+          "words": "他 有 一 个 女朋友 ， 是 老师 。",
+          "meaning": "He has a girlfriend, who is a teacher.",
+          "targets": "他 有 一 个 女朋友 是 老师",
+          "patterns": "G-measure G-shi G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妈妈的朋友都是老师。",
+          "words": "我 妈妈 的 朋友 都 是 老师 。",
+          "meaning": "My mother's friends are all teachers.",
+          "targets": "我 妈妈 朋友 都 是 老师",
+          "patterns": "G-de G-shi G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我爸爸有一只猫和一只狗。",
+          "words": "我 爸爸 有 一 只 猫 和 一 只 狗 。",
+          "meaning": "My father has a cat and a dog.",
+          "targets": "我 爸爸 有 一 只 猫 和 狗",
+          "patterns": "G-conj-he G-measure G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我姐姐有一个女儿和一个儿子。",
+          "words": "我 姐姐 有 一 个 女儿 和 一 个 儿子 。",
+          "meaning": "My older sister has a daughter and a son.",
+          "targets": "我 姐姐 有 一 个 女儿 和 儿子",
+          "patterns": "G-conj-he G-measure G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的两个孩子都是学生。",
+          "words": "我 的 两 个 孩子 都 是 学生 。",
+          "meaning": "My two children are both students.",
+          "targets": "我 两 个 孩子 都 是 学生",
+          "patterns": "G-de G-measure G-shi G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这些孩子都是我的学生。",
+          "words": "这些 孩子 都 是 我 的 学生 。",
+          "meaning": "These children are all my students.",
+          "targets": "这些 孩子 都 是 我 学生",
+          "patterns": "G-de G-demonstrative G-shi G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我哥哥二十岁，是学生。",
+          "words": "我 哥哥 二 十 岁 ， 是 学生 。",
+          "meaning": "My older brother is twenty and a student.",
+          "targets": "我 哥哥 二 十 岁 是 学生",
+          "patterns": "G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我姐姐三十岁，是医生。",
+          "words": "我 姐姐 三 十 岁 ， 是 医生 。",
+          "meaning": "My older sister is thirty and a doctor.",
+          "targets": "我 姐姐 三 十 岁 是 医生",
+          "patterns": "G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我弟弟十岁，是学生。",
+          "words": "我 弟弟 十 岁 ， 是 学生 。",
+          "meaning": "My younger brother is ten and a student.",
+          "targets": "我 弟弟 十 岁 是 学生",
+          "patterns": "G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妹妹十二岁，是学生。",
+          "words": "我 妹妹 十 二 岁 ， 是 学生 。",
+          "meaning": "My younger sister is twelve and a student.",
+          "targets": "我 妹妹 十 二 岁 是 学生",
+          "patterns": "G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我爸爸是医生，我妈妈是老师。",
+          "words": "我 爸爸 是 医生 ， 我 妈妈 是 老师 。",
+          "meaning": "My father is a doctor, and my mother is a teacher.",
+          "targets": "我 爸爸 是 医生 妈妈 老师",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我哥哥是学生，我姐姐是老师。",
+          "words": "我 哥哥 是 学生 ， 我 姐姐 是 老师 。",
+          "meaning": "My older brother is a student, and my older sister is a teacher.",
+          "targets": "我 哥哥 是 学生 姐姐 老师",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个哥哥，他是学生。",
+          "words": "我 有 一 个 哥哥 ， 他 是 学生 。",
+          "meaning": "I have an older brother, who is a student.",
+          "targets": "我 有 一 个 哥哥 他 是 学生",
+          "patterns": "G-measure G-shi G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个姐姐，她是医生。",
+          "words": "我 有 一 个 姐姐 ， 她 是 医生 。",
+          "meaning": "I have an older sister, who is a doctor.",
+          "targets": "我 有 一 个 姐姐 她 是 医生",
+          "patterns": "G-measure G-shi G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个弟弟，他十岁。",
+          "words": "我 有 一 个 弟弟 ， 他 十 岁 。",
+          "meaning": "I have a younger brother, who is ten.",
+          "targets": "我 有 一 个 弟弟 他 十 岁",
+          "patterns": "G-measure G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个妹妹，她十二岁。",
+          "words": "我 有 一 个 妹妹 ， 她 十 二 岁 。",
+          "meaning": "I have a younger sister, who is twelve.",
+          "targets": "我 有 一 个 妹妹 她 十 二 岁",
+          "patterns": "G-measure G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个儿子，他两岁。",
+          "words": "我 有 一 个 儿子 ， 他 两 岁 。",
+          "meaning": "I have a son, who is two.",
+          "targets": "我 有 一 个 儿子 他 两 岁",
+          "patterns": "G-measure G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有一个女儿，她是学生。",
+          "words": "我 有 一 个 女儿 ， 她 是 学生 。",
+          "meaning": "I have a daughter, who is a student.",
+          "targets": "我 有 一 个 女儿 她 是 学生",
+          "patterns": "G-measure G-shi G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我儿子是学生，我女儿也是学生。",
+          "words": "我 儿子 是 学生 ， 我 女儿 也 是 学生 。",
+          "meaning": "My son is a student, and my daughter is a student too.",
+          "targets": "我 儿子 是 学生 女儿 也",
+          "patterns": "G-shi G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的孩子很高兴，我也很高兴。",
+          "words": "我 的 孩子 很 高兴 ， 我 也 很 高兴 。",
+          "meaning": "My child is very happy, and I am very happy too.",
+          "targets": "我 孩子 很 高兴 也",
+          "patterns": "G-de G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的家人都是医生，我是老师。",
+          "words": "我 的 家人 都 是 医生 ， 我 是 老师 。",
+          "meaning": "My family are all doctors, and I am a teacher.",
+          "targets": "我 家人 都 是 医生 老师",
+          "patterns": "G-de G-shi G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的家人都很高兴，你的家人呢？",
+          "words": "我 的 家人 都 很 高兴 ， 你 的 家人 呢 ？",
+          "meaning": "My family are all very happy. And yours?",
+          "targets": "我 家人 都 很 高兴 你",
+          "patterns": "G-de G-hen G-ne G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的家人都很好，你的家人也都很好吗？",
+          "words": "我 的 家人 都 很 好 ， 你 的 家人 也 都 很 好 吗 ？",
+          "meaning": "My family are all well. Is yours well too?",
+          "targets": "我 家人 都 很 好 你 也",
+          "patterns": "G-de G-hen G-ma G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "她有男朋友，他是医生。",
+          "words": "她 有 男朋友 ， 他 是 医生 。",
+          "meaning": "She has a boyfriend, and he is a doctor.",
+          "targets": "她 有 男朋友 他 是 医生",
+          "patterns": "G-shi G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我没有男朋友，我有两只猫。",
+          "words": "我 没有 男朋友 ， 我 有 两 只 猫 。",
+          "meaning": "I do not have a boyfriend, but I have two cats.",
+          "targets": "我 没有 男朋友 有 两 只 猫",
+          "patterns": "G-measure G-meiyou G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "她的男朋友是医生，她是老师。",
+          "words": "她 的 男朋友 是 医生 ， 她 是 老师 。",
+          "meaning": "Her boyfriend is a doctor, and she is a teacher.",
+          "targets": "她 男朋友 是 医生 老师",
+          "patterns": "G-de G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他有女朋友，她是我的同学。",
+          "words": "他 有 女朋友 ， 她 是 我 的 同学 。",
+          "meaning": "He has a girlfriend, and she is my classmate.",
+          "targets": "他 有 女朋友 她 是 我 同学",
+          "patterns": "G-de G-shi G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我没有女朋友，我有一只狗。",
+          "words": "我 没有 女朋友 ， 我 有 一 只 狗 。",
+          "meaning": "I do not have a girlfriend, but I have a dog.",
+          "targets": "我 没有 女朋友 有 一 只 狗",
+          "patterns": "G-measure G-meiyou G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他的女朋友是老师，他是医生。",
+          "words": "他 的 女朋友 是 老师 ， 他 是 医生 。",
+          "meaning": "His girlfriend is a teacher, and he is a doctor.",
+          "targets": "他 女朋友 是 老师 医生",
+          "patterns": "G-de G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我哥哥二十岁，他是学生。",
+          "words": "我 哥哥 二 十 岁 ， 他 是 学生 。",
+          "meaning": "My older brother is twenty, and he is a student.",
+          "targets": "我 哥哥 二 十 岁 他 是 学生",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我姐姐三十岁，她是医生。",
+          "words": "我 姐姐 三 十 岁 ， 她 是 医生 。",
+          "meaning": "My older sister is thirty, and she is a doctor.",
+          "targets": "我 姐姐 三 十 岁 她 是 医生",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我爸爸五十岁，他是医生。",
+          "words": "我 爸爸 五 十 岁 ， 他 是 医生 。",
+          "meaning": "My father is fifty, and he is a doctor.",
+          "targets": "我 爸爸 五 十 岁 他 是 医生",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我弟弟十岁，他是学生。",
+          "words": "我 弟弟 十 岁 ， 他 是 学生 。",
+          "meaning": "My younger brother is ten, and he is a student.",
+          "targets": "我 弟弟 十 岁 他 是 学生",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我爸爸很高兴，我妈妈也很高兴。",
+          "words": "我 爸爸 很 高兴 ， 我 妈妈 也 很 高兴 。",
+          "meaning": "My father is very happy, and my mother is very happy too.",
+          "targets": "我 爸爸 很 高兴 妈妈 也",
+          "patterns": "G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妈妈是老师，我姐姐也是老师。",
+          "words": "我 妈妈 是 老师 ， 我 姐姐 也 是 老师 。",
+          "meaning": "My mother is a teacher, and my older sister is a teacher too.",
+          "targets": "我 妈妈 是 老师 姐姐 也",
+          "patterns": "G-shi G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我弟弟是学生，我妹妹也是学生。",
+          "words": "我 弟弟 是 学生 ， 我 妹妹 也 是 学生 。",
+          "meaning": "My younger brother is a student, and my younger sister is a student too.",
+          "targets": "我 弟弟 是 学生 妹妹 也",
+          "patterns": "G-shi G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我妹妹很高兴，我也很高兴。",
+          "words": "我 妹妹 很 高兴 ， 我 也 很 高兴 。",
+          "meaning": "My younger sister is very happy, and I am very happy too.",
+          "targets": "我 妹妹 很 高兴 也",
+          "patterns": "G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我儿子很高兴，我女儿也很高兴。",
+          "words": "我 儿子 很 高兴 ， 我 女儿 也 很 高兴 。",
+          "meaning": "My son is very happy, and my daughter is very happy too.",
+          "targets": "我 儿子 很 高兴 女儿 也",
+          "patterns": "G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我有两个孩子，他们都是学生。",
+          "words": "我 有 两 个 孩子 ， 他们 都 是 学生 。",
+          "meaning": "I have two children, and they are both students.",
+          "targets": "我 有 两 个 孩子 他们 都 是 学生",
+          "patterns": "G-measure G-personal-pronoun G-shi G-ye-dou G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个孩子是我的儿子，那个孩子是我的女儿。",
+          "words": "这个 孩子 是 我 的 儿子 ， 那个 孩子 是 我 的 女儿 。",
+          "meaning": "This child is my son, and that child is my daughter.",
+          "targets": "这个 孩子 是 我 儿子 那个 女儿",
+          "patterns": "G-de G-demonstrative G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        }
+      ],
+      "story": [
+        {
+          "text": "我有爸爸、妈妈、哥哥和妹妹。",
+          "words": "我 有 爸爸 、 妈妈 、 哥哥 和 妹妹 。",
+          "meaning": "I have a father, a mother, an older brother and a younger sister.",
+          "targets": "我 有 爸爸 妈妈 哥哥 和 妹妹",
+          "patterns": "G-conj-he G-you",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "爸爸五十岁，是医生。",
+          "words": "爸爸 五 十 岁 ， 是 医生 。",
+          "meaning": "Dad is fifty and a doctor.",
+          "targets": "爸爸 五 十 岁 是 医生",
+          "patterns": "G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "妈妈四十八岁，也是医生。",
+          "words": "妈妈 四 十 八 岁 ， 也 是 医生 。",
+          "meaning": "Mum is forty-eight and a doctor too.",
+          "targets": "妈妈 四 十 八 岁 也 是 医生",
+          "patterns": "G-shi G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "哥哥二十岁，他有女朋友。",
+          "words": "哥哥 二 十 岁 ， 他 有 女朋友 。",
+          "meaning": "My older brother is twenty, and he has a girlfriend.",
+          "targets": "哥哥 二 十 岁 他 有 女朋友",
+          "patterns": "G-you",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "妹妹十岁，是小朋友。",
+          "words": "妹妹 十 岁 ， 是 小朋友 。",
+          "meaning": "My younger sister is ten, a little child.",
+          "targets": "妹妹 十 岁 是 小朋友",
+          "patterns": "G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的家人都很好。",
+          "words": "我 的 家人 都 很 好 。",
+          "meaning": "My family are all well.",
+          "targets": "我 家人 都 很 好",
+          "patterns": "G-de G-hen G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的家人呢？",
+          "words": "你 的 家人 呢 ？",
+          "meaning": "And your family?",
+          "targets": "你 家人",
+          "patterns": "G-de G-ne",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase"
+        }
+      ],
+      "questions": [
+        {
+          "id": "family-q1",
+          "kind": "choice",
+          "prompt": "In the story, who has a girlfriend?",
+          "options": "爸爸 / 妈妈 / 哥哥 / 妹妹",
+          "answers": "哥哥",
+          "words": "爸爸 妈妈 哥哥 妹妹",
+          "why": "The story says 哥哥二十岁，他有女朋友: it is the older brother. The father and the mother are doctors, and the younger sister is ten."
+        },
+        {
+          "id": "family-q2",
+          "kind": "choice",
+          "prompt": "In the story, how old is the younger sister?",
+          "options": "十岁 / 二十岁 / 十二岁 / 两岁",
+          "answers": "十岁",
+          "words": "十 二 两 岁",
+          "why": "The story says 妹妹十岁. 二十岁 is the older brother's age, and in a number 二 is 二, never 两 (两岁 is two years old)."
+        },
+        {
+          "id": "family-q3",
+          "kind": "typed",
+          "prompt": "Write in characters: My father is a doctor.",
+          "options": "",
+          "answers": "我爸爸是医生|爸爸是医生",
+          "words": "我 爸爸 是 医生",
+          "why": "Family words like 爸爸 follow 我 without 的: 我爸爸. 是 links the person to the job: 是医生."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "days-dates",
@@ -8693,9 +9804,1120 @@
       "skills": "Q3",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "今天是星期一。",
+          "words": "今天 是 星期 一 。",
+          "meaning": "Today is Monday.",
+          "targets": "今天 是 星期 一",
+          "patterns": "G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天是星期二。",
+          "words": "明天 是 星期 二 。",
+          "meaning": "Tomorrow is Tuesday.",
+          "targets": "明天 是 星期 二",
+          "patterns": "G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天是星期三。",
+          "words": "昨天 是 星期 三 。",
+          "meaning": "Yesterday was Wednesday.",
+          "targets": "昨天 是 星期 三",
+          "patterns": "G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是星期几？",
+          "words": "今天 是 星期 几 ？",
+          "meaning": "What day of the week is it today?",
+          "targets": "今天 是 星期 几",
+          "patterns": "G-date G-question-word G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天是星期几？",
+          "words": "明天 是 星期 几 ？",
+          "meaning": "What day of the week is it tomorrow?",
+          "targets": "明天 是 星期 几",
+          "patterns": "G-date G-question-word G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天是星期日。",
+          "words": "昨天 是 星期日 。",
+          "meaning": "Yesterday was Sunday.",
+          "targets": "昨天 是 星期日",
+          "patterns": "G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天是星期日。",
+          "words": "明天 是 星期日 。",
+          "meaning": "Tomorrow is Sunday.",
+          "targets": "明天 是 星期日",
+          "patterns": "G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天不是星期日。",
+          "words": "今天 不 是 星期日 。",
+          "meaning": "Today is not Sunday.",
+          "targets": "今天 不 是 星期日",
+          "patterns": "G-bu G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是星期天。",
+          "words": "今天 是 星期天 。",
+          "meaning": "Today is Sunday.",
+          "targets": "今天 是 星期天",
+          "patterns": "G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天不是星期天。",
+          "words": "昨天 不 是 星期天 。",
+          "meaning": "Yesterday was not Sunday.",
+          "targets": "昨天 不 是 星期天",
+          "patterns": "G-bu G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天是星期天。",
+          "words": "明天 是 星期天 。",
+          "meaning": "Tomorrow is Sunday.",
+          "targets": "明天 是 星期天",
+          "patterns": "G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天不是星期五。",
+          "words": "今天 不 是 星期 五 。",
+          "meaning": "Today is not Friday.",
+          "targets": "今天 不 是 星期 五",
+          "patterns": "G-bu G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是几号？",
+          "words": "今天 是 几 号 ？",
+          "meaning": "What is the date today?",
+          "targets": "今天 是 几 号",
+          "patterns": "G-date G-question-word G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天是三号。",
+          "words": "明天 是 三 号 。",
+          "meaning": "Tomorrow is the third.",
+          "targets": "明天 是 三 号",
+          "patterns": "G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天是十号。",
+          "words": "昨天 是 十 号 。",
+          "meaning": "Yesterday was the tenth.",
+          "targets": "昨天 是 十 号",
+          "patterns": "G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天真好。",
+          "words": "今天 真 好 。",
+          "meaning": "Today is really nice.",
+          "targets": "今天 真 好",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "五月真好。",
+          "words": "五 月 真 好 。",
+          "meaning": "May is lovely.",
+          "targets": "五 月 真 好",
+          "patterns": "G-date",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "十月很好。",
+          "words": "十 月 很 好 。",
+          "meaning": "October is nice.",
+          "targets": "十 月 很 好",
+          "patterns": "G-date G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "三月也很好。",
+          "words": "三 月 也 很 好 。",
+          "meaning": "March is nice too.",
+          "targets": "三 月 也 很 好",
+          "patterns": "G-date G-hen G-ye-dou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我今天很高兴。",
+          "words": "我 今天 很 高兴 。",
+          "meaning": "I am very happy today.",
+          "targets": "我 今天 很 高兴",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天我很高兴。",
+          "words": "昨天 我 很 高兴 。",
+          "meaning": "I was very happy yesterday.",
+          "targets": "昨天 我 很 高兴",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今年很好。",
+          "words": "今年 很 好 。",
+          "meaning": "This year is good.",
+          "targets": "今年 很 好",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我今年是学生。",
+          "words": "我 今年 是 学生 。",
+          "meaning": "I am a student this year.",
+          "targets": "我 今年 是 学生",
+          "patterns": "G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我今年很高兴。",
+          "words": "我 今年 很 高兴 。",
+          "meaning": "I am very happy this year.",
+          "targets": "我 今年 很 高兴",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我明年是学生。",
+          "words": "我 明年 是 学生 。",
+          "meaning": "I will be a student next year.",
+          "targets": "我 明年 是 学生",
+          "patterns": "G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你明年是学生吗？",
+          "words": "你 明年 是 学生 吗 ？",
+          "meaning": "Will you be a student next year?",
+          "targets": "你 明年 是 学生",
+          "patterns": "G-ma G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们明年都是学生。",
+          "words": "我们 明年 都 是 学生 。",
+          "meaning": "We will all be students next year.",
+          "targets": "我们 明年 都 是 学生",
+          "patterns": "G-personal-pronoun G-shi G-time G-ye-dou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "去年很好。",
+          "words": "去年 很 好 。",
+          "meaning": "Last year was good.",
+          "targets": "去年 很 好",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我去年是学生。",
+          "words": "我 去年 是 学生 。",
+          "meaning": "I was a student last year.",
+          "targets": "我 去年 是 学生",
+          "patterns": "G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我去年很高兴。",
+          "words": "我 去年 很 高兴 。",
+          "meaning": "I was very happy last year.",
+          "targets": "我 去年 很 高兴",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那天是星期日。",
+          "words": "那 天 是 星期日 。",
+          "meaning": "That day was a Sunday.",
+          "targets": "那 天 是 星期日",
+          "patterns": "G-date G-demonstrative G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那天我很高兴。",
+          "words": "那 天 我 很 高兴 。",
+          "meaning": "I was very happy that day.",
+          "targets": "那 天 我 很 高兴",
+          "patterns": "G-demonstrative G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那天是几号？",
+          "words": "那 天 是 几 号 ？",
+          "meaning": "What was the date that day?",
+          "targets": "那 天 是 几 号",
+          "patterns": "G-date G-demonstrative G-question-word G-shi",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是星期四。",
+          "words": "今天 是 星期 四 。",
+          "meaning": "Today is Thursday.",
+          "targets": "今天 是 星期 四",
+          "patterns": "G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天是四号。",
+          "words": "明天 是 四 号 。",
+          "meaning": "Tomorrow is the fourth.",
+          "targets": "明天 是 四 号",
+          "patterns": "G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天是星期六。",
+          "words": "昨天 是 星期 六 。",
+          "meaning": "Yesterday was Saturday.",
+          "targets": "昨天 是 星期 六",
+          "patterns": "G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是六号。",
+          "words": "今天 是 六 号 。",
+          "meaning": "Today is the sixth.",
+          "targets": "今天 是 六 号",
+          "patterns": "G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是七号。",
+          "words": "今天 是 七 号 。",
+          "meaning": "Today is the seventh.",
+          "targets": "今天 是 七 号",
+          "patterns": "G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天是八号。",
+          "words": "明天 是 八 号 。",
+          "meaning": "Tomorrow is the eighth.",
+          "targets": "明天 是 八 号",
+          "patterns": "G-date G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是五月三号。",
+          "words": "今天 是 五 月 三 号 。",
+          "meaning": "Today is the third of May.",
+          "targets": "今天 是 五 月 三 号",
+          "patterns": "G-date G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天是十月一号。",
+          "words": "明天 是 十 月 一 号 。",
+          "meaning": "Tomorrow is the first of October.",
+          "targets": "明天 是 十 月 一 号",
+          "patterns": "G-date G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天是八月十号。",
+          "words": "昨天 是 八 月 十 号 。",
+          "meaning": "Yesterday was the tenth of August.",
+          "targets": "昨天 是 八 月 十 号",
+          "patterns": "G-date G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是几月几号？",
+          "words": "今天 是 几 月 几 号 ？",
+          "meaning": "What is today's date?",
+          "targets": "今天 是 几 月 号",
+          "patterns": "G-date G-question-word G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天是几月几号？",
+          "words": "明天 是 几 月 几 号 ？",
+          "meaning": "What is tomorrow's date?",
+          "targets": "明天 是 几 月 号",
+          "patterns": "G-date G-question-word G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是五月三日。",
+          "words": "今天 是 五 月 三 日 。",
+          "meaning": "Today is May 3rd.",
+          "targets": "今天 是 五 月 三 日",
+          "patterns": "G-date G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天是十月一日。",
+          "words": "明天 是 十 月 一 日 。",
+          "meaning": "Tomorrow is October 1st.",
+          "targets": "明天 是 十 月 一 日",
+          "patterns": "G-date G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天是八月十日。",
+          "words": "昨天 是 八 月 十 日 。",
+          "meaning": "Yesterday was August 10th.",
+          "targets": "昨天 是 八 月 十 日",
+          "patterns": "G-date G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今年是二零二六年。",
+          "words": "今年 是 二 零 二 六 年 。",
+          "meaning": "This year is 2026.",
+          "targets": "今年 是 二 零 六 年",
+          "patterns": "G-date G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "去年是二零二五年。",
+          "words": "去年 是 二 零 二 五 年 。",
+          "meaning": "Last year was 2025.",
+          "targets": "去年 是 二 零 五 年",
+          "patterns": "G-date G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今年是二零二六年吗？",
+          "words": "今年 是 二 零 二 六 年 吗 ？",
+          "meaning": "Is this year 2026?",
+          "targets": "今年 是 二 零 六 年",
+          "patterns": "G-date G-ma G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "明年是二零二七年吗？",
+          "words": "明年 是 二 零 二 七 年 吗 ？",
+          "meaning": "Is next year 2027?",
+          "targets": "明年 是 二 零 七 年",
+          "patterns": "G-date G-ma G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "去年是二零二四年吗？",
+          "words": "去年 是 二 零 二 四 年 吗 ？",
+          "meaning": "Was last year 2024?",
+          "targets": "去年 是 二 零 四 年",
+          "patterns": "G-date G-ma G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和朋友今年都是学生。",
+          "words": "我 和 朋友 今年 都 是 学生 。",
+          "meaning": "My friend and I are both students this year.",
+          "targets": "我 和 朋友 今年 都 是 学生",
+          "patterns": "G-conj-he G-shi G-time G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和朋友明年都是学生。",
+          "words": "我 和 朋友 明年 都 是 学生 。",
+          "meaning": "My friend and I will both be students next year.",
+          "targets": "我 和 朋友 明年 都 是 学生",
+          "patterns": "G-conj-he G-shi G-time G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "去年我和朋友都是学生。",
+          "words": "去年 我 和 朋友 都 是 学生 。",
+          "meaning": "Last year my friend and I were both students.",
+          "targets": "去年 我 和 朋友 都 是 学生",
+          "patterns": "G-conj-he G-shi G-time G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好，请问，今天是星期几？",
+          "words": "你好 ， 请问 ， 今天 是 星期 几 ？",
+          "meaning": "Hello, excuse me, what day is it today?",
+          "targets": "你好 请问 今天 是 星期 几",
+          "patterns": "G-date G-question-word G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天不是星期一吗？",
+          "words": "今天 不 是 星期 一 吗 ？",
+          "meaning": "Isn't it Monday today?",
+          "targets": "今天 不 是 星期 一",
+          "patterns": "G-bu G-date G-ma G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天不是星期三吗？",
+          "words": "昨天 不 是 星期 三 吗 ？",
+          "meaning": "Wasn't yesterday Wednesday?",
+          "targets": "昨天 不 是 星期 三",
+          "patterns": "G-bu G-date G-ma G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天不是星期一吗？",
+          "words": "明天 不 是 星期 一 吗 ？",
+          "meaning": "Isn't tomorrow Monday?",
+          "targets": "明天 不 是 星期 一",
+          "patterns": "G-bu G-date G-ma G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是星期一，大家好。",
+          "words": "今天 是 星期 一 ， 大家 好 。",
+          "meaning": "It is Monday today. Hello, everyone.",
+          "targets": "今天 是 星期 一 大家 好",
+          "patterns": "G-date G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期日我和朋友都很高兴。",
+          "words": "星期日 我 和 朋友 都 很 高兴 。",
+          "meaning": "On Sundays my friend and I are both happy.",
+          "targets": "星期日 我 和 朋友 都 很 高兴",
+          "patterns": "G-conj-he G-date G-hen G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们星期日都很高兴吗？",
+          "words": "你们 星期日 都 很 高兴 吗 ？",
+          "meaning": "Are you all happy on Sundays?",
+          "targets": "你们 星期日 都 很 高兴",
+          "patterns": "G-date G-hen G-ma G-personal-pronoun G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你好，请问，今天是星期日吗？",
+          "words": "你好 ， 请问 ， 今天 是 星期日 吗 ？",
+          "meaning": "Hello, excuse me, is it Sunday today?",
+          "targets": "你好 请问 今天 是 星期日",
+          "patterns": "G-date G-ma G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期天老师和学生都很高兴。",
+          "words": "星期天 老师 和 学生 都 很 高兴 。",
+          "meaning": "On Sundays the teacher and the students are all happy.",
+          "targets": "星期天 老师 和 学生 都 很 高兴",
+          "patterns": "G-conj-he G-date G-hen G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师，请问，今天是星期天吗？",
+          "words": "老师 ， 请问 ， 今天 是 星期天 吗 ？",
+          "meaning": "Teacher, excuse me, is it Sunday today?",
+          "targets": "老师 请问 今天 是 星期天",
+          "patterns": "G-date G-ma G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那天是五月三号。",
+          "words": "那 天 是 五 月 三 号 。",
+          "meaning": "That day was the third of May.",
+          "targets": "那 天 是 五 月 三 号",
+          "patterns": "G-date G-demonstrative G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那天我和朋友都很高兴。",
+          "words": "那 天 我 和 朋友 都 很 高兴 。",
+          "meaning": "My friend and I were both very happy that day.",
+          "targets": "那 天 我 和 朋友 都 很 高兴",
+          "patterns": "G-conj-he G-demonstrative G-hen G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那天不是星期一吗？",
+          "words": "那 天 不 是 星期 一 吗 ？",
+          "meaning": "Wasn't that day a Monday?",
+          "targets": "那 天 不 是 星期 一",
+          "patterns": "G-bu G-date G-demonstrative G-ma G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天我和朋友都很高兴。",
+          "words": "昨天 我 和 朋友 都 很 高兴 。",
+          "meaning": "My friend and I were both very happy yesterday.",
+          "targets": "昨天 我 和 朋友 都 很 高兴",
+          "patterns": "G-conj-he G-hen G-time G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是星期一，明天是星期二。",
+          "words": "今天 是 星期 一 ， 明天 是 星期 二 。",
+          "meaning": "Today is Monday, and tomorrow is Tuesday.",
+          "targets": "今天 是 星期 一 明天 二",
+          "patterns": "G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天是星期日，今天是星期一。",
+          "words": "昨天 是 星期日 ， 今天 是 星期 一 。",
+          "meaning": "Yesterday was Sunday, and today is Monday.",
+          "targets": "昨天 是 星期日 今天 星期 一",
+          "patterns": "G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是五月三号，明天是五月四号。",
+          "words": "今天 是 五 月 三 号 ， 明天 是 五 月 四 号 。",
+          "meaning": "Today is the third of May, and tomorrow is the fourth.",
+          "targets": "今天 是 五 月 三 号 明天 四",
+          "patterns": "G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天是五月二号，今天是五月三号。",
+          "words": "昨天 是 五 月 二 号 ， 今天 是 五 月 三 号 。",
+          "meaning": "Yesterday was the second of May, and today is the third.",
+          "targets": "昨天 是 五 月 二 号 今天 三",
+          "patterns": "G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是十月一号，明天是十月二号。",
+          "words": "今天 是 十 月 一 号 ， 明天 是 十 月 二 号 。",
+          "meaning": "Today is the first of October, and tomorrow is the second.",
+          "targets": "今天 是 十 月 一 号 明天 二",
+          "patterns": "G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天不是星期五，明天是星期五。",
+          "words": "今天 不 是 星期 五 ， 明天 是 星期 五 。",
+          "meaning": "Today is not Friday; tomorrow is Friday.",
+          "targets": "今天 不 是 星期 五 明天",
+          "patterns": "G-bu G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天不是星期天，今天是星期天。",
+          "words": "昨天 不 是 星期天 ， 今天 是 星期天 。",
+          "meaning": "Yesterday was not Sunday, but today is.",
+          "targets": "昨天 不 是 星期天 今天",
+          "patterns": "G-bu G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天是星期日，我很高兴。",
+          "words": "明天 是 星期日 ， 我 很 高兴 。",
+          "meaning": "Tomorrow is Sunday, and I am very happy.",
+          "targets": "明天 是 星期日 我 很 高兴",
+          "patterns": "G-date G-hen G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是星期天，大家都很高兴。",
+          "words": "今天 是 星期天 ， 大家 都 很 高兴 。",
+          "meaning": "It is Sunday today, and everyone is very happy.",
+          "targets": "今天 是 星期天 大家 都 很 高兴",
+          "patterns": "G-date G-hen G-shi G-time G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天我很高兴，今天我也很高兴。",
+          "words": "昨天 我 很 高兴 ， 今天 我 也 很 高兴 。",
+          "meaning": "I was very happy yesterday, and I am very happy today too.",
+          "targets": "昨天 我 很 高兴 今天 也",
+          "patterns": "G-hen G-time G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "去年是二零二五年，今年是二零二六年。",
+          "words": "去年 是 二 零 二 五 年 ， 今年 是 二 零 二 六 年 。",
+          "meaning": "Last year was 2025, and this year is 2026.",
+          "targets": "去年 是 二 零 五 年 今年 六",
+          "patterns": "G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今年是二零二六年，明年是二零二七年。",
+          "words": "今年 是 二 零 二 六 年 ， 明年 是 二 零 二 七 年 。",
+          "meaning": "This year is 2026, and next year is 2027.",
+          "targets": "今年 是 二 零 六 年 明年 七",
+          "patterns": "G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是二零二六年五月三号，星期天。",
+          "words": "今天 是 二 零 二 六 年 五 月 三 号 ， 星期天 。",
+          "meaning": "Today is Sunday, the third of May, 2026.",
+          "targets": "今天 是 二 零 六 年 五 月 三 号 星期天",
+          "patterns": "G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "去年很好，今年也很好。",
+          "words": "去年 很 好 ， 今年 也 很 好 。",
+          "meaning": "Last year was good, and this year is good too.",
+          "targets": "去年 很 好 今年 也",
+          "patterns": "G-hen G-time G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "去年我很高兴，今年我也很高兴。",
+          "words": "去年 我 很 高兴 ， 今年 我 也 很 高兴 。",
+          "meaning": "I was very happy last year, and I am very happy this year too.",
+          "targets": "去年 我 很 高兴 今年 也",
+          "patterns": "G-hen G-time G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我今年是学生，明年也是学生。",
+          "words": "我 今年 是 学生 ， 明年 也 是 学生 。",
+          "meaning": "I am a student this year, and I will be a student next year too.",
+          "targets": "我 今年 是 学生 明年 也",
+          "patterns": "G-shi G-time G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我今年是学生，明年不是学生。",
+          "words": "我 今年 是 学生 ， 明年 不 是 学生 。",
+          "meaning": "I am a student this year, but I will not be one next year.",
+          "targets": "我 今年 是 学生 明年 不",
+          "patterns": "G-bu G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我去年是学生，今年不是学生。",
+          "words": "我 去年 是 学生 ， 今年 不 是 学生 。",
+          "meaning": "I was a student last year, but I am not one this year.",
+          "targets": "我 去年 是 学生 今年 不",
+          "patterns": "G-bu G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那天是星期日，我和朋友都很高兴。",
+          "words": "那 天 是 星期日 ， 我 和 朋友 都 很 高兴 。",
+          "meaning": "That day was a Sunday, and my friend and I were both very happy.",
+          "targets": "那 天 是 星期日 我 和 朋友 都 很 高兴",
+          "patterns": "G-conj-he G-date G-demonstrative G-hen G-shi G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那天是五月三号，我很高兴。",
+          "words": "那 天 是 五 月 三 号 ， 我 很 高兴 。",
+          "meaning": "That day was the third of May, and I was very happy.",
+          "targets": "那 天 是 五 月 三 号 我 很 高兴",
+          "patterns": "G-date G-demonstrative G-hen G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那天是星期一，也是五月三号。",
+          "words": "那 天 是 星期 一 ， 也 是 五 月 三 号 。",
+          "meaning": "That day was a Monday, and also the third of May.",
+          "targets": "那 天 是 星期 一 也 五 月 三 号",
+          "patterns": "G-date G-demonstrative G-shi G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是十月一日，明天是十月二日。",
+          "words": "今天 是 十 月 一 日 ， 明天 是 十 月 二 日 。",
+          "meaning": "Today is October 1st, and tomorrow is October 2nd.",
+          "targets": "今天 是 十 月 一 日 明天 二",
+          "patterns": "G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天是五月三日，今天是五月四日。",
+          "words": "昨天 是 五 月 三 日 ， 今天 是 五 月 四 日 。",
+          "meaning": "Yesterday was May 3rd, and today is May 4th.",
+          "targets": "昨天 是 五 月 三 日 今天 四",
+          "patterns": "G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天是八月十日，今天是八月十一日。",
+          "words": "昨天 是 八 月 十 日 ， 今天 是 八 月 十 一 日 。",
+          "meaning": "Yesterday was August 10th, and today is August 11th.",
+          "targets": "昨天 是 八 月 十 日 今天 一",
+          "patterns": "G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天是星期日，今天是星期几？",
+          "words": "昨天 是 星期日 ， 今天 是 星期 几 ？",
+          "meaning": "Yesterday was Sunday, so what day is it today?",
+          "targets": "昨天 是 星期日 今天 星期 几",
+          "patterns": "G-date G-question-word G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是星期一，明天是星期几？",
+          "words": "今天 是 星期 一 ， 明天 是 星期 几 ？",
+          "meaning": "Today is Monday, so what day is it tomorrow?",
+          "targets": "今天 是 星期 一 明天 几",
+          "patterns": "G-date G-question-word G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是五月三号，明天是几号？",
+          "words": "今天 是 五 月 三 号 ， 明天 是 几 号 ？",
+          "meaning": "Today is the third of May, so what is the date tomorrow?",
+          "targets": "今天 是 五 月 三 号 明天 几",
+          "patterns": "G-date G-question-word G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期一，星期二，星期三。",
+          "words": "星期 一 ， 星期 二 ， 星期 三 。",
+          "meaning": "Monday, Tuesday, Wednesday.",
+          "targets": "星期 一 二 三",
+          "patterns": "",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "list"
+        },
+        {
+          "text": "一月，二月，三月。",
+          "words": "一 月 ， 二 月 ， 三 月 。",
+          "meaning": "January, February, March.",
+          "targets": "一 月 二 三",
+          "patterns": "",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "list"
+        },
+        {
+          "text": "今天，明天，昨天。",
+          "words": "今天 ， 明天 ， 昨天 。",
+          "meaning": "Today, tomorrow, yesterday.",
+          "targets": "今天 明天 昨天",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "list"
+        },
+        {
+          "text": "今年，明年，去年。",
+          "words": "今年 ， 明年 ， 去年 。",
+          "meaning": "This year, next year, last year.",
+          "targets": "今年 明年 去年",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "list"
+        },
+        {
+          "text": "五月三号。",
+          "words": "五 月 三 号 。",
+          "meaning": "The third of May.",
+          "targets": "五 月 三 号",
+          "patterns": "G-date",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase"
+        }
+      ],
+      "story": [
+        {
+          "text": "今天是五月三号，星期天。",
+          "words": "今天 是 五 月 三 号 ， 星期天 。",
+          "meaning": "Today is Sunday, the third of May.",
+          "targets": "今天 是 五 月 三 号 星期天",
+          "patterns": "G-date G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "昨天是星期六，明天是星期一。",
+          "words": "昨天 是 星期 六 ， 明天 是 星期 一 。",
+          "meaning": "Yesterday was Saturday, and tomorrow is Monday.",
+          "targets": "昨天 是 星期 六 明天 一",
+          "patterns": "G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期天我很高兴。",
+          "words": "星期天 我 很 高兴 。",
+          "meaning": "On Sundays I am happy.",
+          "targets": "星期天 我 很 高兴",
+          "patterns": "G-date G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期一，我不高兴。",
+          "words": "星期 一 ， 我 不 高兴 。",
+          "meaning": "On Mondays I am not happy.",
+          "targets": "星期 一 我 不 高兴",
+          "patterns": "G-bu G-date",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今年是二零二六年，去年是二零二五年。",
+          "words": "今年 是 二 零 二 六 年 ， 去年 是 二 零 二 五 年 。",
+          "meaning": "This year is 2026, and last year was 2025.",
+          "targets": "今年 是 二 零 六 年 去年 五",
+          "patterns": "G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "明年是二零二七年。",
+          "words": "明年 是 二 零 二 七 年 。",
+          "meaning": "Next year is 2027.",
+          "targets": "明年 是 二 零 七 年",
+          "patterns": "G-date G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天是五月四号。",
+          "words": "明天 是 五 月 四 号 。",
+          "meaning": "Tomorrow is the fourth of May.",
+          "targets": "明天 是 五 月 四 号",
+          "patterns": "G-date G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        }
+      ],
+      "questions": [
+        {
+          "id": "days-dates-q1",
+          "kind": "choice",
+          "prompt": "In the story, what is the date tomorrow?",
+          "options": "五月三号 / 五月四号 / 五月二号 / 六月四号",
+          "answers": "五月四号",
+          "words": "五 月 三 号 四 二 六",
+          "why": "The last line says 明天是五月四号. Today is the third (今天是五月三号) and yesterday was the second."
+        },
+        {
+          "id": "days-dates-q2",
+          "kind": "choice",
+          "prompt": "In the story, on which day of the week is the speaker not happy?",
+          "options": "星期天 / 星期一 / 星期六 / 星期二",
+          "answers": "星期一",
+          "words": "星期 星期天 一 六 二",
+          "why": "The story says 星期一我不高兴: on Monday. On Sundays (星期天) the speaker is happy, and Saturday is only yesterday."
+        },
+        {
+          "id": "days-dates-q3",
+          "kind": "typed",
+          "prompt": "Write in characters: Today is Tuesday.",
+          "options": "",
+          "answers": "今天是星期二",
+          "words": "今天 是 星期 二",
+          "why": "A weekday is 星期 and a number: 星期二. Put the time word first: 今天是星期二."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "clock-time",
@@ -8706,9 +10928,710 @@
       "skills": "Q3",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "现在是几点？",
+          "words": "现在 是 几 点 ？",
+          "meaning": "What time is it now?",
+          "targets": "现在 是 几 点",
+          "patterns": "G-clock G-question-word G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是三点。",
+          "words": "现在 是 三 点 。",
+          "meaning": "It is three o'clock now.",
+          "targets": "现在 是 三 点",
+          "patterns": "G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是九点。",
+          "words": "现在 是 九 点 。",
+          "meaning": "It is nine o'clock now.",
+          "targets": "现在 是 九 点",
+          "patterns": "G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是四点。",
+          "words": "现在 是 四 点 。",
+          "meaning": "It is four o'clock now.",
+          "targets": "现在 是 四 点",
+          "patterns": "G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是六点。",
+          "words": "现在 是 六 点 。",
+          "meaning": "It is six o'clock now.",
+          "targets": "现在 是 六 点",
+          "patterns": "G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是七点。",
+          "words": "现在 是 七 点 。",
+          "meaning": "It is seven o'clock now.",
+          "targets": "现在 是 七 点",
+          "patterns": "G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是八点。",
+          "words": "现在 是 八 点 。",
+          "meaning": "It is eight o'clock now.",
+          "targets": "现在 是 八 点",
+          "patterns": "G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在不是七点。",
+          "words": "现在 不 是 七 点 。",
+          "meaning": "It is not seven o'clock now.",
+          "targets": "现在 不 是 七 点",
+          "patterns": "G-bu G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在不是八点。",
+          "words": "现在 不 是 八 点 。",
+          "meaning": "It is not eight o'clock now.",
+          "targets": "现在 不 是 八 点",
+          "patterns": "G-bu G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请问，现在几点？",
+          "words": "请问 ， 现在 几 点 ？",
+          "meaning": "Excuse me, what time is it now?",
+          "targets": "请问 现在 几 点",
+          "patterns": "G-clock G-question-word G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在不是五点。",
+          "words": "现在 不 是 五 点 。",
+          "meaning": "It is not five o'clock now.",
+          "targets": "现在 不 是 五 点",
+          "patterns": "G-bu G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在我很高兴。",
+          "words": "现在 我 很 高兴 。",
+          "meaning": "I am very happy now.",
+          "targets": "现在 我 很 高兴",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是五点半。",
+          "words": "现在 是 五 点 半 。",
+          "meaning": "It is half past five now.",
+          "targets": "现在 是 五 点 半",
+          "patterns": "G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是十点半。",
+          "words": "现在 是 十 点 半 。",
+          "meaning": "It is half past ten now.",
+          "targets": "现在 是 十 点 半",
+          "patterns": "G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是九点半。",
+          "words": "现在 是 九 点 半 。",
+          "meaning": "It is half past nine now.",
+          "targets": "现在 是 九 点 半",
+          "patterns": "G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个时候我很高兴。",
+          "words": "那个 时候 我 很 高兴 。",
+          "meaning": "I was very happy at that time.",
+          "targets": "那个 时候 我 很 高兴",
+          "patterns": "G-demonstrative G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个时候我是学生。",
+          "words": "那个 时候 我 是 学生 。",
+          "meaning": "I was a student at that time.",
+          "targets": "那个 时候 我 是 学生",
+          "patterns": "G-demonstrative G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个时候我很高兴。",
+          "words": "这个 时候 我 很 高兴 。",
+          "meaning": "I am very happy at this time.",
+          "targets": "这个 时候 我 很 高兴",
+          "patterns": "G-demonstrative G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个时间好吗？",
+          "words": "这个 时间 好 吗 ？",
+          "meaning": "Is this time all right?",
+          "targets": "这个 时间 好",
+          "patterns": "G-demonstrative G-ma G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个时间很好。",
+          "words": "这个 时间 很 好 。",
+          "meaning": "This time is very good.",
+          "targets": "这个 时间 很 好",
+          "patterns": "G-demonstrative G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个时间不好。",
+          "words": "那个 时间 不 好 。",
+          "meaning": "That time is not good.",
+          "targets": "那个 时间 不 好",
+          "patterns": "G-bu G-demonstrative G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "五分钟，好吗？",
+          "words": "五 分钟 ， 好 吗 ？",
+          "meaning": "Five minutes, all right?",
+          "targets": "五 分钟 好",
+          "patterns": "G-clock G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "十分钟，好吗？",
+          "words": "十 分钟 ， 好 吗 ？",
+          "meaning": "Ten minutes, all right?",
+          "targets": "十 分钟 好",
+          "patterns": "G-clock G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "三十分钟，好吗？",
+          "words": "三 十 分钟 ， 好 吗 ？",
+          "meaning": "Thirty minutes, all right?",
+          "targets": "三 十 分钟 好",
+          "patterns": "G-clock G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "一小时，好吗？",
+          "words": "一 小时 ， 好 吗 ？",
+          "meaning": "One hour, all right?",
+          "targets": "一 小时 好",
+          "patterns": "G-clock G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "三小时，好吗？",
+          "words": "三 小时 ， 好 吗 ？",
+          "meaning": "Three hours, all right?",
+          "targets": "三 小时 好",
+          "patterns": "G-clock G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是九点零五分。",
+          "words": "现在 是 九 点 零 五 分 。",
+          "meaning": "It is five past nine now.",
+          "targets": "现在 是 九 点 零 五 分",
+          "patterns": "G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是五点二十分。",
+          "words": "现在 是 五 点 二 十 分 。",
+          "meaning": "It is twenty past five now.",
+          "targets": "现在 是 五 点 二 十 分",
+          "patterns": "G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是十二点半。",
+          "words": "现在 是 十 二 点 半 。",
+          "meaning": "It is half past twelve now.",
+          "targets": "现在 是 十 二 点 半",
+          "patterns": "G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是三点半吗？",
+          "words": "现在 是 三 点 半 吗 ？",
+          "meaning": "Is it half past three now?",
+          "targets": "现在 是 三 点 半",
+          "patterns": "G-clock G-ma G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在不是九点半。",
+          "words": "现在 不 是 九 点 半 。",
+          "meaning": "It is not half past nine now.",
+          "targets": "现在 不 是 九 点 半",
+          "patterns": "G-bu G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "一小时是六十分钟。",
+          "words": "一 小时 是 六 十 分钟 。",
+          "meaning": "One hour is sixty minutes.",
+          "targets": "一 小时 是 六 十 分钟",
+          "patterns": "G-clock G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "半小时是三十分钟。",
+          "words": "半 小时 是 三 十 分钟 。",
+          "meaning": "Half an hour is thirty minutes.",
+          "targets": "半 小时 是 三 十 分钟",
+          "patterns": "G-clock G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "十分钟，不是一小时。",
+          "words": "十 分钟 ， 不 是 一 小时 。",
+          "meaning": "Ten minutes is not an hour.",
+          "targets": "十 分钟 不 是 一 小时",
+          "patterns": "G-bu G-clock G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个时候我和他都是学生。",
+          "words": "那个 时候 我 和 他 都 是 学生 。",
+          "meaning": "He and I were both students at that time.",
+          "targets": "那个 时候 我 和 他 都 是 学生",
+          "patterns": "G-conj-he G-demonstrative G-shi G-time G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个时候我的朋友都是学生。",
+          "words": "那个 时候 我 的 朋友 都 是 学生 。",
+          "meaning": "My friends were all students at that time.",
+          "targets": "那个 时候 我 朋友 都 是 学生",
+          "patterns": "G-de G-demonstrative G-shi G-time G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个时候老师和学生都很高兴。",
+          "words": "这个 时候 老师 和 学生 都 很 高兴 。",
+          "meaning": "At this time the teacher and the students are all very happy.",
+          "targets": "这个 时候 老师 和 学生 都 很 高兴",
+          "patterns": "G-conj-he G-demonstrative G-hen G-time G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期一的时间很好。",
+          "words": "星期 一 的 时间 很 好 。",
+          "meaning": "Monday is a good time.",
+          "targets": "星期 一 时间 很 好",
+          "patterns": "G-date G-de G-hen G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期二的时间好吗？",
+          "words": "星期 二 的 时间 好 吗 ？",
+          "meaning": "Is Tuesday a good time?",
+          "targets": "星期 二 时间 好",
+          "patterns": "G-date G-de G-ma G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期日的时间也很好。",
+          "words": "星期日 的 时间 也 很 好 。",
+          "meaning": "Sunday is a good time too.",
+          "targets": "星期日 时间 也 很 好",
+          "patterns": "G-date G-de G-hen G-time G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在不是三点，是五点。",
+          "words": "现在 不 是 三 点 ， 是 五 点 。",
+          "meaning": "It is not three o'clock now, it is five o'clock.",
+          "targets": "现在 不 是 三 点 五",
+          "patterns": "G-bu G-clock G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是五月三号，现在是三点十分。",
+          "words": "今天 是 五 月 三 号 ， 现在 是 三 点 十 分 。",
+          "meaning": "Today is the third of May, and it is ten past three now.",
+          "targets": "今天 是 五 月 三 号 现在 点 十 分",
+          "patterns": "G-clock G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是三点，不是三点半。",
+          "words": "现在 是 三 点 ， 不 是 三 点 半 。",
+          "meaning": "It is three o'clock now, not half past three.",
+          "targets": "现在 是 三 点 不 半",
+          "patterns": "G-bu G-clock G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是三点十分，不是三点半。",
+          "words": "现在 是 三 点 十 分 ， 不 是 三 点 半 。",
+          "meaning": "It is ten past three now, not half past three.",
+          "targets": "现在 是 三 点 十 分 不 半",
+          "patterns": "G-bu G-clock G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是九点零五分，不是九点十分。",
+          "words": "现在 是 九 点 零 五 分 ， 不 是 九 点 十 分 。",
+          "meaning": "It is five past nine now, not ten past nine.",
+          "targets": "现在 是 九 点 零 五 分 不 十",
+          "patterns": "G-bu G-clock G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是三点半，不是三点。",
+          "words": "现在 是 三 点 半 ， 不 是 三 点 。",
+          "meaning": "It is half past three now, not three o'clock.",
+          "targets": "现在 是 三 点 半 不",
+          "patterns": "G-bu G-clock G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是星期一，现在是三点半。",
+          "words": "今天 是 星期 一 ， 现在 是 三 点 半 。",
+          "meaning": "Today is Monday, and it is half past three now.",
+          "targets": "今天 是 星期 一 现在 三 点 半",
+          "patterns": "G-clock G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在不是三点，是三点半。",
+          "words": "现在 不 是 三 点 ， 是 三 点 半 。",
+          "meaning": "It is not three o'clock now, it is half past three.",
+          "targets": "现在 不 是 三 点 半",
+          "patterns": "G-bu G-clock G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "一小时是六十分钟，半小时是三十分钟。",
+          "words": "一 小时 是 六 十 分钟 ， 半 小时 是 三 十 分钟 。",
+          "meaning": "One hour is sixty minutes, and half an hour is thirty minutes.",
+          "targets": "一 小时 是 六 十 分钟 半 三",
+          "patterns": "G-clock G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "一小时不是十分钟，是六十分钟。",
+          "words": "一 小时 不 是 十 分钟 ， 是 六 十 分钟 。",
+          "meaning": "One hour is not ten minutes, it is sixty minutes.",
+          "targets": "一 小时 不 是 十 分钟 六",
+          "patterns": "G-bu G-clock G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "半小时是三十分钟，不是十分钟。",
+          "words": "半 小时 是 三 十 分钟 ， 不 是 十 分钟 。",
+          "meaning": "Half an hour is thirty minutes, not ten minutes.",
+          "targets": "半 小时 是 三 十 分钟 不",
+          "patterns": "G-bu G-clock G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个时候我是学生，他是老师。",
+          "words": "那个 时候 我 是 学生 ， 他 是 老师 。",
+          "meaning": "At that time I was a student, and he was a teacher.",
+          "targets": "那个 时候 我 是 学生 他 老师",
+          "patterns": "G-demonstrative G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个时候我很高兴，现在我也很高兴。",
+          "words": "那个 时候 我 很 高兴 ， 现在 我 也 很 高兴 。",
+          "meaning": "I was very happy at that time, and I am very happy now too.",
+          "targets": "那个 时候 我 很 高兴 现在 也",
+          "patterns": "G-demonstrative G-hen G-time G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "那个时候我不认识他，现在他是我的朋友。",
+          "words": "那个 时候 我 不 认识 他 ， 现在 他 是 我 的 朋友 。",
+          "meaning": "I did not know him then, but now he is my friend.",
+          "targets": "那个 时候 我 不 认识 他 现在 是 朋友",
+          "patterns": "G-bu G-de G-demonstrative G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "三点半，这个时间好吗？",
+          "words": "三 点 半 ， 这个 时间 好 吗 ？",
+          "meaning": "Half past three, is that time all right?",
+          "targets": "三 点 半 这个 时间 好",
+          "patterns": "G-clock G-demonstrative G-ma G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期一三点，这个时间好吗？",
+          "words": "星期 一 三 点 ， 这个 时间 好 吗 ？",
+          "meaning": "Monday at three, is this time all right?",
+          "targets": "星期 一 三 点 这个 时间 好",
+          "patterns": "G-clock G-date G-demonstrative G-ma G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "这个时间很好，那个时间不好。",
+          "words": "这个 时间 很 好 ， 那个 时间 不 好 。",
+          "meaning": "This time is good, and that time is not.",
+          "targets": "这个 时间 很 好 那个 不",
+          "patterns": "G-bu G-demonstrative G-hen G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "三点，四点，五点。",
+          "words": "三 点 ， 四 点 ， 五 点 。",
+          "meaning": "Three o'clock, four o'clock, five o'clock.",
+          "targets": "三 点 四 五",
+          "patterns": "",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "list"
+        },
+        {
+          "text": "三点十分。",
+          "words": "三 点 十 分 。",
+          "meaning": "Ten past three.",
+          "targets": "三 点 十 分",
+          "patterns": "G-clock",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase"
+        },
+        {
+          "text": "三点半。",
+          "words": "三 点 半 。",
+          "meaning": "Half past three.",
+          "targets": "三 点 半",
+          "patterns": "G-clock",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "phrase"
+        }
+      ],
+      "story": [
+        {
+          "text": "朋友，请问，现在是几点？",
+          "words": "朋友 ， 请问 ， 现在 是 几 点 ？",
+          "meaning": "Friend, excuse me, what time is it now?",
+          "targets": "朋友 请问 现在 是 几 点",
+          "patterns": "G-clock G-question-word G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是三点十分。",
+          "words": "现在 是 三 点 十 分 。",
+          "meaning": "It is ten past three.",
+          "targets": "现在 是 三 点 十 分",
+          "patterns": "G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "半小时，好吗？",
+          "words": "半 小时 ， 好 吗 ？",
+          "meaning": "Half an hour, all right?",
+          "targets": "半 小时 好",
+          "patterns": "G-clock G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "三点半，这个时间很好。",
+          "words": "三 点 半 ， 这个 时间 很 好 。",
+          "meaning": "Half past three, that time is very good.",
+          "targets": "三 点 半 这个 时间 很 好",
+          "patterns": "G-clock G-demonstrative G-hen G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "好，谢谢！",
+          "words": "好 ， 谢谢 ！",
+          "meaning": "Good, thank you!",
+          "targets": "好 谢谢",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "不客气。",
+          "words": "不客气 。",
+          "meaning": "You are welcome.",
+          "targets": "不客气",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "再见！",
+          "words": "再见 ！",
+          "meaning": "Goodbye!",
+          "targets": "再见",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        }
+      ],
+      "questions": [
+        {
+          "id": "clock-time-q1",
+          "kind": "choice",
+          "prompt": "In the story, what time is it now?",
+          "options": "三点十分 / 三点半 / 十点十分 / 三点二十分",
+          "answers": "三点十分",
+          "words": "三 点 十 分 半 二",
+          "why": "The friend asks 现在是几点？ and the answer is 现在是三点十分. 三点半 is the time they agree on later."
+        },
+        {
+          "id": "clock-time-q2",
+          "kind": "choice",
+          "prompt": "At what time do the two friends decide on in the story?",
+          "options": "三点 / 三点十分 / 三点半 / 四点半",
+          "answers": "三点半",
+          "words": "三 点 十 分 半 四",
+          "why": "The friends decide on 三点半, half past three, and say the time is 很好. 三点十分 is the time at the start of the story."
+        },
+        {
+          "id": "clock-time-q3",
+          "kind": "typed",
+          "prompt": "Write in characters: It is half past three now.",
+          "options": "",
+          "answers": "现在是三点半|现在三点半|现在是三点三十分",
+          "words": "现在 是 三 点 半 十 分",
+          "why": "Clock time is the number and 点: 三点. Half past is 半 after 点: 三点半. There is no 个 between 三 and 点."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "parts-of-day",
@@ -8719,9 +11642,820 @@
       "skills": "",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "现在是上午。",
+          "words": "现在 是 上午 。",
+          "meaning": "It is morning now.",
+          "targets": "现在 是 上午",
+          "patterns": "G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在不是上午。",
+          "words": "现在 不 是 上午 。",
+          "meaning": "It is not morning now.",
+          "targets": "现在 不 是 上午",
+          "patterns": "G-bu G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "上午好！",
+          "words": "上午 好 ！",
+          "meaning": "Good morning!",
+          "targets": "上午 好",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是上午吗？",
+          "words": "现在 是 上午 吗 ？",
+          "meaning": "Is it morning now?",
+          "targets": "现在 是 上午",
+          "patterns": "G-ma G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是下午。",
+          "words": "现在 是 下午 。",
+          "meaning": "It is afternoon now.",
+          "targets": "现在 是 下午",
+          "patterns": "G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "下午好！",
+          "words": "下午 好 ！",
+          "meaning": "Good afternoon!",
+          "targets": "下午 好",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在不是下午。",
+          "words": "现在 不 是 下午 。",
+          "meaning": "It is not afternoon now.",
+          "targets": "现在 不 是 下午",
+          "patterns": "G-bu G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是下午吗？",
+          "words": "现在 是 下午 吗 ？",
+          "meaning": "Is it afternoon now?",
+          "targets": "现在 是 下午",
+          "patterns": "G-ma G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是中午。",
+          "words": "现在 是 中午 。",
+          "meaning": "It is noon now.",
+          "targets": "现在 是 中午",
+          "patterns": "G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在不是中午。",
+          "words": "现在 不 是 中午 。",
+          "meaning": "It is not noon now.",
+          "targets": "现在 不 是 中午",
+          "patterns": "G-bu G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是中午吗？",
+          "words": "现在 是 中午 吗 ？",
+          "meaning": "Is it noon now?",
+          "targets": "现在 是 中午",
+          "patterns": "G-ma G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "早上好！",
+          "words": "早上 好 ！",
+          "meaning": "Good morning!",
+          "targets": "早上 好",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是早上。",
+          "words": "现在 是 早上 。",
+          "meaning": "It is early morning now.",
+          "targets": "现在 是 早上",
+          "patterns": "G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在不是早上。",
+          "words": "现在 不 是 早上 。",
+          "meaning": "It is not early morning now.",
+          "targets": "现在 不 是 早上",
+          "patterns": "G-bu G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师，早上好！",
+          "words": "老师 ， 早上 好 ！",
+          "meaning": "Good morning, teacher!",
+          "targets": "老师 早上 好",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "晚上好！",
+          "words": "晚上 好 ！",
+          "meaning": "Good evening!",
+          "targets": "晚上 好",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是晚上。",
+          "words": "现在 是 晚上 。",
+          "meaning": "It is evening now.",
+          "targets": "现在 是 晚上",
+          "patterns": "G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在不是晚上。",
+          "words": "现在 不 是 晚上 。",
+          "meaning": "It is not evening now.",
+          "targets": "现在 不 是 晚上",
+          "patterns": "G-bu G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是白天。",
+          "words": "现在 是 白天 。",
+          "meaning": "It is daytime now.",
+          "targets": "现在 是 白天",
+          "patterns": "G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在不是白天。",
+          "words": "现在 不 是 白天 。",
+          "meaning": "It is not daytime now.",
+          "targets": "现在 不 是 白天",
+          "patterns": "G-bu G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是白天吗？",
+          "words": "现在 是 白天 吗 ？",
+          "meaning": "Is it daytime now?",
+          "targets": "现在 是 白天",
+          "patterns": "G-ma G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你早！",
+          "words": "你 早 ！",
+          "meaning": "Good morning! (to you)",
+          "targets": "你 早",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "大家早！",
+          "words": "大家 早 ！",
+          "meaning": "Good morning, everyone!",
+          "targets": "大家 早",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在很早。",
+          "words": "现在 很 早 。",
+          "meaning": "It is very early now.",
+          "targets": "现在 很 早",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在不早。",
+          "words": "现在 不 早 。",
+          "meaning": "It is not early now.",
+          "targets": "现在 不 早",
+          "patterns": "G-bu G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在很晚。",
+          "words": "现在 很 晚 。",
+          "meaning": "It is very late now.",
+          "targets": "现在 很 晚",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在不晚。",
+          "words": "现在 不 晚 。",
+          "meaning": "It is not late now.",
+          "targets": "现在 不 晚",
+          "patterns": "G-bu G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天很晚。",
+          "words": "今天 很 晚 。",
+          "meaning": "It is very late today.",
+          "targets": "今天 很 晚",
+          "patterns": "G-hen G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是上午九点。",
+          "words": "现在 是 上午 九 点 。",
+          "meaning": "It is nine in the morning now.",
+          "targets": "现在 是 上午 九 点",
+          "patterns": "G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是上午十点半。",
+          "words": "现在 是 上午 十 点 半 。",
+          "meaning": "It is half past ten in the morning now.",
+          "targets": "现在 是 上午 十 点 半",
+          "patterns": "G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是上午九点十分。",
+          "words": "现在 是 上午 九 点 十 分 。",
+          "meaning": "It is ten past nine in the morning now.",
+          "targets": "现在 是 上午 九 点 十 分",
+          "patterns": "G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是下午三点。",
+          "words": "现在 是 下午 三 点 。",
+          "meaning": "It is three in the afternoon now.",
+          "targets": "现在 是 下午 三 点",
+          "patterns": "G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是下午三点半。",
+          "words": "现在 是 下午 三 点 半 。",
+          "meaning": "It is half past three in the afternoon now.",
+          "targets": "现在 是 下午 三 点 半",
+          "patterns": "G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是下午五点十分。",
+          "words": "现在 是 下午 五 点 十 分 。",
+          "meaning": "It is ten past five in the afternoon now.",
+          "targets": "现在 是 下午 五 点 十 分",
+          "patterns": "G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是中午十二点半。",
+          "words": "现在 是 中午 十 二 点 半 。",
+          "meaning": "It is half past twelve at noon now.",
+          "targets": "现在 是 中午 十 二 点 半",
+          "patterns": "G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是中午十二点十分。",
+          "words": "现在 是 中午 十 二 点 十 分 。",
+          "meaning": "It is ten past twelve at noon now.",
+          "targets": "现在 是 中午 十 二 点 分",
+          "patterns": "G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在不是中午，是下午。",
+          "words": "现在 不 是 中午 ， 是 下午 。",
+          "meaning": "It is not noon now, it is afternoon.",
+          "targets": "现在 不 是 中午 下午",
+          "patterns": "G-bu G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是早上六点半。",
+          "words": "现在 是 早上 六 点 半 。",
+          "meaning": "It is half past six in the early morning now.",
+          "targets": "现在 是 早上 六 点 半",
+          "patterns": "G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天早上七点，好吗？",
+          "words": "明天 早上 七 点 ， 好 吗 ？",
+          "meaning": "Tomorrow morning at seven, all right?",
+          "targets": "明天 早上 七 点 好",
+          "patterns": "G-clock G-ma G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是晚上九点。",
+          "words": "现在 是 晚上 九 点 。",
+          "meaning": "It is nine in the evening now.",
+          "targets": "现在 是 晚上 九 点",
+          "patterns": "G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是晚上九点半。",
+          "words": "现在 是 晚上 九 点 半 。",
+          "meaning": "It is half past nine in the evening now.",
+          "targets": "现在 是 晚上 九 点 半",
+          "patterns": "G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "明天晚上八点，好吗？",
+          "words": "明天 晚上 八 点 ， 好 吗 ？",
+          "meaning": "Tomorrow evening at eight, all right?",
+          "targets": "明天 晚上 八 点 好",
+          "patterns": "G-clock G-ma G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "上午，中午和下午都是白天。",
+          "words": "上午 ， 中午 和 下午 都 是 白天 。",
+          "meaning": "Morning, noon and afternoon are all daytime.",
+          "targets": "上午 中午 和 下午 都 是 白天",
+          "patterns": "G-conj-he G-shi G-time G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "白天和晚上我都很高兴。",
+          "words": "白天 和 晚上 我 都 很 高兴 。",
+          "meaning": "I am happy both in the daytime and at night.",
+          "targets": "白天 和 晚上 我 都 很 高兴",
+          "patterns": "G-conj-he G-hen G-time G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是下午三点，是白天。",
+          "words": "现在 是 下午 三 点 ， 是 白天 。",
+          "meaning": "It is three in the afternoon now, and that is daytime.",
+          "targets": "现在 是 下午 三 点 白天",
+          "patterns": "G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是五点，很早。",
+          "words": "现在 是 五 点 ， 很 早 。",
+          "meaning": "It is five o'clock now, which is very early.",
+          "targets": "现在 是 五 点 很 早",
+          "patterns": "G-clock G-hen G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是早上四点，很早。",
+          "words": "现在 是 早上 四 点 ， 很 早 。",
+          "meaning": "It is four in the morning now, which is very early.",
+          "targets": "现在 是 早上 四 点 很 早",
+          "patterns": "G-clock G-hen G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是上午十点，不早。",
+          "words": "现在 是 上午 十 点 ， 不 早 。",
+          "meaning": "It is ten in the morning now, which is not early.",
+          "targets": "现在 是 上午 十 点 不 早",
+          "patterns": "G-bu G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是十二点，很晚。",
+          "words": "现在 是 十 二 点 ， 很 晚 。",
+          "meaning": "It is twelve o'clock now, which is very late.",
+          "targets": "现在 是 十 二 点 很 晚",
+          "patterns": "G-clock G-hen G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是晚上十点，很晚。",
+          "words": "现在 是 晚上 十 点 ， 很 晚 。",
+          "meaning": "It is ten at night now, which is very late.",
+          "targets": "现在 是 晚上 十 点 很 晚",
+          "patterns": "G-clock G-hen G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是下午五点，不晚。",
+          "words": "现在 是 下午 五 点 ， 不 晚 。",
+          "meaning": "It is five in the afternoon now, which is not late.",
+          "targets": "现在 是 下午 五 点 不 晚",
+          "patterns": "G-bu G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是上午，不是下午。",
+          "words": "现在 是 上午 ， 不 是 下午 。",
+          "meaning": "It is morning now, not afternoon.",
+          "targets": "现在 是 上午 不 下午",
+          "patterns": "G-bu G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是星期一，现在是上午九点。",
+          "words": "今天 是 星期 一 ， 现在 是 上午 九 点 。",
+          "meaning": "Today is Monday, and it is nine in the morning now.",
+          "targets": "今天 是 星期 一 现在 上午 九 点",
+          "patterns": "G-clock G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "上午我很高兴，下午我也很高兴。",
+          "words": "上午 我 很 高兴 ， 下午 我 也 很 高兴 。",
+          "meaning": "I am very happy in the morning, and I am very happy in the afternoon too.",
+          "targets": "上午 我 很 高兴 下午 也",
+          "patterns": "G-hen G-time G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天是星期一，现在是下午三点。",
+          "words": "今天 是 星期 一 ， 现在 是 下午 三 点 。",
+          "meaning": "Today is Monday, and it is three in the afternoon now.",
+          "targets": "今天 是 星期 一 现在 下午 三 点",
+          "patterns": "G-clock G-date G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是中午，不是下午。",
+          "words": "现在 是 中午 ， 不 是 下午 。",
+          "meaning": "It is noon now, not afternoon.",
+          "targets": "现在 是 中午 不 下午",
+          "patterns": "G-bu G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是中午十二点，不是晚上十二点。",
+          "words": "现在 是 中午 十 二 点 ， 不 是 晚上 十 二 点 。",
+          "meaning": "It is twelve noon now, not twelve at night.",
+          "targets": "现在 是 中午 十 二 点 不 晚上",
+          "patterns": "G-bu G-clock G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "白天是上午，中午和下午。",
+          "words": "白天 是 上午 ， 中午 和 下午 。",
+          "meaning": "Daytime is the morning, noon and afternoon.",
+          "targets": "白天 是 上午 中午 和 下午",
+          "patterns": "G-conj-he G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是早上七点，不是晚上七点。",
+          "words": "现在 是 早上 七 点 ， 不 是 晚上 七 点 。",
+          "meaning": "It is seven in the morning now, not seven at night.",
+          "targets": "现在 是 早上 七 点 不 晚上",
+          "patterns": "G-bu G-clock G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "今天早上我很高兴，晚上我也很高兴。",
+          "words": "今天 早上 我 很 高兴 ， 晚上 我 也 很 高兴 。",
+          "meaning": "I was very happy this morning, and I am very happy this evening too.",
+          "targets": "今天 早上 我 很 高兴 晚上 也",
+          "patterns": "G-hen G-time G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是晚上，不是白天。",
+          "words": "现在 是 晚上 ， 不 是 白天 。",
+          "meaning": "It is night now, not daytime.",
+          "targets": "现在 是 晚上 不 白天",
+          "patterns": "G-bu G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是下午三点，是白天，不是晚上。",
+          "words": "现在 是 下午 三 点 ， 是 白天 ， 不 是 晚上 。",
+          "meaning": "It is three in the afternoon now, which is daytime and not night.",
+          "targets": "现在 是 下午 三 点 白天 不 晚上",
+          "patterns": "G-bu G-clock G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你真早，我也很早。",
+          "words": "你 真 早 ， 我 也 很 早 。",
+          "meaning": "You are really early, and I am early too.",
+          "targets": "你 真 早 我 也 很",
+          "patterns": "G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师很早，学生也很早。",
+          "words": "老师 很 早 ， 学生 也 很 早 。",
+          "meaning": "The teacher is early, and the students are early too.",
+          "targets": "老师 很 早 学生 也",
+          "patterns": "G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我很早，你也很早。",
+          "words": "我 很 早 ， 你 也 很 早 。",
+          "meaning": "I am early, and you are early too.",
+          "targets": "我 很 早 你 也",
+          "patterns": "G-hen G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在很晚，不是白天。",
+          "words": "现在 很 晚 ， 不 是 白天 。",
+          "meaning": "It is very late now, and it is not daytime.",
+          "targets": "现在 很 晚 不 是 白天",
+          "patterns": "G-bu G-hen G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是晚上十点，很晚，不是白天。",
+          "words": "现在 是 晚上 十 点 ， 很 晚 ， 不 是 白天 。",
+          "meaning": "It is ten at night now, very late, and not daytime.",
+          "targets": "现在 是 晚上 十 点 很 晚 不 白天",
+          "patterns": "G-bu G-clock G-hen G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是早上，不是晚上。",
+          "words": "现在 是 早上 ， 不 是 晚上 。",
+          "meaning": "It is early morning now, not evening.",
+          "targets": "现在 是 早上 不 晚上",
+          "patterns": "G-bu G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在不晚，是下午三点。",
+          "words": "现在 不 晚 ， 是 下午 三 点 。",
+          "meaning": "It is not late now, it is three in the afternoon.",
+          "targets": "现在 不 晚 是 下午 三 点",
+          "patterns": "G-bu G-clock G-shi G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "早上，上午，中午，下午，晚上。",
+          "words": "早上 ， 上午 ， 中午 ， 下午 ， 晚上 。",
+          "meaning": "Early morning, morning, noon, afternoon, evening.",
+          "targets": "早上 上午 中午 下午 晚上",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "list"
+        }
+      ],
+      "story": [
+        {
+          "text": "现在是早上七点。",
+          "words": "现在 是 早上 七 点 。",
+          "meaning": "It is seven in the early morning.",
+          "targets": "现在 是 早上 七 点",
+          "patterns": "G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师，早！",
+          "words": "老师 ， 早 ！",
+          "meaning": "Good morning, teacher!",
+          "targets": "老师 早",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是上午十点。",
+          "words": "现在 是 上午 十 点 。",
+          "meaning": "It is ten in the morning.",
+          "targets": "现在 是 上午 十 点",
+          "patterns": "G-clock G-shi G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "同学们，上午好！",
+          "words": "同学 们 ， 上午 好 ！",
+          "meaning": "Good morning, class!",
+          "targets": "同学 上午 好",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是中午十二点。",
+          "words": "现在 是 中午 十 二 点 。",
+          "meaning": "It is twelve noon.",
+          "targets": "现在 是 中午 十 二 点",
+          "patterns": "G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是下午三点半，是白天。",
+          "words": "现在 是 下午 三 点 半 ， 是 白天 。",
+          "meaning": "It is half past three in the afternoon, and it is daytime.",
+          "targets": "现在 是 下午 三 点 半 白天",
+          "patterns": "G-clock G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "现在是晚上九点，很晚。",
+          "words": "现在 是 晚上 九 点 ， 很 晚 。",
+          "meaning": "It is nine in the evening, and it is very late.",
+          "targets": "现在 是 晚上 九 点 很 晚",
+          "patterns": "G-clock G-hen G-shi G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师，晚上好！",
+          "words": "老师 ， 晚上 好 ！",
+          "meaning": "Good evening, teacher!",
+          "targets": "老师 晚上 好",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        }
+      ],
+      "questions": [
+        {
+          "id": "parts-of-day-q1",
+          "kind": "choice",
+          "prompt": "In the story, which part of the day is it at half past three?",
+          "options": "上午 / 下午 / 中午 / 晚上",
+          "answers": "下午",
+          "words": "上午 下午 中午 晚上",
+          "why": "The story says 现在是下午三点半: half past three is in the afternoon (下午). 上午 is the morning, and 晚上 comes at nine."
+        },
+        {
+          "id": "parts-of-day-q2",
+          "kind": "choice",
+          "prompt": "In the story, when is it very late?",
+          "options": "早上 / 中午 / 下午 / 晚上",
+          "answers": "晚上",
+          "words": "早上 中午 下午 晚上",
+          "why": "The story says 现在是晚上九点，很晚: it is late in the evening (晚上). 早上 is early, which is 早."
+        },
+        {
+          "id": "parts-of-day-q3",
+          "kind": "typed",
+          "prompt": "Write in characters: It is the afternoon now.",
+          "options": "",
+          "answers": "现在是下午|现在下午",
+          "words": "现在 是 下午",
+          "why": "A part of the day is a time word and comes after 现在 and 是: 现在是下午."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "everyday-actions",
@@ -8732,9 +12466,1120 @@
       "skills": "G1 G3",
       "reviewedBy": "",
       "reviewedOn": "",
-      "sentences": [],
-      "story": [],
-      "questions": []
+      "sentences": [
+        {
+          "text": "我去中国。",
+          "words": "我 去 中国 。",
+          "meaning": "I am going to China.",
+          "targets": "我 去 中国",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你去吗？",
+          "words": "你 去 吗 ？",
+          "meaning": "Are you going?",
+          "targets": "你 去",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我不去。",
+          "words": "我 不 去 。",
+          "meaning": "I am not going.",
+          "targets": "我 不 去",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们明天去。",
+          "words": "我们 明天 去 。",
+          "meaning": "We are going tomorrow.",
+          "targets": "我们 明天 去",
+          "patterns": "G-personal-pronoun G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他昨天去了。",
+          "words": "他 昨天 去 了 。",
+          "meaning": "He went yesterday.",
+          "targets": "他 昨天 去",
+          "patterns": "G-le G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你来！",
+          "words": "你 来 ！",
+          "meaning": "Come!",
+          "targets": "你 来",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他明天来。",
+          "words": "他 明天 来 。",
+          "meaning": "He is coming tomorrow.",
+          "targets": "他 明天 来",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们来吗？",
+          "words": "你们 来 吗 ？",
+          "meaning": "Are you coming?",
+          "targets": "你们 来",
+          "patterns": "G-ma G-personal-pronoun",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请你来。",
+          "words": "请 你 来 。",
+          "meaning": "Please come.",
+          "targets": "请 你 来",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师今天不来。",
+          "words": "老师 今天 不 来 。",
+          "meaning": "The teacher is not coming today.",
+          "targets": "老师 今天 不 来",
+          "patterns": "G-bu G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你做什么？",
+          "words": "你 做 什么 ？",
+          "meaning": "What are you doing?",
+          "targets": "你 做 什么",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他做什么？",
+          "words": "他 做 什么 ？",
+          "meaning": "What is he doing?",
+          "targets": "他 做 什么",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们做什么？",
+          "words": "你们 做 什么 ？",
+          "meaning": "What are you doing?",
+          "targets": "你们 做 什么",
+          "patterns": "G-personal-pronoun G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你做什么工作？",
+          "words": "你 做 什么 工作 ？",
+          "meaning": "What do you do for a living?",
+          "targets": "你 做 什么 工作",
+          "patterns": "G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我今天工作。",
+          "words": "我 今天 工作 。",
+          "meaning": "I am working today.",
+          "targets": "我 今天 工作",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的工作很好。",
+          "words": "我 的 工作 很 好 。",
+          "meaning": "My job is very good.",
+          "targets": "我 工作 很 好",
+          "patterns": "G-de G-hen",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的工作怎么样？",
+          "words": "你 的 工作 怎么样 ？",
+          "meaning": "How is your job?",
+          "targets": "你 工作 怎么样",
+          "patterns": "G-de G-question-word",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我学习汉语。",
+          "words": "我 学习 汉语 。",
+          "meaning": "I study Chinese.",
+          "targets": "我 学习 汉语",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你学习中文吗？",
+          "words": "你 学习 中文 吗 ？",
+          "meaning": "Do you study Chinese?",
+          "targets": "你 学习 中文",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他们都学习汉语。",
+          "words": "他们 都 学习 汉语 。",
+          "meaning": "They all study Chinese.",
+          "targets": "他们 都 学习 汉语",
+          "patterns": "G-personal-pronoun G-ye-dou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你看！",
+          "words": "你 看 ！",
+          "meaning": "Look!",
+          "targets": "你 看",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请看！",
+          "words": "请 看 ！",
+          "meaning": "Please look!",
+          "targets": "请 看",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "大家看老师。",
+          "words": "大家 看 老师 。",
+          "meaning": "Everyone, look at the teacher.",
+          "targets": "大家 看 老师",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请看这个。",
+          "words": "请 看 这个 。",
+          "meaning": "Please look at this.",
+          "targets": "请 看 这个",
+          "patterns": "G-demonstrative",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请听！",
+          "words": "请 听 ！",
+          "meaning": "Please listen!",
+          "targets": "请 听",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你听！",
+          "words": "你 听 ！",
+          "meaning": "Listen!",
+          "targets": "你 听",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请听我说。",
+          "words": "请 听 我 说 。",
+          "meaning": "Please listen to me.",
+          "targets": "请 听 我 说",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "大家请听。",
+          "words": "大家 请 听 。",
+          "meaning": "Everyone, please listen.",
+          "targets": "大家 请 听",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我听老师说汉语。",
+          "words": "我 听 老师 说 汉语 。",
+          "meaning": "I listen to the teacher speaking Chinese.",
+          "targets": "我 听 老师 说 汉语",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你吃吗？",
+          "words": "你 吃 吗 ？",
+          "meaning": "Are you eating?",
+          "targets": "你 吃",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我不吃。",
+          "words": "我 不 吃 。",
+          "meaning": "I am not eating.",
+          "targets": "我 不 吃",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请吃！",
+          "words": "请 吃 ！",
+          "meaning": "Please, eat!",
+          "targets": "请 吃",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "谢谢，我不吃。",
+          "words": "谢谢 ， 我 不 吃 。",
+          "meaning": "No, thank you, I am not eating.",
+          "targets": "谢谢 我 不 吃",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "大家请吃吧。",
+          "words": "大家 请 吃 吧 。",
+          "meaning": "Everyone, please eat.",
+          "targets": "大家 请 吃",
+          "patterns": "G-ba",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你喝吗？",
+          "words": "你 喝 吗 ？",
+          "meaning": "Are you drinking?",
+          "targets": "你 喝",
+          "patterns": "G-ma",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我不喝。",
+          "words": "我 不 喝 。",
+          "meaning": "I am not drinking.",
+          "targets": "我 不 喝",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "请喝！",
+          "words": "请 喝 ！",
+          "meaning": "Please, drink!",
+          "targets": "请 喝",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "谢谢，我不喝。",
+          "words": "谢谢 ， 我 不 喝 。",
+          "meaning": "No, thank you, I am not drinking.",
+          "targets": "谢谢 我 不 喝",
+          "patterns": "G-bu",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "大家请喝吧。",
+          "words": "大家 请 喝 吧 。",
+          "meaning": "Everyone, please drink.",
+          "targets": "大家 请 喝",
+          "patterns": "G-ba",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期一，你们去中国吗？",
+          "words": "星期 一 ， 你们 去 中国 吗 ？",
+          "meaning": "Are you going to China on Monday?",
+          "targets": "星期 一 你们 去 中国",
+          "patterns": "G-date G-ma G-personal-pronoun",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友明天去中国。",
+          "words": "我 的 朋友 明天 去 中国 。",
+          "meaning": "My friend is going to China tomorrow.",
+          "targets": "我 朋友 明天 去 中国",
+          "patterns": "G-de G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们明年什么时候去中国？",
+          "words": "你们 明年 什么 时候 去 中国 ？",
+          "meaning": "When are you going to China next year?",
+          "targets": "你们 明年 什么 时候 去 中国",
+          "patterns": "G-personal-pronoun G-question-word G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和朋友都去中国。",
+          "words": "我 和 朋友 都 去 中国 。",
+          "meaning": "My friend and I are both going to China.",
+          "targets": "我 和 朋友 都 去 中国",
+          "patterns": "G-conj-he G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师和同学昨天都去了。",
+          "words": "老师 和 同学 昨天 都 去 了 。",
+          "meaning": "The teacher and the students all went yesterday.",
+          "targets": "老师 和 同学 昨天 都 去",
+          "patterns": "G-conj-he G-le G-time G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他昨天去了中国。",
+          "words": "他 昨天 去 了 中国 。",
+          "meaning": "He went to China yesterday.",
+          "targets": "他 昨天 去 中国",
+          "patterns": "G-le G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友明天来中国。",
+          "words": "我 的 朋友 明天 来 中国 。",
+          "meaning": "My friend is coming to China tomorrow.",
+          "targets": "我 朋友 明天 来 中国",
+          "patterns": "G-de G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们明天下午几点来？",
+          "words": "你们 明天 下午 几 点 来 ？",
+          "meaning": "What time are you coming tomorrow afternoon?",
+          "targets": "你们 明天 下午 几 点 来",
+          "patterns": "G-clock G-personal-pronoun G-question-word G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "医生和老师昨天都来了。",
+          "words": "医生 和 老师 昨天 都 来 了 。",
+          "meaning": "The doctor and the teacher both came yesterday.",
+          "targets": "医生 和 老师 昨天 都 来",
+          "patterns": "G-conj-he G-le G-time G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期一，你们都来吗？",
+          "words": "星期 一 ， 你们 都 来 吗 ？",
+          "meaning": "Are you all coming on Monday?",
+          "targets": "星期 一 你们 都 来",
+          "patterns": "G-date G-ma G-personal-pronoun G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你明年来中国吧。",
+          "words": "你 明年 来 中国 吧 。",
+          "meaning": "Come to China next year.",
+          "targets": "你 明年 来 中国",
+          "patterns": "G-ba G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "你的朋友做什么工作？",
+          "words": "你 的 朋友 做 什么 工作 ？",
+          "meaning": "What does your friend do for a living?",
+          "targets": "你 朋友 做 什么 工作",
+          "patterns": "G-de G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们星期一下午做什么？",
+          "words": "你们 星期 一 下午 做 什么 ？",
+          "meaning": "What are you doing on Monday afternoon?",
+          "targets": "你们 星期 一 下午 做 什么",
+          "patterns": "G-date G-personal-pronoun G-question-word G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师和同学明天做什么？",
+          "words": "老师 和 同学 明天 做 什么 ？",
+          "meaning": "What are the teacher and the students doing tomorrow?",
+          "targets": "老师 和 同学 明天 做 什么",
+          "patterns": "G-conj-he G-question-word G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "他的同学做什么工作？",
+          "words": "他 的 同学 做 什么 工作 ？",
+          "meaning": "What does his classmate do for a living?",
+          "targets": "他 同学 做 什么 工作",
+          "patterns": "G-de G-question-word",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和朋友明天都不工作。",
+          "words": "我 和 朋友 明天 都 不 工作 。",
+          "meaning": "My friend and I are both not working tomorrow.",
+          "targets": "我 和 朋友 明天 都 不 工作",
+          "patterns": "G-bu G-conj-he G-time G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期日，老师和同学也都不工作。",
+          "words": "星期日 ， 老师 和 同学 也 都 不 工作 。",
+          "meaning": "On Sundays the teacher and the students do not work either.",
+          "targets": "星期日 老师 和 同学 也 都 不 工作",
+          "patterns": "G-bu G-conj-he G-date G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们明天上午都工作。",
+          "words": "我们 明天 上午 都 工作 。",
+          "meaning": "We are all working tomorrow morning.",
+          "targets": "我们 明天 上午 都 工作",
+          "patterns": "G-personal-pronoun G-time G-ye-dou",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和朋友都学习汉语。",
+          "words": "我 和 朋友 都 学习 汉语 。",
+          "meaning": "My friend and I both study Chinese.",
+          "targets": "我 和 朋友 都 学习 汉语",
+          "patterns": "G-conj-he G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的同学都学习中文。",
+          "words": "我 的 同学 都 学习 中文 。",
+          "meaning": "My classmates all study Chinese.",
+          "targets": "我 同学 都 学习 中文",
+          "patterns": "G-de G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师和学生都学习汉语。",
+          "words": "老师 和 学生 都 学习 汉语 。",
+          "meaning": "The teacher and the students all study Chinese.",
+          "targets": "老师 和 学生 都 学习 汉语",
+          "patterns": "G-conj-he G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你明天下午学习汉语吗？",
+          "words": "你 明天 下午 学习 汉语 吗 ？",
+          "meaning": "Are you studying Chinese tomorrow afternoon?",
+          "targets": "你 明天 下午 学习 汉语",
+          "patterns": "G-ma G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你看，那个人是我的朋友。",
+          "words": "你 看 ， 那个 人 是 我 的 朋友 。",
+          "meaning": "Look, that person is my friend.",
+          "targets": "你 看 那个 人 是 我 朋友",
+          "patterns": "G-de G-demonstrative G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们看，这是我的同学。",
+          "words": "你们 看 ， 这 是 我 的 同学 。",
+          "meaning": "Look, this is my classmate.",
+          "targets": "你们 看 这 是 我 同学",
+          "patterns": "G-de G-demonstrative G-personal-pronoun G-shi",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "同学们，请看那个老师。",
+          "words": "同学 们 ， 请 看 那个 老师 。",
+          "meaning": "Class, please look at that teacher.",
+          "targets": "同学 请 看 那个 老师",
+          "patterns": "G-demonstrative",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "同学们，请听老师说汉语。",
+          "words": "同学 们 ， 请 听 老师 说 汉语 。",
+          "meaning": "Class, please listen to the teacher speaking Chinese.",
+          "targets": "同学 请 听 老师 说 汉语",
+          "patterns": "",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "大家请听我说汉语。",
+          "words": "大家 请 听 我 说 汉语 。",
+          "meaning": "Everyone, please listen to me speaking Chinese.",
+          "targets": "大家 请 听 我 说 汉语",
+          "patterns": "",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们都听老师说中文吗？",
+          "words": "你们 都 听 老师 说 中文 吗 ？",
+          "meaning": "Are you all listening to the teacher speaking Chinese?",
+          "targets": "你们 都 听 老师 说 中文",
+          "patterns": "G-ma G-personal-pronoun G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和朋友都不吃。",
+          "words": "我 和 朋友 都 不 吃 。",
+          "meaning": "My friend and I are both not eating.",
+          "targets": "我 和 朋友 都 不 吃",
+          "patterns": "G-bu G-conj-he G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你和你的朋友也吃吗？",
+          "words": "你 和 你 的 朋友 也 吃 吗 ？",
+          "meaning": "Are you and your friend eating too?",
+          "targets": "你 和 朋友 也 吃",
+          "patterns": "G-conj-he G-de G-ma G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友和同学都吃。",
+          "words": "我 的 朋友 和 同学 都 吃 。",
+          "meaning": "My friend and my classmates are all eating.",
+          "targets": "我 朋友 和 同学 都 吃",
+          "patterns": "G-conj-he G-de G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我和朋友都不喝。",
+          "words": "我 和 朋友 都 不 喝 。",
+          "meaning": "My friend and I are both not drinking.",
+          "targets": "我 和 朋友 都 不 喝",
+          "patterns": "G-bu G-conj-he G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "你和你的朋友也喝吗？",
+          "words": "你 和 你 的 朋友 也 喝 吗 ？",
+          "meaning": "Are you and your friend drinking too?",
+          "targets": "你 和 朋友 也 喝",
+          "patterns": "G-conj-he G-de G-ma G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友和同学都喝。",
+          "words": "我 的 朋友 和 同学 都 喝 。",
+          "meaning": "My friend and my classmates are all drinking.",
+          "targets": "我 朋友 和 同学 都 喝",
+          "patterns": "G-conj-he G-de G-ye-dou",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "我明年去中国，你也去吗？",
+          "words": "我 明年 去 中国 ， 你 也 去 吗 ？",
+          "meaning": "I am going to China next year. Are you going too?",
+          "targets": "我 明年 去 中国 你 也",
+          "patterns": "G-ma G-time G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我去中国，他也去中国。",
+          "words": "我 去 中国 ， 他 也 去 中国 。",
+          "meaning": "I am going to China, and he is going to China too.",
+          "targets": "我 去 中国 他 也",
+          "patterns": "G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们明天去，你们星期日去。",
+          "words": "我们 明天 去 ， 你们 星期日 去 。",
+          "meaning": "We are going tomorrow, and you are going on Sunday.",
+          "targets": "我们 明天 去 你们 星期日",
+          "patterns": "G-date G-personal-pronoun G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友明天来，你们也来吧。",
+          "words": "我 的 朋友 明天 来 ， 你们 也 来 吧 。",
+          "meaning": "My friend is coming tomorrow, so you come too.",
+          "targets": "我 朋友 明天 来 你们 也",
+          "patterns": "G-ba G-de G-personal-pronoun G-time G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师昨天来了，今天不来。",
+          "words": "老师 昨天 来 了 ， 今天 不 来 。",
+          "meaning": "The teacher came yesterday, but is not coming today.",
+          "targets": "老师 昨天 来 今天 不",
+          "patterns": "G-bu G-le G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他今年来中国，我明年去中国。",
+          "words": "他 今年 来 中国 ， 我 明年 去 中国 。",
+          "meaning": "He is coming to China this year, and I am going to China next year.",
+          "targets": "他 今年 来 中国 我 明年 去",
+          "patterns": "G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你今天做什么，明天做什么？",
+          "words": "你 今天 做 什么 ， 明天 做 什么 ？",
+          "meaning": "What are you doing today, and what are you doing tomorrow?",
+          "targets": "你 今天 做 什么 明天",
+          "patterns": "G-question-word G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我是老师，你做什么工作？",
+          "words": "我 是 老师 ， 你 做 什么 工作 ？",
+          "meaning": "I am a teacher. What do you do for a living?",
+          "targets": "我 是 老师 你 做 什么 工作",
+          "patterns": "G-question-word G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们今天上午做什么，下午做什么？",
+          "words": "你们 今天 上午 做 什么 ， 下午 做 什么 ？",
+          "meaning": "What are you doing this morning, and what are you doing this afternoon?",
+          "targets": "你们 今天 上午 做 什么 下午",
+          "patterns": "G-personal-pronoun G-question-word G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "星期一，我们都工作，星期日不工作。",
+          "words": "星期 一 ， 我们 都 工作 ， 星期日 不 工作 。",
+          "meaning": "We work on Mondays and do not work on Sundays.",
+          "targets": "星期 一 我们 都 工作 星期日 不",
+          "patterns": "G-bu G-date G-personal-pronoun G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的工作很好，我很高兴。",
+          "words": "我 的 工作 很 好 ， 我 很 高兴 。",
+          "meaning": "My job is very good, and I am very happy.",
+          "targets": "我 工作 很 好 高兴",
+          "patterns": "G-de G-hen",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我学习汉语，他学习中文。",
+          "words": "我 学习 汉语 ， 他 学习 中文 。",
+          "meaning": "I study Chinese, and he studies Chinese.",
+          "targets": "我 学习 汉语 他 中文",
+          "patterns": "",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你今天学习汉语，明天工作。",
+          "words": "你 今天 学习 汉语 ， 明天 工作 。",
+          "meaning": "You study Chinese today and work tomorrow.",
+          "targets": "你 今天 学习 汉语 明天 工作",
+          "patterns": "G-time",
+          "band": "medium",
+          "difficulty": 2,
+          "kind": "sentence"
+        },
+        {
+          "text": "老师说汉语，我们都学习汉语。",
+          "words": "老师 说 汉语 ， 我们 都 学习 汉语 。",
+          "meaning": "The teacher speaks Chinese, and we all study Chinese.",
+          "targets": "老师 说 汉语 我们 都 学习",
+          "patterns": "G-personal-pronoun G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你看，那个人是我的朋友，他是医生。",
+          "words": "你 看 ， 那个 人 是 我 的 朋友 ， 他 是 医生 。",
+          "meaning": "Look, that person is my friend, and he is a doctor.",
+          "targets": "你 看 那个 人 是 我 朋友 他 医生",
+          "patterns": "G-de G-demonstrative G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你们看，这是我的老师，她是中国人。",
+          "words": "你们 看 ， 这 是 我 的 老师 ， 她 是 中国 人 。",
+          "meaning": "Look, this is my teacher, and she is Chinese.",
+          "targets": "你们 看 这 是 我 老师 她 中国 人",
+          "patterns": "G-de G-demonstrative G-personal-pronoun G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我看老师，老师也看我。",
+          "words": "我 看 老师 ， 老师 也 看 我 。",
+          "meaning": "I look at the teacher, and the teacher looks at me too.",
+          "targets": "我 看 老师 也",
+          "patterns": "G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我听老师说汉语，你听朋友说中文。",
+          "words": "我 听 老师 说 汉语 ， 你 听 朋友 说 中文 。",
+          "meaning": "I listen to the teacher speaking Chinese, and you listen to a friend speaking Chinese.",
+          "targets": "我 听 老师 说 汉语 你 朋友 中文",
+          "patterns": "",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "你听，他说汉语，我说中文。",
+          "words": "你 听 ， 他 说 汉语 ， 我 说 中文 。",
+          "meaning": "Listen, he speaks Chinese, and I speak Chinese.",
+          "targets": "你 听 他 说 汉语 我 中文",
+          "patterns": "",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我听朋友说汉语，他听我说中文。",
+          "words": "我 听 朋友 说 汉语 ， 他 听 我 说 中文 。",
+          "meaning": "I listen to my friend speaking Chinese, and he listens to me speaking Chinese.",
+          "targets": "我 听 朋友 说 汉语 他 中文",
+          "patterns": "",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我们都吃，你也吃吧。",
+          "words": "我们 都 吃 ， 你 也 吃 吧 。",
+          "meaning": "We are all eating, so you eat too.",
+          "targets": "我们 都 吃 你 也",
+          "patterns": "G-ba G-personal-pronoun G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "谢谢，我不吃，你吃吧。",
+          "words": "谢谢 ， 我 不 吃 ， 你 吃 吧 。",
+          "meaning": "Thank you, I will not eat, so you eat.",
+          "targets": "谢谢 我 不 吃 你",
+          "patterns": "G-ba G-bu",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我不吃，我的朋友也不吃。",
+          "words": "我 不 吃 ， 我 的 朋友 也 不 吃 。",
+          "meaning": "I am not eating, and my friend is not eating either.",
+          "targets": "我 不 吃 朋友 也",
+          "patterns": "G-bu G-de G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "大家都喝，你也喝吧。",
+          "words": "大家 都 喝 ， 你 也 喝 吧 。",
+          "meaning": "We are all drinking, so you drink too.",
+          "targets": "大家 都 喝 你 也",
+          "patterns": "G-ba G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "谢谢，我不喝，你喝吧。",
+          "words": "谢谢 ， 我 不 喝 ， 你 喝 吧 。",
+          "meaning": "Thank you, I will not drink, so you drink.",
+          "targets": "谢谢 我 不 喝 你",
+          "patterns": "G-ba G-bu",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我不喝，我的朋友也不喝。",
+          "words": "我 不 喝 ， 我 的 朋友 也 不 喝 。",
+          "meaning": "I am not drinking, and my friend is not drinking either.",
+          "targets": "我 不 喝 朋友 也",
+          "patterns": "G-bu G-de G-ye-dou",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "吃，喝，看，听。",
+          "words": "吃 ， 喝 ， 看 ， 听 。",
+          "meaning": "Eat, drink, look, listen.",
+          "targets": "吃 喝 看 听",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "list"
+        },
+        {
+          "text": "去，来。",
+          "words": "去 ， 来 。",
+          "meaning": "Go, come.",
+          "targets": "去 来",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "list"
+        }
+      ],
+      "story": [
+        {
+          "text": "我是学生，我学习汉语。",
+          "words": "我 是 学生 ， 我 学习 汉语 。",
+          "meaning": "I am a student, and I study Chinese.",
+          "targets": "我 是 学生 学习 汉语",
+          "patterns": "G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "我的朋友是中国人，他是医生。",
+          "words": "我 的 朋友 是 中国 人 ， 他 是 医生 。",
+          "meaning": "My friend is Chinese, and he is a doctor.",
+          "targets": "我 朋友 是 中国 人 他 医生",
+          "patterns": "G-de G-shi",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他明天来，我很高兴。",
+          "words": "他 明天 来 ， 我 很 高兴 。",
+          "meaning": "He is coming tomorrow, and I am very happy.",
+          "targets": "他 明天 来 我 很 高兴",
+          "patterns": "G-hen G-time",
+          "band": "long",
+          "difficulty": 3,
+          "kind": "sentence"
+        },
+        {
+          "text": "他说汉语，我听。",
+          "words": "他 说 汉语 ， 我 听 。",
+          "meaning": "He speaks Chinese, and I listen.",
+          "targets": "他 说 汉语 我 听",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "晚上请吃，请喝！",
+          "words": "晚上 请 吃 ， 请 喝 ！",
+          "meaning": "In the evening, please eat and please drink!",
+          "targets": "晚上 请 吃 喝",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "他说谢谢。",
+          "words": "他 说 谢谢 。",
+          "meaning": "He says thank you.",
+          "targets": "他 说 谢谢",
+          "patterns": "",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        },
+        {
+          "text": "明年我去中国。",
+          "words": "明年 我 去 中国 。",
+          "meaning": "Next year I am going to China.",
+          "targets": "明年 我 去 中国",
+          "patterns": "G-time",
+          "band": "short",
+          "difficulty": 1,
+          "kind": "sentence"
+        }
+      ],
+      "questions": [
+        {
+          "id": "everyday-actions-q1",
+          "kind": "choice",
+          "prompt": "In the story, when does the friend come?",
+          "options": "明天 / 今天 / 昨天 / 明年",
+          "answers": "明天",
+          "words": "明天 今天 昨天 明年",
+          "why": "The story says 他明天来: he comes tomorrow. 明年 is when the speaker goes to China."
+        },
+        {
+          "id": "everyday-actions-q2",
+          "kind": "choice",
+          "prompt": "In the story, what does the speaker do next year?",
+          "options": "去中国 / 来中国 / 学习汉语 / 说汉语",
+          "answers": "去中国",
+          "words": "去 来 中国 学习 汉语 说",
+          "why": "The last line says 明年我去中国: the speaker goes to China next year. 学习汉语 is what the speaker does now."
+        },
+        {
+          "id": "everyday-actions-q3",
+          "kind": "typed",
+          "prompt": "Write in characters: I study Chinese.",
+          "options": "",
+          "answers": "我学习汉语|我学习中文",
+          "words": "我 学习 汉语 中文",
+          "why": "学习 is the verb and the language follows it: 我学习汉语. A time word, if there is one, goes before 学习."
+        }
+      ],
+      "contentComplete": true
     },
     {
       "id": "daily-routine",

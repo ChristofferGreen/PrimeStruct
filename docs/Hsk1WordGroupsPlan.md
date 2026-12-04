@@ -158,7 +158,7 @@ files are the source).
 - A drawn picture is named on the entry: `"image": "ren.svg"` (a file name of lower-case letters, digits, - and _, unique, in
   course/images/) and `"imageAlt": "A person standing and smiling"` (what the picture shows, in a sentence of at most 140
   bytes, no "picture of"). An entry has both or neither, and only picture entries have them. Words not drawn yet stay marked
-  `picture` without an image: groups 1 to 10 are drawn (33 pictures, see below); later groups are drawn with their
+  `picture` without an image: groups 1 to 15 are drawn (51 pictures, see below); later groups are drawn with their
   content leaves.
 - The style guide, for all pictures:
   - square, `viewBox="0 0 120 120"`, no width or height; each picture is its own rounded card (a 120 by 120 rounded
@@ -191,6 +191,11 @@ files are the source).
   同学, 大家, 小朋友; very-also-all has no concrete word (all contrast); numbers has 一 to 十 (零, 百 and 千 are contrast).
   That is 24 pictures. Groups 6 to 10 add 说, 口, 书, 猫, 狗, 杯子, 桌子, 椅子 and 电话 (33 in all). The pronouns, 请, 请问, 认识, 见, 没关系 and 没事 are contrast: none has a scene that cannot be read as another
   word.
+  Groups 11 to 15 add 18 (51 in all): the ten family words, 早上, 中午, 晚上, 白天, 吃, 喝, 看 and 听. A kin word has no scene of
+  its own, so the picture shows the pair and marks the person the word names with a red arrow above the head (爸爸 is
+  the man with the child, 弟弟 and 哥哥 are the same two boys with the arrow on the younger and on the older one); the
+  alt text says which figure carries the arrow. A part of the day is a sky drawn as an inset rounded panel, clipped to it
+  (`clipPath` is allowed, with `url(#id)` only), because there is no other way to show light and dark.
 
 ## 4. Stories
 

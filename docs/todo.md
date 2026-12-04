@@ -142,17 +142,17 @@ of sync with them.
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6726 | Measure words and question words of groups 7 and 9 have no noun or verb to stand with in their own group | ready | hsk1-tutor |
 | TODO-6727 | Slot rules refuse 认识 followed by 吗 and 不 followed by 和 (with) | ready | hsk1-tutor |
-| TODO-6706 | Write word groups 11 to 15: family, days, clock, parts of the day, everyday actions | ready | hsk1-tutor |
+| TODO-6736 | Slot rules refuse a number after 星期 before a pronoun, verb or 都, and a person word before 星期, 月 or 天 | ready | hsk1-tutor |
 | TODO-6741 | The learning path map page | ready | hsk1-tutor |
 | TODO-6742 | Step dots between stops and forks in the path | blocked | hsk1-tutor |
 | TODO-6743 | Region gates: a mixed skill check that opens the next region | blocked | hsk1-tutor |
 | TODO-6744 | Review camp and the Continue bar on the map | blocked | hsk1-tutor |
 | TODO-6745 | The learning path map becomes the home page | blocked | hsk1-tutor |
 | TODO-6746 | Region landscape art for the learning path | blocked | hsk1-tutor |
-| TODO-6707 | Write word groups 16 to 20: routine, food, meals, wants, shopping | deferred | hsk1-tutor |
+| TODO-6707 | Write word groups 16 to 20: routine, food, meals, wants, shopping | ready | hsk1-tutor |
 | TODO-6708 | Write word groups 21 to 25: towns, locations, getting around, school years | deferred | hsk1-tutor |
 | TODO-6709 | Write word groups 26 to 29: class, work and leisure, describing, weather and health | deferred | hsk1-tutor |
-| TODO-6710 | Slot rules for the words of groups 6 to 14 | deferred | hsk1-tutor |
+| TODO-6710 | Slot rules for the words of groups 6 to 14 | ready | hsk1-tutor |
 | TODO-6711 | Slot rules for the words of groups 15 to 22 | deferred | hsk1-tutor |
 | TODO-6712 | Slot rules for the words of groups 23 to 29 | deferred | hsk1-tutor |
 | TODO-6715 | Sentence templates for time, quality, measure, place and modal slots | deferred | hsk1-tutor |
@@ -623,6 +623,19 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: these two rules.
   - repro: add the sentence 这是什么？你认识吗？ to the questions group and run `python3 scripts/check_hsk1_course.py`: it reports the pair 认识 吗.
 
+- [ ] TODO-6736: Slot rules refuse a number after 星期 before a pronoun, verb or 都, and a person word before 星期, 月 or 天
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-04
+  - phase: HSK 1 tutor sentence practice (found by TODO-6706)
+  - parallel_track: hsk1-tutor
+  - scope: course/slots.json judges pairs of neighbouring words, so 星期一我不高兴, 星期一去中国吗, 星期一都来吗 and 星期一工作 are refused: the rule of a number refuses a pronoun, an action and 都 after it (right after 三, wrong after 星期一), and the rule of a person word refuses a measure after it, which 星期, 月 and 天 are (老师星期日也不工作). Groups 12 and 15 were written around the pairs with a comma after the weekday (星期一，我不高兴。). Let the rules see 星期 and a number as one weekday, or let a weekday end a time phrase, without letting 三 我 or 老师 个 through.
+  - acceptance:
+    - a group line with 星期一我不高兴, one with 老师星期日也不工作 and one with 星期一去中国 pass the course check
+    - 三我 and 老师个 stay refused, and the templates check stays green
+  - stop_rule: the rules of numbers and person words and the checker mirror of engine_slots.prime; no new engine feature.
+  - repro: put the sentence 星期一我不高兴。 (segmented 星期 一 我 不 高兴) into the days-dates group without a comma and run `python3 scripts/check_hsk1_course.py`: it reports the pair 一 我.
+
 - [ ] TODO-6562: Write word groups 11 to 29: examples, story, questions and pictures
   - owner: ai
   - status: deferred
@@ -650,27 +663,12 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the five groups; later groups get their own review leaf.
   - repro: open /coverage: the five groups are listed as waiting for a native-speaker review.
 
-- [ ] TODO-6706: Write word groups 11 to 15: family, days, clock, parts of the day, everyday actions
+- [ ] TODO-6707: Write word groups 16 to 20: routine, food, meals, wants, shopping
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6562)
   - parallel_track: hsk1-tutor
-  - scope: The work of TODO-6561 for family, days-dates, clock-time, parts-of-day and everyday-actions (54 words, 18 of them picture words): sentences in all three length bands so that each content word reaches 3 per band (TODO-6611), a story of 5 to 10 lines, 2 or 3 questions that meet docs/Hsk1QuestionGuide.md, the 18 pictures, then `contentComplete: true`. reviewedBy stays empty.
-  - acceptance:
-    - the five groups are `contentComplete` and `python3 scripts/check_hsk1_course.py` reports 0 problems
-    - `--gaps` shows 18 of 18 pictures drawn for these groups
-  - stop_rule: these five groups; the next five are TODO-6707.
-  - repro: `python3 scripts/check_hsk1_course.py --gaps` lists family to everyday-actions with 0/0/0 sentences, story 0, q 0 and `-` as state.
-
-- [ ] TODO-6707: Write word groups 16 to 20: routine, food, meals, wants, shopping
-  - owner: ai
-  - status: deferred
-  - deferred_reason: waits for TODO-6706
-  - created_at: 2026-12-04
-  - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6562)
-  - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6706
   - scope: The work of TODO-6561 for daily-routine, food-drink, meals-liking, wants-abilities and shopping (55 words, 29 picture words): sentences in all three bands, a story, 2 or 3 questions, the 29 pictures, `contentComplete: true`.
   - acceptance:
     - the five groups are `contentComplete` and the course check reports 0 problems
@@ -709,12 +707,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6710: Slot rules for the words of groups 6 to 14
   - owner: ai
-  - status: deferred
-  - deferred_reason: waits for the content of these groups (TODO-6561, TODO-6706) and for TODO-6588
+  - status: ready
   - created_at: 2026-12-04
   - phase: HSK 1 tutor content gaps (docs/Hsk1ContentGaps.md; slice of TODO-6620)
   - parallel_track: hsk1-tutor
-  - blocked_on: TODO-6706
   - scope: course/slots.json has no rule for 83 of the 92 words of groups 6 to 14 (this-and-that to clock-time; counting-things lacks 口 些 第 一半 遍). Write rules for the words the grader would otherwise call unsure: demonstratives, question words, 的, measure words and the nouns that take them, names and languages, family words, time and date words. Follow TODO-6620's scope and keep every rule passing the course check.
   - acceptance:
     - `--gaps` shows at most the words that are only ever given words in frames as having no rule, for these groups
