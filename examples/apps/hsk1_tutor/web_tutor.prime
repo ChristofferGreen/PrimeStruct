@@ -194,10 +194,10 @@ write_answer_controls([/std/html/Writer mut] page, [Item] item, [String] stem, [
     page.endElement("fieldset")
     return()
   }
-  open_tag(page, "label", "stem")
-  page.attribute("for", "answer")
+  open_tag(page, "div", "stem")
+  page.attribute("id", "stem")
   page.text(stem.view())
-  page.endElement("label")
+  page.endElement("div")
   if(item.scoring.view().equalsText("order")) {
     [vector<String>] words{order_words(prompt)}
     open_tag(page, "div", "chips")
@@ -220,6 +220,7 @@ write_answer_controls([/std/html/Writer mut] page, [Item] item, [String] stem, [
   page.voidElement("input")
   page.attribute("type", "text")
   page.attribute("id", "answer")
+  page.attribute("aria-labelledby", "stem")
   page.attribute("name", "answer")
   page.attribute("lang", "zh-Hans")
   page.attribute("autocomplete", "off")
@@ -434,13 +435,14 @@ write_word_question([/std/html/Writer mut] page, [Course] course, [Learner] lear
   } else {
     [String mut] stem{stringFrom("Type the Hanzi for: ")}
     stem.appendString(entry.gloss)
-    open_tag(page, "label", "stem")
-    page.attribute("for", "answer")
+    open_tag(page, "div", "stem")
+    page.attribute("id", "stem")
     page.text(stem.view())
-    page.endElement("label")
+    page.endElement("div")
     page.voidElement("input")
     page.attribute("type", "text")
     page.attribute("id", "answer")
+    page.attribute("aria-labelledby", "stem")
     page.attribute("name", "answer")
     page.attribute("lang", "zh-Hans")
     page.attribute("autocomplete", "off")

@@ -138,13 +138,14 @@ write_vocab_question([/std/html/Writer mut] page, [Course] course, [Learner] lea
   } else {
     [String mut] stem{stringFrom("Type the Hanzi for: ")}
     stem.appendString(entry.gloss)
-    open_tag(page, "label", "stem")
-    page.attribute("for", "answer")
+    open_tag(page, "div", "stem")
+    page.attribute("id", "stem")
     page.text(stem.view())
-    page.endElement("label")
+    page.endElement("div")
     page.voidElement("input")
     page.attribute("type", "text")
     page.attribute("id", "answer")
+    page.attribute("aria-labelledby", "stem")
     page.attribute("name", "answer")
     page.attribute("lang", "zh-Hans")
     page.attribute("autocomplete", "off")
