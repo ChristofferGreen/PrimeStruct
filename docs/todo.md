@@ -160,7 +160,6 @@ of sync with them.
 | TODO-6650 | Slot frames for time words and for words whose neighbours are other little words | ready | hsk1-tutor |
 | TODO-6655 | Answer frame for a noun: the question names the verb, the learner answers with the noun | ready | hsk1-tutor |
 | TODO-6652 | Slot frame search runs again on every request; keep it per turn | ready | hsk1-tutor |
-| TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | ready | hsk1-tutor |
 | TODO-6411 | An `import<"...">` line after an `import /std/x/*` line is not expanded | ready | import-resolver |
 | TODO-6413 | Example apps and the style guide's app sample use the surface style | ready | example-style |
 | TODO-6793 | Assigning a whole `array<T>` field of a struct is rejected | ready | vm-structs |
@@ -793,19 +792,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - a test pins each form; docs/spec/literals-and-composite-construction.md describes the rule
   - stop_rule: float literal typing from context; integer literals are TODO-6439.
   - repro: `[int effects(none)] main() { [f64] y{0.1}  [f64] z{0.1f64}  if(y == z) { return(0) }  return(1) }` with `primevm`: exits 1.
-
-- [ ] TODO-6410: The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios
-  - owner: ai
-  - status: ready
-  - created_at: 2026-12-03
-  - phase: HSK 1 tutor (found by TODO-6401)
-  - parallel_track: hsk1-tutor
-  - depends_on: TODO-6401
-  - scope: each skill has two withheld items, enough for one assessment form. Brief section 7 needs a fresh mixed form for every later attempt and an integrative scenario (listen to a meeting plan, read a message with a changed time, ask where to meet, answer with the time and place). Add a `form` field to `Item` (or a `course_forms.prime` table) naming the form an item belongs to, author a second and a third withheld item per skill, and author two integrative scenarios as item sequences with a rubric over time and place. The validator checks that every skill appears in every form and that no form item is in the practice rotation.
-  - acceptance:
-    - the course check fails when a form lacks a skill or an item is both withheld and a check; it passes with three forms and two scenarios
-    - full release gate green
-  - stop_rule: the data and its validator; running an assessment is TODO-6405.
 
 - [ ] TODO-6411: An `import<"...">` line after an `import /std/x/*` line is not expanded
   - owner: ai

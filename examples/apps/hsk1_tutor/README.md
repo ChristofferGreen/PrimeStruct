@@ -63,7 +63,8 @@ listens, with a message naming the file and the entry. `deploy/` has the contain
 ## The final assessment
 
 It unlocks when every skill is at your target level in every modality it needs and the syllabus coverage audit is
-complete and checked against the official text. One new withheld question per skill, mixed across the seven branches,
+complete and checked against the official text. One new withheld question per skill (every skill has one in each of three forms, A, B and C, and the two scenarios SC1 and SC2 are
+forms of their own: `form` in the items, checked by course_validate_forms.prime), mixed across the seven branches,
 then a three-step scenario (read a message with a changed time, ask where to meet, reply with time and place), then
 twelve vocabulary questions: words the course has taught, the ones seen least recently first, half Hanzi to meaning and
 half meaning to Hanzi (a real attempt records them on the word reviews; they are scored but do not decide the verdict). Nothing

@@ -1,0 +1,132 @@
+// Rules for the assessment forms (TODO-6410, brief section 7): every withheld item names the form it belongs to, every skill has
+// one withheld item in each of the three mixed forms A, B and C, a withheld item is never also a check in the practice
+// rotation, and the two integrative scenarios SC1 and SC2 are three steps (read a message with a changed time, ask where to
+// meet, reply with the time and the place) whose reply is scored by a rubric over a time and a place.
+
+import<"./course_types.prime">
+import<"./course_lookup.prime">
+import<"./course_validate_structure.prime">
+import /std/collections/*
+import /std/text/*
+import /std/text/view/*
+
+// A withheld item has a form from the known set; every other item has none.
+[effects(heap_alloc)]
+check_form_tag([Item] item, [Reference<Problems>] problems) {
+  [bool] withheld{item.role.view().equalsText("withheld")}
+  if(withheld && item.form.count() == 0) {
+    problems.report("item", item.id.view(), "a withheld item has no form")
+    return()
+  }
+  if(!withheld && item.form.count() > 0) {
+    problems.report("item", item.id.view(), "only a withheld item has a form")
+    return()
+  }
+  if(withheld && !list_has(textOf("A B C SC1 SC2"), " ", item.form.view())) {
+    problems.report("item", item.id.view(), "form is not A, B, C, SC1 or SC2")
+  }
+}
+
+// A withheld item never repeats a check item of its skill: the same prompt, answers and script would put the assessment
+// question in the practice rotation.
+[effects(heap_alloc)]
+check_withheld_is_not_check([vector<Item>] items, [Item] item, [Reference<Problems>] problems) {
+  if(!item.role.view().equalsText("withheld")) {
+    return()
+  }
+  for([i32 mut] n{0}; n < items.count(); ++n) {
+    [Item] other{items[n]}
+    if(other.role.view().equalsText("check") && other.skill.view().equals(item.skill.view()) &&
+       other.prompt.view().equals(item.prompt.view()) && other.answers.view().equals(item.answers.view()) &&
+       other.script.view().equals(item.script.view())) {
+      problems.reportWord("item", item.id.view(), "is also a check item, repeating the prompt, answers and script of", other.id.view())
+    }
+  }
+}
+
+// How many withheld items of `skill` are in `form`.
+[i32 effects(none)]
+count_form_items([vector<Item>] items, [StringView] skill, [StringView] form) {
+  [i32 mut] total{0}
+  for([i32 mut] n{0}; n < items.count(); ++n) {
+    if(items[n].role.view().equalsText("withheld") && items[n].skill.view().equals(skill) && items[n].form.view().equals(form)) {
+      total = total + 1
+    }
+  }
+  return(total)
+}
+
+// Every skill has exactly one withheld item in each of the forms A, B and C.
+[effects(heap_alloc)]
+check_skill_forms([vector<SkillNode>] skills, [vector<Item>] items, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < skills.count(); ++n) {
+    for([i32 mut] f{0}; f < 3; ++f) {
+      [StringView] form{list_piece(textOf("A B C"), " ", f)}
+      [i32] found{count_form_items(items, skills[n].id.view(), form)}
+      if(found == 0) {
+        problems.reportWord("skill", skills[n].id.view(), "has no withheld item in form", form)
+      }
+      if(found > 1) {
+        problems.reportWord("skill", skills[n].id.view(), "has more than one withheld item in form", form)
+      }
+    }
+  }
+}
+
+// The positions of the withheld items of `form`, in file order.
+[vector<i32> effects(heap_alloc)]
+form_steps([vector<Item>] items, [StringView] form) {
+  [vector<i32> mut] steps{vector<i32>()}
+  for([i32 mut] n{0}; n < items.count(); ++n) {
+    if(items[n].role.view().equalsText("withheld") && items[n].form.view().equals(form)) {
+      steps.push(n)
+    }
+  }
+  return(steps)
+}
+
+// Whether every accepted answer of `item` names a time (点) and a place (在).
+[bool effects(none)]
+answers_name_time_and_place([Item] item) {
+  for([i32 mut] n{0}; n < list_count(item.answers.view(), "|"); ++n) {
+    [StringView] answer{list_piece(item.answers.view(), "|", n)}
+    if(!answer.contains("点") || !answer.contains("在")) {
+      return(false)
+    }
+  }
+  return(true)
+}
+
+// A scenario is three steps: a message to read (C3), a question about the place (L2) and a reply (Q3) that a rubric scores
+// over the time and the place.
+[effects(heap_alloc)]
+check_scenario_form([vector<Item>] items, [StringView] form, [Reference<Problems>] problems) {
+  [vector<i32>] steps{form_steps(items, form)}
+  if(steps.count() != 3) {
+    problems.report("form", form, "a scenario has three steps: a message, a question about the place and a reply")
+    return()
+  }
+  if(!items[steps[0]].skill.view().equalsText("C3") || !items[steps[1]].skill.view().equalsText("L2") ||
+     !items[steps[2]].skill.view().equalsText("Q3")) {
+    problems.report("form", form, "the steps of a scenario are skills C3, L2 and Q3 in order")
+    return()
+  }
+  if(!items[steps[2]].scoring.view().equalsText("rubric")) {
+    problems.report("form", form, "the reply of a scenario is not scored by rubric")
+  }
+  if(!answers_name_time_and_place(items[steps[2]])) {
+    problems.report("form", form, "every answer to the reply of a scenario must name a time (点) and a place (在)")
+  }
+}
+
+// Every rule of this file over the item bank.
+[effects(heap_alloc)]
+validate_forms([vector<Item>] items, [vector<SkillNode>] skills, [Reference<Problems>] problems) {
+  for([i32 mut] n{0}; n < items.count(); ++n) {
+    check_form_tag(items[n], problems)
+    check_withheld_is_not_check(items, items[n], problems)
+  }
+  check_skill_forms(skills, items, problems)
+  check_scenario_form(items, textOf("SC1"), problems)
+  check_scenario_form(items, textOf("SC2"), problems)
+}

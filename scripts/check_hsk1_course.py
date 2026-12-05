@@ -14,7 +14,7 @@ Mirrored rules of the app's startup validator (TODO-6799): course_validate_leaks
 example, centroid, pronunciation words), _levels (three level-4 checks per asked modality), _wording (no hear/listen in a
 lesson while the app has no audio), _images (picture fields and complete-group pictures), the pinyin-option rule of _options
 (its syllable table is read from course_syllables.prime) and the item rules of _items (tags, vocabulary, annotation, points,
-items per skill). The app still refuses to start on anything the script misses: check_hsk1_startup.py runs the app itself.
+items per skill) and _forms (assessment forms A, B and C per skill, the two scenarios). The app still refuses to start on anything the script misses: check_hsk1_startup.py runs the app itself.
 What stays app-only: the picture files (scripts/check_hsk1_images.py) and the other validate files not listed here.
 
 Sentence tags (TODO-6584, docs/Hsk1SentencePracticePlan.md section 6): every item whose first answer is a sentence and every
@@ -1797,6 +1797,47 @@ def check_skill_items(skills, items):
         problem("placement items", "there must be exactly five placement items")
 
 
+def check_form_rules(items, skills):
+    """course_validate_forms.prime: form tags, no withheld item that is also a check, forms A, B and C per skill and the
+    two integrative scenarios SC1 and SC2."""
+    for name, item in items:
+        where = f"{name} {item.get('id', '?')}"
+        withheld = item.get("role") == "withheld"
+        form = item.get("form", "")
+        if withheld and not form:
+            problem(where, "a withheld item has no form")
+        elif not withheld and form:
+            problem(where, "only a withheld item has a form")
+        elif withheld and form not in ("A", "B", "C", "SC1", "SC2"):
+            problem(where, "form is not A, B, C, SC1 or SC2")
+        if withheld:
+            for _, other in items:
+                if (other.get("role") == "check" and other.get("skill") == item.get("skill")
+                        and other.get("prompt") == item.get("prompt") and other.get("answers") == item.get("answers")
+                        and other.get("script", "") == item.get("script", "")):
+                    problem(where, f"is also a check item, repeating the prompt, answers and script of {other.get('id')}")
+    withheld_items = [i for _, i in items if i.get("role") == "withheld"]
+    for skill in sorted(skills):
+        for form in ("A", "B", "C"):
+            found = sum(1 for i in withheld_items if i.get("skill") == skill and i.get("form", "") == form)
+            if found == 0:
+                problem(f"skill {skill}", f"has no withheld item in form {form}")
+            if found > 1:
+                problem(f"skill {skill}", f"has more than one withheld item in form {form}")
+    for form in ("SC1", "SC2"):
+        steps = [i for i in withheld_items if i.get("form", "") == form]
+        if len(steps) != 3:
+            problem(f"form {form}", "a scenario has three steps: a message, a question about the place and a reply")
+            continue
+        if [s.get("skill") for s in steps] != ["C3", "L2", "Q3"]:
+            problem(f"form {form}", "the steps of a scenario are skills C3, L2 and Q3 in order")
+            continue
+        if steps[2].get("scoring") != "rubric":
+            problem(f"form {form}", "the reply of a scenario is not scored by rubric")
+        if not all("点" in a and "在" in a for a in pieces(steps[2].get("answers", ""), "|")):
+            problem(f"form {form}", "every answer to the reply of a scenario must name a time (点) and a place (在)")
+
+
 def vocab_words(vocab):
     return [v["hanzi"] for v in vocab]
 
@@ -1920,6 +1961,7 @@ def main(report=False, gaps=False):
         check_item_rules(where, item, lessons, vocabulary, points)
         check_leak_rules(where, item, vocab, lessons)
     check_skill_items(sorted(skills), items)
+    check_form_rules(items, skills)
     check_level_four(skills, items)
     check_lesson_wording(lessons)
 

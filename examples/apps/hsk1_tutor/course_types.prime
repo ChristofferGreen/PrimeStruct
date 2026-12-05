@@ -76,7 +76,7 @@ Lesson() {
 }
 
 // One exercise item. `role` is "check" (ordinary practice), "remediation" (taught after a miss), "withheld" (assessment
-// only, never in the practice rotation) or "placement". `lesson` is the lesson after which the item may be used.
+// only, never in the practice rotation; it has a `form`) or "placement". `lesson` is the lesson after which the item may be used.
 // `words` are the annotated tokens of the prompt and the answer, multi-character words kept whole, so the vocabulary
 // limit is verifiable; `glossed` lists the words the item itself supplies (not required to be introduced). A
 // "placement" item may also `probe` words that no lesson has introduced yet: they are what it finds out, and its result
@@ -90,6 +90,10 @@ Item() {
   [String mut] id{String{}}
   [String mut] skill{String{}}
   [String mut] role{String{}}
+  // The assessment form a withheld item belongs to (TODO-6410): "A", "B" or "C" for the three mixed skill forms (every skill
+  // has exactly one withheld item in each) or "SC1" or "SC2" for the steps of an integrative scenario; empty for every other
+  // role. course_validate_forms.prime checks it.
+  [String mut] form{String{}}
   [i32 mut] lesson{0}
   [String mut] modality{String{}}
   [String mut] format{String{}}

@@ -2798,6 +2798,7 @@ are left unarchived.
 | TODO-6407 | The HSK 1 course data is compared with the official syllabus text and the inventory completed to 300 entries | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6408 | Every word the HSK 1 course teaches has a graded item, and 也 and 都 are practised | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6409 | The HSK 1 course teaches and practises the syllabus entries the inventory adds | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6410 | The HSK 1 course has a second withheld form per skill and the final assessment's integrative scenarios | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
 | TODO-6412 | HSK 1 tutor course content lives in JSON files loaded at startup | [2026-12.md](todo_archive/2026-12.md) | 2026-12-03 |
 | TODO-6414 | `String + String` needs `/std/text/view/*` imported, or it is reported as a non-numeric arithmetic operand | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6415 | `String + "literal"` and `"literal" + String` concatenate | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |

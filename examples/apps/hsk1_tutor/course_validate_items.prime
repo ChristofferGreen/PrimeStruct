@@ -12,6 +12,7 @@ import<"./course_validate_images.prime">
 import<"./course_validate_characters.prime">
 import<"./course_validate_slots.prime">
 import<"./course_validate_script.prime">
+import<"./course_validate_forms.prime">
 import<"./course_validate_path.prime">
 import<"./course_validate_usage.prime">
 import /std/collections/*
@@ -210,6 +211,7 @@ check_items([vector<Item>] items, [vector<SkillNode>] skills, [vector<VocabEntry
   validate_choice_items(items, skills, problems)
   validate_option_rules(items, vocab, problems)
   validate_leak_rules(items, lessons, vocab, problems)
+  validate_forms(items, skills, problems)
 }
 
 // Runs every rule over the course and returns what it found.

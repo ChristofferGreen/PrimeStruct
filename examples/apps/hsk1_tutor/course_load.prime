@@ -288,6 +288,7 @@ read_items([String] text, [string] name, [Reference<vector<Item>> mut] items, [R
     read_text(doc, entry, "id", file, n, items[at].id, error)
     read_text(doc, entry, "skill", file, n, items[at].skill, error)
     read_text(doc, entry, "role", file, n, items[at].role, error)
+    read_optional_text(doc, entry, "form", items[at].form)
     items[at].lesson = read_number(doc, entry, "lesson", file, n, error)
     read_text(doc, entry, "modality", file, n, items[at].modality, error)
     read_text(doc, entry, "format", file, n, items[at].format, error)
