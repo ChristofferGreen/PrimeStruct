@@ -291,39 +291,59 @@ private:
   // Grows a block of another arena: a new block here with its leading values, and the old one freed remotely.
   bool reallocateRemote(uint64_t address, uint64_t count, uint64_t & newAddress, std::string & error) {
     VmHeapCore *owner = arenaOf(address);
-    const bool isBytes = isByteAddress(address);
-    uint64_t oldBase = 0;
-    uint64_t oldCount = 0;
-    bool found = false;
-    if (owner != nullptr) {
-      const Guard guard(owner->lock_);
-      const auto block = isBytes ? owner->liveByteRegionAt(address) : owner->liveAllocationAt(address);
-      if (block != (isBytes ? owner->byteLive_.end() : owner->live_.end())) {
-        found = true;
-        oldBase = block->first;
-        oldCount = block->second.first;
-      }
-    }
-    if (!found) {
+    if (owner == nullptr) {
       error = "invalid heap realloc address in IR: " + std::to_string(address);
       return false;
     }
-    newAddress = 0;
-    if (count != 0) {
+    const bool isBytes = isByteAddress(address);
+    if (owner == this) {
       const Guard guard(lock_);
-      if (!(isBytes ? allocateBytesOwn(count, newAddress, error) : allocateOwn(count, newAddress, error))) {
+      return isBytes ? reallocateBytesOwn(address, count, newAddress, error)
+                     : reallocateOwn(address, count, newAddress, error);
+    }
+    if (count == 0) {
+      const Guard guard(owner->lock_);
+      const auto block = isBytes ? owner->liveByteRegionAt(address) : owner->liveAllocationAt(address);
+      if (block == (isBytes ? owner->byteLive_.end() : owner->live_.end())) {
+        error = "invalid heap realloc address in IR: " + std::to_string(address);
         return false;
       }
-      const uint64_t copied = std::min(oldCount, count);
-      if (isBytes) {
-        std::copy(owner->bytes.data() + oldBase, owner->bytes.data() + oldBase + copied,
-                  bytes.data() + byteOffsetOf(newAddress));
-      } else {
-        std::copy(owner->slots.data() + oldBase, owner->slots.data() + oldBase + copied,
-                  slots.data() + slotIndexOf(newAddress));
-      }
+      newAddress = 0;
+      owner->remoteFrees_.emplace_back(address, false);
+      __atomic_store_n(&owner->hasRemoteFrees_, true, __ATOMIC_RELAXED);
+      return true;
     }
-    return releaseRemote(address, false, error);
+    std::mutex *firstLock = lock_;
+    std::mutex *secondLock = owner->lock_;
+    if (firstLock == secondLock) {
+      secondLock = nullptr;
+    } else if (reinterpret_cast<std::uintptr_t>(secondLock) < reinterpret_cast<std::uintptr_t>(firstLock)) {
+      std::swap(firstLock, secondLock);
+    }
+    const Guard firstGuard(firstLock);
+    const Guard secondGuard(secondLock);
+    const auto block = isBytes ? owner->liveByteRegionAt(address) : owner->liveAllocationAt(address);
+    if (block == (isBytes ? owner->byteLive_.end() : owner->live_.end())) {
+      error = "invalid heap realloc address in IR: " + std::to_string(address);
+      return false;
+    }
+    const uint64_t oldBase = block->first;
+    const uint64_t oldCount = block->second.first;
+    newAddress = 0;
+    if (!(isBytes ? allocateBytesOwn(count, newAddress, error) : allocateOwn(count, newAddress, error))) {
+      return false;
+    }
+    const uint64_t copied = std::min(oldCount, count);
+    if (isBytes) {
+      std::copy(owner->bytes.data() + oldBase, owner->bytes.data() + oldBase + copied,
+                bytes.data() + byteOffsetOf(newAddress));
+    } else {
+      std::copy(owner->slots.data() + oldBase, owner->slots.data() + oldBase + copied,
+                slots.data() + slotIndexOf(newAddress));
+    }
+    owner->remoteFrees_.emplace_back(address, false);
+    __atomic_store_n(&owner->hasRemoteFrees_, true, __ATOMIC_RELAXED);
+    return true;
   }
 
   uint64_t slotIndexOf(uint64_t address) const { return (address & OffsetMask) / SlotBytes - slotBase_; }

@@ -2,6 +2,7 @@
 
 #include "primec/runtime/VmHeapArenas.h"
 
+#include <atomic>
 #include <cstdint>
 #include <string>
 #include <thread>
@@ -559,6 +560,224 @@ TEST_CASE("a thread reads the bytes of another thread's long block without the s
         other->core.byteAt(region) == nullptr && other->core.byteAt(region + Bytes - 1) == nullptr;
   }).join();
   CHECK(gone);
+}
+
+TEST_CASE("concurrent remote realloc and owner free/reuse do not race or corrupt copies") {
+  constexpr int Rounds = 150;
+  constexpr int Batch = 8;
+  constexpr uint64_t SlotCount = 8;
+  constexpr uint64_t ByteCount = 64;
+  VmHeapArenas arenas(TestSlotCapacity, TestByteCapacity);
+  std::string error;
+  VmHeapArena *worker = arenas.acquire(error);
+  REQUIRE(worker != nullptr);
+
+  for (int r = 0; r < Rounds; ++r) {
+    std::vector<uint64_t> slotBlocks(Batch, 0);
+    std::vector<uint64_t> byteBlocks(Batch, 0);
+    Owner main{arenas.main()};
+    for (int k = 0; k < Batch; ++k) {
+      slotBlocks[k] = main.slots(SlotCount);
+      byteBlocks[k] = main.bytes(ByteCount);
+      REQUIRE(main.ok);
+      for (uint64_t i = 0; i < SlotCount; ++i) {
+        *main.arena.core.slotAt(slotBlocks[k] + i * VmHeapCore::SlotBytes) =
+            uint64_t{0x5A00000000000000ull} | (static_cast<uint64_t>(r) << 16) |
+            (static_cast<uint64_t>(k) << 8) | i;
+      }
+      for (uint64_t i = 0; i < ByteCount; ++i) {
+        *main.arena.core.byteAt(byteBlocks[k] + i) =
+            static_cast<uint8_t>(0x80u | ((r + k + i) & 0x7Fu));
+      }
+    }
+
+    std::atomic<bool> start{false};
+    bool mainOk = true;
+    bool workerOk = true;
+    std::thread ownerThread([&] {
+      while (!start.load(std::memory_order_acquire)) {
+      }
+      for (int k = 0; k < Batch; ++k) {
+        std::string freeError;
+        if (!arenas.main().core.release(slotBlocks[k], freeError)) {
+          mainOk = false;
+        }
+        uint64_t reusedSlots = 0;
+        if (!arenas.main().core.allocate(SlotCount, reusedSlots, freeError)) {
+          mainOk = false;
+        } else {
+          for (uint64_t i = 0; i < SlotCount; ++i) {
+            *arenas.main().core.slotAt(reusedSlots + i * VmHeapCore::SlotBytes) =
+                uint64_t{0xDEAD000000000000ull} | i;
+          }
+          if (!arenas.main().core.release(reusedSlots, freeError)) {
+            mainOk = false;
+          }
+        }
+        if (!arenas.main().core.release(byteBlocks[k], freeError)) {
+          mainOk = false;
+        }
+        uint64_t reusedBytes = 0;
+        if (!arenas.main().core.allocateBytes(ByteCount, reusedBytes, freeError)) {
+          mainOk = false;
+        } else {
+          for (uint64_t i = 0; i < ByteCount; ++i) {
+            *arenas.main().core.byteAt(reusedBytes + i) = 0x55u;
+          }
+          if (!arenas.main().core.release(reusedBytes, freeError)) {
+            mainOk = false;
+          }
+        }
+      }
+    });
+    std::thread reallocThread([&] {
+      start.store(true, std::memory_order_release);
+      for (int k = 0; k < Batch; ++k) {
+        std::string reallocError;
+        uint64_t grownSlots = 0;
+        if (worker->core.reallocate(slotBlocks[k], SlotCount * 2, grownSlots, reallocError)) {
+          for (uint64_t i = 0; i < SlotCount; ++i) {
+            const uint64_t *slot = worker->core.slotAt(grownSlots + i * VmHeapCore::SlotBytes);
+            const uint64_t expected = uint64_t{0x5A00000000000000ull} |
+                                      (static_cast<uint64_t>(r) << 16) |
+                                      (static_cast<uint64_t>(k) << 8) | i;
+            if (slot == nullptr || *slot != expected) {
+              workerOk = false;
+            }
+          }
+          for (uint64_t i = SlotCount; i < SlotCount * 2; ++i) {
+            const uint64_t *slot = worker->core.slotAt(grownSlots + i * VmHeapCore::SlotBytes);
+            if (slot == nullptr || *slot != 0) {
+              workerOk = false;
+            }
+          }
+          std::string freeError;
+          if (!worker->core.release(grownSlots, freeError)) {
+            workerOk = false;
+          }
+        } else if (reallocError.find("invalid heap realloc address in IR") == std::string::npos) {
+          workerOk = false;
+        }
+
+        reallocError.clear();
+        uint64_t grownBytes = 0;
+        if (worker->core.reallocate(byteBlocks[k], ByteCount * 2, grownBytes, reallocError)) {
+          for (uint64_t i = 0; i < ByteCount; ++i) {
+            const uint8_t *byte = worker->core.byteAt(grownBytes + i);
+            const uint8_t expected = static_cast<uint8_t>(0x80u | ((r + k + i) & 0x7Fu));
+            if (byte == nullptr || *byte != expected) {
+              workerOk = false;
+            }
+          }
+          for (uint64_t i = ByteCount; i < ByteCount * 2; ++i) {
+            const uint8_t *byte = worker->core.byteAt(grownBytes + i);
+            if (byte == nullptr || *byte != 0) {
+              workerOk = false;
+            }
+          }
+          std::string freeError;
+          if (!worker->core.release(grownBytes, freeError)) {
+            workerOk = false;
+          }
+        } else if (reallocError.find("invalid heap realloc address in IR") == std::string::npos) {
+          workerOk = false;
+        }
+      }
+    });
+    ownerThread.join();
+    reallocThread.join();
+    REQUIRE(mainOk);
+    REQUIRE(workerOk);
+
+    // Clear remote frees queued by reallocs that won the race before ownerThread's direct release.
+    std::vector<std::pair<uint64_t, bool>> pending;
+    arenas.main().core.takeRemoteFrees(pending);
+    for (const auto &entry : pending) {
+      std::string ignored;
+      (void)arenas.main().core.release(entry.first, ignored);
+    }
+  }
+  CHECK(arenas.main().core.liveSlotAllocationCount() == 0);
+  CHECK(arenas.main().core.liveByteCount() == 0);
+  CHECK(worker->core.liveSlotAllocationCount() == 0);
+  CHECK(worker->core.liveByteCount() == 0);
+}
+
+TEST_CASE("bidirectional concurrent remote reallocs do not deadlock") {
+  constexpr int Rounds = 100;
+  constexpr int Batch = 8;
+  VmHeapArenas arenas(TestSlotCapacity, TestByteCapacity);
+  std::string error;
+  VmHeapArena *first = arenas.acquire(error);
+  VmHeapArena *second = arenas.acquire(error);
+  REQUIRE(first != nullptr);
+  REQUIRE(second != nullptr);
+
+  for (int r = 0; r < Rounds; ++r) {
+    std::vector<uint64_t> firstSlots(Batch, 0);
+    std::vector<uint64_t> firstBytes(Batch, 0);
+    std::vector<uint64_t> secondSlots(Batch, 0);
+    std::vector<uint64_t> secondBytes(Batch, 0);
+    Owner firstOwner{*first};
+    Owner secondOwner{*second};
+    for (int k = 0; k < Batch; ++k) {
+      firstSlots[k] = firstOwner.slots(2);
+      firstBytes[k] = firstOwner.bytes(16);
+      secondSlots[k] = secondOwner.slots(2);
+      secondBytes[k] = secondOwner.bytes(16);
+      REQUIRE(firstOwner.ok);
+      REQUIRE(secondOwner.ok);
+      *first->core.slotAt(firstSlots[k]) = static_cast<uint64_t>(r * 100 + k + 1);
+      *first->core.byteAt(firstBytes[k]) = static_cast<uint8_t>((r + k + 1) & 0xFFu);
+      *second->core.slotAt(secondSlots[k]) = static_cast<uint64_t>(r * 100 + k + 1001);
+      *second->core.byteAt(secondBytes[k]) = static_cast<uint8_t>((r + k + 101) & 0xFFu);
+    }
+
+    bool firstOk = true;
+    bool secondOk = true;
+    std::thread t1([&] {
+      for (int k = 0; k < Batch; ++k) {
+        std::string err;
+        uint64_t movedSlots = 0;
+        uint64_t movedBytes = 0;
+        if (!first->core.reallocate(secondSlots[k], 4, movedSlots, err) ||
+            *first->core.slotAt(movedSlots) != static_cast<uint64_t>(r * 100 + k + 1001) ||
+            !first->core.release(movedSlots, err) ||
+            !first->core.reallocate(secondBytes[k], 32, movedBytes, err) ||
+            *first->core.byteAt(movedBytes) != static_cast<uint8_t>((r + k + 101) & 0xFFu) ||
+            !first->core.release(movedBytes, err)) {
+          firstOk = false;
+        }
+      }
+    });
+    std::thread t2([&] {
+      for (int k = 0; k < Batch; ++k) {
+        std::string err;
+        uint64_t movedSlots = 0;
+        uint64_t movedBytes = 0;
+        if (!second->core.reallocate(firstSlots[k], 4, movedSlots, err) ||
+            *second->core.slotAt(movedSlots) != static_cast<uint64_t>(r * 100 + k + 1) ||
+            !second->core.release(movedSlots, err) ||
+            !second->core.reallocate(firstBytes[k], 32, movedBytes, err) ||
+            *second->core.byteAt(movedBytes) != static_cast<uint8_t>((r + k + 1) & 0xFFu) ||
+            !second->core.release(movedBytes, err)) {
+          secondOk = false;
+        }
+      }
+    });
+    t1.join();
+    t2.join();
+    REQUIRE(firstOk);
+    REQUIRE(secondOk);
+    firstOwner.drain();
+    secondOwner.drain();
+    REQUIRE(firstOwner.ok);
+    REQUIRE(secondOwner.ok);
+  }
+  CHECK(first->core.liveSlotAllocationCount() == 0);
+  CHECK(first->core.liveByteCount() == 0);
+  CHECK(second->core.liveSlotAllocationCount() == 0);
+  CHECK(second->core.liveByteCount() == 0);
 }
 
 TEST_SUITE_END();
