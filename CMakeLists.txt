@@ -2452,6 +2452,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/ui/test_native_ui_editor_boxview.cpp
     tests/unit/ui/test_native_ui_display.cpp
     tests/unit/ui/test_native_ui_process.cpp
+    tests/unit/ui/test_native_ui_widgets.cpp
     tests/unit/ui/test_process_host.cpp
     tests/unit/ui/test_native_ui_editor_reload.cpp
     tests/unit/ui/test_native_ui_editor_highlight.cpp

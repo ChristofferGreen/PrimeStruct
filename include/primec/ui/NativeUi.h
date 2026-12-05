@@ -106,7 +106,22 @@ enum {
   /* The width of the area of a display changed (PS_UI_FEATURE_DISPLAY): ps_ui_event_widget() is the display; the new
    * width is ps_ui_display_area_width(). Resizes that come before the program reads that width, as while the user drags
    * a divider, make one event. */
-  PS_UI_EVENT_DISPLAY_RESIZE = 19
+  PS_UI_EVENT_DISPLAY_RESIZE = 19,
+  /* The text of an editable text field or search field changed by user input: ps_ui_event_widget() is the field,
+   * ps_ui_event_window() its window, and ps_ui_event_text() its current text. */
+  PS_UI_EVENT_TEXT_FIELD_CHANGED = 20,
+  /* The user pressed Enter/Return in an editable text field or search field: ps_ui_event_widget() is the field,
+   * ps_ui_event_window() its window, and ps_ui_event_text() its current text. */
+  PS_UI_EVENT_TEXT_FIELD_SUBMITTED = 21,
+  /* The user changed the selected row of a multi-column table: ps_ui_event_widget() is the table,
+   * ps_ui_event_window() its window, and ps_ui_event_text() the selected row id ("" when none). */
+  PS_UI_EVENT_TABLE_SELECTION_CHANGED = 22,
+  /* The user double-clicked (activated) a row of a multi-column table: ps_ui_event_widget() is the table,
+   * ps_ui_event_window() its window, and ps_ui_event_text() the activated row id. */
+  PS_UI_EVENT_TABLE_ROW_ACTIVATED = 23,
+  /* The user chose a context menu item on a row of a multi-column table: ps_ui_event_widget() is the table,
+   * ps_ui_event_window() its window, and ps_ui_event_text() is "<rowId>\x1F<itemId>". */
+  PS_UI_EVENT_TABLE_CONTEXT_MENU = 24
 };
 
 /* ps_ui_supports() features. */
@@ -452,6 +467,12 @@ bool ps_ui_window_set_autosave_name(uint64_t window, const char *name);
 bool ps_ui_window_set_style(uint64_t window, int32_t style);
 /* Closes the window and invalidates its handle. */
 bool ps_ui_window_close(uint64_t window);
+/* Presents `sheetWindow` as a modal sheet attached to `parentWindow`. False for bad handles,
+ * identical handles, or if `parentWindow` already has a sheet or `sheetWindow` is already shown as one. */
+bool ps_ui_window_begin_sheet(uint64_t parentWindow, uint64_t sheetWindow);
+/* Dismisses `sheetWindow` from `parentWindow`. False for bad handles or if `sheetWindow` is not
+ * currently attached to `parentWindow`. */
+bool ps_ui_window_end_sheet(uint64_t parentWindow, uint64_t sheetWindow);
 
 /* Tabs and documents ------------------------------------------------------ */
 
@@ -831,6 +852,46 @@ bool ps_ui_panel_chosen(void);
  * is the default) and returns the zero-based index of the button pressed, or
  * -1 for a bad call. */
 int32_t ps_ui_alert(const char *message, const char *detail, const char *buttons);
+
+/* Editable text fields and search fields ---------------------------------- */
+
+/* An editable single-line text field (`NSTextField`) or search field (`NSSearchField`). `parent` is 0
+ * (a free control to place in a form, tabs or window), a form handle, or a live window handle. User edits
+ * produce PS_UI_EVENT_TEXT_FIELD_CHANGED and pressing Enter produces PS_UI_EVENT_TEXT_FIELD_SUBMITTED,
+ * both carrying the current text in ps_ui_event_text(). Programmatic set_text produces no event. */
+uint64_t ps_ui_text_field_create(uint64_t parent, const char *placeholder, const char *initialText);
+uint64_t ps_ui_search_field_create(uint64_t parent, const char *placeholder, const char *initialText);
+/* The field's text (works for both text fields and search fields); "" for a bad handle. See lifetime note above. */
+const char *ps_ui_text_field_get_text(uint64_t field);
+bool ps_ui_text_field_set_text(uint64_t field, const char *text);
+
+/* Multi-column tables ----------------------------------------------------- */
+
+/* A multi-column table (`NSTableView` inside `NSScrollView`). `parent` is 0, a form, or a live window.
+ * `columnsUs` is a list of column header titles separated by ASCII Unit Separator (0x1F; must be non-empty).
+ * User selection changes produce PS_UI_EVENT_TABLE_SELECTION_CHANGED (rowId in ps_ui_event_text()),
+ * double-clicks produce PS_UI_EVENT_TABLE_ROW_ACTIVATED (rowId in ps_ui_event_text()), and right-click
+ * context menu actions produce PS_UI_EVENT_TABLE_CONTEXT_MENU ("<rowId>\x1F<itemId>" in ps_ui_event_text()). */
+uint64_t ps_ui_table_create(uint64_t parent, const char *columnsUs);
+bool ps_ui_table_clear(uint64_t table);
+/* Appends a row identified by `rowId` with 0x1F-delimited cell strings in `cellsUs`. */
+bool ps_ui_table_add_row(uint64_t table, const char *rowId, const char *cellsUs);
+/* The currently selected row's id, or "" when none or for a bad handle. See lifetime note above. */
+const char *ps_ui_table_selected_row(uint64_t table);
+/* Selects the row with `rowId` ("" clears selection); produces no event. False for a bad handle or unknown id. */
+bool ps_ui_table_set_selected_row(uint64_t table, const char *rowId);
+/* Configures the right-click context menu on rows: `itemsUs` is 0x1F-delimited `id\tlabel` pairs ("" clears). */
+bool ps_ui_table_set_context_menu(uint64_t table, const char *itemsUs);
+
+/* Progress indicators ----------------------------------------------------- */
+
+/* A progress bar (`NSProgressIndicator`). `parent` is 0, a form, or a live window. */
+uint64_t ps_ui_progress_create(uint64_t parent, bool indeterminate);
+/* Sets the progress percentage in [0.0, 100.0] (clamped; false for NaN or bad handle). */
+bool ps_ui_progress_set_value(uint64_t progress, double percent);
+bool ps_ui_progress_set_indeterminate(uint64_t progress, bool indeterminate);
+bool ps_ui_progress_start(uint64_t progress);
+bool ps_ui_progress_stop(uint64_t progress);
 
 #ifdef __cplusplus
 }

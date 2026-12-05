@@ -152,6 +152,12 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
           [](uint64_t window, bool edited) { return ps_ui_window_set_edited(window, edited); });
   bindOne("ps_ui_window_show", [](uint64_t window) { return ps_ui_window_show(window); });
   bindOne("ps_ui_window_close", [](uint64_t window) { return ps_ui_window_close(window); });
+  bindOne("ps_ui_window_begin_sheet", [](uint64_t parentWindow, uint64_t sheetWindow) {
+    return ps_ui_window_begin_sheet(parentWindow, sheetWindow);
+  });
+  bindOne("ps_ui_window_end_sheet", [](uint64_t parentWindow, uint64_t sheetWindow) {
+    return ps_ui_window_end_sheet(parentWindow, sheetWindow);
+  });
 
   bindOne("ps_ui_text_view_create", [] { return ps_ui_text_view_create(); });
   bindOne("ps_ui_text_view_get_text",
@@ -365,6 +371,46 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   bindOne("ps_ui_alert",[](std::string_view message, embed::HostTextView detail, std::string_view buttons) {
     return ps_ui_alert(text(message).c_str(), text(detail).c_str(), text(buttons).c_str());
   });
+
+  bindOne("ps_ui_text_field_create",
+          [](uint64_t parent, embed::HostTextView placeholder, embed::HostTextView initialText) {
+            return ps_ui_text_field_create(parent, text(placeholder).c_str(), text(initialText).c_str());
+          });
+  bindOne("ps_ui_search_field_create",
+          [](uint64_t parent, embed::HostTextView placeholder, embed::HostTextView initialText) {
+            return ps_ui_search_field_create(parent, text(placeholder).c_str(), text(initialText).c_str());
+          });
+  bindOne("ps_ui_text_field_get_text",
+          [](uint64_t field) { return embed::HostText(ps_ui_text_field_get_text(field)); });
+  bindOne("ps_ui_text_field_set_text", [](uint64_t field, embed::HostTextView value) {
+    return ps_ui_text_field_set_text(field, text(value).c_str());
+  });
+
+  bindOne("ps_ui_table_create", [](uint64_t parent, embed::HostTextView columnsUs) {
+    return ps_ui_table_create(parent, text(columnsUs).c_str());
+  });
+  bindOne("ps_ui_table_clear", [](uint64_t table) { return ps_ui_table_clear(table); });
+  bindOne("ps_ui_table_add_row", [](uint64_t table, embed::HostTextView rowId, embed::HostTextView cellsUs) {
+    return ps_ui_table_add_row(table, text(rowId).c_str(), text(cellsUs).c_str());
+  });
+  bindOne("ps_ui_table_selected_row",
+          [](uint64_t table) { return embed::HostText(ps_ui_table_selected_row(table)); });
+  bindOne("ps_ui_table_set_selected_row", [](uint64_t table, embed::HostTextView rowId) {
+    return ps_ui_table_set_selected_row(table, text(rowId).c_str());
+  });
+  bindOne("ps_ui_table_set_context_menu", [](uint64_t table, embed::HostTextView itemsUs) {
+    return ps_ui_table_set_context_menu(table, text(itemsUs).c_str());
+  });
+
+  bindOne("ps_ui_progress_create",
+          [](uint64_t parent, bool indeterminate) { return ps_ui_progress_create(parent, indeterminate); });
+  bindOne("ps_ui_progress_set_value",
+          [](uint64_t progress, double percent) { return ps_ui_progress_set_value(progress, percent); });
+  bindOne("ps_ui_progress_set_indeterminate", [](uint64_t progress, bool indeterminate) {
+    return ps_ui_progress_set_indeterminate(progress, indeterminate);
+  });
+  bindOne("ps_ui_progress_start", [](uint64_t progress) { return ps_ui_progress_start(progress); });
+  bindOne("ps_ui_progress_stop", [](uint64_t progress) { return ps_ui_progress_stop(progress); });
 }
 
 const char *typeName(embed::HostType type) {

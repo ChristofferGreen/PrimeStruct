@@ -127,10 +127,11 @@ struct WatchInfo {
 
 // A control of a settings window (ps_ui_label_create and the others): its view, and the form or tabs that holds it.
 struct ControlInfo {
-  enum class Kind { Label, CheckBox, Popup, Form, Tabs, Button, List } kind = Kind::Label;
+  enum class Kind { Label, CheckBox, Popup, Form, Tabs, Button, List, TextField, SearchField, Table, Progress } kind = Kind::Label;
   NSView *view = nil;
-  id model = nil; // a list's rows and selection handling (PSListModel)
+  id model = nil; // a list's/table's model or a text field's delegate
   uint64_t parent = 0;
+  uint64_t ownerWindow = 0;
 };
 
 // A toolbar (ps_ui_toolbar_create): its items in order; each window it is set on gets an NSToolbar built from it.
@@ -153,6 +154,7 @@ struct State {
   std::thread::id owner;
   uint64_t nextHandle = 1;
   std::unordered_map<uint64_t, NSWindow *> windows;
+  std::unordered_map<uint64_t, uint64_t> activeSheets; // parentWindow -> sheetWindow
   std::unordered_map<uint64_t, uint64_t> windowContent;
   std::unordered_map<uint64_t, std::string> windowPaths;
   std::unordered_map<uint64_t, std::string> windowTitles; // the full title each window was given
@@ -397,7 +399,13 @@ uint64_t windowOfControl(uint64_t handle) {
   uint64_t root = handle;
   for (int depth = 0; depth < 64; ++depth) {
     const ControlInfo *info = controlInfo(root);
-    if (info == nullptr || info->parent == 0) {
+    if (info == nullptr) {
+      break;
+    }
+    if (info->ownerWindow != 0 && s.windows.count(info->ownerWindow) != 0) {
+      return info->ownerWindow;
+    }
+    if (info->parent == 0) {
       break;
     }
     root = info->parent;
@@ -413,7 +421,7 @@ uint64_t windowOfControl(uint64_t handle) {
 // A control that may be put into a container: it exists and nothing holds it yet.
 ControlInfo *freeControl(uint64_t handle) {
   ControlInfo *info = controlInfo(handle);
-  return info != nullptr && info->parent == 0 && windowOfControl(handle) == 0 ? info : nullptr;
+  return info != nullptr && info->parent == 0 && info->ownerWindow == 0 && windowOfControl(handle) == 0 ? info : nullptr;
 }
 
 uint64_t createControl(ControlInfo::Kind kind, NSView *view) {
@@ -480,7 +488,41 @@ NSView *windowContentFor(uint64_t handle) {
   if (info->kind == ControlInfo::Kind::Tabs) {
     return insetView(info->view, TabsMargin);
   }
+  if (info->kind == ControlInfo::Kind::Table) {
+    return insetView(info->view, 0);
+  }
   return paddedView(info->view, PageMargin);
+}
+
+bool validWidgetParent(uint64_t parent) {
+  if (parent == 0) {
+    return true;
+  }
+  return controlOfKind(parent, ControlInfo::Kind::Form) != nullptr || liveWindow(parent) != nil;
+}
+
+void attachWidgetToParent(uint64_t handle, uint64_t parent) {
+  if (parent == 0) {
+    return;
+  }
+  ControlInfo *child = controlInfo(handle);
+  if (child == nullptr) {
+    return;
+  }
+  if (ControlInfo *form = controlOfKind(parent, ControlInfo::Kind::Form); form != nullptr) {
+    [(NSGridView *)form->view addRowWithViews:@[ [NSTextField labelWithString:@""], child->view ]];
+    child->parent = parent;
+    return;
+  }
+  if (NSWindow *w = liveWindow(parent); w != nil) {
+    child->ownerWindow = parent;
+    if (state().windowContent.count(parent) == 0) {
+      w.contentView = windowContentFor(handle);
+      state().windowContent[parent] = handle;
+    } else if (w.contentView != nil) {
+      [w.contentView addSubview:child->view];
+    }
+  }
 }
 
 // A settings window is as large as its content needs, and stays centered.
@@ -1997,6 +2039,124 @@ PSController *controller();
   if (!self.quiet) {
     enqueue(PS_UI_EVENT_CONTROL_CHANGED, windowOfControl(self.handle), self.handle);
   }
+}
+@end
+
+// Delegate and target for editable NSTextField and NSSearchField widgets.
+@interface PSTextFieldDelegate : NSObject <NSTextFieldDelegate, NSSearchFieldDelegate>
+@property(nonatomic) uint64_t handle;
+@property(nonatomic) BOOL quiet;
+- (void)textFieldSubmitted:(id)sender;
+@end
+
+@implementation PSTextFieldDelegate
+- (void)controlTextDidChange:(NSNotification *)notification {
+  if (self.quiet) {
+    return;
+  }
+  NSTextField *field = notification.object;
+  const char *utf8 = field.stringValue.UTF8String;
+  enqueue(PS_UI_EVENT_TEXT_FIELD_CHANGED, windowOfControl(self.handle), self.handle, 0, utf8 != nullptr ? utf8 : "");
+}
+
+- (void)textFieldSubmitted:(id)sender {
+  if (self.quiet) {
+    return;
+  }
+  NSTextField *field = sender;
+  const char *utf8 = field.stringValue.UTF8String;
+  enqueue(PS_UI_EVENT_TEXT_FIELD_SUBMITTED, windowOfControl(self.handle), self.handle, 0, utf8 != nullptr ? utf8 : "");
+}
+@end
+
+// Multi-column table model with double-click activation and row context menu support.
+@interface PSTableModel : NSObject <NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate>
+@property(nonatomic, strong) NSMutableArray<NSString *> *rowIds;
+@property(nonatomic, strong) NSMutableArray<NSArray<NSString *> *> *rows;
+@property(nonatomic, strong) NSMutableArray<NSArray<NSString *> *> *contextMenuItems;
+@property(nonatomic, weak) NSTableView *table;
+@property(nonatomic) uint64_t handle;
+@property(nonatomic) NSUInteger columnCount;
+@property(nonatomic) NSInteger clickedRow;
+@property(nonatomic) BOOL quiet;
+- (void)rowDoubleClicked:(id)sender;
+- (void)contextMenuAction:(NSMenuItem *)sender;
+@end
+
+@implementation PSTableModel
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)tableView {
+  return static_cast<NSInteger>(self.rowIds.count);
+}
+
+- (id)tableView:(NSTableView *)tableView objectValueForTableColumn:(NSTableColumn *)column row:(NSInteger)row {
+  if (row < 0 || static_cast<NSUInteger>(row) >= self.rows.count) {
+    return @"";
+  }
+  NSArray<NSString *> *cells = self.rows[static_cast<NSUInteger>(row)];
+  const NSInteger colIndex = [column.identifier integerValue];
+  if (colIndex < 0 || static_cast<NSUInteger>(colIndex) >= cells.count) {
+    return @"";
+  }
+  return cells[static_cast<NSUInteger>(colIndex)];
+}
+
+- (void)tableViewSelectionDidChange:(NSNotification *)notification {
+  if (self.quiet) {
+    return;
+  }
+  const NSInteger row = self.table.selectedRow;
+  std::string rowId;
+  if (row >= 0 && static_cast<NSUInteger>(row) < self.rowIds.count) {
+    const char *utf8 = self.rowIds[static_cast<NSUInteger>(row)].UTF8String;
+    if (utf8 != nullptr) {
+      rowId = utf8;
+    }
+  }
+  enqueue(PS_UI_EVENT_TABLE_SELECTION_CHANGED, windowOfControl(self.handle), self.handle, 0, std::move(rowId));
+}
+
+- (void)rowDoubleClicked:(id)sender {
+  NSInteger row = self.table.clickedRow;
+  if (row < 0) {
+    row = self.table.selectedRow;
+  }
+  if (row < 0 || static_cast<NSUInteger>(row) >= self.rowIds.count) {
+    return;
+  }
+  const char *utf8 = self.rowIds[static_cast<NSUInteger>(row)].UTF8String;
+  enqueue(PS_UI_EVENT_TABLE_ROW_ACTIVATED, windowOfControl(self.handle), self.handle, 0, utf8 != nullptr ? utf8 : "");
+}
+
+- (void)menuNeedsUpdate:(NSMenu *)menu {
+  [menu removeAllItems];
+  const NSInteger row = self.table.clickedRow;
+  self.clickedRow = row;
+  if (row < 0 || static_cast<NSUInteger>(row) >= self.rowIds.count || self.contextMenuItems.count == 0) {
+    return;
+  }
+  for (NSArray<NSString *> *pair in self.contextMenuItems) {
+    if (pair.count < 2) {
+      continue;
+    }
+    NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:pair[1]
+                                                  action:@selector(contextMenuAction:)
+                                           keyEquivalent:@""];
+    item.target = self;
+    item.representedObject = pair[0];
+    [menu addItem:item];
+  }
+}
+
+- (void)contextMenuAction:(NSMenuItem *)sender {
+  if (self.clickedRow < 0 || static_cast<NSUInteger>(self.clickedRow) >= self.rowIds.count) {
+    return;
+  }
+  NSString *rowId = self.rowIds[static_cast<NSUInteger>(self.clickedRow)];
+  NSString *itemId = sender.representedObject;
+  std::string payload = (rowId.UTF8String != nullptr ? rowId.UTF8String : "");
+  payload.push_back('\x1F');
+  payload += (itemId.UTF8String != nullptr ? itemId.UTF8String : "");
+  enqueue(PS_UI_EVENT_TABLE_CONTEXT_MENU, windowOfControl(self.handle), self.handle, 0, std::move(payload));
 }
 @end
 
@@ -3978,8 +4138,59 @@ bool ps_ui_window_close(uint64_t window) {
   state().windowTitles.erase(window);
   state().windowToolbars.erase(window);
   state().pendingToolbars.erase(window);
+  state().activeSheets.erase(window);
+  for (auto it = state().activeSheets.begin(); it != state().activeSheets.end();) {
+    if (it->second == window) {
+      it = state().activeSheets.erase(it);
+    } else {
+      ++it;
+    }
+  }
   primec::ui::appkit::forgetWindowSidebar(window);
   dropPreviewState(window);
+  return true;
+}
+
+bool ps_ui_window_begin_sheet(uint64_t parentWindow, uint64_t sheetWindow) {
+  requireOwnerThread("ps_ui_window_begin_sheet");
+  if (!usable() || parentWindow == sheetWindow) {
+    return false;
+  }
+  NSWindow *parent = liveWindow(parentWindow);
+  NSWindow *sheet = liveWindow(sheetWindow);
+  State &s = state();
+  if (parent == nil || sheet == nil || s.activeSheets.count(parentWindow) != 0) {
+    return false;
+  }
+  for (const auto &entry : s.activeSheets) {
+    if (entry.second == sheetWindow) {
+      return false;
+    }
+  }
+  s.activeSheets[parentWindow] = sheetWindow;
+  if (s.snapshotPath.empty()) {
+    [parent beginSheet:sheet completionHandler:^(NSModalResponse) {}];
+  } else {
+    prepareSnapshotWindow(sheet);
+    [parent beginSheet:sheet completionHandler:^(NSModalResponse) {}];
+  }
+  return true;
+}
+
+bool ps_ui_window_end_sheet(uint64_t parentWindow, uint64_t sheetWindow) {
+  requireOwnerThread("ps_ui_window_end_sheet");
+  if (!usable()) {
+    return false;
+  }
+  NSWindow *parent = liveWindow(parentWindow);
+  NSWindow *sheet = liveWindow(sheetWindow);
+  State &s = state();
+  auto it = s.activeSheets.find(parentWindow);
+  if (parent == nil || sheet == nil || it == s.activeSheets.end() || it->second != sheetWindow) {
+    return false;
+  }
+  s.activeSheets.erase(it);
+  [parent endSheet:sheet];
   return true;
 }
 
@@ -6284,6 +6495,337 @@ int32_t ps_ui_alert(const char *message, const char *detail, const char *buttons
     const NSModalResponse response = [alert runModal];
     return static_cast<int32_t>(response - NSAlertFirstButtonReturn);
   }
+}
+
+// ---- editable text fields and search fields ---------------------------------------------------------------
+
+extern "C++" {
+namespace {
+std::vector<std::string> splitUs(const char *text) {
+  std::vector<std::string> parts;
+  if (text == nullptr || *text == '\0') {
+    return parts;
+  }
+  const std::string s(text);
+  for (size_t from = 0;;) {
+    const size_t sep = s.find('\x1F', from);
+    if (sep == std::string::npos) {
+      parts.push_back(s.substr(from));
+      break;
+    }
+    parts.push_back(s.substr(from, sep - from));
+    from = sep + 1;
+  }
+  return parts;
+}
+
+ControlInfo *textFieldControl(uint64_t field) {
+  if (!usable()) {
+    return nullptr;
+  }
+  ControlInfo *info = controlInfo(field);
+  if (info == nullptr ||
+      (info->kind != ControlInfo::Kind::TextField && info->kind != ControlInfo::Kind::SearchField)) {
+    return nullptr;
+  }
+  return info;
+}
+
+PSTableModel *tableModel(uint64_t table) {
+  ControlInfo *info = controlOfKind(table, ControlInfo::Kind::Table);
+  return info != nullptr ? (PSTableModel *)info->model : nil;
+}
+} // namespace
+}
+
+uint64_t ps_ui_text_field_create(uint64_t parent, const char *placeholder, const char *initialText) {
+  requireOwnerThread("ps_ui_text_field_create");
+  if (!usable() || !validWidgetParent(parent)) {
+    return 0;
+  }
+  NSTextField *field = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, 260, 24)];
+  field.editable = YES;
+  field.selectable = YES;
+  field.bezeled = YES;
+  field.drawsBackground = YES;
+  field.bezelStyle = NSTextFieldRoundedBezel;
+  field.placeholderString = toNSString(placeholder);
+  field.stringValue = toNSString(initialText);
+  if ([field.cell isKindOfClass:[NSTextFieldCell class]]) {
+    ((NSTextFieldCell *)field.cell).sendsActionOnEndEditing = NO;
+  }
+  PSTextFieldDelegate *delegate = [[PSTextFieldDelegate alloc] init];
+  field.delegate = delegate;
+  field.target = delegate;
+  field.action = @selector(textFieldSubmitted:);
+  const uint64_t handle = createControl(ControlInfo::Kind::TextField, field);
+  delegate.handle = handle;
+  state().controls[handle].model = delegate;
+  attachWidgetToParent(handle, parent);
+  return handle;
+}
+
+uint64_t ps_ui_search_field_create(uint64_t parent, const char *placeholder, const char *initialText) {
+  requireOwnerThread("ps_ui_search_field_create");
+  if (!usable() || !validWidgetParent(parent)) {
+    return 0;
+  }
+  NSSearchField *field = [[NSSearchField alloc] initWithFrame:NSMakeRect(0, 0, 260, 24)];
+  field.placeholderString = toNSString(placeholder);
+  field.stringValue = toNSString(initialText);
+  if ([field.cell isKindOfClass:[NSTextFieldCell class]]) {
+    ((NSTextFieldCell *)field.cell).sendsActionOnEndEditing = NO;
+  }
+  field.sendsSearchStringImmediately = NO;
+  field.sendsWholeSearchString = YES;
+  PSTextFieldDelegate *delegate = [[PSTextFieldDelegate alloc] init];
+  field.delegate = delegate;
+  field.target = delegate;
+  field.action = @selector(textFieldSubmitted:);
+  const uint64_t handle = createControl(ControlInfo::Kind::SearchField, field);
+  delegate.handle = handle;
+  state().controls[handle].model = delegate;
+  attachWidgetToParent(handle, parent);
+  return handle;
+}
+
+const char *ps_ui_text_field_get_text(uint64_t field) {
+  requireOwnerThread("ps_ui_text_field_get_text");
+  State &s = state();
+  ControlInfo *info = textFieldControl(field);
+  if (info == nullptr) {
+    s.returnedText.clear();
+    return s.returnedText.c_str();
+  }
+  const char *utf8 = ((NSTextField *)info->view).stringValue.UTF8String;
+  s.returnedText = utf8 != nullptr ? utf8 : "";
+  return s.returnedText.c_str();
+}
+
+bool ps_ui_text_field_set_text(uint64_t field, const char *text) {
+  requireOwnerThread("ps_ui_text_field_set_text");
+  ControlInfo *info = textFieldControl(field);
+  if (info == nullptr || text == nullptr) {
+    return false;
+  }
+  PSTextFieldDelegate *delegate = (PSTextFieldDelegate *)info->model;
+  delegate.quiet = YES;
+  ((NSTextField *)info->view).stringValue = toNSString(text);
+  delegate.quiet = NO;
+  return true;
+}
+
+// ---- multi-column tables ----------------------------------------------------------------------------------
+
+uint64_t ps_ui_table_create(uint64_t parent, const char *columnsUs) {
+  requireOwnerThread("ps_ui_table_create");
+  if (!usable() || !validWidgetParent(parent)) {
+    return 0;
+  }
+  const std::vector<std::string> headers = splitUs(columnsUs);
+  if (headers.empty()) {
+    return 0;
+  }
+  PSTableModel *model = [[PSTableModel alloc] init];
+  model.rowIds = [NSMutableArray array];
+  model.rows = [NSMutableArray array];
+  model.contextMenuItems = [NSMutableArray array];
+  model.columnCount = headers.size();
+  model.clickedRow = -1;
+
+  NSTableView *table = [[NSTableView alloc] initWithFrame:NSZeroRect];
+  for (size_t i = 0; i < headers.size(); ++i) {
+    NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:[NSString stringWithFormat:@"%zu", i]];
+    column.title = toNSString(headers[i].c_str());
+    column.editable = NO;
+    column.resizingMask = NSTableColumnAutoresizingMask | NSTableColumnUserResizingMask;
+    [table addTableColumn:column];
+  }
+  table.allowsMultipleSelection = NO;
+  table.allowsEmptySelection = YES;
+  table.usesAlternatingRowBackgroundColors = YES;
+  table.columnAutoresizingStyle = NSTableViewUniformColumnAutoresizingStyle;
+  table.dataSource = model;
+  table.delegate = model;
+  table.target = model;
+  table.doubleAction = @selector(rowDoubleClicked:);
+
+  NSMenu *contextMenu = [[NSMenu alloc] initWithTitle:@""];
+  contextMenu.delegate = model;
+  table.menu = contextMenu;
+  model.table = table;
+
+  NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSZeroRect];
+  scroll.documentView = table;
+  scroll.hasVerticalScroller = YES;
+  scroll.hasHorizontalScroller = YES;
+  scroll.borderType = NSBezelBorder;
+  scroll.translatesAutoresizingMaskIntoConstraints = NO;
+  [scroll.widthAnchor constraintGreaterThanOrEqualToConstant:360].active = YES;
+  [scroll.heightAnchor constraintGreaterThanOrEqualToConstant:200].active = YES;
+
+  const uint64_t handle = createControl(ControlInfo::Kind::Table, scroll);
+  model.handle = handle;
+  state().controls[handle].model = model;
+  attachWidgetToParent(handle, parent);
+  return handle;
+}
+
+bool ps_ui_table_clear(uint64_t table) {
+  requireOwnerThread("ps_ui_table_clear");
+  PSTableModel *model = tableModel(table);
+  if (model == nil) {
+    return false;
+  }
+  model.quiet = YES;
+  [model.rowIds removeAllObjects];
+  [model.rows removeAllObjects];
+  [model.table deselectAll:nil];
+  [model.table reloadData];
+  model.quiet = NO;
+  return true;
+}
+
+bool ps_ui_table_add_row(uint64_t table, const char *rowId, const char *cellsUs) {
+  requireOwnerThread("ps_ui_table_add_row");
+  PSTableModel *model = tableModel(table);
+  if (model == nil || rowId == nullptr || cellsUs == nullptr) {
+    return false;
+  }
+  const std::vector<std::string> parsed = splitUs(cellsUs);
+  NSMutableArray<NSString *> *cells = [NSMutableArray arrayWithCapacity:model.columnCount];
+  for (size_t i = 0; i < model.columnCount; ++i) {
+    if (i < parsed.size()) {
+      [cells addObject:toNSString(parsed[i].c_str())];
+    } else {
+      [cells addObject:@""];
+    }
+  }
+  model.quiet = YES;
+  [model.rowIds addObject:toNSString(rowId)];
+  [model.rows addObject:cells];
+  [model.table reloadData];
+  model.quiet = NO;
+  return true;
+}
+
+const char *ps_ui_table_selected_row(uint64_t table) {
+  requireOwnerThread("ps_ui_table_selected_row");
+  State &s = state();
+  s.returnedText.clear();
+  PSTableModel *model = tableModel(table);
+  if (model == nil) {
+    return s.returnedText.c_str();
+  }
+  const NSInteger row = model.table.selectedRow;
+  if (row >= 0 && static_cast<NSUInteger>(row) < model.rowIds.count) {
+    const char *utf8 = model.rowIds[static_cast<NSUInteger>(row)].UTF8String;
+    if (utf8 != nullptr) {
+      s.returnedText = utf8;
+    }
+  }
+  return s.returnedText.c_str();
+}
+
+bool ps_ui_table_set_selected_row(uint64_t table, const char *rowId) {
+  requireOwnerThread("ps_ui_table_set_selected_row");
+  PSTableModel *model = tableModel(table);
+  if (model == nil || rowId == nullptr) {
+    return false;
+  }
+  if (*rowId == '\0') {
+    model.quiet = YES;
+    [model.table deselectAll:nil];
+    model.quiet = NO;
+    return true;
+  }
+  NSString *target = toNSString(rowId);
+  const NSUInteger index = [model.rowIds indexOfObject:target];
+  if (index == NSNotFound) {
+    return false;
+  }
+  model.quiet = YES;
+  [model.table selectRowIndexes:[NSIndexSet indexSetWithIndex:index] byExtendingSelection:NO];
+  model.quiet = NO;
+  return true;
+}
+
+bool ps_ui_table_set_context_menu(uint64_t table, const char *itemsUs) {
+  requireOwnerThread("ps_ui_table_set_context_menu");
+  PSTableModel *model = tableModel(table);
+  if (model == nil || itemsUs == nullptr) {
+    return false;
+  }
+  [model.contextMenuItems removeAllObjects];
+  const std::vector<std::string> entries = splitUs(itemsUs);
+  for (const std::string &entry : entries) {
+    const size_t tab = entry.find('\t');
+    if (tab == std::string::npos || tab == 0 || tab + 1 >= entry.size()) {
+      continue;
+    }
+    NSString *itemId = toNSString(entry.substr(0, tab).c_str());
+    NSString *label = toNSString(entry.substr(tab + 1).c_str());
+    [model.contextMenuItems addObject:@[ itemId, label ]];
+  }
+  return true;
+}
+
+// ---- progress indicators ----------------------------------------------------------------------------------
+
+uint64_t ps_ui_progress_create(uint64_t parent, bool indeterminate) {
+  requireOwnerThread("ps_ui_progress_create");
+  if (!usable() || !validWidgetParent(parent)) {
+    return 0;
+  }
+  NSProgressIndicator *bar = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(0, 0, 240, 20)];
+  bar.style = NSProgressIndicatorStyleBar;
+  bar.minValue = 0.0;
+  bar.maxValue = 100.0;
+  bar.doubleValue = 0.0;
+  bar.indeterminate = indeterminate ? YES : NO;
+  const uint64_t handle = createControl(ControlInfo::Kind::Progress, bar);
+  attachWidgetToParent(handle, parent);
+  return handle;
+}
+
+bool ps_ui_progress_set_value(uint64_t progress, double percent) {
+  requireOwnerThread("ps_ui_progress_set_value");
+  ControlInfo *info = controlOfKind(progress, ControlInfo::Kind::Progress);
+  if (info == nullptr || !std::isfinite(percent)) {
+    return false;
+  }
+  ((NSProgressIndicator *)info->view).doubleValue = std::clamp(percent, 0.0, 100.0);
+  return true;
+}
+
+bool ps_ui_progress_set_indeterminate(uint64_t progress, bool indeterminate) {
+  requireOwnerThread("ps_ui_progress_set_indeterminate");
+  ControlInfo *info = controlOfKind(progress, ControlInfo::Kind::Progress);
+  if (info == nullptr) {
+    return false;
+  }
+  ((NSProgressIndicator *)info->view).indeterminate = indeterminate ? YES : NO;
+  return true;
+}
+
+bool ps_ui_progress_start(uint64_t progress) {
+  requireOwnerThread("ps_ui_progress_start");
+  ControlInfo *info = controlOfKind(progress, ControlInfo::Kind::Progress);
+  if (info == nullptr) {
+    return false;
+  }
+  [(NSProgressIndicator *)info->view startAnimation:nil];
+  return true;
+}
+
+bool ps_ui_progress_stop(uint64_t progress) {
+  requireOwnerThread("ps_ui_progress_stop");
+  ControlInfo *info = controlOfKind(progress, ControlInfo::Kind::Progress);
+  if (info == nullptr) {
+    return false;
+  }
+  [(NSProgressIndicator *)info->view stopAnimation:nil];
+  return true;
 }
 
 } // extern "C"

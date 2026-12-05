@@ -45,8 +45,10 @@ struct Menu {
 
 // A label, check box, pop-up, form or tabs (the controls of a settings window).
 struct Control {
-  enum class Kind { Label, CheckBox, Popup, Form, Tabs, Button, List } kind = Kind::Label;
-  std::string text;                // a label's text, a check box's title
+  enum class Kind { Label, CheckBox, Popup, Form, Tabs, Button, List, TextField, SearchField, Table, Progress } kind =
+      Kind::Label;
+  std::string text;                // a label's text, a check box's title, a text/search field's value
+  std::string placeholder;         // a text/search field's placeholder
   bool checked = false;            // a check box
   std::vector<std::string> items;  // a pop-up's or a list's items
   std::set<int32_t> picked;        // a list's selected rows
@@ -62,7 +64,23 @@ struct Control {
     uint64_t content = 0;
   };
   std::vector<Page> pages;         // tabs' pages
+  struct TableRow {
+    std::string id;
+    std::vector<std::string> cells;
+  };
+  struct ContextMenuItem {
+    std::string id;
+    std::string label;
+  };
+  std::vector<std::string> tableColumns;
+  std::vector<TableRow> tableRows;
+  std::string selectedRowId;
+  std::vector<ContextMenuItem> contextMenu;
+  double progressValue = 0.0;
+  bool progressIndeterminate = false;
+  bool progressAnimating = false;
   uint64_t parent = 0;             // the form or tabs that holds it
+  uint64_t ownerWindow = 0;        // the window that owns it when created with parent = window
 };
 
 // A toolbar: items in order; a segmented control is one item with several segments.
@@ -172,7 +190,12 @@ struct Action {
     DisplayClick,  // the user clicks the box with the id `text` of the display `handle`
     DisplayResize, // the area of the display `handle` becomes `command` wide
     ProcessOutput, // the process `handle` wrote `text` to the stream `command`
-    ProcessExit // the process `handle` ended with status `command` (`second` is "t" when it ran out of time)
+    ProcessExit, // the process `handle` ended with status `command` (`second` is "t" when it ran out of time)
+    TextFieldChange,
+    TextFieldSubmit,
+    TableSelectRow,
+    TableActivateRow,
+    TableContextMenu
   } kind = Kind::Quit;
   int32_t command =
       0; // the event kind of an Input action, the PS_UI_FOLDER_* kind of a FolderChange (handle: the watch)
@@ -389,6 +412,16 @@ inline const char *eventName(int32_t kind) {
     return "display_click";
   case PS_UI_EVENT_DISPLAY_RESIZE:
     return "display_resize";
+  case PS_UI_EVENT_TEXT_FIELD_CHANGED:
+    return "text_field_changed";
+  case PS_UI_EVENT_TEXT_FIELD_SUBMITTED:
+    return "text_field_submitted";
+  case PS_UI_EVENT_TABLE_SELECTION_CHANGED:
+    return "table_selection_changed";
+  case PS_UI_EVENT_TABLE_ROW_ACTIVATED:
+    return "table_row_activated";
+  case PS_UI_EVENT_TABLE_CONTEXT_MENU:
+    return "table_context_menu";
   default:
     return "none";
   }
@@ -489,7 +522,13 @@ inline uint64_t windowOfControl(uint64_t handle) {
   uint64_t root = handle;
   for (int depth = 0; depth < 64; ++depth) {
     const Control *c = control(root);
-    if (c == nullptr || c->parent == 0) {
+    if (c == nullptr) {
+      break;
+    }
+    if (c->ownerWindow != 0 && liveWindow(c->ownerWindow) != nullptr) {
+      return c->ownerWindow;
+    }
+    if (c->parent == 0) {
       break;
     }
     root = c->parent;
@@ -756,6 +795,71 @@ inline bool deliverNextEvent() {
         view->modified = true;
         setEvent(PS_UI_EVENT_TEXT_CHANGED, view->window, handle);
         return true;
+      }
+      break;
+    }
+    case Action::Kind::TextFieldChange: {
+      Control *field = control(action.handle);
+      if (field != nullptr &&
+          (field->kind == Control::Kind::TextField || field->kind == Control::Kind::SearchField)) {
+        field->text = action.text;
+        setEvent(PS_UI_EVENT_TEXT_FIELD_CHANGED, windowOfControl(action.handle), action.handle, 0, field->text);
+        return true;
+      }
+      break;
+    }
+    case Action::Kind::TextFieldSubmit: {
+      const Control *field = control(action.handle);
+      if (field != nullptr &&
+          (field->kind == Control::Kind::TextField || field->kind == Control::Kind::SearchField)) {
+        setEvent(PS_UI_EVENT_TEXT_FIELD_SUBMITTED, windowOfControl(action.handle), action.handle, 0, field->text);
+        return true;
+      }
+      break;
+    }
+    case Action::Kind::TableSelectRow: {
+      Control *table = control(action.handle);
+      if (table != nullptr && table->kind == Control::Kind::Table) {
+        if (action.text.empty()) {
+          table->selectedRowId.clear();
+          setEvent(PS_UI_EVENT_TABLE_SELECTION_CHANGED, windowOfControl(action.handle), action.handle, 0, "");
+          return true;
+        }
+        const auto found = std::find_if(table->tableRows.begin(), table->tableRows.end(),
+                                        [&](const Control::TableRow &r) { return r.id == action.text; });
+        if (found != table->tableRows.end()) {
+          table->selectedRowId = action.text;
+          setEvent(PS_UI_EVENT_TABLE_SELECTION_CHANGED, windowOfControl(action.handle), action.handle, 0,
+                   table->selectedRowId);
+          return true;
+        }
+      }
+      break;
+    }
+    case Action::Kind::TableActivateRow: {
+      const Control *table = control(action.handle);
+      if (table != nullptr && table->kind == Control::Kind::Table) {
+        const auto found = std::find_if(table->tableRows.begin(), table->tableRows.end(),
+                                        [&](const Control::TableRow &r) { return r.id == action.text; });
+        if (found != table->tableRows.end()) {
+          setEvent(PS_UI_EVENT_TABLE_ROW_ACTIVATED, windowOfControl(action.handle), action.handle, 0, action.text);
+          return true;
+        }
+      }
+      break;
+    }
+    case Action::Kind::TableContextMenu: {
+      const Control *table = control(action.handle);
+      if (table != nullptr && table->kind == Control::Kind::Table) {
+        const auto rowFound = std::find_if(table->tableRows.begin(), table->tableRows.end(),
+                                           [&](const Control::TableRow &r) { return r.id == action.text; });
+        const auto itemFound = std::find_if(table->contextMenu.begin(), table->contextMenu.end(),
+                                            [&](const Control::ContextMenuItem &item) { return item.id == action.second; });
+        if (rowFound != table->tableRows.end() && itemFound != table->contextMenu.end()) {
+          setEvent(PS_UI_EVENT_TABLE_CONTEXT_MENU, windowOfControl(action.handle), action.handle, 0,
+                   action.text + "\x1F" + action.second);
+          return true;
+        }
       }
       break;
     }

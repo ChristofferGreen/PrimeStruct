@@ -431,6 +431,20 @@ std::string leafOutline(const Control &c) {
     }
     return "popup [" + items + "] selected=" + std::to_string(c.selected);
   }
+  case Control::Kind::TextField:
+    return "textfield " + quote(c.text) + " placeholder=" + quote(c.placeholder);
+  case Control::Kind::SearchField:
+    return "searchfield " + quote(c.text) + " placeholder=" + quote(c.placeholder);
+  case Control::Kind::Table: {
+    std::string cols;
+    for (size_t i = 0; i < c.tableColumns.size(); ++i) {
+      cols += (i == 0 ? "" : "|") + c.tableColumns[i];
+    }
+    return "table [" + cols + "] rows=" + std::to_string(c.tableRows.size()) + " selected=" + quote(c.selectedRowId);
+  }
+  case Control::Kind::Progress:
+    return "progress value=" + std::to_string(static_cast<int32_t>(c.progressValue)) +
+           (c.progressIndeterminate ? " [indeterminate]" : "") + (c.progressAnimating ? " [running]" : "");
   default:
     return "";
   }
@@ -473,6 +487,98 @@ std::vector<std::string> controlOutline(uint64_t root) {
   std::vector<std::string> out;
   describeControl(root, "", "", out);
   return out;
+}
+
+void pushTextFieldChange(uint64_t field, std::string text) {
+  recordScenario("tfchange:" + std::to_string(field) + ":" + encodeScenarioText(text));
+  Action a;
+  a.kind = Action::Kind::TextFieldChange;
+  a.handle = field;
+  a.text = std::move(text);
+  state().actions.push_back(std::move(a));
+}
+
+void pushTextFieldSubmit(uint64_t field) {
+  recordScenario("tfsubmit:" + std::to_string(field));
+  Action a;
+  a.kind = Action::Kind::TextFieldSubmit;
+  a.handle = field;
+  state().actions.push_back(std::move(a));
+}
+
+std::string textFieldText(uint64_t field) {
+  const Control *c = control(field);
+  if (c != nullptr && (c->kind == Control::Kind::TextField || c->kind == Control::Kind::SearchField)) {
+    return c->text;
+  }
+  return {};
+}
+
+std::string textFieldPlaceholder(uint64_t field) {
+  const Control *c = control(field);
+  if (c != nullptr && (c->kind == Control::Kind::TextField || c->kind == Control::Kind::SearchField)) {
+    return c->placeholder;
+  }
+  return {};
+}
+
+void pushTableSelectRow(uint64_t table, std::string rowId) {
+  recordScenario("tablesel:" + std::to_string(table) + ":" + encodeScenarioText(rowId));
+  Action a;
+  a.kind = Action::Kind::TableSelectRow;
+  a.handle = table;
+  a.text = std::move(rowId);
+  state().actions.push_back(std::move(a));
+}
+
+void pushTableActivateRow(uint64_t table, std::string rowId) {
+  recordScenario("tableact:" + std::to_string(table) + ":" + encodeScenarioText(rowId));
+  Action a;
+  a.kind = Action::Kind::TableActivateRow;
+  a.handle = table;
+  a.text = std::move(rowId);
+  state().actions.push_back(std::move(a));
+}
+
+void pushTableContextMenu(uint64_t table, std::string rowId, std::string itemId) {
+  recordScenario("tablectx:" + std::to_string(table) + ":" + encodeScenarioText(rowId) + ":" +
+                 encodeScenarioText(itemId));
+  Action a;
+  a.kind = Action::Kind::TableContextMenu;
+  a.handle = table;
+  a.text = std::move(rowId);
+  a.second = std::move(itemId);
+  state().actions.push_back(std::move(a));
+}
+
+std::vector<std::string> tableColumns(uint64_t table) {
+  const Control *c = control(table);
+  return c != nullptr && c->kind == Control::Kind::Table ? c->tableColumns : std::vector<std::string>{};
+}
+
+int32_t tableRowCount(uint64_t table) {
+  const Control *c = control(table);
+  return c != nullptr && c->kind == Control::Kind::Table ? static_cast<int32_t>(c->tableRows.size()) : 0;
+}
+
+std::string tableSelectedRow(uint64_t table) {
+  const Control *c = control(table);
+  return c != nullptr && c->kind == Control::Kind::Table ? c->selectedRowId : std::string{};
+}
+
+double progressValue(uint64_t progress) {
+  const Control *c = control(progress);
+  return c != nullptr && c->kind == Control::Kind::Progress ? c->progressValue : 0.0;
+}
+
+bool progressIndeterminate(uint64_t progress) {
+  const Control *c = control(progress);
+  return c != nullptr && c->kind == Control::Kind::Progress && c->progressIndeterminate;
+}
+
+bool progressAnimating(uint64_t progress) {
+  const Control *c = control(progress);
+  return c != nullptr && c->kind == Control::Kind::Progress && c->progressAnimating;
 }
 
 } // namespace primec::ui::headless

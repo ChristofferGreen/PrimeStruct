@@ -162,7 +162,7 @@ main() {
 
 TEST_CASE("native ui bindings cover every ABI function once") {
   const auto signatures = primec::ui::nativeUiBindingSignatures();
-  CHECK(signatures.size() == 164);
+  CHECK(signatures.size() == 181);
   for (const char *expected :
        {"ps_ui_init(string) -> bool",
         "ps_ui_window_create(string, i32, i32) -> u64",
@@ -274,7 +274,24 @@ TEST_CASE("native ui bindings cover every ABI function once") {
         "ps_ui_path_is_file(text) -> bool",
         "ps_ui_project_entry(text) -> text",
         "ps_ui_text_view_changed_on_disk(u64, text) -> bool",
-        "ps_ui_window_add_background_tab(u64, u64) -> bool"}) {
+        "ps_ui_window_add_background_tab(u64, u64) -> bool",
+        "ps_ui_window_begin_sheet(u64, u64) -> bool",
+        "ps_ui_window_end_sheet(u64, u64) -> bool",
+        "ps_ui_text_field_create(u64, text, text) -> u64",
+        "ps_ui_search_field_create(u64, text, text) -> u64",
+        "ps_ui_text_field_get_text(u64) -> text",
+        "ps_ui_text_field_set_text(u64, text) -> bool",
+        "ps_ui_table_create(u64, text) -> u64",
+        "ps_ui_table_clear(u64) -> bool",
+        "ps_ui_table_add_row(u64, text, text) -> bool",
+        "ps_ui_table_selected_row(u64) -> text",
+        "ps_ui_table_set_selected_row(u64, text) -> bool",
+        "ps_ui_table_set_context_menu(u64, text) -> bool",
+        "ps_ui_progress_create(u64, bool) -> u64",
+        "ps_ui_progress_set_value(u64, f64) -> bool",
+        "ps_ui_progress_set_indeterminate(u64, bool) -> bool",
+        "ps_ui_progress_start(u64) -> bool",
+        "ps_ui_progress_stop(u64) -> bool"}) {
     CHECK_MESSAGE(std::find(signatures.begin(), signatures.end(), expected) != signatures.end(),
                   expected);
   }

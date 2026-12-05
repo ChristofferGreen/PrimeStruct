@@ -112,6 +112,14 @@ ps_ui_window_show([u64] window) {
 ps_ui_window_close([u64] window) {
 }
 
+[host return<bool>]
+ps_ui_window_begin_sheet([u64] parentWindow, [u64] sheetWindow) {
+}
+
+[host return<bool>]
+ps_ui_window_end_sheet([u64] parentWindow, [u64] sheetWindow) {
+}
+
 [host return<u64>]
 ps_ui_text_view_create() {
 }
@@ -673,6 +681,66 @@ ps_ui_panel_chosen() {
 ps_ui_alert([string] message, [/std/text/String] detail, [string] buttons) {
 }
 
+[host return<u64>]
+ps_ui_text_field_create([u64] parent, [/std/text/String] placeholder, [/std/text/String] initialText) {
+}
+
+[host return<u64>]
+ps_ui_search_field_create([u64] parent, [/std/text/String] placeholder, [/std/text/String] initialText) {
+}
+
+[host return</std/text/String>]
+ps_ui_text_field_get_text([u64] field) {
+}
+
+[host return<bool>]
+ps_ui_text_field_set_text([u64] field, [/std/text/String] text) {
+}
+
+[host return<u64>]
+ps_ui_table_create([u64] parent, [/std/text/String] columnsUs) {
+}
+
+[host return<bool>]
+ps_ui_table_clear([u64] table) {
+}
+
+[host return<bool>]
+ps_ui_table_add_row([u64] table, [/std/text/String] rowId, [/std/text/String] cellsUs) {
+}
+
+[host return</std/text/String>]
+ps_ui_table_selected_row([u64] table) {
+}
+
+[host return<bool>]
+ps_ui_table_set_selected_row([u64] table, [/std/text/String] rowId) {
+}
+
+[host return<bool>]
+ps_ui_table_set_context_menu([u64] table, [/std/text/String] itemsUs) {
+}
+
+[host return<u64>]
+ps_ui_progress_create([u64] parent, [bool] indeterminate) {
+}
+
+[host return<bool>]
+ps_ui_progress_set_value([u64] progress, [f64] percent) {
+}
+
+[host return<bool>]
+ps_ui_progress_set_indeterminate([u64] progress, [bool] indeterminate) {
+}
+
+[host return<bool>]
+ps_ui_progress_start([u64] progress) {
+}
+
+[host return<bool>]
+ps_ui_progress_stop([u64] progress) {
+}
+
 namespace std {
 namespace ui {
 namespace native {
@@ -886,6 +954,18 @@ Window() {
   [public return<bool> effects(none)]
   close() {
     return(ps_ui_window_close(this.handle))
+  }
+
+  // Presents `sheet` as a modal sheet attached to this window.
+  [public return<bool> effects(none)]
+  beginSheet([Window] sheet) {
+    return(ps_ui_window_begin_sheet(this.handle, sheet.handle))
+  }
+
+  // Dismisses `sheet` from this window.
+  [public return<bool> effects(none)]
+  endSheet([Window] sheet) {
+    return(ps_ui_window_end_sheet(this.handle, sheet.handle))
   }
 }
 
@@ -1407,6 +1487,141 @@ ItemList() {
   }
 }
 
+// An editable single-line text field. User edits emit change events and pressing Enter emits submit events.
+[public struct]
+TextField() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return</std/text/String> effects(none)]
+  text() {
+    return(ps_ui_text_field_get_text(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  setText([/std/text/String] value) {
+    return(ps_ui_text_field_set_text(this.handle, value))
+  }
+}
+
+// A native search field. User edits emit change events and pressing Enter emits submit events.
+[public struct]
+SearchField() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return</std/text/String> effects(none)]
+  text() {
+    return(ps_ui_text_field_get_text(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  setText([/std/text/String] value) {
+    return(ps_ui_text_field_set_text(this.handle, value))
+  }
+}
+
+// A multi-column table with row selection, double-click activation, and right-click context menu.
+[public struct]
+TableView() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  clear() {
+    return(ps_ui_table_clear(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  addRow([/std/text/String] rowId, [/std/text/String] cellsUs) {
+    return(ps_ui_table_add_row(this.handle, rowId, cellsUs))
+  }
+
+  [public return</std/text/String> effects(none)]
+  selectedRow() {
+    return(ps_ui_table_selected_row(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  setSelectedRow([/std/text/String] rowId) {
+    return(ps_ui_table_set_selected_row(this.handle, rowId))
+  }
+
+  [public return<bool> effects(none)]
+  setContextMenu([/std/text/String] itemsUs) {
+    return(ps_ui_table_set_context_menu(this.handle, itemsUs))
+  }
+}
+
+// A progress bar indicator (determinate 0..100 or indeterminate).
+[public struct]
+ProgressIndicator() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  setValue([f64] percent) {
+    return(ps_ui_progress_set_value(this.handle, percent))
+  }
+
+  [public return<bool> effects(none)]
+  setIndeterminate([bool] indeterminate) {
+    return(ps_ui_progress_set_indeterminate(this.handle, indeterminate))
+  }
+
+  [public return<bool> effects(none)]
+  start() {
+    return(ps_ui_progress_start(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  stop() {
+    return(ps_ui_progress_stop(this.handle))
+  }
+}
+
+// Event payload for editable text field and search field changes / submissions.
+[public struct]
+TextFieldEvent() {
+  [public u64] widget{0u64}
+  [public String] text{stringFrom("")}
+}
+
+// Event payload for table selection change and row double-click activation.
+[public struct]
+TableRowEvent() {
+  [public u64] table{0u64}
+  [public String] rowId{stringFrom("")}
+}
+
+// Event payload for table right-click context menu actions.
+[public struct]
+TableContextMenuEvent() {
+  [public u64] table{0u64}
+  [public String] rowId{stringFrom("")}
+  [public String] itemId{stringFrom("")}
+}
+
 // A column of rows: headings, a label with a control, or a control alone in the controls' column.
 [public struct]
 Form() {
@@ -1890,6 +2105,30 @@ App() {
   [public return<Button> effects(none)]
   button([string] title) {
     [Button] created{[handle] ps_ui_button_create(title)}
+    return(created)
+  }
+
+  [public return<TextField> effects(none)]
+  textField([u64] parent, [/std/text/String] placeholder, [/std/text/String] initialText) {
+    [TextField] created{[handle] ps_ui_text_field_create(parent, placeholder, initialText)}
+    return(created)
+  }
+
+  [public return<SearchField> effects(none)]
+  searchField([u64] parent, [/std/text/String] placeholder, [/std/text/String] initialText) {
+    [SearchField] created{[handle] ps_ui_search_field_create(parent, placeholder, initialText)}
+    return(created)
+  }
+
+  [public return<TableView> effects(none)]
+  tableView([u64] parent, [/std/text/String] columnsUs) {
+    [TableView] created{[handle] ps_ui_table_create(parent, columnsUs)}
+    return(created)
+  }
+
+  [public return<ProgressIndicator> effects(none)]
+  progressIndicator([u64] parent, [bool] indeterminate) {
+    [ProgressIndicator] created{[handle] ps_ui_progress_create(parent, indeterminate)}
     return(created)
   }
 

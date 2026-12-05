@@ -168,6 +168,20 @@ bool ps_ui_window_close(uint64_t window) {
     if (TextView *content = textView(w->state.content)) {
       content->window = 0;
     }
+    if (w->state.activeSheet != 0) {
+      if (Window *sheet = liveWindow(w->state.activeSheet)) {
+        sheet->state.sheetParent = 0;
+      }
+      w->state.activeSheet = 0;
+    }
+    if (w->state.sheetParent != 0) {
+      if (Window *parent = liveWindow(w->state.sheetParent)) {
+        if (parent->state.activeSheet == window) {
+          parent->state.activeSheet = 0;
+        }
+      }
+      w->state.sheetParent = 0;
+    }
     State &s = state();
     if (s.activeWindow == window) {
       // Like the platform: the neighbour tab, else the newest window still open.
@@ -185,6 +199,36 @@ bool ps_ui_window_close(uint64_t window) {
     }
   }
   return loggedFlag(call, w != nullptr);
+}
+
+bool ps_ui_window_begin_sheet(uint64_t parentWindow, uint64_t sheetWindow) {
+  const std::string call =
+      "ps_ui_window_begin_sheet(" + std::to_string(parentWindow) + ", " + std::to_string(sheetWindow) + ")";
+  Window *parent = usable() ? liveWindow(parentWindow) : nullptr;
+  Window *sheet = usable() ? liveWindow(sheetWindow) : nullptr;
+  const bool ok = parent != nullptr && sheet != nullptr && parentWindow != sheetWindow &&
+                  parent->state.activeSheet == 0 && sheet->state.sheetParent == 0;
+  if (ok) {
+    parent->state.activeSheet = sheetWindow;
+    sheet->state.sheetParent = parentWindow;
+    sheet->state.shown = true;
+  }
+  return loggedFlag(call, ok);
+}
+
+bool ps_ui_window_end_sheet(uint64_t parentWindow, uint64_t sheetWindow) {
+  const std::string call =
+      "ps_ui_window_end_sheet(" + std::to_string(parentWindow) + ", " + std::to_string(sheetWindow) + ")";
+  Window *parent = usable() ? liveWindow(parentWindow) : nullptr;
+  Window *sheet = usable() ? liveWindow(sheetWindow) : nullptr;
+  const bool ok = parent != nullptr && sheet != nullptr && parent->state.activeSheet == sheetWindow &&
+                  sheet->state.sheetParent == parentWindow;
+  if (ok) {
+    parent->state.activeSheet = 0;
+    sheet->state.sheetParent = 0;
+    sheet->state.shown = false;
+  }
+  return loggedFlag(call, ok);
 }
 
 uint64_t ps_ui_active_window(void) {

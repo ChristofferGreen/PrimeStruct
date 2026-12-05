@@ -95,6 +95,24 @@ namespace native {
     [public Function<void, Reference<State>, ProcessEvent> mut] handler
   }
 
+  // The handler of a text field / search field change or submit event.
+  [public struct]
+  NativeTextFieldHandler<State>() {
+    [public Function<void, Reference<State>, TextFieldEvent> mut] handler
+  }
+
+  // The handler of a table row selection or double-click activation event.
+  [public struct]
+  NativeTableRowHandler<State>() {
+    [public Function<void, Reference<State>, TableRowEvent> mut] handler
+  }
+
+  // The handler of a table row context menu action event.
+  [public struct]
+  NativeTableContextMenuHandler<State>() {
+    [public Function<void, Reference<State>, TableContextMenuEvent> mut] handler
+  }
+
   // The handler of a request to quit: true lets the app quit, false keeps it running. An `afterEvent` handler has the
   // same type: true keeps `run` going.
   [public struct]
@@ -148,6 +166,13 @@ namespace native {
     [public vector<NativeFolderHandler<State>> mut] folders{vector<NativeFolderHandler<State>>()}
     // The handlers of the events of started processes; the last one registered is called.
     [public vector<NativeProcessHandler<State>> mut] processes{vector<NativeProcessHandler<State>>()}
+    // The handlers of text field / search field changes and submits.
+    [public vector<NativeTextFieldHandler<State>> mut] textFieldChanges{vector<NativeTextFieldHandler<State>>()}
+    [public vector<NativeTextFieldHandler<State>> mut] textFieldSubmits{vector<NativeTextFieldHandler<State>>()}
+    // The handlers of table selection, activation, and context menu actions.
+    [public vector<NativeTableRowHandler<State>> mut] tableSelections{vector<NativeTableRowHandler<State>>()}
+    [public vector<NativeTableRowHandler<State>> mut] tableActivations{vector<NativeTableRowHandler<State>>()}
+    [public vector<NativeTableContextMenuHandler<State>> mut] tableContextMenus{vector<NativeTableContextMenuHandler<State>>()}
     // The quit and after-event handlers, and which one of each is called.
     [public vector<NativeQuitHandler<State>> mut] decisions{vector<NativeQuitHandler<State>>()}
     [public i32 mut] quitHandler{-1i32}
@@ -411,6 +436,36 @@ namespace native {
       this.processes.push(NativeProcessHandler<State>{[handler] handler})
     }
 
+    // Registers the handler of editable text field / search field text changes.
+    [mut effects(heap_alloc)]
+    onTextFieldChange([Function<void, Reference<State>, TextFieldEvent> move] handler) {
+      this.textFieldChanges.push(NativeTextFieldHandler<State>{[handler] handler})
+    }
+
+    // Registers the handler of editable text field / search field Enter submissions.
+    [mut effects(heap_alloc)]
+    onTextFieldSubmit([Function<void, Reference<State>, TextFieldEvent> move] handler) {
+      this.textFieldSubmits.push(NativeTextFieldHandler<State>{[handler] handler})
+    }
+
+    // Registers the handler of multi-column table row selection changes.
+    [mut effects(heap_alloc)]
+    onTableSelectionChange([Function<void, Reference<State>, TableRowEvent> move] handler) {
+      this.tableSelections.push(NativeTableRowHandler<State>{[handler] handler})
+    }
+
+    // Registers the handler of multi-column table row double-click activations.
+    [mut effects(heap_alloc)]
+    onTableRowActivate([Function<void, Reference<State>, TableRowEvent> move] handler) {
+      this.tableActivations.push(NativeTableRowHandler<State>{[handler] handler})
+    }
+
+    // Registers the handler of multi-column table row right-click context menu actions.
+    [mut effects(heap_alloc)]
+    onTableContextMenu([Function<void, Reference<State>, TableContextMenuEvent> move] handler) {
+      this.tableContextMenus.push(NativeTableContextMenuHandler<State>{[handler] handler})
+    }
+
     // Registers the handler of the user choosing a file in a folder tree (`App.folderTree`); it gets the file's path.
     // A later handler replaces an earlier one.
     [mut effects(heap_alloc)]
@@ -619,7 +674,37 @@ namespace native {
           window = shown
           windowHandler = this.firstFrameHandler
         }
-        if(kind == 4i32 || kind < 1i32 || kind > 19i32) {
+        if(kind == 20i32) {
+          if(this.textFieldChanges.count() > 0i32) {
+            [TextFieldEvent] tfEvent{TextFieldEvent{[widget] ps_ui_event_widget(), [text] ps_ui_event_text()}}
+            this.textFieldChanges[this.textFieldChanges.count() - 1i32].handler(state, tfEvent)
+          }
+        }
+        if(kind == 21i32) {
+          if(this.textFieldSubmits.count() > 0i32) {
+            [TextFieldEvent] tfEvent{TextFieldEvent{[widget] ps_ui_event_widget(), [text] ps_ui_event_text()}}
+            this.textFieldSubmits[this.textFieldSubmits.count() - 1i32].handler(state, tfEvent)
+          }
+        }
+        if(kind == 22i32) {
+          if(this.tableSelections.count() > 0i32) {
+            [TableRowEvent] rowEvent{TableRowEvent{[table] ps_ui_event_widget(), [rowId] ps_ui_event_text()}}
+            this.tableSelections[this.tableSelections.count() - 1i32].handler(state, rowEvent)
+          }
+        }
+        if(kind == 23i32) {
+          if(this.tableActivations.count() > 0i32) {
+            [TableRowEvent] rowEvent{TableRowEvent{[table] ps_ui_event_widget(), [rowId] ps_ui_event_text()}}
+            this.tableActivations[this.tableActivations.count() - 1i32].handler(state, rowEvent)
+          }
+        }
+        if(kind == 24i32) {
+          if(this.tableContextMenus.count() > 0i32) {
+            [TableContextMenuEvent] ctxEvent{table_context_menu_event()}
+            this.tableContextMenus[this.tableContextMenus.count() - 1i32].handler(state, ctxEvent)
+          }
+        }
+        if(kind == 4i32 || kind < 1i32 || kind > 24i32) {
           quitting = true
         }
 
@@ -763,6 +848,29 @@ namespace native {
       return(ProcessEvent{[process] ps_ui_event_widget(), [kind] ProcessEventKind.output, [stream] which, [text] ps_ui_event_text()})
     }
     return(ProcessEvent{[process] ps_ui_event_widget(), [kind] ProcessEventKind.exit, [status] ps_ui_event_process_status(), [timedOut] ps_ui_event_process_timed_out()})
+  }
+
+  // The table context menu event the platform reports now (`ps_ui_event_text()` is "<rowId>\x1F<itemId>").
+  [return<TableContextMenuEvent> effects(heap_alloc)]
+  table_context_menu_event() {
+    [/std/text/String] payload{ps_ui_event_text()}
+    [/std/text/String mut] rowId{stringFrom("")}
+    [/std/text/String mut] itemId{stringFrom("")}
+    [bool mut] inItem{false}
+    [i32] total{payload.count()}
+    for([i32 mut] i{0i32}; i < total; ++i) {
+      [u8] b{payload.byteAt(i)}
+      if(!inItem && b == 31u8) {
+        inItem = true
+      } else {
+        if(inItem) {
+          itemId.pushByte(b)
+        } else {
+          rowId.pushByte(b)
+        }
+      }
+    }
+    return(TableContextMenuEvent{[table] ps_ui_event_widget(), [rowId] rowId, [itemId] itemId})
   }
 
   // The key event the platform reports now.

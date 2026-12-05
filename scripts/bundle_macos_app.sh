@@ -3,34 +3,57 @@
 # bytecode-only runner and the program compiled to bytecode (no compiler ships in the bundle);
 # with --native it holds the program compiled to a native executable by primec's own native
 # backend (scripts/build_native_app.sh --direct: no VM, no bytecode, no C++ compiler) and the AppKit
-# backend as a dylib next to it in Contents/MacOS. Either way: an Info.plist and an ad-hoc
-# signature for local runs. Notarization is out of scope.
+# backend as a dylib next to it in Contents/MacOS; with --optexe it compiles via primec --emit=optexe
+# (linking libprimec_ui_appkit_lib.a, os_posix.cpp, os_macos.mm, AppKit, Foundation, plus any
+# forwarded --link-arg flags). Either way: an Info.plist and an ad-hoc signature for local runs.
+# Notarization is out of scope.
 #
-# Usage: scripts/bundle_macos_app.sh [--native] <app.prime> <Name> [output-dir] [build-dir] [icon.icns]
+# Usage: scripts/bundle_macos_app.sh [--native|--optexe] [--link-arg ARG]... <app.prime> <Name> [output-dir] [build-dir] [icon.icns]
 # (scripts/make_app_icon.py draws the notepad's icon.)
 set -euo pipefail
 
+usage() {
+  echo "Usage: $0 [--native|--optexe] [--link-arg ARG]... <app.prime> <Name> [output-dir] [build-dir] [icon.icns]" >&2
+  exit 64
+}
+
 NATIVE=0
-if [[ "${1:-}" == "--native" ]]; then
-  NATIVE=1
-  shift
+OPTEXE=0
+EXTRA_LINK_ARGS=()
+POSITIONAL=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --native) NATIVE=1; shift ;;
+    --optexe) OPTEXE=1; shift ;;
+    --link-arg)
+      [[ $# -ge 2 ]] || usage
+      EXTRA_LINK_ARGS+=("--link-arg" "$2")
+      shift 2
+      ;;
+    -*) usage ;;
+    *) POSITIONAL+=("$1"); shift ;;
+  esac
+done
+
+if [[ $NATIVE -eq 1 && $OPTEXE -eq 1 ]]; then
+  echo "cannot combine --native and --optexe" >&2
+  usage
 fi
 
-if [[ $# -lt 2 ]]; then
-  echo "Usage: $0 [--native] <app.prime> <Name> [output-dir] [build-dir] [icon.icns]" >&2
-  exit 64
+if [[ ${#POSITIONAL[@]} -lt 2 ]]; then
+  usage
 fi
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-PROGRAM="$1"
-NAME="$2"
-OUT_DIR="${3:-$ROOT_DIR/build-release/apps}"
-BUILD_DIR="${4:-$ROOT_DIR/build-release}"
-ICON="${5:-}"
+PROGRAM="${POSITIONAL[0]}"
+NAME="${POSITIONAL[1]}"
+OUT_DIR="${POSITIONAL[2]:-$ROOT_DIR/build-release/apps}"
+BUILD_DIR="${POSITIONAL[3]:-$ROOT_DIR/build-release}"
+ICON="${POSITIONAL[4]:-}"
 BUNDLE_ID="com.primestruct.${NAME//[^A-Za-z0-9]/-}"
 
 TOOLS=(primec)
-if [[ $NATIVE -eq 0 ]]; then
+if [[ $NATIVE -eq 0 && $OPTEXE -eq 0 ]]; then
   TOOLS+=(primestruct_app_runtime)
 fi
 for tool in "${TOOLS[@]}"; do
@@ -46,7 +69,14 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 
 if [[ $NATIVE -eq 1 ]]; then
   bash "$ROOT_DIR/scripts/build_native_app.sh" "$PROGRAM" "$APP/Contents/MacOS/$NAME" \
-    --backend appkit --direct --build-dir "$BUILD_DIR" >/dev/null
+    --backend appkit --direct --build-dir "$BUILD_DIR" \
+    "${EXTRA_LINK_ARGS[@]+"${EXTRA_LINK_ARGS[@]}"}" >/dev/null
+elif [[ $OPTEXE -eq 1 ]]; then
+  bash "$ROOT_DIR/scripts/build_native_app.sh" "$PROGRAM" "$APP/Contents/MacOS/$NAME" \
+    --backend appkit --build-dir "$BUILD_DIR" \
+    --link-arg "$ROOT_DIR/stdlib/std/os/os_posix.cpp" \
+    --link-arg "$ROOT_DIR/stdlib/std/os/os_macos.mm" \
+    "${EXTRA_LINK_ARGS[@]+"${EXTRA_LINK_ARGS[@]}"}" >/dev/null
 else
   "$BUILD_DIR/primec" --emit=ir "$PROGRAM" -o "$APP/Contents/Resources/app.psir"
   cp "$BUILD_DIR/primestruct_app_runtime" "$APP/Contents/MacOS/$NAME"

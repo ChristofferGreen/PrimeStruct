@@ -1,0 +1,257 @@
+#include "primec/embed/ScriptEngine.h"
+#include "primec/ui/NativeUi.h"
+#include "primec/ui/NativeUiBindings.h"
+#include "primec/ui/NativeUiHeadless.h"
+
+#include "third_party/doctest.h"
+
+#include <cmath>
+#include <limits>
+#include <string>
+#include <vector>
+
+namespace headless = primec::ui::headless;
+using primec::embed::Script;
+using primec::embed::ScriptEngine;
+
+TEST_SUITE_BEGIN("primestruct.ui.widgets");
+
+TEST_CASE("headless text field and search field emit change and submit events") {
+  headless::reset();
+  REQUIRE(ps_ui_init("Widgets"));
+  const uint64_t win = ps_ui_window_create("Main", 640, 480);
+  const uint64_t tf = ps_ui_text_field_create(win, "Branch name", "main");
+  const uint64_t sf = ps_ui_search_field_create(win, "Filter workspaces", "");
+  REQUIRE(tf != 0);
+  REQUIRE(sf != 0);
+
+  CHECK(headless::textFieldPlaceholder(tf) == "Branch name");
+  CHECK(headless::textFieldText(tf) == "main");
+  CHECK(headless::textFieldPlaceholder(sf) == "Filter workspaces");
+  CHECK(headless::textFieldText(sf).empty());
+
+  CHECK(ps_ui_text_field_set_text(tf, "feature/a3"));
+  CHECK(std::string(ps_ui_text_field_get_text(tf)) == "feature/a3");
+
+  headless::pushTextFieldChange(tf, "feature/a4");
+  headless::pushTextFieldSubmit(tf);
+  headless::pushTextFieldChange(sf, "bragi");
+  headless::pushTextFieldSubmit(sf);
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TEXT_FIELD_CHANGED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == tf);
+  CHECK(std::string(ps_ui_event_text()) == "feature/a4");
+  CHECK(std::string(ps_ui_text_field_get_text(tf)) == "feature/a4");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TEXT_FIELD_SUBMITTED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == tf);
+  CHECK(std::string(ps_ui_event_text()) == "feature/a4");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TEXT_FIELD_CHANGED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == sf);
+  CHECK(std::string(ps_ui_event_text()) == "bragi");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TEXT_FIELD_SUBMITTED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == sf);
+  CHECK(std::string(ps_ui_event_text()) == "bragi");
+
+  ps_ui_quit();
+}
+
+TEST_CASE("headless multi-column table supports rows, selection, activation and context menu") {
+  headless::reset();
+  REQUIRE(ps_ui_init("TableTest"));
+  const uint64_t win = ps_ui_window_create("Workspaces", 800, 500);
+  const uint64_t table = ps_ui_table_create(win, "Name\x1F" "Branch\x1F" "Status");
+  REQUIRE(table != 0);
+
+  CHECK(headless::tableColumns(table) == std::vector<std::string>{"Name", "Branch", "Status"});
+  CHECK(headless::tableRowCount(table) == 0);
+
+  CHECK(ps_ui_table_add_row(table, "ws-1", "pvs\x1F" "main\x1F" "clean"));
+  CHECK(ps_ui_table_add_row(table, "ws-2", "primestruct\x1F" "master\x1F" "dirty"));
+  CHECK(headless::tableRowCount(table) == 2);
+
+  CHECK(ps_ui_table_set_selected_row(table, "ws-1"));
+  CHECK(std::string(ps_ui_table_selected_row(table)) == "ws-1");
+  CHECK(headless::tableSelectedRow(table) == "ws-1");
+
+  CHECK(ps_ui_table_set_context_menu(table, "open\tOpen Terminal\x1F" "delete\tDelete Workspace"));
+
+  headless::pushTableSelectRow(table, "ws-2");
+  headless::pushTableActivateRow(table, "ws-2");
+  headless::pushTableContextMenu(table, "ws-2", "delete");
+  // Unknown row or unknown menu item should be skipped safely.
+  headless::pushTableContextMenu(table, "ws-2", "unknown_item");
+  headless::pushTableSelectRow(table, "");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TABLE_SELECTION_CHANGED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == table);
+  CHECK(std::string(ps_ui_event_text()) == "ws-2");
+  CHECK(std::string(ps_ui_table_selected_row(table)) == "ws-2");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TABLE_ROW_ACTIVATED);
+  CHECK(ps_ui_event_widget() == table);
+  CHECK(std::string(ps_ui_event_text()) == "ws-2");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TABLE_CONTEXT_MENU);
+  CHECK(ps_ui_event_widget() == table);
+  CHECK(std::string(ps_ui_event_text()) == "ws-2\x1F" "delete");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TABLE_SELECTION_CHANGED);
+  CHECK(std::string(ps_ui_event_text()).empty());
+  CHECK(std::string(ps_ui_table_selected_row(table)).empty());
+
+  CHECK(ps_ui_table_clear(table));
+  CHECK(headless::tableRowCount(table) == 0);
+  ps_ui_quit();
+}
+
+TEST_CASE("headless modal sheets and progress indicators track state") {
+  headless::reset();
+  REQUIRE(ps_ui_init("ModalProgress"));
+  const uint64_t parent = ps_ui_window_create("Parent", 600, 400);
+  const uint64_t sheet = ps_ui_window_create("Progress Sheet", 360, 140);
+  const uint64_t bar = ps_ui_progress_create(sheet, false);
+  REQUIRE(bar != 0);
+
+  CHECK(headless::progressValue(bar) == doctest::Approx(0.0));
+  CHECK_FALSE(headless::progressIndeterminate(bar));
+  CHECK_FALSE(headless::progressAnimating(bar));
+
+  CHECK(ps_ui_progress_set_value(bar, 55.5));
+  CHECK(headless::progressValue(bar) == doctest::Approx(55.5));
+  // Values outside 0..100 are clamped; NaN is rejected.
+  CHECK(ps_ui_progress_set_value(bar, 150.0));
+  CHECK(headless::progressValue(bar) == doctest::Approx(100.0));
+  CHECK(ps_ui_progress_set_value(bar, -5.0));
+  CHECK(headless::progressValue(bar) == doctest::Approx(0.0));
+  CHECK_FALSE(ps_ui_progress_set_value(bar, std::numeric_limits<double>::quiet_NaN()));
+
+  CHECK(ps_ui_progress_set_indeterminate(bar, true));
+  CHECK(headless::progressIndeterminate(bar));
+  CHECK(ps_ui_progress_start(bar));
+  CHECK(headless::progressAnimating(bar));
+  CHECK(ps_ui_progress_stop(bar));
+  CHECK_FALSE(headless::progressAnimating(bar));
+
+  CHECK(ps_ui_window_begin_sheet(parent, sheet));
+  CHECK(headless::windowState(parent).activeSheet == sheet);
+  CHECK(headless::windowState(sheet).sheetParent == parent);
+  CHECK(headless::windowState(sheet).shown);
+
+  CHECK(ps_ui_window_end_sheet(parent, sheet));
+  CHECK(headless::windowState(parent).activeSheet == 0);
+  CHECK(headless::windowState(sheet).sheetParent == 0);
+  CHECK_FALSE(headless::windowState(sheet).shown);
+
+  // Closing a sheet while presented clears the parent's activeSheet.
+  CHECK(ps_ui_window_begin_sheet(parent, sheet));
+  CHECK(ps_ui_window_close(sheet));
+  CHECK(headless::windowState(parent).activeSheet == 0);
+  ps_ui_quit();
+}
+
+TEST_CASE("stdlib wrappers and AppHandlers dispatch text field, table and sheet events") {
+  ScriptEngine engine;
+  primec::ui::bindNativeUi(engine);
+  const Script script = engine.compileSource("/native_ui_widgets_stdlib.prime", R"(
+import /std/text/*
+import /std/ui/native/*
+
+[struct]
+Tracker() {
+  [Window] mainWin{Window{}}
+  [Window] sheetWin{Window{}}
+  [i32 mut] score{0i32}
+
+  [mut effects(heap_alloc)]
+  onTfChange([TextFieldEvent] ev) {
+    if(ev.text.equalsText("hello")) {
+      this.score = this.score + 1i32
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  onTfSubmit([TextFieldEvent] ev) {
+    if(ev.text.equalsText("hello")) {
+      this.score = this.score + 10i32
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  onTableSel([TableRowEvent] ev) {
+    if(ev.rowId.equalsText("r1")) {
+      this.score = this.score + 100i32
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  onTableAct([TableRowEvent] ev) {
+    if(ev.rowId.equalsText("r1")) {
+      this.score = this.score + 1000i32
+    }
+  }
+
+  [mut effects(heap_alloc)]
+  onTableCtx([TableContextMenuEvent] ev) {
+    if(ev.rowId.equalsText("r1") && ev.itemId.equalsText("clone")) {
+      this.score = this.score + 10000i32
+    }
+  }
+}
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("StdlibWidgets")}
+  [Window] mainWin{app.window("Main", 700i32, 420i32)}
+  [Window] sheetWin{app.window("Sheet", 320i32, 160i32)}
+  [SearchField] search{app.searchField(mainWin.handle, stringFrom("Search"), stringFrom(""))}
+  [/std/text/String mut] cols{stringFrom("Name")}
+  cols.pushByte(31u8)
+  cols.appendString(stringFrom("State"))
+  [TableView] table{app.tableView(mainWin.handle, cols)}
+  [/std/text/String mut] cells{stringFrom("Alpha")}
+  cells.pushByte(31u8)
+  cells.appendString(stringFrom("Active"))
+  table.addRow(stringFrom("r1"), cells)
+  table.setContextMenu(stringFrom("clone\tClone Row"))
+  [ProgressIndicator] bar{app.progressIndicator(sheetWin.handle, false)}
+  bar.setValue(75.0f64)
+  bar.start()
+  mainWin.beginSheet(sheetWin)
+  mainWin.endSheet(sheetWin)
+  bar.stop()
+
+  [AppHandlers<Tracker> mut] handlers{AppHandlers<Tracker>{[state] Tracker{[mainWin] mainWin, [sheetWin] sheetWin}}}
+  handlers.onTextFieldChange([]([Reference<Tracker>] t, [TextFieldEvent] ev) { t.onTfChange(ev) })
+  handlers.onTextFieldSubmit([]([Reference<Tracker>] t, [TextFieldEvent] ev) { t.onTfSubmit(ev) })
+  handlers.onTableSelectionChange([]([Reference<Tracker>] t, [TableRowEvent] ev) { t.onTableSel(ev) })
+  handlers.onTableRowActivate([]([Reference<Tracker>] t, [TableRowEvent] ev) { t.onTableAct(ev) })
+  handlers.onTableContextMenu([]([Reference<Tracker>] t, [TableContextMenuEvent] ev) { t.onTableCtx(ev) })
+  app.run(handlers)
+  return(handlers.state.score)
+}
+)");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+
+  headless::reset();
+  // Handles: 1=mainWin, 2=sheetWin, 3=search, 4=table, 5=bar
+  headless::pushTextFieldChange(3, "hello");
+  headless::pushTextFieldSubmit(3);
+  headless::pushTableSelectRow(4, "r1");
+  headless::pushTableActivateRow(4, "r1");
+  headless::pushTableContextMenu(4, "r1", "clone");
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 11111);
+  CHECK(headless::progressValue(5) == doctest::Approx(75.0));
+  CHECK_FALSE(headless::progressAnimating(5));
+}
+
+TEST_SUITE_END();

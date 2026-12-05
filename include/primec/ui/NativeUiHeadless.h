@@ -170,6 +170,8 @@ struct WindowState {
   uint64_t sidebar = 0; // the folder tree shown at the left (ps_ui_window_set_sidebar), 0 for none
   // The development area beside the sidebar (ps_ui_window_set_development_area).
   bool developmentArea = false;
+  uint64_t activeSheet = 0; // the sheet window currently presented on this window (0 for none)
+  uint64_t sheetParent = 0; // the parent window this window is presented as a sheet on (0 for none)
 };
 WindowState windowState(uint64_t window);
 // The page the window's preview shows (primec::ui::markdownPreviewPage of the text view's text when it
@@ -240,5 +242,24 @@ std::vector<std::string> menuBarItems();
 // items show the title and shortcut the platform backends give them
 // (include/primec/ui/NativeUiStandardItems.h).
 std::vector<std::string> menuBarOutline();
+
+// Editable text fields and search fields: simulate user typing or pressing Enter, and inspect state.
+void pushTextFieldChange(uint64_t field, std::string text);
+void pushTextFieldSubmit(uint64_t field);
+std::string textFieldText(uint64_t field);
+std::string textFieldPlaceholder(uint64_t field);
+
+// Multi-column tables: simulate row selection, double-click activation, and context menu actions, and inspect state.
+void pushTableSelectRow(uint64_t table, std::string rowId);
+void pushTableActivateRow(uint64_t table, std::string rowId);
+void pushTableContextMenu(uint64_t table, std::string rowId, std::string itemId);
+std::vector<std::string> tableColumns(uint64_t table);
+int32_t tableRowCount(uint64_t table);
+std::string tableSelectedRow(uint64_t table);
+
+// Progress indicators: inspect state.
+double progressValue(uint64_t progress);
+bool progressIndeterminate(uint64_t progress);
+bool progressAnimating(uint64_t progress);
 
 } // namespace primec::ui::headless

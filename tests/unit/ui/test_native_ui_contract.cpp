@@ -427,4 +427,66 @@ TEST_CASE("contract: a call from a thread other than the one that started the ap
   CHECK(ps_ui_window_create("Own", 100, 100) != 0);
 }
 
+TEST_CASE("contract: text fields, tables, sheets and progress indicators reject bad handles") {
+  ContractApp app;
+  const uint64_t window = ps_ui_window_create("Main", 640, 480);
+  const uint64_t sheet = ps_ui_window_create("Sheet", 320, 180);
+  REQUIRE(window != 0);
+  REQUIRE(sheet != 0);
+
+  // TextField & SearchField
+  CHECK(ps_ui_text_field_create(999999, "p", "v") == 0);
+  CHECK(ps_ui_search_field_create(999999, "p", "v") == 0);
+  const uint64_t tf = ps_ui_text_field_create(0, "Enter name", "init");
+  const uint64_t sf = ps_ui_search_field_create(window, "Filter...", "");
+  REQUIRE(tf != 0);
+  REQUIRE(sf != 0);
+  CHECK(std::string(ps_ui_text_field_get_text(tf)) == "init");
+  CHECK(ps_ui_text_field_set_text(tf, "updated"));
+  CHECK(std::string(ps_ui_text_field_get_text(tf)) == "updated");
+  CHECK(ps_ui_text_field_set_text(sf, "query"));
+  CHECK(std::string(ps_ui_text_field_get_text(sf)) == "query");
+  CHECK_FALSE(ps_ui_text_field_set_text(0, "x"));
+  CHECK_FALSE(ps_ui_text_field_set_text(tf, nullptr));
+  CHECK(std::string(ps_ui_text_field_get_text(0)).empty());
+
+  // TableView
+  CHECK(ps_ui_table_create(0, "") == 0);
+  CHECK(ps_ui_table_create(0, nullptr) == 0);
+  CHECK(ps_ui_table_create(999999, "Col") == 0);
+  const uint64_t table = ps_ui_table_create(window, "Name\x1FStatus");
+  REQUIRE(table != 0);
+  CHECK(ps_ui_table_add_row(table, "r1", "Alpha\x1FReady"));
+  CHECK(ps_ui_table_set_selected_row(table, "r1"));
+  CHECK(std::string(ps_ui_table_selected_row(table)) == "r1");
+  CHECK_FALSE(ps_ui_table_set_selected_row(table, "missing"));
+  CHECK(ps_ui_table_set_selected_row(table, ""));
+  CHECK(std::string(ps_ui_table_selected_row(table)).empty());
+  CHECK(ps_ui_table_set_context_menu(table, "open\tOpen\x1F" "del\tDelete"));
+  CHECK(ps_ui_table_clear(table));
+  CHECK_FALSE(ps_ui_table_clear(0));
+  CHECK_FALSE(ps_ui_table_add_row(0, "r1", "a"));
+
+  // Modal sheets
+  CHECK_FALSE(ps_ui_window_begin_sheet(window, window));
+  CHECK_FALSE(ps_ui_window_begin_sheet(0, sheet));
+  CHECK_FALSE(ps_ui_window_end_sheet(window, sheet));
+  CHECK(ps_ui_window_begin_sheet(window, sheet));
+  CHECK_FALSE(ps_ui_window_begin_sheet(window, sheet));
+  CHECK(ps_ui_window_end_sheet(window, sheet));
+  CHECK_FALSE(ps_ui_window_end_sheet(window, sheet));
+
+  // ProgressIndicator
+  CHECK(ps_ui_progress_create(999999, false) == 0);
+  const uint64_t prog = ps_ui_progress_create(window, false);
+  REQUIRE(prog != 0);
+  CHECK(ps_ui_progress_set_value(prog, 42.5));
+  CHECK(ps_ui_progress_set_indeterminate(prog, true));
+  CHECK(ps_ui_progress_start(prog));
+  CHECK(ps_ui_progress_stop(prog));
+  CHECK_FALSE(ps_ui_progress_set_value(0, 10.0));
+  CHECK_FALSE(ps_ui_progress_start(0));
+  CHECK_FALSE(ps_ui_progress_stop(0));
+}
+
 TEST_SUITE_END();
