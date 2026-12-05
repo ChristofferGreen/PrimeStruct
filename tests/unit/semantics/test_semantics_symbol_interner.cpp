@@ -4,7 +4,9 @@
 
 #include <algorithm>
 #include <array>
+#include <memory>
 #include <string>
+#include <utility>
 #include <vector>
 
 TEST_SUITE_BEGIN("primestruct.semantics.symbol_interner");
@@ -451,10 +453,91 @@ TEST_CASE("symbol interner N-worker merge tie-breaks equal worker ids lexicograp
   } while (std::next_permutation(permutation.begin(), permutation.end()));
 
   CHECK(permutationsChecked == 6);
-  CHECK(baselineSymbols == std::vector<std::string>{
-                              "/std/math/alpha", "/std/math/shared-b",
-                              "/std/math/beta",  "/std/math/shared-a",
-                              "/std/math/gamma"});
+  CHECK(baselineSymbols == std::vector<std::string>{"/std/math/alpha",
+                                                    "/std/math/shared-b",
+                                                    "/std/math/beta",
+                                                    "/std/math/shared-a",
+                                                    "/std/math/gamma"});
+}
+
+TEST_CASE(
+    "symbol interner copy and move keep keys bound to owned storage after source destruction") {
+  const std::string shortSym = "sym";
+  const std::string longSym =
+      "/std/very/long/symbol/name/that/exceeds/small/string/optimization/buffer/size";
+
+  auto source = std::make_unique<primec::SymbolInterner>();
+  const primec::SymbolId idShort = source->intern(shortSym, makeOriginKey(1, 10, 0));
+  const primec::SymbolId idLong = source->intern(longSym, makeOriginKey(2, 20, 0));
+  REQUIRE(idShort == 1);
+  REQUIRE(idLong == 2);
+  const char *sourceShortData = source->resolve(idShort).data();
+  const char *sourceLongData = source->resolve(idLong).data();
+
+  primec::SymbolInterner copyCtor(*source);
+  CHECK(copyCtor.resolve(idShort).data() != sourceShortData);
+  CHECK(copyCtor.resolve(idLong).data() != sourceLongData);
+
+  primec::SymbolInterner copyAssign;
+  copyAssign.intern("/stale/entry");
+  copyAssign = *source;
+  CHECK(copyAssign.resolve(idShort).data() != sourceShortData);
+  CHECK(copyAssign.resolve(idLong).data() != sourceLongData);
+
+  // Destroy the original interner before querying or mutating copies.
+  source.reset();
+
+  for (primec::SymbolInterner *copy : {&copyCtor, &copyAssign}) {
+    CHECK(copy->size() == 2);
+    CHECK(copy->contains(shortSym));
+    CHECK(copy->contains(longSym));
+    CHECK_FALSE(copy->contains("/stale/entry"));
+    CHECK(copy->lookup(shortSym) == idShort);
+    CHECK(copy->lookup(longSym) == idLong);
+    CHECK(copy->resolve(idShort) == shortSym);
+    CHECK(copy->resolve(idLong) == longSym);
+    CHECK(copy->intern(shortSym) == idShort);
+    CHECK(copy->intern(longSym) == idLong);
+    const primec::SymbolId idThird = copy->intern("/copied/third", makeOriginKey(3, 30, 0));
+    CHECK(idThird == 3);
+    CHECK(copy->lookup("/copied/third") == idThird);
+    const primec::WorkerSymbolInternerSnapshot snapshot = copy->snapshotForWorker(1);
+    REQUIRE(snapshot.firstOriginByLocalId.size() == 3);
+    CHECK(snapshot.firstOriginByLocalId[0] == makeOriginKey(1, 10, 0));
+    CHECK(snapshot.firstOriginByLocalId[1] == makeOriginKey(2, 20, 0));
+    CHECK(snapshot.firstOriginByLocalId[2] == makeOriginKey(3, 30, 0));
+  }
+
+  // Self-copy assignment keeps entries intact.
+  primec::SymbolInterner &selfCopyRef = copyAssign;
+  copyAssign = selfCopyRef;
+  CHECK(copyAssign.lookup(longSym) == idLong);
+
+  // Move construction and move assignment stay valid after the moved-from source is reused and destroyed.
+  auto moveSource = std::make_unique<primec::SymbolInterner>(copyCtor);
+  primec::SymbolInterner moveCtor(std::move(*moveSource));
+  CHECK(moveSource->empty());
+  moveSource->intern("/reused/after/move");
+  moveSource.reset();
+
+  CHECK(moveCtor.size() == 3);
+  CHECK(moveCtor.lookup(shortSym) == idShort);
+  CHECK(moveCtor.lookup(longSym) == idLong);
+  CHECK(moveCtor.lookup("/copied/third") == 3);
+  CHECK_FALSE(moveCtor.contains("/reused/after/move"));
+
+  auto moveAssignSource = std::make_unique<primec::SymbolInterner>(moveCtor);
+  primec::SymbolInterner moveAssign;
+  moveAssign.intern("/old/before/move");
+  moveAssign = std::move(*moveAssignSource);
+  CHECK(moveAssignSource->empty());
+  moveAssignSource.reset();
+
+  CHECK(moveAssign.size() == 3);
+  CHECK(moveAssign.lookup(shortSym) == idShort);
+  CHECK(moveAssign.lookup(longSym) == idLong);
+  CHECK(moveAssign.resolve(idLong) == longSym);
+  CHECK_FALSE(moveAssign.contains("/old/before/move"));
 }
 
 TEST_SUITE_END();

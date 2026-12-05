@@ -214,7 +214,6 @@ of sync with them.
 | TODO-5973 | SoA rewrite passes share one context and one walker | ready | reuse-soa-rewrites |
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | deferred | reuse-type-model |
 | TODO-5977 | Semantics diagnostics go through one builder | deferred | reuse-diagnostic-builder |
-| TODO-6838 | Copying `SymbolInterner` leaves `string_view` keys dangling into the source `storage_` | ready | gemini-audit |
 | TODO-6839 | VM host-call `Text` marshaling scans past the live byte region to the end of the arena | ready | gemini-audit |
 | TODO-6840 | Assignment type checking accepts mismatched generic structs, scalar/non-scalar mixes, and unchecked non-`Name` targets | ready | gemini-audit |
 | TODO-6841 | `[effects(none)]` is bypassed via `Function<...>` boxing, lambda calls, and `__lambda` function names | ready | gemini-audit |
@@ -250,7 +249,7 @@ of sync with them.
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6838 (gemini-audit): Copying `SymbolInterner` leaves `string_view` keys dangling into the source `storage_`
+- TODO-6839 (gemini-audit): VM host-call `Text` marshaling scans past the live byte region to the end of the arena
 - TODO-6840 (gemini-audit): Assignment type checking accepts mismatched generic structs, scalar/non-scalar mixes, and unchecked non-`Name` targets
 - TODO-6846 (gemini-audit): `IrInliner` omits `FileReadByte` local-slot shifting and strips mid-function `Return*` with trailing code
 - TODO-6851 (gemini-audit): Lexer eats `foo//comment` as one identifier, mis-lexes number suffixes, and parser leaks `namespaceStack_` / misses transform separators
@@ -258,7 +257,7 @@ of sync with them.
 ### Immediate Next 10
 
 1. TODO-5603
-2. TODO-6838
+2. TODO-6839
 3. TODO-6840
 4. TODO-6846
 5. TODO-6851
@@ -283,7 +282,7 @@ of sync with them.
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
-- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836, TODO-6837 landed; TODO-6838, TODO-6839), semantics/effects/borrow soundness (TODO-6840, TODO-6841, TODO-6842, TODO-6843, TODO-6844, TODO-6845), IR/optimizer/native correctness (TODO-6846, TODO-6847, TODO-6848, TODO-6849, TODO-6850), frontend/lexer/import/text-filter bugs (TODO-6851, TODO-6852, TODO-6853), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6855 delete legacy `IrToCppEmitter`, TODO-6856 replace global `operator new` arena override, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6865 decompose `SemanticsValidator` and `NativeUiAppKit.mm`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6868..6869 modular `CMakeLists.txt` / repo hygiene / HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
+- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836, TODO-6837, TODO-6838 landed; TODO-6839), semantics/effects/borrow soundness (TODO-6840, TODO-6841, TODO-6842, TODO-6843, TODO-6844, TODO-6845), IR/optimizer/native correctness (TODO-6846, TODO-6847, TODO-6848, TODO-6849, TODO-6850), frontend/lexer/import/text-filter bugs (TODO-6851, TODO-6852, TODO-6853), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6855 delete legacy `IrToCppEmitter`, TODO-6856 replace global `operator new` arena override, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6865 decompose `SemanticsValidator` and `NativeUiAppKit.mm`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6868..6869 modular `CMakeLists.txt` / repo hygiene / HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
 
 ### Execution Queue
 
@@ -1610,20 +1609,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the cause of the Up container with a 502 is named, and the deploy README says how to see a failed start (`docker logs`)
   - stop_rule: the deploy README and the container configuration.
   - repro: start the container on a course with a problem and read `docker ps` after a minute.
-
-- [~] TODO-6838: Copying `SymbolInterner` leaves `string_view` keys dangling into the source `storage_`
-  - owner: ai
-  - status: ready
-  - claimed_by: gemini-audit (master), 2026-12-05
-  - created_at: 2026-12-05
-  - phase: Gemini independent audit (2026-12-05)
-  - parallel_track: gemini-audit
-  - scope: `include/primec/frontend/SymbolInterner.h:35-93` stores `std::deque<std::string> storage_` and `std::unordered_map<std::string_view, SymbolId>` referencing `storage_` entries, but leaves copy constructor and copy assignment defaulted. Copying a `SymbolInterner` copies `idsByText_` with `string_view` keys pointing into the source object's `storage_`. Either delete copy operations or implement Rule-of-Five copy/move that rebinds `idsByText_` to the destination's `storage_`.
-  - acceptance:
-    - `SymbolInterner` is either explicitly non-copyable or copies safely with all `string_view` keys pointing into the copy's own `storage_`
-    - unit test verifies copy/move safety (destroying source before querying copy)
-    - full release gate green
-  - stop_rule: `SymbolInterner` special member functions and unit test only.
 
 - [~] TODO-6839: VM host-call `Text` marshaling scans past the live byte region to the end of the arena
   - owner: ai

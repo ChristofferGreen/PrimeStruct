@@ -133,6 +133,31 @@ SymbolInterner merge_snapshots_deterministic(
 
 } // namespace
 
+SymbolInterner::SymbolInterner(const SymbolInterner &other)
+    : storage_(other.storage_), firstOriginById_(other.firstOriginById_) {
+  rebuildIndex();
+}
+
+SymbolInterner &SymbolInterner::operator=(const SymbolInterner &other) {
+  if (this != &other) {
+    SymbolInterner copy(other);
+    swap(copy);
+  }
+  return *this;
+}
+
+SymbolInterner::SymbolInterner(SymbolInterner &&other) noexcept {
+  swap(other);
+}
+
+SymbolInterner &SymbolInterner::operator=(SymbolInterner &&other) noexcept {
+  if (this != &other) {
+    clear();
+    swap(other);
+  }
+  return *this;
+}
+
 std::size_t SymbolInterner::StringViewHash::operator()(std::string_view value) const noexcept {
   return std::hash<std::string_view>{}(value);
 }
@@ -221,6 +246,20 @@ void SymbolInterner::clear() {
   idsByText_.clear();
   storage_.clear();
   firstOriginById_.clear();
+}
+
+void SymbolInterner::rebuildIndex() {
+  idsByText_.clear();
+  idsByText_.reserve(storage_.size());
+  for (std::size_t i = 0; i < storage_.size(); ++i) {
+    idsByText_.emplace(std::string_view(storage_[i]), static_cast<SymbolId>(i + 1));
+  }
+}
+
+void SymbolInterner::swap(SymbolInterner &other) noexcept {
+  storage_.swap(other.storage_);
+  firstOriginById_.swap(other.firstOriginById_);
+  idsByText_.swap(other.idsByText_);
 }
 
 WorkerSymbolInternerSnapshot SymbolInterner::snapshotForWorker(uint32_t workerId) const {

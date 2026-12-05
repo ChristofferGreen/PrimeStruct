@@ -34,6 +34,13 @@ struct WorkerSymbolInternerSnapshot {
 
 class SymbolInterner {
 public:
+  SymbolInterner() = default;
+  SymbolInterner(const SymbolInterner &other);
+  SymbolInterner &operator=(const SymbolInterner &other);
+  SymbolInterner(SymbolInterner &&other) noexcept;
+  SymbolInterner &operator=(SymbolInterner &&other) noexcept;
+  ~SymbolInterner() = default;
+
   // Assigns deterministic IDs in first-seen order for this interner instance.
   SymbolId intern(std::string_view text);
   SymbolId intern(std::string_view text, const SymbolOriginKey &originKey);
@@ -65,9 +72,8 @@ public:
 
   // Maps worker-local SymbolIds to merged SymbolIds by local-id order.
   // Missing symbols map to InvalidSymbolId.
-  static std::vector<SymbolId>
-  remapLocalIdsToMerged(const WorkerSymbolInternerSnapshot &snapshot,
-                        const SymbolInterner &merged);
+  static std::vector<SymbolId> remapLocalIdsToMerged(const WorkerSymbolInternerSnapshot &snapshot,
+                                                     const SymbolInterner &merged);
 
 private:
   struct StringViewHash {
@@ -85,6 +91,9 @@ private:
     bool operator()(const char *left, std::string_view right) const noexcept;
     bool operator()(std::string_view left, const char *right) const noexcept;
   };
+
+  void rebuildIndex();
+  void swap(SymbolInterner &other) noexcept;
 
   // Deque keeps element addresses stable so map keys remain valid.
   std::deque<std::string> storage_;
