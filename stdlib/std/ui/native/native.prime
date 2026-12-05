@@ -4,6 +4,7 @@
 // Text that comes back from the platform, and text the program builds, is the owned
 // `String` (import /std/text/*); fixed labels (titles, shortcuts) stay `string` literals.
 
+import /std/collections/*
 import /std/text/*
 import /std/ui/events/*
 import /std/ui/native/*
@@ -547,6 +548,14 @@ ps_ui_event_folder_change() {
 // Processes (PS_UI_FEATURE_PROCESS, feature 5): `App.startProcess`, `Process` and `AppHandlers.onProcessEvent`.
 [host return<u64>]
 ps_ui_process_start([/std/text/String] program, [/std/text/String] arguments, [/std/text/String] workingFolder, [i32] timeoutMs) {
+}
+
+[host return<u64>]
+ps_ui_process_start_ex([/std/text/String] program, [/std/text/String] arguments, [/std/text/String] environment, [/std/text/String] workingFolder, [i32] timeoutMs) {
+}
+
+[host return<i32>]
+ps_ui_process_pid([u64] process) {
 }
 
 [host return<bool>]
@@ -1545,6 +1554,28 @@ Process() {
   stop() {
     return(ps_ui_process_stop(this.handle))
   }
+
+  // The OS process id (PID) of the running process, or 0 if ended or invalid.
+  [public return<i32> effects(none)]
+  pid() {
+    return(ps_ui_process_pid(this.handle))
+  }
+}
+
+// Joins a list of process arguments or "KEY=VALUE" environment entries with ASCII Unit Separator (0x1F)
+// for `App.startProcessEx`, preserving spaces and newlines inside each item.
+[public return</std/text/String> effects(heap_alloc)]
+joinProcessItems([Vector</std/text/String>] items) {
+  [/std/text/String mut] out{stringFrom("")}
+  [i32 mut] index{0i32}
+  while(index < items.count()) {
+    if(index > 0i32) {
+      out.pushByte(31u8)
+    }
+    out.appendString(items[index])
+    index = index + 1i32
+  }
+  return(out)
 }
 
 // A description drawn with native boxes, labels and badges in a scroll area that fills the development area of a window
@@ -1797,6 +1828,23 @@ App() {
   [public return<Process> effects(none)]
   startProcess([/std/text/String] program, [/std/text/String] arguments, [/std/text/String] folder, [i32] timeoutMs) {
     [Process] process{[handle] ps_ui_process_start(program, arguments, folder, timeoutMs)}
+    return(process)
+  }
+
+  // Starts `program` (path or bare name searched beside app/build dir then $PATH) with ASCII Unit Separator (0x1F)
+  // delimited `arguments` and `environment` ("KEY=VALUE" overrides merged over current environ).
+  [public return<Process> effects(none)]
+  startProcessEx([/std/text/String] program, [/std/text/String] arguments, [/std/text/String] environment, [/std/text/String] folder, [i32] timeoutMs) {
+    [Process] process{[handle] ps_ui_process_start_ex(program, arguments, environment, folder, timeoutMs)}
+    return(process)
+  }
+
+  // Starts `program` with structured `args` and `env` ("KEY=VALUE") vectors.
+  [public return<Process> effects(heap_alloc)]
+  startProcessWithArgs([/std/text/String] program, [Vector</std/text/String>] args, [Vector</std/text/String>] env, [/std/text/String] folder, [i32] timeoutMs) {
+    [/std/text/String] joinedArgs{joinProcessItems(args)}
+    [/std/text/String] joinedEnv{joinProcessItems(env)}
+    [Process] process{[handle] ps_ui_process_start_ex(program, joinedArgs, joinedEnv, folder, timeoutMs)}
     return(process)
   }
 

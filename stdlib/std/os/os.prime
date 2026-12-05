@@ -4,6 +4,7 @@
 // The shim installs SIGTERM and SIGINT handlers when the program starts: they set the stop flag and do not restart
 // interrupted system calls, so a blocking socket call returns and the program can check stopRequested().
 
+import /std/collections/*
 import /std/collections/slice/*
 import /std/text/*
 
@@ -62,6 +63,22 @@ ps_os_make_directories([String] path) {
 
 [host return<i32>]
 ps_os_remove_file([String] path) {
+}
+
+[host return<i32>]
+ps_os_run_process([String] program, [String] argsUs, [String] envUs, [String] cwd, [i32] timeoutMs) {
+}
+
+[host return<String>]
+ps_os_last_process_stdout() {
+}
+
+[host return<String>]
+ps_os_last_process_stderr() {
+}
+
+[host return<bool>]
+ps_os_last_process_timed_out() {
 }
 
 namespace std {
@@ -212,6 +229,53 @@ namespace os {
   [public return<i32> effects(file_write)]
   removeFile([String] path) {
     return(ps_os_remove_file(path))
+  }
+
+  // Result of a synchronous child process (`runProcess` / `runProcessRaw`).
+  // `exitCode` is >= 0 on normal exit, -signal if terminated by signal, or <= -1000 (-1000 - errno) on spawn failure.
+  [public struct]
+  ProcessResult() {
+    [public i32] exitCode{0i32}
+    [public bool] timedOut{false}
+    [public String] stdout{stringFrom("")}
+    [public String] stderr{stringFrom("")}
+  }
+
+  // Joins arguments or "KEY=VALUE" env entries with ASCII Unit Separator (0x1F).
+  [public return<String> effects(heap_alloc)]
+  joinProcessList([Vector<String>] items) {
+    [String mut] out{stringFrom("")}
+    [i32 mut] index{0i32}
+    while(index < items.count()) {
+      if(index > 0i32) {
+        out.pushByte(31u8)
+      }
+      out.appendString(items[index])
+      index = index + 1i32
+    }
+    return(out)
+  }
+
+  // Runs `exe` synchronously with 0x1F-separated `argsUs` and `envUs`, working directory `cwd`, and `timeoutMs` (0 = no limit).
+  [public return<ProcessResult> effects(heap_alloc)]
+  runProcessRaw([String] exe, [String] argsUs, [String] envUs, [String] cwd, [i32] timeoutMs) {
+    [i32] code{ps_os_run_process(exe, argsUs, envUs, cwd, timeoutMs)}
+    [ProcessResult] res{
+      [exitCode] code,
+      [timedOut] ps_os_last_process_timed_out(),
+      [stdout] ps_os_last_process_stdout(),
+      [stderr] ps_os_last_process_stderr()
+    }
+    return(res)
+  }
+
+  // Runs `exe` synchronously (searching $PATH when `exe` has no '/') with structured `args`, `env` ("KEY=VALUE" overrides),
+  // working directory `cwd` ("" keeps current), and `timeoutMs` (0 = no limit).
+  [public return<ProcessResult> effects(heap_alloc)]
+  runProcess([String] exe, [Vector<String>] args, [Vector<String>] env, [String] cwd, [i32] timeoutMs) {
+    [String] argsUs{joinProcessList(args)}
+    [String] envUs{joinProcessList(env)}
+    return(runProcessRaw(exe, argsUs, envUs, cwd, timeoutMs))
   }
 
 }

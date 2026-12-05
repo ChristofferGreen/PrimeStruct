@@ -316,6 +316,20 @@ uint64_t ps_ui_process_start(const char *program,
                              const char *arguments,
                              const char *workingFolder,
                              int32_t timeoutMs);
+/* Starts a child process with structured arguments and environment overrides.
+ * `program` is a path (contains '/') or a bare name (looked up beside the app/build directory, falling back to $PATH
+ * via posix_spawnp). `arguments` is a list of arguments separated by ASCII Unit Separator (0x1F; "" for none), so
+ * arguments may contain newlines and spaces without ambiguity. `environment` is a list of "KEY=VALUE" overrides
+ * separated by ASCII Unit Separator (0x1F; "" for none), merged over the caller's environment. `workingFolder` is the
+ * child's working folder ("" keeps the caller's). `timeoutMs` ends the process group after that many milliseconds
+ * (0 means no limit). Returns the process handle (non-zero), or 0 on failure. */
+uint64_t ps_ui_process_start_ex(const char *program,
+                                const char *arguments,
+                                const char *environment,
+                                const char *workingFolder,
+                                int32_t timeoutMs);
+/* The OS process id (PID) of a running process, or 0 for a bad or ended handle. */
+int32_t ps_ui_process_pid(uint64_t process);
 /* Queues `text` for the child's standard input and returns at once (the child may read it later). False for a bad or
  * ended process, a closed input, or more than a few megabytes waiting. */
 bool ps_ui_process_write(uint64_t process, const char *text);

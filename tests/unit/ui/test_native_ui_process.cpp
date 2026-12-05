@@ -293,4 +293,20 @@ main() {
   CHECK(exitOf(script) == 1);
 }
 
+TEST_CASE("process_start_ex and process_pid work on the headless backend and via stdlib helpers") {
+  headless::reset();
+  REQUIRE(ps_ui_init("ProcessEx"));
+  headless::pushProcessAnswer(answer("ok", 0));
+  const uint64_t proc = ps_ui_process_start_ex(
+      "git", "status\x1f--porcelain", "GIT_TERMINAL_PROMPT=0\x1f" "COPYFILE_DISABLE=1", "/repo", 5000);
+  REQUIRE(proc != 0);
+  CHECK(ps_ui_process_pid(proc) > 0);
+  CHECK(ps_ui_process_pid(99999) == 0);
+  REQUIRE(ps_ui_wait_event() == PS_UI_EVENT_PROCESS_OUTPUT);
+  CHECK(std::string(ps_ui_event_text()) == "ok");
+  REQUIRE(ps_ui_wait_event() == PS_UI_EVENT_PROCESS_EXIT);
+  CHECK(ps_ui_process_pid(proc) == 0);
+  ps_ui_quit();
+}
+
 TEST_SUITE_END();

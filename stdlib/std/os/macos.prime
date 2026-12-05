@@ -1,0 +1,113 @@
+// macOS-specific OS, APFS, process-inspection, File Provider, and SHA-256 shims (/std/os/macos).
+// Build with:
+//   primec --emit=optexe app.prime -o app \
+//     --link-arg <stdlib>/std/os/os_posix.cpp \
+//     --link-arg <stdlib>/std/os/os_macos.mm \
+//     --link-arg -framework --link-arg Foundation
+
+import /std/text/*
+
+[host return<i32>]
+ps_os_try_create_lock_dir([String] path) {
+}
+
+[host return<bool>]
+ps_os_is_process_alive([i32] pid) {
+}
+
+[host return<i32>]
+ps_os_clear_stale_lock_dir([String] path, [String] ownerFileName) {
+}
+
+[host return<i32>]
+ps_os_clone_file([String] src, [String] dst) {
+}
+
+[host return<i64>]
+ps_os_measure_tree_private_bytes([String] path) {
+}
+
+[host return<String>]
+ps_os_list_processes_under_path([String] dirPath) {
+}
+
+[host return<String>]
+ps_os_get_cloud_upload_status([String] path) {
+}
+
+[host return<i32>]
+ps_os_evict_cloud_item([String] path) {
+}
+
+[host return<String>]
+ps_os_sha256_file([String] path) {
+}
+
+namespace std {
+namespace os {
+namespace macos {
+
+  // Atomically creates lock directory `path` (mode 0700).
+  // Returns 0 on success, 1 if it already exists (EEXIST), or -100 - errno on other error.
+  [public return<i32> effects(file_write)]
+  tryCreateLockDir([String] path) {
+    return(ps_os_try_create_lock_dir(path))
+  }
+
+  // True if process `pid` is alive (kill(pid, 0) succeeded or returned EPERM).
+  [public return<bool> effects(none)]
+  isProcessAlive([i32] pid) {
+    return(ps_os_is_process_alive(pid))
+  }
+
+  // Safely clears a stale lock directory: opens O_DIRECTORY|O_NOFOLLOW, takes flock(LOCK_EX),
+  // verifies inode matches lstat(path), unlinks `ownerFileName` (if non-empty), and calls rmdir.
+  // Returns 0 if cleared (or already absent), 1 if replaced concurrently, or -100 - errno on error.
+  [public return<i32> effects(file_write)]
+  clearStaleLockDir([String] path, [String] ownerFileName) {
+    return(ps_os_clear_stale_lock_dir(path, ownerFileName))
+  }
+
+  // APFS copy-on-write clone of `src` to `dst`. Returns 0 on success or -100 - errno on error.
+  [public return<i32> effects(file_write)]
+  cloneFile([String] src, [String] dst) {
+    return(ps_os_clone_file(src, dst))
+  }
+
+  // Honest APFS disk accounting for a directory tree (or regular file) at `path`.
+  // Deduplicates hard links, skips externally hard-linked inodes, sums private bytes, and counts
+  // wholly-contained clone families once. Returns bytes (>= 0) or -100 - errno on error.
+  [public return<i64> effects(file_read)]
+  measureTreePrivateBytes([String] path) {
+    return(ps_os_measure_tree_private_bytes(path))
+  }
+
+  // Returns newline-delimited "pid\tname\tcwd" lines for all processes whose CWD is at or under `dirPath`.
+  [public return<String> effects(heap_alloc)]
+  listProcessesUnderPath([String] dirPath) {
+    return(ps_os_list_processes_under_path(dirPath))
+  }
+
+  // Queries File Provider / OneDrive upload status for `path`.
+  // Returns "uploaded", "uploading", "not_ubiquitous", or "error:<msg>".
+  [public return<String> effects(heap_alloc)]
+  getCloudUploadStatus([String] path) {
+    return(ps_os_get_cloud_upload_status(path))
+  }
+
+  // Requests eviction of the local copy of a ubiquitous File Provider item at `path`.
+  // Returns 0 on success, or a negative error code on failure.
+  [public return<i32> effects(file_write)]
+  evictCloudItem([String] path) {
+    return(ps_os_evict_cloud_item(path))
+  }
+
+  // Computes the SHA-256 digest of the file at `path`, returning a lowercase 64-char hex string or "" on error.
+  [public return<String> effects(file_read, heap_alloc)]
+  sha256File([String] path) {
+    return(ps_os_sha256_file(path))
+  }
+
+}
+}
+}

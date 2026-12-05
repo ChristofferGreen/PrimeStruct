@@ -187,8 +187,10 @@ struct Action {
 struct ProcessRecord {
   std::string program;
   std::string arguments;
+  std::string environment;
   std::string workingFolder;
   int32_t timeoutMs = 0;
+  int32_t pid = 0;
   std::string input;
   bool inputClosed = false;
 };

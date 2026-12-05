@@ -2635,6 +2635,26 @@ if(PRIMESTRUCT_BUILD_TESTS)
     COMMAND ${testCommand})
   set_tests_properties(PrimeStruct_native_ui_process_host
                        PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+  if(APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+    add_executable(PrimeStruct_os_macos_tests
+      tests/unit/test_main.cpp
+      tests/unit/os/test_os_macos_shims.cpp
+      stdlib/std/os/os_posix.cpp
+      stdlib/std/os/os_macos.mm
+    )
+    set_target_properties(PrimeStruct_os_macos_tests PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON)
+    target_include_directories(PrimeStruct_os_macos_tests PRIVATE include third_party ${CMAKE_SOURCE_DIR})
+    target_link_libraries(PrimeStruct_os_macos_tests PRIVATE "-framework Foundation")
+    primestructEnableWarnings(PrimeStruct_os_macos_tests)
+    primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_os_macos_tests>
+              "--test-suite=primestruct.os.macos_shims"
+              "--order-by=file")
+    add_test(
+      NAME PrimeStruct_os_macos_shims
+      COMMAND ${testCommand})
+    set_tests_properties(PrimeStruct_os_macos_shims
+                         PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+  endif()
   # File > Reload: the current tab reads its file again, and opening a file already in a tab checks it; 11 cases, each also run by the compiled editors.
   primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
             "--test-suite=primestruct.ui.editor_reload"

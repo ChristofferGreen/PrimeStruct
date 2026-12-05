@@ -129,7 +129,8 @@ int spawnChild(const ProcessOptions &options, Pipes &pipes, pid_t &pid) {
     result = ENOTSUP;
 #endif
   }
-  // The child starts with the default SIGPIPE and no blocked signals, whatever the caller does with them.
+  // The child starts in its own process group (pgid == pid) with the default SIGPIPE and no blocked signals,
+  // whatever the caller does with them, so cancellation and timeout can terminate the entire process tree.
   posix_spawnattr_t attributes;
   posix_spawnattr_init(&attributes);
   sigset_t none;
@@ -139,10 +140,17 @@ int spawnChild(const ProcessOptions &options, Pipes &pipes, pid_t &pid) {
   sigaddset(&defaults, SIGPIPE);
   posix_spawnattr_setsigmask(&attributes, &none);
   posix_spawnattr_setsigdefault(&attributes, &defaults);
-  posix_spawnattr_setflags(&attributes, POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF);
+  posix_spawnattr_setpgroup(&attributes, 0);
+  posix_spawnattr_setflags(&attributes,
+                           POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF | POSIX_SPAWN_SETPGROUP);
   if (result == 0) {
-    result =
-        posix_spawn(&pid, options.program.c_str(), &actions, &attributes, argv.data(), envp.data());
+    if (options.program.find('/') == std::string::npos) {
+      result = posix_spawnp(
+          &pid, options.program.c_str(), &actions, &attributes, argv.data(), envp.data());
+    } else {
+      result =
+          posix_spawn(&pid, options.program.c_str(), &actions, &attributes, argv.data(), envp.data());
+    }
   }
   posix_spawnattr_destroy(&attributes);
   posix_spawn_file_actions_destroy(&actions);
@@ -291,12 +299,16 @@ void ProcessRunner::writeInput() {
 void ProcessRunner::endChild(bool force) {
   if (!terminated_) {
     terminated_ = true;
-    ::kill(process_.pid, SIGTERM);
+    if (::killpg(process_.pid, SIGTERM) != 0) {
+      ::kill(process_.pid, SIGTERM);
+    }
     killAt_ = Clock::now() + ProcessHost::TerminationGrace;
   }
   if (force && !killed_) {
     killed_ = true;
-    ::kill(process_.pid, SIGKILL);
+    if (::killpg(process_.pid, SIGKILL) != 0) {
+      ::kill(process_.pid, SIGKILL);
+    }
   }
 }
 
@@ -510,6 +522,7 @@ bool ProcessHost::start(uint64_t id, const ProcessOptions &options, std::string 
     }
 #ifdef F_SETNOSIGPIPE
     ::fcntl(pipes.input[1], F_SETNOSIGPIPE, 1);
+    ::fcntl(pipes.wake[1], F_SETNOSIGPIPE, 1);
 #endif
     const int spawned = spawnChild(options, pipes, pid);
     if (spawned != 0) {
@@ -599,6 +612,23 @@ bool ProcessHost::stop(uint64_t id) {
   }
   process->wake();
   return true;
+}
+
+int32_t ProcessHost::pid(uint64_t id) {
+  std::shared_ptr<Process> process;
+  {
+    std::lock_guard<std::mutex> lock(mutex_);
+    const auto found = processes_.find(id);
+    if (found == processes_.end()) {
+      return 0;
+    }
+    process = found->second;
+  }
+  std::lock_guard<std::mutex> lock(process->mutex);
+  if (process->ended) {
+    return 0;
+  }
+  return static_cast<int32_t>(process->pid);
 }
 
 void ProcessHost::acknowledge(uint64_t id, size_t bytes) {

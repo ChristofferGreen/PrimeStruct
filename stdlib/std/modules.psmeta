@@ -55,6 +55,10 @@ root = /std/os
 source_file = std/os/os.prime
 
 [module]
+root = /std/os/macos
+source_file = std/os/macos.prime
+
+[module]
 root = /std/net
 source_file = std/net/net.prime
 

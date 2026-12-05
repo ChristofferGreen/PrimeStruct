@@ -268,6 +268,19 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
             return ps_ui_process_start(
                 text(program).c_str(), text(arguments).c_str(), text(folder).c_str(), timeoutMs);
           });
+  bindOne("ps_ui_process_start_ex",
+          [](embed::HostTextView program,
+             embed::HostTextView arguments,
+             embed::HostTextView environment,
+             embed::HostTextView folder,
+             int32_t timeoutMs) {
+            return ps_ui_process_start_ex(text(program).c_str(),
+                                          text(arguments).c_str(),
+                                          text(environment).c_str(),
+                                          text(folder).c_str(),
+                                          timeoutMs);
+          });
+  bindOne("ps_ui_process_pid", [](uint64_t process) { return ps_ui_process_pid(process); });
   bindOne("ps_ui_process_write", [](uint64_t process, embed::HostTextView input) {
     return ps_ui_process_write(process, text(input).c_str());
   });

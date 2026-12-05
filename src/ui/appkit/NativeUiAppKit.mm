@@ -3431,6 +3431,101 @@ uint64_t ps_ui_process_start(const char *program, const char *arguments, const c
   return process;
 }
 
+uint64_t ps_ui_process_start_ex(const char *program,
+                                const char *arguments,
+                                const char *environment,
+                                const char *workingFolder,
+                                int32_t timeoutMs) {
+  requireOwnerThread("ps_ui_process_start_ex");
+  State &s = state();
+  if (!usable() || program == nullptr || *program == '\0' || timeoutMs < 0) {
+    return 0;
+  }
+  primec::ui::ProcessOptions options;
+  options.program = primec::ui::locateProgram(program);
+  if (options.program.empty()) {
+    // Allow bare names to resolve via $PATH (posix_spawnp) in ProcessHost.
+    if (std::strchr(program, '/') == nullptr) {
+      options.program = program;
+    } else {
+      s.lastError = std::string("the program was not found: ") + program;
+      return 0;
+    }
+  }
+  if (arguments != nullptr && *arguments != '\0') {
+    for (size_t from = 0;;) {
+      const char *end = std::strchr(arguments + from, '\x1f');
+      const size_t length =
+          end != nullptr ? static_cast<size_t>(end - (arguments + from)) : std::strlen(arguments + from);
+      options.arguments.emplace_back(arguments + from, length);
+      if (end == nullptr) {
+        break;
+      }
+      from += length + 1;
+    }
+  }
+  if (environment != nullptr && *environment != '\0') {
+    for (size_t from = 0;;) {
+      const char *end = std::strchr(environment + from, '\x1f');
+      const size_t length =
+          end != nullptr ? static_cast<size_t>(end - (environment + from)) : std::strlen(environment + from);
+      const std::string_view entry(environment + from, length);
+      const size_t eq = entry.find('=');
+      if (eq != std::string_view::npos && eq > 0) {
+        options.environment.emplace_back(std::string(entry.substr(0, eq)), std::string(entry.substr(eq + 1)));
+      }
+      if (end == nullptr) {
+        break;
+      }
+      from += length + 1;
+    }
+  }
+  options.workingFolder = workingFolder != nullptr ? workingFolder : "";
+  options.timeout = std::chrono::milliseconds(timeoutMs);
+  if (std::getenv("PRIMESTRUCT_STDLIB") == nullptr) {
+    const std::string stdlib = primec::ui::bundledStdlibFolder();
+    if (!stdlib.empty()) {
+      bool hasStdlibOverride = false;
+      for (const auto &item : options.environment) {
+        if (item.first == "PRIMESTRUCT_STDLIB") {
+          hasStdlibOverride = true;
+          break;
+        }
+      }
+      if (!hasStdlibOverride) {
+        options.environment.emplace_back("PRIMESTRUCT_STDLIB", stdlib);
+      }
+    }
+  }
+  if (s.processHost == nullptr) {
+    s.processHost = std::make_unique<primec::ui::ProcessHost>([](primec::ui::ProcessEvent &&event) {
+      // On the process's thread: hand the event to the main thread.
+      auto shared = std::make_shared<primec::ui::ProcessEvent>(std::move(event));
+      dispatch_async(dispatch_get_main_queue(), ^{
+        deliverProcessEvent(*shared);
+      });
+      wakeEventLoop();
+    });
+  }
+  const uint64_t process = s.nextHandle++;
+  std::string error;
+  if (!s.processHost->start(process, options, error)) {
+    s.lastError = error;
+    return 0;
+  }
+  s.processes.insert(process);
+  return process;
+}
+
+int32_t ps_ui_process_pid(uint64_t process) {
+  requireOwnerThread("ps_ui_process_pid");
+  State &s = state();
+  if (!usable() || s.processHost == nullptr || s.processes.count(process) == 0) {
+    return 0;
+  }
+  return s.processHost->pid(process);
+}
+
 bool ps_ui_process_write(uint64_t process, const char *text) {
   requireOwnerThread("ps_ui_process_write");
   State &s = state();

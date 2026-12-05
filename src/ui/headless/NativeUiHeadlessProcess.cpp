@@ -123,6 +123,7 @@ uint64_t ps_ui_process_start(const char *program,
   record.arguments = arguments != nullptr ? arguments : "";
   record.workingFolder = workingFolder != nullptr ? workingFolder : "";
   record.timeoutMs = timeoutMs;
+  record.pid = 10000 + static_cast<int32_t>(process);
   s.processes[process] = std::move(record);
   if (!s.processAnswers.empty()) {
     const primec::ui::headless::ProcessAnswer answer = std::move(s.processAnswers.front());
@@ -130,6 +131,41 @@ uint64_t ps_ui_process_start(const char *program,
     primec::ui::headless::scheduleAnswer(process, answer);
   }
   return loggedHandle(call, process);
+}
+
+uint64_t ps_ui_process_start_ex(const char *program,
+                                const char *arguments,
+                                const char *environment,
+                                const char *workingFolder,
+                                int32_t timeoutMs) {
+  const std::string call = "ps_ui_process_start_ex(" + quote(program) + ", " + quote(arguments) +
+                           ", " + quote(environment) + ", " + quote(workingFolder) + ", " +
+                           std::to_string(timeoutMs) + ")";
+  if (!usable() || program == nullptr || *program == '\0' || timeoutMs < 0) {
+    return loggedHandle(call, 0);
+  }
+  State &s = state();
+  const uint64_t process = s.nextHandle++;
+  primec::ui::headless::detail::ProcessRecord record;
+  record.program = program;
+  record.arguments = arguments != nullptr ? arguments : "";
+  record.environment = environment != nullptr ? environment : "";
+  record.workingFolder = workingFolder != nullptr ? workingFolder : "";
+  record.timeoutMs = timeoutMs;
+  record.pid = 10000 + static_cast<int32_t>(process);
+  s.processes[process] = std::move(record);
+  if (!s.processAnswers.empty()) {
+    const primec::ui::headless::ProcessAnswer answer = std::move(s.processAnswers.front());
+    s.processAnswers.pop_front();
+    primec::ui::headless::scheduleAnswer(process, answer);
+  }
+  return loggedHandle(call, process);
+}
+
+int32_t ps_ui_process_pid(uint64_t process) {
+  const auto found = state().processes.find(process);
+  const int32_t pid = (usable() && found != state().processes.end()) ? found->second.pid : 0;
+  return logged("ps_ui_process_pid(" + std::to_string(process) + ")", pid, std::to_string(pid));
 }
 
 bool ps_ui_process_write(uint64_t process, const char *text) {

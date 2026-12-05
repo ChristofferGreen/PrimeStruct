@@ -81,6 +81,8 @@ public:
   // Ends the process (terminated, killed after the grace) and drops its events: no event of it reaches the sink once
   // this returns. Does not wait for the child. False for an unknown process.
   bool stop(uint64_t id);
+  // The OS process id of a running process, or 0 for an unknown or ended process.
+  int32_t pid(uint64_t id);
   // The caller took `bytes` of output events of the process: it may be read again if it was waiting for that.
   void acknowledge(uint64_t id, size_t bytes);
 

@@ -6,13 +6,16 @@
 #include "third_party/doctest.h"
 
 #include <algorithm>
+#include <chrono>
 #include <condition_variable>
 #include <csignal>
 #include <filesystem>
 #include <memory>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
+#include <unistd.h>
 
 // The child processes of the UI backends (ps_ui_process_start), run for real against /bin/sh and a few tools every
 // POSIX system has. No test waits for a time: each wait ends when the events it needs have arrived (it beats first, so
@@ -282,6 +285,79 @@ TEST_CASE(
   CHECK(primec::ui::locateProgram("/bin/sh") == "/bin/sh");
   CHECK(primec::ui::locateProgram("").empty());
   CHECK(primec::ui::locateProgram("no-such-program-anywhere").empty());
+}
+
+TEST_CASE("a bare program name resolves via PATH with posix_spawnp") {
+  Collector collector;
+  ProcessHost host(collector.sink());
+  ProcessOptions options;
+  options.program = "sh";
+  options.arguments = {"-c", "printf path-ok"};
+  REQUIRE(started(host, 1, options));
+  const ProcessEvent exit = collector.waitForExit(1);
+  CHECK(exit.status == 0);
+  CHECK(collector.output(1, ProcessStream::Stdout) == "path-ok");
+}
+
+TEST_CASE("structured arguments preserve newlines and spaces, and envp overrides existing vars") {
+  Collector collector;
+  ProcessHost host(collector.sink());
+  ProcessOptions options;
+  options.program = "sh";
+  options.arguments = {
+      "-c",
+      "printf '[%s]|[%s]|[%s]|[%s]' \"$1\" \"$2\" \"$GIT_TERMINAL_PROMPT\" \"$COPYFILE_DISABLE\"",
+      "sh",
+      "line1\nline2",
+      "two words",
+  };
+  options.environment = {
+      {"GIT_TERMINAL_PROMPT", "0"},
+      {"COPYFILE_DISABLE", "1"},
+  };
+  REQUIRE(started(host, 1, options));
+  const ProcessEvent exit = collector.waitForExit(1);
+  CHECK(exit.status == 0);
+  CHECK(collector.output(1, ProcessStream::Stdout) == "[line1\nline2]|[two words]|[0]|[1]");
+}
+
+TEST_CASE("pid is exposed while running and stop terminates the entire process group via killpg") {
+  Collector collector;
+  ProcessHost host(collector.sink());
+  CHECK(host.pid(999) == 0);
+  ProcessOptions options;
+  options.program = "/bin/sh";
+  options.arguments = {"-c", "/bin/sleep 600 & echo $!; wait"};
+  REQUIRE(started(host, 1, options));
+  const int32_t childPid = host.pid(1);
+  CHECK(childPid > 0);
+  // Wait until the shell prints the grandchild sleep PID.
+  collector.waitUntil("grandchild pid line", [](const std::vector<ProcessEvent> &events) {
+    std::string out;
+    for (const ProcessEvent &e : events) {
+      if (e.process == 1 && e.kind == ProcessEvent::Kind::Output &&
+          e.stream == ProcessStream::Stdout) {
+        out += e.text;
+      }
+    }
+    return out.find('\n') != std::string::npos;
+  });
+  const std::string out = collector.output(1, ProcessStream::Stdout);
+  const int32_t grandchildPid = std::stoi(out.substr(0, out.find('\n')));
+  REQUIRE(grandchildPid > 0);
+  CHECK(::kill(static_cast<pid_t>(grandchildPid), 0) == 0);
+
+  REQUIRE(host.stop(1));
+  // Wait up to 2 seconds for killpg(SIGTERM) to terminate the grandchild.
+  bool grandchildGone = false;
+  for (int i = 0; i < 200; ++i) {
+    if (::kill(static_cast<pid_t>(grandchildPid), 0) != 0 && errno == ESRCH) {
+      grandchildGone = true;
+      break;
+    }
+    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+  }
+  CHECK(grandchildGone);
 }
 
 TEST_SUITE_END();
