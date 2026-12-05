@@ -214,14 +214,44 @@ of sync with them.
 | TODO-5973 | SoA rewrite passes share one context and one walker | ready | reuse-soa-rewrites |
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | deferred | reuse-type-model |
 | TODO-5977 | Semantics diagnostics go through one builder | deferred | reuse-diagnostic-builder |
+| TODO-6836 | `VmHeapCore::allocateBytesOwn` wraps `count + 7` on huge `uint64_t` sizes and overwrites `byteStates` out of bounds | ready | gemini-audit |
+| TODO-6837 | `VmHeapCore::reallocateRemote` releases `owner->lock_` before copying bytes/slots | ready | gemini-audit |
+| TODO-6838 | Copying `SymbolInterner` leaves `string_view` keys dangling into the source `storage_` | ready | gemini-audit |
+| TODO-6839 | VM host-call `Text` marshaling scans past the live byte region to the end of the arena | ready | gemini-audit |
+| TODO-6840 | Assignment type checking accepts mismatched generic structs, scalar/non-scalar mixes, and unchecked non-`Name` targets | ready | gemini-audit |
+| TODO-6841 | `[effects(none)]` is bypassed via `Function<...>` boxing, lambda calls, and `__lambda` function names | ready | gemini-audit |
+| TODO-6842 | `EffectCeiling` is bypassed by user code in `namespace std` and omits `file_write -> file_read` implication | ready | gemini-audit |
+| TODO-6843 | Loop-body borrow liveness omits post-loop statements and `inWriteTarget` hides `*p`/`arr[i]` reads | ready | gemini-audit |
+| TODO-6844 | Slice loan checker is bypassed by labeled args, method calls, and `__t` mutators; task handles are flow-insensitive across `if`/`else` | ready | gemini-audit |
+| TODO-6845 | Post-validation AST mutations leave stale `const Expr *` pointers in `SemanticsValidator`, and recursive templates have no depth cap | ready | gemini-audit |
+| TODO-6846 | `IrInliner` omits `FileReadByte` local-slot shifting and strips mid-function `Return*` with trailing code | ready | gemini-audit |
+| TODO-6847 | `try(...)` inside sub-expressions of inlined functions corrupts operand stack depth | ready | gemini-audit |
+| TODO-6848 | `resolveDefinitionFamilyByArity` is hash-order dependent, `pow(u8, u8)` omits `ZextU8`, and `for`-init bindings leak scope | ready | gemini-audit |
+| TODO-6849 | ARM64 `pthread_create` trampoline clobbers callee-saved `d8-d15` and `emitTextAlloc` wraps on huge sizes | ready | gemini-audit |
+| TODO-6850 | `IrPassLocalSroa` has signed overflow UB and a `StoreIndirect` forged-address hole; `IrValidation` and `IrPassPeephole` edge cases | ready | gemini-audit |
+| TODO-6851 | Lexer eats `foo//comment` as one identifier, mis-lexes number suffixes, and parser leaks `namespaceStack_` / misses transform separators | ready | gemini-audit |
+| TODO-6852 | `isPrivatePath` rejects checkouts under `_`-prefixed directories and primary-file self-import duplicates definitions | ready | gemini-audit |
+| TODO-6853 | `text_filter` treats `import /std/x/*` as `/*`, mis-rewrites `(a + b).x + 1`, swallows binary-op errors, and diverges on single-quote escapes | ready | gemini-audit |
+| TODO-6854 | Replace pre-lexer raw-string `text_filter` with post-lexer `TokenTree` transforms and native `Span` propagation | ready | gemini-audit |
+| TODO-6855 | Delete legacy `IrToCppEmitter` (signed overflow UB and `AddI32` mismatch) and guard host-import C++/libc collisions | ready | gemini-audit |
+| TODO-6856 | Guard `CompileArena::systemAllocate` against `kHeaderSize + size` overflow and replace global `operator new` override with explicit arenas | ready | gemini-audit |
+| TODO-6857 | Shrink `Expr` god-struct with `std::variant` payloads and interned `SymbolId`/`TypeId` | ready | gemini-audit |
 
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
+- TODO-6836 (gemini-audit): `VmHeapCore::allocateBytesOwn` wraps `count + 7` on huge `uint64_t` sizes and overwrites `byteStates` out of bounds
+- TODO-6840 (gemini-audit): Assignment type checking accepts mismatched generic structs, scalar/non-scalar mixes, and unchecked non-`Name` targets
+- TODO-6846 (gemini-audit): `IrInliner` omits `FileReadByte` local-slot shifting and strips mid-function `Return*` with trailing code
+- TODO-6851 (gemini-audit): Lexer eats `foo//comment` as one identifier, mis-lexes number suffixes, and parser leaks `namespaceStack_` / misses transform separators
 
 ### Immediate Next 10
 
 1. TODO-5603
+2. TODO-6836
+3. TODO-6840
+4. TODO-6846
+5. TODO-6851
 
 ### Priority Lanes
 
@@ -243,6 +273,7 @@ of sync with them.
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
+- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836, TODO-6837, TODO-6838, TODO-6839), semantics/effects/borrow soundness (TODO-6840, TODO-6841, TODO-6842, TODO-6843, TODO-6844, TODO-6845), IR/optimizer/native correctness (TODO-6846, TODO-6847, TODO-6848, TODO-6849, TODO-6850), frontend/lexer/import/text-filter bugs (TODO-6851, TODO-6852, TODO-6853), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6855 delete legacy `IrToCppEmitter`, TODO-6856 replace global `operator new` arena override, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
 
 ### Execution Queue
 
@@ -1569,4 +1600,312 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - the cause of the Up container with a 502 is named, and the deploy README says how to see a failed start (`docker logs`)
   - stop_rule: the deploy README and the container configuration.
   - repro: start the container on a course with a problem and read `docker ps` after a minute.
+
+- [~] TODO-6836: `VmHeapCore::allocateBytesOwn` wraps `count + 7` on huge `uint64_t` sizes and overwrites `byteStates` out of bounds
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: In `include/primec/runtime/VmHeapCoreBody.inc:573-606`, `const uint64_t footprint = (count + 7) & ~uint64_t{7}` does not check `count > ArenaSpan` before rounding up. For `count >= UINT64_MAX - 6`, `footprint` wraps to `0`, passes the capacity check, records `byteLive_[base] = {count, ...}`, and calls `markGranules(base, count, ...)` which writes out of bounds across `byteStates`. Reject `count > ArenaSpan` before rounding (matching `WasmEmitterByteHeap.cpp:593`).
+  - acceptance:
+    - requesting a byte allocation with `count >= UINT64_MAX - 6` (or `> ArenaSpan`) fails cleanly with an allocation error on the VM and C++ emitters without OOB writes
+    - unit test covers `UINT64_MAX`, `UINT64_MAX - 6`, and `ArenaSpan + 1`
+    - full release gate green
+  - stop_rule: `VmHeapCore::allocateBytesOwn` bounds check and matching tests only.
+
+- [~] TODO-6837: `VmHeapCore::reallocateRemote` releases `owner->lock_` before copying bytes/slots
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: `include/primec/runtime/VmHeapCoreBody.inc:292-327` acquires `owner->lock_` to read `oldBase`/`oldCount`, unlocks at line 306, and then runs `std::copy` from `owner->bytes`/`owner->slots` at lines 318-324 without holding `owner->lock_`. A concurrent free or realloc on `owner` zeroes and reuses `oldBase` mid-copy. Hold `owner->lock_` across the copy (or snapshot under the lock) without introducing lock-order deadlocks.
+  - acceptance:
+    - `reallocateRemote` copies source bytes/slots while `owner` cannot concurrently free or overwrite `oldBase`
+    - concurrent realloc/free stress test passes cleanly under ThreadSanitizer (`tsan_vm_check.sh` / `--vm-threads`)
+    - full release gate green
+  - stop_rule: `reallocateRemote` synchronization and regression test only.
+
+- [~] TODO-6838: Copying `SymbolInterner` leaves `string_view` keys dangling into the source `storage_`
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: `include/primec/frontend/SymbolInterner.h:35-93` stores `std::deque<std::string> storage_` and `std::unordered_map<std::string_view, SymbolId>` referencing `storage_` entries, but leaves copy constructor and copy assignment defaulted. Copying a `SymbolInterner` copies `idsByText_` with `string_view` keys pointing into the source object's `storage_`. Either delete copy operations or implement Rule-of-Five copy/move that rebinds `idsByText_` to the destination's `storage_`.
+  - acceptance:
+    - `SymbolInterner` is either explicitly non-copyable or copies safely with all `string_view` keys pointing into the copy's own `storage_`
+    - unit test verifies copy/move safety (destroying source before querying copy)
+    - full release gate green
+  - stop_rule: `SymbolInterner` special member functions and unit test only.
+
+- [~] TODO-6839: VM host-call `Text` marshaling scans past the live byte region to the end of the arena
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: `src/runtime/VmExecution.cpp:126-137` scans `while (last != end && *last != 0)` with `end = text->core->bytes.data() + text->core->bytes.size()` (the entire arena) instead of bounding the scan to the live allocation's own length. Bound the scan to the region's recorded byte count (or fault if the region is not live / lacks bounds).
+  - acceptance:
+    - a non-NUL-terminated byte region passed as `Text` to a VM host call never reads bytes from adjacent allocations
+    - unit test places a non-zero adjacent allocation immediately after an unterminated region and verifies exact length bound
+    - full release gate green
+  - stop_rule: VM host-call `Text` marshaling bounds check and unit test only.
+
+- [~] TODO-6840: Assignment type checking accepts mismatched generic structs, scalar/non-scalar mixes, and unchecked non-`Name` targets
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: `src/semantics/SemanticsValidatorExprMutationBorrows.cpp:816-835` strips `__t...` before comparing `actualStruct` and `expectedStruct` (allowing `Box<string>` to be assigned to `Box<i32>`), skips the check when the RHS is not a struct (`myStruct = 42`), and only runs for `target.kind == Expr::Kind::Name` (skipping `s.field = ...`, `*p = ...`, `arr[i] = ...`). `src/semantics/AssignScalarTypeCheck.cpp:7-40` returns `std::nullopt` whenever either side is non-scalar (allowing `i32 = "hi"` or `vector<f32>` to `vector<i32>`). Enforce full canonical type compatibility across all assignment target shapes.
+  - acceptance:
+    - negative semantics tests reject `Box<string>` assigned to `Box<i32>`, `myStruct = 42`, `i32 = "hi"`, `vector<f32>` assigned to `vector<i32>`, and mismatched field/deref/index assignments
+    - valid assignments (including matching generic structs and permitted numeric coercions) continue to pass
+    - full release gate green
+  - stop_rule: assignment type-compatibility checks and negative/positive semantics tests only.
+
+- [~] TODO-6841: `[effects(none)]` is bypassed via `Function<...>` boxing, lambda calls, and `__lambda` function names
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: `src/semantics/SemanticsValidatorPassesEffects.cpp:134-142` unconditionally returns `true` for callees matching `/__Function*::call` or containing `__lambda` in `fullPath`, and `src/semantics/SemanticsValidateFunctionValues.cpp:351-371` does not verify the boxed function's effects against the enclosing caller or `Function` effect set. Enforce effect checking when boxing into `Function<...>` and when invoking closures/function values, and stop using raw `__lambda` substring matching to exempt user-defined functions.
+  - acceptance:
+    - boxing an effectful function (e.g. `net_io`/`file_write`/`heap_alloc`) into `Function<...>` and calling `.call()` inside `[effects(none)]` is rejected with an effect diagnostic
+    - a user-defined function whose name contains `__lambda` is effect-checked normally
+    - existing valid closure/function-value effect tests pass; full release gate green
+  - stop_rule: closure/`Function` boxing and call effect enforcement only.
+
+- [~] TODO-6842: `EffectCeiling` is bypassed by user code in `namespace std` and omits `file_write -> file_read` implication
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: `src/semantics/EffectCeiling.cpp:11-13, 53-77` exempts any definition whose `fullPath` starts with `/std/` (letting user code declare `namespace std { [effects(net_io)] evil() {} }` to bypass `--effect-ceiling`), and `check_declaration` does not expand effect implications (`file_write` implies `file_read`). Exempt stdlib definitions by source provenance (`sourceUnit` / stdlib origin) rather than path prefix, and apply `expandEffectImplications` in `EffectCeiling`.
+  - acceptance:
+    - user code declaring a function inside `namespace std` is rejected when it exceeds the effect ceiling
+    - `EffectCeiling` checks expanded implied effects (e.g., `file_write` requires `file_read` to be permitted)
+    - full release gate green
+  - stop_rule: `EffectCeiling` provenance exemption and implication expansion only.
+
+- [~] TODO-6843: Loop-body borrow liveness omits post-loop statements and `inWriteTarget` hides `*p`/`arr[i]` reads
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: `src/semantics/SemanticsValidatorStatementControlFlow.cpp:217-225` omits post-loop enclosing statements from `livenessRanges` in `validateLoopBody` (unlike `validateBranch` for `if` at lines 156-158), expiring outer borrows after statement 0 of a loop body even when used after the loop. Also `src/semantics/SemanticsValidatorBorrowExpiry.cpp:85-166` propagates `inWriteTarget = true` into `dereference(p)` and `at(arr, i)` on an assignment LHS, failing to recognize `*p = 42` as a use of `p`. Pass post-loop liveness ranges into `validateLoopBody` and clear `inWriteTarget` when descending into dereference/index operand subexpressions.
+  - acceptance:
+    - mutating or moving an outer owner inside a loop while a borrow of it is read after the loop is rejected
+    - `*p = 42` keeps `p`'s underlying reference borrow alive until after the write
+    - full release gate green
+  - stop_rule: loop post-liveness and assignment-LHS write-target traversal only.
+
+- [~] TODO-6844: Slice loan checker is bypassed by labeled args, method calls, and `__t` mutators; task handles are flow-insensitive across `if`/`else`
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: In `src/semantics/SemanticsValidateSliceLoans.cpp:186-250, 340-354`, `passesToMutableParameter` skips `expr.isMethodCall` and matches parameters strictly by positional index (ignoring `expr.argNames`), `mutatesRoot` uses `leafName` instead of `typeLeafName` (missing template-specialized `pop__t<hash>`, `clear__t<hash>`, etc.), and `collectCarriers` keys by bare leaf name and misses `[pod]`/`[handle]`/`[gpu_lane]` structs. Separately, `src/semantics/SemanticsValidatorStatementControlFlow.cpp:165-184` does not save/restore/merge `currentValidationState_.taskHandles` across `if`/`else` branches, and `SemanticsValidatorTaskHandles.cpp:738-767` only checks bare `Expr::Kind::Name` escapes.
+  - acceptance:
+    - slice loan checks catch mutations via labeled arguments, method calls, and template-specialized mutators (`__t<hash>`)
+    - waiting a `Task` handle in both `if` and `else` branches succeeds, while waiting in only one branch is rejected as unwaited on the other path
+    - full release gate green
+  - stop_rule: slice loan matching and branch-sensitive task-handle liveness only.
+
+- [~] TODO-6845: Post-validation AST mutations leave stale `const Expr *` pointers in `SemanticsValidator`, and recursive templates have no depth cap
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: `src/semantics/SemanticsValidate.cpp:326-476` runs `eraseCompileTimeTypeBindings`, `rewriteOmittedStructInitializers`, and `rewriteVectorElementPlaces` (which erase/move `def.parameters` and `expr.args` elements) while `SemanticsValidator` still holds raw `const Expr *` pointers in `paramsByDef_` and memo maps, then calls `takeSemanticPublicationSurfaceForSemanticProduct` without rebuilding/clearing those caches. Separately, `src/semantics/TemplateMonomorphContext.cpp:118-143` has no instantiation depth limit, so growing recursive templates (`foo<T>() { foo<array<T>>() }`) stack-overflow the compiler.
+  - acceptance:
+    - `SemanticsValidator` clears/rebuilds any `const Expr *`-keyed caches and `paramsByDef_` after post-validation AST mutations (or runs publication before mutating)
+    - infinite recursive template growth fails with a clear diagnostic instead of crashing with stack overflow
+    - full release gate green
+  - stop_rule: post-validation cache invalidation and template recursion depth cap only.
+
+- [~] TODO-6846: `IrInliner` omits `FileReadByte` local-slot shifting and strips mid-function `Return*` with trailing code
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: `src/ir/IrInliner.cpp:38-107` counts and shifts local slots for `LoadLocal`, `StoreLocal`, and `AddressOfLocal`, but omits `FileReadByte` (whose `imm` is a destination local slot), silently clobbering caller locals when inlining a callee that reads a file byte. Also `leafInlineable` only checks `!hasControlFlowOpcode`, allowing a callee with a `Return*` followed by dead instructions to be inlined with `Return*` stripped so execution falls through into the trailing code; preserve `debugId` when shifting as well.
+  - acceptance:
+    - inlining a callee containing `FileReadByte` shifts its destination local slot and updates caller local counts without clobbering caller locals
+    - callees with non-terminal `Return*` are either rejected by `leafInlineable` or truncated cleanly at the first `Return*`
+    - unit tests cover both cases; full release gate green
+  - stop_rule: `IrInliner` local shifting and terminal-return guard only.
+
+- [~] TODO-6847: `try(...)` inside sub-expressions of inlined functions corrupts operand stack depth
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: `src/ir_lowerer/IrLowererLowerEmitExprTryHelpersBody.h:342-359, 769-782` lowers the error path of `try(...)` inside an inlined callee by storing the error into `context.returnLocal` and jumping straight to `cleanupIndex` (`IrLowererLowerInlineCallCleanupStep.cpp:24-29`). When `try(...)` appears with earlier operands already on the stack (e.g. `a() + try(b())` or `f(x, try(y()))`), that jump arrives at `cleanupIndex` with extra operand-stack entries, failing stack-balance validation or corrupting the stack. Track and pop active sub-expression stack depth before jumping to `cleanupIndex` (or spill operands).
+  - acceptance:
+    - `a() + try(b())` and `f(x, try(y()))` inside an inlined function pass IR stack validation and execute correctly on both success and error paths
+    - full release gate green
+  - stop_rule: inline `try(...)` error-path stack cleanup only.
+
+- [~] TODO-6848: `resolveDefinitionFamilyByArity` is hash-order dependent, `pow(u8, u8)` omits `ZextU8`, and `for`-init bindings leak scope
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: Fix three targeted IR-lowerer correctness bugs: (1) `src/ir_lowerer/IrLowererSetupTypeMethodCallResolution.cpp:168-189` iterates `std::unordered_map` `defMap` and returns the first arity/prefix match without checking types or deterministic ordering; (2) `src/ir_lowerer/IrLowererOperatorPowAbsSignHelpers.cpp:98-153` omits `ZextU8` for `UInt8` exponentiation so `pow(2u8, 8u8)` leaves `256` in the slot; (3) `src/ir_lowerer/IrLowererLowerStatementsLoops.h:116-124, 253-270` emits `for` init bindings into the enclosing scope instead of a loop-scoped cleanup frame, delaying destructors until enclosing scope exit.
+  - acceptance:
+    - `pow(2u8, 8u8)` wraps to `0u8` on VM and native/C++ backends
+    - owning locals declared in a `for` init clause run their destructor immediately on loop exit
+    - `resolveDefinitionFamilyByArity` resolves deterministically using receiver/argument types (or fails cleanly when ambiguous)
+    - full release gate green
+  - stop_rule: these three lowerer bugs and their unit/compile-run tests only.
+
+- [~] TODO-6849: ARM64 `pthread_create` trampoline clobbers callee-saved `d8-d15` and `emitTextAlloc` wraps on huge sizes
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: `src/native_emitter/NativeEmitterInternalsArm64FloatRegisters.h:8-15` allocates AAPCS64 callee-saved `d8-d15` first, but the `pthread_create` thread-entry trampoline in `src/native_emitter/NativeEmitterInternalsArm64Tasks.h:150-205` only saves/restores `x19-x30` and never saves/restores `d8-d15`. Also `src/native_emitter/NativeEmitterInternalsArm64Core.h:57-60` checks `HeldOffset + x12 <= LimitOffset` without checking unsigned addition carry/overflow. Save/restore `d8-d15` in the thread-entry trampoline and guard `emitTextAlloc` against unsigned wraparound.
+  - acceptance:
+    - ARM64 thread-entry trampoline saves and restores `d8-d15` around spawned task execution (verified by encoding/disassembly test and threaded FP native test)
+    - `emitTextAlloc` traps cleanly on wraparound sizes
+    - full release gate green
+  - stop_rule: ARM64 thread trampoline FP register preservation and `emitTextAlloc` overflow guard only.
+
+- [~] TODO-6850: `IrPassLocalSroa` has signed overflow UB and a `StoreIndirect` forged-address hole; `IrValidation` and `IrPassPeephole` edge cases
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: Fix four IR validator/optimizer edge cases: (1) `src/ir/optimizer/IrPassLocalSroa.cpp:367-388` uses unchecked signed `int64_t` negation/addition (UB on `INT64_MIN` / overflow), and line 352 pushes `Value{}` instead of the stored value after `StoreIndirect` (bypassing forged-address tracking); (2) `src/ir/IrValidation.cpp:716-739` allocates `LocalBits` of size `max(inst.imm) + 1` per block with no cell-count cap (OOM on crafted `LoadLocal 0xFFFFFFFF`); (3) `src/ir/IrCfg.cpp:187` wraps `static_cast<uint32_t>(imm) + 1` on `0xFFFFFFFF`; (4) `src/ir/optimizer/IrPassPeephole.cpp:150-154` does not propagate `targets[prev]` to `targets[i]` when erasing `prev` in `unary_pure; pop`.
+  - acceptance:
+    - unit tests cover `INT64_MIN` offset in SROA, `StoreIndirect` forged-address propagation, huge `LoadLocal` index rejection in validation without OOM, and jump-target preservation in `IrPassPeephole`
+    - full release gate green
+  - stop_rule: these four IR validator/optimizer fixes and unit tests only.
+
+- [~] TODO-6851: Lexer eats `foo//comment` as one identifier, mis-lexes number suffixes, and parser leaks `namespaceStack_` / misses transform separators
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: Fix verified lexer/parser bugs: (1) `src/frontend/Lexer.cpp:74-103` includes `'/'` in `isIdentifierBody` without stopping before `//` or `/*`, so `foo//comment` lexes as one identifier; (2) `Lexer.cpp:156-209` allows chained float+int suffixes (`1.0fi32`), empty exponents (`1e+`), and consumes `.` in `42.method()`; (3) `src/parser/ParserListsTransforms.cpp:441-446` misses `skipSeparators()` after `parseTransformGroup`, rejecting `[text(operators), return<i32>]` inside bodies; (4) `src/parser/ParserCoreDefinitions.cpp:158-200` leaks `namespaceStack_` on error recovery; (5) `src/parser/ParserExpr.cpp:231-254, 830-849` returns uninitialized `0i32` on `import` in expression context and omits `validateNamedArgumentOrdering` on indexed calls `handlers[i](...)`; (6) `src/parser/ParserCoreDefinitionBodies.cpp:474-477` rejects nested `[struct]`/`[sum]`/`[namespace]` in canonical mode.
+  - acceptance:
+    - lexer/parser unit tests cover every case above (`foo//comment`, `1.0fi32`, `42.method()`, `[text(operators), return<i32>]` in body, error recovery after broken namespace, indexed call named-arg ordering, nested canonical struct)
+    - full release gate green
+  - stop_rule: lexer and parser bug fixes and unit tests only; no `text_filter` redesign here.
+
+- [~] TODO-6852: `isPrivatePath` rejects checkouts under `_`-prefixed directories and primary-file self-import duplicates definitions
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: `src/frontend/ImportResolverHelpers.cpp:459-476` scans every component of the full absolute filesystem path from `/` for a leading `_`, failing all imports whenever the checkout or workspace lives under an `_`-prefixed ancestor (e.g. `/workspace/_work/...`); also check `src/frontend/ImportResolverHelpers.cpp:426` for signed `int` overflow on large version numbers. Separately, `src/frontend/ImportResolver.cpp:514-517` leaves the primary input file out of the `expanded` cycle-guard set, duplicating all definitions if an imported file imports the primary file back.
+  - acceptance:
+    - `isPrivatePath` inspects only path components relative to the import root / `baseDir`, so checkouts under `/.../_work/...` resolve imports normally while relative `_private/` folders are still rejected
+    - circular import back to the primary file does not duplicate definitions
+    - version-part parsing rejects overflow cleanly without signed overflow UB
+    - full release gate green
+  - stop_rule: `ImportResolver` private-path, cycle-guard, and version-overflow fixes only (overlap with `TODO-6411` stays on `TODO-6411`).
+
+- [~] TODO-6853: `text_filter` treats `import /std/x/*` as `/*`, mis-rewrites `(a + b).x + 1`, swallows binary-op errors, and diverges on single-quote escapes
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: Immediate correctness fixes for the current `text_filter` before `TODO-6854` replaces it: (1) `src/text_filter/TextFilterPipelineScan.cpp:415` and `TextFilterPipelineEnvelopeHelpers.cpp:460` treat `/*` in `import /std/math/*` as a block comment start; (2) `src/text_filter/TextFilterPipelineOperatorRewrite.cpp:97-114` skips postfix chaining after `(...)`, mis-rewriting `(a + b).x + 1` as `(plus(a, b)).plus(x, 1)`; (3) `TextFilterPipelineOperatorRewrite.cpp:440-448` swallows `error` from `parseExpressionWithPrecedence` and continues with corrupted output; (4) `src/text_filter/TextFilterPipelinePass.cpp:288-407` processes `\` escapes in single-quoted strings (diverging from `Lexer`) and has unreachable unterminated-block-comment error code.
+  - acceptance:
+    - unit tests cover `import /std/math/*` followed by `[operators]`, `(a + b).x + 1`, unterminated binary-op error reporting, and `'C:\'` single-quoted strings
+    - full release gate green
+  - stop_rule: targeted `text_filter` bug fixes only; full token-tree replacement is `TODO-6854`.
+
+- [~] TODO-6854: Replace pre-lexer raw-string `text_filter` with post-lexer `TokenTree` transforms and native `Span` propagation
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit — architectural consolidation (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: Align the frontend with `docs/spec/source-pipeline.md` ("ordered token-level transforms") and enable safe user-defined `[text(...)]` macros without every macro re-implementing lexing/comment/string/brace scanning. Run `Lexer` once at the front to produce tokens with exact `Span { unitId, start, end, expandedFrom }`, group balanced `()`/`[]`/`{}` into a `TokenTree` (leaving `<`/`>` as leaves), port the built-in `[text(...)]` transforms (`collections`, `operators`, `implicit-utf8`, `implicit-i32`) to operate on `TokenTree -> TokenTree` with a Pratt operator pass, feed the resulting canonical tokens to the envelope parser, and delete raw-string `TrackedText` + double-pass `TextFilterOffsetMap`.
+  - acceptance:
+    - all existing text-filter, parser, and diagnostic-span tests pass using the single-lexer `TokenTree` pipeline
+    - `--dump-stage=pre_ast` and `--no-text-transforms` preserve their documented behavior
+    - `TrackedText` (`class Text : public std::string`) and the double-pass `TextFilterOffsetMap` are deleted
+    - full release gate green
+  - stop_rule: token-tree pipeline and built-in transforms only; user macro registration/execution syntax can follow in a dedicated leaf once the `TokenTree` ABI is in place.
+
+- [~] TODO-6855: Delete legacy `IrToCppEmitter` (signed overflow UB and `AddI32` mismatch) and guard host-import C++/libc collisions
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit — architectural consolidation (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: `src/backend/IrToCppEmitterInstructionEmitter.cpp:48-52, 297-341` emits signed `int32_t`/`int64_t` arithmetic and negation (C++ UB on overflow/`INT_MIN`) and truncates `AddI32`/`SubI32`/`MulI32` to 32 bits in violation of `IrPureSemantics.h:20-22`, while `IrToOptCppEmitter` already implements the clean wrapping semantics and shared `VmHeapArenas`. Route `--emit=cpp`/`--emit=exe` through `IrToOptCppEmitter` (or delete the legacy `switch (pc)` emitter if redundant), and harden `src/backend/IrToCppHostImports.cpp:12-22, 111-118` against C++ keywords and libc/POSIX symbol collisions (`class`, `new`, `open`, `read`, `write`, `close`, `exit`, `free`, `main`).
+  - acceptance:
+    - C++ emission uses wrapping semantics matching `IrPureSemantics.h` with zero signed-overflow UB on `INT32_MIN`/`INT64_MIN` negation and 64-bit `AddI32` slot arithmetic
+    - host-import names colliding with C++ keywords or libc symbols are rejected cleanly or mangled without C++ compile failures
+    - legacy duplicate emitter code is deleted (or reduced to a thin wrapper over `IrToOptCppEmitter`)
+    - full release gate green
+  - stop_rule: C++ backend consolidation and host-import collision guard only.
+
+- [~] TODO-6856: Guard `CompileArena::systemAllocate` against `kHeaderSize + size` overflow and replace global `operator new` override with explicit arenas
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit — architectural consolidation (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: `src/support/CompileArena.cpp:271-280, 337-383` overrides global `operator new`/`delete` across the whole process, adds a 16-byte `BlockHeader` to every allocation, has an unchecked `kHeaderSize + size` integer overflow in `systemAllocate`, and required `SystemHeapScope` magic-static workarounds and an ASan poison audit to avoid silent use-after-reset corruption. First add the overflow guard in `systemAllocate`; then migrate compiler allocation hotspots to explicit `CompileContext`-owned `std::pmr` / typed arenas (or `mimalloc` alone) and remove the global `operator new`/`delete` override and `SystemHeapScope` scaffolding.
+  - acceptance:
+    - `systemAllocate` rejects `size > SIZE_MAX - kHeaderSize` with `std::bad_alloc`
+    - global `operator new`/`delete` override and `SystemHeapScope` workarounds are removed without regressing compile-time benchmark budgets beyond threshold (measured before/after)
+    - full release gate green
+  - stop_rule: `CompileArena` overflow guard and removal of global `operator new` override only.
+
+- [~] TODO-6857: Shrink `Expr` god-struct with `std::variant` payloads and interned `SymbolId`/`TypeId`
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-05
+  - created_at: 2026-12-05
+  - phase: Gemini independent audit — architectural consolidation (2026-12-05)
+  - parallel_track: gemini-audit
+  - scope: `include/primec/ast/Ast.h:111-177` stores all `Expr` variants flat (6 `std::string`s, 8 `std::vector`s, ~400+ bytes per node) by value in `std::vector<Expr>`, and semantics represents all types as raw strings repeatedly re-parsed with `splitTemplateTypeName` and `__t` suffix conventions. Refactor `Expr` to store kind-specific payloads in a `std::variant` (or indexed AST node pool) and introduce interned `SymbolId` / `TypeId` tables shared between parser, semantics, and `SemanticProgram` (complementing `TODO-5976`).
+  - acceptance:
+    - `sizeof(primec::Expr)` drops substantially (target < 128 bytes) and `AstMemory.cpp` accounts for all fields
+    - `semantic_memory_benchmark.sh` shows measurable peak-memory and compile-time reduction
+    - full release gate green
+  - stop_rule: `Expr` layout compaction and interned `SymbolId`/`TypeId` foundation; full HIR migration of `ir_lowerer` stays coordinated with `TODO-5976` and `TODO-5987`.
 
