@@ -2975,6 +2975,7 @@ are left unarchived.
 | TODO-6812 | A group batch shows one info page after another instead of a short card and its exercises | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
 | TODO-6813 | word_intro_page still carries the batch variant (inBatch, Next button) that no route uses any more | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
 | TODO-6815 | check_hsk1_startup.py fails with a relative --course, --app-dir or --build-dir | [2026-12.md](todo_archive/2026-12.md) | 2026-12-04 |
+| TODO-6836 | `VmHeapCore::allocateBytesOwn` wraps `count + 7` on huge `uint64_t` sizes and overwrites `byteStates` out o... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-05 |
 
 <!-- INDEX-END -->
 

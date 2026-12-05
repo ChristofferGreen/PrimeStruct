@@ -434,8 +434,50 @@ TEST_CASE("heap core refuses a byte allocation that cannot be addressed") {
   VmHeapCore heap;
   std::string error;
   uint64_t address = 0;
-  CHECK_FALSE(heap.allocateBytes(VmHeapCore::ByteOffsetMask + 1, address, error));
-  CHECK(error == "VM heap allocation overflow");
+  for (const uint64_t huge : {UINT64_MAX,
+                              UINT64_MAX - 6,
+                              UINT64_MAX - 7,
+                              VmHeapCore::ArenaSpan + 1,
+                              VmHeapCore::ByteOffsetMask + 1}) {
+    error.clear();
+    CHECK_FALSE(heap.allocateBytes(huge, address, error));
+    CHECK(error == "VM heap allocation overflow");
+    CHECK(heap.liveByteCount() == 0);
+    CHECK(heap.bytes.empty());
+    CHECK(heap.byteStates.empty());
+  }
+
+  // A pre-existing free run must not let a wrapped-around footprint match and overwrite byteStates.
+  uint64_t recycled = 0;
+  REQUIRE(heap.allocateBytes(16, recycled, error));
+  REQUIRE(heap.release(recycled, error));
+  for (const uint64_t huge : {UINT64_MAX, UINT64_MAX - 6, VmHeapCore::ArenaSpan + 1}) {
+    error.clear();
+    CHECK_FALSE(heap.allocateBytes(huge, address, error));
+    CHECK(error == "VM heap allocation overflow");
+    CHECK(heap.liveByteCount() == 0);
+  }
+
+  // Reallocating a live region to an oversized count also fails without disturbing the existing region.
+  uint64_t live = 0;
+  REQUIRE(heap.allocateBytes(4, live, error));
+  *heap.byteAt(live) = 42;
+  for (const uint64_t huge : {UINT64_MAX, UINT64_MAX - 6, VmHeapCore::ArenaSpan + 1}) {
+    error.clear();
+    uint64_t grown = 0;
+    CHECK_FALSE(heap.reallocate(live, huge, grown, error));
+    CHECK(error == "VM heap allocation overflow");
+  }
+  REQUIRE(heap.byteAt(live) != nullptr);
+  CHECK(*heap.byteAt(live) == 42);
+
+  // VM HeapAllocBytes fails cleanly on the same boundary sizes.
+  for (const uint64_t huge : {UINT64_MAX, UINT64_MAX - 6, VmHeapCore::ArenaSpan + 1}) {
+    const Run overflow =
+        run(moduleOf({{IrOpcode::PushI64, huge}, {Alloc, 0}, {IrOpcode::ReturnI32, 0}}));
+    CHECK_FALSE(overflow.ok);
+    CHECK(overflow.error == "VM heap allocation overflow");
+  }
 }
 
 TEST_CASE("heap core keeps every byte of three interleaved regions apart") {

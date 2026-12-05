@@ -567,6 +567,10 @@ private:
       address = 0;
       return true;
     }
+    if (count > ArenaSpan) {
+      error = "VM heap allocation overflow";
+      return false;
+    }
     // A region occupies a multiple of 8 bytes, so every region starts at a multiple of 8 (the storage does too): a
     // 64-bit value in a byte region, such as the owner count of a SharedString, is aligned for the atomic opcodes.
     // The region itself is exactly `count` bytes; the bytes after it up to the multiple belong to no region.
