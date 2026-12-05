@@ -3,6 +3,7 @@
 #include "primec/ir/IrValidation.h"
 #include "primec/runtime/Vm.h"
 #include "primec/runtime/VmHeapCore.h"
+#include "primec/runtime/VmHost.h"
 
 #include "third_party/doctest.h"
 
@@ -621,5 +622,168 @@ TEST_CASE("byteAtHit answers every byte access exactly like byteAt") {
   for (uint64_t i = 0; i < 1000; i += 37) {
     CHECK(heap.byteAtHit(reused + i) == heap.byteAt(reused + i));
     CHECK(heap.byteAtHit(big + i) == heap.byteAt(big + i));
+  }
+}
+
+TEST_CASE("vm host-call Text marshaling bounds scan to the live byte region") {
+  // Direct VmHeapCore::byteRegion checks: exact bounds and generation checks.
+  {
+    VmHeapCore heap;
+    std::string error;
+    uint64_t first = 0;
+    uint64_t second = 0;
+    uint64_t padded = 0;
+    REQUIRE(heap.allocateBytes(8, first, error));
+    REQUIRE(heap.allocateBytes(4, second, error));
+    REQUIRE(heap.allocateBytes(5, padded, error));
+    uint64_t remaining = 99;
+    CHECK(heap.byteRegion(first, remaining) == heap.byteAt(first));
+    CHECK(remaining == 8);
+    CHECK(heap.byteRegion(first + 3, remaining) == heap.byteAt(first + 3));
+    CHECK(remaining == 5);
+    CHECK(heap.byteRegion(padded + 4, remaining) == heap.byteAt(padded + 4));
+    CHECK(remaining == 1);
+    CHECK(heap.byteRegion(padded + 5, remaining) == nullptr);
+    CHECK(remaining == 0);
+    REQUIRE(heap.releaseBytes(first, error));
+    CHECK(heap.byteRegion(first, remaining) == nullptr);
+    CHECK(remaining == 0);
+  }
+
+  // Helper to emit StoreU8 for each character of a non-NUL-terminated byte sequence at local `localIdx`.
+  const auto emitFill =
+      [](std::vector<IrInstruction> &code, uint64_t localIdx, std::string_view text) {
+        for (size_t i = 0; i < text.size(); ++i) {
+          code.push_back({IrOpcode::LoadLocal, localIdx});
+          code.push_back({IrOpcode::PushI64, static_cast<uint64_t>(i)});
+          code.push_back({IrOpcode::AddI64, 0});
+          code.push_back({IrOpcode::PushI32, static_cast<uint64_t>(static_cast<uint8_t>(text[i]))});
+          code.push_back({IrOpcode::StoreU8, 0});
+          code.push_back({IrOpcode::Pop, 0});
+        }
+      };
+
+  std::vector<std::string> observed;
+  VmHostFunctions hosts;
+  hosts.bind("inspect_text",
+             VmHostBinding{{IrHostValueKind::Text},
+                           IrHostValueKind::I32,
+                           [&observed](const uint64_t *args, uint64_t &result, std::string &) {
+                             const auto *view = reinterpret_cast<const std::string_view *>(
+                                 static_cast<uintptr_t>(args[0]));
+                             observed.emplace_back(*view);
+                             result = static_cast<uint64_t>(view->size());
+                             return true;
+                           }});
+
+  // Adjacent non-zero byte region immediately after an unterminated 8-byte region must not be read.
+  {
+    observed.clear();
+    IrModule module;
+    module.hostImports.push_back({"inspect_text", {IrHostValueKind::Text}, IrHostValueKind::I32});
+    IrFunction main;
+    main.name = "/main";
+    auto &code = main.instructions;
+    // local 0: 8-byte unterminated region "ABCDEFGH"
+    code.push_back({IrOpcode::PushI32, 8});
+    code.push_back({Alloc, 0});
+    code.push_back({IrOpcode::StoreLocal, 0});
+    emitFill(code, 0, "ABCDEFGH");
+    // local 1: immediately adjacent 4-byte non-zero region "WXYZ"
+    code.push_back({IrOpcode::PushI32, 4});
+    code.push_back({Alloc, 0});
+    code.push_back({IrOpcode::StoreLocal, 1});
+    emitFill(code, 1, "WXYZ");
+    // Call inspect_text(local 0) and inspect_text(local 0 + 3)
+    code.push_back({IrOpcode::LoadLocal, 0});
+    code.push_back({IrOpcode::CallHost, 0});
+    code.push_back({IrOpcode::LoadLocal, 0});
+    code.push_back({IrOpcode::PushI64, 3});
+    code.push_back({IrOpcode::AddI64, 0});
+    code.push_back({IrOpcode::CallHost, 0});
+    code.push_back({IrOpcode::AddI32, 0});
+    // Embedded NUL inside region still stops at NUL: overwrite byte 2 with 0 and pass local 0
+    code.push_back({IrOpcode::LoadLocal, 0});
+    code.push_back({IrOpcode::PushI64, 2});
+    code.push_back({IrOpcode::AddI64, 0});
+    code.push_back({IrOpcode::PushI32, 0});
+    code.push_back({IrOpcode::StoreU8, 0});
+    code.push_back({IrOpcode::Pop, 0});
+    code.push_back({IrOpcode::LoadLocal, 0});
+    code.push_back({IrOpcode::CallHost, 0});
+    code.push_back({IrOpcode::AddI32, 0});
+    code.push_back({IrOpcode::ReturnI32, 0});
+    module.functions.push_back(std::move(main));
+    module.entryIndex = 0;
+
+    uint64_t raw = 0;
+    std::string error;
+    REQUIRE_MESSAGE(Vm{}.execute(module, raw, error, std::vector<std::string_view>{"prog"}, hosts),
+                    error);
+    CHECK(static_cast<int32_t>(raw) == 15);
+    REQUIRE(observed.size() == 3);
+    CHECK(observed[0] == "ABCDEFGH");
+    CHECK(observed[1] == "DEFGH");
+    CHECK(observed[2] == "AB");
+  }
+
+  // Adjacent VmTextHeap 32-byte blocks in the same chunk must stay bounded to the block size.
+  {
+    observed.clear();
+    IrModule module;
+    module.hostImports.push_back({"inspect_text", {IrHostValueKind::Text}, IrHostValueKind::I32});
+    module.hostImports.push_back(
+        {"std/text/__pstext_alloc", {IrHostValueKind::U64}, IrHostValueKind::U64});
+    IrFunction main;
+    main.name = "/main";
+    auto &code = main.instructions;
+    code.push_back({IrOpcode::PushI64, 32});
+    code.push_back({IrOpcode::CallHost, 1});
+    code.push_back({IrOpcode::StoreLocal, 0});
+    const std::string full32 = "0123456789abcdefghijklmnopqrstuv";
+    emitFill(code, 0, full32);
+    code.push_back({IrOpcode::PushI64, 32});
+    code.push_back({IrOpcode::CallHost, 1});
+    code.push_back({IrOpcode::StoreLocal, 1});
+    emitFill(code, 1, "NEXT");
+    code.push_back({IrOpcode::LoadLocal, 0});
+    code.push_back({IrOpcode::CallHost, 0});
+    code.push_back({IrOpcode::ReturnI32, 0});
+    module.functions.push_back(std::move(main));
+    module.entryIndex = 0;
+
+    uint64_t raw = 0;
+    std::string error;
+    REQUIRE_MESSAGE(Vm{}.execute(module, raw, error, std::vector<std::string_view>{"prog"}, hosts),
+                    error);
+    CHECK(static_cast<int32_t>(raw) == 32);
+    REQUIRE(observed.size() == 1);
+    CHECK(observed[0] == full32);
+  }
+
+  // Freed byte region passed as Text fails with invalid text address.
+  {
+    IrModule module;
+    module.hostImports.push_back({"inspect_text", {IrHostValueKind::Text}, IrHostValueKind::I32});
+    IrFunction main;
+    main.name = "/main";
+    main.instructions = {
+        {IrOpcode::PushI32, 8},
+        {Alloc, 0},
+        {IrOpcode::StoreLocal, 0},
+        {IrOpcode::LoadLocal, 0},
+        {IrOpcode::HeapFree, 0},
+        {IrOpcode::LoadLocal, 0},
+        {IrOpcode::CallHost, 0},
+        {IrOpcode::ReturnI32, 0},
+    };
+    module.functions.push_back(std::move(main));
+    module.entryIndex = 0;
+
+    uint64_t raw = 0;
+    std::string error;
+    CHECK_FALSE(Vm{}.execute(module, raw, error, std::vector<std::string_view>{"prog"}, hosts));
+    CHECK(error.find("invalid text address passed to host function inspect_text") !=
+          std::string::npos);
   }
 }

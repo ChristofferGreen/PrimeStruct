@@ -287,6 +287,9 @@ private:
   VmHeapCore *ownerOf(uint64_t address) {
     return isRemote(address) ? arenaOf(address) : this;
   }
+  const VmHeapCore *ownerOf(uint64_t address) const {
+    return isRemote(address) ? arenaOf(address) : this;
+  }
 
   // Grows a block of another arena: a new block here with its leading values, and the old one freed remotely.
   bool reallocateRemote(uint64_t address, uint64_t count, uint64_t & newAddress, std::string & error) {
@@ -472,6 +475,15 @@ public:
     VmHeapCore *owner = arenas_ == nullptr ? this : ownerOf(address);
     return owner == nullptr ? nullptr : owner->byteSpanOwn(address, count);
   }
+  // The byte at `address` and the remaining bytes to the end of its live byte region, or null when not live.
+  const uint8_t *byteRegion(uint64_t address, uint64_t & remaining) const {
+    remaining = 0;
+    if (!isByteAddress(address)) {
+      return nullptr;
+    }
+    const VmHeapCore *owner = arenas_ == nullptr ? this : ownerOf(address);
+    return owner == nullptr ? nullptr : owner->byteRegionOwn(address, remaining);
+  }
 
 private:
   // Writes `count` states. Other threads read the states of a shared heap, so its writes are atomic ones; a heap
@@ -537,6 +549,29 @@ private:
     }
     --region;
     return offset < region->first + region->second.first && count <= region->first + region->second.first - offset;
+  }
+
+  const uint8_t *byteRegionOwn(uint64_t address, uint64_t & remaining) const {
+    const uint64_t offset = byteOffsetOf(address);
+    const auto lookup = [&]() -> const uint8_t * {
+      auto region = byteLive_.upper_bound(offset);
+      if (region == byteLive_.begin()) {
+        return nullptr;
+      }
+      --region;
+      const uint64_t regionEnd = region->first + region->second.first;
+      if (offset >= regionEnd ||
+          region->second.second != ((address >> GenerationShift) & GenerationMask)) {
+        return nullptr;
+      }
+      remaining = regionEnd - offset;
+      return bytes.data() + offset;
+    };
+    if (lock_ == nullptr) [[likely]] {
+      return lookup();
+    }
+    const Guard guard(lock_);
+    return lookup();
   }
 
 public:

@@ -123,18 +123,28 @@ bool handleVmHostCall(const VmHostFunctions *hostFunctions,
         view = *literal;
       } else if (slot == 0) {
         view = std::string_view();
-      } else if (text != nullptr && VmHeapCore::isByteAddress(slot)) {
-        const uint8_t *first = text->core->byteAt(slot);
+      } else if (text != nullptr && text->core != nullptr && VmHeapCore::isByteAddress(slot)) {
+        uint64_t remaining = 0;
+        const uint8_t *first = text->core->byteRegion(slot, remaining);
         if (first == nullptr) {
           error = "invalid text address passed to host function " + import.name;
           return false;
         }
-        const uint8_t *end = text->core->bytes.data() + text->core->bytes.size();
+        if (text->heap != nullptr) {
+          uint64_t textBlockBytes = 0;
+          std::string ignored;
+          if (textBlockSize(*text->heap, *text->core, slot, textBlockBytes, ignored) &&
+              textBlockBytes < remaining) {
+            remaining = textBlockBytes;
+          }
+        }
+        const uint8_t *end = first + remaining;
         const uint8_t *last = first;
         while (last != end && *last != 0) {
           ++last;
         }
-        view = std::string_view(reinterpret_cast<const char *>(first), static_cast<size_t>(last - first));
+        view = std::string_view(reinterpret_cast<const char *>(first),
+                                static_cast<size_t>(last - first));
       } else {
         error = "invalid text passed to host function " + import.name;
         return false;
