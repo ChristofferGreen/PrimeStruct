@@ -235,6 +235,18 @@ of sync with them.
 | TODO-6855 | Delete legacy `IrToCppEmitter` (signed overflow UB and `AddI32` mismatch) and guard host-import C++/libc collisions | ready | gemini-audit |
 | TODO-6856 | Guard `CompileArena::systemAllocate` against `kHeaderSize + size` overflow and replace global `operator new` override with explicit arenas | ready | gemini-audit |
 | TODO-6857 | Shrink `Expr` god-struct with `std::variant` payloads and interned `SymbolId`/`TypeId` | ready | gemini-audit |
+| TODO-6858 | Define typed, resolved HIR (`HirModule`) and lower validated AST to HIR | blocked | gemini-audit |
+| TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | blocked | gemini-audit |
+| TODO-6860 | Define typed SSA/CFG IR (`SsaModule`, blocks/phis, explicit value types) and verifier | ready | gemini-audit |
+| TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | blocked | gemini-audit |
+| TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | blocked | gemini-audit |
+| TODO-6863 | Extract `EffectChecker` and `BorrowChecker` out of `SemanticsValidator` into standalone components | ready | gemini-audit |
+| TODO-6864 | Extract `NameResolver` and `TypeChecker` out of `SemanticsValidator` and delete `SemanticsValidatorPrivate*.h` fragments | blocked | gemini-audit |
+| TODO-6865 | Split 6,289-line `NativeUiAppKit.mm` into cohesive AppKit units and extend `check_source_file_sizes.py` to `.mm` files | ready | gemini-audit |
+| TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
+| TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
+| TODO-6868 | Modularize 5,275-line `CMakeLists.txt` into per-subsystem files, remove tracked root `.psir` scratch files, and prune redundant scripts | ready | gemini-audit |
+| TODO-6869 | Isolate or extract the HSK1 Mandarin tutor app and `docs/Hsk1*` docs out of the compiler repository | ready | gemini-audit |
 
 ### Ready Now
 
@@ -272,7 +284,7 @@ of sync with them.
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
-- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836 landed; TODO-6837, TODO-6838, TODO-6839), semantics/effects/borrow soundness (TODO-6840, TODO-6841, TODO-6842, TODO-6843, TODO-6844, TODO-6845), IR/optimizer/native correctness (TODO-6846, TODO-6847, TODO-6848, TODO-6849, TODO-6850), frontend/lexer/import/text-filter bugs (TODO-6851, TODO-6852, TODO-6853), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6855 delete legacy `IrToCppEmitter`, TODO-6856 replace global `operator new` arena override, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
+- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836 landed; TODO-6837, TODO-6838, TODO-6839), semantics/effects/borrow soundness (TODO-6840, TODO-6841, TODO-6842, TODO-6843, TODO-6844, TODO-6845), IR/optimizer/native correctness (TODO-6846, TODO-6847, TODO-6848, TODO-6849, TODO-6850), frontend/lexer/import/text-filter bugs (TODO-6851, TODO-6852, TODO-6853), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6855 delete legacy `IrToCppEmitter`, TODO-6856 replace global `operator new` arena override, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6865 decompose `SemanticsValidator` and `NativeUiAppKit.mm`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6868..6869 modular `CMakeLists.txt` / repo hygiene / HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
 
 ### Execution Queue
 
@@ -1893,4 +1905,177 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `semantic_memory_benchmark.sh` shows measurable peak-memory and compile-time reduction
     - full release gate green
   - stop_rule: `Expr` layout compaction and interned `SymbolId`/`TypeId` foundation; full HIR migration of `ir_lowerer` stays coordinated with `TODO-5976` and `TODO-5987`.
+
+- [~] TODO-6858: Define typed, resolved HIR (`HirModule`) and lower validated AST to HIR
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6857
+  - claimed_by: gemini-audit (master), 2026-12-06
+  - created_at: 2026-12-06
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: Replace the side-table `SemanticProgram` + in-place AST-mutation handoff with a real, immutable, typed HIR (`HirModule`, `HirFunction`, `HirStruct`, `HirStmt`, `HirExpr`) where every expression, binding, call target, method receiver, and struct layout carries resolved `TypeId`/`SymbolId`/`DefId` directly. Add an AST-to-HIR lowering pass at the end of semantics plus an HIR verifier and `--dump-stage=hir` printer.
+  - acceptance:
+    - validated programs lower to `HirModule` with zero unresolved names, zero template strings, and every `HirExpr` carrying a valid `TypeId`
+    - HIR verifier passes across the test suite and `--dump-stage=hir` produces deterministic output
+    - full release gate green
+  - stop_rule: HIR data structures, AST-to-HIR builder, verifier, and dump stage only; migrating `IrLowerer` to consume HIR is `TODO-6859`.
+
+- [~] TODO-6859: Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6858
+  - claimed_by: gemini-audit (master), 2026-12-06
+  - created_at: 2026-12-06
+  - phase: Gemini independent audit — typed HIR boundary (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: Migrate `src/ir_lowerer/` to lower directly from `HirModule` instead of re-inferring types, overloads, method targets, and template strings from raw AST nodes. Delete the duplicated inference and resolution layers (`IrLowererSetupTypeReturnKindHelpers.cpp`, `IrLowererSetupTypeMethodCallResolution.cpp`, `IrLowererBindingTypeHelpers.cpp`, `IrLowererLowerInferenceFallbackSetup.cpp`, `IrLowererUninitializedStructInference.cpp`, `IrLowererUninitializedTypeHelpers.cpp`, etc.) and replace string-based `SemanticProgram` lookups with direct HIR reads.
+  - acceptance:
+    - `IrLowerer` takes `const HirModule &` with no fallback AST type/overload/template re-inference
+    - duplicated inference/resolution `.cpp` files in `src/ir_lowerer/` are deleted
+    - full release gate green
+  - stop_rule: `IrLowerer` HIR migration and deletion of duplicated semantic-resolution helpers only.
+
+- [~] TODO-6860: Define typed SSA/CFG IR (`SsaModule`, blocks/phis, explicit value types) and verifier
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-06
+  - created_at: 2026-12-06
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: Introduce a typed SSA/CFG intermediate representation (`SsaModule`, `SsaFunction`, `SsaBlock` with block parameters / phi nodes, `SsaValue` with explicit `i32`/`i64`/`u64`/`u8`/`f32`/`f64`/`bool`/`ptr` types, explicit terminators `br`/`cond_br`/`ret`/`trap`), a dominance/type verifier, text printer/serializer, and a translator between PSIR and `SsaModule` so the new IR can be validated incrementally against existing programs.
+  - acceptance:
+    - `SsaModule` verifier enforces dominance, block-parameter arity/type matching, and well-typed operands on every instruction
+    - existing compile-run/IR test corpus round-trips cleanly through `SsaModule` verification
+    - full release gate green
+  - stop_rule: `SsaModule` types, verifier, printer, and PSIR bridge only; optimizer and backend cutover are `TODO-6861` and `TODO-6862`.
+
+- [~] TODO-6861: Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6860
+  - claimed_by: gemini-audit (master), 2026-12-06
+  - created_at: 2026-12-06
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: Port the IR optimization pipeline (`const-fold`, `cfg-simplify`, `peephole`, `dead-store`, `copy-prop`, `local-sroa`, `loop-rotate`, `if-convert`, and `IrInliner`) to run natively on `SsaModule` instead of reconstructing basic blocks and operand-stack depths on flat PSIR bytecode via `IrCfg`. Retire the stack-bytecode versions of those passes once differential optimization checks pass.
+  - acceptance:
+    - `scripts/differential_opt_check.py` and all optimizer unit tests pass on `SsaModule` passes
+    - on-demand `IrCfg` stack-depth reconstruction is removed from the optimizer pipeline
+    - benchmark suite shows equal or better code quality and compile time; full release gate green
+  - stop_rule: optimizer pass migration to `SsaModule` only; backend lowering cutover is `TODO-6862`.
+
+- [~] TODO-6862: Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes)
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6861
+  - claimed_by: gemini-audit (master), 2026-12-06
+  - created_at: 2026-12-06
+  - phase: Gemini independent audit — typed SSA IR (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: Connect `SsaModule` directly to `IrToOptCppEmitter`, `WasmEmitter`, native ARM64/x86_64 register allocation, and a thin SSA-to-VM-bytecode emitter (keeping the VM's fast stack/register execution format as a backend target rather than the compiler's middle-end IR). Delete the separate `IrVirtualRegister` layer (`src/ir/IrVirtualRegister*.cpp`) and eliminate explicit `SextI32`/`ZextU8` wrap opcodes in favor of typed SSA operations.
+  - acceptance:
+    - all backends emit directly from `SsaModule` and pass the full backend parity and program matrix suites
+    - `src/ir/IrVirtualRegister*.cpp` is deleted
+    - full release gate green
+  - stop_rule: backend cutover to `SsaModule` and deletion of `IrVirtualRegister` only.
+
+- [~] TODO-6863: Extract `EffectChecker` and `BorrowChecker` out of `SemanticsValidator` into standalone components
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-06
+  - created_at: 2026-12-06
+  - phase: Gemini independent audit — god-object decomposition (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: `SemanticsValidator` is currently a single god-class declared across ~2,963 lines of headers (`SemanticsValidator.h` + four `#include`d `SemanticsValidatorPrivate*.h` fragments) and implemented across ~169 `.cpp` files. Extract effect checking (capability resolution, callee effect checks, `EffectCeiling`) and borrow/liveness/task-handle checking into two self-contained classes (`EffectChecker`, `BorrowChecker`) in explicit `.h/.cpp` units with explicit read-only inputs and unit tests.
+  - acceptance:
+    - `EffectChecker` and `BorrowChecker` live in standalone `.h/.cpp` units with no dependency on `SemanticsValidator.h`
+    - corresponding private methods and state fields are removed from `SemanticsValidator.h` and `SemanticsValidatorPrivate*.h`
+    - full release gate green
+  - stop_rule: `EffectChecker` and `BorrowChecker` extraction only; `NameResolver`/`TypeChecker` extraction is `TODO-6864`.
+
+- [~] TODO-6864: Extract `NameResolver` and `TypeChecker` out of `SemanticsValidator` and delete `SemanticsValidatorPrivate*.h` fragments
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6863
+  - claimed_by: gemini-audit (master), 2026-12-06
+  - created_at: 2026-12-06
+  - phase: Gemini independent audit — god-object decomposition (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: Complete the decomposition of `SemanticsValidator` by extracting name/import/overload resolution (`NameResolver`) and expression/statement type checking (`TypeChecker`) into standalone components, reducing `SemanticsValidator` to a thin orchestrator and deleting all four `#include`d member-declaration fragments (`SemanticsValidatorPrivateCore.h`, `SemanticsValidatorPrivateExprInference.h`, `SemanticsValidatorPrivateExprValidation.h`, `SemanticsValidatorPrivateStatements.h`).
+  - acceptance:
+    - all four `SemanticsValidatorPrivate*.h` member-declaration fragments are deleted
+    - `SemanticsValidator.h` is under 300 lines and editing one semantic component no longer rebuilds 125+ unrelated TUs
+    - full release gate green
+  - stop_rule: `NameResolver`/`TypeChecker` extraction and deletion of `SemanticsValidatorPrivate*.h` fragments only.
+
+- [~] TODO-6865: Split 6,289-line `NativeUiAppKit.mm` into cohesive AppKit units and extend `check_source_file_sizes.py` to `.mm` files
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-06
+  - created_at: 2026-12-06
+  - phase: Gemini independent audit — god-object decomposition (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: `src/ui/appkit/NativeUiAppKit.mm` has grown to 6,289 lines because `scripts/check_source_file_sizes.py` only inspects `.cpp` and `.h` files. Split `NativeUiAppKit.mm` into cohesive Objective-C++ units under `src/ui/appkit/` (app/window lifecycle, widget tree & layout, text/table/input controls, menus/shortcuts, dialogs/web preview) each under 1,200 lines, and update `scripts/check_source_file_sizes.py` to enforce the 1,200-line cap on `.mm` and `.m` files too.
+  - acceptance:
+    - every file under `src/ui/appkit/` is <= 1,200 lines
+    - `python3 scripts/check_source_file_sizes.py` covers `.mm`/`.m` files and passes cleanly
+    - native UI tests and full release gate green
+  - stop_rule: `NativeUiAppKit.mm` split and size-check extension only; no UI feature changes.
+
+- [~] TODO-6866: Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-06
+  - created_at: 2026-12-06
+  - phase: Gemini independent audit — backend & runtime unification (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: Pure numeric semantics (`IrPureSemantics.h`) are currently re-implemented independently in `VmFastKernel.cpp`, `IrToOptCppEmitter.cpp`, ARM64 stack + regalloc, x86_64 stack + regalloc, and `WasmEmitter.cpp`, causing recurring drift (wrapping arithmetic, `INT64_MIN / -1`, div-by-zero traps, float-to-int saturation/NaN). Route `VmFastKernel` directly through `IrPureSemantics.h` helpers, add a single exhaustive edge-case conformance test matrix covering every backend, and collapse/retire duplicated native stack-template arithmetic/conversion helpers where the regalloc emitter already covers the opcodes (coordinating with `TODO-6051` and `TODO-6059`).
+  - acceptance:
+    - `VmFastKernel` calls `IrPureSemantics.h` helpers instead of duplicating numeric logic
+    - exhaustive numeric edge-case matrix (`INT64_MIN / -1`, `x / 0`, `NaN`/`Inf`/negative/overflow float-to-int, `i32`/`u8` wrap) runs across VM, `optcpp`, Wasm, and native backends
+    - duplicated stack-template emission code in `src/native_emitter/` is reduced cleanly; full release gate green
+  - stop_rule: numeric semantics unification and native stack-template deduplication only.
+
+- [~] TODO-6867: Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-06
+  - created_at: 2026-12-06
+  - phase: Gemini independent audit — backend & runtime unification (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: `src/native_emitter/NativeEmitterInternalsArm64*` hand-assembles a separate raw-pointer pooled allocator in machine code with Darwin-hardcoded `pthread_mutex_t`/`pthread_cond_t` signatures (`0x32AAABA7`/`0x3CB0B1BB`, `NativeEmitterInternalsArm64Encodings.h:158-159`) and `MRS TPIDRRO_EL0` TLS, diverging from the shared `VmHeapArenas` / `VmHeapCore` memory model used by VM, JIT, and `optcpp`. Extract a small C-ABI runtime library (`libprimestruct_rt`) exposing allocation/free/realloc/text/sync primitives backed by the shared heap implementation and have native ARM64 (and x86_64) emit calls into it instead of hand-assembling OS-specific allocator/mutex internals.
+  - acceptance:
+    - ARM64 native executables link against the shared runtime ABI for heap/text/sync operations with no hardcoded Darwin pthread struct signatures in machine code
+    - native threading, heap, and benchmark suites pass with no regression beyond budget
+    - full release gate green
+  - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
+
+- [~] TODO-6868: Modularize 5,275-line `CMakeLists.txt` into per-subsystem files, remove tracked root `.psir` scratch files, and prune redundant scripts
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-06
+  - created_at: 2026-12-06
+  - phase: Gemini independent audit — repo hygiene (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: Root `CMakeLists.txt` is 5,275 lines (312 KB), root tracks stale scratch artifacts (`debug_vector.psir`, `test_custom.psir`, `test_vector.psir`, `test_vector_scoped.psir`, `v1.psir`), and `scripts/` has 95 scripts. Split `CMakeLists.txt` via `add_subdirectory()` into per-subsystem `CMakeLists.txt` files (`src/support`, `src/frontend`, `src/semantics`, `src/ir`, `src/ir_lowerer`, `src/backend`, `src/runtime`, `src/ui`, `tests/`), delete the tracked scratch `.psir` files (adding `/*.psir` to `.gitignore` if needed), and audit/remove obsolete one-off migration scripts from `scripts/`.
+  - acceptance:
+    - root `CMakeLists.txt` is under 400 lines with subsystem targets defined in their own `CMakeLists.txt` files
+    - stale root `.psir` scratch files are removed from git tracking
+    - `scripts/check_test_registration.py`, `scripts/check_include_layers.py`, and full release gate pass cleanly
+  - stop_rule: CMake modularization, root scratch `.psir` cleanup, and obsolete script pruning only; no compiler behavior changes.
+
+- [~] TODO-6869: Isolate or extract the HSK1 Mandarin tutor app and `docs/Hsk1*` docs out of the compiler repository
+  - owner: ai
+  - status: ready
+  - claimed_by: gemini-audit (master), 2026-12-06
+  - created_at: 2026-12-06
+  - phase: Gemini independent audit — repo hygiene (2026-12-06)
+  - parallel_track: gemini-audit
+  - scope: The compiler repository currently mixes ~10 `docs/Hsk1*` Mandarin tutor design/audit docs, `docs/hsk1_mockup/`, `docs/hsk1_tutor_brief.md`, 6 `scripts/*hsk1*` scripts, and `examples/apps/hsk1_tutor/` directly into the compiler's top-level `docs/` and `scripts/` directories. Either move the HSK1 tutor app, its docs, and its scripts into a separate repository (keeping only minimal compiler regression fixtures in PrimeStruct) or isolate all HSK1 docs/scripts under `examples/apps/hsk1_tutor/` so top-level `docs/` and `scripts/` remain compiler-focused.
+  - acceptance:
+    - no `Hsk1*` / `hsk1_*` docs or scripts remain in top-level `docs/` or `scripts/`
+    - any remaining compiler regression coverage for features exercised by the tutor stays in `tests/`
+    - `scripts/check_spec_docs.py` and full release gate green
+  - stop_rule: relocating/isolating HSK1 app docs and scripts only; no changes to tutor functionality.
 
