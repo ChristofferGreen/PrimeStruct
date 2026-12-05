@@ -140,6 +140,7 @@ of sync with them.
 | TODO-6560 | Groups 1 and 5 can only hold lists of pronouns and numbers, not sentences or a story | ready | hsk1-tutor |
 | TODO-6563 | A native speaker reads word groups 1 to 5 and fills reviewed_by | deferred | hsk1-tutor |
 | TODO-6800 | A container whose course failed shows Up with a 502, but the exit path does not linger | ready | hsk1-tutor |
+| TODO-6835 | A deploy takes StepByStep down for about 40 s while the new container loads | ready | hsk1-tutor |
 | TODO-6808 | The syllabus owner decides whether 外国 and 国外 become vocabulary entries | deferred | hsk1-tutor |
 | TODO-6788 | The course has no 得 complement, no 节 and no 可是, so 写得很好, 两节课 and 可是 have no line | ready | hsk1-tutor |
 | TODO-6716 | A native speaker reads word groups 6 to 29 and fills reviewed_by | deferred | hsk1-tutor |
@@ -1558,6 +1559,18 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - engine_check: a met food or drink noun gets an answer question naming a met verb that accepts it; 茶 right, a word the verb refuses wrong
   - stop_rule: nouns only.
   - repro: practise 茶 on the use track: it gets the gap, the slot frames and the build, never an answer question.
+
+- [ ] TODO-6835: A deploy takes StepByStep down for about 40 s while the new container loads
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-05
+  - phase: HSK 1 tutor deploy
+  - parallel_track: hsk1-tutor
+  - scope: the deploy command runs `docker rm -f StepByStep` and then `docker run`, and the new container reads and validates the course for about 40 s before "listening on", so the site answers 502 in between. Start the new container under a second name, wait for "listening on" in its log, then swap it onto the StepByStep network name (or point the proxy at it) and remove the old one; keep the data volume single-writer during the swap (the old container must stop writing first, or the swap must be fast enough that no request lands on both). Write the steps into the deploy README.
+  - acceptance:
+    - a deploy keeps https://stepbystep.heuristics.art/ answering 200 throughout (polled every 2 s), or the README states the remaining gap in seconds and why
+  - stop_rule: the deploy steps and the README; the app's start time is a separate leaf.
+  - repro: run a deploy and poll the site during `docker run`: 502 for about 40 s (seen 2026-12-05).
 
 - [ ] TODO-6800: A container whose course failed shows Up with the site answering 502, but the exit path does not linger
   - owner: ai
