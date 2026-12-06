@@ -540,4 +540,25 @@ TEST_CASE("the default stdlib is found from the executable when the source and c
   CHECK(std::filesystem::is_directory(importPaths.front()));
 }
 
+TEST_CASE("rejects overflowing import version component") {
+  auto baseDir = importErrorsPath("include_version_overflow");
+  auto includeRoot = importErrorsPath("include_version_overflow_root");
+  std::filesystem::remove_all(baseDir);
+  std::filesystem::remove_all(includeRoot);
+  std::filesystem::create_directories(baseDir);
+  std::filesystem::create_directories(includeRoot / "1.0.0");
+  writeFile(includeRoot / "1.0.0" / "lib.prime", "// OVERFLOW_LIB\n");
+
+  for (const std::string &version : {"9999999999", "2147483648", "1.9999999999"}) {
+    CAPTURE(version);
+    const std::string srcPath =
+        writeFile(baseDir / "main.prime", "import<\"/lib.prime\", version=\"" + version + "\">\n");
+    std::string source;
+    std::string error;
+    primec::ImportResolver resolver;
+    CHECK_FALSE(resolver.expandImports(srcPath, source, error, {includeRoot.string()}));
+    CHECK(error.find("invalid import version") != std::string::npos);
+  }
+}
+
 TEST_SUITE_END();

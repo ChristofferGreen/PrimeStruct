@@ -1062,4 +1062,61 @@ TEST_CASE("a manifest entry for a namespace block is reported as one and has not
   }
 }
 
+TEST_CASE("resolves imports when checkout lives under underscore-prefixed directory") {
+  const auto workspace = importResolverPath("_work/checkout");
+  const auto baseDir = workspace / "app";
+  const auto includeRoot = workspace / "roots";
+  std::filesystem::remove_all(workspace);
+  writeFile(baseDir / "helper" / "mod.prime", "// HELPER_MOD_MARKER\n");
+  writeFile(baseDir / "helper" / "_hidden" / "secret.prime", "// SECRET_MARKER\n");
+  writeFile(includeRoot / "1.2.0" / "pkg" / "vmod.prime", "// VERSIONED_MOD_MARKER\n");
+  writeFile(includeRoot / "_private" / "bad.prime", "// PRIVATE_ROOT_MARKER\n");
+  const std::string srcPath = writeFile(baseDir / "main.prime",
+                                        "import<\"helper/mod.prime\">\n"
+                                        "import<\"helper\">\n"
+                                        "import</pkg, version=\"1.2\">\n"
+                                        "[return<int>]\n"
+                                        "main() { return(0i32) }\n");
+
+  std::string source;
+  std::string error;
+  primec::ImportResolver resolver;
+  REQUIRE_MESSAGE(resolver.expandImports(srcPath, source, error, {includeRoot.string()}), error);
+  CHECK(error.empty());
+  CHECK(source.find("HELPER_MOD_MARKER") != std::string::npos);
+  CHECK(source.find("VERSIONED_MOD_MARKER") != std::string::npos);
+  CHECK(source.find("SECRET_MARKER") == std::string::npos);
+
+  const std::string privateSrc =
+      writeFile(baseDir / "bad_main.prime", "import<\"_private/bad.prime\">\n");
+  std::string privateOut;
+  std::string privateErr;
+  CHECK_FALSE(resolver.expandImports(privateSrc, privateOut, privateErr, {includeRoot.string()}));
+  CHECK(privateErr.find("private folder") != std::string::npos);
+}
+
+TEST_CASE("circular import back to primary file does not duplicate definitions") {
+  const auto baseDir = importResolverPath("primary_cycle_guard");
+  std::filesystem::remove_all(baseDir);
+  const std::string helperPath = writeFile(baseDir / "helper.prime",
+                                           "import<\"main.prime\">\n"
+                                           "[return<int>]\n"
+                                           "helper_fn() { return(7i32) }\n");
+  const std::string mainPath = writeFile(baseDir / "main.prime",
+                                         "import<\"helper.prime\">\n"
+                                         "[return<int>]\n"
+                                         "primary_unique_fn() { return(helper_fn()) }\n");
+  (void)helperPath;
+
+  std::string source;
+  std::string error;
+  primec::ImportResolver resolver;
+  REQUIRE_MESSAGE(resolver.expandImports(mainPath, source, error), error);
+  CHECK(error.empty());
+  const size_t first = source.find("primary_unique_fn()");
+  REQUIRE(first != std::string::npos);
+  CHECK(source.find("primary_unique_fn()", first + 1) == std::string::npos);
+  CHECK(source.find("helper_fn()") != std::string::npos);
+}
+
 TEST_SUITE_END();

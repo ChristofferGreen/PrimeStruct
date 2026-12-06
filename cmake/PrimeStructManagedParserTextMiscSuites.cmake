@@ -15,13 +15,13 @@ addPrimeStructManagedDoctestSuite("primestruct.dumps.ast_ir"
 addPrimeStructManagedDoctestSuite("primestruct.imports.errors"
   TARGET PrimeStruct_misc_tests
   TIMEOUT 300
-  TOTAL_CASES 40
+  TOTAL_CASES 41
   CASES_PER_SHARD 10
 )
 addPrimeStructManagedDoctestSuite("primestruct.imports.resolver"
   TARGET PrimeStruct_misc_tests
   TIMEOUT 300
-  TOTAL_CASES 39
+  TOTAL_CASES 41
   CASES_PER_SHARD 10
 )
 addPrimeStructManagedDoctestSuite("primestruct.lexer"

@@ -276,7 +276,7 @@ bool expandImportsInternal(const std::string &baseDir,
           foundVersion = true;
           std::filesystem::path candidate = root / selected / logicalPath;
           if (std::filesystem::exists(candidate)) {
-            if (isPrivatePath(candidate)) {
+            if (isPrivatePath(candidate, root / selected)) {
               error = "import path refers to private folder: " +
                       std::filesystem::absolute(candidate).string();
               return false;
@@ -318,7 +318,7 @@ bool expandImportsInternal(const std::string &baseDir,
         for (const auto &root : importRoots) {
           std::filesystem::path candidate = root / logicalPath;
           if (std::filesystem::exists(candidate)) {
-            if (isPrivatePath(candidate)) {
+            if (isPrivatePath(candidate, root)) {
               error = "import path refers to private folder: " +
                       std::filesystem::absolute(candidate).string();
               return false;
@@ -333,7 +333,7 @@ bool expandImportsInternal(const std::string &baseDir,
       if (!isAbsolute) {
         std::filesystem::path candidate = std::filesystem::path(baseDir) / requested;
         if (std::filesystem::exists(candidate)) {
-          if (isPrivatePath(candidate)) {
+          if (isPrivatePath(candidate, std::filesystem::path(baseDir))) {
             error = "import path refers to private folder: " +
                     std::filesystem::absolute(candidate).string();
             return false;
@@ -344,7 +344,7 @@ bool expandImportsInternal(const std::string &baseDir,
         for (const auto &root : importRoots) {
           candidate = root / requested;
           if (std::filesystem::exists(candidate)) {
-            if (isPrivatePath(candidate)) {
+            if (isPrivatePath(candidate, root)) {
               error = "import path refers to private folder: " +
                       std::filesystem::absolute(candidate).string();
               return false;
@@ -359,7 +359,7 @@ bool expandImportsInternal(const std::string &baseDir,
       }
 
       if (std::filesystem::exists(requested)) {
-        if (isPrivatePath(requested)) {
+        if (isPrivatePath(requested, std::filesystem::path(baseDir))) {
           error = "import path refers to private folder: " +
                   std::filesystem::absolute(requested).string();
           return false;
@@ -370,7 +370,7 @@ bool expandImportsInternal(const std::string &baseDir,
       for (const auto &root : importRoots) {
         std::filesystem::path candidate = root / logicalPath;
         if (std::filesystem::exists(candidate)) {
-          if (isPrivatePath(candidate)) {
+          if (isPrivatePath(candidate, root)) {
             error = "import path refers to private folder: " +
                     std::filesystem::absolute(candidate).string();
             return false;
@@ -512,6 +512,9 @@ bool ImportResolver::expandImportsFromSource(const std::string &displayPath,
   const std::size_t primaryUnitId =
       builder.addUnit(SourceUnitKind::Primary, input.string(), {}, 1, 1);
   std::unordered_set<std::string> expanded;
+  if (!displayPath.empty()) {
+    expanded.insert(normalizePathKey(input));
+  }
   return expandImportsInternal(
       baseDir, content, expanded, error, expandedRoots, builder, primaryUnitId, libraries_);
 }

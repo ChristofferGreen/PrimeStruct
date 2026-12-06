@@ -52,7 +52,7 @@ bool hasPrefix(const std::vector<int> &candidate, const std::vector<int> &prefix
 
 bool isNewerVersion(const std::vector<int> &lhs, const std::vector<int> &rhs);
 
-bool isPrivatePath(const std::filesystem::path &path);
+bool isPrivatePath(const std::filesystem::path &path, const std::filesystem::path &baseRoot);
 
 bool collectPrimeFiles(const std::filesystem::path &root,
                        std::vector<std::filesystem::path> &out,

@@ -8,6 +8,7 @@
 #include <filesystem>
 #include <fstream>
 #include <functional>
+#include <limits>
 #include <sstream>
 #include <string>
 #include <system_error>
@@ -38,6 +39,19 @@ bool isIdentifierSegmentChar(char c) {
 
 bool isIncludeSegmentChar(char c) {
   return isIdentifierSegmentChar(c);
+}
+
+std::filesystem::path normalizeForRelative(const std::filesystem::path &path) {
+  std::error_code ec;
+  std::filesystem::path absolute = std::filesystem::absolute(path, ec);
+  if (ec) {
+    absolute = path;
+  }
+  std::filesystem::path canonical = std::filesystem::weakly_canonical(absolute, ec);
+  if (!ec) {
+    return canonical;
+  }
+  return absolute.lexically_normal();
 }
 
 } // namespace
@@ -423,7 +437,12 @@ bool parseVersionParts(const std::string &text, std::vector<int> &parts, std::st
       return false;
     }
     hasDigit = true;
-    current = current * 10 + (text[i] - '0');
+    const int digit = text[i] - '0';
+    if (current > (std::numeric_limits<int>::max() - digit) / 10) {
+      error = "invalid import version: " + text;
+      return false;
+    }
+    current = current * 10 + digit;
   }
   if (parts.size() < 1 || parts.size() > 3) {
     error = "import version must have 1 to 3 numeric parts: " + text;
@@ -456,19 +475,20 @@ bool isNewerVersion(const std::vector<int> &lhs, const std::vector<int> &rhs) {
   return false;
 }
 
-bool isPrivatePath(const std::filesystem::path &path) {
+bool isPrivatePath(const std::filesystem::path &path, const std::filesystem::path &baseRoot) {
   std::error_code ec;
   const bool isDir = std::filesystem::is_directory(path, ec);
-  std::filesystem::path scanPath = isDir ? path : path.parent_path();
-  for (const auto &part : scanPath) {
+  const std::filesystem::path scanTarget = isDir ? path : path.parent_path();
+  const std::filesystem::path normScan = normalizeForRelative(scanTarget);
+  const std::filesystem::path inspect =
+      baseRoot.empty() ? normScan : normScan.lexically_relative(normalizeForRelative(baseRoot));
+  const std::filesystem::path &partsPath = inspect.empty() ? normScan : inspect;
+  for (const auto &part : partsPath) {
     std::string segment = part.string();
-    if (segment.empty()) {
+    if (segment.empty() || segment == "." || segment == ".." || segment == "/") {
       continue;
     }
-    if (segment == "." || segment == "..") {
-      continue;
-    }
-    if (!segment.empty() && segment[0] == '_') {
+    if (segment[0] == '_') {
       return true;
     }
   }
@@ -479,10 +499,6 @@ bool collectPrimeFiles(const std::filesystem::path &root,
                        std::vector<std::filesystem::path> &out,
                        std::string &error) {
   out.clear();
-  if (isPrivatePath(root)) {
-    error = "import path refers to private folder: " + std::filesystem::absolute(root).string();
-    return false;
-  }
   if (std::filesystem::is_regular_file(root)) {
     out.push_back(std::filesystem::path(normalizePathKey(root)));
     return true;
@@ -502,7 +518,7 @@ bool collectPrimeFiles(const std::filesystem::path &root,
     }
     const std::filesystem::path current = it->path();
     if (it->is_directory()) {
-      if (isPrivatePath(current)) {
+      if (isPrivatePath(current, root)) {
         it.disable_recursion_pending();
       }
       continue;
@@ -513,7 +529,7 @@ bool collectPrimeFiles(const std::filesystem::path &root,
     if (current.extension() != ".prime") {
       continue;
     }
-    if (isPrivatePath(current)) {
+    if (isPrivatePath(current, root)) {
       continue;
     }
     out.push_back(current);
@@ -604,6 +620,19 @@ bool selectVersionDirectory(const std::filesystem::path &baseDir,
   }
   selected = bestName;
   return true;
+}
+
+std::filesystem::path normalizeForRelative(const std::filesystem::path &path) {
+  std::error_code ec;
+  std::filesystem::path absolute = std::filesystem::absolute(path, ec);
+  if (ec) {
+    absolute = path;
+  }
+  std::filesystem::path canonical = std::filesystem::weakly_canonical(absolute, ec);
+  if (!ec) {
+    return canonical;
+  }
+  return absolute.lexically_normal();
 }
 
 } // namespace primec::import_resolver_detail
