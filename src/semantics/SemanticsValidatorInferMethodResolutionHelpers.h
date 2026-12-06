@@ -1,8 +1,8 @@
 #pragma once
 
-// Pure helpers of SemanticsValidator::resolveInferMethodCallPath (split out of
+// Pure helpers of NameResolver::resolveInferMethodCallPath (split out of
 // SemanticsValidatorInferMethodResolution.cpp without changes, TODO-5385).
-#include "SemanticsValidator.h"
+#include "SemanticsHelpers.h"
 
 #include <algorithm>
 #include <string>

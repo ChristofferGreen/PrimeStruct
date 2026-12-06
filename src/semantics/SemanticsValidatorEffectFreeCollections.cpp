@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 
@@ -22,9 +23,9 @@ std::string unrootedCanonicalKeyValueHelperPrefixLocal() {
 
 } // namespace
 
-std::string SemanticsValidator::normalizeEffectFreeCollectionMethodName(
-    const std::string &receiverPath,
-    std::string methodName) const {
+std::string
+TypeCheckerInference::normalizeEffectFreeCollectionMethodName(const std::string &receiverPath,
+                                                              std::string methodName) const {
   if (!methodName.empty() && methodName.front() == '/') {
     methodName.erase(methodName.begin());
   }
@@ -32,8 +33,8 @@ std::string SemanticsValidator::normalizeEffectFreeCollectionMethodName(
     const std::string arrayPrefix = "array/";
     const std::string stdVectorPrefix =
         unrootedCanonicalVectorCompatibilityPrefixOrFallback() + "/";
-    if (isUnrootedVectorHelperPath(methodName)) {
-      return methodName.substr(unrootedVectorHelperPrefix().size());
+    if (nameResolver_.isUnrootedVectorHelperPath(methodName)) {
+      return methodName.substr(nameResolver_.unrootedVectorHelperPrefix().size());
     }
     if (methodName.rfind(arrayPrefix, 0) == 0) {
       return methodName.substr(arrayPrefix.size());
@@ -53,9 +54,8 @@ std::string SemanticsValidator::normalizeEffectFreeCollectionMethodName(
   return methodName;
 }
 
-std::vector<std::string> SemanticsValidator::effectFreeMethodPathCandidatesForReceiver(
-    const std::string &receiverPath,
-    const std::string &methodName) const {
+std::vector<std::string> TypeCheckerInference::effectFreeMethodPathCandidatesForReceiver(
+    const std::string &receiverPath, const std::string &methodName) const {
   if (collection_helpers::isCollectionFamilyRoot(receiverPath, collection_helpers::CollectionFamily::Vector)) {
     if (methodName == "count") {
       return {canonicalVectorCompatibilityHelperPathOrFallback(methodName)};
@@ -76,19 +76,20 @@ std::vector<std::string> SemanticsValidator::effectFreeMethodPathCandidatesForRe
   return {receiverPath + "/" + methodName};
 }
 
-std::string SemanticsValidator::preferEffectFreeCollectionHelperPath(const std::string &path) const {
+std::string
+TypeCheckerInference::preferEffectFreeCollectionHelperPath(const std::string &path) const {
   auto allowsArrayVectorCompatibilitySuffix = [](const std::string &suffix) {
     return suffix != "count" && suffix != "capacity" && suffix != "at" && suffix != "at_unsafe" &&
            suffix != "push" && suffix != "pop" && suffix != "reserve" && suffix != "clear" &&
            suffix != "remove_at" && suffix != "remove_swap";
   };
   std::string preferred = path;
-  if (collection_helpers::isRootedArrayPath(preferred) && defMap_.count(preferred) == 0) {
+  if (collection_helpers::isRootedArrayPath(preferred) && state_.defMap.count(preferred) == 0) {
     const std::string suffix = preferred.substr(std::string(collection_helpers::kRootedArrayPrefix).size());
     if (allowsArrayVectorCompatibilitySuffix(suffix)) {
       const std::string stdlibAlias =
           canonicalVectorCompatibilityHelperPathOrFallback(suffix);
-      if (defMap_.count(stdlibAlias) > 0) {
+      if (state_.defMap.count(stdlibAlias) > 0) {
         return stdlibAlias;
       }
     }
@@ -96,7 +97,8 @@ std::string SemanticsValidator::preferEffectFreeCollectionHelperPath(const std::
   return preferred;
 }
 
-std::vector<std::string> SemanticsValidator::effectFreeCollectionHelperPathCandidates(const std::string &path) const {
+std::vector<std::string>
+TypeCheckerInference::effectFreeCollectionHelperPathCandidates(const std::string &path) const {
   auto allowsArrayVectorCompatibilitySuffix = [](const std::string &suffix) {
     return suffix != "count" && suffix != "capacity" && suffix != "at" && suffix != "at_unsafe" &&
            suffix != "push" && suffix != "pop" && suffix != "reserve" && suffix != "clear" &&
@@ -120,7 +122,7 @@ std::vector<std::string> SemanticsValidator::effectFreeCollectionHelperPathCandi
     const std::string stdKeyValueHelperPrefix =
         unrootedCanonicalKeyValueHelperPrefixLocal();
     if (normalizedPath.rfind("array/", 0) == 0 ||
-        isUnrootedVectorHelperPath(normalizedPath) ||
+        nameResolver_.isUnrootedVectorHelperPath(normalizedPath) ||
         isUnrootedCanonicalVectorCompatibilityPath(normalizedPath) ||
         (!stdKeyValueHelperPrefix.empty() &&
          normalizedPath.rfind(stdKeyValueHelperPrefix, 0) == 0)) {
@@ -139,8 +141,9 @@ std::vector<std::string> SemanticsValidator::effectFreeCollectionHelperPathCandi
   return candidates;
 }
 
-std::string SemanticsValidator::effectFreeCollectionPathFromType(const std::string &typeName,
-                                                                 const std::string &typeTemplateArg) const {
+std::string
+TypeCheckerInference::effectFreeCollectionPathFromType(const std::string &typeName,
+                                                       const std::string &typeTemplateArg) const {
   if (typeName == "string") {
     return collection_helpers::kRootedString;
   }
@@ -171,14 +174,15 @@ std::string SemanticsValidator::effectFreeCollectionPathFromType(const std::stri
   return "";
 }
 
-std::string SemanticsValidator::effectFreeCollectionPathFromBinding(const BindingInfo &binding) const {
+std::string
+TypeCheckerInference::effectFreeCollectionPathFromBinding(const BindingInfo &binding) const {
   if ((binding.typeName == "Reference" || binding.typeName == "Pointer") && !binding.typeTemplateArg.empty()) {
     return effectFreeCollectionPathFromType(normalizeBindingTypeName(binding.typeTemplateArg), "");
   }
   return effectFreeCollectionPathFromType(normalizeBindingTypeName(binding.typeName), binding.typeTemplateArg);
 }
 
-std::string SemanticsValidator::effectFreeCollectionPathFromCallExpr(const Expr &callExpr) const {
+std::string TypeCheckerInference::effectFreeCollectionPathFromCallExpr(const Expr &callExpr) const {
   if (callExpr.kind != Expr::Kind::Call || callExpr.isMethodCall) {
     return "";
   }
@@ -196,13 +200,14 @@ std::string SemanticsValidator::effectFreeCollectionPathFromCallExpr(const Expr 
     }
   }
 
-  auto resolvedCandidates = effectFreeCollectionHelperPathCandidates(resolveCalleePath(callExpr));
+  auto resolvedCandidates =
+      effectFreeCollectionHelperPathCandidates(nameResolver_.resolveCalleePath(callExpr));
   if (resolvedCandidates.empty()) {
-    resolvedCandidates.push_back(resolveCalleePath(callExpr));
+    resolvedCandidates.push_back(nameResolver_.resolveCalleePath(callExpr));
   }
   for (const auto &candidate : resolvedCandidates) {
-    auto defIt = defMap_.find(candidate);
-    if (defIt == defMap_.end() || !defIt->second) {
+    auto defIt = state_.defMap.find(candidate);
+    if (defIt == state_.defMap.end() || !defIt->second) {
       continue;
     }
     for (const auto &transform : defIt->second->transforms) {
@@ -219,8 +224,9 @@ std::string SemanticsValidator::effectFreeCollectionPathFromCallExpr(const Expr 
   return "";
 }
 
-std::string SemanticsValidator::resolveEffectFreeBareMapCallPath(const Expr &callExpr,
-                                                                 const EffectFreeContext &ctx) const {
+std::string
+TypeCheckerInference::resolveEffectFreeBareMapCallPath(const Expr &callExpr,
+                                                       const EffectFreeContext &ctx) const {
   if (callExpr.isMethodCall || callExpr.args.empty()) {
     return "";
   }
@@ -236,7 +242,7 @@ std::string SemanticsValidator::resolveEffectFreeBareMapCallPath(const Expr &cal
   } else if (normalizedName == "at_unsafe") {
     helperName = "at_unsafe";
   } else {
-    const std::string resolved = resolveCalleePath(callExpr);
+    const std::string resolved = nameResolver_.resolveCalleePath(callExpr);
     if (resolved == "/count") {
       helperName = "count";
     } else if (resolved == "/at") {
@@ -247,7 +253,7 @@ std::string SemanticsValidator::resolveEffectFreeBareMapCallPath(const Expr &cal
       return "";
     }
   }
-  if (defMap_.count("/" + helperName) > 0) {
+  if (state_.defMap.count("/" + helperName) > 0) {
     return "";
   }
   auto tryResolveReceiverIndex = [&](size_t index) -> bool {

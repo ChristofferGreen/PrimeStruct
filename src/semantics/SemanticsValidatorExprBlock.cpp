@@ -1,15 +1,16 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 
 #include <optional>
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateBlockExpr(const std::vector<ParameterInfo> &params,
-                                           const std::unordered_map<std::string, BindingInfo> &locals,
-                                           const Expr &expr) {
-  auto failBlockDiagnostic = [&](const Expr &diagnosticExpr,
-                                 std::string message) -> bool {
-    return failExprDiagnostic(diagnosticExpr, std::move(message));
+bool TypeCheckerExprs::validateBlockExpr(const std::vector<ParameterInfo> &params,
+                                         const std::unordered_map<std::string, BindingInfo> &locals,
+                                         const Expr &expr) {
+  auto failBlockDiagnostic = [&](const Expr &diagnosticExpr, std::string message) -> bool {
+    return diagnostics_.failExprDiagnostic(diagnosticExpr, std::move(message));
   };
   if (!expr.args.empty() || !expr.templateArgs.empty() || hasNamedArguments(expr.argNames)) {
     return failBlockDiagnostic(expr, "block expression does not accept arguments");
@@ -28,7 +29,8 @@ bool SemanticsValidator::validateBlockExpr(const std::vector<ParameterInfo> &par
         return false;
       }
       if (isLast && !sawReturn) {
-        ReturnKind kind = inferExprReturnKind(bodyExpr.args.front(), params, blockLocals);
+        ReturnKind kind =
+            inference_.inferExprReturnKind(bodyExpr.args.front(), params, blockLocals);
         if (kind == ReturnKind::Void && !isStructConstructorValueExpr(bodyExpr.args.front())) {
           return failBlockDiagnostic(bodyExpr,
                                      "block expression requires a value");
@@ -51,12 +53,19 @@ bool SemanticsValidator::validateBlockExpr(const std::vector<ParameterInfo> &par
       }
       BindingInfo info;
       std::optional<std::string> restrictType;
-      if (!parseBindingInfo(bodyExpr, bodyExpr.namespacePrefix, structNames_, importAliases_, info, restrictType,
-                            error_, &sumNames_)) {
+      if (!parseBindingInfo(bodyExpr,
+                            bodyExpr.namespacePrefix,
+                            state_.structNames,
+                            nameResolver_.importAliases(),
+                            info,
+                            restrictType,
+                            diagnostics_.error(),
+                            &state_.sumNames)) {
         return false;
       }
       if (bodyExpr.args.empty()) {
-        if (!validateOmittedBindingInitializer(bodyExpr, info, bodyExpr.namespacePrefix)) {
+        if (!inference_.validateOmittedBindingInitializer(
+                bodyExpr, info, bodyExpr.namespacePrefix)) {
           return false;
         }
       } else {
@@ -67,13 +76,15 @@ bool SemanticsValidator::validateBlockExpr(const std::vector<ParameterInfo> &par
         if (!validateExpr(params, blockLocals, bodyExpr.args.front())) {
           return false;
         }
-        ReturnKind initKind = inferExprReturnKind(bodyExpr.args.front(), params, blockLocals);
+        ReturnKind initKind =
+            inference_.inferExprReturnKind(bodyExpr.args.front(), params, blockLocals);
         if (initKind == ReturnKind::Void && !isStructConstructorValueExpr(bodyExpr.args.front())) {
           return failBlockDiagnostic(bodyExpr,
                                      "binding initializer requires a value");
         }
         if (!hasExplicitBindingTypeTransform(bodyExpr)) {
-          (void)inferBindingTypeFromInitializer(bodyExpr.args.front(), params, blockLocals, info, &bodyExpr);
+          (void)inference_.inferBindingTypeFromInitializer(
+              bodyExpr.args.front(), params, blockLocals, info, &bodyExpr);
         }
       }
       if (restrictType.has_value()) {
@@ -106,14 +117,16 @@ bool SemanticsValidator::validateBlockExpr(const std::vector<ParameterInfo> &par
                  builtinName == "dereference" && storage.args.size() == 1)) {
               BindingInfo binding;
               bool resolved = false;
-              if (resolveUninitializedStorageBinding(params, blockLocals, storage, binding, resolved) &&
-                  resolved && binding.typeName == "uninitialized" && !binding.typeTemplateArg.empty()) {
+              if (inference_.resolveUninitializedStorageBinding(
+                      params, blockLocals, storage, binding, resolved) &&
+                  resolved && binding.typeName == "uninitialized" &&
+                  !binding.typeTemplateArg.empty()) {
                 return true;
               }
             }
           }
-          auto defIt = defMap_.find(resolveCalleePath(candidate));
-          if (defIt == defMap_.end() || defIt->second == nullptr) {
+          auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(candidate));
+          if (defIt == state_.defMap.end() || defIt->second == nullptr) {
             return false;
           }
           for (const auto &transform : defIt->second->transforms) {
@@ -136,7 +149,7 @@ bool SemanticsValidator::validateBlockExpr(const std::vector<ParameterInfo> &par
                                      "Reference bindings require location(...)");
         }
       }
-      insertLocalBinding(blockLocals, bodyExpr.name, std::move(info));
+      inference_.insertLocalBinding(blockLocals, bodyExpr.name, std::move(info));
       continue;
     }
 
@@ -148,7 +161,7 @@ bool SemanticsValidator::validateBlockExpr(const std::vector<ParameterInfo> &par
       if (!validateExpr(params, blockLocals, bodyExpr.args.front())) {
         return false;
       }
-      ReturnKind kind = inferExprReturnKind(bodyExpr.args.front(), params, blockLocals);
+      ReturnKind kind = inference_.inferExprReturnKind(bodyExpr.args.front(), params, blockLocals);
       if (kind == ReturnKind::Void && !isStructConstructorValueExpr(bodyExpr.args.front())) {
         return failBlockDiagnostic(bodyExpr,
                                    "block expression requires a value");
@@ -161,7 +174,7 @@ bool SemanticsValidator::validateBlockExpr(const std::vector<ParameterInfo> &par
       return false;
     }
     if (isLast && !sawReturn) {
-      ReturnKind kind = inferExprReturnKind(bodyExpr, params, blockLocals);
+      ReturnKind kind = inference_.inferExprReturnKind(bodyExpr, params, blockLocals);
       if (kind == ReturnKind::Void && !isStructConstructorValueExpr(bodyExpr)) {
         return failBlockDiagnostic(bodyExpr,
                                    "block expression requires a value");

@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "primec/support/Hash.h"
 
 #include <array>
@@ -21,7 +21,7 @@
 namespace primec::semantics {
 using namespace collectionCompatibilityHelpers;
 
-std::string SemanticsValidator::normalizeCollectionTypePath(const std::string &typePath) const {
+std::string NameResolver::normalizeCollectionTypePath(const std::string &typePath) const {
   std::string normalizedType = normalizeBindingTypeName(typePath);
   std::string base;
   std::string argText;
@@ -91,7 +91,7 @@ std::string SemanticsValidator::normalizeCollectionTypePath(const std::string &t
   return "";
 }
 
-bool SemanticsValidator::hasImportedDefinitionPath(const std::string &path) const {
+bool NameResolver::hasImportedDefinitionPath(const std::string &path) const {
   std::string canonicalPath = path;
   const size_t suffix = canonicalPath.find("__");
   if (suffix != std::string::npos) {
@@ -134,33 +134,34 @@ bool SemanticsValidator::hasImportedDefinitionPath(const std::string &path) cons
     }
     return false;
   };
-  const auto &importPaths = program_.sourceImports.empty() ? program_.imports : program_.sourceImports;
+  const auto &importPaths =
+      state_.program.sourceImports.empty() ? state_.program.imports : state_.program.sourceImports;
   if (isImportedBy(importPaths)) {
     return true;
   }
-  if (!program_.sourceImports.empty() &&
-      currentValidationState_.context.definitionPath.rfind("/std/", 0) == 0 &&
-      isImportedBy(program_.imports)) {
+  if (!state_.program.sourceImports.empty() &&
+      state_.currentValidationState.context.definitionPath.rfind("/std/", 0) == 0 &&
+      isImportedBy(state_.program.imports)) {
     return true;
   }
   return false;
 }
 
-bool SemanticsValidator::hasDefinitionPath(const std::string &path) const {
+bool NameResolver::hasDefinitionPath(const std::string &path) const {
   std::string canonicalPath = path;
   const size_t suffix = canonicalPath.find("__");
   if (suffix != std::string::npos) {
     canonicalPath.erase(suffix);
   }
   const std::string templatedPrefix = canonicalPath + "<";
-  for (const auto &[resolvedPath, definition] : defMap_) {
+  for (const auto &[resolvedPath, definition] : state_.defMap) {
     (void)definition;
     if (matchesResolvedPath(resolvedPath, canonicalPath) ||
         resolvedPath.rfind(templatedPrefix, 0) == 0) {
       return true;
     }
   }
-  for (const auto &definition : program_.definitions) {
+  for (const auto &definition : state_.program.definitions) {
     if (matchesResolvedPath(definition.fullPath, canonicalPath) ||
         definition.fullPath.rfind(templatedPrefix, 0) == 0) {
       return true;
@@ -169,10 +170,9 @@ bool SemanticsValidator::hasDefinitionPath(const std::string &path) const {
   return false;
 }
 
-bool SemanticsValidator::typeHasCollectionCategoryTrait(
-    const std::string &typeName,
-    const std::string &namespacePrefix,
-    std::string_view traitName) const {
+bool NameResolver::typeHasCollectionCategoryTrait(const std::string &typeName,
+                                                  const std::string &namespacePrefix,
+                                                  std::string_view traitName) const {
   if (traitName != "Collection" && traitName != "KeyValue") {
     return false;
   }
@@ -189,7 +189,7 @@ bool SemanticsValidator::typeHasCollectionCategoryTrait(
     if (!namespacePrefix.empty()) {
       return namespacePrefix;
     }
-    const std::string &definitionPath = currentValidationState_.context.definitionPath;
+    const std::string &definitionPath = state_.currentValidationState.context.definitionPath;
     const size_t slash = definitionPath.find_last_of('/');
     if (slash == std::string::npos || slash == 0) {
       return {};
@@ -197,7 +197,7 @@ bool SemanticsValidator::typeHasCollectionCategoryTrait(
     return definitionPath.substr(0, slash);
   }();
   std::string resolvedType = resolveTypePath(normalizedType, lookupNamespace);
-  if (structNames_.count(resolvedType) == 0 && defMap_.count(resolvedType) == 0) {
+  if (state_.structNames.count(resolvedType) == 0 && state_.defMap.count(resolvedType) == 0) {
     auto importIt = importAliases_.find(normalizedType);
     if (importIt != importAliases_.end()) {
       resolvedType = importIt->second;
@@ -206,14 +206,14 @@ bool SemanticsValidator::typeHasCollectionCategoryTrait(
   if (resolvedType.empty()) {
     return false;
   }
-  auto defIt = defMap_.find(resolvedType);
-  if (defIt == defMap_.end() || defIt->second == nullptr) {
+  auto defIt = state_.defMap.find(resolvedType);
+  if (defIt == state_.defMap.end() || defIt->second == nullptr) {
     const size_t specializationSuffix = resolvedType.find("__");
     if (specializationSuffix != std::string::npos) {
-      defIt = defMap_.find(resolvedType.substr(0, specializationSuffix));
+      defIt = state_.defMap.find(resolvedType.substr(0, specializationSuffix));
     }
   }
-  if (defIt == defMap_.end() || defIt->second == nullptr) {
+  if (defIt == state_.defMap.end() || defIt->second == nullptr) {
     return false;
   }
   for (const auto &transform : defIt->second->transforms) {
@@ -227,8 +227,8 @@ bool SemanticsValidator::typeHasCollectionCategoryTrait(
   return false;
 }
 
-std::string SemanticsValidator::preferredExperimentalKeyValueHelperTarget(
-    std::string_view helperName) const {
+std::string
+NameResolver::preferredExperimentalKeyValueHelperTarget(std::string_view helperName) const {
   const std::string prefix = experimentalCollectionConstructorRootLocal("map");
   const StdlibSurfaceMetadata *metadata = keyValueHelperSurfaceMetadataLocal();
   if (metadata == nullptr) {
@@ -243,7 +243,7 @@ std::string SemanticsValidator::preferredExperimentalKeyValueHelperTarget(
   return experimentalPath;
 }
 
-std::string SemanticsValidator::preferredCanonicalExperimentalKeyValueHelperTarget(
+std::string NameResolver::preferredCanonicalExperimentalKeyValueHelperTarget(
     std::string_view helperName) const {
   const StdlibSurfaceMetadata *metadata = keyValueHelperSurfaceMetadataLocal();
   if (metadata == nullptr) {
@@ -259,8 +259,8 @@ std::string SemanticsValidator::preferredCanonicalExperimentalKeyValueHelperTarg
   return experimentalPath;
 }
 
-std::string SemanticsValidator::preferredCanonicalExperimentalVectorHelperTarget(
-    std::string_view helperName) const {
+std::string
+NameResolver::preferredCanonicalExperimentalVectorHelperTarget(std::string_view helperName) const {
   const StdlibSurfaceMetadata *metadata = vectorHelperSurfaceMetadata();
   if (metadata == nullptr) {
     return legacyExperimentalVectorCompatibilityPrefix() +
@@ -277,43 +277,38 @@ std::string SemanticsValidator::preferredCanonicalExperimentalVectorHelperTarget
   return experimentalPath;
 }
 
-std::string_view SemanticsValidator::rootedVectorHelperPrefix() const {
+std::string_view NameResolver::rootedVectorHelperPrefix() const {
   static const std::string Prefix = "/" + std::string("vector") + "/";
   return Prefix;
 }
 
-std::string_view SemanticsValidator::unrootedVectorHelperPrefix() const {
+std::string_view NameResolver::unrootedVectorHelperPrefix() const {
   return rootedVectorHelperPrefix().substr(1);
 }
 
-std::string SemanticsValidator::rootedVectorHelperPath(
-    std::string_view helperName) const {
+std::string NameResolver::rootedVectorHelperPath(std::string_view helperName) const {
   return std::string(rootedVectorHelperPrefix()) + std::string(helperName);
 }
 
-bool SemanticsValidator::isRootedVectorHelperPath(
-    std::string_view path) const {
+bool NameResolver::isRootedVectorHelperPath(std::string_view path) const {
   return path.rfind(rootedVectorHelperPrefix(), 0) == 0;
 }
 
-bool SemanticsValidator::isUnrootedVectorHelperPath(
-    std::string_view path) const {
+bool NameResolver::isUnrootedVectorHelperPath(std::string_view path) const {
   return path.rfind(unrootedVectorHelperPrefix(), 0) == 0;
 }
 
-std::string_view SemanticsValidator::stripRootedVectorHelperPrefix(
-    std::string_view path) const {
+std::string_view NameResolver::stripRootedVectorHelperPrefix(std::string_view path) const {
   return path.substr(rootedVectorHelperPrefix().size());
 }
 
-std::string_view SemanticsValidator::stripUnrootedVectorHelperPrefix(
-    std::string_view path) const {
+std::string_view NameResolver::stripUnrootedVectorHelperPrefix(std::string_view path) const {
   return path.substr(unrootedVectorHelperPrefix().size());
 }
 
-std::string SemanticsValidator::specializedExperimentalVectorHelperTarget(
-    std::string_view helperName,
-    const std::string &elemType) const {
+std::string
+NameResolver::specializedExperimentalVectorHelperTarget(std::string_view helperName,
+                                                        const std::string &elemType) const {
   auto stripWhitespace = [](const std::string &text) {
     std::string out;
     out.reserve(text.size());
@@ -325,14 +320,14 @@ std::string SemanticsValidator::specializedExperimentalVectorHelperTarget(
     return out;
   };
   const std::string currentNamespacePrefix = [&]() -> std::string {
-    if (currentValidationState_.context.definitionPath.empty()) {
+    if (state_.currentValidationState.context.definitionPath.empty()) {
       return {};
     }
-    const size_t slash = currentValidationState_.context.definitionPath.find_last_of('/');
+    const size_t slash = state_.currentValidationState.context.definitionPath.find_last_of('/');
     if (slash == std::string::npos || slash == 0) {
       return {};
     }
-    return currentValidationState_.context.definitionPath.substr(0, slash);
+    return state_.currentValidationState.context.definitionPath.substr(0, slash);
   }();
   std::function<std::string(const std::string &)> canonicalizeTypeText =
       [&](const std::string &typeText) -> std::string {
@@ -353,7 +348,8 @@ std::string SemanticsValidator::specializedExperimentalVectorHelperTarget(
       std::string canonicalBase = normalizeBindingTypeName(base);
       if (!canonicalBase.empty() && canonicalBase.front() != '/' &&
           std::isupper(static_cast<unsigned char>(canonicalBase.front()))) {
-        std::string resolved = resolveStructTypePath(canonicalBase, currentNamespacePrefix, structNames_);
+        std::string resolved =
+            resolveStructTypePath(canonicalBase, currentNamespacePrefix, state_.structNames);
         if (resolved.empty()) {
           resolved = resolveTypePath(canonicalBase, currentNamespacePrefix);
         }
@@ -365,7 +361,8 @@ std::string SemanticsValidator::specializedExperimentalVectorHelperTarget(
     }
     if (!normalizedType.empty() && normalizedType.front() != '/' &&
         std::isupper(static_cast<unsigned char>(normalizedType.front()))) {
-      std::string resolved = resolveStructTypePath(normalizedType, currentNamespacePrefix, structNames_);
+      std::string resolved =
+          resolveStructTypePath(normalizedType, currentNamespacePrefix, state_.structNames);
       if (resolved.empty()) {
         resolved = resolveTypePath(normalizedType, currentNamespacePrefix);
       }
@@ -380,12 +377,12 @@ std::string SemanticsValidator::specializedExperimentalVectorHelperTarget(
   std::ostringstream specializedPath;
   specializedPath << basePath << "__t" << std::hex
                   << nameHash(stripWhitespace(joinTemplateArgs({canonicalizeTypeText(elemType)})));
-  if (defMap_.count(specializedPath.str()) > 0) {
+  if (state_.defMap.count(specializedPath.str()) > 0) {
     return specializedPath.str();
   }
   const std::string canonicalElemType = canonicalizeTypeText(elemType);
   const std::string specializationPrefix = basePath + "__t";
-  for (const auto &[path, params] : paramsByDef_) {
+  for (const auto &[path, params] : state_.paramsByDef) {
     if (path.rfind(specializationPrefix, 0) != 0 || params.empty()) {
       continue;
     }
@@ -400,16 +397,14 @@ std::string SemanticsValidator::specializedExperimentalVectorHelperTarget(
   return basePath;
 }
 
-std::string SemanticsValidator::categoryCollectionVectorHelperTarget(
-    std::string_view helperName,
-    const std::string &elemType) const {
+std::string NameResolver::categoryCollectionVectorHelperTarget(std::string_view helperName,
+                                                               const std::string &elemType) const {
   return specializedExperimentalVectorHelperTarget(helperName, elemType);
 }
 
-bool SemanticsValidator::canonicalExperimentalVectorHelperPath(
-    const std::string &resolvedPath,
-    std::string &canonicalPathOut,
-    std::string &helperNameOut) const {
+bool NameResolver::canonicalExperimentalVectorHelperPath(const std::string &resolvedPath,
+                                                         std::string &canonicalPathOut,
+                                                         std::string &helperNameOut) const {
   helperNameOut.clear();
   std::string normalizedPath = resolvedPath;
   if (!normalizedPath.empty() && normalizedPath.front() != '/' &&
@@ -438,10 +433,9 @@ bool SemanticsValidator::canonicalExperimentalVectorHelperPath(
   return !canonicalPathOut.empty();
 }
 
-bool SemanticsValidator::canonicalExperimentalKeyValueHelperPath(
-    const std::string &resolvedPath,
-    std::string &canonicalPathOut,
-    std::string &helperNameOut) const {
+bool NameResolver::canonicalExperimentalKeyValueHelperPath(const std::string &resolvedPath,
+                                                           std::string &canonicalPathOut,
+                                                           std::string &helperNameOut) const {
   if (!resolveCanonicalCompatibilityKeyValueHelperNameFromResolvedPath(
           resolvedPath, helperNameOut)) {
     canonicalPathOut.clear();
@@ -452,9 +446,8 @@ bool SemanticsValidator::canonicalExperimentalKeyValueHelperPath(
   return !canonicalPathOut.empty();
 }
 
-bool SemanticsValidator::canonicalizeExperimentalKeyValueHelperResolvedPath(
-    const std::string &resolvedPath,
-    std::string &canonicalPathOut) const {
+bool NameResolver::canonicalizeExperimentalKeyValueHelperResolvedPath(
+    const std::string &resolvedPath, std::string &canonicalPathOut) const {
   canonicalPathOut.clear();
   if (resolvedPath.rfind(experimentalCollectionConstructorRootLocal("map"), 0) != 0) {
     return false;
@@ -478,19 +471,18 @@ bool SemanticsValidator::canonicalizeExperimentalKeyValueHelperResolvedPath(
   return !canonicalPathOut.empty();
 }
 
-bool SemanticsValidator::shouldLogicalCanonicalizeDefinedExperimentalKeyValueHelperPath(
+bool NameResolver::shouldLogicalCanonicalizeDefinedExperimentalKeyValueHelperPath(
     const std::string &resolvedPath) const {
   if (resolvedPath.rfind(experimentalCollectionConstructorRootLocal("map"), 0) != 0) {
     return false;
   }
-  const std::string &definitionPath =
-      currentValidationState_.context.definitionPath;
+  const std::string &definitionPath = state_.currentValidationState.context.definitionPath;
   return isCanonicalKeyValueHelperResolvedPathLocal(definitionPath);
 }
 
-bool SemanticsValidator::shouldBuiltinValidateCurrentMapWrapperHelper(std::string_view helperName) const {
+bool NameResolver::shouldBuiltinValidateCurrentMapWrapperHelper(std::string_view helperName) const {
   auto definitionPathContains = [&](std::string_view needle) {
-    return currentValidationState_.context.definitionPath.find(std::string(needle)) !=
+    return state_.currentValidationState.context.definitionPath.find(std::string(needle)) !=
            std::string::npos;
   };
   // Wrapper validation depends on the current implementation body being visited,
@@ -540,7 +532,7 @@ bool SemanticsValidator::shouldBuiltinValidateCurrentMapWrapperHelper(std::strin
   return false;
 }
 
-std::string SemanticsValidator::keyValueNamespacedMethodCompatibilityPath(
+std::string NameResolver::keyValueNamespacedMethodCompatibilityPath(
     const Expr &candidate,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -566,7 +558,7 @@ std::string SemanticsValidator::keyValueNamespacedMethodCompatibilityPath(
   if (removedPath.empty()) {
     return "";
   }
-  if (hasExplicitDefinitionFamilyPath(program_, defMap_, removedPath)) {
+  if (hasExplicitDefinitionFamilyPath(state_.program, state_.defMap, removedPath)) {
     return "";
   }
   if (!resolveAnyKeyValueTarget(candidate.args.front())) {

@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeChecker.h"
+#include "NameResolver.h"
 
 #include <algorithm>
 #include <functional>
@@ -7,9 +8,9 @@
 
 namespace primec::semantics {
 
-std::optional<std::string> SemanticsValidator::validateUninitializedDefiniteState(
-    const std::vector<ParameterInfo> &params,
-    const std::vector<Expr> &statements) {
+std::optional<std::string>
+TypeChecker::validateUninitializedDefiniteState(const std::vector<ParameterInfo> &params,
+                                                const std::vector<Expr> &statements) {
   enum class UninitState { Uninitialized, Initialized, Unknown };
   using StateMap = std::unordered_map<std::string, UninitState>;
 
@@ -20,7 +21,7 @@ std::optional<std::string> SemanticsValidator::validateUninitializedDefiniteStat
     if (!stmt.namespacePrefix.empty()) {
       return stmt.namespacePrefix;
     }
-    return currentValidationState_.context.definitionPath;
+    return state_.currentValidationState.context.definitionPath;
   };
 
   auto firstNonUninitialized = [&](const StateMap &states) -> std::optional<std::string> {
@@ -136,13 +137,13 @@ std::optional<std::string> SemanticsValidator::validateUninitializedDefiniteStat
         std::string error;
         if (!parseBindingInfo(stmt,
                               effectiveBindingNamespace(stmt),
-                              structNames_,
-                              importAliases_,
+                              state_.structNames,
+                              nameResolver_.importAliases(),
                               info,
                               restrictType,
                               error,
-                              &sumNames_,
-                              &currentValidationState_.compileTimeTypeLocals,
+                              &state_.sumNames,
+                              &state_.currentValidationState.compileTimeTypeLocals,
                               /*allowCapabilityArg=*/true)) {
           return false;
         }
@@ -166,12 +167,12 @@ std::optional<std::string> SemanticsValidator::validateUninitializedDefiniteStat
       rootNameOut = pointerExpr.args.front().name;
       return true;
     }
-    const std::string resolvedPath = resolveCalleePath(pointerExpr);
+    const std::string resolvedPath = nameResolver_.resolveCalleePath(pointerExpr);
     if (resolvedPath.empty()) {
       return false;
     }
-    auto defIt = defMap_.find(resolvedPath);
-    if (defIt == defMap_.end() || defIt->second == nullptr) {
+    auto defIt = state_.defMap.find(resolvedPath);
+    if (defIt == state_.defMap.end() || defIt->second == nullptr) {
       return false;
     }
     const Definition &helperDef = *defIt->second;
@@ -187,8 +188,8 @@ std::optional<std::string> SemanticsValidator::validateUninitializedDefiniteStat
     if (returnedValueExpr == nullptr || returnedValueExpr->kind != Expr::Kind::Name) {
       return false;
     }
-    auto paramsIt = paramsByDef_.find(resolvedPath);
-    if (paramsIt == paramsByDef_.end()) {
+    auto paramsIt = state_.paramsByDef.find(resolvedPath);
+    if (paramsIt == state_.paramsByDef.end()) {
       return false;
     }
     std::string orderedArgError;
@@ -367,13 +368,13 @@ std::optional<std::string> SemanticsValidator::validateUninitializedDefiniteStat
         std::string error;
         if (!parseBindingInfo(stmt,
                               effectiveBindingNamespace(stmt),
-                              structNames_,
-                              importAliases_,
+                              state_.structNames,
+                              nameResolver_.importAliases(),
                               info,
                               restrictType,
                               error,
-                              &sumNames_,
-                              &currentValidationState_.compileTimeTypeLocals,
+                              &state_.sumNames,
+                              &state_.currentValidationState.compileTimeTypeLocals,
                               /*allowCapabilityArg=*/true)) {
           return error;
         }
@@ -500,13 +501,13 @@ std::optional<std::string> SemanticsValidator::validateUninitializedDefiniteStat
       std::string error;
       if (!parseBindingInfo(stmt,
                             effectiveBindingNamespace(stmt),
-                            structNames_,
-                            importAliases_,
+                            state_.structNames,
+                            nameResolver_.importAliases(),
                             info,
                             restrictType,
                             error,
-                            &sumNames_,
-                            &currentValidationState_.compileTimeTypeLocals,
+                            &state_.sumNames,
+                            &state_.currentValidationState.compileTimeTypeLocals,
                             /*allowCapabilityArg=*/true)) {
         return {error, false};
       }

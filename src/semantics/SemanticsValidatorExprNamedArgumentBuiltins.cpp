@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 
@@ -26,7 +27,7 @@ bool isCanonicalKeyValueAccessHelperResolvedPath(std::string_view resolvedPath) 
 
 } // namespace
 
-bool SemanticsValidator::validateExprNamedArguments(
+bool TypeCheckerExprs::validateExprNamedArguments(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -34,7 +35,7 @@ bool SemanticsValidator::validateExprNamedArguments(
     bool resolvedMethod,
     const ExprNamedArgumentBuiltinContext &context) {
   auto failNamedArgumentDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   if (hasNamedArguments(expr.argNames)) {
     auto resolveVectorMutatorName = [&](const std::string &name,
@@ -48,9 +49,8 @@ bool SemanticsValidator::validateExprNamedArguments(
             normalized.substr(std::string("array/").size());
         const std::string canonicalPath =
             canonicalVectorCompatibilityHelperPath(helperName);
-        if (!canonicalPath.empty() &&
-            (hasDefinitionPath(canonicalPath) ||
-             hasImportedDefinitionPath(canonicalPath))) {
+        if (!canonicalPath.empty() && (nameResolver_.hasDefinitionPath(canonicalPath) ||
+                                       nameResolver_.hasImportedDefinitionPath(canonicalPath))) {
           return false;
         }
         normalized = helperName;
@@ -73,13 +73,13 @@ bool SemanticsValidator::validateExprNamedArguments(
     std::string vectorHelperName;
     if (resolveVectorMutatorName(expr.name, vectorHelperName) &&
         (resolvedMethod || !context.hasVectorHelperCallResolution) &&
-        !hasDeclaredDefinitionPath(resolved) &&
-        !hasImportedDefinitionPath(resolved)) {
+        !nameResolver_.hasDeclaredDefinitionPath(resolved) &&
+        !nameResolver_.hasImportedDefinitionPath(resolved)) {
       return failNamedArgumentDiagnostic(vectorHelperName + " is only supported as a statement");
     }
   }
 
-  if (!validateNamedArguments(expr.args, expr.argNames, resolved, error_)) {
+  if (!validateNamedArguments(expr.args, expr.argNames, resolved, diagnostics_.error())) {
     return false;
   }
   std::string resolvedWithoutSpecialization = resolved;
@@ -114,7 +114,7 @@ bool SemanticsValidator::validateExprNamedArguments(
         isSimpleCallName(expr, "to_aos") ||
         isSimpleCallName(expr, collection_helpers::kToAosRef)) &&
        resolvedIsSoaConversion);
-  if (defMap_.find(resolved) == defMap_.end() || resolvedMethod ||
+  if (state_.defMap.find(resolved) == state_.defMap.end() || resolvedMethod ||
       shouldValidateDirectSoaSurface) {
     return validateExprNamedArgumentBuiltins(
         params, locals, expr, resolved, resolvedMethod, context);
@@ -122,7 +122,7 @@ bool SemanticsValidator::validateExprNamedArguments(
   return true;
 }
 
-bool SemanticsValidator::validateExprNamedArgumentBuiltins(
+bool TypeCheckerExprs::validateExprNamedArgumentBuiltins(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -130,7 +130,7 @@ bool SemanticsValidator::validateExprNamedArgumentBuiltins(
     bool resolvedMethod,
     const ExprNamedArgumentBuiltinContext &context) {
   auto failNamedArgumentDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   const bool allowsNamedArgsPackBuiltinLabels =
       (context.isNamedArgsPackMethodAccessCall != nullptr &&
@@ -140,7 +140,7 @@ bool SemanticsValidator::validateExprNamedArgumentBuiltins(
   if (hasNamedArguments(expr.argNames) && resolvedMethod &&
       !allowsNamedArgsPackBuiltinLabels) {
     std::string vectorHelperName;
-    if (getVectorMutatorHelperName(expr, vectorHelperName)) {
+    if (nameResolver_.getVectorMutatorHelperName(expr, vectorHelperName)) {
       return failNamedArgumentDiagnostic(vectorHelperName + " is only supported as a statement");
     }
     return failNamedArgumentDiagnostic("named arguments not supported for builtin calls");
@@ -170,37 +170,42 @@ bool SemanticsValidator::validateExprNamedArgumentBuiltins(
     if (!getBuiltinCollectionName(expr, collectionName)) {
       return false;
     }
-    return defMap_.find(resolved) == defMap_.end();
+    return state_.defMap.find(resolved) == state_.defMap.end();
   };
   auto isLegacyArrayAccessBuiltinCall = [&]() {
     std::string arrayAccessName;
     if (!getBuiltinArrayAccessName(expr, arrayAccessName)) {
       return false;
     }
-    const std::string resolvedPath = resolveCalleePath(expr);
+    const std::string resolvedPath = nameResolver_.resolveCalleePath(expr);
     if (isStdNamespacedVectorCompatibilityHelperPath(resolvedPath, "at") ||
         isStdNamespacedVectorCompatibilityHelperPath(resolvedPath, "at_unsafe") ||
         isCanonicalKeyValueAccessHelperResolvedPath(resolvedPath)) {
       return false;
     }
-    if (defMap_.find(resolved) == defMap_.end() && !expr.args.empty()) {
+    if (state_.defMap.find(resolved) == state_.defMap.end() && !expr.args.empty()) {
       for (const auto &receiverCandidate : expr.args) {
         bool isBuiltinMethod = false;
         std::string methodResolved;
-        if (resolveMethodTarget(params, locals, expr.namespacePrefix, receiverCandidate,
-                                expr.name, methodResolved, isBuiltinMethod) &&
-            !isBuiltinMethod && defMap_.find(methodResolved) != defMap_.end()) {
+        if (nameResolver_.resolveMethodTarget(params,
+                                              locals,
+                                              expr.namespacePrefix,
+                                              receiverCandidate,
+                                              expr.name,
+                                              methodResolved,
+                                              isBuiltinMethod) &&
+            !isBuiltinMethod && state_.defMap.find(methodResolved) != state_.defMap.end()) {
           return false;
         }
       }
     }
-    return defMap_.find(resolved) == defMap_.end();
+    return state_.defMap.find(resolved) == state_.defMap.end();
   };
   auto isLegacyCountLikeBuiltinCall = [&](const char *helperName) {
-    if (!isUnqualifiedCollectionBuiltinName(expr, helperName)) {
+    if (!nameResolver_.isUnqualifiedCollectionBuiltinName(expr, helperName)) {
       return false;
     }
-    const std::string resolvedPath = resolveCalleePath(expr);
+    const std::string resolvedPath = nameResolver_.resolveCalleePath(expr);
     if (isStdNamespacedVectorCompatibilityHelperPath(resolvedPath, "count")) {
       return false;
     }
@@ -212,18 +217,23 @@ bool SemanticsValidator::validateExprNamedArgumentBuiltins(
         context.isArrayNamespacedVectorCountCompatibilityCall(expr)) {
       return false;
     }
-    if (defMap_.find(resolved) == defMap_.end() && !expr.args.empty()) {
+    if (state_.defMap.find(resolved) == state_.defMap.end() && !expr.args.empty()) {
       for (const auto &receiverCandidate : expr.args) {
         bool isBuiltinMethod = false;
         std::string methodResolved;
-        if (resolveMethodTarget(params, locals, expr.namespacePrefix, receiverCandidate,
-                                helperName, methodResolved, isBuiltinMethod) &&
-            !isBuiltinMethod && defMap_.find(methodResolved) != defMap_.end()) {
+        if (nameResolver_.resolveMethodTarget(params,
+                                              locals,
+                                              expr.namespacePrefix,
+                                              receiverCandidate,
+                                              helperName,
+                                              methodResolved,
+                                              isBuiltinMethod) &&
+            !isBuiltinMethod && state_.defMap.find(methodResolved) != state_.defMap.end()) {
           return false;
         }
       }
     }
-    return defMap_.find(resolved) == defMap_.end();
+    return state_.defMap.find(resolved) == state_.defMap.end();
   };
   auto isLegacyCountBuiltinCall = [&]() {
     return isLegacyCountLikeBuiltinCall("count");
@@ -239,7 +249,7 @@ bool SemanticsValidator::validateExprNamedArgumentBuiltins(
           collection_helpers::isRefHelperName(expr.name))) {
       return false;
     }
-    if (defMap_.find(resolved) == defMap_.end() && !expr.args.empty()) {
+    if (state_.defMap.find(resolved) == state_.defMap.end() && !expr.args.empty()) {
       auto tryResolveReceiverIndex = [&](size_t index) {
         if (index >= expr.args.size()) {
           return false;
@@ -247,9 +257,14 @@ bool SemanticsValidator::validateExprNamedArgumentBuiltins(
         const Expr &receiverCandidate = expr.args[index];
         bool isBuiltinMethod = false;
         std::string methodResolved;
-        return resolveMethodTarget(params, locals, expr.namespacePrefix, receiverCandidate,
-                                   expr.name, methodResolved, isBuiltinMethod) &&
-               !isBuiltinMethod && defMap_.find(methodResolved) != defMap_.end();
+        return nameResolver_.resolveMethodTarget(params,
+                                                 locals,
+                                                 expr.namespacePrefix,
+                                                 receiverCandidate,
+                                                 expr.name,
+                                                 methodResolved,
+                                                 isBuiltinMethod) &&
+               !isBuiltinMethod && state_.defMap.find(methodResolved) != state_.defMap.end();
       };
       const bool hasNamedArgs = hasNamedArguments(expr.argNames);
       if (hasNamedArgs) {
@@ -281,7 +296,7 @@ bool SemanticsValidator::validateExprNamedArgumentBuiltins(
     return ((collection_helpers::isGetHelperName(expr.name) ||
              collection_helpers::isRefHelperName(expr.name)) &&
             resolvedIsSoaAccess) ||
-           defMap_.find(resolved) == defMap_.end();
+           state_.defMap.find(resolved) == state_.defMap.end();
   };
   auto resolveLegacyVectorHelperName = [&](std::string &nameOut) -> bool {
     if (isSimpleCallName(expr, "push")) {
@@ -338,18 +353,23 @@ bool SemanticsValidator::validateExprNamedArgumentBuiltins(
     if (!resolveLegacyVectorHelperName(helperName)) {
       return false;
     }
-    if (defMap_.find(resolved) == defMap_.end() && !expr.args.empty()) {
+    if (state_.defMap.find(resolved) == state_.defMap.end() && !expr.args.empty()) {
       for (const auto &receiverCandidate : expr.args) {
         bool isBuiltinMethod = false;
         std::string methodResolved;
-        if (resolveMethodTarget(params, locals, expr.namespacePrefix, receiverCandidate,
-                                expr.name, methodResolved, isBuiltinMethod) &&
-            !isBuiltinMethod && defMap_.find(methodResolved) != defMap_.end()) {
+        if (nameResolver_.resolveMethodTarget(params,
+                                              locals,
+                                              expr.namespacePrefix,
+                                              receiverCandidate,
+                                              expr.name,
+                                              methodResolved,
+                                              isBuiltinMethod) &&
+            !isBuiltinMethod && state_.defMap.find(methodResolved) != state_.defMap.end()) {
           return false;
         }
       }
     }
-    return defMap_.find(resolved) == defMap_.end();
+    return state_.defMap.find(resolved) == state_.defMap.end();
   };
   const bool isLegacyVectorHelperBuiltin = isLegacyVectorHelperBuiltinCall();
   std::string vectorHelperName;
@@ -359,30 +379,24 @@ bool SemanticsValidator::validateExprNamedArgumentBuiltins(
   }
 
   bool isBuiltin = false;
-  if (getBuiltinOperatorName(expr, builtinName) ||
-      getBuiltinComparisonName(expr, builtinName) ||
+  if (getBuiltinOperatorName(expr, builtinName) || getBuiltinComparisonName(expr, builtinName) ||
       getBuiltinMutationName(expr, builtinName) ||
-      getBuiltinClampName(expr, builtinName, allowMathBareName(expr.name)) ||
-      getBuiltinMinMaxName(expr, builtinName, allowMathBareName(expr.name)) ||
-      getBuiltinAbsSignName(expr, builtinName, allowMathBareName(expr.name)) ||
-      getBuiltinSaturateName(expr, builtinName, allowMathBareName(expr.name)) ||
-      getBuiltinMathName(expr, builtinName, allowMathBareName(expr.name)) ||
-      getBuiltinGpuName(expr, builtinName) ||
-      getBuiltinPointerName(expr, builtinName) ||
-      getBuiltinMemoryName(expr, builtinName) ||
-      getBuiltinConvertName(expr, builtinName) ||
-      isLegacyCollectionBuiltinCall() || isLegacyArrayAccessBuiltinCall() ||
-      isAssignCall(expr) || isIfCall(expr) || isMatchCall(expr) ||
-      isLoopCall(expr) || isWhileCall(expr) || isForCall(expr) ||
-      isRepeatCall(expr) || isLegacyCountBuiltinCall() || expr.name == "File" ||
-      expr.name == "try" || isLegacyCountRefBuiltinCall() ||
-      isLegacyCapacityBuiltinCall() ||
+      getBuiltinClampName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
+      getBuiltinMinMaxName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
+      getBuiltinAbsSignName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
+      getBuiltinSaturateName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
+      getBuiltinMathName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
+      getBuiltinGpuName(expr, builtinName) || getBuiltinPointerName(expr, builtinName) ||
+      getBuiltinMemoryName(expr, builtinName) || getBuiltinConvertName(expr, builtinName) ||
+      isLegacyCollectionBuiltinCall() || isLegacyArrayAccessBuiltinCall() || isAssignCall(expr) ||
+      isIfCall(expr) || isMatchCall(expr) || isLoopCall(expr) || isWhileCall(expr) ||
+      isForCall(expr) || isRepeatCall(expr) || isLegacyCountBuiltinCall() || expr.name == "File" ||
+      expr.name == "try" || isLegacyCountRefBuiltinCall() || isLegacyCapacityBuiltinCall() ||
       isLegacySoaAccessBuiltinCall() || isLegacyVectorHelperBuiltin ||
       isSimpleCallName(expr, "to_soa") || isSimpleCallName(expr, "to_aos") ||
-      isSimpleCallName(expr, collection_helpers::kToAosRef) ||
-      isSimpleCallName(expr, "dispatch") || isSimpleCallName(expr, "buffer") ||
-      isSimpleCallName(expr, "upload") || isSimpleCallName(expr, "readback") ||
-      isSimpleCallName(expr, "buffer_load") ||
+      isSimpleCallName(expr, collection_helpers::kToAosRef) || isSimpleCallName(expr, "dispatch") ||
+      isSimpleCallName(expr, "buffer") || isSimpleCallName(expr, "upload") ||
+      isSimpleCallName(expr, "readback") || isSimpleCallName(expr, "buffer_load") ||
       isSimpleCallName(expr, "buffer_store")) {
     isBuiltin = true;
   }

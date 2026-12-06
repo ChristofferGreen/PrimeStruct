@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
@@ -17,8 +18,8 @@ bool isExperimentalKeyValueBackingReturnStruct(std::string_view typeName) {
 
 } // namespace
 
-bool SemanticsValidator::inferResolvedDirectCallBindingType(const std::string &resolvedPath,
-                                                            BindingInfo &bindingOut) const {
+bool TypeCheckerInference::inferResolvedDirectCallBindingType(const std::string &resolvedPath,
+                                                              BindingInfo &bindingOut) const {
   auto inferDeclaredCollectionBinding = [&](const Definition &definition) -> bool {
     for (const auto &transform : definition.transforms) {
       if (transform.name != "return" || transform.templateArgs.size() != 1) {
@@ -35,7 +36,7 @@ bool SemanticsValidator::inferResolvedDirectCallBindingType(const std::string &r
       if (!splitTopLevelTemplateArgs(argText, args)) {
         return false;
       }
-      const std::string normalizedCollectionType = normalizeCollectionTypePath(base);
+      const std::string normalizedCollectionType = nameResolver_.normalizeCollectionTypePath(base);
       if (((base == "array" || base == "vector" || base == "soa") ||
            collection_helpers::isCollectionFamilyRoot(normalizedCollectionType, collection_helpers::CollectionFamily::Vector)) &&
           args.size() == 1) {
@@ -62,8 +63,8 @@ bool SemanticsValidator::inferResolvedDirectCallBindingType(const std::string &r
     return false;
   }
 
-  const auto defIt = defMap_.find(resolvedPath);
-  if (defIt != defMap_.end() && defIt->second != nullptr &&
+  const auto defIt = state_.defMap.find(resolvedPath);
+  if (defIt != state_.defMap.end() && defIt->second != nullptr &&
       inferDeclaredCollectionBinding(*defIt->second)) {
     return true;
   }
@@ -72,23 +73,23 @@ bool SemanticsValidator::inferResolvedDirectCallBindingType(const std::string &r
   // carries its provenance flag. returnStructs_ only holds the specialized
   // backing struct path, and callers that fall back to type text would drop
   // the flag, so answer with the flagged binding first.
-  const auto flaggedBindingIt = returnBindings_.find(resolvedPath);
-  if (flaggedBindingIt != returnBindings_.end() &&
+  const auto flaggedBindingIt = state_.returnBindings.find(resolvedPath);
+  if (flaggedBindingIt != state_.returnBindings.end() &&
       flaggedBindingIt->second.isInferredKeyValueConstructorResult &&
       !flaggedBindingIt->second.typeName.empty()) {
     bindingOut = flaggedBindingIt->second;
     return true;
   }
 
-  const auto directStructIt = returnStructs_.find(resolvedPath);
-  if (directStructIt != returnStructs_.end() && !directStructIt->second.empty()) {
+  const auto directStructIt = state_.returnStructs.find(resolvedPath);
+  if (directStructIt != state_.returnStructs.end() && !directStructIt->second.empty()) {
     if (isExperimentalKeyValueBackingReturnStruct(directStructIt->second)) {
       bindingOut.typeName = directStructIt->second;
       bindingOut.typeTemplateArg.clear();
       return true;
     }
-    if (!normalizeCollectionTypePath(directStructIt->second).empty()) {
-      if (defIt != defMap_.end() && defIt->second != nullptr &&
+    if (!nameResolver_.normalizeCollectionTypePath(directStructIt->second).empty()) {
+      if (defIt != state_.defMap.end() && defIt->second != nullptr &&
           inferDeclaredCollectionBinding(*defIt->second)) {
         return true;
       }
@@ -99,13 +100,13 @@ bool SemanticsValidator::inferResolvedDirectCallBindingType(const std::string &r
     return true;
   }
 
-  const auto directBindingIt = returnBindings_.find(resolvedPath);
-  if (directBindingIt != returnBindings_.end() && !directBindingIt->second.typeName.empty()) {
+  const auto directBindingIt = state_.returnBindings.find(resolvedPath);
+  if (directBindingIt != state_.returnBindings.end() && !directBindingIt->second.typeName.empty()) {
     bindingOut = directBindingIt->second;
     return true;
   }
 
-  if (defIt != defMap_.end() && defIt->second != nullptr) {
+  if (defIt != state_.defMap.end() && defIt->second != nullptr) {
     for (const auto &transform : defIt->second->transforms) {
       if (transform.name != "return" || transform.templateArgs.size() != 1) {
         continue;
@@ -122,7 +123,7 @@ bool SemanticsValidator::inferResolvedDirectCallBindingType(const std::string &r
         }
         continue;
       }
-      if (normalizeCollectionTypePath(normalizedReturnTypeText).empty() &&
+      if (nameResolver_.normalizeCollectionTypePath(normalizedReturnTypeText).empty() &&
           normalizeBindingTypeName(normalizedReturnTypeText) != "Pointer" &&
           normalizeBindingTypeName(normalizedReturnTypeText) != "Reference" &&
           returnKindForTypeName(normalizedReturnTypeText) == ReturnKind::Unknown) {
@@ -134,20 +135,20 @@ bool SemanticsValidator::inferResolvedDirectCallBindingType(const std::string &r
     }
   }
 
-  const auto kindIt = returnKinds_.find(resolvedPath);
-  if (kindIt == returnKinds_.end()) {
+  const auto kindIt = state_.returnKinds.find(resolvedPath);
+  if (kindIt == state_.returnKinds.end()) {
     return false;
   }
   if (kindIt->second == ReturnKind::Unknown || kindIt->second == ReturnKind::Void) {
     return false;
   }
   if (kindIt->second == ReturnKind::Array) {
-    if (defIt != defMap_.end() && defIt->second != nullptr &&
+    if (defIt != state_.defMap.end() && defIt->second != nullptr &&
         inferDeclaredCollectionBinding(*defIt->second)) {
       return true;
     }
-    const auto structIt = returnStructs_.find(resolvedPath);
-    if (structIt == returnStructs_.end() || structIt->second.empty()) {
+    const auto structIt = state_.returnStructs.find(resolvedPath);
+    if (structIt == state_.returnStructs.end() || structIt->second.empty()) {
       return false;
     }
     bindingOut.typeName = structIt->second;

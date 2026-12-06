@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeChecker.h"
+#include "NameResolver.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
@@ -77,8 +78,8 @@ bool isCanonicalKeyValueAccessHelperPath(std::string_view path) {
 // One implementation serves executions and definitions (TODO-5960). The owner
 // supplies what differs: the parameter list (empty for an execution), the
 // related-span label and position, and the expressions to scan.
-void SemanticsValidator::collectIntraBodyCallDiagnostics(
-    const IntraBodyCallOwner &owner, std::vector<SemanticDiagnosticRecord> &out) {
+void TypeChecker::collectIntraBodyCallDiagnostics(const IntraBodyCallOwner &owner,
+                                                  std::vector<SemanticDiagnosticRecord> &out) {
   const std::vector<ParameterInfo> &ownerParams = owner.params;
   std::unordered_map<std::string, BindingInfo> ownerLocals;
   ownerLocals.reserve(ownerParams.size());
@@ -120,15 +121,14 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
         isLoopBlockEnvelope(expr)) {
       return true;
     }
-    const std::string resolved = resolveCalleePath(expr);
+    const std::string resolved = nameResolver_.resolveCalleePath(expr);
     // TODO-4809: template monomorphization rewrites bare `count(m)` /
     // `count_ref(m)` on a map receiver to the rooted same-path user shadow
     // (the map twin of the rooted vector count/capacity shadows).
     // `isSimpleCallName` maps that rooted spelling back to bare `count`
     // through the key-value member resolver, so without this exemption the
     // call would be classified as a builtin and skipped.
-    if (isRootedKeyValueCountShadowPath(resolved) &&
-        hasDefinitionPath(resolved)) {
+    if (isRootedKeyValueCountShadowPath(resolved) && nameResolver_.hasDefinitionPath(resolved)) {
       return false;
     }
     std::string builtinName;
@@ -138,8 +138,9 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
         getNamespacedCollectionHelperName(expr, namespacedCollection, namespacedHelper);
     const bool isVisibleCanonicalKeyValueAccessBuiltin =
         isCanonicalKeyValueAccessHelperPath(resolved) &&
-        (hasDefinitionPath(resolved) || hasDeclaredDefinitionPath(resolved) ||
-         hasImportedDefinitionPath(resolved));
+        (nameResolver_.hasDefinitionPath(resolved) ||
+         nameResolver_.hasDeclaredDefinitionPath(resolved) ||
+         nameResolver_.hasImportedDefinitionPath(resolved));
     const bool isCollectionHelperBuiltin =
         isSimpleCallName(expr, "count") || isSimpleCallName(expr, "capacity") ||
         isSimpleCallName(expr, collection_helpers::kCountRef) ||
@@ -160,7 +161,8 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
          namespacedCollection != "map" &&
          isBuiltinCollectionHelperName(namespacedHelper)) ||
         isVisibleCanonicalKeyValueAccessBuiltin;
-    const bool isCollectionBuiltin = defMap_.count(resolved) == 0 && getBuiltinCollectionName(expr, builtinName);
+    const bool isCollectionBuiltin =
+        state_.defMap.count(resolved) == 0 && getBuiltinCollectionName(expr, builtinName);
     const bool isDirectFileErrorBuiltin = resolved == "/file_error/why";
     // The validator treats these as builtins before any definition lookup (the uninitialized-storage
     // branch of the call-form rules), so a stdlib definition that uses them is not an unknown call.
@@ -173,17 +175,17 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
     // un-rewritten spelling an unknown target.
     std::string soaHelperName;
     const bool isSoaSurfaceReadHelper =
-        !expr.isMethodCall && !hasDefinitionPath(resolved) &&
+        !expr.isMethodCall && !nameResolver_.hasDefinitionPath(resolved) &&
         splitSoaSurfaceHelperPath(expr.name, &soaHelperName, nullptr) &&
         isSoaReadRefHelperName(soaHelperName);
     return getBuiltinOperatorName(expr, builtinName) ||
            getBuiltinComparisonName(expr, builtinName) ||
            getBuiltinMutationName(expr, builtinName) ||
-           getBuiltinClampName(expr, builtinName, allowMathBareName(expr.name)) ||
-           getBuiltinMinMaxName(expr, builtinName, allowMathBareName(expr.name)) ||
-           getBuiltinAbsSignName(expr, builtinName, allowMathBareName(expr.name)) ||
-           getBuiltinSaturateName(expr, builtinName, allowMathBareName(expr.name)) ||
-           getBuiltinMathName(expr, builtinName, allowMathBareName(expr.name)) ||
+           getBuiltinClampName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
+           getBuiltinMinMaxName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
+           getBuiltinAbsSignName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
+           getBuiltinSaturateName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
+           getBuiltinMathName(expr, builtinName, nameResolver_.allowMathBareName(expr.name)) ||
            getBuiltinGpuName(expr, builtinName) || getBuiltinConvertName(expr, builtinName) ||
            getBuiltinArrayAccessName(expr, builtinName) ||
            getBuiltinPointerName(expr, builtinName) ||
@@ -219,8 +221,8 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
         return true;
       }
     }
-    const std::string resolved = resolveCalleePath(expr);
-    if (defMap_.count(resolved) > 0) {
+    const std::string resolved = nameResolver_.resolveCalleePath(expr);
+    if (state_.defMap.count(resolved) > 0) {
       return false;
     }
     if (isReflectionMetadataQueryPath(resolved)) {
@@ -241,11 +243,13 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
     return false;
   };
 
-  auto collectResolvedCallArgumentDiagnostic = [&](const Expr &expr, const std::string &resolved) -> bool {
-    const std::string diagnosticResolved = diagnosticCallTargetPath(resolved);
+  auto collectResolvedCallArgumentDiagnostic = [&](const Expr &expr,
+                                                   const std::string &resolved) -> bool {
+    const std::string diagnosticResolved = nameResolver_.diagnosticCallTargetPath(resolved);
     const BuiltinCollectionDispatchResolverAdapters dispatchResolverAdapters;
     const BuiltinCollectionDispatchResolvers dispatchResolvers =
-        makeBuiltinCollectionDispatchResolvers(ownerParams, ownerLocals, dispatchResolverAdapters);
+        nameResolver_.makeBuiltinCollectionDispatchResolvers(
+            ownerParams, ownerLocals, dispatchResolverAdapters);
     auto appendArgumentTypeMismatch = [&](const std::string &paramName,
                                           const std::string &expectedType,
                                           const std::string &actualType) {
@@ -258,8 +262,9 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
                                                       const std::string &expectedStructPath) {
       std::string expectedElemType;
       std::string actualElemType;
-      if (!(extractCollectionVectorElementType(param.binding, expectedElemType) ||
-            extractCollectionVectorElementTypeFromStructPath(expectedStructPath, expectedElemType))) {
+      if (!(nameResolver_.extractCollectionVectorElementType(param.binding, expectedElemType) ||
+            nameResolver_.extractCollectionVectorElementTypeFromStructPath(expectedStructPath,
+                                                                           expectedElemType))) {
         return false;
       }
       if (dispatchResolvers.resolveVectorTarget != nullptr &&
@@ -268,7 +273,7 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
         return true;
       }
       std::vector<std::string> resolvedVectorArgs;
-      if (resolveCallCollectionTemplateArgs(
+      if (nameResolver_.resolveCallCollectionTemplateArgs(
               arg, "vector", ownerParams, ownerLocals, resolvedVectorArgs) &&
           resolvedVectorArgs.size() == 1 &&
           normalizeBindingTypeName(expectedElemType) ==
@@ -276,7 +281,7 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
         return true;
       }
       std::string inferredTypeText;
-      if (!inferQueryExprTypeText(arg, ownerParams, ownerLocals, inferredTypeText) ||
+      if (!inference_.inferQueryExprTypeText(arg, ownerParams, ownerLocals, inferredTypeText) ||
           inferredTypeText.empty()) {
         return false;
       }
@@ -301,11 +306,11 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
     // A call that names a sum type is a sum construction (`Maybe{}`, `Maybe{[some] 3i32}`): its arguments are
     // variant tags, not parameters, so the validator's own sum-constructor rule decides it.
     bool handledSumConstructor = false;
-    if (!validateExplicitSumConstructorExpr(
+    if (!exprs_.validateExplicitSumConstructorExpr(
             ownerParams, ownerLocals, expr, handledSumConstructor)) {
-      std::string sumError = std::move(error_);
-      error_.clear();
-      clearStructuredDiagnosticContext();
+      std::string sumError = std::move(diagnostics_.error());
+      diagnostics_.error().clear();
+      diagnostics_.clearStructuredDiagnosticContext();
       appendOwnerRecord(expr, std::move(sumError));
       return true;
     }
@@ -317,11 +322,11 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
       appendOwnerRecord(expr, std::move(message));
       return true;
     }
-    if (structNames_.count(resolved) > 0) {
+    if (state_.structNames.count(resolved) > 0) {
       return false;
     }
-    auto paramsIt = paramsByDef_.find(resolved);
-    if (paramsIt == paramsByDef_.end()) {
+    auto paramsIt = state_.paramsByDef.find(resolved);
+    if (paramsIt == state_.paramsByDef.end()) {
       return false;
     }
     const auto &calleeParams = paramsIt->second;
@@ -357,7 +362,7 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
       }
       ReturnKind expectedKind = returnKindForTypeName(expectedTypeName);
       if (expectedKind != ReturnKind::Unknown) {
-        ReturnKind actualKind = inferExprReturnKind(arg, ownerParams, ownerLocals);
+        ReturnKind actualKind = inference_.inferExprReturnKind(arg, ownerParams, ownerLocals);
         if (actualKind == ReturnKind::Unknown || actualKind == ReturnKind::Array || actualKind == expectedKind) {
           return;
         }
@@ -370,11 +375,12 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
         return;
       }
       const std::string expectedStructPath =
-          resolveStructTypePath(expectedTypeName, expr.namespacePrefix, structNames_);
+          resolveStructTypePath(expectedTypeName, expr.namespacePrefix, state_.structNames);
       if (expectedStructPath.empty()) {
         return;
       }
-      const std::string actualStructPath = inferStructReturnPath(arg, ownerParams, ownerLocals);
+      const std::string actualStructPath =
+          inference_.inferStructReturnPath(arg, ownerParams, ownerLocals);
       if (!actualStructPath.empty()) {
         if (actualStructPath != expectedStructPath) {
           if (collection_helpers::isCollectionFamilyRoot(actualStructPath, collection_helpers::CollectionFamily::Vector) &&
@@ -388,7 +394,7 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
         }
         return;
       }
-      ReturnKind actualKind = inferExprReturnKind(arg, ownerParams, ownerLocals);
+      ReturnKind actualKind = inference_.inferExprReturnKind(arg, ownerParams, ownerLocals);
       if (actualKind == ReturnKind::Unknown || actualKind == ReturnKind::Array) {
         return;
       }
@@ -439,7 +445,7 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
         return;
       }
       const std::string expectedStructPath =
-          resolveStructTypePath(expectedTypeName, expr.namespacePrefix, structNames_);
+          resolveStructTypePath(expectedTypeName, expr.namespacePrefix, state_.structNames);
       if (expectedStructPath.empty()) {
         if (normalizeBindingTypeName(actualElementType) != normalizeBindingTypeName(expectedTypeName)) {
           appendArgumentTypeMismatch(param.name, expectedTypeName, normalizeBindingTypeName(actualElementType));
@@ -447,7 +453,7 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
         return;
       }
       const std::string actualStructPath =
-          resolveStructTypePath(actualElementType, expr.namespacePrefix, structNames_);
+          resolveStructTypePath(actualElementType, expr.namespacePrefix, state_.structNames);
       if (!actualStructPath.empty()) {
         if (actualStructPath != expectedStructPath) {
           appendArgumentTypeMismatch(param.name, expectedStructPath, actualStructPath);
@@ -497,15 +503,15 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
       if (!expr.isBinding && !expr.transforms.empty()) {
         std::unordered_set<std::string> executionEffects;
         if (!effectChecker_.resolveExecutionEffects(
-                expr, currentValidationState_.context.activeEffects, executionEffects)) {
-          const std::string effectError = error_;
-          error_.clear();
+                expr, state_.currentValidationState.context.activeEffects, executionEffects)) {
+          const std::string effectError = diagnostics_.error();
+          diagnostics_.error().clear();
           if (isFlowEffectDiagnosticMessage(effectError)) {
             appendOwnerRecord(expr, effectError);
           }
           return;
         }
-        effectScope.emplace(currentValidationState_.context.activeEffects,
+        effectScope.emplace(state_.currentValidationState.context.activeEffects,
                             std::move(executionEffects));
       }
       if (!expr.isBinding && !expr.isLambda && !expr.name.empty() && !expr.isMethodCall && !expr.isFieldAccess &&
@@ -515,8 +521,8 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
           appendOwnerRecord(expr, std::move(reflectionDiagnostic));
           return;
         }
-        const std::string resolved = resolveCalleePath(expr);
-        if (!hasDefinitionPath(resolved)) {
+        const std::string resolved = nameResolver_.resolveCalleePath(expr);
+        if (!nameResolver_.hasDefinitionPath(resolved)) {
           if (isStdNamespacedVectorCompatibilityHelperPath(resolved, "count") &&
               expr.args.size() != 1) {
             appendOwnerRecord(expr,
@@ -533,7 +539,8 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
                                   : "argument count mismatch for builtin capacity");
             return;
           }
-          appendOwnerRecord(expr, "unknown call target: " + formatUnknownCallTarget(expr));
+          appendOwnerRecord(expr,
+                            "unknown call target: " + nameResolver_.formatUnknownCallTarget(expr));
         } else {
           collectResolvedCallArgumentDiagnostic(expr, resolved);
         }
@@ -562,12 +569,12 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
   }
 }
 
-void SemanticsValidator::collectDefinitionIntraBodyCallDiagnostics(
+void TypeChecker::collectDefinitionIntraBodyCallDiagnostics(
     const Definition &def, std::vector<SemanticDiagnosticRecord> &out) {
   IntraBodyCallOwner owner{"definition: " + def.fullPath,
                            def.sourceLine,
                            def.sourceColumn,
-                           paramsByDef_[def.fullPath],
+                           state_.paramsByDef[def.fullPath],
                            {}};
   owner.roots.reserve(def.statements.size() + 1);
   for (const auto &stmt : def.statements) {
@@ -579,7 +586,7 @@ void SemanticsValidator::collectDefinitionIntraBodyCallDiagnostics(
   collectIntraBodyCallDiagnostics(owner, out);
 }
 
-void SemanticsValidator::collectExecutionIntraBodyCallDiagnostics(
+void TypeChecker::collectExecutionIntraBodyCallDiagnostics(
     const Execution &exec, std::vector<SemanticDiagnosticRecord> &out) {
   static const std::vector<ParameterInfo> NoParameters;
   IntraBodyCallOwner owner{

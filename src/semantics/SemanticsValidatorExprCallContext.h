@@ -1,8 +1,10 @@
 #pragma once
 
 // What the rules that validate a call expression read and fill in: the expression and its scope, and the facts the
-// rules settle in order. Data only; the lookups the rules share are members of SemanticsValidator.
-#include "SemanticsValidator.h"
+// rules settle in order. Data only; the lookups the rules share are members of TypeCheckerExprs / NameResolver.
+#include "EffectChecker.h"
+#include "SemanticsValidationTypes.h"
+#include "TypeCheckerExprContexts.h"
 
 #include <optional>
 #include <string>
@@ -25,16 +27,16 @@ struct ExprCallContext {
   bool hasVectorHelperCallResolution{};
   std::string vectorHelperCallResolvedPath{};
   size_t vectorHelperCallReceiverIndex{};
-  SemanticsValidator::ExprDispatchBootstrap dispatchBootstrap{};
+  ExprDispatchBootstrap dispatchBootstrap{};
   bool shouldBuiltinValidateBareKeyValueContainsCall{};
   bool shouldBuiltinValidateBareKeyValueAccessCall{};
   std::string resolved{};
-  SemanticsValidator::ExprMethodCompatibilitySetup methodCompatibilitySetup{};
+  ExprMethodCompatibilitySetup methodCompatibilitySetup{};
   bool resolvedMethod{};
   bool usedMethodTarget{};
   bool hasMethodReceiverIndex{};
   size_t methodReceiverIndex{};
-  SemanticsValidator::ExprCollectionDispatchSetup collectionDispatchSetup{};
+  ExprCollectionDispatchSetup collectionDispatchSetup{};
   const Definition *resolvedDefinition{};
   std::unordered_map<std::string, std::vector<ParameterInfo>>::const_iterator calleeParamsIt{};
   const std::vector<Expr> *enclosingStatements{};

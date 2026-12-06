@@ -1,4 +1,7 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerStatements.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
+#include "TypeCheckerExprs.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorStatementLoopCountStep.h"
 #include "primec/support/CollectionHelperNames.h"
@@ -62,21 +65,32 @@ std::string mapCollectionAliasTokenForStatementValidation() {
 
 } // namespace
 
-bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &params,
-                                           std::unordered_map<std::string, BindingInfo> &locals,
-                                           const Expr &stmt,
-                                           ReturnKind returnKind,
-                                           bool allowReturn,
-                                           bool allowBindings,
-                                           bool *sawReturn,
-                                           const std::string &namespacePrefix,
-                                           const std::vector<Expr> *enclosingStatements,
-                                           size_t statementIndex,
-                                           bool allowCompileTimeTypeBindings) {
-  ExprContextScope statementScope(*this, stmt);
-  observeLocalMapSize(locals.size());
+TypeCheckerStatements::TypeCheckerStatements(SemanticValidatorState &state,
+                                             SemanticDiagnostics &diagnostics,
+                                             NameResolver &nameResolver,
+                                             TypeCheckerInference &inference,
+                                             TypeCheckerExprs &exprs,
+                                             EffectChecker &effectChecker,
+                                             BorrowChecker &borrowChecker)
+    : state_(state), diagnostics_(diagnostics), nameResolver_(nameResolver), inference_(inference),
+      exprs_(exprs), effectChecker_(effectChecker), borrowChecker_(borrowChecker) {
+}
+
+bool TypeCheckerStatements::validateStatement(const std::vector<ParameterInfo> &params,
+                                              std::unordered_map<std::string, BindingInfo> &locals,
+                                              const Expr &stmt,
+                                              ReturnKind returnKind,
+                                              bool allowReturn,
+                                              bool allowBindings,
+                                              bool *sawReturn,
+                                              const std::string &namespacePrefix,
+                                              const std::vector<Expr> *enclosingStatements,
+                                              size_t statementIndex,
+                                              bool allowCompileTimeTypeBindings) {
+  SemanticDiagnostics::ExprContextScope statementScope(diagnostics_, stmt);
+  state_.observeLocalMapSize(locals.size());
   auto failStatementDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(stmt, std::move(message));
+    return diagnostics_.failExprDiagnostic(stmt, std::move(message));
   };
   bool handledBindingStatement = false;
   if (!validateBindingStatement(params,
@@ -86,25 +100,27 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
                                 namespacePrefix,
                                 allowCompileTimeTypeBindings,
                                 handledBindingStatement)) {
-    if (error_.empty()) {
+    if (diagnostics_.error().empty()) {
       return failStatementDiagnostic("validateBindingStatement failed");
     }
     return false;
   }
   if (handledBindingStatement) {
     borrowChecker_.markContainerViewBinding(
-        params, locals, stmt, currentValidationState_.context.definitionPath);
-    observeLocalMapSize(locals.size());
+        params, locals, stmt, state_.currentValidationState.context.definitionPath);
+    state_.observeLocalMapSize(locals.size());
     return true;
   }
   std::optional<EffectScope> effectScope;
-  if (stmt.kind == Expr::Kind::Call && !stmt.isBinding && !stmt.transforms.empty() && !isBuiltinBlockCall(stmt)) {
+  if (stmt.kind == Expr::Kind::Call && !stmt.isBinding && !stmt.transforms.empty() &&
+      !nameResolver_.isBuiltinBlockCall(stmt)) {
     std::unordered_set<std::string> executionEffects;
     if (!effectChecker_.resolveExecutionEffects(
-            stmt, currentValidationState_.context.activeEffects, executionEffects)) {
+            stmt, state_.currentValidationState.context.activeEffects, executionEffects)) {
       return false;
     }
-    effectScope.emplace(currentValidationState_.context.activeEffects, std::move(executionEffects));
+    effectScope.emplace(state_.currentValidationState.context.activeEffects,
+                        std::move(executionEffects));
   }
   if (stmt.kind == Expr::Kind::Call && !stmt.isBinding && !stmt.isMethodCall &&
       (isSimpleCallName(stmt, "init") || isSimpleCallName(stmt, "drop"))) {
@@ -124,22 +140,23 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
                                     (expectedArgs == 1 ? "" : "s"));
     }
     const Expr &storageArg = stmt.args.front();
-    if (!validateExpr(params, locals, storageArg)) {
+    if (!exprs_.validateExpr(params, locals, storageArg)) {
       return false;
     }
     BindingInfo storageBinding;
     bool resolved = false;
-    if (!resolveUninitializedStorageBinding(params, locals, storageArg, storageBinding, resolved)) {
+    if (!inference_.resolveUninitializedStorageBinding(
+            params, locals, storageArg, storageBinding, resolved)) {
       return false;
     }
     if (!resolved || storageBinding.typeName != "uninitialized" || storageBinding.typeTemplateArg.empty()) {
       return failStatementDiagnostic(name + " requires uninitialized<T> storage");
     }
     if (name == "init") {
-      if (!validateExpr(params, locals, stmt.args[1])) {
+      if (!exprs_.validateExpr(params, locals, stmt.args[1])) {
         return false;
       }
-      ReturnKind valueKind = inferExprReturnKind(stmt.args[1], params, locals);
+      ReturnKind valueKind = inference_.inferExprReturnKind(stmt.args[1], params, locals);
       if (valueKind == ReturnKind::Void) {
         return failStatementDiagnostic("init requires a value");
       }
@@ -176,16 +193,17 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
           if (extractKeyValueCollectionTypesFromTypeText(normalizedType, keyTypeOut, valueTypeOut)) {
             return true;
           }
-          std::string structPath = resolveStructTypePath(normalizedType, namespacePrefix, structNames_);
+          std::string structPath =
+              resolveStructTypePath(normalizedType, namespacePrefix, state_.structNames);
           if (structPath.empty() && isSpecializedExperimentalKeyValueBackingPath(normalizedType)) {
             structPath = normalizedType;
             if (!structPath.empty() && structPath.front() != '/') {
               structPath.insert(structPath.begin(), '/');
             }
           }
-          return !structPath.empty() && extractExperimentalKeyValueFieldTypesFromStructPath(structPath,
-                                                                                       keyTypeOut,
-                                                                                       valueTypeOut);
+          return !structPath.empty() &&
+                 nameResolver_.extractExperimentalKeyValueFieldTypesFromStructPath(
+                     structPath, keyTypeOut, valueTypeOut);
         };
         std::string expectedKeyValueKeyType;
         std::string expectedKeyValueValueType;
@@ -219,7 +237,7 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
             if (expectedNorm != actualNorm) {
               return false;
             }
-          } else if (!errorTypesMatch(expectedBase, actualBase, namespacePrefix)) {
+          } else if (!inference_.errorTypesMatch(expectedBase, actualBase, namespacePrefix)) {
             return false;
           }
           std::vector<std::string> expectedArgs;
@@ -251,17 +269,17 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
           return true;
         }
         const std::string expectedStruct =
-            resolveStructTypePath(expectedTrim, namespacePrefix, structNames_);
+            resolveStructTypePath(expectedTrim, namespacePrefix, state_.structNames);
         const std::string actualStruct =
-            resolveStructTypePath(actualTrim, namespacePrefix, structNames_);
+            resolveStructTypePath(actualTrim, namespacePrefix, state_.structNames);
         if (!expectedStruct.empty() && expectedStruct == actualStruct) {
           return true;
         }
-        return errorTypesMatch(expectedTrim, actualTrim, namespacePrefix);
+        return inference_.errorTypesMatch(expectedTrim, actualTrim, namespacePrefix);
       };
       auto inferValueTypeString = [&](const Expr &value, std::string &typeOut) -> bool {
         BindingInfo inferred;
-        if (inferBindingTypeFromInitializer(value, params, locals, inferred)) {
+        if (inference_.inferBindingTypeFromInitializer(value, params, locals, inferred)) {
           if (!inferred.typeTemplateArg.empty()) {
             typeOut = inferred.typeName + "<" + inferred.typeTemplateArg + ">";
             return true;
@@ -272,12 +290,12 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
           }
         }
         std::string inferredTypeText;
-        if (inferQueryExprTypeText(value, params, locals, inferredTypeText) &&
+        if (inference_.inferQueryExprTypeText(value, params, locals, inferredTypeText) &&
             !inferredTypeText.empty()) {
           typeOut = normalizeBindingTypeName(inferredTypeText);
           return true;
         }
-        std::string structPath = inferStructReturnPath(value, params, locals);
+        std::string structPath = inference_.inferStructReturnPath(value, params, locals);
         if (!structPath.empty()) {
           typeOut = structPath;
           return true;
@@ -288,8 +306,10 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
       std::string actualType;
       if (inferValueTypeString(stmt.args[1], actualType)) {
         if (!typesMatch(expectedType, actualType)) {
-          const std::string expectedStruct = resolveStructTypePath(expectedType, namespacePrefix, structNames_);
-          const std::string actualStruct = resolveStructTypePath(actualType, namespacePrefix, structNames_);
+          const std::string expectedStruct =
+              resolveStructTypePath(expectedType, namespacePrefix, state_.structNames);
+          const std::string actualStruct =
+              resolveStructTypePath(actualType, namespacePrefix, state_.structNames);
           return failStatementDiagnostic(initValueTypeMismatchDiagnostic(expectedStruct, actualStruct));
         }
         return true;
@@ -304,13 +324,15 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
           return failStatementDiagnostic("init value type mismatch");
         }
       } else {
-        std::string expectedStruct = resolveStructTypePath(expectedType, namespacePrefix, structNames_);
+        std::string expectedStruct =
+            resolveStructTypePath(expectedType, namespacePrefix, state_.structNames);
         if (!expectedStruct.empty()) {
           if (valueKind != ReturnKind::Unknown && valueKind != ReturnKind::Array) {
             return failStatementDiagnostic("init value type mismatch");
           }
           if (valueKind == ReturnKind::Array) {
-            std::string actualStruct = inferStructReturnPath(stmt.args[1], params, locals);
+            std::string actualStruct =
+                inference_.inferStructReturnPath(stmt.args[1], params, locals);
             if (!actualStruct.empty() && actualStruct != expectedStruct) {
               return failStatementDiagnostic(initValueTypeMismatchDiagnostic(expectedStruct, actualStruct));
             }
@@ -345,7 +367,7 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
       if (stmt.args.size() != 1) {
         return failStatementDiagnostic(name + " requires exactly 1 argument");
       }
-      if (!validateExpr(params, locals, stmt.args.front())) {
+      if (!exprs_.validateExpr(params, locals, stmt.args.front())) {
         return false;
       }
       if (!isUninitializedStorage(stmt.args.front())) {
@@ -358,7 +380,7 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
     if (!allowBindings) {
       return failStatementDiagnostic("execution body arguments must be calls");
     }
-    return validateExpr(params, locals, stmt);
+    return exprs_.validateExpr(params, locals, stmt);
   }
   if (isReturnCall(stmt)) {
     return validateReturnStatement(params, locals, stmt, returnKind, allowReturn, sawReturn, namespacePrefix);
@@ -380,35 +402,38 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
   if (handledControlFlowStatement) {
     return true;
   }
-  if (isBuiltinBlockCall(stmt) && !stmt.hasBodyArguments) {
+  if (nameResolver_.isBuiltinBlockCall(stmt) && !stmt.hasBodyArguments) {
     return failStatementDiagnostic("block requires block arguments");
   }
-  if (isBuiltinBlockCall(stmt) && stmt.hasBodyArguments) {
+  if (nameResolver_.isBuiltinBlockCall(stmt) && stmt.hasBodyArguments) {
     if (hasNamedArguments(stmt.argNames) || !stmt.args.empty() || !stmt.templateArgs.empty()) {
       return failStatementDiagnostic("block does not accept arguments");
     }
     std::optional<OnErrorHandler> blockOnError;
-    if (!parseOnErrorTransform(stmt.transforms, stmt.namespacePrefix, "block", blockOnError)) {
+    if (!inference_.parseOnErrorTransform(
+            stmt.transforms, stmt.namespacePrefix, "block", blockOnError)) {
       return false;
     }
     if (blockOnError.has_value()) {
-      OnErrorScope onErrorArgsScope(*this, std::nullopt);
+      OnErrorScope onErrorArgsScope(state_, std::nullopt);
       for (const auto &arg : blockOnError->boundArgs) {
-        if (!validateExpr(params, locals, arg)) {
+        if (!exprs_.validateExpr(params, locals, arg)) {
           return false;
         }
       }
     }
-    LocalBindingScope blockLocalScope(*this, locals);
+    LocalBindingScope blockLocalScope(state_, locals);
     // A block inherits the handler in force; its own `on_error` overrides it for the block and what is nested in it.
-    OnErrorScope onErrorScope(*this,
-                              blockOnError.has_value() ? std::move(blockOnError)
-                                                       : currentValidationState_.context.onError);
-    BorrowEndScope borrowScope(currentValidationState_.borrowState,
-                               currentValidationState_.borrowState.endedReferenceBorrows);
+    OnErrorScope onErrorScope(state_,
+                              blockOnError.has_value()
+                                  ? std::move(blockOnError)
+                                  : state_.currentValidationState.context.onError);
+    BorrowEndScope borrowScope(state_.currentValidationState.borrowState,
+                               state_.currentValidationState.borrowState.endedReferenceBorrows);
     for (size_t bodyIndex = 0; bodyIndex < stmt.bodyArguments.size(); ++bodyIndex) {
       const Expr &bodyExpr = stmt.bodyArguments[bodyIndex];
-      BorrowContinuationScope continuationScope(currentValidationState_.borrowState, &bodyExpr);
+      BorrowContinuationScope continuationScope(state_.currentValidationState.borrowState,
+                                                &bodyExpr);
       continuationScope.push(&stmt.bodyArguments, bodyIndex + 1);
       if (!validateStatement(params,
                              locals,
@@ -425,15 +450,15 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
       borrowChecker_.expireReferenceBorrowsForRanges(
           params,
           locals,
-          currentValidationState_.borrowState.tailLivenessRanges,
-          currentValidationState_.borrowState);
+          state_.currentValidationState.borrowState.tailLivenessRanges,
+          state_.currentValidationState.borrowState);
     }
     auto isSoaOwnerBinding = [&](const BindingInfo &binding) -> bool {
       if (binding.typeName == "soa") {
         return true;
       }
       std::string elemType;
-      return extractExperimentalSoaVectorElementType(binding, elemType);
+      return nameResolver_.extractExperimentalSoaVectorElementType(binding, elemType);
     };
     for (const auto &name : blockLocalScope.insertedNames) {
       auto entryIt = locals.find(name);
@@ -468,8 +493,8 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
       return failStatementDiagnostic(printBuiltin.name + " requires " + effectName + " effect");
     }
     {
-      EntryArgStringScope entryArgScope(*this, true);
-      if (!validateExpr(params, locals, stmt.args.front())) {
+      EntryArgStringScope entryArgScope(state_, true);
+      if (!exprs_.validateExpr(params, locals, stmt.args.front())) {
         return false;
       }
     }
@@ -501,8 +526,9 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
     return true;
   }
   if (stmt.kind == Expr::Kind::Call && !stmt.isBinding && !stmt.isMethodCall &&
-      isExperimentalSoaFieldViewHelperPath(resolveCalleePath(stmt)) &&
-      resolveCalleePath(stmt).rfind(collection_helpers::kCanonicalSoaSoaVectorFieldView, 0) == 0) {
+      isExperimentalSoaFieldViewHelperPath(nameResolver_.resolveCalleePath(stmt)) &&
+      nameResolver_.resolveCalleePath(stmt).rfind(
+          collection_helpers::kCanonicalSoaSoaVectorFieldView, 0) == 0) {
     if (hasNamedArguments(stmt.argNames)) {
       return failStatementDiagnostic("named arguments not supported for builtin calls");
     }
@@ -510,11 +536,50 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
       return failStatementDiagnostic(
           "argument count mismatch for builtin soaVectorFieldView");
     }
-    return validateExpr(params, locals, stmt.args.front()) &&
-           validateExpr(params, locals, stmt.args[1]);
+    return exprs_.validateExpr(params, locals, stmt.args.front()) &&
+           exprs_.validateExpr(params, locals, stmt.args[1]);
   }
-  return validateExpr(
-      params, locals, stmt, enclosingStatements, statementIndex, true);
+  return exprs_.validateExpr(params, locals, stmt, enclosingStatements, statementIndex, true);
+}
+
+bool TypeCheckerStatements::isEntryArgsName(const std::string &name) const {
+  if (state_.currentValidationState.context.definitionPath != state_.entryPath) {
+    return false;
+  }
+  if (state_.entryArgsName.empty()) {
+    return false;
+  }
+  return name == state_.entryArgsName;
+}
+
+bool TypeCheckerStatements::isEntryArgsAccess(const Expr &expr) const {
+  if (state_.currentValidationState.context.definitionPath != state_.entryPath ||
+      state_.entryArgsName.empty()) {
+    return false;
+  }
+  if (expr.kind != Expr::Kind::Call) {
+    return false;
+  }
+  std::string accessName;
+  if (!getBuiltinArrayAccessName(expr, accessName) || expr.args.size() != 2) {
+    return false;
+  }
+  if (expr.args.front().kind != Expr::Kind::Name) {
+    return false;
+  }
+  return expr.args.front().name == state_.entryArgsName;
+}
+
+bool TypeCheckerStatements::isEntryArgStringBinding(
+    const std::unordered_map<std::string, BindingInfo> &locals, const Expr &expr) const {
+  if (state_.currentValidationState.context.definitionPath != state_.entryPath) {
+    return false;
+  }
+  if (expr.kind != Expr::Kind::Name) {
+    return false;
+  }
+  auto it = locals.find(expr.name);
+  return it != locals.end() && it->second.isEntryArgString;
 }
 
 } // namespace primec::semantics

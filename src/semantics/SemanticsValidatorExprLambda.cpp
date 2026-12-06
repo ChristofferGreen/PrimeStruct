@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "SemanticsValidatorExprCaptureSplitStep.h"
 
 #include <algorithm>
@@ -7,14 +9,14 @@
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateLambdaExpr(const std::vector<ParameterInfo> &params,
-                                            const std::unordered_map<std::string, BindingInfo> &locals,
-                                            const Expr &expr,
-                                            const std::vector<Expr> *enclosingStatements,
-                                            size_t statementIndex) {
-  auto failLambdaDiagnostic = [&](const Expr &diagnosticExpr,
-                                  std::string message) -> bool {
-    return failExprDiagnostic(diagnosticExpr, std::move(message));
+bool TypeCheckerExprs::validateLambdaExpr(
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const Expr &expr,
+    const std::vector<Expr> *enclosingStatements,
+    size_t statementIndex) {
+  auto failLambdaDiagnostic = [&](const Expr &diagnosticExpr, std::string message) -> bool {
+    return diagnostics_.failExprDiagnostic(diagnosticExpr, std::move(message));
   };
   // Lambdas reaching this validator are the plain ones `Result.map`/`and_then`/`map2` inline (the lambda-closures
   // pass turns every other lambda into a closure struct): their captures are copies, so a capture is read-only unless
@@ -24,7 +26,7 @@ bool SemanticsValidator::validateLambdaExpr(const std::vector<ParameterInfo> &pa
     if (lambdaLocals.count(name) > 0) {
       return failLambdaDiagnostic(expr, "duplicate lambda capture: " + name);
     }
-    if (currentValidationState_.borrowState.movedBindings.count(name) > 0) {
+    if (state_.currentValidationState.borrowState.movedBindings.count(name) > 0) {
       return failLambdaDiagnostic(
           expr, borrowChecker_.useAfterMoveMessage(name, params, locals, borrowReadContext()));
     }
@@ -122,12 +124,13 @@ bool SemanticsValidator::validateLambdaExpr(const std::vector<ParameterInfo> &pa
     }
   }
 
-  MovedScope movedScope(currentValidationState_.borrowState, {});
-  BorrowEndScope borrowScope(currentValidationState_.borrowState, {});
+  MovedScope movedScope(state_.currentValidationState.borrowState, {});
+  BorrowEndScope borrowScope(state_.currentValidationState.borrowState, {});
   std::unordered_set<std::string> seen;
   std::vector<ParameterInfo> lambdaParams;
   auto defaultResolvesToDefinition = [&](const Expr &candidate) -> bool {
-    return candidate.kind == Expr::Kind::Call && defMap_.find(resolveCalleePath(candidate)) != defMap_.end();
+    return candidate.kind == Expr::Kind::Call &&
+           state_.defMap.find(nameResolver_.resolveCalleePath(candidate)) != state_.defMap.end();
   };
   lambdaParams.reserve(expr.args.size());
   for (const auto &param : expr.args) {
@@ -149,8 +152,14 @@ bool SemanticsValidator::validateLambdaExpr(const std::vector<ParameterInfo> &pa
     }
     BindingInfo binding;
     std::optional<std::string> restrictType;
-    if (!parseBindingInfo(param, expr.namespacePrefix, structNames_, importAliases_, binding, restrictType, error_,
-                          &sumNames_)) {
+    if (!parseBindingInfo(param,
+                          expr.namespacePrefix,
+                          state_.structNames,
+                          nameResolver_.importAliases(),
+                          binding,
+                          restrictType,
+                          diagnostics_.error(),
+                          &state_.sumNames)) {
       return false;
     }
     if (param.args.size() > 1) {
@@ -171,7 +180,8 @@ bool SemanticsValidator::validateLambdaExpr(const std::vector<ParameterInfo> &pa
       }
     }
     if (!hasExplicitBindingTypeTransform(param) && param.args.size() == 1) {
-      (void)tryInferBindingTypeFromInitializer(param.args.front(), {}, {}, binding, hasAnyMathImport());
+      (void)tryInferBindingTypeFromInitializer(
+          param.args.front(), {}, {}, binding, nameResolver_.hasAnyMathImport());
     }
     ParameterInfo info;
     info.name = param.name;
@@ -190,7 +200,7 @@ bool SemanticsValidator::validateLambdaExpr(const std::vector<ParameterInfo> &pa
                                     "restrict type does not match binding type");
       }
     }
-    insertLocalBinding(lambdaLocals, info.name, info.binding);
+    inference_.insertLocalBinding(lambdaLocals, info.name, info.binding);
     lambdaParams.push_back(std::move(info));
   }
 
@@ -201,26 +211,27 @@ bool SemanticsValidator::validateLambdaExpr(const std::vector<ParameterInfo> &pa
   bool sawReturn = false;
   for (size_t stmtIndex = 0; stmtIndex < expr.bodyArguments.size(); ++stmtIndex) {
     const Expr &stmt = expr.bodyArguments[stmtIndex];
-    BorrowContinuationScope continuationScope(currentValidationState_.borrowState, &stmt);
+    BorrowContinuationScope continuationScope(state_.currentValidationState.borrowState, &stmt);
     continuationScope.push(&expr.bodyArguments, stmtIndex + 1);
     continuationScope.push(postMergeStatements, postMergeStartIndex);
-    if (!validateStatement(lambdaParams,
-                           lambdaLocals,
-                           stmt,
-                           ReturnKind::Unknown,
-                           true,
-                           true,
-                           &sawReturn,
-                           expr.namespacePrefix,
-                           &expr.bodyArguments,
-                           stmtIndex)) {
+    if (!host_.validateStatement(lambdaParams,
+                                 lambdaLocals,
+                                 stmt,
+                                 ReturnKind::Unknown,
+                                 true,
+                                 true,
+                                 &sawReturn,
+                                 expr.namespacePrefix,
+                                 &expr.bodyArguments,
+                                 stmtIndex,
+                                 false)) {
       return false;
     }
     borrowChecker_.expireReferenceBorrowsForRanges(
         lambdaParams,
         lambdaLocals,
-        currentValidationState_.borrowState.tailLivenessRanges,
-        currentValidationState_.borrowState);
+        state_.currentValidationState.borrowState.tailLivenessRanges,
+        state_.currentValidationState.borrowState);
   }
   return true;
 }

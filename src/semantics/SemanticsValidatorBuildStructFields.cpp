@@ -1,15 +1,16 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
 
 #include <algorithm>
 #include <functional>
 
 namespace primec::semantics {
 
-bool SemanticsValidator::resolveStructFieldBinding(const Definition &structDef,
-                                                   const Expr &fieldStmt,
-                                                   BindingInfo &bindingOut) {
+bool TypeCheckerInference::resolveStructFieldBinding(const Definition &structDef,
+                                                     const Expr &fieldStmt,
+                                                     BindingInfo &bindingOut) {
   auto failStructFieldDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(fieldStmt, std::move(message));
+    return diagnostics_.failExprDiagnostic(fieldStmt, std::move(message));
   };
   if (isCompileTimeTypeBinding(fieldStmt)) {
     return failStructFieldDiagnostic("type binding is not a struct field: " +
@@ -46,24 +47,22 @@ bool SemanticsValidator::resolveStructFieldBinding(const Definition &structDef,
       resolvedTypeOut = normalizeBindingTypeName(namedType.name);
       return true;
     }
-    resolvedTypeOut = resolveStructTypePath(namedType.name,
-                                            structDef.namespacePrefix,
-                                            structNames_);
+    resolvedTypeOut =
+        resolveStructTypePath(namedType.name, structDef.namespacePrefix, state_.structNames);
     if (resolvedTypeOut.empty()) {
-      auto importIt = importAliases_.find(namedType.name);
-      if (importIt != importAliases_.end() &&
-          (structNames_.count(importIt->second) > 0 ||
-           sumNames_.count(importIt->second) > 0)) {
+      auto importIt = nameResolver_.importAliases().find(namedType.name);
+      if (importIt != nameResolver_.importAliases().end() &&
+          (state_.structNames.count(importIt->second) > 0 ||
+           state_.sumNames.count(importIt->second) > 0)) {
         resolvedTypeOut = importIt->second;
       }
     }
-    if (resolvedTypeOut.empty() && sumNames_.count(namedType.name) > 0) {
+    if (resolvedTypeOut.empty() && state_.sumNames.count(namedType.name) > 0) {
       resolvedTypeOut = namedType.name;
     }
-    if (resolvedTypeOut.empty() && !namedType.name.empty() &&
-        namedType.name.front() == '/' &&
-        (structNames_.count(namedType.name) > 0 ||
-         sumNames_.count(namedType.name) > 0)) {
+    if (resolvedTypeOut.empty() && !namedType.name.empty() && namedType.name.front() == '/' &&
+        (state_.structNames.count(namedType.name) > 0 ||
+         state_.sumNames.count(namedType.name) > 0)) {
       resolvedTypeOut = namedType.name;
     }
     return !resolvedTypeOut.empty();
@@ -120,7 +119,7 @@ bool SemanticsValidator::resolveStructFieldBinding(const Definition &structDef,
     return column > 0 && column < structDef.sourceColumn;
   };
   auto seedEnclosingDefinitionTypeFacts = [&]() {
-    if (!structDef.isNested || structNames_.count(structDef.fullPath) == 0) {
+    if (!structDef.isNested || state_.structNames.count(structDef.fullPath) == 0) {
       return;
     }
     const size_t slash = structDef.fullPath.find_last_of('/');
@@ -128,21 +127,19 @@ bool SemanticsValidator::resolveStructFieldBinding(const Definition &structDef,
       return;
     }
     const std::string parentPath = structDef.fullPath.substr(0, slash);
-    if (structNames_.count(parentPath) > 0) {
+    if (state_.structNames.count(parentPath) > 0) {
       return;
     }
     const Definition *parentDef = nullptr;
-    auto parentIt = defMap_.find(parentPath);
-    if (parentIt != defMap_.end() && parentIt->second != nullptr) {
+    auto parentIt = state_.defMap.find(parentPath);
+    if (parentIt != state_.defMap.end() && parentIt->second != nullptr) {
       parentDef = parentIt->second;
     } else {
-      auto programParentIt =
-          std::find_if(program_.definitions.begin(),
-                       program_.definitions.end(),
-                       [&](const Definition &candidate) {
-                         return candidate.fullPath == parentPath;
-                       });
-      if (programParentIt != program_.definitions.end()) {
+      auto programParentIt = std::find_if(
+          state_.program.definitions.begin(),
+          state_.program.definitions.end(),
+          [&](const Definition &candidate) { return candidate.fullPath == parentPath; });
+      if (programParentIt != state_.program.definitions.end()) {
         parentDef = &*programParentIt;
       }
     }
@@ -157,8 +154,14 @@ bool SemanticsValidator::resolveStructFieldBinding(const Definition &structDef,
       BindingInfo binding;
       std::optional<std::string> restrictType;
       std::string parseError;
-      if (parseBindingInfo(param, parent.namespacePrefix, structNames_, importAliases_,
-                           binding, restrictType, parseError, &sumNames_)) {
+      if (parseBindingInfo(param,
+                           parent.namespacePrefix,
+                           state_.structNames,
+                           nameResolver_.importAliases(),
+                           binding,
+                           restrictType,
+                           parseError,
+                           &state_.sumNames)) {
         priorFieldLocals[param.name] = std::move(binding);
       }
     }
@@ -180,8 +183,14 @@ bool SemanticsValidator::resolveStructFieldBinding(const Definition &structDef,
       BindingInfo binding;
       std::optional<std::string> restrictType;
       std::string parseError;
-      if (parseBindingInfo(stmt, parent.namespacePrefix, structNames_, importAliases_,
-                           binding, restrictType, parseError, &sumNames_,
+      if (parseBindingInfo(stmt,
+                           parent.namespacePrefix,
+                           state_.structNames,
+                           nameResolver_.importAliases(),
+                           binding,
+                           restrictType,
+                           parseError,
+                           &state_.sumNames,
                            &priorTypeLocals)) {
         priorFieldLocals[stmt.name] = std::move(binding);
       }
@@ -207,12 +216,12 @@ bool SemanticsValidator::resolveStructFieldBinding(const Definition &structDef,
     std::string previousParseError;
     if (parseBindingInfo(stmt,
                          structDef.namespacePrefix,
-                         structNames_,
-                         importAliases_,
+                         state_.structNames,
+                         nameResolver_.importAliases(),
                          previousBinding,
                          previousRestrictType,
                          previousParseError,
-                         &sumNames_,
+                         &state_.sumNames,
                          &priorTypeLocals) &&
         hasExplicitBindingTypeTransform(stmt) &&
         normalizeBindingTypeName(previousBinding.typeName) != "auto") {
@@ -223,13 +232,21 @@ bool SemanticsValidator::resolveStructFieldBinding(const Definition &structDef,
   }
   std::optional<std::string> restrictType;
   std::string parseError;
-  if (!parseBindingInfo(fieldStmt, structDef.namespacePrefix, structNames_, importAliases_, bindingOut,
-                        restrictType, parseError, &sumNames_, &priorTypeLocals)) {
+  if (!parseBindingInfo(fieldStmt,
+                        structDef.namespacePrefix,
+                        state_.structNames,
+                        nameResolver_.importAliases(),
+                        bindingOut,
+                        restrictType,
+                        parseError,
+                        &state_.sumNames,
+                        &priorTypeLocals)) {
     return failStructFieldDiagnostic(std::move(parseError));
   }
   if (hasExplicitBindingTypeTransform(fieldStmt)) {
-    if (!validateBuiltinComparableKeyType(bindingOut, &structDef.templateArgs, error_)) {
-      return failExprDiagnostic(fieldStmt, error_);
+    if (!validateBuiltinComparableKeyType(
+            bindingOut, &structDef.templateArgs, diagnostics_.error())) {
+      return diagnostics_.failExprDiagnostic(fieldStmt, diagnostics_.error());
     }
     return true;
   }
@@ -237,8 +254,9 @@ bool SemanticsValidator::resolveStructFieldBinding(const Definition &structDef,
   if (lookupGraphLocalAutoBinding(structDef.fullPath, fieldStmt, graphBinding) &&
       graphBindingIsUsable(graphBinding)) {
     bindingOut = std::move(graphBinding);
-    if (!validateBuiltinComparableKeyType(bindingOut, &structDef.templateArgs, error_)) {
-      return failExprDiagnostic(fieldStmt, error_);
+    if (!validateBuiltinComparableKeyType(
+            bindingOut, &structDef.templateArgs, diagnostics_.error())) {
+      return diagnostics_.failExprDiagnostic(fieldStmt, diagnostics_.error());
     }
     return true;
   }
@@ -260,9 +278,9 @@ bool SemanticsValidator::resolveStructFieldBinding(const Definition &structDef,
         !candidate.bodyArguments.empty()) {
       return false;
     }
-    const std::string resolvedPath = resolveCalleePath(candidate);
-    auto defIt = defMap_.find(resolvedPath);
-    if (defIt == defMap_.end() || defIt->second == nullptr ||
+    const std::string resolvedPath = nameResolver_.resolveCalleePath(candidate);
+    auto defIt = state_.defMap.find(resolvedPath);
+    if (defIt == state_.defMap.end() || defIt->second == nullptr ||
         defIt->second->parameters.size() != 1) {
       return false;
     }
@@ -282,12 +300,12 @@ bool SemanticsValidator::resolveStructFieldBinding(const Definition &structDef,
     std::string paramParseError;
     if (!parseBindingInfo(definition.parameters.front(),
                           definition.namespacePrefix,
-                          structNames_,
-                          importAliases_,
+                          state_.structNames,
+                          nameResolver_.importAliases(),
                           paramBinding,
                           paramRestrictType,
                           paramParseError,
-                          &sumNames_)) {
+                          &state_.sumNames)) {
       return false;
     }
     const std::string returnType =
@@ -300,9 +318,11 @@ bool SemanticsValidator::resolveStructFieldBinding(const Definition &structDef,
                                         wrappedBinding)) {
       return true;
     }
-    if (tryInferBindingTypeFromInitializer(candidate.args.front(), noParams,
-                                           noLocals, wrappedBinding,
-                                           hasAnyMathImport())) {
+    if (tryInferBindingTypeFromInitializer(candidate.args.front(),
+                                           noParams,
+                                           noLocals,
+                                           wrappedBinding,
+                                           nameResolver_.hasAnyMathImport())) {
       return true;
     }
     return inferIdentityWrappedInitializer(candidate.args.front(), wrappedBinding);
@@ -310,18 +330,20 @@ bool SemanticsValidator::resolveStructFieldBinding(const Definition &structDef,
   if (inferBindingTypeFromInitializer(fieldStmt.args.front(), noParams, noLocals, inferred)) {
     if (!(inferred.typeName == "array" && inferred.typeTemplateArg.empty())) {
       bindingOut = std::move(inferred);
-      if (!validateBuiltinComparableKeyType(bindingOut, &structDef.templateArgs, error_)) {
-        return failExprDiagnostic(fieldStmt, error_);
+      if (!validateBuiltinComparableKeyType(
+              bindingOut, &structDef.templateArgs, diagnostics_.error())) {
+        return diagnostics_.failExprDiagnostic(fieldStmt, diagnostics_.error());
       }
       return true;
     }
   }
   if (tryInferBindingTypeFromInitializer(
-          fieldStmt.args.front(), noParams, noLocals, inferred, hasAnyMathImport())) {
+          fieldStmt.args.front(), noParams, noLocals, inferred, nameResolver_.hasAnyMathImport())) {
     if (!(inferred.typeName == "array" && inferred.typeTemplateArg.empty())) {
       bindingOut = std::move(inferred);
-      if (!validateBuiltinComparableKeyType(bindingOut, &structDef.templateArgs, error_)) {
-        return failExprDiagnostic(fieldStmt, error_);
+      if (!validateBuiltinComparableKeyType(
+              bindingOut, &structDef.templateArgs, diagnostics_.error())) {
+        return diagnostics_.failExprDiagnostic(fieldStmt, diagnostics_.error());
       }
       return true;
     }
@@ -329,8 +351,9 @@ bool SemanticsValidator::resolveStructFieldBinding(const Definition &structDef,
   if (inferIdentityWrappedInitializer(fieldStmt.args.front(), inferred)) {
     if (!(inferred.typeName == "array" && inferred.typeTemplateArg.empty())) {
       bindingOut = std::move(inferred);
-      if (!validateBuiltinComparableKeyType(bindingOut, &structDef.templateArgs, error_)) {
-        return failExprDiagnostic(fieldStmt, error_);
+      if (!validateBuiltinComparableKeyType(
+              bindingOut, &structDef.templateArgs, diagnostics_.error())) {
+        return diagnostics_.failExprDiagnostic(fieldStmt, diagnostics_.error());
       }
       return true;
     }
@@ -340,8 +363,9 @@ bool SemanticsValidator::resolveStructFieldBinding(const Definition &structDef,
     if (!structPath.empty()) {
       bindingOut.typeName = std::move(structPath);
       bindingOut.typeTemplateArg.clear();
-      if (!validateBuiltinComparableKeyType(bindingOut, &structDef.templateArgs, error_)) {
-        return failExprDiagnostic(fieldStmt, error_);
+      if (!validateBuiltinComparableKeyType(
+              bindingOut, &structDef.templateArgs, diagnostics_.error())) {
+        return diagnostics_.failExprDiagnostic(fieldStmt, diagnostics_.error());
       }
       return true;
     }
@@ -350,16 +374,17 @@ bool SemanticsValidator::resolveStructFieldBinding(const Definition &structDef,
       "unresolved or ambiguous omitted struct field envelope: " + fieldPath);
 }
 
-bool SemanticsValidator::validateSoaVectorElementFieldEnvelopes(const std::string &typeArg,
-                                                                const std::string &namespacePrefix) {
+bool TypeCheckerInference::validateSoaVectorElementFieldEnvelopes(
+    const std::string &typeArg, const std::string &namespacePrefix) {
   auto resolveStructPath = [&](const std::string &candidate, const std::string &scope) -> std::string {
     const std::string normalized = normalizeBindingTypeName(candidate);
-    std::string resolved = resolveStructTypePath(normalized, scope, structNames_);
+    std::string resolved = resolveStructTypePath(normalized, scope, state_.structNames);
     if (!resolved.empty()) {
       return resolved;
     }
-    auto importIt = importAliases_.find(normalized);
-    if (importIt != importAliases_.end() && structNames_.count(importIt->second) > 0) {
+    auto importIt = nameResolver_.importAliases().find(normalized);
+    if (importIt != nameResolver_.importAliases().end() &&
+        state_.structNames.count(importIt->second) > 0) {
       return importIt->second;
     }
     return {};
@@ -368,8 +393,8 @@ bool SemanticsValidator::validateSoaVectorElementFieldEnvelopes(const std::strin
   if (elementStructPath.empty()) {
     return true;
   }
-  auto structIt = defMap_.find(elementStructPath);
-  if (structIt == defMap_.end()) {
+  auto structIt = state_.defMap.find(elementStructPath);
+  if (structIt == state_.defMap.end()) {
     return true;
   }
   auto hasStaticTransform = [](const Expr &stmt) -> bool {
@@ -392,7 +417,7 @@ bool SemanticsValidator::validateSoaVectorElementFieldEnvelopes(const std::strin
         continue;
       }
       auto failSoaFieldEnvelopeDiagnostic = [&](std::string message) -> bool {
-        return failExprDiagnostic(fieldStmt, std::move(message));
+        return diagnostics_.failExprDiagnostic(fieldStmt, std::move(message));
       };
       BindingInfo fieldBinding;
       if (!resolveStructFieldBinding(structDef, fieldStmt, fieldBinding)) {
@@ -415,8 +440,8 @@ bool SemanticsValidator::validateSoaVectorElementFieldEnvelopes(const std::strin
       if (fieldBinding.typeTemplateArg.empty() && !isPrimitiveBindingTypeName(normalizedFieldType)) {
         const std::string nestedStructPath = resolveStructPath(fieldBinding.typeName, structDef.namespacePrefix);
         if (!nestedStructPath.empty()) {
-          auto nestedIt = defMap_.find(nestedStructPath);
-          if (nestedIt != defMap_.end()) {
+          auto nestedIt = state_.defMap.find(nestedStructPath);
+          if (nestedIt != state_.defMap.end()) {
             if (!validateStructFields(*nestedIt->second, fieldPath)) {
               activeStructs.erase(structDef.fullPath);
               return false;

@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "SemanticsValidatorMethodTargetResolutionDetail.h"
@@ -38,23 +38,23 @@ using namespace method_target_detail;
 // Earlier steps are checked first because they're cheaper and more
 // specific; the generic fallback is only reached once every explicit or
 // shape-specific shortcut has been ruled out.
-bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &params,
-                                             const std::unordered_map<std::string, BindingInfo> &locals,
-                                             const std::string &callNamespacePrefix,
-                                             const Expr &receiver,
-                                             const std::string &methodName,
-                                             std::string &resolvedOut,
-                                             bool &isBuiltinOut) {
+bool NameResolver::resolveMethodTarget(const std::vector<ParameterInfo> &params,
+                                       const std::unordered_map<std::string, BindingInfo> &locals,
+                                       const std::string &callNamespacePrefix,
+                                       const Expr &receiver,
+                                       const std::string &methodName,
+                                       std::string &resolvedOut,
+                                       bool &isBuiltinOut) {
   isBuiltinOut = false;
   // Template monomorphization binds a method call of an overloaded helper to one overload (`/Type/name__ovN`).
   if (methodName.size() > 1 && methodName.front() == '/' &&
-      methodName.find("__ov") != std::string::npos && defMap_.count(methodName) > 0) {
+      methodName.find("__ov") != std::string::npos && state_.defMap.count(methodName) > 0) {
     resolvedOut = methodName;
     return true;
   }
   auto hasDefinitionFamilyPath = [&](std::string_view path) {
     const std::string pathText(path);
-    if (defMap_.count(pathText) > 0 || definitionFamilyPathIndex().count(pathText) > 0) {
+    if (state_.defMap.count(pathText) > 0 || definitionFamilyPathIndex().count(pathText) > 0) {
       return true;
     }
     return anyDefinitionFamilyPathStartsWith(pathText + "<") ||
@@ -135,10 +135,10 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
        callNamespacePrefix.find("FileError") != std::string::npos);
   std::optional<std::string> rememberedMethodTargetTraceFailure;
   auto failMethodTargetResolutionDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(receiver, std::move(message));
+    return diagnostics_.failExprDiagnostic(receiver, std::move(message));
   };
   auto rememberMethodTargetTraceFailure = [&](std::string message) {
-    if (!error_.empty() || rememberedMethodTargetTraceFailure.has_value()) {
+    if (!diagnostics_.error().empty() || rememberedMethodTargetTraceFailure.has_value()) {
       return;
     }
     rememberedMethodTargetTraceFailure = std::move(message);
@@ -146,7 +146,7 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
   auto stampFileErrorResultFailure = [&](std::string_view site,
                                          std::string_view typeName = {},
                                          std::string_view resolvedType = {}) {
-    if (!traceFileErrorResult || !error_.empty() ||
+    if (!traceFileErrorResult || !diagnostics_.error().empty() ||
         rememberedMethodTargetTraceFailure.has_value()) {
       return;
     }
@@ -165,17 +165,17 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
        normalizedMethodName == "result")) {
     resolvedOut = preferredFileErrorHelperTarget(normalizedMethodName);
     isBuiltinOut = resolvedOut == "/file_error/why";
-    if (resolvedOut.empty() && error_.empty()) {
+    if (resolvedOut.empty() && diagnostics_.error().empty()) {
       const std::string overload1 = "/std/file/FileError/result__ov1";
       std::string programMatch = "none";
-      for (const auto &def : program_.definitions) {
+      for (const auto &def : state_.program.definitions) {
         if (def.fullPath.find("FileError/result") != std::string::npos) {
           programMatch = def.fullPath;
           break;
         }
       }
       std::string paramsMatch = "none";
-      for (const auto &[path, paramList] : paramsByDef_) {
+      for (const auto &[path, paramList] : state_.paramsByDef) {
         (void)paramList;
         if (path.find("FileError/result") != std::string::npos) {
           paramsMatch = path;
@@ -184,17 +184,14 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
       }
       return failMethodTargetResolutionDiagnostic(
           "preferredFileErrorHelperTarget empty for " + normalizedMethodName +
-          " receiver=" + receiver.name +
-          " has:/std/file/FileError/result=" +
+          " receiver=" + receiver.name + " has:/std/file/FileError/result=" +
           (hasDefinitionFamilyPath("/std/file/FileError/result") ? "yes" : "no") +
           " def:/std/file/FileError/result__ov1=" +
-          (defMap_.count(overload1) > 0 ? "yes" : "no") +
+          (state_.defMap.count(overload1) > 0 ? "yes" : "no") +
           " params:/std/file/FileError/result__ov1=" +
-          (paramsByDef_.count(overload1) > 0 ? "yes" : "no") +
-          " programMatch=" + programMatch + " paramsMatch=" + paramsMatch +
-          " has:/std/file/FileError/status=" +
-          (hasDefinitionFamilyPath("/std/file/FileError/status") ? "yes"
-                                                                 : "no"));
+          (state_.paramsByDef.count(overload1) > 0 ? "yes" : "no") + " programMatch=" +
+          programMatch + " paramsMatch=" + paramsMatch + " has:/std/file/FileError/status=" +
+          (hasDefinitionFamilyPath("/std/file/FileError/status") ? "yes" : "no"));
     }
     return !resolvedOut.empty();
   }
@@ -209,7 +206,7 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
   };
   auto resolveStructTypePath = [&](const std::string &typeName,
                                    const std::string &namespacePrefix) -> std::string {
-    return this->resolveMethodTargetStructTypePath(typeName, namespacePrefix);
+    return resolveMethodTargetStructTypePath(typeName, namespacePrefix);
   };
   if (normalizedMethodName == "ok" && receiver.kind == Expr::Kind::Name && receiver.name == "Result") {
     resolvedOut = "/result/ok";
@@ -237,7 +234,7 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
       locals.find(receiver.name) == locals.end()) {
     std::string resolvedReceiverPath;
     const std::string rootReceiverPath = "/" + receiver.name;
-    if (defMap_.find(rootReceiverPath) != defMap_.end()) {
+    if (state_.defMap.find(rootReceiverPath) != state_.defMap.end()) {
       resolvedReceiverPath = rootReceiverPath;
     } else {
       auto importIt = importAliases_.find(receiver.name);
@@ -246,8 +243,9 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
       }
     }
     if (!resolvedReceiverPath.empty() &&
-        (structNames_.count(resolvedReceiverPath) > 0 ||
-         defMap_.find(resolvedReceiverPath + "/" + normalizedMethodName) != defMap_.end())) {
+        (state_.structNames.count(resolvedReceiverPath) > 0 ||
+         state_.defMap.find(resolvedReceiverPath + "/" + normalizedMethodName) !=
+             state_.defMap.end())) {
       resolvedOut = resolvedReceiverPath + "/" + normalizedMethodName;
       return true;
     }
@@ -261,8 +259,8 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
         resolvedOut = preferredSoaHelperTargetForCollectionType(
             canonicalCollectionHelperName,
             internalSoaCollectionTypePath(true));
-        isBuiltinOut = defMap_.count(resolvedOut) == 0 &&
-                       !hasImportedDefinitionPath(resolvedOut);
+        isBuiltinOut =
+            state_.defMap.count(resolvedOut) == 0 && !hasImportedDefinitionPath(resolvedOut);
         return true;
       }
       resolvedOut = resolvedType + "/" + normalizedMethodName;
@@ -271,13 +269,12 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
   }
 
   auto resolvesBorrowedExperimentalSoaReceiver = [&](const Expr &candidate) {
-    const std::string previousError = error_;
-    error_.clear();
+    const std::string previousError = diagnostics_.error();
+    diagnostics_.error().clear();
     std::string inferredTypeText;
-    const bool inferred =
-        inferQueryExprTypeText(candidate, params, locals, inferredTypeText);
-    error_.clear();
-    error_ = previousError;
+    const bool inferred = host_.inferQueryExprTypeText(candidate, params, locals, inferredTypeText);
+    diagnostics_.error().clear();
+    diagnostics_.error() = previousError;
     if (!inferred) {
       return false;
     }
@@ -298,8 +295,8 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
     return this->resolveArgsPackAccessTarget(target, elemType, params, locals);
   };
   auto resolveKeyValueValueType = [&](const Expr &target, std::string &valueTypeOut) -> bool {
-    return this->resolveMethodTargetKeyValueValueType(target, valueTypeOut, params, locals,
-                                                       resolveArgsPackAccessTarget);
+    return resolveMethodTargetKeyValueValueType(
+        target, valueTypeOut, params, locals, resolveArgsPackAccessTarget);
   };
   std::string elemType;
   auto setCollectionMethodTarget = [&](const std::string &path) -> bool {
@@ -330,12 +327,12 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
   if (!explicitKeyValueHelperPath.empty()) {
     const bool resolvedExplicitRootKeyValueMethod =
         resolveExplicitRootKeyValueMethodPath();
-    if (resolvedExplicitRootKeyValueMethod || !error_.empty()) {
+    if (resolvedExplicitRootKeyValueMethod || !diagnostics_.error().empty()) {
       return resolvedExplicitRootKeyValueMethod;
     }
   }
   if (normalizedMethodName == "count" &&
-      this->resolveArgsPackCountTarget(receiver, elemType, params, locals)) {
+      resolveArgsPackCountTarget(receiver, elemType, params, locals)) {
     return setCollectionMethodTarget(collection_helpers::kRootedArrayCount);
   }
   if (isValueSurfaceAccessMethodName(normalizedMethodName) &&
@@ -344,14 +341,12 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
   }
   const std::function<bool(const Expr &, std::string &)> resolveSoaVectorTargetFn =
       [&](const Expr &target, std::string &elemTypeOut) -> bool {
-    return this->resolveSoaVectorTarget(target, elemTypeOut, params, locals,
-                                        resolveArgsPackAccessTarget);
+    return resolveSoaVectorTarget(target, elemTypeOut, params, locals, resolveArgsPackAccessTarget);
   };
   auto resolveDirectReceiver = [&](const Expr &directCandidate,
                                    std::string &directElemTypeOut) -> bool {
-    return this->resolveDirectSoaVectorOrExperimentalBorrowedReceiver(
-        directCandidate, params, locals, resolveSoaVectorTargetFn,
-        directElemTypeOut);
+    return resolveDirectSoaVectorOrExperimentalBorrowedReceiver(
+        directCandidate, params, locals, resolveSoaVectorTargetFn, directElemTypeOut);
   };
   const std::string explicitRemovedVectorReceiverFamily =
       classifyExplicitVectorHelperReceiver(receiver, params, locals);
@@ -486,8 +481,7 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
     if (resolveExperimentalKeyValueTarget(receiver, keyType, valueType, params, locals)) {
       return failMethodTargetResolutionDiagnostic(
           "unknown call target: " +
-          this->preferredCanonicalExperimentalKeyValueHelperTarget(
-              normalizedMethodName));
+          preferredCanonicalExperimentalKeyValueHelperTarget(normalizedMethodName));
     }
     return setPreferredKeyValueMethodTarget(receiver, normalizedMethodName);
   }
@@ -550,35 +544,36 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
   if (collection_helpers::isCountHelperName(normalizedMethodName) ||
       normalizedMethodName == "size") {
     if (normalizedMethodName == "count" &&
-        this->resolveArgsPackCountTarget(receiver, elemType, params, locals)) {
+        resolveArgsPackCountTarget(receiver, elemType, params, locals)) {
       return setCollectionMethodTarget(collection_helpers::kRootedArrayCount);
     }
-    if (this->resolveVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget) &&
-        usesSamePathSoaHelperTargetForCollectionType(normalizedMethodName, collection_helpers::kRootedVector)) {
+    if (resolveVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget) &&
+        usesSamePathSoaHelperTargetForCollectionType(normalizedMethodName,
+                                                     collection_helpers::kRootedVector)) {
       return setCollectionMethodTarget(
           preferredSoaHelperTargetForCollectionType(normalizedMethodName,
                                                     collection_helpers::kRootedVector));
     }
     if (normalizedMethodName == "count" &&
-        this->resolveVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
+        resolveVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
       return setCollectionMethodTarget(canonicalVectorHelperTarget("count"));
     }
     if (normalizedMethodName == "count" &&
-        this->resolveCollectionVectorValueTarget(receiver, elemType, params, locals)) {
+        resolveCollectionVectorValueTarget(receiver, elemType, params, locals)) {
       return setCollectionMethodTarget(canonicalVectorHelperTarget("count"));
     }
-    if (this->resolveSoaVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
+    if (resolveSoaVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
       return setCollectionMethodTarget(
           preferredSoaHelperTargetForCollectionType(normalizedMethodName, collection_helpers::kRootedSoa));
     }
     if ((collection_helpers::isCountHelperName(normalizedMethodName)) &&
-        this->resolveSoaVectorOrExperimentalBorrowedReceiver(
+        resolveSoaVectorOrExperimentalBorrowedReceiver(
             receiver, params, locals, resolveDirectReceiver, elemType)) {
       return setCollectionMethodTarget(
           preferredBorrowedSoaAccessHelperTarget(normalizedMethodName));
     }
     if (normalizedMethodName == "count" &&
-        this->resolveArrayTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
+        resolveArrayTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
       if (auto explicitTarget = tryResolveExplicitCanonicalVectorCountMethodTarget(
               receiver, explicitVectorHelperPath, normalizedMethodName, params, locals,
               resolvedOut, isBuiltinOut);
@@ -588,7 +583,7 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
       return setCollectionMethodTarget(collection_helpers::kRootedArrayCount);
     }
     if (normalizedMethodName == "count" &&
-        this->resolveStringTarget(receiver, params, locals, resolveArgsPackAccessTarget)) {
+        resolveStringTarget(receiver, params, locals, resolveArgsPackAccessTarget)) {
       if (auto explicitTarget = tryResolveExplicitCanonicalVectorCountMethodTarget(
               receiver, explicitVectorHelperPath, normalizedMethodName, params, locals,
               resolvedOut, isBuiltinOut);
@@ -604,7 +599,7 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
             resolvedOut, isBuiltinOut)) {
       return true;
     }
-    if (this->resolveKeyValueTarget(receiver, params, locals, resolveArgsPackAccessTarget)) {
+    if (resolveKeyValueTarget(receiver, params, locals, resolveArgsPackAccessTarget)) {
       if (normalizedMethodName == "count") {
         if (auto explicitTarget = tryResolveExplicitCanonicalVectorCountMethodTarget(
               receiver, explicitVectorHelperPath, normalizedMethodName, params, locals,
@@ -625,25 +620,25 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
       return true;
     }
     if (normalizedMethodName != "insert" &&
-        this->resolveKeyValueTarget(receiver, params, locals, resolveArgsPackAccessTarget)) {
+        resolveKeyValueTarget(receiver, params, locals, resolveArgsPackAccessTarget)) {
       return setPreferredKeyValueMethodTarget(receiver, normalizedMethodName);
     }
   }
   if (normalizedMethodName == "insert") {
-    if (this->resolveKeyValueTarget(receiver, params, locals, resolveArgsPackAccessTarget)) {
+    if (resolveKeyValueTarget(receiver, params, locals, resolveArgsPackAccessTarget)) {
       return setPreferredKeyValueMethodTarget(receiver, "insert");
     }
   }
   if (normalizedMethodName == "capacity") {
-    if (this->resolveArrayTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget) &&
+    if (resolveArrayTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget) &&
         (hasDeclaredDefinitionPath(collection_helpers::kRootedArrayCapacity) ||
          hasImportedDefinitionPath(collection_helpers::kRootedArrayCapacity))) {
       return setCollectionMethodTarget(collection_helpers::kRootedArrayCapacity);
     }
-    if (this->resolveVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
+    if (resolveVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
       return setCollectionMethodTarget(canonicalVectorHelperTarget("capacity"));
     }
-    if (this->resolveCollectionVectorValueTarget(receiver, elemType, params, locals)) {
+    if (resolveCollectionVectorValueTarget(receiver, elemType, params, locals)) {
       return setCollectionMethodTarget(canonicalVectorHelperTarget("capacity"));
     }
   }
@@ -651,16 +646,16 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
     if (resolveArgsPackAccessTarget(receiver, elemType)) {
       return setCollectionMethodTarget(collection_helpers::kRootedArrayPrefix + normalizedMethodName);
     }
-    if (this->resolveVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
+    if (resolveVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
       return setCollectionMethodTarget(canonicalVectorHelperTarget(normalizedMethodName));
     }
-    if (this->resolveCollectionVectorValueTarget(receiver, elemType, params, locals)) {
+    if (resolveCollectionVectorValueTarget(receiver, elemType, params, locals)) {
       return setCollectionMethodTarget(canonicalVectorHelperTarget(normalizedMethodName));
     }
-    if (this->resolveArrayTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
+    if (resolveArrayTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
       return setCollectionMethodTarget(collection_helpers::kRootedArrayPrefix + normalizedMethodName);
     }
-    if (this->resolveStringTarget(receiver, params, locals, resolveArgsPackAccessTarget)) {
+    if (resolveStringTarget(receiver, params, locals, resolveArgsPackAccessTarget)) {
       return setCollectionMethodTarget(collection_helpers::kRootedStringPrefix + normalizedMethodName);
     }
   }
@@ -672,11 +667,11 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
     return true;
   }
   if (isCanonicalKeyValueAccessMethodName(normalizedMethodName) &&
-      this->resolveKeyValueTarget(receiver, params, locals, resolveArgsPackAccessTarget)) {
+      resolveKeyValueTarget(receiver, params, locals, resolveArgsPackAccessTarget)) {
     return setPreferredKeyValueMethodTarget(receiver, normalizedMethodName);
   }
   if (collection_helpers::isGetHelperName(normalizedMethodName)) {
-    if (this->resolveVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget) &&
+    if (resolveVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget) &&
         usesSamePathSoaHelperTargetForCollectionType(normalizedMethodName,
                                                      collection_helpers::kRootedVector)) {
       return setCollectionMethodTarget(
@@ -691,37 +686,38 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
           preferredSoaHelperTargetForCollectionType(normalizedMethodName,
                                                     collection_helpers::kRootedVector));
     }
-    if (this->resolveSoaVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
+    if (resolveSoaVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
       return setCollectionMethodTarget(
           preferredSoaHelperTargetForCollectionType(normalizedMethodName,
                                                     internalSoaCollectionTypePath(true)));
     }
     if ((collection_helpers::isGetHelperName(normalizedMethodName)) &&
-        this->resolveSoaVectorOrExperimentalBorrowedReceiver(
+        resolveSoaVectorOrExperimentalBorrowedReceiver(
             receiver, params, locals, resolveDirectReceiver, elemType)) {
       return setCollectionMethodTarget(
           preferredBorrowedSoaAccessHelperTarget(normalizedMethodName));
     }
   }
   if (collection_helpers::isRefHelperName(normalizedMethodName)) {
-    if (this->resolveVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget) &&
-        usesSamePathSoaHelperTargetForCollectionType(normalizedMethodName, collection_helpers::kRootedVector)) {
+    if (resolveVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget) &&
+        usesSamePathSoaHelperTargetForCollectionType(normalizedMethodName,
+                                                     collection_helpers::kRootedVector)) {
       return setCollectionMethodTarget(
           preferredSoaHelperTargetForCollectionType(normalizedMethodName, collection_helpers::kRootedVector));
     }
-    if (this->resolveSoaVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
+    if (resolveSoaVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
       return setCollectionMethodTarget(
           preferredSoaHelperTargetForCollectionType(
               normalizedMethodName, internalSoaCollectionTypePath(true)));
     }
-    if (this->resolveSoaVectorOrExperimentalBorrowedReceiver(
+    if (resolveSoaVectorOrExperimentalBorrowedReceiver(
             receiver, params, locals, resolveDirectReceiver, elemType)) {
       return setCollectionMethodTarget(
           preferredSoaToAosHelperTargetForReceiver(receiver));
     }
   }
   if (collection_helpers::isToAosHelperName(normalizedMethodName)) {
-    if (this->resolveVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
+    if (resolveVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
       return setCollectionMethodTarget(
           preferredSoaHelperTargetForCollectionType(normalizedMethodName, collection_helpers::kRootedVector));
     }
@@ -732,33 +728,33 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
     // the borrowed *_ref target name, so checking it first would route an
     // owned receiver to the borrowed helper. get/ref above already use
     // this same ordering (direct soa check before the OR-combined check).
-    if (this->resolveSoaVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
+    if (resolveSoaVectorTarget(receiver, elemType, params, locals, resolveArgsPackAccessTarget)) {
       return setCollectionMethodTarget(
           preferredSoaHelperTargetForCollectionType(
               normalizedMethodName, internalSoaCollectionTypePath(true)));
     }
-    if (this->resolveSoaVectorOrExperimentalBorrowedReceiver(
+    if (resolveSoaVectorOrExperimentalBorrowedReceiver(
             receiver, params, locals, resolveDirectReceiver, elemType)) {
       return setCollectionMethodTarget(
           preferredBorrowedSoaAccessHelperTarget(normalizedMethodName));
     }
   }
-  if (this->resolveSoaVectorOrExperimentalBorrowedReceiver(
+  if (resolveSoaVectorOrExperimentalBorrowedReceiver(
           receiver, params, locals, resolveDirectReceiver, elemType)) {
     const std::string normalizedElemType = normalizeBindingTypeName(elemType);
     std::string currentNamespace;
-    if (!currentValidationState_.context.definitionPath.empty()) {
-      const size_t slash = currentValidationState_.context.definitionPath.find_last_of('/');
+    if (!state_.currentValidationState.context.definitionPath.empty()) {
+      const size_t slash = state_.currentValidationState.context.definitionPath.find_last_of('/');
       if (slash != std::string::npos && slash > 0) {
-        currentNamespace = currentValidationState_.context.definitionPath.substr(0, slash);
+        currentNamespace = state_.currentValidationState.context.definitionPath.substr(0, slash);
       }
     }
     const std::string lookupNamespace =
         !receiver.namespacePrefix.empty() ? receiver.namespacePrefix : currentNamespace;
     const std::string elementStructPath = resolveStructTypePath(normalizedElemType, lookupNamespace);
     if (!elementStructPath.empty()) {
-      auto structIt = defMap_.find(elementStructPath);
-      if (structIt != defMap_.end() && structIt->second != nullptr) {
+      auto structIt = state_.defMap.find(elementStructPath);
+      if (structIt != state_.defMap.end() && structIt->second != nullptr) {
         for (const auto &stmt : structIt->second->statements) {
           if (!stmt.isBinding || isStaticBinding(stmt) || stmt.name != normalizedMethodName) {
             continue;
@@ -779,7 +775,7 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
   if (receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
     const std::string removedVectorMethodCompatibilityPath =
         receiver.isMethodCall
-            ? this->explicitRemovedCollectionMethodPath(receiver.name, receiver.namespacePrefix)
+            ? explicitRemovedCollectionMethodPath(receiver.name, receiver.namespacePrefix)
             : std::string();
     std::string accessHelperName;
     if (getBuiltinArrayAccessName(receiver, accessHelperName) && !receiver.args.empty()) {
@@ -809,7 +805,7 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
         const Expr &accessReceiver = receiver.args[accessReceiverIndex];
         const std::string removedVectorAccessCompatibilityPath =
             receiver.isMethodCall
-                ? this->explicitRemovedCollectionMethodPath(receiver.name, receiver.namespacePrefix)
+                ? explicitRemovedCollectionMethodPath(receiver.name, receiver.namespacePrefix)
                 : std::string();
         const bool hasSamePathRemovedVectorAccessHelper =
             !removedVectorAccessCompatibilityPath.empty() &&
@@ -819,18 +815,18 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
              removedVectorAccessCompatibilityPath == collection_helpers::kRootedArrayAtUnsafe) &&
             !hasSamePathRemovedVectorAccessHelper) {
           std::string vectorElemType;
-          if (this->resolveVectorTarget(accessReceiver, vectorElemType, params, locals,
-                                        resolveArgsPackAccessTarget)) {
+          if (resolveVectorTarget(
+                  accessReceiver, vectorElemType, params, locals, resolveArgsPackAccessTarget)) {
             return failMethodTargetResolutionDiagnostic("unknown method: " +
                                                         removedVectorAccessCompatibilityPath);
           }
         }
         std::string indexedArgsPackElemType;
         if (!resolveArgsPackAccessTarget(accessReceiver, indexedArgsPackElemType)) {
-          auto accessDefIt = defMap_.find(resolveCalleePath(receiver));
-          if (accessDefIt != defMap_.end() && accessDefIt->second != nullptr) {
+          auto accessDefIt = state_.defMap.find(resolveCalleePath(receiver));
+          if (accessDefIt != state_.defMap.end() && accessDefIt->second != nullptr) {
             BindingInfo inferredReturn;
-            if (inferDefinitionReturnBinding(*accessDefIt->second, inferredReturn)) {
+            if (host_.inferDefinitionReturnBinding(*accessDefIt->second, inferredReturn)) {
               const std::string inferredTypeText =
                   inferredReturn.typeTemplateArg.empty()
                       ? inferredReturn.typeName
@@ -846,10 +842,10 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
         std::string accessElemType;
         std::string accessValueType;
         if (resolveArgsPackAccessTarget(accessReceiver, accessElemType) ||
-            this->resolveVectorTarget(accessReceiver, accessElemType, params, locals,
-                                      resolveArgsPackAccessTarget) ||
-            this->resolveArrayTarget(accessReceiver, accessElemType, params, locals,
-                                     resolveArgsPackAccessTarget)) {
+            resolveVectorTarget(
+                accessReceiver, accessElemType, params, locals, resolveArgsPackAccessTarget) ||
+            resolveArrayTarget(
+                accessReceiver, accessElemType, params, locals, resolveArgsPackAccessTarget)) {
           const std::string normalizedElemType =
               normalizeBindingTypeName(unwrapReferencePointerTypeText(accessElemType));
           std::string normalizedElemBaseType = normalizedElemType;
@@ -928,8 +924,8 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
               }
               return setPreferredKeyValueMethodTarget(receiver, normalizedMethodName);
             case primec::ReceiverElementFamily::File:
-              resolvedOut = preferredFileHelperTarget(normalizedMethodName,
-                                                     currentValidationState_.context.definitionPath);
+              resolvedOut = preferredFileHelperTarget(
+                  normalizedMethodName, state_.currentValidationState.context.definitionPath);
               isBuiltinOut = (resolvedOut.rfind("/file/", 0) == 0);
               return true;
             case primec::ReceiverElementFamily::FileError:
@@ -963,7 +959,7 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
           // resolveArgsPackElementMethodTarget's R9, which does return
           // false as this function's own terminal verdict).
         }
-        if (this->resolveStringTarget(accessReceiver, params, locals, resolveArgsPackAccessTarget)) {
+        if (resolveStringTarget(accessReceiver, params, locals, resolveArgsPackAccessTarget)) {
           resolvedOut = "/i32/" + normalizedMethodName;
           return true;
         }
@@ -982,10 +978,10 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
           const std::string preferredAccessPath =
               preferredKeyValueMethodTarget(receiver, accessHelperName, explicitKeyValueHelperPath,
                                             params, locals, resolveArgsPackAccessTarget);
-          auto defIt = defMap_.find(preferredAccessPath);
-          if (defIt != defMap_.end() && defIt->second != nullptr) {
+          auto defIt = state_.defMap.find(preferredAccessPath);
+          if (defIt != state_.defMap.end() && defIt->second != nullptr) {
             BindingInfo inferredReturn;
-            if (inferDefinitionReturnBinding(*defIt->second, inferredReturn)) {
+            if (host_.inferDefinitionReturnBinding(*defIt->second, inferredReturn)) {
               const std::string inferredReturnTypeText =
                   inferredReturn.typeTemplateArg.empty()
                       ? inferredReturn.typeName
@@ -1023,7 +1019,7 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
           }
 
           if (!isExplicitAccessAlias ||
-              ((defIt != defMap_.end() && defIt->second != nullptr) ||
+              ((defIt != state_.defMap.end() && defIt->second != nullptr) ||
                hasImportedDefinitionPath(preferredAccessPath))) {
             const std::string normalizedValueType =
                 normalizeBindingTypeName(accessValueType);
@@ -1101,7 +1097,7 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
   }
   if (receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
     const std::string resolvedType = resolveCalleePath(receiver);
-    if (!resolvedType.empty() && structNames_.count(resolvedType) > 0) {
+    if (!resolvedType.empty() && state_.structNames.count(resolvedType) > 0) {
       std::string experimentalElemType;
       BindingInfo receiverBinding;
       receiverBinding.typeName = resolvedType;
@@ -1186,6 +1182,5 @@ bool SemanticsValidator::resolveMethodTarget(const std::vector<ParameterInfo> &p
       failMethodTargetResolutionDiagnostic, stampFileErrorResultFailure, resolvedOut,
       isBuiltinOut);
 }
-
 
 } // namespace primec::semantics

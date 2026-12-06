@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeChecker.h"
+#include "NameResolver.h"
 
 #include "SemanticsSendable.h"
 #include "StdlibCollectionSurfaceHelpers.h"
@@ -39,178 +40,8 @@ std::string keyValueCollectionMarkerPathForBuildReturnKinds() {
 
 } // namespace
 
-std::string SemanticsValidator::formatLocalGeneratedStructEscapeDiagnostic(
-    const std::string &structPath) const {
-  auto sourcePointText = [](int line, int column) {
-    return std::to_string(line) + ":" + std::to_string(column);
-  };
-
-  const Definition *structDef = nullptr;
-  for (const auto &def : program_.definitions) {
-    if (def.fullPath == structPath) {
-      structDef = &def;
-      break;
-    }
-  }
-
-  std::string message =
-      "local generated struct cannot escape return type: " + structPath;
-  if (structDef == nullptr) {
-    return message;
-  }
-
-  const std::size_t branchMarker = structPath.find("__ct_if_");
-  std::string selectedBranch;
-  if (branchMarker != std::string::npos) {
-    const std::size_t branchStart =
-        branchMarker + std::string("__ct_if_").size();
-    const std::size_t branchEnd = structPath.find('_', branchStart);
-    if (branchEnd != std::string::npos && branchEnd > branchStart) {
-      selectedBranch = structPath.substr(branchStart,
-                                         branchEnd - branchStart);
-      message += " (selected compile-time branch: ";
-      message += selectedBranch;
-    } else {
-      message += " (selected compile-time branch";
-    }
-  } else {
-    if (structDef->sourceLine > 0 && structDef->sourceColumn > 0) {
-      message += " (local type defined at ";
-      message += sourcePointText(structDef->sourceLine, structDef->sourceColumn);
-    } else {
-      message += " (local type definition source unknown";
-    }
-  }
-
-  if (branchMarker != std::string::npos) {
-    if (structDef->sourceLine > 0 && structDef->sourceColumn > 0) {
-      message += "; local type defined at ";
-      message += sourcePointText(structDef->sourceLine, structDef->sourceColumn);
-    } else {
-      message += "; local type definition source unknown";
-    }
-  }
-
-  message += "\ngenerated type path: ";
-  message += structPath;
-  if (!selectedBranch.empty()) {
-    message += "\nselected compile-time branch: ";
-    message += selectedBranch;
-  }
-  if (structDef->sourceLine > 0 && structDef->sourceColumn > 0) {
-    message += "\nlocal generated type source: ";
-    message += sourcePointText(structDef->sourceLine, structDef->sourceColumn);
-  }
-
-  const Definition *parentDef = nullptr;
-  for (const auto &def : program_.definitions) {
-    if (def.fullPath == structDef->namespacePrefix) {
-      parentDef = &def;
-      break;
-    }
-  }
-  if (parentDef == nullptr) {
-    message += ")";
-    return message;
-  }
-
-  struct TypeLocalFact {
-    std::string name;
-    int line = 0;
-    int column = 0;
-  };
-  std::vector<TypeLocalFact> typeLocals;
-  for (const auto &stmt : parentDef->statements) {
-    if (stmt.sourceLine == structDef->sourceLine &&
-        stmt.sourceColumn == structDef->sourceColumn) {
-      break;
-    }
-    if (!isCompileTimeTypeBinding(stmt)) {
-      continue;
-    }
-    typeLocals.push_back({stmt.name, stmt.sourceLine, stmt.sourceColumn});
-  }
-
-  auto referencesTypeLocal = [](const Transform &transform,
-                                const TypeLocalFact &fact) {
-    auto nameMatches = [](const std::string &candidate,
-                          const std::string &name) {
-      if (candidate == name) {
-        return true;
-      }
-      const std::string suffix = "/" + name;
-      return candidate.size() >= suffix.size() &&
-             candidate.compare(candidate.size() - suffix.size(),
-                               suffix.size(),
-                               suffix) == 0;
-    };
-    if (nameMatches(transform.name, fact.name)) {
-      return true;
-    }
-    for (const auto &arg : transform.templateArgs) {
-      if (nameMatches(arg, fact.name)) {
-        return true;
-      }
-    }
-    return false;
-  };
-
-  std::vector<TypeLocalFact> referencedFacts;
-  for (const auto &field : structDef->statements) {
-    for (const auto &transform : field.transforms) {
-      if (isBindingAuxTransformName(transform.name)) {
-        continue;
-      }
-      for (const auto &fact : typeLocals) {
-        if (!referencesTypeLocal(transform, fact)) {
-          continue;
-        }
-        const bool alreadyRecorded =
-            std::any_of(referencedFacts.begin(),
-                        referencedFacts.end(),
-                        [&](const TypeLocalFact &existing) {
-                          return existing.name == fact.name;
-                        });
-        if (!alreadyRecorded) {
-          referencedFacts.push_back(fact);
-        }
-      }
-    }
-  }
-
-  if (!referencedFacts.empty()) {
-    message += "; type facts: ";
-    for (std::size_t i = 0; i < referencedFacts.size(); ++i) {
-      if (i > 0) {
-        message += ", ";
-      }
-      message += referencedFacts[i].name;
-      if (referencedFacts[i].line > 0 && referencedFacts[i].column > 0) {
-        message += " at ";
-        message += sourcePointText(referencedFacts[i].line,
-                                   referencedFacts[i].column);
-      }
-    }
-    message += "\nlocal type fact provenance:";
-    for (const auto &fact : referencedFacts) {
-      message += "\n- ";
-      message += fact.name;
-      if (fact.line > 0 && fact.column > 0) {
-        message += " at ";
-        message += sourcePointText(fact.line, fact.column);
-      } else {
-        message += " at source unknown";
-      }
-    }
-  }
-  message += "\nhint: keep branch-local generated structs inside the selected "
-             "ct_if branch or return a top-level type.";
-  message += ")";
-  return message;
-}
-
-std::string SemanticsValidator::resolveStructReturnPathForBuild(const std::string &typeName,
-                                                               const std::string &namespacePrefix) const {
+std::string TypeChecker::resolveStructReturnPathForBuild(const std::string &typeName,
+                                                         const std::string &namespacePrefix) const {
   if (typeName.empty()) {
     return "";
   }
@@ -242,33 +73,33 @@ std::string SemanticsValidator::resolveStructReturnPathForBuild(const std::strin
         return collection_helpers::kRootedVector;
       }
       if (isKeyValueSurfaceTypeName(collectionBase) && args.size() == 2) {
-        return specializedExperimentalKeyValueStructReturnPath(args);
+        return inference_.specializedExperimentalKeyValueStructReturnPath(args);
       }
     }
   }
 
   if (typeName.front() == '/') {
-    return structNames_.count(typeName) > 0 ? typeName : "";
+    return state_.structNames.count(typeName) > 0 ? typeName : "";
   }
 
   std::string current = namespacePrefix;
   while (true) {
     if (!current.empty()) {
       std::string direct = current + "/" + typeName;
-      if (structNames_.count(direct) > 0) {
+      if (state_.structNames.count(direct) > 0) {
         return direct;
       }
       if (current.size() > typeName.size()) {
         const size_t start = current.size() - typeName.size();
         if (start > 0 && current[start - 1] == '/' &&
             current.compare(start, typeName.size(), typeName) == 0 &&
-            structNames_.count(current) > 0) {
+            state_.structNames.count(current) > 0) {
           return current;
         }
       }
     } else {
       std::string root = "/" + typeName;
-      if (structNames_.count(root) > 0) {
+      if (state_.structNames.count(root) > 0) {
         return root;
       }
     }
@@ -284,14 +115,15 @@ std::string SemanticsValidator::resolveStructReturnPathForBuild(const std::strin
     }
   }
 
-  auto importIt = importAliases_.find(typeName);
-  if (importIt != importAliases_.end() && structNames_.count(importIt->second) > 0) {
+  auto importIt = nameResolver_.importAliases().find(typeName);
+  if (importIt != nameResolver_.importAliases().end() &&
+      state_.structNames.count(importIt->second) > 0) {
     return importIt->second;
   }
 
   const std::string suffix = "/" + typeName;
   std::string uniqueMatch;
-  for (const auto &path : structNames_) {
+  for (const auto &path : state_.structNames) {
     if (path.size() < suffix.size() ||
         path.compare(path.size() - suffix.size(), suffix.size(), suffix) != 0) {
       continue;
@@ -304,26 +136,27 @@ std::string SemanticsValidator::resolveStructReturnPathForBuild(const std::strin
   return uniqueMatch;
 }
 
-bool SemanticsValidator::buildDefinitionReturnKinds(const std::unordered_set<std::string> &explicitStructs) {
-  auto isLocalGeneratedStructReturn = [&](const Definition &def,
-                                          const std::string &structPath) {
-    if (structPath.empty() || structNames_.count(def.fullPath) > 0) {
+bool TypeChecker::buildDefinitionReturnKinds(
+    const std::unordered_set<std::string> &explicitStructs) {
+  auto isLocalGeneratedStructReturn = [&](const Definition &def, const std::string &structPath) {
+    if (structPath.empty() || state_.structNames.count(def.fullPath) > 0) {
       return false;
     }
     const std::string localPrefix = def.fullPath + "/";
     return structPath.rfind(localPrefix, 0) == 0;
   };
-  for (const auto &def : program_.definitions) {
-    DefinitionContextScope definitionScope(*this, def);
+  for (const auto &def : state_.program.definitions) {
+    SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
     const bool channelInstance = def.instanceOfTemplate == "/std/sync/Channel";
     if ((def.instanceOfTemplate == "/std/sync/Mutex" || channelInstance) &&
-        def.instanceTemplateArgs.size() == 1 && structNames_.count(def.fullPath) > 0) {
+        def.instanceTemplateArgs.size() == 1 && state_.structNames.count(def.fullPath) > 0) {
       // Every task that locks the mutex reaches the value, and what is sent on a channel is received by another
       // task, so the type is sendable. Checked here, ahead of
       // the return kinds: the helpers a Mutex instantiates have no return kind for some such types.
       // The element is spelled as the program wrote it, so an imported name resolves through its import.
       std::string element = def.instanceTemplateArgs.front();
-      if (const auto aliasIt = importAliases_.find(element); aliasIt != importAliases_.end()) {
+      if (const auto aliasIt = nameResolver_.importAliases().find(element);
+          aliasIt != nameResolver_.importAliases().end()) {
         element = aliasIt->second;
       }
       std::string violation =
@@ -342,11 +175,11 @@ bool SemanticsValidator::buildDefinitionReturnKinds(const std::unordered_set<std
           }
           message += ": " + violation;
         }
-        return failDefinitionDiagnostic(def, std::move(message));
+        return diagnostics_.failDefinitionDiagnostic(def, std::move(message));
       }
     }
-    if (structNames_.count(def.fullPath) > 0) {
-      returnStructs_[def.fullPath] = def.fullPath;
+    if (state_.structNames.count(def.fullPath) > 0) {
+      state_.returnStructs[def.fullPath] = def.fullPath;
       continue;
     }
     for (const auto &transform : def.transforms) {
@@ -356,22 +189,21 @@ bool SemanticsValidator::buildDefinitionReturnKinds(const std::unordered_set<std
       const std::string structPath =
           resolveStructReturnPathForBuild(transform.templateArgs.front(), def.namespacePrefix);
       if (!structPath.empty()) {
-        returnStructs_[def.fullPath] = structPath;
-      } else if (const Definition *sumDef =
-                     resolveSumDefinitionForTypeText(transform.templateArgs.front(),
-                                                     def.namespacePrefix)) {
-        returnStructs_[def.fullPath] = sumDef->fullPath;
+        state_.returnStructs[def.fullPath] = structPath;
+      } else if (const Definition *sumDef = nameResolver_.resolveSumDefinitionForTypeText(
+                     transform.templateArgs.front(), def.namespacePrefix)) {
+        state_.returnStructs[def.fullPath] = sumDef->fullPath;
       }
       break;
     }
   }
 
   std::vector<SemanticDiagnosticRecord> returnKindDiagnosticRecords;
-  const bool collectReturnKindDiagnostics = shouldCollectStructuredDiagnostics();
-  for (const auto &def : program_.definitions) {
-    DefinitionContextScope definitionScope(*this, def);
+  const bool collectReturnKindDiagnostics = diagnostics_.shouldCollectStructuredDiagnostics();
+  for (const auto &def : state_.program.definitions) {
+    SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
     auto failReturnKindDiagnostic = [&](std::string message) -> bool {
-      return failDefinitionDiagnostic(def, std::move(message));
+      return diagnostics_.failDefinitionDiagnostic(def, std::move(message));
     };
     auto addReturnKindDiagnostic = [&](const std::string &message) -> bool {
       if (!collectReturnKindDiagnostics) {
@@ -393,7 +225,7 @@ bool SemanticsValidator::buildDefinitionReturnKinds(const std::unordered_set<std
       related.span.endColumn = def.sourceColumn;
       related.label = "definition: " + def.fullPath;
       record.relatedSpans.push_back(std::move(related));
-      rememberFirstCollectedDiagnosticMessage(message);
+      diagnostics_.rememberFirstCollectedDiagnosticMessage(message);
       returnKindDiagnosticRecords.push_back(std::move(record));
       return true;
     };
@@ -420,8 +252,8 @@ bool SemanticsValidator::buildDefinitionReturnKinds(const std::unordered_set<std
                 resolveStructReturnPathForBuild(transform.templateArgs.front(),
                                                 def.namespacePrefix);
             isLocalGeneratedStructReturn(def, localStructPath)) {
-          returnKindError =
-              formatLocalGeneratedStructEscapeDiagnostic(localStructPath);
+          returnKindError = SemanticDiagnostics::formatLocalGeneratedStructEscapeDiagnostic(
+              state_.program, localStructPath);
           break;
         }
         // A pointer or a reference to a sum, or its uninitialized storage, is an address like one to a struct
@@ -443,8 +275,8 @@ bool SemanticsValidator::buildDefinitionReturnKinds(const std::unordered_set<std
           }
           sumTypeText = wrapperArgs.front();
         }
-        hasExplicitSumReturn =
-            resolveSumDefinitionForTypeText(sumTypeText, def.namespacePrefix) != nullptr;
+        hasExplicitSumReturn = nameResolver_.resolveSumDefinitionForTypeText(
+                                   sumTypeText, def.namespacePrefix) != nullptr;
         break;
       }
       if (!hasExplicitSumReturn) {
@@ -461,20 +293,27 @@ bool SemanticsValidator::buildDefinitionReturnKinds(const std::unordered_set<std
           if (!splitTopLevelTemplateArgs(arg, args) || args.size() != 1) {
             break;
           }
-          if (!isSoaVectorStructElementType(args.front(), def.namespacePrefix, structNames_, importAliases_)) {
+          if (!isSoaVectorStructElementType(args.front(),
+                                            def.namespacePrefix,
+                                            state_.structNames,
+                                            nameResolver_.importAliases())) {
             returnKindError = "soa return type requires struct element type on " + def.fullPath;
             break;
           }
-          if (!validateSoaVectorElementFieldEnvelopes(args.front(), def.namespacePrefix)) {
-            returnKindError = error_;
+          if (!inference_.validateSoaVectorElementFieldEnvelopes(args.front(),
+                                                                 def.namespacePrefix)) {
+            returnKindError = diagnostics_.error();
           }
           break;
         }
       }
       if (returnKindError.empty()) {
-        kind = hasExplicitSumReturn
-                   ? ReturnKind::Array
-                   : getReturnKind(def, structNames_, importAliases_, returnKindError, &sumNames_);
+        kind = hasExplicitSumReturn ? ReturnKind::Array
+                                    : getReturnKind(def,
+                                                    state_.structNames,
+                                                    nameResolver_.importAliases(),
+                                                    returnKindError,
+                                                    &state_.sumNames);
         if (kind == ReturnKind::Unknown && isLifecycleHelperName(def.fullPath) &&
             !def.returnExpr.has_value()) {
           kind = ReturnKind::Void;
@@ -487,10 +326,10 @@ bool SemanticsValidator::buildDefinitionReturnKinds(const std::unordered_set<std
         continue;
       }
     }
-    returnKinds_[def.fullPath] = kind;
+    state_.returnKinds[def.fullPath] = kind;
   }
 
-  if (!finalizeCollectedStructuredDiagnostics(returnKindDiagnosticRecords)) {
+  if (!diagnostics_.finalizeCollectedStructuredDiagnostics(returnKindDiagnosticRecords)) {
     return false;
   }
   return true;

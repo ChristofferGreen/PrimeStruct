@@ -112,6 +112,8 @@ set(PrimeStructSemanticsTestSuites
   primestruct.semantics.trait_wrapper_helpers
   primestruct.semantics.effect_checker
   primestruct.semantics.borrow_checker
+  primestruct.semantics.name_resolver
+  primestruct.semantics.type_checker
 )
 
 set(PrimeStructTextFilterTestSuites

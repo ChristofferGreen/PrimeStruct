@@ -1,11 +1,12 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
 
 #include <string>
 #include <utility>
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateExprLateFallbackBuiltins(
+bool TypeCheckerExprs::validateExprLateFallbackBuiltins(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -14,7 +15,7 @@ bool SemanticsValidator::validateExprLateFallbackBuiltins(
     const ExprLateFallbackBuiltinContext &context,
     bool &handledOut) {
   auto failLateFallbackBuiltinDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   handledOut = false;
   if (context.dispatchResolvers == nullptr) {
@@ -45,10 +46,10 @@ bool SemanticsValidator::validateExprLateFallbackBuiltins(
   std::string builtinName;
   if (!expr.isMethodCall && getBuiltinArrayAccessName(expr, builtinName) &&
       expr.args.size() == 2 && !hasNamedArguments(expr.argNames)) {
-    if (!this->isMapLikeBareAccessReceiver(expr.args.front(), params, locals,
-                                           *context.dispatchResolvers) &&
-        this->isMapLikeBareAccessReceiver(expr.args[1], params, locals,
-                                          *context.dispatchResolvers)) {
+    if (!nameResolver_.isMapLikeBareAccessReceiver(
+            expr.args.front(), params, locals, *context.dispatchResolvers) &&
+        nameResolver_.isMapLikeBareAccessReceiver(
+            expr.args[1], params, locals, *context.dispatchResolvers)) {
       Expr rewrittenKeyValueAccessCall = expr;
       std::swap(rewrittenKeyValueAccessCall.args[0],
                 rewrittenKeyValueAccessCall.args[1]);
@@ -80,7 +81,7 @@ bool SemanticsValidator::validateExprLateFallbackBuiltins(
   if (!expr.isMethodCall && getBuiltinArrayAccessName(expr, builtinName) &&
       expr.args.size() == 2) {
     const size_t receiverIndex =
-        this->keyValueHelperReceiverIndex(expr, *context.dispatchResolvers);
+        nameResolver_.keyValueHelperReceiverIndex(expr, *context.dispatchResolvers);
     if (receiverIndex < expr.args.size()) {
       const Expr &receiverExpr = expr.args[receiverIndex];
       std::string elemType;
@@ -101,9 +102,13 @@ bool SemanticsValidator::validateExprLateFallbackBuiltins(
       if (!hasCollectionReceiver) {
         bool isBuiltinMethod = false;
         std::string methodResolved;
-        if (resolveMethodTarget(params, locals, expr.namespacePrefix,
-                                receiverExpr, builtinName, methodResolved,
-                                isBuiltinMethod) &&
+        if (nameResolver_.resolveMethodTarget(params,
+                                              locals,
+                                              expr.namespacePrefix,
+                                              receiverExpr,
+                                              builtinName,
+                                              methodResolved,
+                                              isBuiltinMethod) &&
             !methodResolved.empty()) {
           return failLateFallbackBuiltinDiagnostic("unknown method: " +
                                                    methodResolved);

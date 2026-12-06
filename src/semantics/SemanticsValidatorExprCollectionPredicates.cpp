@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "primec/support/CollectionHelperNames.h"
 
 #include <string>
@@ -16,7 +16,7 @@ bool hasMapKeyValueTypes(const std::string &typeText) {
 
 } // namespace
 
-const Expr *SemanticsValidator::resolveBuiltinAccessReceiverExpr(const Expr &accessExpr) const {
+const Expr *NameResolver::resolveBuiltinAccessReceiverExpr(const Expr &accessExpr) const {
   if (accessExpr.kind != Expr::Kind::Call || accessExpr.args.size() != 2) {
     return nullptr;
   }
@@ -41,9 +41,8 @@ const Expr *SemanticsValidator::resolveBuiltinAccessReceiverExpr(const Expr &acc
   return receiverIndex < accessExpr.args.size() ? &accessExpr.args[receiverIndex] : nullptr;
 }
 
-bool SemanticsValidator::isNamedArgsPackMethodAccessCall(
-    const Expr &target,
-    const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
+bool NameResolver::isNamedArgsPackMethodAccessCall(
+    const Expr &target, const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
   if (!target.isMethodCall) {
     return false;
   }
@@ -69,9 +68,8 @@ bool SemanticsValidator::isNamedArgsPackMethodAccessCall(
   return namedCount == 1;
 }
 
-bool SemanticsValidator::isNamedArgsPackWrappedFileBuiltinAccessCall(
-    const Expr &target,
-    const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
+bool NameResolver::isNamedArgsPackWrappedFileBuiltinAccessCall(
+    const Expr &target, const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
   if (target.isMethodCall) {
     return false;
   }
@@ -104,7 +102,7 @@ bool SemanticsValidator::isNamedArgsPackWrappedFileBuiltinAccessCall(
          normalizeBindingTypeName(base) == "File" && !argText.empty();
 }
 
-bool SemanticsValidator::isMapLikeBareAccessReceiver(
+bool NameResolver::isMapLikeBareAccessReceiver(
     const Expr &candidate,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -124,14 +122,14 @@ bool SemanticsValidator::isMapLikeBareAccessReceiver(
       hasDeclaredDefinitionPath(collection_helpers::kRootedMap)) {
     return false;
   }
-  auto defIt = defMap_.find(resolvedCandidatePath);
-  if ((defIt == defMap_.end() || defIt->second == nullptr) &&
-      !candidate.name.empty() && candidate.name.find('/') == std::string::npos) {
-    defIt = defMap_.find("/" + candidate.name);
+  auto defIt = state_.defMap.find(resolvedCandidatePath);
+  if ((defIt == state_.defMap.end() || defIt->second == nullptr) && !candidate.name.empty() &&
+      candidate.name.find('/') == std::string::npos) {
+    defIt = state_.defMap.find("/" + candidate.name);
   }
-  if (defIt != defMap_.end() && defIt->second != nullptr) {
+  if (defIt != state_.defMap.end() && defIt->second != nullptr) {
     BindingInfo inferredReturn;
-    if (inferDefinitionReturnBinding(*defIt->second, inferredReturn)) {
+    if (host_.inferDefinitionReturnBinding(*defIt->second, inferredReturn)) {
       const std::string inferredTypeText =
           inferredReturn.typeTemplateArg.empty()
               ? inferredReturn.typeName
@@ -152,13 +150,12 @@ bool SemanticsValidator::isMapLikeBareAccessReceiver(
     }
   }
   std::string receiverTypeText;
-  return inferQueryExprTypeText(candidate, params, locals, receiverTypeText) &&
+  return host_.inferQueryExprTypeText(candidate, params, locals, receiverTypeText) &&
          hasMapKeyValueTypes(receiverTypeText);
 }
 
-bool SemanticsValidator::isArrayNamespacedVectorCountCompatibilityCall(
-    const Expr &candidate,
-    const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
+bool NameResolver::isArrayNamespacedVectorCountCompatibilityCall(
+    const Expr &candidate, const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
   if (candidate.kind != Expr::Kind::Call || candidate.name.empty()) {
     return false;
   }
@@ -186,9 +183,8 @@ bool SemanticsValidator::isArrayNamespacedVectorCountCompatibilityCall(
   return false;
 }
 
-bool SemanticsValidator::isArrayNamespacedVectorAccessCompatibilityCall(
-    const Expr &candidate,
-    const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
+bool NameResolver::isArrayNamespacedVectorAccessCompatibilityCall(
+    const Expr &candidate, const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
   if (candidate.kind != Expr::Kind::Call || candidate.name.empty()) {
     return false;
   }
@@ -222,9 +218,8 @@ bool SemanticsValidator::isArrayNamespacedVectorAccessCompatibilityCall(
   return false;
 }
 
-bool SemanticsValidator::isIndexedArgsPackKeyValueReceiverTarget(
-    const Expr &receiverExpr,
-    const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
+bool NameResolver::isIndexedArgsPackKeyValueReceiverTarget(
+    const Expr &receiverExpr, const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
   std::string elemType;
   std::string keyType;
   std::string valueType;
@@ -241,38 +236,6 @@ bool SemanticsValidator::isIndexedArgsPackKeyValueReceiverTarget(
   const std::string keyValueElemType =
       unwrappedElemType.empty() ? elemType : unwrappedElemType;
   return extractKeyValueCollectionTypesFromTypeText(keyValueElemType, keyType, valueType);
-}
-
-bool SemanticsValidator::validateCollectionElementType(
-    const Expr &arg,
-    const std::string &typeName,
-    const std::string &errorPrefix,
-    const std::vector<ParameterInfo> &params,
-    const std::unordered_map<std::string, BindingInfo> &locals,
-    const BuiltinCollectionDispatchResolvers &dispatchResolvers) {
-  auto failCollectionPredicateDiagnostic =
-      [&](std::string message) -> bool {
-    return failExprDiagnostic(arg, std::move(message));
-  };
-  const std::string normalizedType = normalizeBindingTypeName(typeName);
-  if (normalizedType == "string") {
-    if (!isStringExprForArgumentValidation(arg, dispatchResolvers)) {
-      return failCollectionPredicateDiagnostic(errorPrefix + typeName);
-    }
-    return true;
-  }
-  ReturnKind expectedKind = returnKindForTypeName(normalizedType);
-  if (expectedKind == ReturnKind::Unknown) {
-    return true;
-  }
-  if (isStringExprForArgumentValidation(arg, dispatchResolvers)) {
-    return failCollectionPredicateDiagnostic(errorPrefix + typeName);
-  }
-  ReturnKind argKind = inferExprReturnKind(arg, params, locals);
-  if (argKind != ReturnKind::Unknown && argKind != expectedKind) {
-    return failCollectionPredicateDiagnostic(errorPrefix + typeName);
-  }
-  return true;
 }
 
 } // namespace primec::semantics

@@ -1,8 +1,9 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
 
 namespace primec::semantics {
 
-void SemanticsValidator::prepareExprResolvedCallSetup(
+void TypeCheckerExprs::prepareExprResolvedCallSetup(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -14,7 +15,7 @@ void SemanticsValidator::prepareExprResolvedCallSetup(
     size_t methodReceiverIndex,
     ExprResolvedCallSetup &contextOut) {
   contextOut = {};
-  contextOut.diagnosticResolved = diagnosticCallTargetPath(resolved);
+  contextOut.diagnosticResolved = nameResolver_.diagnosticCallTargetPath(resolved);
   contextOut.argumentValidationContext.callExpr = &expr;
   contextOut.argumentValidationContext.resolved = &resolved;
   contextOut.argumentValidationContext.diagnosticResolved =
@@ -24,7 +25,7 @@ void SemanticsValidator::prepareExprResolvedCallSetup(
   contextOut.argumentValidationContext.dispatchResolvers = &dispatchResolvers;
 
   const bool isResolvedStructConstructorCall =
-      calleeParams.empty() && structNames_.count(resolved) > 0;
+      calleeParams.empty() && state_.structNames.count(resolved) > 0;
   if (isResolvedStructConstructorCall && expr.args.empty() &&
       !hasNamedArguments(expr.argNames) && !expr.hasBodyArguments &&
       expr.bodyArguments.empty()) {

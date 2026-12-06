@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 
@@ -74,7 +75,7 @@ std::string canonicalKeyValueHelperNamespace() {
 
 } // namespace
 
-void SemanticsValidator::prepareInferCollectionDispatchSetup(
+void TypeCheckerInference::prepareInferCollectionDispatchSetup(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -94,12 +95,12 @@ void SemanticsValidator::prepareInferCollectionDispatchSetup(
       isNamespacedCollectionHelperCall && namespacedCollection == "vector";
   const bool isNamespacedKeyValueHelperCall =
       isNamespacedCollectionHelperCall && namespacedCollection == "map";
-  const std::string resolvedCalleePath = resolveCalleePath(expr);
+  const std::string resolvedCalleePath = nameResolver_.resolveCalleePath(expr);
   auto hasImportedCanonicalVectorHelperDefinition =
       [&](std::string_view helperName) {
         const std::string canonicalPath =
             canonicalVectorCompatibilityHelperPath(helperName);
-        return !canonicalPath.empty() && hasImportedDefinitionPath(canonicalPath);
+        return !canonicalPath.empty() && nameResolver_.hasImportedDefinitionPath(canonicalPath);
       };
   const bool isStdNamespacedVectorCountCall =
       !expr.isMethodCall &&
@@ -110,13 +111,13 @@ void SemanticsValidator::prepareInferCollectionDispatchSetup(
       isStdNamespacedVectorCountCall && hasStdNamespacedVectorCountDefinition;
   const bool isNamespacedVectorCountCall =
       !expr.isMethodCall && isNamespacedVectorHelperCall && namespacedHelper == "count" &&
-      isUnqualifiedCollectionBuiltinName(expr, "count") &&
-      !isArrayNamespacedVectorCountCompatibilityCall(expr, builtinCollectionDispatchResolvers);
+      nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "count") &&
+      !nameResolver_.isArrayNamespacedVectorCountCompatibilityCall(
+          expr, builtinCollectionDispatchResolvers);
   const std::string directRemovedKeyValueCompatibilityPath =
-      !expr.isMethodCall
-          ? directKeyValueHelperCompatibilityPath(
-                expr, params, locals, BuiltinCollectionDispatchResolverAdapters{})
-          : std::string();
+      !expr.isMethodCall ? nameResolver_.directKeyValueHelperCompatibilityPath(
+                               expr, params, locals, BuiltinCollectionDispatchResolverAdapters{})
+                         : std::string();
   const bool isKeyValueNamespacedAccessCompatibilityCall =
       isKeyValueAccessCompatibilityPath(directRemovedKeyValueCompatibilityPath);
   auto getCanonicalKeyValueAccessHelperNameForDispatch =
@@ -129,7 +130,7 @@ void SemanticsValidator::prepareInferCollectionDispatchSetup(
         if (getBuiltinArrayAccessName(candidate, helperNameOut)) {
           return true;
         }
-        const std::string resolvedPath = resolveCalleePath(candidate);
+        const std::string resolvedPath = nameResolver_.resolveCalleePath(candidate);
         std::string resolvedKeyValueHelperName;
         if (resolveDispatchSetupKeyValueHelperPath(resolvedPath,
                                                    resolvedKeyValueHelperName) &&
@@ -162,9 +163,8 @@ void SemanticsValidator::prepareInferCollectionDispatchSetup(
     setupOut.builtinAccessName = directKeyValueAccessHelperName;
   }
   const bool isNamespacedVectorCapacityCall =
-      !expr.isMethodCall && isNamespacedVectorHelperCall &&
-      namespacedHelper == "capacity" &&
-      isUnqualifiedCollectionBuiltinName(expr, "capacity");
+      !expr.isMethodCall && isNamespacedVectorHelperCall && namespacedHelper == "capacity" &&
+      nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "capacity");
   const bool callsStdNamespacedVectorCapacityHelper =
       !expr.isMethodCall &&
       isStdNamespacedVectorCompatibilityHelperPath(resolvedCalleePath, "capacity");
@@ -172,7 +172,7 @@ void SemanticsValidator::prepareInferCollectionDispatchSetup(
       !callsStdNamespacedVectorCapacityHelper ||
       hasImportedCanonicalVectorHelperDefinition("capacity");
   const bool isInferBuiltinCapacityLike =
-      !expr.isMethodCall && isUnqualifiedCollectionBuiltinName(expr, "capacity") &&
+      !expr.isMethodCall && nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "capacity") &&
       stdNamespacedVectorCapacityHelperAvailableForInfer;
   const bool isInferBuiltinSingleArgCapacityLike =
       isInferBuiltinCapacityLike && expr.args.size() == 1;
@@ -181,21 +181,21 @@ void SemanticsValidator::prepareInferCollectionDispatchSetup(
       (isStdNamespacedVectorCompatibilityHelperPath(resolvedCalleePath, "at") ||
        isStdNamespacedVectorCompatibilityHelperPath(resolvedCalleePath, "at_unsafe"));
   const bool isStdlibVectorAccessWrapperDefinition =
-      currentValidationState_.context.definitionPath.rfind("/std/collections/", 0) == 0 ||
-      currentValidationState_.context.definitionPath.rfind("/std/image/", 0) == 0 ||
-      currentValidationState_.context.definitionPath.rfind("/std/ui/", 0) == 0;
+      state_.currentValidationState.context.definitionPath.rfind("/std/collections/", 0) == 0 ||
+      state_.currentValidationState.context.definitionPath.rfind("/std/image/", 0) == 0 ||
+      state_.currentValidationState.context.definitionPath.rfind("/std/ui/", 0) == 0;
   const bool hasStdNamespacedVectorAccessDefinition =
       setupOut.isStdNamespacedVectorAccessSpelling &&
-      (hasImportedDefinitionPath(resolvedCalleePath) ||
-       hasDeclaredDefinitionPath(resolvedCalleePath) ||
+      (nameResolver_.hasImportedDefinitionPath(resolvedCalleePath) ||
+       nameResolver_.hasDeclaredDefinitionPath(resolvedCalleePath) ||
        isStdlibVectorAccessWrapperDefinition);
   setupOut.isStdNamespacedKeyValueAccessSpelling =
       setupOut.hasBuiltinAccessSpelling && !expr.isMethodCall &&
       isStdNamespacedCanonicalKeyValueAccessPath(resolvedCalleePath);
   setupOut.hasStdNamespacedKeyValueAccessDefinition =
       setupOut.isStdNamespacedKeyValueAccessSpelling &&
-      (hasImportedDefinitionPath(resolvedCalleePath) ||
-       hasDeclaredDefinitionPath(resolvedCalleePath));
+      (nameResolver_.hasImportedDefinitionPath(resolvedCalleePath) ||
+       nameResolver_.hasDeclaredDefinitionPath(resolvedCalleePath));
   const bool isResolvedKeyValueAccessCall =
       !expr.isMethodCall &&
       isKeyValueAccessCompatibilityPath(resolved) &&
@@ -246,11 +246,11 @@ void SemanticsValidator::prepareInferCollectionDispatchSetup(
   const bool isNamespacedKeyValueAccessCall =
       !expr.isMethodCall && setupOut.isBuiltinAccess && isNamespacedKeyValueHelperCall &&
       isCanonicalKeyValueAccessHelperName(namespacedHelper) &&
-      !isKeyValueNamespacedAccessCompatibilityCall && !hasDefinitionPath(resolved);
+      !isKeyValueNamespacedAccessCompatibilityCall && !nameResolver_.hasDefinitionPath(resolved);
   setupOut.shouldInferBuiltinBareKeyValueContainsCall =
-      shouldBuiltinValidateCurrentMapWrapperHelper("contains");
+      nameResolver_.shouldBuiltinValidateCurrentMapWrapperHelper("contains");
   setupOut.shouldInferBuiltinBareKeyValueTryAtCall =
-      shouldBuiltinValidateCurrentMapWrapperHelper("tryAt");
+      nameResolver_.shouldBuiltinValidateCurrentMapWrapperHelper("tryAt");
   setupOut.shouldInferBuiltinBareKeyValueAccessCall = true;
   setupOut.isIndexedArgsPackKeyValueReceiverTarget =
       [&](const Expr &receiverExpr) -> bool {
@@ -267,18 +267,15 @@ void SemanticsValidator::prepareInferCollectionDispatchSetup(
             extractKeyValueCollectionTypesFromTypeText(elemType, keyType, valueType));
   };
 
-  auto preferVectorStdlibHelperPathForDispatch =
-      [&](const std::string &path) {
-        return preferVectorStdlibHelperPath(path);
-      };
+  auto preferVectorStdlibHelperPathForDispatch = [&](const std::string &path) {
+    return nameResolver_.preferVectorStdlibHelperPath(path);
+  };
 
   setupOut.builtinCollectionCountCapacityDispatchContext.isCountLike =
-      isUnqualifiedCollectionBuiltinName(expr, "count") &&
-      expr.args.size() == 1 &&
-      !isArrayNamespacedVectorCountCompatibilityCall(
+      nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "count") && expr.args.size() == 1 &&
+      !nameResolver_.isArrayNamespacedVectorCountCompatibilityCall(
           expr, builtinCollectionDispatchResolvers) &&
-      (!isStdNamespacedVectorCountCall ||
-       shouldBuiltinValidateStdNamespacedVectorCountCall);
+      (!isStdNamespacedVectorCountCall || shouldBuiltinValidateStdNamespacedVectorCountCall);
   setupOut.builtinCollectionCountCapacityDispatchContext.isCapacityLike =
       isInferBuiltinSingleArgCapacityLike;
   setupOut.builtinCollectionCountCapacityDispatchContext.resolveMethodCallPath =
@@ -288,7 +285,7 @@ void SemanticsValidator::prepareInferCollectionDispatchSetup(
   setupOut.builtinCollectionCountCapacityDispatchContext.dispatchResolvers =
       &builtinCollectionDispatchResolvers;
 
-  const bool hasResolvedDefinition = defMap_.find(resolved) != defMap_.end();
+  const bool hasResolvedDefinition = state_.defMap.find(resolved) != state_.defMap.end();
   const std::string normalizedCallName = [&]() {
     std::string normalized = expr.name;
     if (!normalized.empty() && normalized.front() == '/') {
@@ -315,17 +312,14 @@ void SemanticsValidator::prepareInferCollectionDispatchSetup(
       setupOut.shouldDeferNamespacedKeyValueAccessCall;
 
   const bool isDirectBuiltinCountCapacityCountCall =
-      !expr.isMethodCall &&
-      isUnqualifiedCollectionBuiltinName(expr, "count") &&
+      !expr.isMethodCall && nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "count") &&
       !expr.args.empty() &&
-      !isArrayNamespacedVectorCountCompatibilityCall(
+      !nameResolver_.isArrayNamespacedVectorCountCompatibilityCall(
           expr, builtinCollectionDispatchResolvers) &&
-      (!isStdNamespacedVectorCountCall ||
-       shouldBuiltinValidateStdNamespacedVectorCountCall) &&
-      (defMap_.find(resolved) == defMap_.end() || isNamespacedVectorCountCall);
+      (!isStdNamespacedVectorCountCall || shouldBuiltinValidateStdNamespacedVectorCountCall) &&
+      (state_.defMap.find(resolved) == state_.defMap.end() || isNamespacedVectorCountCall);
   const bool inferBuiltinCapacityCallTargetsDirectReceiver =
-      defMap_.find(resolved) == defMap_.end() ||
-      isNamespacedVectorCapacityCall;
+      state_.defMap.find(resolved) == state_.defMap.end() || isNamespacedVectorCapacityCall;
   const bool isDirectBuiltinSingleArgCountCapacityCapacityCall =
       isInferBuiltinSingleArgCapacityLike &&
       inferBuiltinCapacityCallTargetsDirectReceiver;

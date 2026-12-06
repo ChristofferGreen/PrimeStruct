@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "TypeCheckerInference.h"
 #include "SemanticsPrivateFieldAccess.h"
 
 #include <functional>
@@ -92,7 +93,7 @@ describeMissingStructFields(const std::function<std::string(const BindingInfo &)
 
 } // namespace
 
-bool SemanticsValidator::validateExprResolvedStructConstructorCall(
+bool TypeCheckerExprs::validateExprResolvedStructConstructorCall(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -108,7 +109,7 @@ bool SemanticsValidator::validateExprResolvedStructConstructorCall(
     return true;
   }
   auto failStructConstructorDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
 
   if (!context.zeroArgDiagnostic->empty()) {
@@ -145,8 +146,7 @@ bool SemanticsValidator::validateExprResolvedStructConstructorCall(
     }
     ParameterInfo field;
     field.name = stmt.name;
-    if (!SemanticsValidator::resolveStructFieldBinding(*context.resolvedDefinition,
-                                                       stmt, field.binding)) {
+    if (!inference_.resolveStructFieldBinding(*context.resolvedDefinition, stmt, field.binding)) {
       return false;
     }
     if (stmt.args.size() == 1) {
@@ -169,7 +169,7 @@ bool SemanticsValidator::validateExprResolvedStructConstructorCall(
   }
 
   if (hasMissingDefaults && expr.args.empty() && !hasNamedArguments(expr.argNames)) {
-    if (hasStructZeroArgConstructor(resolved)) {
+    if (inference_.hasStructZeroArgConstructor(resolved)) {
       handledOut = true;
       return true;
     }
@@ -188,7 +188,7 @@ bool SemanticsValidator::validateExprResolvedStructConstructorCall(
 
   if (hasMissingDefaults && constructorArgs->empty() &&
       !hasNamedArguments(*constructorArgNames)) {
-    if (hasStructZeroArgConstructor(resolved)) {
+    if (inference_.hasStructZeroArgConstructor(resolved)) {
       handledOut = true;
       return true;
     }
@@ -196,19 +196,20 @@ bool SemanticsValidator::validateExprResolvedStructConstructorCall(
 
   auto argumentCountDiagnostic = [&]() -> std::string {
     std::string missing = describeMissingStructFields(
-        [this](const BindingInfo &binding) { return this->expectedBindingTypeText(binding); },
+        [](const BindingInfo &binding) { return expectedBindingTypeText(binding); },
         fieldParams,
         *constructorArgNames,
         *context.diagnosticResolved);
     return missing.empty() ? "argument count mismatch for " + *context.diagnosticResolved : missing;
   };
 
-  if (!validateNamedArgumentsAgainstParams(fieldParams, *constructorArgNames, error_)) {
-    if (error_.find("argument count mismatch") != std::string::npos) {
+  if (!validateNamedArgumentsAgainstParams(
+          fieldParams, *constructorArgNames, diagnostics_.error())) {
+    if (diagnostics_.error().find("argument count mismatch") != std::string::npos) {
       return failStructConstructorDiagnostic(argumentCountDiagnostic());
     }
-    captureExprContext(expr);
-    return publishCurrentStructuredDiagnosticNow();
+    diagnostics_.captureExprContext(expr);
+    return diagnostics_.publishCurrentStructuredDiagnosticNow();
   }
 
   std::vector<const Expr *> orderedArgs;
@@ -252,17 +253,18 @@ bool SemanticsValidator::validateExprResolvedStructConstructorCall(
     }
     const ParameterInfo &fieldParam = fieldParams[argIndex];
     if (isPrivateFieldBinding(*fieldStatements[argIndex])) {
-      const std::string &accessPath = currentValidationState_.context.definitionPath;
+      const std::string &accessPath = state_.currentValidationState.context.definitionPath;
       if (!isPrivateFieldAccessible(resolved,
                                     accessPath.empty() ? expr.namespacePrefix : accessPath)) {
         return failStructConstructorDiagnostic(privateFieldDiagnostic(resolved, fieldParam.name));
       }
     }
-    const std::string expectedTypeText =
-        this->expectedBindingTypeText(fieldParam.binding);
-    if (!this->validateArgumentTypeAgainstParam(
-            *arg, fieldParam, fieldParam.binding.typeName, expectedTypeText,
-            *context.argumentValidationContext)) {
+    const std::string expectedTypeText = expectedBindingTypeText(fieldParam.binding);
+    if (!validateArgumentTypeAgainstParam(*arg,
+                                          fieldParam,
+                                          fieldParam.binding.typeName,
+                                          expectedTypeText,
+                                          *context.argumentValidationContext)) {
       return false;
     }
   }

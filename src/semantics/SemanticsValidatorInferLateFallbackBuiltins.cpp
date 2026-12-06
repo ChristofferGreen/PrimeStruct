@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
@@ -128,7 +129,7 @@ bool isCollectionPairImportAliasAccessHelperPath(std::string path) {
 
 } // namespace
 
-ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
+ReturnKind TypeCheckerInference::inferLateFallbackReturnKind(
     const Expr &expr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -158,7 +159,7 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
     return kind;
   };
   auto failInferLateFallbackDiagnostic = [&](std::string message) -> ReturnKind {
-    (void)failExprDiagnostic(expr, std::move(message));
+    (void)diagnostics_.failExprDiagnostic(expr, std::move(message));
     return finish(ReturnKind::Unknown);
   };
   auto isCanonicalKeyValueAccessHelperName =
@@ -167,11 +168,11 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
            collection_helpers::isAtUnsafeHelperName(helperName);
   };
 
-  const auto resolvedIt = defMap_.find(context.resolved);
+  const auto resolvedIt = state_.defMap.find(context.resolved);
   if (!expr.isMethodCall &&
       (isSimpleCallName(expr, "to_soa") || isSimpleCallName(expr, "to_aos") ||
        isSimpleCallName(expr, collection_helpers::kToAosRef)) &&
-      expr.args.size() == 1 && resolvedIt == defMap_.end()) {
+      expr.args.size() == 1 && resolvedIt == state_.defMap.end()) {
     std::string elemType;
     if (isSimpleCallName(expr, "to_soa")) {
       if (resolveVectorTarget != nullptr &&
@@ -187,9 +188,8 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
   const auto &countCapacityContext =
       inferCollectionDispatchSetup
           .builtinCollectionCountCapacityDispatchContext;
-  if (resolvedIt == defMap_.end() &&
-      (countCapacityContext.isCountLike ||
-       countCapacityContext.isCapacityLike)) {
+  if (resolvedIt == state_.defMap.end() &&
+      (countCapacityContext.isCountLike || countCapacityContext.isCapacityLike)) {
     ReturnKind builtinCollectionKind = ReturnKind::Unknown;
     if (resolveBuiltinCollectionCountCapacityReturnKind(
             expr, countCapacityContext, builtinCollectionKind)) {
@@ -202,9 +202,8 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
   const bool isBuiltinRef = isSimpleCallName(expr, "ref");
   if (!expr.isMethodCall &&
       ((inferCollectionDispatchSetup.isBuiltinAccess && !expr.args.empty()) ||
-       ((isBuiltinGet || isBuiltinGetRef || isBuiltinRef) &&
-        expr.args.size() == 2)) &&
-      (resolvedIt == defMap_.end() ||
+       ((isBuiltinGet || isBuiltinGetRef || isBuiltinRef) && expr.args.size() == 2)) &&
+      (resolvedIt == state_.defMap.end() ||
        inferCollectionDispatchSetup.shouldDeferNamespacedVectorAccessCall ||
        inferCollectionDispatchSetup.shouldDeferNamespacedKeyValueAccessCall)) {
     const std::string helperName =
@@ -249,9 +248,8 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
                   collection_helpers::isRefHelperName(helperName)) &&
                  resolveSoaVectorTarget != nullptr &&
                  resolveSoaVectorTarget(receiverCandidate, elemType)) {
-        methodResolved =
-            preferredSoaHelperTargetForCollectionType(helperName,
-                                                      collection_helpers::kRootedSoa);
+        methodResolved = nameResolver_.preferredSoaHelperTargetForCollectionType(
+            helperName, collection_helpers::kRootedSoa);
       } else if (resolveStringTarget != nullptr &&
                  resolveStringTarget(receiverCandidate)) {
         methodResolved = collection_helpers::kRootedStringPrefix + helperName;
@@ -264,22 +262,21 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
       } else {
         return false;
       }
-      methodResolved = preferVectorStdlibHelperPath(methodResolved);
+      methodResolved = nameResolver_.preferVectorStdlibHelperPath(methodResolved);
       ReturnKind builtinMethodKind = ReturnKind::Unknown;
-      if (defMap_.find(methodResolved) == defMap_.end() &&
-          resolveBuiltinCollectionMethodReturnKind(
-              methodResolved,
-              receiverCandidate,
-              builtinCollectionDispatchResolvers,
-              builtinMethodKind)) {
+      if (state_.defMap.find(methodResolved) == state_.defMap.end() &&
+          resolveBuiltinCollectionMethodReturnKind(methodResolved,
+                                                   receiverCandidate,
+                                                   builtinCollectionDispatchResolvers,
+                                                   builtinMethodKind)) {
         if (skipResolvedResult) {
           return false;
         }
         resolvedKindOut = builtinMethodKind;
         return true;
       }
-      auto methodIt = defMap_.find(methodResolved);
-      if (methodIt == defMap_.end()) {
+      auto methodIt = state_.defMap.find(methodResolved);
+      if (methodIt == state_.defMap.end()) {
         return false;
       }
       if (skipResolvedResult) {
@@ -289,9 +286,8 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
         resolvedKindOut = ReturnKind::Unknown;
         return true;
       }
-      auto kindIt = returnKinds_.find(methodResolved);
-      resolvedKindOut =
-          kindIt != returnKinds_.end() ? kindIt->second : ReturnKind::Unknown;
+      auto kindIt = state_.returnKinds.find(methodResolved);
+      resolvedKindOut = kindIt != state_.returnKinds.end() ? kindIt->second : ReturnKind::Unknown;
       return true;
     };
     const bool hasNamedArgs = hasNamedArguments(expr.argNames);
@@ -348,9 +344,8 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
     }
   }
 
-  if (resolvedIt != defMap_.end() &&
-      inferCollectionDispatchSetup
-          .shouldDeferResolvedNamespacedCollectionHelperReturn) {
+  if (resolvedIt != state_.defMap.end() &&
+      inferCollectionDispatchSetup.shouldDeferResolvedNamespacedCollectionHelperReturn) {
     if (!ensureDefinitionReturnKindReady(*resolvedIt->second)) {
       ReturnKind builtinAccessKind = ReturnKind::Unknown;
       if (resolveBuiltinCollectionAccessCallReturnKind(
@@ -380,8 +375,8 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
             builtinCollectionKind)) {
       return finish(builtinCollectionKind);
     }
-    auto kindIt = returnKinds_.find(context.resolved);
-    if (kindIt != returnKinds_.end() && kindIt->second != ReturnKind::Unknown) {
+    auto kindIt = state_.returnKinds.find(context.resolved);
+    if (kindIt != state_.returnKinds.end() && kindIt->second != ReturnKind::Unknown) {
       return finish(kindIt->second);
     }
     return finish(ReturnKind::Unknown);
@@ -392,8 +387,7 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
   }
 
   std::string builtinAccessName;
-  if (resolvedIt == defMap_.end() &&
-      inferCollectionDispatchSetup.hasBuiltinAccessSpelling &&
+  if (resolvedIt == state_.defMap.end() && inferCollectionDispatchSetup.hasBuiltinAccessSpelling &&
       (!inferCollectionDispatchSetup.isStdNamespacedVectorAccessSpelling ||
        inferCollectionDispatchSetup.shouldAllowStdAccessCompatibilityFallback) &&
       (!inferCollectionDispatchSetup.isStdNamespacedKeyValueAccessSpelling ||
@@ -402,7 +396,7 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
     builtinAccessName = inferCollectionDispatchSetup.builtinAccessName;
     size_t receiverIndex = 0;
     size_t keyIndex = 1;
-    const bool hasBareKeyValueOperands = bareKeyValueHelperOperandIndices(
+    const bool hasBareKeyValueOperands = nameResolver_.bareKeyValueHelperOperandIndices(
         expr, builtinCollectionDispatchResolvers, receiverIndex, keyIndex);
     const Expr &receiverExpr =
         hasBareKeyValueOperands ? expr.args[receiverIndex] : expr.args.front();
@@ -431,12 +425,12 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
     return finish(ReturnKind::Unknown);
   }
 
-  if (resolvedIt == defMap_.end() && !expr.isMethodCall &&
+  if (resolvedIt == state_.defMap.end() && !expr.isMethodCall &&
       isSimpleCallName(expr, "contains") && expr.args.size() == 2 &&
       inferCollectionDispatchSetup.shouldInferBuiltinBareKeyValueContainsCall) {
     size_t receiverIndex = 0;
     size_t keyIndex = 1;
-    const bool hasBareKeyValueOperands = bareKeyValueHelperOperandIndices(
+    const bool hasBareKeyValueOperands = nameResolver_.bareKeyValueHelperOperandIndices(
         expr, builtinCollectionDispatchResolvers, receiverIndex, keyIndex);
     const Expr &receiverExpr =
         hasBareKeyValueOperands ? expr.args[receiverIndex] : expr.args.front();
@@ -449,7 +443,7 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
     return finish(ReturnKind::Unknown);
   }
 
-  if (!expr.isMethodCall && resolvedIt == defMap_.end() && expr.args.size() == 2 &&
+  if (!expr.isMethodCall && resolvedIt == state_.defMap.end() && expr.args.size() == 2 &&
       (isSimpleCallName(expr, "contains") || isSimpleCallName(expr, "tryAt") ||
        inferCollectionDispatchSetup.hasBuiltinAccessSpelling)) {
     builtinAccessName = inferCollectionDispatchSetup.builtinAccessName;
@@ -460,12 +454,11 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
         (isCanonicalKeyValueAccessHelperName(builtinAccessName) &&
          !inferCollectionDispatchSetup.shouldInferBuiltinBareKeyValueAccessCall)) {
       Expr rewrittenKeyValueHelperCall;
-      if (tryRewriteBareKeyValueHelperCall(
+      if (nameResolver_.tryRewriteBareKeyValueHelperCall(
               expr,
               isSimpleCallName(expr, "contains")
                   ? "contains"
-                  : (isSimpleCallName(expr, "tryAt") ? "tryAt"
-                                                     : builtinAccessName),
+                  : (isSimpleCallName(expr, "tryAt") ? "tryAt" : builtinAccessName),
               builtinCollectionDispatchResolvers,
               rewrittenKeyValueHelperCall)) {
         return finish(
@@ -475,7 +468,7 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
     std::string keyType;
     std::string valueType;
     const size_t keyValueReceiverIndex =
-        keyValueHelperReceiverIndex(expr, builtinCollectionDispatchResolvers);
+        nameResolver_.keyValueHelperReceiverIndex(expr, builtinCollectionDispatchResolvers);
     const Expr &receiverExpr = keyValueReceiverIndex < expr.args.size()
                                    ? expr.args[keyValueReceiverIndex]
                                    : expr.args.front();
@@ -486,21 +479,19 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
           context.resolveMethodCallPath(expr.name, methodResolved)) {
         if (isCanonicalKeyValueContainsHelperPath(methodResolved) &&
             !inferCollectionDispatchSetup.shouldInferBuiltinBareKeyValueContainsCall &&
-            !inferCollectionDispatchSetup.isIndexedArgsPackKeyValueReceiverTarget(
-                receiverExpr) &&
-            !hasImportedDefinitionPath(methodResolved) &&
-            !hasDeclaredDefinitionPath(methodResolved)) {
+            !inferCollectionDispatchSetup.isIndexedArgsPackKeyValueReceiverTarget(receiverExpr) &&
+            !nameResolver_.hasImportedDefinitionPath(methodResolved) &&
+            !nameResolver_.hasDeclaredDefinitionPath(methodResolved)) {
           return failInferLateFallbackDiagnostic(
               "unknown call target: " + methodResolved);
         }
         if (isCanonicalKeyValueTryAtHelperPath(methodResolved) &&
             !inferCollectionDispatchSetup.shouldInferBuiltinBareKeyValueTryAtCall &&
-            !inferCollectionDispatchSetup.isIndexedArgsPackKeyValueReceiverTarget(
-                receiverExpr) &&
-            !hasImportedDefinitionPath(methodResolved) &&
-            !hasDeclaredDefinitionPath(methodResolved) &&
-            !hasImportedDefinitionPath("/tryAt") &&
-            !hasDeclaredDefinitionPath("/tryAt")) {
+            !inferCollectionDispatchSetup.isIndexedArgsPackKeyValueReceiverTarget(receiverExpr) &&
+            !nameResolver_.hasImportedDefinitionPath(methodResolved) &&
+            !nameResolver_.hasDeclaredDefinitionPath(methodResolved) &&
+            !nameResolver_.hasImportedDefinitionPath("/tryAt") &&
+            !nameResolver_.hasDeclaredDefinitionPath("/tryAt")) {
           return failInferLateFallbackDiagnostic(
               "unknown call target: " + methodResolved);
         }
@@ -513,20 +504,19 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
         if ((isCollectionPairImportAliasAccessHelperPath(methodResolved) ||
              isCanonicalAccessPath) &&
             !inferCollectionDispatchSetup.shouldInferBuiltinBareKeyValueAccessCall &&
-            !inferCollectionDispatchSetup.isIndexedArgsPackKeyValueReceiverTarget(
-                receiverExpr) &&
-            !hasImportedDefinitionPath(canonicalAccessPath) &&
-            !hasDeclaredDefinitionPath(canonicalAccessPath)) {
+            !inferCollectionDispatchSetup.isIndexedArgsPackKeyValueReceiverTarget(receiverExpr) &&
+            !nameResolver_.hasImportedDefinitionPath(canonicalAccessPath) &&
+            !nameResolver_.hasDeclaredDefinitionPath(canonicalAccessPath)) {
           return failInferLateFallbackDiagnostic(
               "unknown call target: " + canonicalAccessPath);
         }
-        auto methodIt = defMap_.find(methodResolved);
-        if (methodIt != defMap_.end()) {
+        auto methodIt = state_.defMap.find(methodResolved);
+        if (methodIt != state_.defMap.end()) {
           if (!ensureDefinitionReturnKindReady(*methodIt->second)) {
             return finish(ReturnKind::Unknown);
           }
-          auto kindIt = returnKinds_.find(methodResolved);
-          if (kindIt != returnKinds_.end()) {
+          auto kindIt = state_.returnKinds.find(methodResolved);
+          if (kindIt != state_.returnKinds.end()) {
             return finish(kindIt->second);
           }
         }
@@ -579,7 +569,7 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
       expr.args.size() == 2) {
     size_t receiverIndex = 0;
     size_t keyIndex = 1;
-    const bool hasBareKeyValueOperands = bareKeyValueHelperOperandIndices(
+    const bool hasBareKeyValueOperands = nameResolver_.bareKeyValueHelperOperandIndices(
         expr, builtinCollectionDispatchResolvers, receiverIndex, keyIndex);
     const Expr &receiverExpr =
         hasBareKeyValueOperands ? expr.args[receiverIndex] : expr.args.front();
@@ -591,11 +581,11 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
     }
   }
 
-  if (!expr.isMethodCall && isSimpleCallName(expr, "tryAt") &&
-      expr.args.size() == 2 &&
+  if (!expr.isMethodCall && isSimpleCallName(expr, "tryAt") && expr.args.size() == 2 &&
       (inferCollectionDispatchSetup.shouldInferBuiltinBareKeyValueTryAtCall ||
        inferCollectionDispatchSetup.isIndexedArgsPackKeyValueReceiverTarget(
-           expr.args[keyValueHelperReceiverIndex(expr, builtinCollectionDispatchResolvers)]))) {
+           expr.args[nameResolver_.keyValueHelperReceiverIndex(
+               expr, builtinCollectionDispatchResolvers)]))) {
     ResultTypeInfo argResult;
     if (resolveResultTypeForExpr(expr, params, locals, argResult) &&
         argResult.isResult) {
@@ -603,17 +593,16 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
     }
   }
 
-  if (!expr.isMethodCall &&
-      inferCollectionDispatchSetup.hasBuiltinAccessSpelling &&
+  if (!expr.isMethodCall && inferCollectionDispatchSetup.hasBuiltinAccessSpelling &&
       expr.args.size() == 2 &&
       (inferCollectionDispatchSetup.shouldInferBuiltinBareKeyValueAccessCall ||
        inferCollectionDispatchSetup.isIndexedArgsPackKeyValueReceiverTarget(
-           expr.args[keyValueHelperReceiverIndex(expr,
-                                            builtinCollectionDispatchResolvers)]))) {
+           expr.args[nameResolver_.keyValueHelperReceiverIndex(
+               expr, builtinCollectionDispatchResolvers)]))) {
     builtinAccessName = inferCollectionDispatchSetup.builtinAccessName;
     size_t receiverIndex = 0;
     size_t keyIndex = 1;
-    const bool hasBareKeyValueOperands = bareKeyValueHelperOperandIndices(
+    const bool hasBareKeyValueOperands = nameResolver_.bareKeyValueHelperOperandIndices(
         expr, builtinCollectionDispatchResolvers, receiverIndex, keyIndex);
     const Expr &receiverExpr =
         hasBareKeyValueOperands ? expr.args[receiverIndex] : expr.args.front();
@@ -634,8 +623,8 @@ ReturnKind SemanticsValidator::inferLateFallbackReturnKind(
     std::string elemType;
     std::string keyType;
     std::string valueType;
-    const Expr &receiver =
-        expr.args[keyValueHelperReceiverIndex(expr, builtinCollectionDispatchResolvers)];
+    const Expr &receiver = expr.args[nameResolver_.keyValueHelperReceiverIndex(
+        expr, builtinCollectionDispatchResolvers)];
     const bool hasCollectionReceiver =
         (resolveArgsPackAccessTarget != nullptr &&
          resolveArgsPackAccessTarget(receiver, elemType)) ||

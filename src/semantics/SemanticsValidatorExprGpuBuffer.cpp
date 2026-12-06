@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 
 #include <string>
@@ -34,13 +36,13 @@ bool isStdlibBufferStoreWrapperDefinitionPath(std::string_view path) {
 
 } // namespace
 
-bool SemanticsValidator::validateExprGpuBufferBuiltins(
+bool TypeCheckerExprs::validateExprGpuBufferBuiltins(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
     bool &handledOut) {
   auto failGpuBufferDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   handledOut = false;
 
@@ -64,7 +66,7 @@ bool SemanticsValidator::validateExprGpuBufferBuiltins(
     }
     if (arg.kind == Expr::Kind::Call) {
       std::string collection;
-      if (defMap_.find(resolveCalleePath(arg)) != defMap_.end()) {
+      if (state_.defMap.find(nameResolver_.resolveCalleePath(arg)) != state_.defMap.end()) {
         return false;
       }
       if (getBuiltinCollectionName(arg, collection) && collection == "array" &&
@@ -213,7 +215,7 @@ bool SemanticsValidator::validateExprGpuBufferBuiltins(
 
   if (isSimpleCallName(expr, "dispatch")) {
     handledOut = true;
-    if (currentValidationState_.context.definitionIsCompute) {
+    if (state_.currentValidationState.context.definitionIsCompute) {
       return failGpuBufferDiagnostic("dispatch is not allowed in compute definitions");
     }
     if (!effectChecker_.requireEffect("gpu_dispatch", effectCallerContext())) {
@@ -232,9 +234,9 @@ bool SemanticsValidator::validateExprGpuBufferBuiltins(
       return failGpuBufferDiagnostic("dispatch requires kernel name as first argument");
     }
     const Expr &kernelExpr = expr.args.front();
-    const std::string kernelPath = resolveCalleePath(kernelExpr);
-    auto defIt = defMap_.find(kernelPath);
-    if (defIt == defMap_.end()) {
+    const std::string kernelPath = nameResolver_.resolveCalleePath(kernelExpr);
+    auto defIt = state_.defMap.find(kernelPath);
+    if (defIt == state_.defMap.end()) {
       return failGpuBufferDiagnostic("unknown kernel: " + kernelPath);
     }
     bool isCompute = false;
@@ -251,12 +253,12 @@ bool SemanticsValidator::validateExprGpuBufferBuiltins(
       if (!validateExpr(params, locals, expr.args[i])) {
         return false;
       }
-      ReturnKind dimKind = inferExprReturnKind(expr.args[i], params, locals);
+      ReturnKind dimKind = inference_.inferExprReturnKind(expr.args[i], params, locals);
       if (!isIntegerReturnKind(dimKind)) {
         return failGpuBufferDiagnostic("dispatch dimensions require integer expressions");
       }
     }
-    const auto &kernelParams = paramsByDef_[kernelPath];
+    const auto &kernelParams = state_.paramsByDef[kernelPath];
     size_t trailingArgsPackIndex = kernelParams.size();
     const bool hasTrailingArgsPack =
         findTrailingArgsPackParameter(kernelParams, trailingArgsPackIndex, nullptr);
@@ -273,11 +275,10 @@ bool SemanticsValidator::validateExprGpuBufferBuiltins(
     }
     return true;
   }
-  if (!expr.isMethodCall && isSimpleCallName(expr, "buffer") &&
-      expr.templateArgs.size() == 1 &&
-      defMap_.find(resolveCalleePath(expr)) == defMap_.end()) {
+  if (!expr.isMethodCall && isSimpleCallName(expr, "buffer") && expr.templateArgs.size() == 1 &&
+      state_.defMap.find(nameResolver_.resolveCalleePath(expr)) == state_.defMap.end()) {
     handledOut = true;
-    if (currentValidationState_.context.definitionIsCompute) {
+    if (state_.currentValidationState.context.definitionIsCompute) {
       return failGpuBufferDiagnostic("buffer is not allowed in compute definitions");
     }
     if (!effectChecker_.requireEffect("gpu_dispatch", effectCallerContext())) {
@@ -295,7 +296,7 @@ bool SemanticsValidator::validateExprGpuBufferBuiltins(
     if (!validateExpr(params, locals, expr.args.front())) {
       return false;
     }
-    ReturnKind countKind = inferExprReturnKind(expr.args.front(), params, locals);
+    ReturnKind countKind = inference_.inferExprReturnKind(expr.args.front(), params, locals);
     if (!isIntegerReturnKind(countKind)) {
       return failGpuBufferDiagnostic("buffer size requires integer expression");
     }
@@ -307,7 +308,7 @@ bool SemanticsValidator::validateExprGpuBufferBuiltins(
   }
   if (isSimpleCallName(expr, "upload")) {
     handledOut = true;
-    if (currentValidationState_.context.definitionIsCompute) {
+    if (state_.currentValidationState.context.definitionIsCompute) {
       return failGpuBufferDiagnostic("upload is not allowed in compute definitions");
     }
     if (!effectChecker_.requireEffect("gpu_dispatch", effectCallerContext())) {
@@ -337,7 +338,7 @@ bool SemanticsValidator::validateExprGpuBufferBuiltins(
   }
   if (isSimpleCallName(expr, "readback")) {
     handledOut = true;
-    if (currentValidationState_.context.definitionIsCompute) {
+    if (state_.currentValidationState.context.definitionIsCompute) {
       return failGpuBufferDiagnostic("readback is not allowed in compute definitions");
     }
     if (!effectChecker_.requireEffect("gpu_dispatch", effectCallerContext())) {
@@ -367,8 +368,9 @@ bool SemanticsValidator::validateExprGpuBufferBuiltins(
   }
   if (isSimpleCallName(expr, "buffer_load")) {
     handledOut = true;
-    if (!currentValidationState_.context.definitionIsCompute &&
-        !isStdlibBufferLoadWrapperDefinitionPath(currentValidationState_.context.definitionPath)) {
+    if (!state_.currentValidationState.context.definitionIsCompute &&
+        !isStdlibBufferLoadWrapperDefinitionPath(
+            state_.currentValidationState.context.definitionPath)) {
       return failGpuBufferDiagnostic("buffer_load requires a compute definition");
     }
     if (!expr.templateArgs.empty()) {
@@ -392,7 +394,7 @@ bool SemanticsValidator::validateExprGpuBufferBuiltins(
     if (!isNumericOrBoolReturnKind(elemKind)) {
       return failGpuBufferDiagnostic("buffer_load requires numeric/bool element type");
     }
-    ReturnKind indexKind = inferExprReturnKind(expr.args[1], params, locals);
+    ReturnKind indexKind = inference_.inferExprReturnKind(expr.args[1], params, locals);
     if (!isIntegerReturnKind(indexKind)) {
       return failGpuBufferDiagnostic("buffer_load requires integer index");
     }
@@ -400,8 +402,9 @@ bool SemanticsValidator::validateExprGpuBufferBuiltins(
   }
   if (isSimpleCallName(expr, "buffer_store")) {
     handledOut = true;
-    if (!currentValidationState_.context.definitionIsCompute &&
-        !isStdlibBufferStoreWrapperDefinitionPath(currentValidationState_.context.definitionPath)) {
+    if (!state_.currentValidationState.context.definitionIsCompute &&
+        !isStdlibBufferStoreWrapperDefinitionPath(
+            state_.currentValidationState.context.definitionPath)) {
       return failGpuBufferDiagnostic("buffer_store requires a compute definition");
     }
     if (!expr.templateArgs.empty()) {
@@ -426,11 +429,11 @@ bool SemanticsValidator::validateExprGpuBufferBuiltins(
     if (!isNumericOrBoolReturnKind(elemKind)) {
       return failGpuBufferDiagnostic("buffer_store requires numeric/bool element type");
     }
-    ReturnKind indexKind = inferExprReturnKind(expr.args[1], params, locals);
+    ReturnKind indexKind = inference_.inferExprReturnKind(expr.args[1], params, locals);
     if (!isIntegerReturnKind(indexKind)) {
       return failGpuBufferDiagnostic("buffer_store requires integer index");
     }
-    ReturnKind valueKind = inferExprReturnKind(expr.args[2], params, locals);
+    ReturnKind valueKind = inference_.inferExprReturnKind(expr.args[2], params, locals);
     if (valueKind != ReturnKind::Unknown && valueKind != elemKind) {
       return failGpuBufferDiagnostic("buffer_store value type mismatch");
     }

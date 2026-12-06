@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
 #include <string>
@@ -8,13 +10,13 @@
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateExprCollectionLiteralBuiltins(
+bool TypeCheckerExprs::validateExprCollectionLiteralBuiltins(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
     bool &handledOut) {
   auto failCollectionLiteralDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   handledOut = false;
   std::string builtinName;
@@ -31,10 +33,10 @@ bool SemanticsValidator::validateExprCollectionLiteralBuiltins(
         definitionTemplateArgsOut = nullptr;
         namespacePrefixOut = expr.namespacePrefix;
         const Definition *currentDef = nullptr;
-        if (!currentValidationState_.context.definitionPath.empty()) {
+        if (!state_.currentValidationState.context.definitionPath.empty()) {
           auto currentDefIt =
-              defMap_.find(currentValidationState_.context.definitionPath);
-          if (currentDefIt != defMap_.end()) {
+              state_.defMap.find(state_.currentValidationState.context.definitionPath);
+          if (currentDefIt != state_.defMap.end()) {
             currentDef = currentDefIt->second;
           }
         }
@@ -52,20 +54,20 @@ bool SemanticsValidator::validateExprCollectionLiteralBuiltins(
               target.args.size() == 1)) {
           return false;
         }
-        return resolveStructFieldBinding(params, locals, target.args.front(),
-                                         target.name, bindingOut);
+        return nameResolver_.resolveStructFieldBinding(
+            params, locals, target.args.front(), target.name, bindingOut);
       },
       .inferCallBinding =
           [&](const Expr &target, BindingInfo &bindingOut) -> bool {
         if (target.kind != Expr::Kind::Call) {
           return false;
         }
-        auto defIt = defMap_.find(resolveCalleePath(target));
-        return defIt != defMap_.end() && defIt->second != nullptr &&
-               inferDefinitionReturnBinding(*defIt->second, bindingOut);
+        auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(target));
+        return defIt != state_.defMap.end() && defIt->second != nullptr &&
+               inference_.inferDefinitionReturnBinding(*defIt->second, bindingOut);
       }};
   const BuiltinCollectionDispatchResolvers builtinCollectionDispatchResolvers =
-      makeBuiltinCollectionDispatchResolvers(
+      nameResolver_.makeBuiltinCollectionDispatchResolvers(
           params, locals, builtinCollectionDispatchResolverAdapters);
 
   if (builtinName == "map") {
@@ -101,9 +103,8 @@ bool SemanticsValidator::validateExprCollectionLiteralBuiltins(
       std::string definitionNamespacePrefix;
       resolveOwnershipContext(definitionNamespacePrefix, definitionTemplateArgs);
       std::unordered_set<std::string> visitingStructs;
-      if (!isRelocationTrivialContainerElementType(
-              valueType, definitionNamespacePrefix, definitionTemplateArgs,
-              visitingStructs)) {
+      if (!host_.isRelocationTrivialContainerElementType(
+              valueType, definitionNamespacePrefix, definitionTemplateArgs, visitingStructs)) {
         return failCollectionLiteralDiagnostic(
             std::string("map ") +
             "literal requires relocation-trivial map value type until container "
@@ -112,16 +113,20 @@ bool SemanticsValidator::validateExprCollectionLiteralBuiltins(
       }
     }
     for (std::size_t i = 0; i < expr.args.size(); i += 2) {
-      if (!this->validateCollectionElementType(
-              expr.args[i], expr.templateArgs[0],
-              "map constructor requires key type ", params, locals,
-              builtinCollectionDispatchResolvers)) {
+      if (!validateCollectionElementType(expr.args[i],
+                                         expr.templateArgs[0],
+                                         "map constructor requires key type ",
+                                         params,
+                                         locals,
+                                         builtinCollectionDispatchResolvers)) {
         return false;
       }
-      if (!this->validateCollectionElementType(
-              expr.args[i + 1], expr.templateArgs[1],
-              "map constructor requires value type ", params, locals,
-              builtinCollectionDispatchResolvers)) {
+      if (!validateCollectionElementType(expr.args[i + 1],
+                                         expr.templateArgs[1],
+                                         "map constructor requires value type ",
+                                         params,
+                                         locals,
+                                         builtinCollectionDispatchResolvers)) {
         return false;
       }
     }
@@ -145,12 +150,13 @@ bool SemanticsValidator::validateExprCollectionLiteralBuiltins(
           "soa literal requires exactly one template argument");
     }
     if (!isSoaVectorStructElementType(expr.templateArgs.front(),
-                                      expr.namespacePrefix, structNames_,
-                                      importAliases_)) {
+                                      expr.namespacePrefix,
+                                      state_.structNames,
+                                      nameResolver_.importAliases())) {
       return failCollectionLiteralDiagnostic("soa literal requires struct element type");
     }
-    if (!validateSoaVectorElementFieldEnvelopes(expr.templateArgs.front(),
-                                                expr.namespacePrefix)) {
+    if (!inference_.validateSoaVectorElementFieldEnvelopes(expr.templateArgs.front(),
+                                                           expr.namespacePrefix)) {
       return false;
     }
     if (!expr.args.empty() && !effectChecker_.requireEffect("heap_alloc", effectCallerContext())) {
@@ -193,13 +199,13 @@ bool SemanticsValidator::validateExprCollectionLiteralBuiltins(
       experimentalVectorContextRoot.pop_back();
     }
     const bool isCollectionVectorContext =
-        currentValidationState_.context.definitionPath.rfind(
-            experimentalVectorContextPrefix, 0) == 0 ||
+        state_.currentValidationState.context.definitionPath.rfind(experimentalVectorContextPrefix,
+                                                                   0) == 0 ||
         definitionNamespacePrefix.rfind(experimentalVectorContextRoot, 0) == 0;
     if (builtinName == "vector" && !expr.args.empty() &&
         !isCollectionVectorContext) {
       std::unordered_set<std::string> visitingStructs;
-      if (!isRelocationTrivialContainerElementType(
+      if (!host_.isRelocationTrivialContainerElementType(
               elemType, definitionNamespacePrefix, definitionTemplateArgs, visitingStructs)) {
         return failCollectionLiteralDiagnostic(
             collectionLiteralDiagnosticSubject() +
@@ -209,10 +215,13 @@ bool SemanticsValidator::validateExprCollectionLiteralBuiltins(
       }
     }
     for (const auto &arg : expr.args) {
-      if (!this->validateCollectionElementType(
-              arg, elemType, collectionLiteralDiagnosticSubject() +
-                                 " requires element type ",
-              params, locals, builtinCollectionDispatchResolvers)) {
+      if (!validateCollectionElementType(arg,
+                                         elemType,
+                                         collectionLiteralDiagnosticSubject() +
+                                             " requires element type ",
+                                         params,
+                                         locals,
+                                         builtinCollectionDispatchResolvers)) {
         return false;
       }
     }

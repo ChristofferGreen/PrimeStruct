@@ -1,40 +1,34 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec::semantics {
 
-void SemanticsValidator::prepareExprLateBuiltinContext(
+void TypeCheckerExprs::prepareExprLateBuiltinContext(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const BuiltinCollectionDispatchResolverAdapters &dispatchResolverAdapters,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     ExprLateBuiltinContext &contextOut) {
   contextOut = {};
-  contextOut.tryBuiltinContext.getDirectKeyValueHelperCompatibilityPath =
+  contextOut.tryBuiltinContext.getDirectKeyValueHelperCompatibilityPath = [&](const Expr &target) {
+    return nameResolver_.directKeyValueHelperCompatibilityPath(
+        target, params, locals, dispatchResolverAdapters);
+  };
+  contextOut.tryBuiltinContext.isIndexedArgsPackKeyValueReceiverTarget = [&](const Expr &target) {
+    return nameResolver_.isIndexedArgsPackKeyValueReceiverTarget(target, dispatchResolvers);
+  };
+  contextOut.resultFileBuiltinContext.isNamedArgsPackWrappedFileBuiltinAccessCall =
       [&](const Expr &target) {
-        return this->directKeyValueHelperCompatibilityPath(
-            target, params, locals, dispatchResolverAdapters);
+        return nameResolver_.isNamedArgsPackWrappedFileBuiltinAccessCall(target, dispatchResolvers);
       };
-  contextOut.tryBuiltinContext.isIndexedArgsPackKeyValueReceiverTarget =
-      [&](const Expr &target) {
-        return this->isIndexedArgsPackKeyValueReceiverTarget(target,
-                                                        dispatchResolvers);
-      };
-  contextOut.resultFileBuiltinContext
-      .isNamedArgsPackWrappedFileBuiltinAccessCall =
-      [&](const Expr &target) {
-        return this->isNamedArgsPackWrappedFileBuiltinAccessCall(
-            target, dispatchResolvers);
-      };
-  contextOut.resultFileBuiltinContext.isStringExpr =
-      [&](const Expr &target) {
-        return this->isStringExprForArgumentValidation(target,
-                                                       dispatchResolvers);
-      };
+  contextOut.resultFileBuiltinContext.isStringExpr = [&](const Expr &target) {
+    return nameResolver_.isStringExprForArgumentValidation(target, dispatchResolvers);
+  };
 }
 
-void SemanticsValidator::prepareExprCountCapacityBuiltinContext(
+void TypeCheckerExprs::prepareExprCountCapacityBuiltinContext(
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     ExprCountCapacityBuiltinContext &contextOut) {
   contextOut = {};
@@ -45,28 +39,24 @@ void SemanticsValidator::prepareExprCountCapacityBuiltinContext(
   contextOut.dispatchResolvers = &dispatchResolvers;
 }
 
-void SemanticsValidator::prepareExprNamedArgumentBuiltinContext(
+void TypeCheckerExprs::prepareExprNamedArgumentBuiltinContext(
     bool hasVectorHelperCallResolution,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     ExprNamedArgumentBuiltinContext &contextOut) {
   contextOut = {};
   contextOut.hasVectorHelperCallResolution = hasVectorHelperCallResolution;
   contextOut.isNamedArgsPackMethodAccessCall = [&](const Expr &target) {
-    return this->isNamedArgsPackMethodAccessCall(target, dispatchResolvers);
+    return nameResolver_.isNamedArgsPackMethodAccessCall(target, dispatchResolvers);
   };
-  contextOut.isNamedArgsPackWrappedFileBuiltinAccessCall =
-      [&](const Expr &target) {
-        return this->isNamedArgsPackWrappedFileBuiltinAccessCall(
-            target, dispatchResolvers);
-      };
-  contextOut.isArrayNamespacedVectorCountCompatibilityCall =
-      [&](const Expr &target) {
-        return this->isArrayNamespacedVectorCountCompatibilityCall(
-            target, dispatchResolvers);
-      };
+  contextOut.isNamedArgsPackWrappedFileBuiltinAccessCall = [&](const Expr &target) {
+    return nameResolver_.isNamedArgsPackWrappedFileBuiltinAccessCall(target, dispatchResolvers);
+  };
+  contextOut.isArrayNamespacedVectorCountCompatibilityCall = [&](const Expr &target) {
+    return nameResolver_.isArrayNamespacedVectorCountCompatibilityCall(target, dispatchResolvers);
+  };
 }
 
-void SemanticsValidator::prepareExprLateMapSoaBuiltinContext(
+void TypeCheckerExprs::prepareExprLateMapSoaBuiltinContext(
     bool shouldBuiltinValidateBareKeyValueContainsCall,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     ExprLateMapSoaBuiltinContext &contextOut) {
@@ -84,7 +74,7 @@ void SemanticsValidator::prepareExprLateMapSoaBuiltinContext(
   contextOut.dispatchResolvers = &dispatchResolvers;
 }
 
-void SemanticsValidator::prepareExprLateFallbackBuiltinContext(
+void TypeCheckerExprs::prepareExprLateFallbackBuiltinContext(
     bool isStdNamespacedVectorAccessCall,
     bool shouldAllowStdAccessCompatibilityFallback,
     bool hasStdNamespacedVectorAccessDefinition,
@@ -120,14 +110,14 @@ void SemanticsValidator::prepareExprLateFallbackBuiltinContext(
             collection_helpers::isCollectionFamilyRoot(receiverPath, collection_helpers::CollectionFamily::String)) {
           return false;
         }
-        return structNames_.count(receiverPath) > 0;
+        return state_.structNames.count(receiverPath) > 0;
       };
   contextOut.collectionAccessFallbackContext.dispatchResolvers =
       &dispatchResolvers;
   contextOut.dispatchResolvers = &dispatchResolvers;
 }
 
-void SemanticsValidator::prepareExprLateCallCompatibilityContext(
+void TypeCheckerExprs::prepareExprLateCallCompatibilityContext(
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     ExprLateCallCompatibilityContext &contextOut) {
   contextOut = {};

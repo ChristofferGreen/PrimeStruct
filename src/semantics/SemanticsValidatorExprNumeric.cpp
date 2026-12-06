@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "SemanticsValidatorExprNumericInternal.h"
 
 #include "primec/support/OperatorRewriteTargets.h"
@@ -11,13 +13,14 @@ using detail::NumericCategory;
 using detail::NumericDomain;
 using detail::NumericInfo;
 
-bool SemanticsValidator::validateNumericBuiltinExpr(const std::vector<ParameterInfo> &params,
-                                                    const std::unordered_map<std::string, BindingInfo> &locals,
-                                                    const Expr &expr,
-                                                    bool &handled) {
+bool TypeCheckerExprs::validateNumericBuiltinExpr(
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const Expr &expr,
+    bool &handled) {
   handled = false;
   auto failNumericDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
 
   auto numericInfoForKind = [](ReturnKind kind) -> NumericInfo {
@@ -75,7 +78,7 @@ bool SemanticsValidator::validateNumericBuiltinExpr(const std::vector<ParameterI
     return returnKindForTypeName(binding.typeName);
   };
   auto isBoolExpr = [&](const Expr &arg) -> bool {
-    ReturnKind kind = inferExprReturnKind(arg, params, locals);
+    ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
     if (kind == ReturnKind::Bool) {
       return true;
     }
@@ -105,10 +108,11 @@ bool SemanticsValidator::validateNumericBuiltinExpr(const std::vector<ParameterI
     return false;
   };
   auto isStringExpr = [&](const Expr &arg) -> bool {
-    return arg.kind == Expr::Kind::StringLiteral || inferExprReturnKind(arg, params, locals) == ReturnKind::String;
+    return arg.kind == Expr::Kind::StringLiteral ||
+           inference_.inferExprReturnKind(arg, params, locals) == ReturnKind::String;
   };
   auto isUnsignedExpr = [&](const Expr &arg) -> bool {
-    const ReturnKind kind = inferExprReturnKind(arg, params, locals);
+    const ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
     return kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8;
   };
   bool lastMixWasU8 = false;
@@ -119,7 +123,7 @@ bool SemanticsValidator::validateNumericBuiltinExpr(const std::vector<ParameterI
     bool sawWide = false;
     lastMixWasU8 = false;
     for (const auto &arg : args) {
-      ReturnKind kind = inferExprReturnKind(arg, params, locals);
+      ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
       if (kind == ReturnKind::Integer || kind == ReturnKind::Decimal || kind == ReturnKind::Complex) {
         continue;
       }
@@ -145,7 +149,7 @@ bool SemanticsValidator::validateNumericBuiltinExpr(const std::vector<ParameterI
     return sawUnsigned && sawSigned;
   };
   auto numericCategoryForExpr = [&](const Expr &arg) -> NumericCategory {
-    ReturnKind kind = inferExprReturnKind(arg, params, locals);
+    ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
     NumericInfo info = numericInfoForKind(kind);
     if (info.category != NumericCategory::Unknown) {
       return info.category;
@@ -191,7 +195,7 @@ bool SemanticsValidator::validateNumericBuiltinExpr(const std::vector<ParameterI
     return NumericCategory::Unknown;
   };
   auto numericDomainForExpr = [&](const Expr &arg) -> NumericDomain {
-    ReturnKind kind = inferExprReturnKind(arg, params, locals);
+    ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
     NumericInfo info = numericInfoForKind(kind);
     if (info.domain != NumericDomain::Unknown) {
       return info.domain;
@@ -352,7 +356,7 @@ bool SemanticsValidator::validateNumericBuiltinExpr(const std::vector<ParameterI
     std::string helperPath = primec::operatorRewriteTargetPath(
         builtin, operandType(expr.args[0]), operandType(expr.args[1]));
     if (!helperPath.empty()) {
-      operatorRewriteDemand_.insert(std::move(helperPath));
+      state_.operatorRewriteDemand.insert(std::move(helperPath));
     }
   };
   auto validateArgs = [&]() -> bool {
@@ -386,19 +390,19 @@ bool SemanticsValidator::validateNumericBuiltinExpr(const std::vector<ParameterI
         return failNumericDiagnostic("pointer arithmetic requires pointer on the left");
       }
       const Expr &offsetExpr = expr.args[1];
-      ReturnKind offsetKind = inferExprReturnKind(offsetExpr, params, locals);
+      ReturnKind offsetKind = inference_.inferExprReturnKind(offsetExpr, params, locals);
       if (offsetKind != ReturnKind::Unknown && offsetKind != ReturnKind::Int && offsetKind != ReturnKind::Int64 &&
           (offsetKind != ReturnKind::UInt64 && offsetKind != ReturnKind::UInt8)) {
         return failNumericDiagnostic("pointer arithmetic requires integer offset");
       }
     } else if (leftPointer || rightPointer) {
       return failNumericDiagnostic("arithmetic operators require numeric operands in " +
-                                   currentValidationState_.context.definitionPath);
+                                   state_.currentValidationState.context.definitionPath);
     }
     if (builtinName == "negate") {
       if (!isNumericExpr(params, locals, expr.args.front())) {
         return failNumericDiagnostic("arithmetic operators require numeric operands in " +
-                                     currentValidationState_.context.definitionPath);
+                                     state_.currentValidationState.context.definitionPath);
       }
       if (isUnsignedExpr(expr.args.front())) {
         return failNumericDiagnostic("negate does not support unsigned operands");
@@ -471,7 +475,7 @@ bool SemanticsValidator::validateNumericBuiltinExpr(const std::vector<ParameterI
       }
       if (!isNumericExpr(params, locals, expr.args[0]) || !isNumericExpr(params, locals, expr.args[1])) {
         return failNumericDiagnostic("arithmetic operators require numeric operands in " +
-                                     currentValidationState_.context.definitionPath);
+                                     state_.currentValidationState.context.definitionPath);
       }
       if (hasMixedNumericDomain(expr.args)) {
         return failNumericDiagnostic(
@@ -488,7 +492,7 @@ bool SemanticsValidator::validateNumericBuiltinExpr(const std::vector<ParameterI
       }
     } else if (leftPointer && !isNumericExpr(params, locals, expr.args[1])) {
       return failNumericDiagnostic("arithmetic operators require numeric operands in " +
-                                   currentValidationState_.context.definitionPath);
+                                   state_.currentValidationState.context.definitionPath);
     }
     return validateArgs();
   }
@@ -547,7 +551,7 @@ bool SemanticsValidator::validateNumericBuiltinExpr(const std::vector<ParameterI
     return validateArgs();
   }
 
-  if (getBuiltinClampName(expr, builtinName, allowMathBareName(expr.name))) {
+  if (getBuiltinClampName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
     handled = true;
     if (expr.args.size() != 3) {
       return failNumericDiagnostic("argument count mismatch for builtin " + builtinName);
@@ -572,7 +576,7 @@ bool SemanticsValidator::validateNumericBuiltinExpr(const std::vector<ParameterI
     return validateArgs();
   }
 
-  if (getBuiltinMinMaxName(expr, builtinName, allowMathBareName(expr.name))) {
+  if (getBuiltinMinMaxName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
     handled = true;
     if (expr.args.size() != 2) {
       return failNumericDiagnostic("argument count mismatch for builtin " + builtinName);
@@ -598,7 +602,7 @@ bool SemanticsValidator::validateNumericBuiltinExpr(const std::vector<ParameterI
     return validateArgs();
   }
 
-  if (getBuiltinAbsSignName(expr, builtinName, allowMathBareName(expr.name))) {
+  if (getBuiltinAbsSignName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
     handled = true;
     if (expr.args.size() != 1) {
       return failNumericDiagnostic("argument count mismatch for builtin " + builtinName);
@@ -612,7 +616,7 @@ bool SemanticsValidator::validateNumericBuiltinExpr(const std::vector<ParameterI
     return validateExpr(params, locals, expr.args.front());
   }
 
-  if (getBuiltinSaturateName(expr, builtinName, allowMathBareName(expr.name))) {
+  if (getBuiltinSaturateName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
     handled = true;
     if (expr.args.size() != 1) {
       return failNumericDiagnostic("argument count mismatch for builtin " + builtinName);
@@ -626,7 +630,7 @@ bool SemanticsValidator::validateNumericBuiltinExpr(const std::vector<ParameterI
     return validateExpr(params, locals, expr.args.front());
   }
 
-  if (getBuiltinMathName(expr, builtinName, allowMathBareName(expr.name))) {
+  if (getBuiltinMathName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
     handled = true;
     if (!expr.templateArgs.empty()) {
       return failNumericDiagnostic(builtinName + " does not accept template arguments");

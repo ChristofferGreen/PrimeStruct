@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 
@@ -8,7 +8,7 @@
 
 namespace primec::semantics {
 
-void SemanticsValidator::populateBuiltinCollectionDispatchStringResolver(
+void NameResolver::populateBuiltinCollectionDispatchStringResolver(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::shared_ptr<BuiltinCollectionDispatchResolvers> &state,
@@ -71,14 +71,14 @@ void SemanticsValidator::populateBuiltinCollectionDispatchStringResolver(
       auto accessOverrideDefIt =
           (isStdNamespacedVectorCompatibilityHelperPath(resolvedAccessTarget, "at") ||
            isStdNamespacedVectorCompatibilityHelperPath(resolvedAccessTarget, "at_unsafe"))
-              ? defMap_.find(resolvedAccessTarget)
-              : defMap_.end();
-      if (accessOverrideDefIt != defMap_.end() && accessOverrideDefIt->second != nullptr) {
-        if (!ensureDefinitionReturnKindReady(*accessOverrideDefIt->second)) {
+              ? state_.defMap.find(resolvedAccessTarget)
+              : state_.defMap.end();
+      if (accessOverrideDefIt != state_.defMap.end() && accessOverrideDefIt->second != nullptr) {
+        if (!host_.ensureDefinitionReturnKindReady(*accessOverrideDefIt->second)) {
           return false;
         }
-        auto accessOverrideKindIt = returnKinds_.find(resolvedAccessTarget);
-        if (accessOverrideKindIt != returnKinds_.end() &&
+        auto accessOverrideKindIt = state_.returnKinds.find(resolvedAccessTarget);
+        if (accessOverrideKindIt != state_.returnKinds.end() &&
             accessOverrideKindIt->second != ReturnKind::Unknown) {
           return accessOverrideKindIt->second == ReturnKind::String;
         }
@@ -116,13 +116,13 @@ void SemanticsValidator::populateBuiltinCollectionDispatchStringResolver(
     }
 
     const std::string resolvedTarget = resolveCalleePath(target);
-    auto defIt = defMap_.find(resolvedTarget);
-    if (defIt != defMap_.end() && defIt->second != nullptr) {
-      if (!ensureDefinitionReturnKindReady(*defIt->second)) {
+    auto defIt = state_.defMap.find(resolvedTarget);
+    if (defIt != state_.defMap.end() && defIt->second != nullptr) {
+      if (!host_.ensureDefinitionReturnKindReady(*defIt->second)) {
         return false;
       }
-      auto kindIt = returnKinds_.find(resolvedTarget);
-      if (kindIt != returnKinds_.end() && kindIt->second != ReturnKind::Unknown) {
+      auto kindIt = state_.returnKinds.find(resolvedTarget);
+      if (kindIt != state_.returnKinds.end() && kindIt->second != ReturnKind::Unknown) {
         return kindIt->second == ReturnKind::String;
       }
     }

@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
+#include "BorrowChecker.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
@@ -38,10 +40,11 @@ bool extractBuiltinSoaVectorElementTypeFromTypeText(const std::string &typeText,
   return true;
 }
 } // namespace
-bool SemanticsValidator::inferCollectionBindingFromExpr(const Expr &expr,
-                                                        const std::vector<ParameterInfo> &params,
-                                                        const std::unordered_map<std::string, BindingInfo> &locals,
-                                                        BindingInfo &bindingOut) {
+bool TypeCheckerInference::inferCollectionBindingFromExpr(
+    const Expr &expr,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    BindingInfo &bindingOut) {
   auto canonicalizeResolvedPath = [](std::string path) {
     const size_t suffix = path.find("__t");
     if (suffix != std::string::npos) {
@@ -53,8 +56,9 @@ bool SemanticsValidator::inferCollectionBindingFromExpr(const Expr &expr,
       [&](std::string resolvedPath) {
         resolvedPath = canonicalizeResolvedPath(std::move(resolvedPath));
         return isResolvedExperimentalVectorConstructorPath(resolvedPath) ||
-               (collection_helpers::isCollectionFamilyRoot(resolvedPath, collection_helpers::CollectionFamily::Vector) &&
-                hasDirectExperimentalVectorImport());
+               (collection_helpers::isCollectionFamilyRoot(
+                    resolvedPath, collection_helpers::CollectionFamily::Vector) &&
+                nameResolver_.hasDirectExperimentalVectorImport());
       };
   auto copyNamedBinding = [&](const std::string &name) -> bool {
     if (const BindingInfo *paramBinding = findParamBinding(params, name)) {
@@ -74,26 +78,26 @@ bool SemanticsValidator::inferCollectionBindingFromExpr(const Expr &expr,
   if (expr.kind != Expr::Kind::Call) return false;
   // A field that holds a collection (`bag.items`) has the collection type its declaration gives it.
   if (expr.isFieldAccess && expr.args.size() == 1) {
-    return runWithPreservedDiagnostic([&]() {
-      return resolveStructFieldBinding(params, locals, expr.args.front(), expr.name, bindingOut);
+    return diagnostics_.runWithPreservedDiagnostic([&]() {
+      return nameResolver_.resolveStructFieldBinding(
+          params, locals, expr.args.front(), expr.name, bindingOut);
     });
   }
-  std::string resolvedCollectionPath = preferredCollectionHelperResolvedPath(expr);
+  std::string resolvedCollectionPath = nameResolver_.preferredCollectionHelperResolvedPath(expr);
   if (resolvedCollectionPath.empty()) {
-    resolvedCollectionPath = resolveCalleePath(expr);
+    resolvedCollectionPath = nameResolver_.resolveCalleePath(expr);
   }
   if (!resolvedCollectionPath.empty()) {
     const std::string concreteResolvedCollectionPath =
-        resolveExprConcreteCallPath(params, locals, expr, resolvedCollectionPath);
+        nameResolver_.resolveExprConcreteCallPath(params, locals, expr, resolvedCollectionPath);
     if (!concreteResolvedCollectionPath.empty()) {
       resolvedCollectionPath = concreteResolvedCollectionPath;
     }
   }
   if (expr.templateArgs.size() == 1 &&
       (isImportedExperimentalVectorConstructorPath(resolvedCollectionPath) ||
-       (expr.name == "vector" &&
-        expr.namespacePrefix.empty() &&
-        hasDirectExperimentalVectorImport()))) {
+       (expr.name == "vector" && expr.namespacePrefix.empty() &&
+        nameResolver_.hasDirectExperimentalVectorImport()))) {
     bindingOut.typeName = "Vector";
     bindingOut.typeTemplateArg = expr.templateArgs.front();
     return true;
@@ -116,8 +120,8 @@ bool SemanticsValidator::inferCollectionBindingFromExpr(const Expr &expr,
       return true;
     }
   }
-  auto defIt = defMap_.find(resolvedCollectionPath);
-  if (defIt == defMap_.end() || defIt->second == nullptr) {
+  auto defIt = state_.defMap.find(resolvedCollectionPath);
+  if (defIt == state_.defMap.end() || defIt->second == nullptr) {
     return false;
   }
   for (const auto &transform : defIt->second->transforms) {
@@ -154,13 +158,14 @@ bool SemanticsValidator::inferCollectionBindingFromExpr(const Expr &expr,
   }
   return false;
 }
-bool SemanticsValidator::inferBuiltinCollectionValueBinding(const Expr &expr,
-                                                            const std::vector<ParameterInfo> &params,
-                                                            const std::unordered_map<std::string, BindingInfo> &locals,
-                                                            BindingInfo &bindingOut) {
+bool TypeCheckerInference::inferBuiltinCollectionValueBinding(
+    const Expr &expr,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    BindingInfo &bindingOut) {
   auto inferArrayElementType = [&](const BindingInfo &binding, std::string &elemTypeOut) {
     elemTypeOut.clear();
-    if (extractCollectionVectorElementType(binding, elemTypeOut)) {
+    if (nameResolver_.extractCollectionVectorElementType(binding, elemTypeOut)) {
       return true;
     }
     const std::string normalizedTypeName = normalizeBindingTypeName(binding.typeName);
@@ -220,13 +225,13 @@ bool SemanticsValidator::inferBuiltinCollectionValueBinding(const Expr &expr,
     }
     return false;
   }
-  std::string resolvedCallPath = preferredCollectionHelperResolvedPath(expr);
+  std::string resolvedCallPath = nameResolver_.preferredCollectionHelperResolvedPath(expr);
   if (resolvedCallPath.empty()) {
-    resolvedCallPath = resolveCalleePath(expr);
+    resolvedCallPath = nameResolver_.resolveCalleePath(expr);
   }
   if (!resolvedCallPath.empty()) {
     const std::string concreteResolvedCallPath =
-        resolveExprConcreteCallPath(params, locals, expr, resolvedCallPath);
+        nameResolver_.resolveExprConcreteCallPath(params, locals, expr, resolvedCallPath);
     if (!concreteResolvedCallPath.empty()) {
       resolvedCallPath = concreteResolvedCallPath;
     }
@@ -301,10 +306,11 @@ bool SemanticsValidator::inferBuiltinCollectionValueBinding(const Expr &expr,
   }
   return false;
 }
-bool SemanticsValidator::inferBuiltinPointerBinding(const Expr &expr,
-                                                    const std::vector<ParameterInfo> &params,
-                                                    const std::unordered_map<std::string, BindingInfo> &locals,
-                                                    BindingInfo &bindingOut) {
+bool TypeCheckerInference::inferBuiltinPointerBinding(
+    const Expr &expr,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    BindingInfo &bindingOut) {
   std::function<bool(const Expr &, std::string &)> resolvePointerTargetType;
   resolvePointerTargetType = [&](const Expr &candidate, std::string &targetOut) -> bool {
     auto formatBindingType = [](const BindingInfo &binding) -> std::string {
@@ -343,7 +349,7 @@ bool SemanticsValidator::inferBuiltinPointerBinding(const Expr &expr,
       if (target.kind == Expr::Kind::Call && target.isFieldAccess && target.args.size() == 1) {
         // `location(this.state)`: the pointee is the field's declared type.
         BindingInfo fieldBinding;
-        if (!resolveStructFieldBinding(
+        if (!nameResolver_.resolveStructFieldBinding(
                 params, locals, target.args.front(), target.name, fieldBinding)) {
           return false;
         }
@@ -458,11 +464,12 @@ bool SemanticsValidator::inferBuiltinPointerBinding(const Expr &expr,
   bindingOut.typeTemplateArg = targetType;
   return true;
 }
-bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
-                                                     const std::vector<ParameterInfo> &params,
-                                                     const std::unordered_map<std::string, BindingInfo> &locals,
-                                                     BindingInfo &bindingOut,
-                                                     const Expr *bindingExpr) {
+bool TypeCheckerInference::inferCallInitializerBinding(
+    const Expr &initializer,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    BindingInfo &bindingOut,
+    const Expr *bindingExpr) {
   if (initializer.kind != Expr::Kind::Call) return false;
   const Expr *initializerExprForInference = &initializer;
   auto isResolvedKeyValueConstructorPath = [](std::string resolvedPath) {
@@ -473,8 +480,8 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
         if (initializer.templateArgs.empty()) {
           return;
         }
-        const auto defIt = defMap_.find(resolvedPath);
-        if (defIt == defMap_.end() || defIt->second == nullptr ||
+        const auto defIt = state_.defMap.find(resolvedPath);
+        if (defIt == state_.defMap.end() || defIt->second == nullptr ||
             defIt->second->templateArgs.empty()) {
           return;
         }
@@ -521,8 +528,8 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
     return true;
   };
   auto inferDeclaredDirectCallBinding = [&](const std::string &resolvedPath) -> bool {
-    const auto defIt = defMap_.find(resolvedPath);
-    if (defIt == defMap_.end() || defIt->second == nullptr) {
+    const auto defIt = state_.defMap.find(resolvedPath);
+    if (defIt == state_.defMap.end() || defIt->second == nullptr) {
       return false;
     }
     auto finish = [&]() {
@@ -545,8 +552,8 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
         bindingOut.typeTemplateArg.clear();
         return finish();
       }
-      const std::string resolvedStructPath =
-          resolveStructTypePath(normalizedReturnType, defIt->second->namespacePrefix, structNames_);
+      const std::string resolvedStructPath = resolveStructTypePath(
+          normalizedReturnType, defIt->second->namespacePrefix, state_.structNames);
       if (!resolvedStructPath.empty()) {
         bindingOut.typeName = resolvedStructPath;
         bindingOut.typeTemplateArg.clear();
@@ -569,13 +576,13 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
     if (candidate.kind != Expr::Kind::Call || candidate.args.size() != 1) {
       return false;
     }
-    std::string resolvedPath = preferredCollectionHelperResolvedPath(candidate);
+    std::string resolvedPath = nameResolver_.preferredCollectionHelperResolvedPath(candidate);
     if (resolvedPath.empty()) {
-      resolvedPath = resolveCalleePath(candidate);
+      resolvedPath = nameResolver_.resolveCalleePath(candidate);
     }
     if (!resolvedPath.empty()) {
       const std::string concreteResolvedPath =
-          resolveExprConcreteCallPath(params, locals, candidate, resolvedPath);
+          nameResolver_.resolveExprConcreteCallPath(params, locals, candidate, resolvedPath);
       if (!concreteResolvedPath.empty()) {
         resolvedPath = concreteResolvedPath;
       }
@@ -606,13 +613,13 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
     if (candidate.kind != Expr::Kind::Call) {
       return false;
     }
-    std::string resolvedPath = preferredCollectionHelperResolvedPath(candidate);
+    std::string resolvedPath = nameResolver_.preferredCollectionHelperResolvedPath(candidate);
     if (resolvedPath.empty()) {
-      resolvedPath = resolveCalleePath(candidate);
+      resolvedPath = nameResolver_.resolveCalleePath(candidate);
     }
     if (!resolvedPath.empty()) {
       const std::string concreteResolvedPath =
-          resolveExprConcreteCallPath(params, locals, candidate, resolvedPath);
+          nameResolver_.resolveExprConcreteCallPath(params, locals, candidate, resolvedPath);
       if (!concreteResolvedPath.empty()) {
         resolvedPath = concreteResolvedPath;
       }
@@ -630,7 +637,7 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
   };
   auto inferBuiltinSoaFieldViewBinding = [&](const Expr &candidate) -> bool {
     std::string fieldName;
-    if (!isBuiltinSoaFieldViewExpr(candidate, params, locals, &fieldName) ||
+    if (!nameResolver_.isBuiltinSoaFieldViewExpr(candidate, params, locals, &fieldName) ||
         fieldName.empty() || candidate.args.empty()) {
       return false;
     }
@@ -685,26 +692,22 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
         elemTypeOut = receiverBinding.typeTemplateArg;
         return true;
       }
-      return extractExperimentalSoaVectorElementType(receiverBinding,
-                                                     elemTypeOut) &&
+      return nameResolver_.extractExperimentalSoaVectorElementType(receiverBinding, elemTypeOut) &&
              !elemTypeOut.empty();
     };
 
     std::string elemType;
-    if (!resolveSoaVectorOrExperimentalBorrowedReceiver(
-            candidate.args.front(), params, locals, resolveDirectReceiver,
-            elemType) ||
+    if (!nameResolver_.resolveSoaVectorOrExperimentalBorrowedReceiver(
+            candidate.args.front(), params, locals, resolveDirectReceiver, elemType) ||
         elemType.empty()) {
       return false;
     }
 
     std::string currentNamespace;
-    if (!currentValidationState_.context.definitionPath.empty()) {
-      const size_t slash =
-          currentValidationState_.context.definitionPath.find_last_of('/');
+    if (!state_.currentValidationState.context.definitionPath.empty()) {
+      const size_t slash = state_.currentValidationState.context.definitionPath.find_last_of('/');
       if (slash != std::string::npos && slash > 0) {
-        currentNamespace =
-            currentValidationState_.context.definitionPath.substr(0, slash);
+        currentNamespace = state_.currentValidationState.context.definitionPath.substr(0, slash);
       }
     }
     const std::string lookupNamespace =
@@ -712,9 +715,9 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
             ? candidate.args.front().namespacePrefix
             : currentNamespace;
     const std::string elementStructPath = resolveStructTypePath(
-        normalizeBindingTypeName(elemType), lookupNamespace, structNames_);
-    auto structIt = defMap_.find(elementStructPath);
-    if (elementStructPath.empty() || structIt == defMap_.end() ||
+        normalizeBindingTypeName(elemType), lookupNamespace, state_.structNames);
+    auto structIt = state_.defMap.find(elementStructPath);
+    if (elementStructPath.empty() || structIt == state_.defMap.end() ||
         structIt->second == nullptr) {
       return false;
     }
@@ -735,8 +738,8 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
       std::string fieldError;
       if (!parseBindingInfo(fieldStmt,
                             structIt->second->namespacePrefix,
-                            structNames_,
-                            importAliases_,
+                            state_.structNames,
+                            nameResolver_.importAliases(),
                             fieldBinding,
                             restrictType,
                             fieldError)) {
@@ -768,14 +771,14 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
           *bindingExpr, graphPreferredMethodResolvedInitializer, graphPreferredMethodCallReturnKind);
   const bool hasGraphPreferredMethodResolvedInitializer =
       graphMethodCallFactAvailable && !graphPreferredMethodResolvedInitializer.empty();
-  std::string preferredResolvedInitializer = hasGraphPreferredMethodResolvedInitializer
-                                                 ? graphPreferredMethodResolvedInitializer
-                                             : hasGraphPreferredResolvedInitializer
-                                                 ? graphPreferredResolvedInitializer
-                                                 : preferredCollectionHelperResolvedPath(initializer);
+  std::string preferredResolvedInitializer =
+      hasGraphPreferredMethodResolvedInitializer ? graphPreferredMethodResolvedInitializer
+      : hasGraphPreferredResolvedInitializer
+          ? graphPreferredResolvedInitializer
+          : nameResolver_.preferredCollectionHelperResolvedPath(initializer);
   if (!preferredResolvedInitializer.empty()) {
     const std::string concretePreferredResolvedInitializer =
-        resolveExprConcreteCallPath(
+        nameResolver_.resolveExprConcreteCallPath(
             params, locals, initializer, preferredResolvedInitializer);
     if (!concretePreferredResolvedInitializer.empty()) {
       preferredResolvedInitializer = concretePreferredResolvedInitializer;
@@ -801,16 +804,16 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
     }
     std::string resolvedMethodInitializer;
     bool methodBuiltin = false;
-    if (resolveMethodTarget(params,
-                            locals,
-                            initializer.namespacePrefix,
-                            initializer.args.front(),
-                            initializer.name,
-                            resolvedMethodInitializer,
-                            methodBuiltin) &&
+    if (nameResolver_.resolveMethodTarget(params,
+                                          locals,
+                                          initializer.namespacePrefix,
+                                          initializer.args.front(),
+                                          initializer.name,
+                                          resolvedMethodInitializer,
+                                          methodBuiltin) &&
         !resolvedMethodInitializer.empty()) {
       const std::string concreteResolvedMethodInitializer =
-          resolveExprConcreteCallPath(
+          nameResolver_.resolveExprConcreteCallPath(
               params, locals, initializer, resolvedMethodInitializer);
       if (!concreteResolvedMethodInitializer.empty()) {
         resolvedMethodInitializer = concreteResolvedMethodInitializer;
@@ -838,14 +841,14 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
   std::string preferredResolvedInferencePath;
   if (initializerExprForInference != nullptr) {
     preferredResolvedInferencePath =
-        preferredCollectionHelperResolvedPath(*initializerExprForInference);
+        nameResolver_.preferredCollectionHelperResolvedPath(*initializerExprForInference);
     if (preferredResolvedInferencePath.empty()) {
-      preferredResolvedInferencePath = resolveCalleePath(*initializerExprForInference);
+      preferredResolvedInferencePath =
+          nameResolver_.resolveCalleePath(*initializerExprForInference);
     }
     if (!preferredResolvedInferencePath.empty()) {
-      const std::string concreteResolvedInferencePath =
-          resolveExprConcreteCallPath(
-              params, locals, *initializerExprForInference, preferredResolvedInferencePath);
+      const std::string concreteResolvedInferencePath = nameResolver_.resolveExprConcreteCallPath(
+          params, locals, *initializerExprForInference, preferredResolvedInferencePath);
       if (!concreteResolvedInferencePath.empty()) {
         preferredResolvedInferencePath = concreteResolvedInferencePath;
       }
@@ -867,13 +870,15 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
     if (!isBuiltinCollectionCall && !resolvedInferencePath.empty()) {
       BindingInfo resolvedCollectionBinding;
       if (inferResolvedCallBinding(resolvedInferencePath, resolvedCollectionBinding) &&
-          !normalizeCollectionTypePath(bindingTypeText(resolvedCollectionBinding)).empty()) {
+          !nameResolver_.normalizeCollectionTypePath(bindingTypeText(resolvedCollectionBinding))
+               .empty()) {
         bindingOut = std::move(resolvedCollectionBinding);
         return true;
       }
     }
     std::string directStructReturn = inferStructReturnPath(*initializerExprForInference, params, locals);
-    if (!directStructReturn.empty() && normalizeCollectionTypePath(directStructReturn).empty()) {
+    if (!directStructReturn.empty() &&
+        nameResolver_.normalizeCollectionTypePath(directStructReturn).empty()) {
       bindingOut.typeName = directStructReturn;
       bindingOut.typeTemplateArg.clear();
       return true;
@@ -910,7 +915,7 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
       std::vector<std::string> keyValueArgs;
       const std::string keyValueAlias = mapCollectionAliasToken();
       if (!keyValueAlias.empty() &&
-          resolveCallCollectionTemplateArgs(
+          nameResolver_.resolveCallCollectionTemplateArgs(
               *initializerExprForInference, keyValueAlias, params, locals, keyValueArgs) &&
           keyValueArgs.size() == 2) {
         bindingOut.typeName = "map";
@@ -954,13 +959,13 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
     }
     if (!hasGraphPreferredResolvedInitializer) {
       std::string fallbackPreferredResolvedInitializerPath =
-          preferredCollectionHelperResolvedPath(initializer);
+          nameResolver_.preferredCollectionHelperResolvedPath(initializer);
       if (fallbackPreferredResolvedInitializerPath.empty()) {
-        fallbackPreferredResolvedInitializerPath = resolveCalleePath(initializer);
+        fallbackPreferredResolvedInitializerPath = nameResolver_.resolveCalleePath(initializer);
       }
       if (!fallbackPreferredResolvedInitializerPath.empty()) {
         const std::string concreteFallbackPreferredResolvedInitializerPath =
-            resolveExprConcreteCallPath(
+            nameResolver_.resolveExprConcreteCallPath(
                 params, locals, initializer, fallbackPreferredResolvedInitializerPath);
         if (!concreteFallbackPreferredResolvedInitializerPath.empty()) {
           fallbackPreferredResolvedInitializerPath =
@@ -982,7 +987,8 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
     }
     std::string inferredStruct = inferStructReturnPath(initializer, params, locals);
     if (!inferredStruct.empty()) {
-      const std::string normalizedCollectionType = normalizeCollectionTypePath(inferredStruct);
+      const std::string normalizedCollectionType =
+          nameResolver_.normalizeCollectionTypePath(inferredStruct);
       if (!normalizedCollectionType.empty()) {
         const bool keepExperimentalCollectionPath =
             isLegacyExperimentalVectorCompatibilityPath(inferredStruct) ||
@@ -1005,11 +1011,11 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
         bindingOut.typeTemplateArg.clear();
         if (initializerExprForInference != nullptr) {
           std::vector<std::string> collectionArgs;
-          if (resolveCallCollectionTemplateArgs(*initializerExprForInference,
-                                               bindingOut.typeName,
-                                               params,
-                                               locals,
-                                               collectionArgs) &&
+          if (nameResolver_.resolveCallCollectionTemplateArgs(*initializerExprForInference,
+                                                              bindingOut.typeName,
+                                                              params,
+                                                              locals,
+                                                              collectionArgs) &&
               !collectionArgs.empty()) {
             bindingOut.typeTemplateArg = joinTemplateArgs(collectionArgs);
             return true;
@@ -1025,11 +1031,8 @@ bool SemanticsValidator::inferCallInitializerBinding(const Expr &initializer,
           } else if (isKeyValueSurfaceTypeName(collectionName) &&
                      initializerExprForInference->templateArgs.size() == 2) {
             std::vector<std::string> collectionArgs;
-            if (!resolveCallCollectionTemplateArgs(*initializerExprForInference,
-                                                   "map",
-                                                   params,
-                                                   locals,
-                                                   collectionArgs) ||
+            if (!nameResolver_.resolveCallCollectionTemplateArgs(
+                    *initializerExprForInference, "map", params, locals, collectionArgs) ||
                 collectionArgs.size() != 2) {
               return false;
             }

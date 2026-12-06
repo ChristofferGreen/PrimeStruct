@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 
@@ -6,7 +7,7 @@
 
 namespace primec::semantics {
 
-bool SemanticsValidator::prepareExprMethodCompatibilitySetup(
+bool TypeCheckerExprs::prepareExprMethodCompatibilitySetup(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -18,7 +19,7 @@ bool SemanticsValidator::prepareExprMethodCompatibilitySetup(
     ExprMethodCompatibilitySetup &setupOut) {
   setupOut = {};
   auto failMethodCompatibilityDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   if (hasVectorHelperCallResolution) {
     resolved = vectorHelperCallResolvedPath;
@@ -28,7 +29,7 @@ bool SemanticsValidator::prepareExprMethodCompatibilitySetup(
   }
 
   const std::string methodReflectionTarget =
-      describeMethodReflectionTarget(params, locals, expr);
+      nameResolver_.describeMethodReflectionTarget(params, locals, expr);
   if (!methodReflectionTarget.empty()) {
     if (methodReflectionTarget == "meta.object" ||
         methodReflectionTarget == "meta.table") {
@@ -45,7 +46,7 @@ bool SemanticsValidator::prepareExprMethodCompatibilitySetup(
           "unsupported reflection metadata query: " + methodReflectionTarget);
     }
   }
-  if (defMap_.count(resolved) == 0) {
+  if (state_.defMap.count(resolved) == 0) {
     if (isReflectionMetadataQueryPath(resolved)) {
       return failMethodCompatibilityDiagnostic(
           "reflection metadata queries are compile-time only and not yet "
@@ -64,15 +65,13 @@ bool SemanticsValidator::prepareExprMethodCompatibilitySetup(
       }
     }
   }
-  if (!expr.isMethodCall &&
-      isArrayNamespacedVectorCountCompatibilityCall(
-          expr, dispatchBootstrap.dispatchResolvers)) {
+  if (!expr.isMethodCall && nameResolver_.isArrayNamespacedVectorCountCompatibilityCall(
+                                expr, dispatchBootstrap.dispatchResolvers)) {
     return failMethodCompatibilityDiagnostic("unknown call target: /array/count");
   }
-  if (!expr.isMethodCall &&
-      isArrayNamespacedVectorAccessCompatibilityCall(
-          expr, dispatchBootstrap.dispatchResolvers)) {
-    std::string compatibilityPath = resolveCalleePath(expr);
+  if (!expr.isMethodCall && nameResolver_.isArrayNamespacedVectorAccessCompatibilityCall(
+                                expr, dispatchBootstrap.dispatchResolvers)) {
+    std::string compatibilityPath = nameResolver_.resolveCalleePath(expr);
     if (compatibilityPath.empty()) {
       compatibilityPath = expr.name;
       if (!compatibilityPath.empty() && compatibilityPath.front() != '/') {
@@ -83,8 +82,9 @@ bool SemanticsValidator::prepareExprMethodCompatibilitySetup(
                                              compatibilityPath);
   }
   if (!expr.isMethodCall) {
-    const std::string removedKeyValueCompatibilityPath = directKeyValueHelperCompatibilityPath(
-        expr, params, locals, dispatchBootstrap.dispatchResolverAdapters);
+    const std::string removedKeyValueCompatibilityPath =
+        nameResolver_.directKeyValueHelperCompatibilityPath(
+            expr, params, locals, dispatchBootstrap.dispatchResolverAdapters);
     if (!removedKeyValueCompatibilityPath.empty()) {
       return failMethodCompatibilityDiagnostic("unknown call target: " +
                                                removedKeyValueCompatibilityPath);
@@ -129,7 +129,7 @@ bool SemanticsValidator::prepareExprMethodCompatibilitySetup(
         collection_helpers::isCollectionFamilyRoot(receiverPath, collection_helpers::CollectionFamily::Map) || collection_helpers::isCollectionFamilyRoot(receiverPath, collection_helpers::CollectionFamily::String)) {
       return false;
     }
-    return structNames_.count(receiverPath) > 0;
+    return state_.structNames.count(receiverPath) > 0;
   };
   setupOut.unavailableMethodDiagnostic =
       [](const std::string &resolvedPath) -> std::string {

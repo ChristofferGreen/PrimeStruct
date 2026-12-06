@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
@@ -142,8 +142,8 @@ std::string firstMatchingPath(const std::vector<std::string> &candidates,
 
 }  // namespace
 
-std::string SemanticsValidator::inferMethodCollectionTypePathFromTypeText(
-    const std::string &typeText) const {
+std::string
+NameResolver::inferMethodCollectionTypePathFromTypeText(const std::string &typeText) const {
   const std::string normalizedType = normalizeBindingTypeName(typeText);
   std::string normalizedCollectionType = normalizeCollectionTypePath(normalizedType);
   if (!normalizedCollectionType.empty()) {
@@ -179,8 +179,8 @@ std::string SemanticsValidator::inferMethodCollectionTypePathFromTypeText(
   return {};
 }
 
-std::string SemanticsValidator::resolveMethodStructTypePath(const std::string &typeName,
-                                                            const std::string &namespacePrefix) const {
+std::string NameResolver::resolveMethodStructTypePath(const std::string &typeName,
+                                                      const std::string &namespacePrefix) const {
   if (typeName.empty()) {
     return {};
   }
@@ -191,20 +191,20 @@ std::string SemanticsValidator::resolveMethodStructTypePath(const std::string &t
   while (true) {
     if (!current.empty()) {
       std::string scoped = current + "/" + typeName;
-      if (structNames_.count(scoped) > 0) {
+      if (state_.structNames.count(scoped) > 0) {
         return scoped;
       }
       if (current.size() > typeName.size()) {
         const size_t start = current.size() - typeName.size();
         if (start > 0 && current[start - 1] == '/' &&
             current.compare(start, typeName.size(), typeName) == 0 &&
-            structNames_.count(current) > 0) {
+            state_.structNames.count(current) > 0) {
           return current;
         }
       }
     } else {
       std::string root = "/" + typeName;
-      if (structNames_.count(root) > 0) {
+      if (state_.structNames.count(root) > 0) {
         return root;
       }
     }
@@ -225,25 +225,25 @@ std::string SemanticsValidator::resolveMethodStructTypePath(const std::string &t
   return {};
 }
 
-const std::set<std::string> &SemanticsValidator::definitionFamilyPathIndex() const {
+const std::set<std::string> &NameResolver::definitionFamilyPathIndex() const {
   if (!definitionFamilyPathIndexValid_) {
     definitionFamilyPathIndex_.clear();
     // A namespace definition only groups paths: it is no name to resolve a call to.
     std::set<std::string> namespacePaths;
-    for (const auto &def : program_.definitions) {
+    for (const auto &def : state_.program.definitions) {
       if (std::any_of(def.transforms.begin(), def.transforms.end(), [](const Transform &transform) {
             return transform.name == "namespace";
           })) {
         namespacePaths.insert(def.fullPath);
       }
     }
-    for (const auto &[resolvedPath, params] : paramsByDef_) {
+    for (const auto &[resolvedPath, params] : state_.paramsByDef) {
       (void)params;
       if (namespacePaths.count(resolvedPath) == 0) {
         definitionFamilyPathIndex_.insert(resolvedPath);
       }
     }
-    for (const auto &def : program_.definitions) {
+    for (const auto &def : state_.program.definitions) {
       if (namespacePaths.count(def.fullPath) == 0) {
         definitionFamilyPathIndex_.insert(def.fullPath);
       }
@@ -280,13 +280,13 @@ bool matchesFamilyPathAgainstIndex(const std::set<std::string> &sortedPaths,
 // scan-over-program_.definitions-or-paramsByDef_ pattern with their own
 // exact-match/prefix-set combination instead of calling
 // hasDefinitionFamilyPath() directly.
-bool SemanticsValidator::anyDefinitionFamilyPathStartsWith(const std::string &prefix) const {
+bool NameResolver::anyDefinitionFamilyPathStartsWith(const std::string &prefix) const {
   return anyIndexedPathStartsWith(definitionFamilyPathIndex(), prefix);
 }
 
-bool SemanticsValidator::hasDefinitionFamilyPath(std::string_view path) const {
+bool NameResolver::hasDefinitionFamilyPath(std::string_view path) const {
   const std::string pathText(path);
-  if (defMap_.count(pathText) > 0 || paramsByDef_.count(pathText) > 0) {
+  if (state_.defMap.count(pathText) > 0 || state_.paramsByDef.count(pathText) > 0) {
     return true;
   }
   const std::string baseFamilyPath = [&]() {
@@ -299,8 +299,7 @@ bool SemanticsValidator::hasDefinitionFamilyPath(std::string_view path) const {
     return pathText.substr(0, specializationSuffix);
   }();
   if (baseFamilyPath != pathText &&
-      (defMap_.count(baseFamilyPath) > 0 ||
-       paramsByDef_.count(baseFamilyPath) > 0)) {
+      (state_.defMap.count(baseFamilyPath) > 0 || state_.paramsByDef.count(baseFamilyPath) > 0)) {
     return true;
   }
   const std::set<std::string> &index = definitionFamilyPathIndex();
@@ -314,9 +313,8 @@ bool SemanticsValidator::hasDefinitionFamilyPath(std::string_view path) const {
   return false;
 }
 
-std::string SemanticsValidator::preferredFileHelperTarget(
-    std::string_view helperName,
-    std::string_view currentDefinitionPath) const {
+std::string NameResolver::preferredFileHelperTarget(std::string_view helperName,
+                                                    std::string_view currentDefinitionPath) const {
   helperName = normalizeFileHelperName(helperName);
   const std::string builtinPath = "/file/" + std::string(helperName);
   if (helperName != "write" && helperName != "write_line" && helperName != "close") {
@@ -342,7 +340,7 @@ std::string SemanticsValidator::preferredFileHelperTarget(
   return preferred.empty() ? builtinPath : preferred;
 }
 
-std::string SemanticsValidator::preferredFileErrorHelperTarget(std::string_view helperName) const {
+std::string NameResolver::preferredFileErrorHelperTarget(std::string_view helperName) const {
   helperName = normalizeFileErrorHelperName(helperName);
   const StdlibSurfaceMetadata *metadata =
       findStdlibSurfaceMetadata(StdlibSurfaceId::FileErrorHelpers);
@@ -369,36 +367,36 @@ std::string SemanticsValidator::preferredFileErrorHelperTarget(std::string_view 
   return helperName == "why" ? "/file_error/why" : std::string{};
 }
 
-std::string SemanticsValidator::preferredImageErrorHelperTarget(std::string_view helperName) const {
+std::string NameResolver::preferredImageErrorHelperTarget(std::string_view helperName) const {
   if (helperName == "why") {
-    if (defMap_.count("/std/image/ImageError/why") > 0) {
+    if (state_.defMap.count("/std/image/ImageError/why") > 0) {
       return "/std/image/ImageError/why";
     }
-    if (defMap_.count("/ImageError/why") > 0) {
+    if (state_.defMap.count("/ImageError/why") > 0) {
       return "/ImageError/why";
     }
     return {};
   }
   if (helperName == "status") {
-    if (defMap_.count("/std/image/ImageError/status") > 0) {
+    if (state_.defMap.count("/std/image/ImageError/status") > 0) {
       return "/std/image/ImageError/status";
     }
-    if (defMap_.count("/ImageError/status") > 0) {
+    if (state_.defMap.count("/ImageError/status") > 0) {
       return "/ImageError/status";
     }
-    if (defMap_.count("/std/image/imageErrorStatus") > 0) {
+    if (state_.defMap.count("/std/image/imageErrorStatus") > 0) {
       return "/std/image/imageErrorStatus";
     }
     return {};
   }
   if (helperName == "result") {
-    if (defMap_.count("/std/image/ImageError/result") > 0) {
+    if (state_.defMap.count("/std/image/ImageError/result") > 0) {
       return "/std/image/ImageError/result";
     }
-    if (defMap_.count("/ImageError/result") > 0) {
+    if (state_.defMap.count("/ImageError/result") > 0) {
       return "/ImageError/result";
     }
-    if (defMap_.count("/std/image/imageErrorResult") > 0) {
+    if (state_.defMap.count("/std/image/imageErrorResult") > 0) {
       return "/std/image/imageErrorResult";
     }
     return {};
@@ -406,7 +404,7 @@ std::string SemanticsValidator::preferredImageErrorHelperTarget(std::string_view
   return {};
 }
 
-std::string SemanticsValidator::preferredContainerErrorHelperTarget(std::string_view helperName) const {
+std::string NameResolver::preferredContainerErrorHelperTarget(std::string_view helperName) const {
   const std::string key(helperName);
   if (const auto cached = containerErrorHelperTargetCache_.find(key);
       cached != containerErrorHelperTargetCache_.end()) {
@@ -427,9 +425,9 @@ std::string SemanticsValidator::preferredContainerErrorHelperTarget(std::string_
   return target;
 }
 
-std::string SemanticsValidator::preferredGfxErrorHelperTarget(
-    std::string_view helperName,
-    const std::string &resolvedStructPath) const {
+std::string
+NameResolver::preferredGfxErrorHelperTarget(std::string_view helperName,
+                                            const std::string &resolvedStructPath) const {
   const StdlibSurfaceMetadata *metadata =
       findStdlibSurfaceMetadata(StdlibSurfaceId::GfxErrorHelpers);
   if (metadata == nullptr) {
@@ -490,7 +488,7 @@ std::string SemanticsValidator::preferredGfxErrorHelperTarget(
   });
 }
 
-std::string SemanticsValidator::preferredKeyValueMethodTargetForCall(
+std::string NameResolver::preferredKeyValueMethodTargetForCall(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &receiverExpr,
@@ -559,13 +557,12 @@ std::string SemanticsValidator::preferredKeyValueMethodTargetForCall(
     if (isWrappedArgsPackAccess(candidate)) {
       return true;
     }
-    const std::string previousError = error_;
-    error_.clear();
+    const std::string previousError = diagnostics_.error();
+    diagnostics_.error().clear();
     std::string inferredTypeText;
-    const bool inferred =
-        inferQueryExprTypeText(candidate, params, locals, inferredTypeText);
-    error_.clear();
-    error_ = previousError;
+    const bool inferred = host_.inferQueryExprTypeText(candidate, params, locals, inferredTypeText);
+    diagnostics_.error().clear();
+    diagnostics_.error() = previousError;
     return inferred && isWrappedKeyValueTypeText(inferredTypeText);
   };
   auto borrowedHelperNameForReceiver = [&](std::string selectedHelperName) {
@@ -614,14 +611,14 @@ std::string SemanticsValidator::preferredKeyValueMethodTargetForCall(
   return preferredCanonicalExperimentalKeyValueHelperTarget(selectedHelperName);
 }
 
-std::string SemanticsValidator::preferredBufferMethodTargetForCall(
+std::string NameResolver::preferredBufferMethodTargetForCall(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &receiverExpr,
     const std::string &helperName) {
   auto helperForBasePath = [&](std::string_view basePath) -> std::string {
     const std::string helperPath = std::string(basePath) + "/" + helperName;
-    if (defMap_.count(helperPath) > 0) {
+    if (state_.defMap.count(helperPath) > 0) {
       return helperPath;
     }
     return {};
@@ -639,7 +636,7 @@ std::string SemanticsValidator::preferredBufferMethodTargetForCall(
       }
     }
     if (candidateTypeText.empty() &&
-        inferQueryExprTypeText(candidate, params, locals, candidateTypeText) &&
+        host_.inferQueryExprTypeText(candidate, params, locals, candidateTypeText) &&
         !candidateTypeText.empty()) {
       candidateTypeText = normalizeBindingTypeName(candidateTypeText);
     }

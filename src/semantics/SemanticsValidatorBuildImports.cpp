@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
 #include "primec/support/StdlibSurfaceRegistry.h"
@@ -191,7 +191,7 @@ bool exprMentionsName(const Expr &expr, const std::string &name) {
 
 } // namespace
 
-bool SemanticsValidator::reportAmbiguousImportUses(
+bool NameResolver::reportAmbiguousImportUses(
     const std::function<bool(const std::string &, const Definition *)> &addDiagnostic) {
   std::vector<std::string> names;
   for (const auto &entry : ambiguousImportAliases_) {
@@ -200,10 +200,10 @@ bool SemanticsValidator::reportAmbiguousImportUses(
   std::sort(names.begin(), names.end());
   for (const std::string &name : names) {
     const std::vector<std::string> &paths = ambiguousImportAliases_.at(name);
-    for (const Definition &def : program_.definitions) {
+    for (const Definition &def : state_.program.definitions) {
       // A definition inside one of the exporting modules, or one that defines the name next to itself, resolves
       // the bare name locally.
-      if (defMap_.count(def.namespacePrefix + "/" + name) > 0 ||
+      if (state_.defMap.count(def.namespacePrefix + "/" + name) > 0 ||
           std::any_of(paths.begin(), paths.end(), [&](const std::string &path) {
             return path.compare(0, path.find_last_of('/'), def.namespacePrefix) == 0;
           })) {
@@ -236,18 +236,18 @@ bool SemanticsValidator::reportAmbiguousImportUses(
   return true;
 }
 
-bool SemanticsValidator::buildImportAliases() {
+bool NameResolver::buildImportAliases() {
   directImportAliases_.clear();
   transitiveImportAliases_.clear();
   importAliases_.clear();
   ambiguousImportAliases_.clear();
   std::vector<SemanticDiagnosticRecord> importDiagnosticRecords;
-  const bool collectImportDiagnostics = shouldCollectStructuredDiagnostics();
+  const bool collectImportDiagnostics = diagnostics_.shouldCollectStructuredDiagnostics();
   auto failImportDiagnostic = [&](std::string message, const Definition *relatedDef = nullptr) -> bool {
     if (relatedDef != nullptr) {
-      return failDefinitionDiagnostic(*relatedDef, std::move(message));
+      return diagnostics_.failDefinitionDiagnostic(*relatedDef, std::move(message));
     }
-    return failUncontextualizedDiagnostic(std::move(message));
+    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
   };
 
   auto addImportDiagnostic = [&](const std::string &message, const Definition *relatedDef = nullptr) {
@@ -265,7 +265,7 @@ bool SemanticsValidator::buildImportAliases() {
       related.label = "definition: " + relatedDef->fullPath;
       record.relatedSpans.push_back(std::move(related));
     }
-    rememberFirstCollectedDiagnosticMessage(message);
+    diagnostics_.rememberFirstCollectedDiagnosticMessage(message);
     importDiagnosticRecords.push_back(std::move(record));
     // Collect mode: keep scanning the remaining imports. Every call site
     // already skips past the offending import (continue/break) after a
@@ -297,7 +297,7 @@ bool SemanticsValidator::buildImportAliases() {
     if (targetPrefix.size() >= 2 && targetPrefix.compare(targetPrefix.size() - 2, 2, "/*") == 0) {
       targetPrefix.erase(targetPrefix.size() - 2);
     }
-    const auto &allImportPaths = validationPlan_->imports.directImportPaths;
+    const auto &allImportPaths = state_.validationPlan->imports.directImportPaths;
     for (const auto &otherImport : allImportPaths) {
       if (otherImport == importPath || otherImport.rfind("/std/", 0) != 0) {
         continue;
@@ -360,16 +360,16 @@ bool SemanticsValidator::buildImportAliases() {
             collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName);
         const std::string soaVectorTypeName(collection_paths::kSoaVectorTypeName);
         const std::string soaVectorPrefix = soaVectorPath + "__";
-        auto defIt = defMap_.find(soaVectorPath);
-        if (defIt == defMap_.end() || defIt->second == nullptr) {
-          for (const auto &[path, defPtr] : defMap_) {
+        auto defIt = state_.defMap.find(soaVectorPath);
+        if (defIt == state_.defMap.end() || defIt->second == nullptr) {
+          for (const auto &[path, defPtr] : state_.defMap) {
             if (defPtr != nullptr && path.rfind(soaVectorPrefix, 0) == 0) {
-              defIt = defMap_.find(path);
+              defIt = state_.defMap.find(path);
               break;
             }
           }
         }
-        if (defIt != defMap_.end() && defIt->second != nullptr) {
+        if (defIt != state_.defMap.end() && defIt->second != nullptr) {
           targetAliases[soaVectorTypeName] = soaVectorPath;
           importAliases_[soaVectorTypeName] = soaVectorPath;
           sawAlias = true;
@@ -390,9 +390,9 @@ bool SemanticsValidator::buildImportAliases() {
         }
         const std::string vectorPath =
             canonicalVectorTypeIdentityPrefix() + "Vector";
-        auto defIt = defMap_.find(vectorPath);
-        if (defIt == defMap_.end() || defIt->second == nullptr ||
-            publicDefinitions_.count(vectorPath) == 0) {
+        auto defIt = state_.defMap.find(vectorPath);
+        if (defIt == state_.defMap.end() || defIt->second == nullptr ||
+            state_.publicDefinitions.count(vectorPath) == 0) {
           return false;
         }
         targetAliases["Vector"] = vectorPath;
@@ -443,7 +443,7 @@ bool SemanticsValidator::buildImportAliases() {
     return true;
   };
 
-  const auto &importPaths = validationPlan_->imports.directImportPaths;
+  const auto &importPaths = state_.validationPlan->imports.directImportPaths;
   for (const auto &importPath : importPaths) {
     if (isDirectCollectionVectorImportPath(importPath)) {
       if (!addImportDiagnostic(directCollectionVectorImportDiagnostic())) {
@@ -497,8 +497,8 @@ bool SemanticsValidator::buildImportAliases() {
           sawInternalVectorWildcardAliases;
       bool importError = false;
       std::vector<std::string> matchingPaths;
-      matchingPaths.reserve(defMap_.size());
-      for (const auto &[path, defPtr] : defMap_) {
+      matchingPaths.reserve(state_.defMap.size());
+      for (const auto &[path, defPtr] : state_.defMap) {
         if (defPtr == nullptr || path.rfind(scopedPrefix, 0) != 0) {
           continue;
         }
@@ -506,16 +506,16 @@ bool SemanticsValidator::buildImportAliases() {
       }
       std::sort(matchingPaths.begin(), matchingPaths.end());
       for (const auto &path : matchingPaths) {
-        auto defIt = defMap_.find(path);
-        if (defIt == defMap_.end() || defIt->second == nullptr) {
+        auto defIt = state_.defMap.find(path);
+        if (defIt == state_.defMap.end() || defIt->second == nullptr) {
           continue;
         }
-        DefinitionContextScope definitionScope(*this, *defIt->second);
+        SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, *defIt->second);
         const std::string remainder = path.substr(scopedPrefix.size());
         if (remainder.empty() || remainder.find('/') != std::string::npos) {
           continue;
         }
-        if (publicDefinitions_.count(path) == 0) {
+        if (state_.publicDefinitions.count(path) == 0) {
           continue;
         }
         sawImmediateDefinition = true;
@@ -548,8 +548,8 @@ bool SemanticsValidator::buildImportAliases() {
           break;
         }
         const std::string rootPath = "/" + remainder;
-        auto rootIt = defMap_.find(rootPath);
-        if (rootIt != defMap_.end()) {
+        auto rootIt = state_.defMap.find(rootPath);
+        if (rootIt != state_.defMap.end()) {
           if (!addImportDiagnostic("import creates name conflict: " + remainder, rootIt->second)) {
             return false;
           }
@@ -577,10 +577,10 @@ bool SemanticsValidator::buildImportAliases() {
       }
       // A module of templates only has no definition left when nothing instantiated them; importing it is still valid.
       if (!sawImmediateDefinition) {
-        const auto templateIt = std::lower_bound(program_.templateDefinitionPaths.begin(),
-                                                 program_.templateDefinitionPaths.end(),
+        const auto templateIt = std::lower_bound(state_.program.templateDefinitionPaths.begin(),
+                                                 state_.program.templateDefinitionPaths.end(),
                                                  scopedPrefix);
-        if (templateIt != program_.templateDefinitionPaths.end() &&
+        if (templateIt != state_.program.templateDefinitionPaths.end() &&
             templateIt->rfind(scopedPrefix, 0) == 0) {
           sawImmediateDefinition = true;
         }
@@ -599,7 +599,8 @@ bool SemanticsValidator::buildImportAliases() {
         // just because the closure scan's syntactic matches (if any)
         // didn't survive - e.g. a source-level name that collides with an
         // unrelated compiler builtin of the same spelling.
-        if (lazyStdlibModuleKeys_ != nullptr && lazyStdlibModuleKeys_->count(prefix) > 0) {
+        if (state_.lazyStdlibModuleKeys != nullptr &&
+            state_.lazyStdlibModuleKeys->count(prefix) > 0) {
           continue;
         }
         // Report the canonical wildcard spelling: `import /foo` is
@@ -622,7 +623,7 @@ bool SemanticsValidator::buildImportAliases() {
     }
     const std::string aliasTargetPath = resolveStdlibSurfaceImportAliasTarget(importPath);
     if (findStdlibSurfaceImportAliasMetadata(importPath) != nullptr &&
-        defMap_.find(aliasTargetPath) == defMap_.end()) {
+        state_.defMap.find(aliasTargetPath) == state_.defMap.end()) {
       const std::string aliasName = importPath.substr(importPath.find_last_of('/') + 1);
       auto [it, inserted] = directImportAliases_.emplace(aliasName, aliasTargetPath);
       if (!inserted && it->second != aliasTargetPath) {
@@ -635,8 +636,8 @@ bool SemanticsValidator::buildImportAliases() {
       }
       continue;
     }
-    auto defIt = defMap_.find(aliasTargetPath);
-    if (defIt == defMap_.end()) {
+    auto defIt = state_.defMap.find(aliasTargetPath);
+    if (defIt == state_.defMap.end()) {
       if (!isMathBuiltinImport) {
         if (!addImportDiagnostic("unknown import path: " + importPath)) {
           return false;
@@ -644,7 +645,7 @@ bool SemanticsValidator::buildImportAliases() {
       }
       continue;
     }
-    if (publicDefinitions_.count(aliasTargetPath) == 0) {
+    if (state_.publicDefinitions.count(aliasTargetPath) == 0) {
       if (!addImportDiagnostic("import path refers to private definition: " + importPath, defIt->second)) {
         return false;
       }
@@ -667,8 +668,8 @@ bool SemanticsValidator::buildImportAliases() {
       continue;
     }
     const std::string rootPath = "/" + remainder;
-    auto rootIt = defMap_.find(rootPath);
-    if (rootIt != defMap_.end()) {
+    auto rootIt = state_.defMap.find(rootPath);
+    if (rootIt != state_.defMap.end()) {
       if (!addImportDiagnostic("import creates name conflict: " + remainder, rootIt->second)) {
         return false;
       }
@@ -687,7 +688,7 @@ bool SemanticsValidator::buildImportAliases() {
     }
   }
 
-  if (validationPlan_->imports.hasSourceImports) {
+  if (state_.validationPlan->imports.hasSourceImports) {
     auto registerTransitiveImportAlias = [&](const std::string &importPath) {
       if (importPath.empty() || importPath[0] != '/') {
         return;
@@ -710,8 +711,8 @@ bool SemanticsValidator::buildImportAliases() {
         registerInternalVectorWildcardAliases(prefix, transitiveImportAliases_);
         const std::string scopedPrefix = prefix + "/";
         std::vector<std::string> matchingPaths;
-        matchingPaths.reserve(defMap_.size());
-        for (const auto &[path, defPtr] : defMap_) {
+        matchingPaths.reserve(state_.defMap.size());
+        for (const auto &[path, defPtr] : state_.defMap) {
           if (defPtr == nullptr || path.rfind(scopedPrefix, 0) != 0) {
             continue;
           }
@@ -719,8 +720,9 @@ bool SemanticsValidator::buildImportAliases() {
         }
         std::sort(matchingPaths.begin(), matchingPaths.end());
         for (const auto &path : matchingPaths) {
-          auto defIt = defMap_.find(path);
-          if (defIt == defMap_.end() || defIt->second == nullptr || publicDefinitions_.count(path) == 0) {
+          auto defIt = state_.defMap.find(path);
+          if (defIt == state_.defMap.end() || defIt->second == nullptr ||
+              state_.publicDefinitions.count(path) == 0) {
             continue;
           }
           const std::string remainder = path.substr(scopedPrefix.size());
@@ -744,7 +746,7 @@ bool SemanticsValidator::buildImportAliases() {
             continue;
           }
           const std::string rootPath = "/" + remainder;
-          if (defMap_.find(rootPath) != defMap_.end()) {
+          if (state_.defMap.find(rootPath) != state_.defMap.end()) {
             continue;
           }
           if (ambiguousImportAliases_.count(remainder) > 0) {
@@ -759,11 +761,11 @@ bool SemanticsValidator::buildImportAliases() {
       }
       const std::string aliasTargetPath = resolveStdlibSurfaceImportAliasTarget(importPath);
       if (findStdlibSurfaceImportAliasMetadata(importPath) != nullptr &&
-          defMap_.find(aliasTargetPath) == defMap_.end()) {
+          state_.defMap.find(aliasTargetPath) == state_.defMap.end()) {
         const std::string remainder = importPath.substr(importPath.find_last_of('/') + 1);
         if (!remainder.empty()) {
           const std::string rootPath = "/" + remainder;
-          if (defMap_.find(rootPath) == defMap_.end()) {
+          if (state_.defMap.find(rootPath) == state_.defMap.end()) {
             transitiveImportAliases_.emplace(remainder, aliasTargetPath);
             if (shouldPublishMergedImportAlias(remainder, aliasTargetPath)) {
               importAliases_.emplace(remainder, aliasTargetPath);
@@ -772,8 +774,8 @@ bool SemanticsValidator::buildImportAliases() {
         }
         return;
       }
-      auto defIt = defMap_.find(aliasTargetPath);
-      if (defIt == defMap_.end() || publicDefinitions_.count(aliasTargetPath) == 0) {
+      auto defIt = state_.defMap.find(aliasTargetPath);
+      if (defIt == state_.defMap.end() || state_.publicDefinitions.count(aliasTargetPath) == 0) {
         return;
       }
       const std::string remainder = importPath.substr(importPath.find_last_of('/') + 1);
@@ -782,7 +784,7 @@ bool SemanticsValidator::buildImportAliases() {
         return;
       }
       const std::string rootPath = "/" + remainder;
-      if (defMap_.find(rootPath) != defMap_.end()) {
+      if (state_.defMap.find(rootPath) != state_.defMap.end()) {
         return;
       }
       if (ambiguousImportAliases_.count(remainder) > 0) {
@@ -793,7 +795,7 @@ bool SemanticsValidator::buildImportAliases() {
         importAliases_.emplace(remainder, aliasTargetPath);
       }
     };
-    for (const auto &importPath : validationPlan_->imports.transitiveImportPaths) {
+    for (const auto &importPath : state_.validationPlan->imports.transitiveImportPaths) {
       registerTransitiveImportAlias(importPath);
     }
   }
@@ -802,10 +804,40 @@ bool SemanticsValidator::buildImportAliases() {
     return false;
   }
 
-  if (!finalizeCollectedStructuredDiagnostics(importDiagnosticRecords)) {
+  if (!diagnostics_.finalizeCollectedStructuredDiagnostics(importDiagnosticRecords)) {
     return false;
   }
   return true;
+}
+
+bool NameResolver::allowMathBareName(const std::string &name) const {
+  if (name.empty() || name.find('/') != std::string::npos) {
+    return false;
+  }
+  if (!state_.currentValidationState.context.definitionPath.empty()) {
+    if (state_.currentValidationState.context.definitionPath == "/std/math" ||
+        state_.currentValidationState.context.definitionPath.rfind("/std/math/", 0) == 0) {
+      return true;
+    }
+    if (state_.currentValidationState.context.definitionPath.rfind("/std/", 0) == 0) {
+      for (const auto &importPath : state_.validationPlan->imports.programImportPaths) {
+        if (importPath == "/std/math/*") {
+          return true;
+        }
+        if (importPath.rfind("/std/math/", 0) == 0 && importPath.size() > 10) {
+          const std::string importedName = importPath.substr(10);
+          if (!importedName.empty() && importedName.find('/') == std::string::npos) {
+            return true;
+          }
+        }
+      }
+    }
+  }
+  return hasAnyMathImport();
+}
+
+bool NameResolver::hasAnyMathImport() const {
+  return mathImportAll_ || !mathImports_.empty();
 }
 
 } // namespace primec::semantics

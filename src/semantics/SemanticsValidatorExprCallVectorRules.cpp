@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/ir/StdlibCollectionPaths.h"
@@ -18,21 +20,22 @@ namespace primec::semantics {
 
 // The rules that settle vector and field-view calls before any callee is looked up.
 
-PhaseStatus SemanticsValidator::rewriteVectorAndFieldAccessCalls(ExprCallContext &cc) {
+PhaseStatus TypeCheckerExprs::rewriteVectorAndFieldAccessCalls(ExprCallContext &cc) {
   const std::vector<ParameterInfo> &params = cc.params;
   const std::unordered_map<std::string, BindingInfo> &locals = cc.locals;
   const Expr &expr = cc.expr;
   [[maybe_unused]] auto publishExprRootDiagnostic = [&]() -> bool {
-    captureExprContext(expr);
-    return publishCurrentStructuredDiagnosticNow();
+    diagnostics_.captureExprContext(expr);
+    return diagnostics_.publishCurrentStructuredDiagnosticNow();
   };
   [[maybe_unused]] auto failExprRootDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   if (!expr.isMethodCall && isSimpleCallName(expr, "slice") && expr.args.size() == 3) {
     std::string receiverTypeText;
     const bool receiverIsArray =
-        inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText) && [&]() {
+        inference_.inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText) &&
+        [&]() {
           const std::string typeText =
               normalizeBindingTypeName(unwrapReferencePointerTypeText(receiverTypeText));
           std::string base;
@@ -68,21 +71,21 @@ PhaseStatus SemanticsValidator::rewriteVectorAndFieldAccessCalls(ExprCallContext
   }
   cc.hasVectorHelperCallResolution = false;
   cc.vectorHelperCallReceiverIndex = 0;
-  const std::string rootedVectorHelperPathPrefix(rootedVectorHelperPrefix());
-  const std::string unrootedVectorHelperPathPrefix(unrootedVectorHelperPrefix());
+  const std::string rootedVectorHelperPathPrefix(nameResolver_.rootedVectorHelperPrefix());
+  const std::string unrootedVectorHelperPathPrefix(nameResolver_.unrootedVectorHelperPrefix());
   if (expr.isMethodCall && !expr.args.empty() &&
-      (normalizeCollectionMethodName(expr.name) == "count" ||
-       normalizeCollectionMethodName(expr.name) == "capacity" ||
-       normalizeCollectionMethodName(expr.name) == "at" ||
-       normalizeCollectionMethodName(expr.name) == "at_unsafe")) {
+      (nameResolver_.normalizeCollectionMethodName(expr.name) == "count" ||
+       nameResolver_.normalizeCollectionMethodName(expr.name) == "capacity" ||
+       nameResolver_.normalizeCollectionMethodName(expr.name) == "at" ||
+       nameResolver_.normalizeCollectionMethodName(expr.name) == "at_unsafe")) {
     std::string receiverTypeText;
     const bool receiverIsVector =
-        inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText) &&
+        inference_.inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText) &&
         collection_helpers::isCollectionFamilyRoot(
-            inferMethodCollectionTypePathFromTypeText(receiverTypeText),
+            nameResolver_.inferMethodCollectionTypePathFromTypeText(receiverTypeText),
             collection_helpers::CollectionFamily::Vector);
     if (receiverIsVector) {
-      const std::string helperName = normalizeCollectionMethodName(expr.name);
+      const std::string helperName = nameResolver_.normalizeCollectionMethodName(expr.name);
       const bool explicitArrayNamespace =
           expr.namespacePrefix == "array" ||
           collection_helpers::isCollectionFamilyRoot(expr.namespacePrefix,
@@ -97,8 +100,9 @@ PhaseStatus SemanticsValidator::rewriteVectorAndFieldAccessCalls(ExprCallContext
         return cc.done(failExprRootDiagnostic("unknown method: /array/" + helperName));
       }
       if (explicitVectorNamespace) {
-        const std::string samePath = rootedVectorHelperPath(helperName);
-        if (!hasDeclaredDefinitionPath(samePath) && !hasImportedDefinitionPath(samePath)) {
+        const std::string samePath = nameResolver_.rootedVectorHelperPath(helperName);
+        if (!nameResolver_.hasDeclaredDefinitionPath(samePath) &&
+            !nameResolver_.hasImportedDefinitionPath(samePath)) {
           return cc.done(failExprRootDiagnostic("unknown method: " + samePath));
         }
       }
@@ -111,13 +115,13 @@ PhaseStatus SemanticsValidator::rewriteVectorAndFieldAccessCalls(ExprCallContext
         // SemanticsValidatorExprMethodResolution.cpp (see TODO-4721).
         const std::string canonicalVectorHelperPath =
             canonicalVectorCompatibilityHelperPathOrFallback(helperName);
-        const auto canonicalHelperParamsIt = paramsByDef_.find(canonicalVectorHelperPath);
+        const auto canonicalHelperParamsIt = state_.paramsByDef.find(canonicalVectorHelperPath);
         const bool hasMatchingRealDefinitionArity =
             expr.name == canonicalVectorHelperPath &&
-            canonicalHelperParamsIt != paramsByDef_.end() &&
+            canonicalHelperParamsIt != state_.paramsByDef.end() &&
             canonicalHelperParamsIt->second.size() == expr.args.size();
         if (!hasMatchingRealDefinitionArity) {
-          const ReturnKind indexKind = inferExprReturnKind(expr.args[1], params, locals);
+          const ReturnKind indexKind = inference_.inferExprReturnKind(expr.args[1], params, locals);
           if (indexKind != ReturnKind::Int && indexKind != ReturnKind::Int64 &&
               (indexKind != ReturnKind::UInt64 && indexKind != ReturnKind::UInt8)) {
             return cc.done(failExprRootDiagnostic(helperName + " requires integer index"));
@@ -131,12 +135,13 @@ PhaseStatus SemanticsValidator::rewriteVectorAndFieldAccessCalls(ExprCallContext
       return helperName == "push" || helperName == "pop" || helperName == "reserve" ||
              helperName == "clear" || helperName == "remove_at" || helperName == "remove_swap";
     };
-    const std::string normalizedMutatorMethodName = normalizeCollectionMethodName(expr.name);
+    const std::string normalizedMutatorMethodName =
+        nameResolver_.normalizeCollectionMethodName(expr.name);
     if (isVectorMutatorMethodName(normalizedMutatorMethodName)) {
       std::string receiverTypeText;
-      if (inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText)) {
+      if (inference_.inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText)) {
         const std::string receiverCollectionType =
-            inferMethodCollectionTypePathFromTypeText(receiverTypeText);
+            nameResolver_.inferMethodCollectionTypePathFromTypeText(receiverTypeText);
         if (collection_helpers::isCollectionFamilyRoot(
                 receiverCollectionType, collection_helpers::CollectionFamily::Array) ||
             collection_helpers::isCollectionFamilyRoot(
@@ -165,7 +170,7 @@ PhaseStatus SemanticsValidator::rewriteVectorAndFieldAccessCalls(ExprCallContext
       if (normalizedName.rfind(unrootedVectorHelperPathPrefix, 0) == 0) {
         const std::string helperName = normalizedName.substr(unrootedVectorHelperPathPrefix.size());
         if (isVectorMutatorMethodName(helperName)) {
-          return rootedVectorHelperPath(helperName);
+          return nameResolver_.rootedVectorHelperPath(helperName);
         }
       }
       if (isUnrootedCanonicalVectorCompatibilityPath(normalizedName)) {
@@ -187,11 +192,11 @@ PhaseStatus SemanticsValidator::rewriteVectorAndFieldAccessCalls(ExprCallContext
         }
       }
       const bool receiverIsVector =
-          (!receiverTypeText.empty() ||
-           inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText)) &&
+          (!receiverTypeText.empty() || inference_.inferQueryExprTypeText(
+                                            expr.args.front(), params, locals, receiverTypeText)) &&
           ([&]() {
             if (collection_helpers::isCollectionFamilyRoot(
-                    inferMethodCollectionTypePathFromTypeText(receiverTypeText),
+                    nameResolver_.inferMethodCollectionTypePathFromTypeText(receiverTypeText),
                     collection_helpers::CollectionFamily::Vector)) {
               return true;
             }
@@ -206,14 +211,15 @@ PhaseStatus SemanticsValidator::rewriteVectorAndFieldAccessCalls(ExprCallContext
               receiverBinding.typeName = normalizedType;
             }
             std::string elemType;
-            return extractCollectionVectorElementType(receiverBinding, elemType);
+            return nameResolver_.extractCollectionVectorElementType(receiverBinding, elemType);
           })();
       const std::string rootedVectorShadowPath =
-          rootedVectorHelperPath(normalizedMutatorMethodName);
-      if (receiverIsVector && !hasDeclaredDefinitionPath(explicitVectorMutatorMethodPath) &&
-          !hasImportedDefinitionPath(explicitVectorMutatorMethodPath) &&
-          !hasDeclaredDefinitionPath(rootedVectorShadowPath) &&
-          !hasImportedDefinitionPath(rootedVectorShadowPath)) {
+          nameResolver_.rootedVectorHelperPath(normalizedMutatorMethodName);
+      if (receiverIsVector &&
+          !nameResolver_.hasDeclaredDefinitionPath(explicitVectorMutatorMethodPath) &&
+          !nameResolver_.hasImportedDefinitionPath(explicitVectorMutatorMethodPath) &&
+          !nameResolver_.hasDeclaredDefinitionPath(rootedVectorShadowPath) &&
+          !nameResolver_.hasImportedDefinitionPath(rootedVectorShadowPath)) {
         return cc.done(
             failExprRootDiagnostic("unknown method: " + explicitVectorMutatorMethodPath));
       }
@@ -222,7 +228,7 @@ PhaseStatus SemanticsValidator::rewriteVectorAndFieldAccessCalls(ExprCallContext
   return PhaseStatus::Continue;
 }
 
-PhaseStatus SemanticsValidator::resolveVectorHelperCalls(ExprCallContext &cc) {
+PhaseStatus TypeCheckerExprs::resolveVectorHelperCalls(ExprCallContext &cc) {
   const std::vector<ParameterInfo> &params = cc.params;
   const std::unordered_map<std::string, BindingInfo> &locals = cc.locals;
   const Expr &expr = cc.expr;
@@ -235,32 +241,32 @@ PhaseStatus SemanticsValidator::resolveVectorHelperCalls(ExprCallContext &cc) {
   [[maybe_unused]] auto &calleeParamsIt = cc.calleeParamsIt;
   [[maybe_unused]] auto &expressionIsStatementContext = cc.expressionIsStatementContext;
   [[maybe_unused]] auto publishExprRootDiagnostic = [&]() -> bool {
-    captureExprContext(expr);
-    return publishCurrentStructuredDiagnosticNow();
+    diagnostics_.captureExprContext(expr);
+    return diagnostics_.publishCurrentStructuredDiagnosticNow();
   };
   [[maybe_unused]] auto failExprRootDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
-  if (!resolveExprVectorHelperCall(params,
-                                   locals,
-                                   expr,
-                                   expressionIsStatementContext,
-                                   hasVectorHelperCallResolution,
-                                   vectorHelperCallResolvedPath,
-                                   vectorHelperCallReceiverIndex)) {
+  if (!nameResolver_.resolveExprVectorHelperCall(params,
+                                                 locals,
+                                                 expr,
+                                                 expressionIsStatementContext,
+                                                 hasVectorHelperCallResolution,
+                                                 vectorHelperCallResolvedPath,
+                                                 vectorHelperCallReceiverIndex)) {
     return cc.done(false);
   }
   if (borrowChecker_.reportVectorMutatorPointerEscape(
-          params, locals, expr, currentValidationState_.context.definitionIsUnsafe)) {
+          params, locals, expr, state_.currentValidationState.context.definitionIsUnsafe)) {
     return cc.done(false);
   }
   std::string statementOnlyVectorMutatorName;
   if (expressionIsStatementContext &&
-      getVectorMutatorHelperName(expr, statementOnlyVectorMutatorName) &&
+      nameResolver_.getVectorMutatorHelperName(expr, statementOnlyVectorMutatorName) &&
       isPublishedVectorMutatorHelperName(statementOnlyVectorMutatorName)) {
-    const std::string resolvedVectorMutatorTarget = vectorHelperCallResolvedPath.empty()
-                                                        ? formatUnknownCallTarget(expr)
-                                                        : vectorHelperCallResolvedPath;
+    const std::string resolvedVectorMutatorTarget =
+        vectorHelperCallResolvedPath.empty() ? nameResolver_.formatUnknownCallTarget(expr)
+                                             : vectorHelperCallResolvedPath;
     if (isStdNamespacedVectorCompatibilityHelperPath(resolvedVectorMutatorTarget,
                                                      statementOnlyVectorMutatorName)) {
       for (const Expr &arg : expr.args) {
@@ -284,7 +290,7 @@ PhaseStatus SemanticsValidator::resolveVectorHelperCalls(ExprCallContext &cc) {
       return false;
     }
     std::string receiverTypeText;
-    if (!inferQueryExprTypeText(receiver, params, locals, receiverTypeText)) {
+    if (!inference_.inferQueryExprTypeText(receiver, params, locals, receiverTypeText)) {
       return false;
     }
     std::string base;
@@ -293,7 +299,7 @@ PhaseStatus SemanticsValidator::resolveVectorHelperCalls(ExprCallContext &cc) {
         normalizeBindingTypeName(base) != "vector") {
       return false;
     }
-    const std::string resolvedReceiver = resolveCalleePath(receiver);
+    const std::string resolvedReceiver = nameResolver_.resolveCalleePath(receiver);
     if (isResolvedExperimentalVectorConstructorPath(resolvedReceiver)) {
       return false;
     }
@@ -302,14 +308,16 @@ PhaseStatus SemanticsValidator::resolveVectorHelperCalls(ExprCallContext &cc) {
         builtinCollectionName == "vector") {
       return false;
     }
-    const std::string methodPath = preferredBareVectorHelperTarget(expr.name);
-    return !hasDeclaredDefinitionPath(methodPath) && !hasImportedDefinitionPath(methodPath);
+    const std::string methodPath = nameResolver_.preferredBareVectorHelperTarget(expr.name);
+    return !nameResolver_.hasDeclaredDefinitionPath(methodPath) &&
+           !nameResolver_.hasImportedDefinitionPath(methodPath);
   };
   if (isNonCtorWrapperReturnedBareVectorMethodWithoutHelper()) {
-    return cc.done(failExprRootDiagnostic("unknown method: " + rootedVectorHelperPath(expr.name)));
+    return cc.done(failExprRootDiagnostic("unknown method: " +
+                                          nameResolver_.rootedVectorHelperPath(expr.name)));
   }
-  if (std::string userStructAccessPath;
-      resolveUserStructOwnAccessHelperCallPath(params, locals, expr, userStructAccessPath)) {
+  if (std::string userStructAccessPath; nameResolver_.resolveUserStructOwnAccessHelperCallPath(
+          params, locals, expr, userStructAccessPath)) {
     // `values[k]` / `at(values, k)` on a user struct that declares its own
     // `at`: validate exactly like the explicit `/<Struct>/at(values, k)`
     // direct call, which is also the published direct-call target.
@@ -341,12 +349,12 @@ PhaseStatus SemanticsValidator::resolveVectorHelperCalls(ExprCallContext &cc) {
     }
   }
   cc.shouldBuiltinValidateBareKeyValueContainsCall =
-      shouldBuiltinValidateCurrentMapWrapperHelper("contains");
+      nameResolver_.shouldBuiltinValidateCurrentMapWrapperHelper("contains");
   cc.shouldBuiltinValidateBareKeyValueAccessCall =
-      shouldBuiltinValidateCurrentMapWrapperHelper("at") ||
-      shouldBuiltinValidateCurrentMapWrapperHelper(collection_helpers::kAtRef) ||
-      shouldBuiltinValidateCurrentMapWrapperHelper("at_unsafe") ||
-      shouldBuiltinValidateCurrentMapWrapperHelper(collection_helpers::kAtUnsafeRef);
+      nameResolver_.shouldBuiltinValidateCurrentMapWrapperHelper("at") ||
+      nameResolver_.shouldBuiltinValidateCurrentMapWrapperHelper(collection_helpers::kAtRef) ||
+      nameResolver_.shouldBuiltinValidateCurrentMapWrapperHelper("at_unsafe") ||
+      nameResolver_.shouldBuiltinValidateCurrentMapWrapperHelper(collection_helpers::kAtUnsafeRef);
   bool handledEarlyPointerBuiltin = false;
   if (!validateExprEarlyPointerBuiltin(
           params, locals, expr, dispatchBootstrap, handledEarlyPointerBuiltin)) {
@@ -379,14 +387,14 @@ PhaseStatus SemanticsValidator::resolveVectorHelperCalls(ExprCallContext &cc) {
       expr.name.front() == '/' &&
       expr.name.rfind(primec::collection_paths::modulePrefix(primec::collection_paths::kMapFolder),
                       0) == 0) {
-    auto calleeParamsIt = paramsByDef_.find(expr.name);
-    if (calleeParamsIt != paramsByDef_.end() && !calleeParamsIt->second.empty()) {
+    auto calleeParamsIt = state_.paramsByDef.find(expr.name);
+    if (calleeParamsIt != state_.paramsByDef.end() && !calleeParamsIt->second.empty()) {
       const BindingInfo &entriesBinding = calleeParamsIt->second.front().binding;
       std::string expectedKeyType;
       std::string expectedValueType;
       std::string actualKeyType;
       std::string actualValueType;
-      if (extractExperimentalKeyValueFieldTypesFromStructPath(
+      if (nameResolver_.extractExperimentalKeyValueFieldTypesFromStructPath(
               normalizeBindingTypeName(entriesBinding.typeName),
               expectedKeyType,
               expectedValueType,

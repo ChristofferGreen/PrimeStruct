@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionSpellingClassifier.h"
@@ -13,8 +13,9 @@
 #include <string_view>
 
 namespace primec::semantics {
-bool SemanticsValidator::resolveStringTarget(
-    const Expr &target, const std::vector<ParameterInfo> &params,
+bool NameResolver::resolveStringTarget(
+    const Expr &target,
+    const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) {
   if (target.kind == Expr::Kind::StringLiteral) {
@@ -83,7 +84,7 @@ bool SemanticsValidator::resolveStringTarget(
       }
     }
   }
-  return inferExprReturnKind(target, params, locals) == ReturnKind::String;
+  return host_.inferExprReturnKind(target, params, locals) == ReturnKind::String;
 }
 
 } // namespace primec::semantics

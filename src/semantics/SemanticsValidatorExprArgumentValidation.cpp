@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
@@ -72,21 +74,11 @@ bool isExperimentalMapBackingTemplateBaseForArgumentValidation(std::string base)
 
 } // namespace
 
-std::string SemanticsValidator::expectedBindingTypeText(const BindingInfo &binding) const {
-  if (binding.typeName.empty()) {
-    return std::string();
-  }
-  if (binding.typeTemplateArg.empty()) {
-    return binding.typeName;
-  }
-  return binding.typeName + "<" + binding.typeTemplateArg + ">";
-}
-
-std::string SemanticsValidator::argumentStructMismatchDiagnostic(
-    std::string_view diagnosticResolved,
-    std::string_view paramName,
-    const std::string &expectedTypePath,
-    const std::string &actualTypePath) const {
+std::string
+TypeCheckerExprs::argumentStructMismatchDiagnostic(std::string_view diagnosticResolved,
+                                                   std::string_view paramName,
+                                                   const std::string &expectedTypePath,
+                                                   const std::string &actualTypePath) const {
   const std::string prefix = "argument type mismatch for " + std::string(diagnosticResolved) +
                              " parameter " + std::string(paramName) + ": ";
   if (isImplicitMatrixQuaternionConversion(expectedTypePath, actualTypePath)) {
@@ -95,36 +87,38 @@ std::string SemanticsValidator::argumentStructMismatchDiagnostic(
   return prefix + "expected " + expectedTypePath + " got " + actualTypePath;
 }
 
-bool SemanticsValidator::isSoftwareNumericParamCompatible(ReturnKind expectedKind, ReturnKind actualKind) {
-  auto isSoftwareIntegerKind = [](ReturnKind kind) {
-    return kind == ReturnKind::Int || kind == ReturnKind::Int64 ||
-           (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8) || kind == ReturnKind::Bool ||
-           kind == ReturnKind::Integer;
+bool TypeCheckerExprs::validateCollectionElementType(
+    const Expr &arg,
+    const std::string &typeName,
+    const std::string &errorPrefix,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const BuiltinCollectionDispatchResolvers &dispatchResolvers) {
+  auto failCollectionPredicateDiagnostic = [&](std::string message) -> bool {
+    return diagnostics_.failExprDiagnostic(arg, std::move(message));
   };
-  auto isSoftwareDecimalKind = [&](ReturnKind kind) {
-    return isSoftwareIntegerKind(kind) || kind == ReturnKind::Float32 ||
-           kind == ReturnKind::Float64 || kind == ReturnKind::Decimal;
-  };
-  switch (expectedKind) {
-    case ReturnKind::Int:
-    case ReturnKind::Int64:
-    case ReturnKind::UInt64:
-    case ReturnKind::UInt8:
-    case ReturnKind::Integer:
-      return isSoftwareIntegerKind(actualKind);
-    case ReturnKind::Float32:
-    case ReturnKind::Float64:
-    case ReturnKind::Decimal:
-      return isSoftwareDecimalKind(actualKind);
-    case ReturnKind::Complex:
-      return isSoftwareDecimalKind(actualKind) ||
-             actualKind == ReturnKind::Complex;
-    default:
-      return false;
+  const std::string normalizedType = normalizeBindingTypeName(typeName);
+  if (normalizedType == "string") {
+    if (!nameResolver_.isStringExprForArgumentValidation(arg, dispatchResolvers)) {
+      return failCollectionPredicateDiagnostic(errorPrefix + typeName);
+    }
+    return true;
   }
+  ReturnKind expectedKind = returnKindForTypeName(normalizedType);
+  if (expectedKind == ReturnKind::Unknown) {
+    return true;
+  }
+  if (nameResolver_.isStringExprForArgumentValidation(arg, dispatchResolvers)) {
+    return failCollectionPredicateDiagnostic(errorPrefix + typeName);
+  }
+  ReturnKind argKind = inference_.inferExprReturnKind(arg, params, locals);
+  if (argKind != ReturnKind::Unknown && argKind != expectedKind) {
+    return failCollectionPredicateDiagnostic(errorPrefix + typeName);
+  }
+  return true;
 }
 
-bool SemanticsValidator::validateArgumentTypeAgainstParam(
+bool TypeCheckerExprs::validateArgumentTypeAgainstParam(
     const Expr &arg,
     const ParameterInfo &param,
     const std::string &expectedTypeName,
@@ -137,7 +131,7 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
   const auto &locals = *context.locals;
   const auto &dispatchResolvers = *context.dispatchResolvers;
   auto failArgumentValidation = [&](const Expr &diagnosticExpr, std::string message) -> bool {
-    return failExprDiagnostic(diagnosticExpr, std::move(message));
+    return diagnostics_.failExprDiagnostic(diagnosticExpr, std::move(message));
   };
   auto inferCollectionBindingType = [&](const Expr &candidate,
                                         std::string &baseOut,
@@ -147,7 +141,8 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
         return false;
       }
       std::string collectionTypePath;
-      if (!resolveCallCollectionTypePath(callCandidate, params, locals, collectionTypePath)) {
+      if (!nameResolver_.resolveCallCollectionTypePath(
+              callCandidate, params, locals, collectionTypePath)) {
         return false;
       }
       baseOut = normalizeBindingTypeName(collectionTypePath);
@@ -158,7 +153,8 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
         return false;
       }
       std::vector<std::string> resolvedArgs;
-      if (resolveCallCollectionTemplateArgs(callCandidate, baseOut, params, locals, resolvedArgs)) {
+      if (nameResolver_.resolveCallCollectionTemplateArgs(
+              callCandidate, baseOut, params, locals, resolvedArgs)) {
         argsOut = std::move(resolvedArgs);
       }
       return true;
@@ -166,7 +162,7 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
     baseOut.clear();
     argsOut.clear();
     BindingInfo inferredBinding;
-    if (!inferBindingTypeFromInitializer(candidate, params, locals, inferredBinding)) {
+    if (!inference_.inferBindingTypeFromInitializer(candidate, params, locals, inferredBinding)) {
       return inferFromCallCollection(candidate);
     }
     const std::string inferredTypeText = expectedBindingTypeText(inferredBinding);
@@ -210,11 +206,12 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
   auto isEntryPackShapeFallbackOnlyBinding = [&](const Expr &candidate) -> bool {
     std::string entryPackKeyType;
     std::string entryPackValueType;
-    const bool isEntryPackShaped =
-        deriveKeyValueTypesFromEntryPackCall(candidate, entryPackKeyType, entryPackValueType);
+    const bool isEntryPackShaped = nameResolver_.deriveKeyValueTypesFromEntryPackCall(
+        candidate, entryPackKeyType, entryPackValueType);
     BindingInfo primaryBinding;
     const bool primaryResolved =
-        isEntryPackShaped && inferCallInitializerBinding(candidate, params, locals, primaryBinding);
+        isEntryPackShaped &&
+        inference_.inferCallInitializerBinding(candidate, params, locals, primaryBinding);
     return isEntryPackShaped && !primaryResolved;
   };
   auto maybePreferExplicitCanonicalKeyValueKeyDiagnostic =
@@ -229,9 +226,10 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
 
     std::string receiverKeyType;
     std::string receiverValueType;
-    if (!resolveKeyValueKeyType(callExpr.args[1], dispatchResolvers, receiverKeyType) ||
-        !resolveKeyValueValueType(callExpr.args[1], dispatchResolvers,
-                             receiverValueType) ||
+    if (!nameResolver_.resolveKeyValueKeyType(
+            callExpr.args[1], dispatchResolvers, receiverKeyType) ||
+        !nameResolver_.resolveKeyValueValueType(
+            callExpr.args[1], dispatchResolvers, receiverValueType) ||
         normalizeBindingTypeName(receiverKeyType) !=
             normalizeBindingTypeName(expectedTemplateArgs[0]) ||
         normalizeBindingTypeName(receiverValueType) !=
@@ -241,18 +239,17 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
 
     std::string misplacedReceiverKeyType;
     std::string misplacedReceiverValueType;
-    if (resolveKeyValueKeyType(callExpr.args[0], dispatchResolvers,
-                          misplacedReceiverKeyType) &&
-        resolveKeyValueValueType(callExpr.args[0], dispatchResolvers,
-                            misplacedReceiverValueType)) {
+    if (nameResolver_.resolveKeyValueKeyType(
+            callExpr.args[0], dispatchResolvers, misplacedReceiverKeyType) &&
+        nameResolver_.resolveKeyValueValueType(
+            callExpr.args[0], dispatchResolvers, misplacedReceiverValueType)) {
       return false;
     }
 
     const std::string normalizedExpectedKeyType =
         normalizeBindingTypeName(expectedTemplateArgs[0]);
     if (normalizedExpectedKeyType == "string") {
-      if (!isStringExprForArgumentValidation(callExpr.args[0],
-                                             dispatchResolvers)) {
+      if (!nameResolver_.isStringExprForArgumentValidation(callExpr.args[0], dispatchResolvers)) {
         (void)failArgumentValidation(
             callExpr.args[0],
             "argument type mismatch for " + diagnosticResolved + " parameter key");
@@ -267,7 +264,7 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
       return false;
     }
 
-    if (isStringExprForArgumentValidation(callExpr.args[0], dispatchResolvers)) {
+    if (nameResolver_.isStringExprForArgumentValidation(callExpr.args[0], dispatchResolvers)) {
       (void)failArgumentValidation(
           callExpr.args[0],
           "argument type mismatch for " + diagnosticResolved + " parameter key");
@@ -275,7 +272,7 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
     }
 
     const ReturnKind actualKeyKind =
-        inferExprReturnKind(callExpr.args[0], params, locals);
+        inference_.inferExprReturnKind(callExpr.args[0], params, locals);
     if (actualKeyKind != ReturnKind::Unknown &&
         actualKeyKind != expectedKeyKind) {
       (void)failArgumentValidation(
@@ -296,9 +293,8 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
       return true;
     }
     std::string receiverKeyType;
-    if (!resolveKeyValueKeyType(callExpr.args.front(),
-                                dispatchResolvers,
-                                receiverKeyType) ||
+    if (!nameResolver_.resolveKeyValueKeyType(
+            callExpr.args.front(), dispatchResolvers, receiverKeyType) ||
         receiverKeyType.empty()) {
       return true;
     }
@@ -317,7 +313,7 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
               " parameter key");
     };
     if (normalizeBindingTypeName(receiverKeyType) == "string") {
-      if (!isStringExprForArgumentValidation(arg, dispatchResolvers)) {
+      if (!nameResolver_.isStringExprForArgumentValidation(arg, dispatchResolvers)) {
         return failKeyArgument();
       }
       return true;
@@ -327,10 +323,10 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
     if (receiverKeyKind == ReturnKind::Unknown) {
       return true;
     }
-    if (isStringExprForArgumentValidation(arg, dispatchResolvers)) {
+    if (nameResolver_.isStringExprForArgumentValidation(arg, dispatchResolvers)) {
       return failKeyArgument();
     }
-    const ReturnKind actualKeyKind = inferExprReturnKind(arg, params, locals);
+    const ReturnKind actualKeyKind = inference_.inferExprReturnKind(arg, params, locals);
     if (actualKeyKind != ReturnKind::Unknown &&
         actualKeyKind != receiverKeyKind) {
       return failKeyArgument();
@@ -359,7 +355,7 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
     }
   }
   if (normalizeBindingTypeName(expectedTypeName) == "string") {
-    if (!isStringExprForArgumentValidation(arg, dispatchResolvers)) {
+    if (!nameResolver_.isStringExprForArgumentValidation(arg, dispatchResolvers)) {
       return failArgumentValidation(
           arg,
           "argument type mismatch for " + diagnosticResolved +
@@ -367,7 +363,7 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
     }
     return true;
   }
-  if (isStringExprForArgumentValidation(arg, dispatchResolvers)) {
+  if (nameResolver_.isStringExprForArgumentValidation(arg, dispatchResolvers)) {
     return failArgumentValidation(
         arg,
         "argument type mismatch for " + diagnosticResolved +
@@ -470,8 +466,8 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
             inferredStructPath.insert(inferredStructPath.begin(), '/');
           }
           std::string actualElemType;
-          if (extractCollectionVectorElementTypeFromStructPath(inferredStructPath,
-                                                                actualElemType)) {
+          if (nameResolver_.extractCollectionVectorElementTypeFromStructPath(inferredStructPath,
+                                                                             actualElemType)) {
             if (normalizeBindingTypeName(expectedTemplateArgs.front()) ==
                 normalizeBindingTypeName(actualElemType)) {
               return true;
@@ -544,8 +540,8 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
                  expectedTemplateArgs.size() == 2) {
         std::string actualKeyType;
         std::string actualValueType;
-        if (resolveKeyValueKeyType(arg, dispatchResolvers, actualKeyType) &&
-            resolveKeyValueValueType(arg, dispatchResolvers, actualValueType) &&
+        if (nameResolver_.resolveKeyValueKeyType(arg, dispatchResolvers, actualKeyType) &&
+            nameResolver_.resolveKeyValueValueType(arg, dispatchResolvers, actualValueType) &&
             (normalizeBindingTypeName(expectedTemplateArgs[0]) !=
                  normalizeBindingTypeName(actualKeyType) ||
              normalizeBindingTypeName(expectedTemplateArgs[1]) !=
@@ -564,8 +560,8 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
                  expectedTemplateArgs.size() == 2) {
         std::string actualKeyType;
         std::string actualValueType;
-        if (resolveKeyValueKeyType(arg, dispatchResolvers, actualKeyType) &&
-            resolveKeyValueValueType(arg, dispatchResolvers, actualValueType)) {
+        if (nameResolver_.resolveKeyValueKeyType(arg, dispatchResolvers, actualKeyType) &&
+            nameResolver_.resolveKeyValueValueType(arg, dispatchResolvers, actualValueType)) {
           if (normalizeBindingTypeName(expectedTemplateArgs[0]) ==
                   normalizeBindingTypeName(actualKeyType) &&
               normalizeBindingTypeName(expectedTemplateArgs[1]) ==
@@ -604,7 +600,7 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
     }
     if (isCollectionLikeTemplateBase(normalizedExpectedBase)) {
       std::string actualTypeText;
-      if (inferQueryExprTypeText(arg, params, locals, actualTypeText) &&
+      if (inference_.inferQueryExprTypeText(arg, params, locals, actualTypeText) &&
           !actualTypeText.empty()) {
         std::string actualBase;
         std::string actualArgText;
@@ -616,8 +612,8 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
               actualStructPath.insert(actualStructPath.begin(), '/');
             }
             std::string actualElemType;
-            if (extractCollectionVectorElementTypeFromStructPath(actualStructPath,
-                                                                  actualElemType)) {
+            if (nameResolver_.extractCollectionVectorElementTypeFromStructPath(actualStructPath,
+                                                                               actualElemType)) {
               if (normalizeBindingTypeName(actualElemType) ==
                   normalizeBindingTypeName(expectedTemplateArgs.front())) {
                 return true;
@@ -668,7 +664,8 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
         // whose return type text didn't match the bare `Map` spelling).
         std::string entryPackKeyType;
         std::string entryPackValueType;
-        if (deriveKeyValueTypesFromEntryPackCall(arg, entryPackKeyType, entryPackValueType)) {
+        if (nameResolver_.deriveKeyValueTypesFromEntryPackCall(
+                arg, entryPackKeyType, entryPackValueType)) {
           return failArgumentValidation(
               arg,
               "argument type mismatch for " + diagnosticResolved + " parameter " + param.name +
@@ -680,7 +677,8 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
   }
 
   std::string expectedExplicitVectorElemType;
-  if (extractCollectionVectorElementType(param.binding, expectedExplicitVectorElemType)) {
+  if (nameResolver_.extractCollectionVectorElementType(param.binding,
+                                                       expectedExplicitVectorElemType)) {
     std::string actualElemType;
     if (dispatchResolvers.resolveVectorTarget != nullptr &&
         dispatchResolvers.resolveVectorTarget(arg, actualElemType)) {
@@ -712,8 +710,8 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
   const ReturnKind expectedKind =
       returnKindForTypeName(normalizeBindingTypeName(expectedTypeName));
   if (expectedKind != ReturnKind::Unknown) {
-    const ReturnKind actualKind = inferExprReturnKind(arg, params, locals);
-    if (actualKind == ReturnKind::Array && isBuiltinCollectionLiteralExpr(arg)) {
+    const ReturnKind actualKind = inference_.inferExprReturnKind(arg, params, locals);
+    if (actualKind == ReturnKind::Array && nameResolver_.isBuiltinCollectionLiteralExpr(arg)) {
       return true;
     }
     const bool keyValueConstructorCall =
@@ -740,12 +738,12 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
   }
 
   std::string expectedStructPath =
-      resolveStructTypePath(expectedTypeName, callExpr.namespacePrefix, structNames_);
+      resolveStructTypePath(expectedTypeName, callExpr.namespacePrefix, state_.structNames);
   if (expectedStructPath.empty()) {
     const size_t calleeSlash = resolved.find_last_of('/');
     if (calleeSlash != std::string::npos && calleeSlash > 0) {
-      expectedStructPath =
-          resolveStructTypePath(expectedTypeName, resolved.substr(0, calleeSlash), structNames_);
+      expectedStructPath = resolveStructTypePath(
+          expectedTypeName, resolved.substr(0, calleeSlash), state_.structNames);
     }
   }
   if (expectedStructPath.empty()) {
@@ -758,15 +756,15 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
     auto resolveViaImportAlias =
         [&](const std::unordered_map<std::string, std::string> &aliases) -> bool {
       const auto aliasIt = aliases.find(expectedTypeName);
-      if (aliasIt != aliases.end() && structNames_.count(aliasIt->second) > 0) {
+      if (aliasIt != aliases.end() && state_.structNames.count(aliasIt->second) > 0) {
         expectedStructPath = aliasIt->second;
         return true;
       }
       return false;
     };
-    if (!resolveViaImportAlias(directImportAliases_) &&
-        !resolveViaImportAlias(transitiveImportAliases_)) {
-      resolveViaImportAlias(importAliases_);
+    if (!resolveViaImportAlias(nameResolver_.directImportAliases()) &&
+        !resolveViaImportAlias(nameResolver_.transitiveImportAliases())) {
+      resolveViaImportAlias(nameResolver_.importAliases());
     }
   }
   if (expectedStructPath.empty()) {
@@ -784,29 +782,30 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
   std::string actualVectorElemType;
   std::string actualSoaVectorElemType;
   const bool isCompatibleExperimentalKeyValueReceiver =
-      extractExperimentalKeyValueFieldTypesFromStructPath(
-          expectedStructPath, expectedKeyValueKeyType, expectedKeyValueValueType,
+      nameResolver_.extractExperimentalKeyValueFieldTypesFromStructPath(
+          expectedStructPath,
+          expectedKeyValueKeyType,
+          expectedKeyValueValueType,
           /*includeCanonicalMapValue=*/true) &&
-      ((resolveKeyValueKeyType(arg, dispatchResolvers, actualKeyValueKeyType) &&
-        resolveKeyValueValueType(arg, dispatchResolvers, actualKeyValueValueType) &&
+      ((nameResolver_.resolveKeyValueKeyType(arg, dispatchResolvers, actualKeyValueKeyType) &&
+        nameResolver_.resolveKeyValueValueType(arg, dispatchResolvers, actualKeyValueValueType) &&
         normalizeBindingTypeName(expectedKeyValueKeyType) ==
             normalizeBindingTypeName(actualKeyValueKeyType) &&
         normalizeBindingTypeName(expectedKeyValueValueType) ==
             normalizeBindingTypeName(actualKeyValueValueType)) ||
-       (inferCollectionBindingType(arg, actualKeyValueBase,
-                                   actualKeyValueTemplateArgs) &&
+       (inferCollectionBindingType(arg, actualKeyValueBase, actualKeyValueTemplateArgs) &&
         actualKeyValueTemplateArgs.size() == 2 &&
         (isKeyValueCollectionTypeName(normalizeBindingTypeName(actualKeyValueBase)) ||
-         isExperimentalMapBackingTemplateBaseForArgumentValidation(
-             actualKeyValueBase)) &&
+         isExperimentalMapBackingTemplateBaseForArgumentValidation(actualKeyValueBase)) &&
         !isEntryPackShapeFallbackOnlyBinding(arg) &&
         normalizeBindingTypeName(expectedKeyValueKeyType) ==
             normalizeBindingTypeName(actualKeyValueTemplateArgs[0]) &&
         normalizeBindingTypeName(expectedKeyValueValueType) ==
             normalizeBindingTypeName(actualKeyValueTemplateArgs[1])));
   const bool isCompatibleCanonicalVectorReceiver = [&] {
-    if (!(extractCollectionVectorElementType(param.binding, expectedExperimentalVectorElemType) ||
-          extractCollectionVectorElementTypeFromStructPath(
+    if (!(nameResolver_.extractCollectionVectorElementType(param.binding,
+                                                           expectedExperimentalVectorElemType) ||
+          nameResolver_.extractCollectionVectorElementTypeFromStructPath(
               expectedStructPath, expectedExperimentalVectorElemType))) {
       return false;
     }
@@ -834,14 +833,16 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
       }
     }
     std::vector<std::string> resolvedVectorArgs;
-    if (resolveCallCollectionTemplateArgs(arg, "vector", params, locals, resolvedVectorArgs) &&
+    if (nameResolver_.resolveCallCollectionTemplateArgs(
+            arg, "vector", params, locals, resolvedVectorArgs) &&
         resolvedVectorArgs.size() == 1 &&
         normalizeBindingTypeName(expectedExperimentalVectorElemType) ==
             normalizeBindingTypeName(resolvedVectorArgs.front())) {
       return true;
     }
     std::string inferredTypeText;
-    if (!inferQueryExprTypeText(arg, params, locals, inferredTypeText) || inferredTypeText.empty()) {
+    if (!inference_.inferQueryExprTypeText(arg, params, locals, inferredTypeText) ||
+        inferredTypeText.empty()) {
       return false;
     }
     std::string inferredBaseText;
@@ -865,7 +866,7 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
                normalizeBindingTypeName(inferredTypeArgs.front());
   }();
   const bool isCompatibleExperimentalSoaVectorReceiver = [&] {
-    if (!extractExperimentalSoaVectorElementTypeFromStructPath(
+    if (!nameResolver_.extractExperimentalSoaVectorElementTypeFromStructPath(
             expectedStructPath, expectedExperimentalSoaVectorElemType)) {
       return false;
     }
@@ -889,7 +890,7 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
     }
     return false;
   }();
-  const std::string actualStructPath = inferStructReturnPath(arg, params, locals);
+  const std::string actualStructPath = inference_.inferStructReturnPath(arg, params, locals);
   if (!actualStructPath.empty() && actualStructPath != expectedStructPath) {
     auto stripGeneratedSuffix = [](std::string path) {
       const size_t suffix = path.find("__");
@@ -941,20 +942,20 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
         (normalizeBindingTypeName(actualBinding->typeName) == "Reference" ||
          normalizeBindingTypeName(actualBinding->typeName) == "Pointer") &&
         !actualBinding->typeTemplateArg.empty()) {
-      std::string actualTargetStructPath =
-          resolveStructTypePath(actualBinding->typeTemplateArg, arg.namespacePrefix, structNames_);
+      std::string actualTargetStructPath = resolveStructTypePath(
+          actualBinding->typeTemplateArg, arg.namespacePrefix, state_.structNames);
       if (actualTargetStructPath.empty()) {
         const size_t calleeSlash = resolved.find_last_of('/');
         if (calleeSlash != std::string::npos && calleeSlash > 0) {
           actualTargetStructPath = resolveStructTypePath(
-              actualBinding->typeTemplateArg, resolved.substr(0, calleeSlash), structNames_);
+              actualBinding->typeTemplateArg, resolved.substr(0, calleeSlash), state_.structNames);
         }
       }
       if (actualTargetStructPath == expectedStructPath) {
         return true;
       }
     }
-    const ReturnKind actualKind = inferExprReturnKind(arg, params, locals);
+    const ReturnKind actualKind = inference_.inferExprReturnKind(arg, params, locals);
     if (actualKind != ReturnKind::Unknown) {
       return failArgumentValidation(
           arg,
@@ -966,7 +967,7 @@ bool SemanticsValidator::validateArgumentTypeAgainstParam(
   return true;
 }
 
-bool SemanticsValidator::validateSpreadArgumentTypeAgainstParam(
+bool TypeCheckerExprs::validateSpreadArgumentTypeAgainstParam(
     const Expr &arg,
     const ParameterInfo &param,
     const std::string &expectedTypeName,
@@ -977,7 +978,7 @@ bool SemanticsValidator::validateSpreadArgumentTypeAgainstParam(
   const auto &params = *context.params;
   const auto &locals = *context.locals;
   auto failSpreadArgumentValidation = [&](const Expr &diagnosticExpr, std::string message) -> bool {
-    return failExprDiagnostic(diagnosticExpr, std::move(message));
+    return diagnostics_.failExprDiagnostic(diagnosticExpr, std::move(message));
   };
 
   std::string actualElementTypeText;
@@ -999,10 +1000,10 @@ bool SemanticsValidator::validateSpreadArgumentTypeAgainstParam(
   }
 
   const std::string expectedStructPath =
-      resolveStructTypePath(expectedTypeName, callExpr.namespacePrefix, structNames_);
+      resolveStructTypePath(expectedTypeName, callExpr.namespacePrefix, state_.structNames);
   if (!expectedStructPath.empty()) {
     const std::string actualStructPath =
-        resolveStructTypePath(actualElementTypeText, arg.namespacePrefix, structNames_);
+        resolveStructTypePath(actualElementTypeText, arg.namespacePrefix, state_.structNames);
     if (!actualStructPath.empty() && actualStructPath != expectedStructPath) {
       return failSpreadArgumentValidation(
           arg,
@@ -1030,7 +1031,7 @@ bool SemanticsValidator::validateSpreadArgumentTypeAgainstParam(
   return true;
 }
 
-bool SemanticsValidator::validateArgumentsForParameter(
+bool TypeCheckerExprs::validateArgumentsForParameter(
     const ParameterInfo &param,
     const std::string &expectedTypeName,
     const std::string &expectedTypeText,

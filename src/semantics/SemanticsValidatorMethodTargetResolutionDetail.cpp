@@ -1,6 +1,6 @@
 #include "SemanticsValidatorMethodTargetResolutionDetail.h"
 
-#include "SemanticsValidator.h"
+#include "SemanticsHelpers.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionSpellingClassifier.h"

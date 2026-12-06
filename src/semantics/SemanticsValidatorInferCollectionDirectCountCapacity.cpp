@@ -1,8 +1,9 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
 
 namespace primec::semantics {
 
-ReturnKind SemanticsValidator::inferBuiltinCollectionDirectCountCapacityReturnKind(
+ReturnKind TypeCheckerInference::inferBuiltinCollectionDirectCountCapacityReturnKind(
     const Expr &expr,
     const std::string &resolved,
     const BuiltinCollectionDirectCountCapacityContext &context,
@@ -17,7 +18,7 @@ ReturnKind SemanticsValidator::inferBuiltinCollectionDirectCountCapacityReturnKi
   }
 
   handled = true;
-  const std::string directCallPath = resolveCalleePath(expr);
+  const std::string directCallPath = nameResolver_.resolveCalleePath(expr);
   const auto inferHelperReturnKind = [&](const std::string &helperName,
                                          const Expr &receiverExpr,
                                          bool allowBuiltinFallback) -> ReturnKind {
@@ -25,17 +26,17 @@ ReturnKind SemanticsValidator::inferBuiltinCollectionDirectCountCapacityReturnKi
       return ReturnKind::Unknown;
     }
     std::string methodResolved;
-    const std::string rootedHelperPath = rootedVectorHelperPath(helperName);
+    const std::string rootedHelperPath = nameResolver_.rootedVectorHelperPath(helperName);
     if (directCallPath == rootedHelperPath &&
-        (hasImportedDefinitionPath(rootedHelperPath) ||
-         defMap_.find(rootedHelperPath) != defMap_.end())) {
+        (nameResolver_.hasImportedDefinitionPath(rootedHelperPath) ||
+         state_.defMap.find(rootedHelperPath) != state_.defMap.end())) {
       methodResolved = rootedHelperPath;
     } else if (!context.resolveMethodCallPath(helperName, methodResolved)) {
       return ReturnKind::Unknown;
     }
     methodResolved = context.preferVectorStdlibHelperPath(methodResolved);
     if (allowBuiltinFallback && context.dispatchResolvers != nullptr &&
-        defMap_.find(methodResolved) == defMap_.end()) {
+        state_.defMap.find(methodResolved) == state_.defMap.end()) {
       ReturnKind builtinMethodKind = ReturnKind::Unknown;
       if (resolveBuiltinCollectionMethodReturnKind(
               methodResolved, receiverExpr, *context.dispatchResolvers, builtinMethodKind)) {

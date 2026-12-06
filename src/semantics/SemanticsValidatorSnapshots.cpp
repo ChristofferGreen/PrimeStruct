@@ -1,28 +1,28 @@
 // Snapshots for tests, callable summaries / on-error collection and the semantic-product publication surface.
+#include "TypeChecker.h"
 #include "SemanticsValidatorSnapshotHelpers.h"
 #include "primec/support/Hash.h"
 
 namespace primec::semantics {
 using namespace snapshot_detail;
 
-std::vector<SemanticsValidator::ReturnResolutionSnapshotEntry>
-SemanticsValidator::returnResolutionSnapshotForTesting() const {
+std::vector<ReturnResolutionSnapshotEntry> TypeChecker::returnResolutionSnapshotForTesting() const {
   std::vector<ReturnResolutionSnapshotEntry> entries;
-  entries.reserve(program_.definitions.size());
-  for (const auto &definition : program_.definitions) {
-    const auto kindIt = returnKinds_.find(definition.fullPath);
-    if (kindIt == returnKinds_.end()) {
+  entries.reserve(state_.program.definitions.size());
+  for (const auto &definition : state_.program.definitions) {
+    const auto kindIt = state_.returnKinds.find(definition.fullPath);
+    if (kindIt == state_.returnKinds.end()) {
       continue;
     }
     ReturnResolutionSnapshotEntry entry;
     entry.definitionPath = definition.fullPath;
     entry.kind = kindIt->second;
-    if (const auto structIt = returnStructs_.find(definition.fullPath);
-        structIt != returnStructs_.end()) {
+    if (const auto structIt = state_.returnStructs.find(definition.fullPath);
+        structIt != state_.returnStructs.end()) {
       entry.structPath = structIt->second;
     }
-    if (const auto bindingIt = returnBindings_.find(definition.fullPath);
-        bindingIt != returnBindings_.end()) {
+    if (const auto bindingIt = state_.returnBindings.find(definition.fullPath);
+        bindingIt != state_.returnBindings.end()) {
       entry.binding = bindingIt->second;
     }
     entries.push_back(std::move(entry));
@@ -33,128 +33,126 @@ SemanticsValidator::returnResolutionSnapshotForTesting() const {
   return entries;
 }
 
-std::vector<LocalAutoBindingSnapshotEntry>
-SemanticsValidator::localAutoBindingSnapshotForTesting() const {
+std::vector<LocalAutoBindingSnapshotEntry> TypeChecker::localAutoBindingSnapshotForTesting() const {
   std::vector<LocalAutoBindingSnapshotEntry> entries;
   std::function<void(const std::string &, const Expr &)> visitExpr;
   visitExpr = [&](const std::string &scopePath, const Expr &expr) {
     if (expr.isBinding) {
-      const auto [sourceLine, sourceColumn] = graphLocalAutoSourceLocation(expr);
+      const auto [sourceLine, sourceColumn] = inference_.graphLocalAutoSourceLocation(expr);
       const GraphLocalAutoKey bindingKey =
-          graphLocalAutoBindingKey(scopePath, sourceLine, sourceColumn);
-      const auto factIt = graphLocalAutoFacts_.find(bindingKey);
-      if (factIt != graphLocalAutoFacts_.end() && factIt->second.hasBinding) {
-          const GraphLocalAutoFacts &fact = factIt->second;
-          std::string initializerResolvedPath;
-          if (!fact.initializerResolvedPath.empty()) {
-            initializerResolvedPath = fact.initializerResolvedPath;
+          inference_.graphLocalAutoBindingKey(scopePath, sourceLine, sourceColumn);
+      const auto factIt = inference_.graphLocalAutoFacts().find(bindingKey);
+      if (factIt != inference_.graphLocalAutoFacts().end() && factIt->second.hasBinding) {
+        const GraphLocalAutoFacts &fact = factIt->second;
+        std::string initializerResolvedPath;
+        if (!fact.initializerResolvedPath.empty()) {
+          initializerResolvedPath = fact.initializerResolvedPath;
+        }
+        std::string initializerDirectCallResolvedPath;
+        const bool hasDirectCallInitializer = expr.args.size() == 1 &&
+                                              expr.args.front().kind == Expr::Kind::Call &&
+                                              !expr.args.front().isMethodCall;
+        if (!fact.directCallResolvedPath.empty()) {
+          initializerDirectCallResolvedPath = fact.directCallResolvedPath;
+        } else if (hasDirectCallInitializer && !fact.initializerResolvedPath.empty()) {
+          initializerDirectCallResolvedPath = fact.initializerResolvedPath;
+        }
+        ReturnKind initializerDirectCallReturnKind = ReturnKind::Unknown;
+        if (fact.hasDirectCallReturnKind) {
+          initializerDirectCallReturnKind = fact.directCallReturnKind;
+        } else if (hasDirectCallInitializer && fact.hasInitializerBinding) {
+          initializerDirectCallReturnKind =
+              returnKindForTypeName(normalizeBindingTypeName(fact.initializerBinding.typeName));
+        }
+        std::string initializerMethodCallResolvedPath;
+        const bool hasMethodCallInitializer =
+            expr.args.size() == 1 && expr.args.front().isMethodCall;
+        if (!fact.methodCallResolvedPath.empty()) {
+          initializerMethodCallResolvedPath = fact.methodCallResolvedPath;
+        } else if (hasMethodCallInitializer && !fact.initializerResolvedPath.empty()) {
+          initializerMethodCallResolvedPath = fact.initializerResolvedPath;
+        }
+        ReturnKind initializerMethodCallReturnKind = ReturnKind::Unknown;
+        if (fact.hasMethodCallReturnKind) {
+          initializerMethodCallReturnKind = fact.methodCallReturnKind;
+        } else if (hasMethodCallInitializer && fact.hasInitializerBinding) {
+          initializerMethodCallReturnKind =
+              returnKindForTypeName(normalizeBindingTypeName(fact.initializerBinding.typeName));
+        }
+        BindingInfo initializerBinding;
+        if (fact.hasInitializerBinding) {
+          initializerBinding = fact.initializerBinding;
+        }
+        BindingInfo initializerReceiverBinding;
+        std::string initializerQueryTypeText;
+        bool initializerResultHasValue = false;
+        std::string initializerResultValueType;
+        std::string initializerResultErrorType;
+        if (fact.hasQuerySnapshot) {
+          const QuerySnapshotData &querySnapshot = fact.querySnapshot;
+          initializerReceiverBinding = querySnapshot.receiverBinding;
+          initializerQueryTypeText = querySnapshot.typeText;
+          if (querySnapshot.resultInfo.isResult) {
+            initializerResultHasValue = querySnapshot.resultInfo.hasValue;
+            initializerResultValueType = querySnapshot.resultInfo.valueType;
+            initializerResultErrorType = querySnapshot.resultInfo.errorType;
           }
-          std::string initializerDirectCallResolvedPath;
-          const bool hasDirectCallInitializer =
-              expr.args.size() == 1 &&
-              expr.args.front().kind == Expr::Kind::Call &&
-              !expr.args.front().isMethodCall;
-          if (!fact.directCallResolvedPath.empty()) {
-            initializerDirectCallResolvedPath = fact.directCallResolvedPath;
-          } else if (hasDirectCallInitializer && !fact.initializerResolvedPath.empty()) {
-            initializerDirectCallResolvedPath = fact.initializerResolvedPath;
-          }
-          ReturnKind initializerDirectCallReturnKind = ReturnKind::Unknown;
-          if (fact.hasDirectCallReturnKind) {
-            initializerDirectCallReturnKind = fact.directCallReturnKind;
-          } else if (hasDirectCallInitializer && fact.hasInitializerBinding) {
-            initializerDirectCallReturnKind = returnKindForTypeName(
-                normalizeBindingTypeName(fact.initializerBinding.typeName));
-          }
-          std::string initializerMethodCallResolvedPath;
-          const bool hasMethodCallInitializer =
-              expr.args.size() == 1 && expr.args.front().isMethodCall;
-          if (!fact.methodCallResolvedPath.empty()) {
-            initializerMethodCallResolvedPath = fact.methodCallResolvedPath;
-          } else if (hasMethodCallInitializer && !fact.initializerResolvedPath.empty()) {
-            initializerMethodCallResolvedPath = fact.initializerResolvedPath;
-          }
-          ReturnKind initializerMethodCallReturnKind = ReturnKind::Unknown;
-          if (fact.hasMethodCallReturnKind) {
-            initializerMethodCallReturnKind = fact.methodCallReturnKind;
-          } else if (hasMethodCallInitializer && fact.hasInitializerBinding) {
-            initializerMethodCallReturnKind = returnKindForTypeName(
-                normalizeBindingTypeName(fact.initializerBinding.typeName));
-          }
-          BindingInfo initializerBinding;
-          if (fact.hasInitializerBinding) {
-            initializerBinding = fact.initializerBinding;
-          }
-          BindingInfo initializerReceiverBinding;
-          std::string initializerQueryTypeText;
-          bool initializerResultHasValue = false;
-          std::string initializerResultValueType;
-          std::string initializerResultErrorType;
-          if (fact.hasQuerySnapshot) {
-            const QuerySnapshotData &querySnapshot = fact.querySnapshot;
-            initializerReceiverBinding = querySnapshot.receiverBinding;
-            initializerQueryTypeText = querySnapshot.typeText;
-            if (querySnapshot.resultInfo.isResult) {
-              initializerResultHasValue = querySnapshot.resultInfo.hasValue;
-              initializerResultValueType = querySnapshot.resultInfo.valueType;
-              initializerResultErrorType = querySnapshot.resultInfo.errorType;
-            }
-          }
-          bool initializerHasTry = false;
-          std::string initializerTryOperandResolvedPath;
-          BindingInfo initializerTryOperandBinding;
-          BindingInfo initializerTryOperandReceiverBinding;
-          std::string initializerTryOperandQueryTypeText;
-          std::string initializerTryValueType;
-          std::string initializerTryErrorType;
-          ReturnKind initializerTryContextReturnKind = ReturnKind::Unknown;
-          std::string initializerTryOnErrorHandlerPath;
-          std::string initializerTryOnErrorErrorType;
-          size_t initializerTryOnErrorBoundArgCount = 0;
-          if (fact.hasTryValue) {
-            const LocalAutoTrySnapshotData &tryValue = fact.tryValue;
-            initializerHasTry = true;
-            initializerTryOperandResolvedPath = tryValue.operandResolvedPath;
-            initializerTryOperandBinding = tryValue.operandBinding;
-            initializerTryOperandReceiverBinding = tryValue.operandReceiverBinding;
-            initializerTryOperandQueryTypeText = tryValue.operandQueryTypeText;
-            initializerTryValueType = tryValue.valueType;
-            initializerTryErrorType = tryValue.errorType;
-            initializerTryContextReturnKind = tryValue.contextReturnKind;
-            initializerTryOnErrorHandlerPath = tryValue.onErrorHandlerPath;
-            initializerTryOnErrorErrorType = tryValue.onErrorErrorType;
-            initializerTryOnErrorBoundArgCount = tryValue.onErrorBoundArgCount;
-          }
-          entries.push_back(LocalAutoBindingSnapshotEntry{
-              scopePath,
-              expr.name,
-              sourceLine,
-              sourceColumn,
-              fact.binding,
-              std::move(initializerResolvedPath),
-              std::move(initializerBinding),
-              std::move(initializerReceiverBinding),
-              std::move(initializerQueryTypeText),
-              initializerResultHasValue,
-              std::move(initializerResultValueType),
-              std::move(initializerResultErrorType),
-              initializerHasTry,
-              std::move(initializerTryOperandResolvedPath),
-              std::move(initializerTryOperandBinding),
-              std::move(initializerTryOperandReceiverBinding),
-              std::move(initializerTryOperandQueryTypeText),
-              std::move(initializerTryValueType),
-              std::move(initializerTryErrorType),
-              initializerTryContextReturnKind,
-              std::move(initializerTryOnErrorHandlerPath),
-              std::move(initializerTryOnErrorErrorType),
-              initializerTryOnErrorBoundArgCount,
-              expr.semanticNodeId,
-              std::move(initializerDirectCallResolvedPath),
-              initializerDirectCallReturnKind,
-              std::move(initializerMethodCallResolvedPath),
-              initializerMethodCallReturnKind,
-          });
+        }
+        bool initializerHasTry = false;
+        std::string initializerTryOperandResolvedPath;
+        BindingInfo initializerTryOperandBinding;
+        BindingInfo initializerTryOperandReceiverBinding;
+        std::string initializerTryOperandQueryTypeText;
+        std::string initializerTryValueType;
+        std::string initializerTryErrorType;
+        ReturnKind initializerTryContextReturnKind = ReturnKind::Unknown;
+        std::string initializerTryOnErrorHandlerPath;
+        std::string initializerTryOnErrorErrorType;
+        size_t initializerTryOnErrorBoundArgCount = 0;
+        if (fact.hasTryValue) {
+          const LocalAutoTrySnapshotData &tryValue = fact.tryValue;
+          initializerHasTry = true;
+          initializerTryOperandResolvedPath = tryValue.operandResolvedPath;
+          initializerTryOperandBinding = tryValue.operandBinding;
+          initializerTryOperandReceiverBinding = tryValue.operandReceiverBinding;
+          initializerTryOperandQueryTypeText = tryValue.operandQueryTypeText;
+          initializerTryValueType = tryValue.valueType;
+          initializerTryErrorType = tryValue.errorType;
+          initializerTryContextReturnKind = tryValue.contextReturnKind;
+          initializerTryOnErrorHandlerPath = tryValue.onErrorHandlerPath;
+          initializerTryOnErrorErrorType = tryValue.onErrorErrorType;
+          initializerTryOnErrorBoundArgCount = tryValue.onErrorBoundArgCount;
+        }
+        entries.push_back(LocalAutoBindingSnapshotEntry{
+            scopePath,
+            expr.name,
+            sourceLine,
+            sourceColumn,
+            fact.binding,
+            std::move(initializerResolvedPath),
+            std::move(initializerBinding),
+            std::move(initializerReceiverBinding),
+            std::move(initializerQueryTypeText),
+            initializerResultHasValue,
+            std::move(initializerResultValueType),
+            std::move(initializerResultErrorType),
+            initializerHasTry,
+            std::move(initializerTryOperandResolvedPath),
+            std::move(initializerTryOperandBinding),
+            std::move(initializerTryOperandReceiverBinding),
+            std::move(initializerTryOperandQueryTypeText),
+            std::move(initializerTryValueType),
+            std::move(initializerTryErrorType),
+            initializerTryContextReturnKind,
+            std::move(initializerTryOnErrorHandlerPath),
+            std::move(initializerTryOnErrorErrorType),
+            initializerTryOnErrorBoundArgCount,
+            expr.semanticNodeId,
+            std::move(initializerDirectCallResolvedPath),
+            initializerDirectCallReturnKind,
+            std::move(initializerMethodCallResolvedPath),
+            initializerMethodCallReturnKind,
+        });
       }
     }
     for (const auto &arg : expr.args) {
@@ -165,7 +163,7 @@ SemanticsValidator::localAutoBindingSnapshotForTesting() const {
     }
   };
 
-  for (const auto &definition : program_.definitions) {
+  for (const auto &definition : state_.program.definitions) {
     for (const auto &parameter : definition.parameters) {
       for (const auto &arg : parameter.args) {
         visitExpr(definition.fullPath, arg);
@@ -197,19 +195,18 @@ SemanticsValidator::localAutoBindingSnapshotForTesting() const {
   return entries;
 }
 
-std::vector<SemanticsValidator::CallBindingSnapshotEntry>
-SemanticsValidator::callBindingSnapshotForTesting() {
+std::vector<CallBindingSnapshotEntry> TypeChecker::callBindingSnapshotForTesting() {
   ensureCallAndTrySnapshotFactCaches(
       false, true);
   return callBindingSnapshotCache_;
 }
 
-void SemanticsValidator::collectCallableSummaryEntriesForStableRange(
+void TypeChecker::collectCallableSummaryEntriesForStableRange(
     std::size_t stableOrderOffset,
     std::size_t stableOrderCount,
     std::vector<CollectedCallableSummaryEntry> &out) const {
   const std::size_t declarationCount =
-      validationPlan_->definitionPrepass.declarationsInStableOrder.size();
+      state_.validationPlan->definitionPrepass.declarationsInStableOrder.size();
   if (stableOrderCount == 0 || stableOrderOffset >= declarationCount) {
     return;
   }
@@ -219,18 +216,18 @@ void SemanticsValidator::collectCallableSummaryEntriesForStableRange(
   out.reserve(out.size() + boundedCount);
   for (std::size_t stableOrdinal = 0; stableOrdinal < boundedCount; ++stableOrdinal) {
     const std::size_t stableIndex =
-        validationPlan_->definitionPrepass
+        state_.validationPlan->definitionPrepass
             .declarationsInStableOrder[stableOrderOffset + stableOrdinal]
             .stableIndex;
-    const Definition &def = program_.definitions[stableIndex];
+    const Definition &def = state_.program.definitions[stableIndex];
     if (hasSumTransformSnapshot(def)) {
       continue;
     }
-    const auto state = buildDefinitionValidationState(def);
+    const auto state = inference_.buildDefinitionValidationState(def);
     const auto &context = state.context;
     ReturnKind returnKind = ReturnKind::Unknown;
-    if (const auto returnKindIt = returnKinds_.find(def.fullPath);
-        returnKindIt != returnKinds_.end()) {
+    if (const auto returnKindIt = state_.returnKinds.find(def.fullPath);
+        returnKindIt != state_.returnKinds.end()) {
       returnKind = returnKindIt->second;
     }
 
@@ -260,14 +257,13 @@ void SemanticsValidator::collectCallableSummaryEntriesForStableRange(
   }
 }
 
-void SemanticsValidator::collectExecutionCallableSummaryEntries(
+void TypeChecker::collectExecutionCallableSummaryEntries(
     std::vector<CollectedCallableSummaryEntry> &out) const {
-  out.reserve(out.size() +
-              validationPlan_->executionSlice.executionsInStableOrder.size());
+  out.reserve(out.size() + state_.validationPlan->executionSlice.executionsInStableOrder.size());
   for (const auto &executionDeclaration :
-       validationPlan_->executionSlice.executionsInStableOrder) {
-    const Execution &exec = program_.executions[executionDeclaration.stableIndex];
-    const auto state = buildExecutionValidationState(exec);
+       state_.validationPlan->executionSlice.executionsInStableOrder) {
+    const Execution &exec = state_.program.executions[executionDeclaration.stableIndex];
+    const auto state = inference_.buildExecutionValidationState(exec);
     const auto &context = state.context;
     out.push_back(CollectedCallableSummaryEntry{
         exec.fullPath,
@@ -290,35 +286,34 @@ void SemanticsValidator::collectExecutionCallableSummaryEntries(
   }
 }
 
-void SemanticsValidator::rebindCollectedCallableSummarySemanticNodeIds(
+void TypeChecker::rebindCollectedCallableSummarySemanticNodeIds(
     std::vector<CollectedCallableSummaryEntry> &entries) const {
   for (auto &entry : entries) {
     entry.semanticNodeId = 0;
     if (entry.isExecution) {
-      const auto executionIt = std::find_if(
-          validationPlan_->executionSlice.executionsInStableOrder.begin(),
-          validationPlan_->executionSlice.executionsInStableOrder.end(),
-          [&](const SemanticValidationExecutionDeclaration &executionDeclaration) {
-            return executionDeclaration.fullPath == entry.fullPath;
-          });
-      if (executionIt != validationPlan_->executionSlice.executionsInStableOrder.end()) {
-        entry.semanticNodeId =
-            program_.executions[executionIt->stableIndex].semanticNodeId;
+      const auto executionIt =
+          std::find_if(state_.validationPlan->executionSlice.executionsInStableOrder.begin(),
+                       state_.validationPlan->executionSlice.executionsInStableOrder.end(),
+                       [&](const SemanticValidationExecutionDeclaration &executionDeclaration) {
+                         return executionDeclaration.fullPath == entry.fullPath;
+                       });
+      if (executionIt != state_.validationPlan->executionSlice.executionsInStableOrder.end()) {
+        entry.semanticNodeId = state_.program.executions[executionIt->stableIndex].semanticNodeId;
       }
       continue;
     }
 
-    const auto defIt = std::find_if(
-        program_.definitions.begin(),
-        program_.definitions.end(),
-        [&](const Definition &def) { return def.fullPath == entry.fullPath; });
-    if (defIt != program_.definitions.end()) {
+    const auto defIt =
+        std::find_if(state_.program.definitions.begin(),
+                     state_.program.definitions.end(),
+                     [&](const Definition &def) { return def.fullPath == entry.fullPath; });
+    if (defIt != state_.program.definitions.end()) {
       entry.semanticNodeId = defIt->semanticNodeId;
     }
   }
 }
 
-void SemanticsValidator::rebindCollectedOnErrorSemanticNodeIds(
+void TypeChecker::rebindCollectedOnErrorSemanticNodeIds(
     std::vector<OnErrorSnapshotEntry> &entries) const {
   auto hashSemanticNodePath = [](const std::string &path) {
     const uint64_t hash = fnv1a64(path);
@@ -332,7 +327,7 @@ void SemanticsValidator::rebindCollectedOnErrorSemanticNodeIds(
   }
 }
 
-void SemanticsValidator::sortCollectedCallableSummaries(
+void TypeChecker::sortCollectedCallableSummaries(
     std::vector<CollectedCallableSummaryEntry> &entries) {
   for (auto &entry : entries) {
     std::sort(entry.activeEffects.begin(), entry.activeEffects.end());
@@ -351,12 +346,12 @@ void SemanticsValidator::sortCollectedCallableSummaries(
                    });
 }
 
-void SemanticsValidator::collectOnErrorSnapshotEntriesForStableRange(
+void TypeChecker::collectOnErrorSnapshotEntriesForStableRange(
     std::size_t stableOrderOffset,
     std::size_t stableOrderCount,
     std::vector<OnErrorSnapshotEntry> &out) const {
   const std::size_t declarationCount =
-      validationPlan_->definitionPrepass.declarationsInStableOrder.size();
+      state_.validationPlan->definitionPrepass.declarationsInStableOrder.size();
   if (stableOrderCount == 0 || stableOrderOffset >= declarationCount) {
     return;
   }
@@ -367,19 +362,19 @@ void SemanticsValidator::collectOnErrorSnapshotEntriesForStableRange(
   for (std::size_t stableOrdinal = 0; stableOrdinal < boundedCount;
        ++stableOrdinal) {
     const std::size_t stableIndex =
-        validationPlan_->definitionPrepass
+        state_.validationPlan->definitionPrepass
             .declarationsInStableOrder[stableOrderOffset + stableOrdinal]
             .stableIndex;
-    const Definition &def = program_.definitions[stableIndex];
-    const auto state = buildDefinitionValidationState(def);
+    const Definition &def = state_.program.definitions[stableIndex];
+    const auto state = inference_.buildDefinitionValidationState(def);
     const auto &context = state.context;
     if (!context.onError.has_value()) {
       continue;
     }
 
     ReturnKind returnKind = ReturnKind::Unknown;
-    if (const auto returnKindIt = returnKinds_.find(def.fullPath);
-        returnKindIt != returnKinds_.end()) {
+    if (const auto returnKindIt = state_.returnKinds.find(def.fullPath);
+        returnKindIt != state_.returnKinds.end()) {
       returnKind = returnKindIt->second;
     }
 
@@ -414,33 +409,32 @@ void SemanticsValidator::collectOnErrorSnapshotEntriesForStableRange(
 }
 
 std::vector<CollectedDirectCallTargetEntry>
-SemanticsValidator::takeCollectedDirectCallTargetsForSemanticProduct() {
+TypeChecker::takeCollectedDirectCallTargetsForSemanticProduct() {
   collectPilotRoutingSemanticProductFacts();
   return std::exchange(collectedDirectCallTargets_, {});
 }
 
 std::vector<CollectedMethodCallTargetEntry>
-SemanticsValidator::takeCollectedMethodCallTargetsForSemanticProduct() {
+TypeChecker::takeCollectedMethodCallTargetsForSemanticProduct() {
   collectPilotRoutingSemanticProductFacts();
   return std::exchange(collectedMethodCallTargets_, {});
 }
 
 std::vector<CollectedBridgePathChoiceEntry>
-SemanticsValidator::takeCollectedBridgePathChoicesForSemanticProduct() {
+TypeChecker::takeCollectedBridgePathChoicesForSemanticProduct() {
   collectPilotRoutingSemanticProductFacts();
   return std::exchange(collectedBridgePathChoices_, {});
 }
 
 std::vector<CollectedCallableSummaryEntry>
-SemanticsValidator::takeCollectedCallableSummariesForSemanticProduct() {
+TypeChecker::takeCollectedCallableSummariesForSemanticProduct() {
   collectPilotRoutingSemanticProductFacts();
   return std::exchange(collectedCallableSummaries_, {});
 }
 
-SemanticPublicationSurface
-SemanticsValidator::takeSemanticPublicationSurfaceForSemanticProduct(
+SemanticPublicationSurface TypeChecker::takeSemanticPublicationSurfaceForSemanticProduct(
     const SemanticProductBuildConfig *buildConfig) {
-  const CallSnapshotMemoScope callSnapshotMemoScope(*this);
+  const TypeCheckerInference::CallSnapshotMemoScope callSnapshotMemoScope(inference_);
   SemanticPublicationSurface surface;
   if (mergedWorkerPublicationFactsValid_) {
     rebindMergedWorkerPublicationFactSemanticNodeIds();
@@ -533,8 +527,8 @@ SemanticsValidator::takeSemanticPublicationSurfaceForSemanticProduct(
     } else {
       SymbolInterner publicationStringInterner;
       appendSemanticPublicationStringOrigins(publicationStringInterner,
-                                             program_,
-                                             validationPlan_->definitionPrepass,
+                                             state_.program,
+                                             state_.validationPlan->definitionPrepass,
                                              surface.callableSummaries,
                                              surface.onErrorFacts);
       surface.callTargetSeedStrings =

@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerStatements.h"
+#include "NameResolver.h"
 
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
@@ -17,10 +18,11 @@
 namespace primec::semantics {
 using namespace statementReturnsHelpers;
 
-bool SemanticsValidator::statementAlwaysReturns(const Expr &stmt) {
+bool TypeCheckerStatements::statementAlwaysReturns(const Expr &stmt) {
   auto branchAlwaysReturns = [&](const Expr &branch) -> bool {
-    if (isEnvelopeValueExpr(branch, true)) {
-      return blockAlwaysReturns(branch.bodyArguments) || getEnvelopeValueExpr(branch, true) != nullptr;
+    if (nameResolver_.isEnvelopeValueExpr(branch, true)) {
+      return blockAlwaysReturns(branch.bodyArguments) ||
+             nameResolver_.getEnvelopeValueExpr(branch, true) != nullptr;
     }
     return statementAlwaysReturns(branch);
   };
@@ -39,18 +41,18 @@ bool SemanticsValidator::statementAlwaysReturns(const Expr &stmt) {
   if (isIfCall(stmt) && stmt.args.size() == 3) {
     return branchAlwaysReturns(stmt.args[1]) && branchAlwaysReturns(stmt.args[2]);
   }
-  if (getEnvelopeValueExpr(stmt, false) != nullptr) {
+  if (nameResolver_.getEnvelopeValueExpr(stmt, false) != nullptr) {
     return true;
   }
-  if (isBuiltinBlockCall(stmt) && stmt.hasBodyArguments) {
+  if (nameResolver_.isBuiltinBlockCall(stmt) && stmt.hasBodyArguments) {
     return blockAlwaysReturns(stmt.bodyArguments);
   }
   if (stmt.kind == Expr::Kind::Call && !stmt.isBinding && !stmt.isMethodCall &&
       !stmt.isBraceConstructor && !stmt.isLambda && !stmt.name.empty()) {
     // A call to a never-returning definition terminates this control path.
-    const std::string resolved = resolveCalleePath(stmt);
-    const auto defIt = defMap_.find(resolved.empty() ? stmt.name : resolved);
-    if (defIt != defMap_.end() && defIt->second != nullptr &&
+    const std::string resolved = nameResolver_.resolveCalleePath(stmt);
+    const auto defIt = state_.defMap.find(resolved.empty() ? stmt.name : resolved);
+    if (defIt != state_.defMap.end() && defIt->second != nullptr &&
         definitionHasNeverReturn(*defIt->second)) {
       return true;
     }
@@ -58,7 +60,7 @@ bool SemanticsValidator::statementAlwaysReturns(const Expr &stmt) {
   return false;
 }
 
-bool SemanticsValidator::blockAlwaysReturns(const std::vector<Expr> &statements) {
+bool TypeCheckerStatements::blockAlwaysReturns(const std::vector<Expr> &statements) {
   for (const auto &stmt : statements) {
     if (statementAlwaysReturns(stmt)) {
       return true;

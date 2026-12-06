@@ -298,7 +298,7 @@ struct QueryFactTraits {
 };
 
 struct CallBindingFactTraits {
-  using Entry = SemanticsValidator::CallBindingSnapshotEntry;
+  using Entry = CallBindingSnapshotEntry;
   static auto order(const Entry &entry) {
     return std::tie(entry.scopePath, entry.sourceLine, entry.sourceColumn, entry.callName);
   }

@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerStatements.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
@@ -41,9 +43,9 @@ bool isStandaloneBorrowStorageExpr(const Expr &candidate) {
 
 } // namespace
 
-bool SemanticsValidator::resolveDirectBorrowStorageTargetType(BindingReferenceContext &ctx,
-                                                              const Expr &expr,
-                                                              std::string &targetOut) {
+bool TypeCheckerStatements::resolveDirectBorrowStorageTargetType(BindingReferenceContext &ctx,
+                                                                 const Expr &expr,
+                                                                 std::string &targetOut) {
   const std::vector<ParameterInfo> &params = ctx.params;
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
 
@@ -57,7 +59,7 @@ bool SemanticsValidator::resolveDirectBorrowStorageTargetType(BindingReferenceCo
   }
   BindingInfo binding;
   bool resolved = false;
-  if (!resolveUninitializedStorageBinding(params, locals, storage, binding, resolved)) {
+  if (!inference_.resolveUninitializedStorageBinding(params, locals, storage, binding, resolved)) {
     return false;
   }
   if (!resolved || binding.typeName != "uninitialized" || binding.typeTemplateArg.empty()) {
@@ -67,9 +69,9 @@ bool SemanticsValidator::resolveDirectBorrowStorageTargetType(BindingReferenceCo
   return true;
 }
 
-bool SemanticsValidator::resolvePointerTargetType(BindingReferenceContext &ctx,
-                                                  const Expr &expr,
-                                                  std::string &targetOut) {
+bool TypeCheckerStatements::resolvePointerTargetType(BindingReferenceContext &ctx,
+                                                     const Expr &expr,
+                                                     std::string &targetOut) {
   const std::vector<ParameterInfo> &params = ctx.params;
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
 
@@ -105,7 +107,7 @@ bool SemanticsValidator::resolvePointerTargetType(BindingReferenceContext &ctx,
       return true;
     }
     BindingInfo inferredBinding;
-    if (!inferBindingTypeFromInitializer(target, params, locals, inferredBinding)) {
+    if (!inference_.inferBindingTypeFromInitializer(target, params, locals, inferredBinding)) {
       return false;
     }
     if (inferredBinding.typeName == "Reference" && !inferredBinding.typeTemplateArg.empty()) {
@@ -121,7 +123,7 @@ bool SemanticsValidator::resolvePointerTargetType(BindingReferenceContext &ctx,
       return false;
     }
     BindingInfo inferredBinding;
-    if (!inferBindingTypeFromInitializer(expr, params, locals, inferredBinding)) {
+    if (!inference_.inferBindingTypeFromInitializer(expr, params, locals, inferredBinding)) {
       return false;
     }
     if (inferredBinding.typeName == "Reference" && !inferredBinding.typeTemplateArg.empty()) {
@@ -145,12 +147,12 @@ bool SemanticsValidator::resolvePointerTargetType(BindingReferenceContext &ctx,
     }
     const std::string normalizedName =
         !expr.name.empty() && expr.name.front() == '/' ? expr.name.substr(1) : expr.name;
-    std::string resolvedPath = preferredCollectionHelperResolvedPath(expr);
+    std::string resolvedPath = nameResolver_.preferredCollectionHelperResolvedPath(expr);
     if (resolvedPath.empty()) {
-      resolvedPath = resolveCalleePath(expr);
+      resolvedPath = nameResolver_.resolveCalleePath(expr);
     }
     if (const std::string concreteResolvedPath =
-            resolveExprConcreteCallPath(params, locals, expr, resolvedPath);
+            nameResolver_.resolveExprConcreteCallPath(params, locals, expr, resolvedPath);
         !concreteResolvedPath.empty()) {
       resolvedPath = concreteResolvedPath;
     }
@@ -158,7 +160,7 @@ bool SemanticsValidator::resolvePointerTargetType(BindingReferenceContext &ctx,
     const bool resolvedCanonicalRefLike = isCanonicalSoaRefLikeHelperPath(resolvedPathCanonical);
     const bool resolvedExperimentalRefLike =
         isExperimentalSoaRefLikeHelperPath(resolvedPathCanonical);
-    const auto soaAccessHelper = builtinSoaAccessHelperName(expr, params, locals);
+    const auto soaAccessHelper = nameResolver_.builtinSoaAccessHelperName(expr, params, locals);
     const bool helperResolvedRefLike =
         soaAccessHelper.has_value() &&
         (*soaAccessHelper == "ref" || *soaAccessHelper == collection_helpers::kRefRef);
@@ -177,7 +179,8 @@ bool SemanticsValidator::resolvePointerTargetType(BindingReferenceContext &ctx,
     const Expr &receiver = expr.args.front();
     if (receiver.kind == Expr::Kind::Name) {
       const BindingInfo *binding = resolveNamedBinding(ctx.st, receiver.name);
-      if (binding == nullptr || !extractExperimentalSoaVectorElementType(*binding, elemType)) {
+      if (binding == nullptr ||
+          !nameResolver_.extractExperimentalSoaVectorElementType(*binding, elemType)) {
         return false;
       }
       targetOut = elemType;
@@ -186,7 +189,7 @@ bool SemanticsValidator::resolvePointerTargetType(BindingReferenceContext &ctx,
     BindingInfo receiverBinding;
     std::string receiverTypeText;
     if (!resolvePointerTargetType(ctx, receiver, receiverTypeText) &&
-        !inferQueryExprTypeText(receiver, params, locals, receiverTypeText)) {
+        !inference_.inferQueryExprTypeText(receiver, params, locals, receiverTypeText)) {
       return false;
     }
     std::string base;
@@ -199,7 +202,7 @@ bool SemanticsValidator::resolvePointerTargetType(BindingReferenceContext &ctx,
       receiverBinding.typeName = normalizedType;
       receiverBinding.typeTemplateArg.clear();
     }
-    if (!extractExperimentalSoaVectorElementType(receiverBinding, elemType)) {
+    if (!nameResolver_.extractExperimentalSoaVectorElementType(receiverBinding, elemType)) {
       return false;
     }
     targetOut = elemType;
@@ -208,32 +211,32 @@ bool SemanticsValidator::resolvePointerTargetType(BindingReferenceContext &ctx,
   if (resolveImplicitSoaRefTargetType(targetOut)) {
     return true;
   }
-  std::string resolvedPath = preferredCollectionHelperResolvedPath(expr);
+  std::string resolvedPath = nameResolver_.preferredCollectionHelperResolvedPath(expr);
   if (resolvedPath.empty()) {
-    resolvedPath = resolveCalleePath(expr);
+    resolvedPath = nameResolver_.resolveCalleePath(expr);
   }
   if (expr.isMethodCall) {
     if (expr.args.empty()) {
       return false;
     }
     bool isBuiltin = false;
-    if (!resolveMethodTarget(params,
-                             locals,
-                             expr.namespacePrefix,
-                             expr.args.front(),
-                             expr.name,
-                             resolvedPath,
-                             isBuiltin)) {
+    if (!nameResolver_.resolveMethodTarget(params,
+                                           locals,
+                                           expr.namespacePrefix,
+                                           expr.args.front(),
+                                           expr.name,
+                                           resolvedPath,
+                                           isBuiltin)) {
       return false;
     }
   }
   if (const std::string concreteResolvedPath =
-          resolveExprConcreteCallPath(params, locals, expr, resolvedPath);
+          nameResolver_.resolveExprConcreteCallPath(params, locals, expr, resolvedPath);
       !concreteResolvedPath.empty()) {
     resolvedPath = concreteResolvedPath;
   }
-  auto defIt = defMap_.find(resolvedPath);
-  if (defIt == defMap_.end() || defIt->second == nullptr) {
+  auto defIt = state_.defMap.find(resolvedPath);
+  if (defIt == state_.defMap.end() || defIt->second == nullptr) {
     return false;
   }
   for (const auto &transform : defIt->second->transforms) {
@@ -258,9 +261,9 @@ bool SemanticsValidator::resolvePointerTargetType(BindingReferenceContext &ctx,
   return false;
 }
 
-bool SemanticsValidator::resolveBorrowRoot(BindingReferenceContext &ctx,
-                                           const std::string &targetName,
-                                           std::string &rootOut) {
+bool TypeCheckerStatements::resolveBorrowRoot(BindingReferenceContext &ctx,
+                                              const std::string &targetName,
+                                              std::string &rootOut) {
   const std::vector<ParameterInfo> &params = ctx.params;
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
 
@@ -313,45 +316,45 @@ static ExprSubstitutions removeSubstitutionAt(const ExprSubstitutions &substitut
   return reduced;
 }
 
-bool SemanticsValidator::appendCallSubstitutions(BindingReferenceContext &ctx,
-                                                 const Expr &callExpr,
-                                                 const ExprSubstitutions &baseSubstitutions,
-                                                 ExprSubstitutions &extendedSubstitutions,
-                                                 const Expr *&returnedValueExprOut) {
+bool TypeCheckerStatements::appendCallSubstitutions(BindingReferenceContext &ctx,
+                                                    const Expr &callExpr,
+                                                    const ExprSubstitutions &baseSubstitutions,
+                                                    ExprSubstitutions &extendedSubstitutions,
+                                                    const Expr *&returnedValueExprOut) {
   const std::vector<ParameterInfo> &params = ctx.params;
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
 
   returnedValueExprOut = nullptr;
-  std::string resolvedCallPath = preferredCollectionHelperResolvedPath(callExpr);
+  std::string resolvedCallPath = nameResolver_.preferredCollectionHelperResolvedPath(callExpr);
   if (resolvedCallPath.empty()) {
-    resolvedCallPath = resolveCalleePath(callExpr);
+    resolvedCallPath = nameResolver_.resolveCalleePath(callExpr);
   }
   if (callExpr.isMethodCall) {
     if (callExpr.args.empty()) {
       return false;
     }
     bool isBuiltin = false;
-    if (!resolveMethodTarget(params,
-                             locals,
-                             callExpr.namespacePrefix,
-                             callExpr.args.front(),
-                             callExpr.name,
-                             resolvedCallPath,
-                             isBuiltin)) {
+    if (!nameResolver_.resolveMethodTarget(params,
+                                           locals,
+                                           callExpr.namespacePrefix,
+                                           callExpr.args.front(),
+                                           callExpr.name,
+                                           resolvedCallPath,
+                                           isBuiltin)) {
       return false;
     }
   }
   if (const std::string concreteResolvedCallPath =
-          resolveExprConcreteCallPath(params, locals, callExpr, resolvedCallPath);
+          nameResolver_.resolveExprConcreteCallPath(params, locals, callExpr, resolvedCallPath);
       !concreteResolvedCallPath.empty()) {
     resolvedCallPath = concreteResolvedCallPath;
   }
-  auto defIt = defMap_.find(resolvedCallPath);
-  if (defIt == defMap_.end() || defIt->second == nullptr) {
+  auto defIt = state_.defMap.find(resolvedCallPath);
+  if (defIt == state_.defMap.end() || defIt->second == nullptr) {
     return false;
   }
-  const auto paramsIt = paramsByDef_.find(resolvedCallPath);
-  if (paramsIt == paramsByDef_.end()) {
+  const auto paramsIt = state_.paramsByDef.find(resolvedCallPath);
+  if (paramsIt == state_.paramsByDef.end()) {
     return false;
   }
   const auto &nestedParams = paramsIt->second;
@@ -386,15 +389,15 @@ bool SemanticsValidator::appendCallSubstitutions(BindingReferenceContext &ctx,
   return true;
 }
 
-bool SemanticsValidator::resolveConcreteCallPath(BindingReferenceContext &ctx,
-                                                 const Expr &callExpr,
-                                                 std::string &resolvedPathOut) {
+bool TypeCheckerStatements::resolveConcreteCallPath(BindingReferenceContext &ctx,
+                                                    const Expr &callExpr,
+                                                    std::string &resolvedPathOut) {
   const std::vector<ParameterInfo> &params = ctx.params;
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
 
-  resolvedPathOut = preferredCollectionHelperResolvedPath(callExpr);
+  resolvedPathOut = nameResolver_.preferredCollectionHelperResolvedPath(callExpr);
   if (resolvedPathOut.empty()) {
-    resolvedPathOut = resolveCalleePath(callExpr);
+    resolvedPathOut = nameResolver_.resolveCalleePath(callExpr);
   }
   if (callExpr.kind != Expr::Kind::Call) {
     return !resolvedPathOut.empty();
@@ -404,28 +407,28 @@ bool SemanticsValidator::resolveConcreteCallPath(BindingReferenceContext &ctx,
       return false;
     }
     bool isBuiltin = false;
-    if (!resolveMethodTarget(params,
-                             locals,
-                             callExpr.namespacePrefix,
-                             callExpr.args.front(),
-                             callExpr.name,
-                             resolvedPathOut,
-                             isBuiltin)) {
+    if (!nameResolver_.resolveMethodTarget(params,
+                                           locals,
+                                           callExpr.namespacePrefix,
+                                           callExpr.args.front(),
+                                           callExpr.name,
+                                           resolvedPathOut,
+                                           isBuiltin)) {
       return false;
     }
   }
   if (const std::string concreteResolvedPathOut =
-          resolveExprConcreteCallPath(params, locals, callExpr, resolvedPathOut);
+          nameResolver_.resolveExprConcreteCallPath(params, locals, callExpr, resolvedPathOut);
       !concreteResolvedPathOut.empty()) {
     resolvedPathOut = concreteResolvedPathOut;
   }
   return !resolvedPathOut.empty();
 }
 
-bool SemanticsValidator::resolveReceiverRootExpr(BindingReferenceContext &ctx,
-                                                 const Expr &expr,
-                                                 const ExprSubstitutions &substitutions,
-                                                 std::string &rootOut) {
+bool TypeCheckerStatements::resolveReceiverRootExpr(BindingReferenceContext &ctx,
+                                                    const Expr &expr,
+                                                    const ExprSubstitutions &substitutions,
+                                                    std::string &rootOut) {
 
   if (expr.kind == Expr::Kind::Name) {
     size_t matchedIndex = 0;
@@ -454,10 +457,10 @@ bool SemanticsValidator::resolveReceiverRootExpr(BindingReferenceContext &ctx,
   return resolveReceiverRootExpr(ctx, *returnedValueExpr, nestedSubstitutions, rootOut);
 }
 
-bool SemanticsValidator::resolveStandaloneRefRootExpr(BindingReferenceContext &ctx,
-                                                      const Expr &expr,
-                                                      const ExprSubstitutions &substitutions,
-                                                      std::string &rootOut) {
+bool TypeCheckerStatements::resolveStandaloneRefRootExpr(BindingReferenceContext &ctx,
+                                                         const Expr &expr,
+                                                         const ExprSubstitutions &substitutions,
+                                                         std::string &rootOut) {
 
   if (expr.kind == Expr::Kind::Name) {
     size_t matchedIndex = 0;
@@ -470,9 +473,9 @@ bool SemanticsValidator::resolveStandaloneRefRootExpr(BindingReferenceContext &c
     return false;
   }
   if (expr.kind == Expr::Kind::Call && expr.args.size() == 2) {
-    std::string resolvedPath = preferredCollectionHelperResolvedPath(expr);
+    std::string resolvedPath = nameResolver_.preferredCollectionHelperResolvedPath(expr);
     if (resolvedPath.empty()) {
-      resolvedPath = resolveCalleePath(expr);
+      resolvedPath = nameResolver_.resolveCalleePath(expr);
     }
     (void)resolveConcreteCallPath(ctx, expr, resolvedPath);
     const std::string resolvedPathCanonical = canonicalizeLegacySoaRefHelperPath(resolvedPath);
@@ -501,14 +504,14 @@ bool SemanticsValidator::resolveStandaloneRefRootExpr(BindingReferenceContext &c
   return resolveStandaloneRefRootExpr(ctx, *returnedValueExpr, nestedSubstitutions, rootOut);
 }
 
-bool SemanticsValidator::isStandaloneRefCall(BindingReferenceContext &ctx, const Expr &expr) {
+bool TypeCheckerStatements::isStandaloneRefCall(BindingReferenceContext &ctx, const Expr &expr) {
 
   if (expr.kind != Expr::Kind::Call || expr.args.size() != 2) {
     return false;
   }
-  std::string resolvedPath = preferredCollectionHelperResolvedPath(expr);
+  std::string resolvedPath = nameResolver_.preferredCollectionHelperResolvedPath(expr);
   if (resolvedPath.empty()) {
-    resolvedPath = resolveCalleePath(expr);
+    resolvedPath = nameResolver_.resolveCalleePath(expr);
   }
   (void)resolveConcreteCallPath(ctx, expr, resolvedPath);
   const std::string resolvedPathCanonical = canonicalizeLegacySoaRefHelperPath(resolvedPath);
@@ -521,8 +524,8 @@ bool SemanticsValidator::isStandaloneRefCall(BindingReferenceContext &ctx, const
   return isSimpleCallName(expr, "ref") || resolvedCanonicalRefLike || resolvedExperimentalRefLike;
 }
 
-bool SemanticsValidator::isMutableRootBinding(BindingReferenceContext &ctx,
-                                              const std::string &borrowRoot) {
+bool TypeCheckerStatements::isMutableRootBinding(BindingReferenceContext &ctx,
+                                                 const std::string &borrowRoot) {
   const std::vector<ParameterInfo> &params = ctx.params;
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
 
@@ -536,9 +539,9 @@ bool SemanticsValidator::isMutableRootBinding(BindingReferenceContext &ctx,
   return it != locals.end() && it->second.isMutable;
 }
 
-bool SemanticsValidator::resolveBorrowRootExpr(BindingReferenceContext &ctx,
-                                               const Expr &targetExpr,
-                                               std::string &rootOut) {
+bool TypeCheckerStatements::resolveBorrowRootExpr(BindingReferenceContext &ctx,
+                                                  const Expr &targetExpr,
+                                                  std::string &rootOut) {
 
   if (targetExpr.kind == Expr::Kind::Name) {
     return resolveBorrowRoot(ctx, targetExpr.name, rootOut);

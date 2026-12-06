@@ -1,4 +1,6 @@
 // Definition publication facts, worker-fact rebinding and pilot routing collection.
+#include "TypeChecker.h"
+#include "NameResolver.h"
 #include "SemanticsValidatorSnapshotHelpers.h"
 #include "SemanticsValidatorPublicationFactTraits.h"
 
@@ -13,12 +15,10 @@
 namespace primec::semantics {
 using namespace snapshot_detail;
 
-void SemanticsValidator::collectDefinitionPublicationFactsForStableRange(
-    std::size_t stableOrderOffset,
-    std::size_t stableOrderCount,
-    SemanticPublicationSurface &out) {
-  const auto &declarations =
-      validationPlan_->definitionPrepass.declarationsInStableOrder;
+void TypeChecker::collectDefinitionPublicationFactsForStableRange(std::size_t stableOrderOffset,
+                                                                  std::size_t stableOrderCount,
+                                                                  SemanticPublicationSurface &out) {
+  const auto &declarations = state_.validationPlan->definitionPrepass.declarationsInStableOrder;
   const std::size_t declarationCount = declarations.size();
   if (stableOrderCount == 0 || stableOrderOffset >= declarationCount) {
     return;
@@ -32,13 +32,13 @@ void SemanticsValidator::collectDefinitionPublicationFactsForStableRange(
        ++stableOrdinal) {
     const std::size_t stableIndex =
         declarations[stableOrderOffset + stableOrdinal].stableIndex;
-    definitionPaths.insert(program_.definitions[stableIndex].fullPath);
+    definitionPaths.insert(state_.program.definitions[stableIndex].fullPath);
   }
 
-  const CallSnapshotMemoScope callSnapshotMemoScope(*this);
-  skipLocalAwareCallRefinement_ = true;
+  const TypeCheckerInference::CallSnapshotMemoScope callSnapshotMemoScope(inference_);
+  state_.skipLocalAwareCallRefinement = true;
   collectPilotRoutingSemanticProductFacts();
-  skipLocalAwareCallRefinement_ = false;
+  state_.skipLocalAwareCallRefinement = false;
   appendEntriesForDefinitionPaths(
       out.directCallTargets,
       std::move(collectedDirectCallTargets_),
@@ -167,7 +167,7 @@ void rebindArrayExtentTargetNodeIds(std::vector<ArrayExtentFactSnapshotEntry> &e
 
 } // namespace
 
-void SemanticsValidator::rebindMergedWorkerPublicationFactSemanticNodeIds() {
+void TypeChecker::rebindMergedWorkerPublicationFactSemanticNodeIds() {
   if (!mergedWorkerPublicationFactsValid_ ||
       mergedWorkerPublicationFactSemanticNodeIdsCurrent_) {
     return;
@@ -237,17 +237,16 @@ void SemanticsValidator::rebindMergedWorkerPublicationFactSemanticNodeIds() {
   mergedWorkerPublicationFactSemanticNodeIdsCurrent_ = true;
 }
 
-void SemanticsValidator::sortCollectedOnErrorSnapshots(
-    std::vector<OnErrorSnapshotEntry> &entries) {
+void TypeChecker::sortCollectedOnErrorSnapshots(std::vector<OnErrorSnapshotEntry> &entries) {
   sortSnapshotEntries<OnErrorFactTraits>(entries);
 }
 
-void SemanticsValidator::collectPilotRoutingSemanticProductFacts() {
+void TypeChecker::collectPilotRoutingSemanticProductFacts() {
   if (pilotRoutingSemanticCollectorsValid_) {
     return;
   }
   // Runs after validation, so the AST is stable.
-  const CallSnapshotMemoScope callSnapshotMemoScope(*this);
+  const TypeCheckerInference::CallSnapshotMemoScope callSnapshotMemoScope(inference_);
   if (mergedWorkerPublicationFactsValid_) {
     rebindMergedWorkerPublicationFactSemanticNodeIds();
   }
@@ -256,11 +255,11 @@ void SemanticsValidator::collectPilotRoutingSemanticProductFacts() {
   collectedMethodCallTargets_.clear();
   collectedBridgePathChoices_.clear();
   collectedCallableSummaries_.clear();
-  collectedDirectCallTargets_.reserve(program_.definitions.size());
-  collectedMethodCallTargets_.reserve(program_.definitions.size());
-  collectedBridgePathChoices_.reserve(program_.definitions.size());
-  collectedCallableSummaries_.reserve(
-      program_.definitions.size() + program_.executions.size());
+  collectedDirectCallTargets_.reserve(state_.program.definitions.size());
+  collectedMethodCallTargets_.reserve(state_.program.definitions.size());
+  collectedBridgePathChoices_.reserve(state_.program.definitions.size());
+  collectedCallableSummaries_.reserve(state_.program.definitions.size() +
+                                      state_.program.executions.size());
   const bool useMergedWorkerPublicationFacts = mergedWorkerPublicationFactsValid_;
   if (useMergedWorkerPublicationFacts) {
     collectedDirectCallTargets_ = mergedWorkerPublicationFacts_.directCallTargets;
@@ -282,17 +281,18 @@ void SemanticsValidator::collectPilotRoutingSemanticProductFacts() {
       if (borrowChecker_.isTaskWaitExpr(expr)) {
         resolvedPath = "/task/wait";
       } else {
-        resolvedPath = preferredCollectionHelperResolvedPath(expr);
+        resolvedPath = nameResolver_.preferredCollectionHelperResolvedPath(expr);
       }
       if (resolvedPath.empty()) {
-        resolvedPath = resolveCalleePath(expr);
+        resolvedPath = nameResolver_.resolveCalleePath(expr);
       }
       if (!resolvedPath.empty()) {
         std::string soaHelperName;
         bool usesPublicSurface = false;
         if (splitSoaSurfaceHelperPath(resolvedPath, &soaHelperName, &usesPublicSurface) &&
             usesPublicSurface) {
-          const std::string preferred = preferredSoaHelperTargetForCurrentImports(soaHelperName);
+          const std::string preferred =
+              nameResolver_.preferredSoaHelperTargetForCurrentImports(soaHelperName);
           if (!preferred.empty() && preferred != resolvedPath) {
             resolvedPath = preferred;
           }
@@ -341,9 +341,10 @@ void SemanticsValidator::collectPilotRoutingSemanticProductFacts() {
   };
 
   if (!useMergedWorkerPublicationFacts) {
-    for (const auto &def : program_.definitions) {
-      DefinitionContextScope definitionScope(*this, def);
-      ValidationStateScope validationStateScope(*this, buildDefinitionValidationState(def));
+    for (const auto &def : state_.program.definitions) {
+      SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
+      ValidationStateScope validationStateScope(state_.currentValidationState,
+                                                inference_.buildDefinitionValidationState(def));
       collectDirectCallExprs(def.fullPath, def.parameters);
       collectDirectCallExprs(def.fullPath, def.statements);
       if (def.returnExpr.has_value()) {
@@ -353,14 +354,14 @@ void SemanticsValidator::collectPilotRoutingSemanticProductFacts() {
   }
 
   if (!useMergedWorkerPublicationFacts) {
-    for (const auto &exec : program_.executions) {
-      ExecutionContextScope executionScope(*this, exec);
+    for (const auto &exec : state_.program.executions) {
+      SemanticDiagnostics::ExecutionContextScope executionScope(diagnostics_, exec);
       collectDirectCallExprs(exec.fullPath, exec.arguments);
       collectDirectCallExprs(exec.fullPath, exec.bodyArguments);
     }
   }
 
-  if (!useMergedWorkerPublicationFacts && !skipLocalAwareCallRefinement_) {
+  if (!useMergedWorkerPublicationFacts && !state_.skipLocalAwareCallRefinement) {
     // Keys identifying a call: its semantic node id when assigned, otherwise its
     // position. Bridge entries carry no call name, so their position key omits it.
     const auto nodeKey = [](uint64_t id) { return "n" + std::to_string(id); };
@@ -384,7 +385,7 @@ void SemanticsValidator::collectPilotRoutingSemanticProductFacts() {
             const std::unordered_map<std::string, BindingInfo> &activeLocals) {
           if (expr.kind == Expr::Kind::Call && !expr.isMethodCall) {
             CallSnapshotData callData;
-            if (inferCallSnapshotData(defParams, activeLocals, expr, callData) &&
+            if (inference_.inferCallSnapshotData(defParams, activeLocals, expr, callData) &&
                 !callData.resolvedPath.empty()) {
               // Refinements replace the first-pass entry for the same call. Erasing from
               // the shared vectors per call made this loop quadratic in the call count,
@@ -440,7 +441,7 @@ void SemanticsValidator::collectPilotRoutingSemanticProductFacts() {
           }
 
           QuerySnapshotData queryData;
-          if (!inferQuerySnapshotData(defParams, activeLocals, expr, queryData) ||
+          if (!inference_.inferQuerySnapshotData(defParams, activeLocals, expr, queryData) ||
               queryData.resolvedPath.empty()) {
             return;
           }
@@ -491,7 +492,9 @@ void SemanticsValidator::collectPilotRoutingSemanticProductFacts() {
     rebindCollectedCallableSummarySemanticNodeIds(collectedCallableSummaries_);
   } else {
     collectCallableSummaryEntriesForStableRange(
-        0, validationPlan_->definitionPrepass.declarationsInStableOrder.size(), collectedCallableSummaries_);
+        0,
+        state_.validationPlan->definitionPrepass.declarationsInStableOrder.size(),
+        collectedCallableSummaries_);
     collectExecutionCallableSummaryEntries(collectedCallableSummaries_);
   }
 

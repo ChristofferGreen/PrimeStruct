@@ -2,7 +2,8 @@
 
 // Helpers shared by the SemanticsValidatorStatementBindings*.cpp units (split out of
 // SemanticsValidatorStatementBindings.cpp without changes, TODO-5384).
-#include "SemanticsValidator.h"
+#include "SemanticsHelpers.h"
+#include "SemanticsValidationTypes.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include <algorithm>
 #include <functional>

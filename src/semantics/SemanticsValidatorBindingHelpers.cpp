@@ -1,4 +1,7 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerStatements.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
+#include "TypeCheckerExprs.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
@@ -34,14 +37,14 @@ std::string pointerAliasRootForBinding(const std::string &bindingName, const Bin
 
 } // namespace
 
-bool SemanticsValidator::failBindingDiagnostic(BindingContext &ctx, std::string message) {
+bool TypeCheckerStatements::failBindingDiagnostic(BindingContext &ctx, std::string message) {
   const Expr &stmt = ctx.stmt;
 
-  return failExprDiagnostic(stmt, std::move(message));
+  return diagnostics_.failExprDiagnostic(stmt, std::move(message));
 }
 
-const BindingInfo *SemanticsValidator::resolveNamedBinding(BindingContext &ctx,
-                                                           const std::string &name) {
+const BindingInfo *TypeCheckerStatements::resolveNamedBinding(BindingContext &ctx,
+                                                              const std::string &name) {
   const std::vector<ParameterInfo> &params = ctx.params;
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
 
@@ -55,9 +58,9 @@ const BindingInfo *SemanticsValidator::resolveNamedBinding(BindingContext &ctx,
   return &it->second;
 }
 
-bool SemanticsValidator::resolveStorageRootExpr(BindingContext &ctx,
-                                                const Expr &expr,
-                                                std::string &rootOut) {
+bool TypeCheckerStatements::resolveStorageRootExpr(BindingContext &ctx,
+                                                   const Expr &expr,
+                                                   std::string &rootOut) {
 
   if (expr.kind == Expr::Kind::Name) {
     const BindingInfo *binding = resolveNamedBinding(ctx, expr.name);
@@ -91,9 +94,9 @@ bool SemanticsValidator::resolveStorageRootExpr(BindingContext &ctx,
   return false;
 }
 
-bool SemanticsValidator::resolvePointerRoot(BindingContext &ctx,
-                                            const Expr &expr,
-                                            std::string &rootOut) {
+bool TypeCheckerStatements::resolvePointerRoot(BindingContext &ctx,
+                                               const Expr &expr,
+                                               std::string &rootOut) {
   const std::vector<ParameterInfo> &params = ctx.params;
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
 
@@ -146,12 +149,12 @@ bool SemanticsValidator::resolvePointerRoot(BindingContext &ctx,
     }
     return resolvePointerRoot(ctx, expr.args[0], rootOut);
   }
-  std::string resolvedCallPath = preferredCollectionHelperResolvedPath(expr);
+  std::string resolvedCallPath = nameResolver_.preferredCollectionHelperResolvedPath(expr);
   if (resolvedCallPath.empty()) {
-    resolvedCallPath = resolveCalleePath(expr);
+    resolvedCallPath = nameResolver_.resolveCalleePath(expr);
   }
   if (const std::string concreteResolvedCallPath =
-          resolveExprConcreteCallPath(params, locals, expr, resolvedCallPath);
+          nameResolver_.resolveExprConcreteCallPath(params, locals, expr, resolvedCallPath);
       !concreteResolvedCallPath.empty()) {
     resolvedCallPath = concreteResolvedCallPath;
   }
@@ -199,8 +202,8 @@ bool SemanticsValidator::resolvePointerRoot(BindingContext &ctx,
   if (isPointerRootPreservingCall(resolvedCallPath) && !expr.args.empty()) {
     return resolvePointerRoot(ctx, expr.args.front(), rootOut);
   }
-  auto defIt = defMap_.find(resolvedCallPath);
-  if (defIt == defMap_.end() || defIt->second == nullptr) {
+  auto defIt = state_.defMap.find(resolvedCallPath);
+  if (defIt == state_.defMap.end() || defIt->second == nullptr) {
     return false;
   }
   bool returnsPointer = false;
@@ -222,8 +225,8 @@ bool SemanticsValidator::resolvePointerRoot(BindingContext &ctx,
   if (!returnsPointer) {
     return false;
   }
-  const auto paramsIt = paramsByDef_.find(resolvedCallPath);
-  if (paramsIt == paramsByDef_.end()) {
+  const auto paramsIt = state_.paramsByDef.find(resolvedCallPath);
+  if (paramsIt == state_.paramsByDef.end()) {
     return false;
   }
   const auto &nestedParams = paramsIt->second;
@@ -269,9 +272,10 @@ bool SemanticsValidator::resolvePointerRoot(BindingContext &ctx,
       returnedValueExpr->args.size() == 2) {
     return resolveNestedArgPointerRoot(returnedValueExpr->args.front(), rootOut);
   }
-  std::string returnedCallPath = preferredCollectionHelperResolvedPath(*returnedValueExpr);
+  std::string returnedCallPath =
+      nameResolver_.preferredCollectionHelperResolvedPath(*returnedValueExpr);
   if (returnedCallPath.empty()) {
-    returnedCallPath = resolveCalleePath(*returnedValueExpr);
+    returnedCallPath = nameResolver_.resolveCalleePath(*returnedValueExpr);
   }
   if (isPointerRootPreservingCall(returnedCallPath) && !returnedValueExpr->args.empty()) {
     return resolveNestedArgPointerRoot(returnedValueExpr->args.front(), rootOut);
@@ -279,21 +283,22 @@ bool SemanticsValidator::resolvePointerRoot(BindingContext &ctx,
   return false;
 }
 
-bool SemanticsValidator::isStandaloneSoaFieldViewInitializer(BindingContext &ctx) {
+bool TypeCheckerStatements::isStandaloneSoaFieldViewInitializer(BindingContext &ctx) {
   const std::vector<ParameterInfo> &params = ctx.params;
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
   const Expr &initializer = *ctx.initializer;
 
-  if (const auto pendingPath = builtinSoaDirectPendingHelperPath(initializer, params, locals)) {
+  if (const auto pendingPath =
+          nameResolver_.builtinSoaDirectPendingHelperPath(initializer, params, locals)) {
     std::string pendingFieldName;
     if (splitSoaFieldViewHelperPath(*pendingPath, &pendingFieldName)) {
       return true;
     }
   }
   if (initializer.kind == Expr::Kind::Call) {
-    std::string resolvedPath = preferredCollectionHelperResolvedPath(initializer);
+    std::string resolvedPath = nameResolver_.preferredCollectionHelperResolvedPath(initializer);
     if (resolvedPath.empty()) {
-      resolvedPath = resolveCalleePath(initializer);
+      resolvedPath = nameResolver_.resolveCalleePath(initializer);
     }
     if (isExperimentalSoaFieldViewHelperPath(resolvedPath)) {
       return true;
@@ -303,7 +308,7 @@ bool SemanticsValidator::isStandaloneSoaFieldViewInitializer(BindingContext &ctx
 }
 
 std::optional<bool>
-SemanticsValidator::validateAndRecordTargetTypedSumInitializer(BindingContext &ctx) {
+TypeCheckerStatements::validateAndRecordTargetTypedSumInitializer(BindingContext &ctx) {
   const std::vector<ParameterInfo> &params = ctx.params;
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
   const Expr &stmt = ctx.stmt;
@@ -319,12 +324,12 @@ SemanticsValidator::validateAndRecordTargetTypedSumInitializer(BindingContext &c
     return std::nullopt;
   }
   bool handledSumInitializer = false;
-  if (!validateTargetTypedSumInitializer(expectedBindingTypeText(info),
-                                         initializer,
-                                         params,
-                                         locals,
-                                         namespacePrefix,
-                                         handledSumInitializer)) {
+  if (!exprs_.validateTargetTypedSumInitializer(expectedBindingTypeText(info),
+                                                initializer,
+                                                params,
+                                                locals,
+                                                namespacePrefix,
+                                                handledSumInitializer)) {
     return false;
   }
   if (!handledSumInitializer) {
@@ -337,14 +342,14 @@ SemanticsValidator::validateAndRecordTargetTypedSumInitializer(BindingContext &c
       return failBindingDiagnostic(ctx, "restrict type does not match binding type");
     }
   }
-  if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, error_)) {
+  if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, diagnostics_.error())) {
     return false;
   }
-  insertLocalBinding(locals, stmt.name, std::move(info));
+  inference_.insertLocalBinding(locals, stmt.name, std::move(info));
   return true;
 }
 
-bool SemanticsValidator::isTargetTypedSumInitializerSyntax(BindingContext &ctx) {
+bool TypeCheckerStatements::isTargetTypedSumInitializerSyntax(BindingContext &ctx) {
   const std::string &namespacePrefix = ctx.namespacePrefix;
   auto &info = ctx.info;
   auto &hasExplicitType = ctx.hasExplicitType;
@@ -356,8 +361,8 @@ bool SemanticsValidator::isTargetTypedSumInitializerSyntax(BindingContext &ctx) 
   }
   if (initializer.kind == Expr::Kind::Name) {
     return hasExplicitType && !explicitAutoType &&
-           resolveSumDefinitionForTypeText(expectedBindingTypeText(info), namespacePrefix) !=
-               nullptr;
+           nameResolver_.resolveSumDefinitionForTypeText(expectedBindingTypeText(info),
+                                                         namespacePrefix) != nullptr;
   }
   if (initializer.kind != Expr::Kind::Call) {
     return false;
@@ -368,11 +373,12 @@ bool SemanticsValidator::isTargetTypedSumInitializerSyntax(BindingContext &ctx) 
   return hasExplicitType && !explicitAutoType && !initializer.isMethodCall &&
          !initializer.isFieldAccess && initializer.name == "block" &&
          hasNamedArguments(initializer.argNames) &&
-         resolveSumDefinitionForTypeText(expectedBindingTypeText(info), namespacePrefix) != nullptr;
+         nameResolver_.resolveSumDefinitionForTypeText(expectedBindingTypeText(info),
+                                                       namespacePrefix) != nullptr;
 }
 
 // An empty `block{}`-style call: no arguments, template arguments, names or body statements.
-bool SemanticsValidator::isEmptyBuiltinBlockInitializer(const Expr &candidate) {
+bool TypeCheckerStatements::isEmptyBuiltinBlockInitializer(const Expr &candidate) {
   if (!candidate.hasBodyArguments || !candidate.bodyArguments.empty()) {
     return false;
   }
@@ -380,7 +386,7 @@ bool SemanticsValidator::isEmptyBuiltinBlockInitializer(const Expr &candidate) {
       hasNamedArguments(candidate.argNames)) {
     return false;
   }
-  return isBuiltinBlockCall(candidate);
+  return nameResolver_.isBuiltinBlockCall(candidate);
 }
 
 } // namespace primec::semantics

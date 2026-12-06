@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/ir/StdlibCollectionPaths.h"
@@ -17,29 +18,51 @@
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateExpr(const std::vector<ParameterInfo> &params,
-                                      const std::unordered_map<std::string, BindingInfo> &locals,
-                                      const Expr &expr,
-                                      const std::vector<Expr> *enclosingStatements,
-                                      size_t statementIndex,
-                                      bool expressionIsStatementContext) {
-  ExprContextScope exprScope(*this, expr);
-  observeLocalMapSize(locals.size());
+TypeCheckerExprs::TypeCheckerExprs(SemanticValidatorState &state,
+                                   SemanticDiagnostics &diagnostics,
+                                   NameResolver &nameResolver,
+                                   TypeCheckerInference &inference,
+                                   EffectChecker &effectChecker,
+                                   BorrowChecker &borrowChecker,
+                                   TypeCheckerExprHost host)
+    : state_(state), diagnostics_(diagnostics), nameResolver_(nameResolver), inference_(inference),
+      effectChecker_(effectChecker), borrowChecker_(borrowChecker), host_(std::move(host)),
+      referenceParameterEffects_(state_.defMap,
+                                 state_.paramsByDef,
+                                 [this](const std::string &structTypeText,
+                                        const std::string &namespacePrefix,
+                                        const std::vector<std::string> &fields) {
+                                   return borrowChecker_.fieldChainOwnsContainer(
+                                       structTypeText,
+                                       namespacePrefix,
+                                       fields,
+                                       state_.currentValidationState.context.definitionPath);
+                                 }) {
+}
+
+bool TypeCheckerExprs::validateExpr(const std::vector<ParameterInfo> &params,
+                                    const std::unordered_map<std::string, BindingInfo> &locals,
+                                    const Expr &expr,
+                                    const std::vector<Expr> *enclosingStatements,
+                                    size_t statementIndex,
+                                    bool expressionIsStatementContext) {
+  SemanticDiagnostics::ExprContextScope exprScope(diagnostics_, expr);
+  state_.observeLocalMapSize(locals.size());
   if (expr.kind == Expr::Kind::Call) {
-    observeCallVisited();
+    state_.observeCallVisited();
   }
   auto publishExprRootDiagnostic = [&]() -> bool {
-    captureExprContext(expr);
-    return publishCurrentStructuredDiagnosticNow();
+    diagnostics_.captureExprContext(expr);
+    return diagnostics_.publishCurrentStructuredDiagnosticNow();
   };
   auto failExprRootDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   if (expr.isLambda) {
     return validateLambdaExpr(params, locals, expr, enclosingStatements, statementIndex);
   }
-  if (!allowEntryArgStringUse_) {
-    if (isEntryArgsAccess(expr) || isEntryArgStringBinding(locals, expr)) {
+  if (!state_.allowEntryArgStringUse) {
+    if (host_.isEntryArgsAccess(expr) || host_.isEntryArgStringBinding(locals, expr)) {
       return failExprRootDiagnostic(
           "entry argument strings are only supported in print calls or string bindings");
     }
@@ -48,10 +71,11 @@ bool SemanticsValidator::validateExpr(const std::vector<ParameterInfo> &params,
   if (expr.kind == Expr::Kind::Call && !expr.isBinding && !expr.transforms.empty()) {
     std::unordered_set<std::string> executionEffects;
     if (!effectChecker_.resolveExecutionEffects(
-            expr, currentValidationState_.context.activeEffects, executionEffects)) {
+            expr, state_.currentValidationState.context.activeEffects, executionEffects)) {
       return false;
     }
-    effectScope.emplace(currentValidationState_.context.activeEffects, std::move(executionEffects));
+    effectScope.emplace(state_.currentValidationState.context.activeEffects,
+                        std::move(executionEffects));
   }
   if (expr.kind == Expr::Kind::Literal) {
     if (expr.wideLiteral != Expr::WideLiteral::None) {
@@ -67,7 +91,7 @@ bool SemanticsValidator::validateExpr(const std::vector<ParameterInfo> &params,
   }
   if (expr.kind == Expr::Kind::StringLiteral) {
     ParsedStringLiteral parsed;
-    if (!parseStringLiteralToken(expr.stringValue, parsed, error_)) {
+    if (!parseStringLiteralToken(expr.stringValue, parsed, diagnostics_.error())) {
       return publishExprRootDiagnostic();
     }
     if (parsed.encoding == StringEncoding::Ascii && !isAsciiText(parsed.decoded)) {
@@ -77,21 +101,22 @@ bool SemanticsValidator::validateExpr(const std::vector<ParameterInfo> &params,
   }
   if (expr.kind == Expr::Kind::Name) {
     if (isParam(params, expr.name) || locals.count(expr.name) > 0) {
-      if (borrowChecker_.movedAtOtherSite(expr.name, expr, currentValidationState_.borrowState)) {
+      if (borrowChecker_.movedAtOtherSite(
+              expr.name, expr, state_.currentValidationState.borrowState)) {
         return failExprRootDiagnostic(
             borrowChecker_.useAfterMoveMessage(expr.name, params, locals, borrowReadContext()));
       }
       return true;
     }
-    if (currentValidationState_.compileTimeTypeLocals.count(expr.name) > 0) {
+    if (state_.currentValidationState.compileTimeTypeLocals.count(expr.name) > 0) {
       return failExprRootDiagnostic("type local is not a runtime value: " + expr.name);
     }
-    if (!allowMathBareName(expr.name) && expr.name.find('/') == std::string::npos &&
+    if (!nameResolver_.allowMathBareName(expr.name) && expr.name.find('/') == std::string::npos &&
         isBuiltinMathConstant(expr.name, true)) {
       return failExprRootDiagnostic(
           "math constant requires import /std/math/* or /std/math/<name>: " + expr.name);
     }
-    if (isBuiltinMathConstant(expr.name, allowMathBareName(expr.name))) {
+    if (isBuiltinMathConstant(expr.name, nameResolver_.allowMathBareName(expr.name))) {
       return true;
     }
     return failExprRootDiagnostic("unknown identifier: " + expr.name);
@@ -102,15 +127,15 @@ bool SemanticsValidator::validateExpr(const std::vector<ParameterInfo> &params,
     cc.statementIndex = statementIndex;
     cc.expressionIsStatementContext = expressionIsStatementContext;
     // Ordered rules: each either decides the call (Done) or leaves it to the next.
-    using Rule = PhaseStatus (SemanticsValidator::*)(ExprCallContext &);
-    static constexpr Rule Rules[] = {&SemanticsValidator::checkCallFormAndTasks,
-                                     &SemanticsValidator::checkNamedArgumentsAndControlFlow,
-                                     &SemanticsValidator::rewriteVectorAndFieldAccessCalls,
-                                     &SemanticsValidator::resolveVectorHelperCalls,
-                                     &SemanticsValidator::resolveCollectionMethodTargets,
-                                     &SemanticsValidator::resolveCollectionTargets,
-                                     &SemanticsValidator::resolveCallee,
-                                     &SemanticsValidator::validateResolvedCall};
+    using Rule = PhaseStatus (TypeCheckerExprs::*)(ExprCallContext &);
+    static constexpr Rule Rules[] = {&TypeCheckerExprs::checkCallFormAndTasks,
+                                     &TypeCheckerExprs::checkNamedArgumentsAndControlFlow,
+                                     &TypeCheckerExprs::rewriteVectorAndFieldAccessCalls,
+                                     &TypeCheckerExprs::resolveVectorHelperCalls,
+                                     &TypeCheckerExprs::resolveCollectionMethodTargets,
+                                     &TypeCheckerExprs::resolveCollectionTargets,
+                                     &TypeCheckerExprs::resolveCallee,
+                                     &TypeCheckerExprs::validateResolvedCall};
     for (const Rule rule : Rules) {
       if ((this->*rule)(cc) == PhaseStatus::Done) {
         return cc.result &&
@@ -119,6 +144,49 @@ bool SemanticsValidator::validateExpr(const std::vector<ParameterInfo> &params,
     }
   }
   return false;
+}
+
+bool TypeCheckerExprs::validateExprFieldAccess(
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const Expr &expr) {
+  auto failFieldAccessDiagnostic = [&](std::string message) -> bool {
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
+  };
+  if (expr.args.size() != 1) {
+    return failFieldAccessDiagnostic("field access requires a receiver");
+  }
+  if (!expr.templateArgs.empty()) {
+    return failFieldAccessDiagnostic("field access does not accept template arguments");
+  }
+  if (hasNamedArguments(expr.argNames)) {
+    return failFieldAccessDiagnostic("field access does not accept named arguments");
+  }
+  if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    return failFieldAccessDiagnostic("field access does not accept block arguments");
+  }
+  std::string typeReceiverPath;
+  const bool typeNamespaceReceiver = nameResolver_.isTypeNamespaceFieldReceiver(
+      params, locals, expr.args.front(), typeReceiverPath);
+  if (!typeNamespaceReceiver && !validateExpr(params, locals, expr.args.front())) {
+    return false;
+  }
+  BindingInfo fieldBinding;
+  if (!nameResolver_.resolveStructFieldBinding(
+          params, locals, expr.args.front(), expr.name, fieldBinding)) {
+    if (diagnostics_.error().empty()) {
+      std::string receiverStructPath;
+      if (!nameResolver_.resolveStructFieldReceiverPath(
+              params, locals, expr.args.front(), receiverStructPath)) {
+        return failFieldAccessDiagnostic("field access requires struct receiver");
+      } else {
+        return failFieldAccessDiagnostic("unknown field: " + expr.name);
+      }
+    }
+    return diagnostics_.failExprDiagnostic(expr, diagnostics_.error());
+  }
+  diagnostics_.error().clear();
+  return nameResolver_.checkPrivateFieldAccess(params, locals, expr.args.front(), expr.name, expr);
 }
 
 } // namespace primec::semantics

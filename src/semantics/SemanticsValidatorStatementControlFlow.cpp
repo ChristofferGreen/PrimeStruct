@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerStatements.h"
+#include "TypeCheckerInference.h"
+#include "TypeCheckerExprs.h"
 #include "SemanticsValidatorStatementLoopCountStep.h"
 
 #include <algorithm>
@@ -59,34 +61,35 @@ bool isBoolLiteralFalse(const Expr &expr) {
 
 } // namespace
 
-bool SemanticsValidator::validateControlFlowStatement(const std::vector<ParameterInfo> &params,
-                                                      std::unordered_map<std::string, BindingInfo> &locals,
-                                                      const Expr &stmt,
-                                                      ReturnKind returnKind,
-                                                      bool allowReturn,
-                                                      bool allowBindings,
-                                                      bool *sawReturn,
-                                                      const std::string &namespacePrefix,
-                                                      const std::vector<Expr> *enclosingStatements,
-                                                      size_t statementIndex,
-                                                      bool &handled) {
+bool TypeCheckerStatements::validateControlFlowStatement(
+    const std::vector<ParameterInfo> &params,
+    std::unordered_map<std::string, BindingInfo> &locals,
+    const Expr &stmt,
+    ReturnKind returnKind,
+    bool allowReturn,
+    bool allowBindings,
+    bool *sawReturn,
+    const std::string &namespacePrefix,
+    const std::vector<Expr> *enclosingStatements,
+    size_t statementIndex,
+    bool &handled) {
   handled = false;
   auto failStatementDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(stmt, std::move(message));
+    return diagnostics_.failExprDiagnostic(stmt, std::move(message));
   };
 
   bool handledPickStatement = false;
-  if (!validatePickStatement(params,
-                             locals,
-                             stmt,
-                             returnKind,
-                             allowReturn,
-                             allowBindings,
-                             sawReturn,
-                             namespacePrefix,
-                             enclosingStatements,
-                             statementIndex,
-                             handledPickStatement)) {
+  if (!exprs_.validatePickStatement(params,
+                                    locals,
+                                    stmt,
+                                    returnKind,
+                                    allowReturn,
+                                    allowBindings,
+                                    sawReturn,
+                                    namespacePrefix,
+                                    enclosingStatements,
+                                    statementIndex,
+                                    handledPickStatement)) {
     return false;
   }
   if (handledPickStatement) {
@@ -97,7 +100,7 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
   if (isMatchCall(stmt)) {
     handled = true;
     Expr expanded;
-    if (!lowerMatchToIf(stmt, expanded, error_)) {
+    if (!lowerMatchToIf(stmt, expanded, diagnostics_.error())) {
       return false;
     }
     return validateStatement(params,
@@ -126,10 +129,10 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
     const Expr &cond = stmt.args[0];
     const Expr &thenArg = stmt.args[1];
     const Expr &elseArg = stmt.args[2];
-    if (!validateExpr(params, locals, cond)) {
+    if (!exprs_.validateExpr(params, locals, cond)) {
       return false;
     }
-    ReturnKind condKind = inferExprReturnKind(cond, params, locals);
+    ReturnKind condKind = inference_.inferExprReturnKind(cond, params, locals);
     if (condKind != ReturnKind::Bool) {
       return failStatementDiagnostic("if condition requires bool");
     }
@@ -141,12 +144,13 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
       if (!isIfBlockEnvelope(branch)) {
         return failStatementDiagnostic("if branches require block envelopes");
       }
-      LocalBindingScope branchScope(*this, locals);
-      BorrowEndScope borrowScope(currentValidationState_.borrowState,
-                                 currentValidationState_.borrowState.endedReferenceBorrows);
+      LocalBindingScope branchScope(state_, locals);
+      BorrowEndScope borrowScope(state_.currentValidationState.borrowState,
+                                 state_.currentValidationState.borrowState.endedReferenceBorrows);
       for (size_t bodyIndex = 0; bodyIndex < branch.bodyArguments.size(); ++bodyIndex) {
         const Expr &bodyExpr = branch.bodyArguments[bodyIndex];
-        BorrowContinuationScope continuationScope(currentValidationState_.borrowState, &bodyExpr);
+        BorrowContinuationScope continuationScope(state_.currentValidationState.borrowState,
+                                                  &bodyExpr);
         continuationScope.push(&branch.bodyArguments, bodyIndex + 1);
         continuationScope.push(postMergeStatements, postMergeStartIndex);
         if (!validateStatement(params,
@@ -164,55 +168,55 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
         borrowChecker_.expireReferenceBorrowsForRanges(
             params,
             locals,
-            currentValidationState_.borrowState.tailLivenessRanges,
-            currentValidationState_.borrowState);
+            state_.currentValidationState.borrowState.tailLivenessRanges,
+            state_.currentValidationState.borrowState);
       }
       return true;
     };
     // Moves and task-handle waits are tracked per path: each branch starts from the state before
     // the `if`, checks any branch-local handles on fallthrough, and merges surviving handles.
     const std::unordered_set<std::string> movedBefore =
-        currentValidationState_.borrowState.movedBindings;
-    const auto taskHandlesBefore = currentValidationState_.borrowState.taskHandles;
+        state_.currentValidationState.borrowState.movedBindings;
+    const auto taskHandlesBefore = state_.currentValidationState.borrowState.taskHandles;
     if (!validateBranch(thenArg)) {
       return false;
     }
     const bool thenReturns = branchEndsWithReturn(thenArg);
     if (!thenReturns &&
         !borrowChecker_.checkBranchLocalTaskHandles(
-            taskHandlesBefore, currentValidationState_.borrowState.taskHandles, thenArg)) {
+            taskHandlesBefore, state_.currentValidationState.borrowState.taskHandles, thenArg)) {
       return false;
     }
-    const auto taskHandlesAfterThen = currentValidationState_.borrowState.taskHandles;
+    const auto taskHandlesAfterThen = state_.currentValidationState.borrowState.taskHandles;
     std::unordered_set<std::string> movedAfter;
     if (!thenReturns) {
-      movedAfter = currentValidationState_.borrowState.movedBindings;
+      movedAfter = state_.currentValidationState.borrowState.movedBindings;
     }
-    currentValidationState_.borrowState.movedBindings = movedBefore;
-    currentValidationState_.borrowState.taskHandles = taskHandlesBefore;
+    state_.currentValidationState.borrowState.movedBindings = movedBefore;
+    state_.currentValidationState.borrowState.taskHandles = taskHandlesBefore;
     if (!validateBranch(elseArg)) {
       return false;
     }
     const bool elseReturns = branchEndsWithReturn(elseArg);
     if (!elseReturns &&
         !borrowChecker_.checkBranchLocalTaskHandles(
-            taskHandlesBefore, currentValidationState_.borrowState.taskHandles, elseArg)) {
+            taskHandlesBefore, state_.currentValidationState.borrowState.taskHandles, elseArg)) {
       return false;
     }
-    const auto taskHandlesAfterElse = currentValidationState_.borrowState.taskHandles;
+    const auto taskHandlesAfterElse = state_.currentValidationState.borrowState.taskHandles;
     if (!elseReturns) {
-      movedAfter.insert(currentValidationState_.borrowState.movedBindings.begin(),
-                        currentValidationState_.borrowState.movedBindings.end());
+      movedAfter.insert(state_.currentValidationState.borrowState.movedBindings.begin(),
+                        state_.currentValidationState.borrowState.movedBindings.end());
     } else if (thenReturns) {
       movedAfter = movedBefore;
     }
-    currentValidationState_.borrowState.movedBindings = std::move(movedAfter);
+    state_.currentValidationState.borrowState.movedBindings = std::move(movedAfter);
     borrowChecker_.mergeIfTaskHandles(taskHandlesBefore,
                                       taskHandlesAfterThen,
                                       thenReturns,
                                       taskHandlesAfterElse,
                                       elseReturns,
-                                      currentValidationState_.borrowState);
+                                      state_.currentValidationState.borrowState);
     return true;
   }
 
@@ -224,21 +228,22 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
       return failStatementDiagnostic("loop body requires a block envelope");
     }
     const std::unordered_set<std::string> movedBefore =
-        currentValidationState_.borrowState.movedBindings;
+        state_.currentValidationState.borrowState.movedBindings;
     std::unordered_set<std::string> outerBindings;
     for (const auto &entry : activeLocals) {
       outerBindings.insert(entry.first);
     }
-    LocalBindingScope bodyScope(*this, activeLocals);
+    LocalBindingScope bodyScope(state_, activeLocals);
     const std::vector<Expr> *postLoopStatements = enclosingStatements;
     const size_t postLoopStartIndex =
         enclosingStatements == nullptr ? 0
                                        : std::min(statementIndex + 1, enclosingStatements->size());
-    BorrowEndScope borrowScope(currentValidationState_.borrowState,
-                               currentValidationState_.borrowState.endedReferenceBorrows);
+    BorrowEndScope borrowScope(state_.currentValidationState.borrowState,
+                               state_.currentValidationState.borrowState.endedReferenceBorrows);
     for (size_t bodyIndex = 0; bodyIndex < body.bodyArguments.size(); ++bodyIndex) {
       const Expr &bodyExpr = body.bodyArguments[bodyIndex];
-      BorrowContinuationScope continuationScope(currentValidationState_.borrowState, &bodyExpr);
+      BorrowContinuationScope continuationScope(state_.currentValidationState.borrowState,
+                                                &bodyExpr);
       continuationScope.push(&body.bodyArguments, bodyIndex + 1);
       continuationScope.push(&boundaryStatements, 0);
       continuationScope.push(postLoopStatements, postLoopStartIndex);
@@ -260,18 +265,19 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
       borrowChecker_.expireReferenceBorrowsForRanges(
           params,
           activeLocals,
-          currentValidationState_.borrowState.tailLivenessRanges,
-          currentValidationState_.borrowState);
+          state_.currentValidationState.borrowState.tailLivenessRanges,
+          state_.currentValidationState.borrowState);
     }
     // A binding from outside the loop that the body moves and does not reassign would be used
     // after the move on the next iteration.
     if (!branchEndsWithReturn(body)) {
-      for (const std::string &name : currentValidationState_.borrowState.movedBindings) {
+      for (const std::string &name : state_.currentValidationState.borrowState.movedBindings) {
         if (movedBefore.count(name) == 0 &&
             (outerBindings.count(name) > 0 || findParamBinding(params, name) != nullptr)) {
           std::string message = "use-after-move: " + name + " (moved in an earlier loop iteration)";
-          if (const auto site = currentValidationState_.borrowState.moveArgumentSites.find(name);
-              site != currentValidationState_.borrowState.moveArgumentSites.end() &&
+          if (const auto site =
+                  state_.currentValidationState.borrowState.moveArgumentSites.find(name);
+              site != state_.currentValidationState.borrowState.moveArgumentSites.end() &&
               site->second.line > 0) {
             message += " at " + std::to_string(site->second.line) + ":" +
                        std::to_string(site->second.column);
@@ -304,10 +310,10 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
       return failStatementDiagnostic("loop requires count and body");
     }
     const Expr &count = stmt.args[0];
-    if (!validateExpr(params, locals, count)) {
+    if (!exprs_.validateExpr(params, locals, count)) {
       return false;
     }
-    ReturnKind countKind = inferExprReturnKind(count, params, locals);
+    ReturnKind countKind = inference_.inferExprReturnKind(count, params, locals);
     if (countKind != ReturnKind::Int && countKind != ReturnKind::Int64 && (countKind != ReturnKind::UInt64 && countKind != ReturnKind::UInt8)) {
       return failStatementDiagnostic("loop count requires integer");
     }
@@ -333,10 +339,10 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
       return failStatementDiagnostic("while requires condition and body");
     }
     const Expr &cond = stmt.args[0];
-    if (!validateExpr(params, locals, cond)) {
+    if (!exprs_.validateExpr(params, locals, cond)) {
       return false;
     }
-    ReturnKind condKind = inferExprReturnKind(cond, params, locals);
+    ReturnKind condKind = inference_.inferExprReturnKind(cond, params, locals);
     if (condKind != ReturnKind::Bool) {
       return failStatementDiagnostic("while condition requires bool");
     }
@@ -362,7 +368,7 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
     if (stmt.args.size() != 4) {
       return failStatementDiagnostic("for requires init, condition, step, and body");
     }
-    LocalBindingScope forScope(*this, locals);
+    LocalBindingScope forScope(state_, locals);
     if (!validateStatement(
             params, locals, stmt.args[0], returnKind, false, allowBindings, nullptr, namespacePrefix)) {
       return false;
@@ -380,10 +386,10 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
         return failStatementDiagnostic("for condition requires bool");
       }
     } else {
-      if (!validateExpr(params, locals, cond)) {
+      if (!exprs_.validateExpr(params, locals, cond)) {
         return false;
       }
-      ReturnKind condKind = inferExprReturnKind(cond, params, locals);
+      ReturnKind condKind = inference_.inferExprReturnKind(cond, params, locals);
       if (condKind != ReturnKind::Bool) {
         return failStatementDiagnostic("for condition requires bool");
       }
@@ -416,10 +422,10 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
       return failStatementDiagnostic("repeat requires exactly one argument");
     }
     const Expr &count = stmt.args.front();
-    if (!validateExpr(params, locals, count)) {
+    if (!exprs_.validateExpr(params, locals, count)) {
       return false;
     }
-    ReturnKind countKind = inferExprReturnKind(count, params, locals);
+    ReturnKind countKind = inference_.inferExprReturnKind(count, params, locals);
     if (countKind != ReturnKind::Int && countKind != ReturnKind::Int64 && (countKind != ReturnKind::UInt64 && countKind != ReturnKind::UInt8) &&
         countKind != ReturnKind::Bool) {
       return failStatementDiagnostic("repeat count requires integer or bool");

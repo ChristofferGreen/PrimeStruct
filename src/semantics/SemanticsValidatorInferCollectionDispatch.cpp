@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
+#include "BorrowChecker.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 
@@ -23,7 +25,7 @@ bool resolveKeyValueHelperResolvedPathForInferCollectionDispatch(
 
 } // namespace
 
-bool SemanticsValidator::resolveBuiltinCollectionMethodReturnKind(
+bool TypeCheckerInference::resolveBuiltinCollectionMethodReturnKind(
     const std::string &resolvedPath,
     const Expr &receiverExpr,
     const BuiltinCollectionDispatchResolvers &resolvers,
@@ -43,8 +45,8 @@ bool SemanticsValidator::resolveBuiltinCollectionMethodReturnKind(
       }
       return false;
     };
-    auto defIt = defMap_.find(resolvedPath);
-    if (defIt != defMap_.end() && defIt->second != nullptr) {
+    auto defIt = state_.defMap.find(resolvedPath);
+    if (defIt != state_.defMap.end() && defIt->second != nullptr) {
       ReturnKind declaredKind = ReturnKind::Unknown;
       if (declaredReturnKind(*defIt->second, declaredKind)) {
         if (declaredKind != ReturnKind::Unknown) {
@@ -54,7 +56,7 @@ bool SemanticsValidator::resolveBuiltinCollectionMethodReturnKind(
         return false;
       }
     }
-    for (const Definition &definition : program_.definitions) {
+    for (const Definition &definition : state_.program.definitions) {
       if (!matchesResolvedPath(definition.fullPath, resolvedPath)) {
         continue;
       }
@@ -161,7 +163,7 @@ bool SemanticsValidator::resolveBuiltinCollectionMethodReturnKind(
   return false;
 }
 
-bool SemanticsValidator::resolveBuiltinCollectionAccessCallReturnKind(
+bool TypeCheckerInference::resolveBuiltinCollectionAccessCallReturnKind(
     const Expr &callExpr,
     const BuiltinCollectionDispatchResolvers &resolvers,
     ReturnKind &kindOut) const {
@@ -171,7 +173,7 @@ bool SemanticsValidator::resolveBuiltinCollectionAccessCallReturnKind(
   }
   std::string builtinName;
   if (!getBuiltinArrayAccessName(callExpr, builtinName)) {
-    const std::string resolvedPath = resolveCalleePath(callExpr);
+    const std::string resolvedPath = nameResolver_.resolveCalleePath(callExpr);
     std::string resolvedKeyValueHelperName;
     if (!resolveKeyValueHelperResolvedPathForInferCollectionDispatch(
             resolvedPath, resolvedKeyValueHelperName)) {

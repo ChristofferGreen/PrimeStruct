@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerStatements.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
@@ -16,7 +18,7 @@ using namespace statementBindingsHelpers;
 
 // The last rules of a binding statement and the list that runs them all.
 
-PhaseStatus SemanticsValidator::recordSoaFieldViewBinding(BindingContext &ctx) {
+PhaseStatus TypeCheckerStatements::recordSoaFieldViewBinding(BindingContext &ctx) {
   const std::vector<ParameterInfo> &params = ctx.params;
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
   const Expr &stmt = ctx.stmt;
@@ -27,7 +29,8 @@ PhaseStatus SemanticsValidator::recordSoaFieldViewBinding(BindingContext &ctx) {
   BindingInfo fieldViewBinding = info;
   if ((!hasExplicitType || explicitAutoType) && info.typeName != "Reference") {
     BindingInfo inferredBinding;
-    if (inferBindingTypeFromInitializer(initializer, params, locals, inferredBinding, &stmt)) {
+    if (inference_.inferBindingTypeFromInitializer(
+            initializer, params, locals, inferredBinding, &stmt)) {
       fieldViewBinding = std::move(inferredBinding);
     }
   }
@@ -92,36 +95,36 @@ PhaseStatus SemanticsValidator::recordSoaFieldViewBinding(BindingContext &ctx) {
                                        ExprSubstitutions &extendedSubstitutions,
                                        const Expr *&returnedValueExprOut) -> bool {
       returnedValueExprOut = nullptr;
-      std::string resolvedCallPath = preferredCollectionHelperResolvedPath(callExpr);
+      std::string resolvedCallPath = nameResolver_.preferredCollectionHelperResolvedPath(callExpr);
       if (resolvedCallPath.empty()) {
-        resolvedCallPath = resolveCalleePath(callExpr);
+        resolvedCallPath = nameResolver_.resolveCalleePath(callExpr);
       }
       if (callExpr.isMethodCall) {
         if (callExpr.args.empty()) {
           return false;
         }
         bool isBuiltin = false;
-        if (!resolveMethodTarget(params,
-                                 locals,
-                                 callExpr.namespacePrefix,
-                                 callExpr.args.front(),
-                                 callExpr.name,
-                                 resolvedCallPath,
-                                 isBuiltin)) {
+        if (!nameResolver_.resolveMethodTarget(params,
+                                               locals,
+                                               callExpr.namespacePrefix,
+                                               callExpr.args.front(),
+                                               callExpr.name,
+                                               resolvedCallPath,
+                                               isBuiltin)) {
           return false;
         }
       }
       if (const std::string concreteResolvedCallPath =
-              resolveExprConcreteCallPath(params, locals, callExpr, resolvedCallPath);
+              nameResolver_.resolveExprConcreteCallPath(params, locals, callExpr, resolvedCallPath);
           !concreteResolvedCallPath.empty()) {
         resolvedCallPath = concreteResolvedCallPath;
       }
-      auto defIt = defMap_.find(resolvedCallPath);
-      if (defIt == defMap_.end() || defIt->second == nullptr) {
+      auto defIt = state_.defMap.find(resolvedCallPath);
+      if (defIt == state_.defMap.end() || defIt->second == nullptr) {
         return false;
       }
-      const auto paramsIt = paramsByDef_.find(resolvedCallPath);
-      if (paramsIt == paramsByDef_.end()) {
+      const auto paramsIt = state_.paramsByDef.find(resolvedCallPath);
+      if (paramsIt == state_.paramsByDef.end()) {
         return false;
       }
       const auto &nestedParams = paramsIt->second;
@@ -214,11 +217,12 @@ PhaseStatus SemanticsValidator::recordSoaFieldViewBinding(BindingContext &ctx) {
         return false;
       }
       if (expr.kind == Expr::Kind::Call && expr.args.size() >= 1) {
-        std::string resolvedFieldViewPath = preferredCollectionHelperResolvedPath(expr);
+        std::string resolvedFieldViewPath =
+            nameResolver_.preferredCollectionHelperResolvedPath(expr);
         if (resolvedFieldViewPath.empty()) {
-          resolvedFieldViewPath = resolveCalleePath(expr);
+          resolvedFieldViewPath = nameResolver_.resolveCalleePath(expr);
         }
-        if (isBuiltinSoaFieldViewExpr(expr, params, locals, nullptr) ||
+        if (nameResolver_.isBuiltinSoaFieldViewExpr(expr, params, locals, nullptr) ||
             isExperimentalSoaFieldViewHelperPath(resolvedFieldViewPath)) {
           const Expr *receiverExpr = &expr.args.front();
           if (resolveReceiverRootExpr(*receiverExpr, substitutions, rootOut)) {
@@ -258,20 +262,20 @@ PhaseStatus SemanticsValidator::recordSoaFieldViewBinding(BindingContext &ctx) {
   return PhaseStatus::Continue;
 }
 
-PhaseStatus SemanticsValidator::recordBinding(BindingContext &ctx) {
+PhaseStatus TypeCheckerStatements::recordBinding(BindingContext &ctx) {
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
   const Expr &stmt = ctx.stmt;
   auto &definitionTemplateArgs = ctx.definitionTemplateArgs;
   auto &info = ctx.info;
-  if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, error_)) {
+  if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, diagnostics_.error())) {
     return ctx.done(false);
   }
-  insertLocalBinding(locals, stmt.name, std::move(info));
+  inference_.insertLocalBinding(locals, stmt.name, std::move(info));
   return ctx.done(true);
   return PhaseStatus::Continue;
 }
 
-bool SemanticsValidator::validateBindingStatement(
+bool TypeCheckerStatements::validateBindingStatement(
     const std::vector<ParameterInfo> &params,
     std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &stmt,
@@ -283,14 +287,14 @@ bool SemanticsValidator::validateBindingStatement(
   ctx.allowBindings = allowBindings;
   ctx.allowCompileTimeTypeBindings = allowCompileTimeTypeBindings;
   // Ordered rules: each either decides the statement (Done) or leaves it to the next.
-  using Rule = PhaseStatus (SemanticsValidator::*)(BindingContext &);
-  static constexpr Rule Rules[] = {&SemanticsValidator::checkBindingForm,
-                                   &SemanticsValidator::parseBindingTypeAndInitializer,
-                                   &SemanticsValidator::validateBindingInitializer,
-                                   &SemanticsValidator::resolveBindingStorageRoots,
-                                   &SemanticsValidator::validateBindingReference,
-                                   &SemanticsValidator::recordSoaFieldViewBinding,
-                                   &SemanticsValidator::recordBinding};
+  using Rule = PhaseStatus (TypeCheckerStatements::*)(BindingContext &);
+  static constexpr Rule Rules[] = {&TypeCheckerStatements::checkBindingForm,
+                                   &TypeCheckerStatements::parseBindingTypeAndInitializer,
+                                   &TypeCheckerStatements::validateBindingInitializer,
+                                   &TypeCheckerStatements::resolveBindingStorageRoots,
+                                   &TypeCheckerStatements::validateBindingReference,
+                                   &TypeCheckerStatements::recordSoaFieldViewBinding,
+                                   &TypeCheckerStatements::recordBinding};
   for (const Rule rule : Rules) {
     if ((this->*rule)(ctx) == PhaseStatus::Done) {
       return ctx.result;

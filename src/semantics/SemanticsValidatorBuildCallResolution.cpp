@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionSpellingClassifier.h"
@@ -8,7 +8,7 @@
 
 namespace primec::semantics {
 
-void SemanticsValidator::rebuildCallResolutionFamilyIndexes() {
+void NameResolver::rebuildCallResolutionFamilyIndexes() {
   overloadFamilyBasePaths_.clear();
   uniqueSpecializationPathByBase_.clear();
   ambiguousSpecializationBasePaths_.clear();
@@ -40,14 +40,14 @@ void SemanticsValidator::rebuildCallResolutionFamilyIndexes() {
     }
   };
 
-  overloadFamilyBasePaths_.reserve(defMap_.size());
-  uniqueSpecializationPathByBase_.reserve(defMap_.size());
-  ambiguousSpecializationBasePaths_.reserve(defMap_.size());
-  for (const auto &[path, def] : defMap_) {
+  overloadFamilyBasePaths_.reserve(state_.defMap.size());
+  uniqueSpecializationPathByBase_.reserve(state_.defMap.size());
+  ambiguousSpecializationBasePaths_.reserve(state_.defMap.size());
+  for (const auto &[path, def] : state_.defMap) {
     (void)def;
     observePath(path);
   }
-  for (const auto &[path, params] : paramsByDef_) {
+  for (const auto &[path, params] : state_.paramsByDef) {
     (void)params;
     observePath(path);
   }
@@ -57,9 +57,9 @@ void SemanticsValidator::rebuildCallResolutionFamilyIndexes() {
   }
 }
 
-std::string SemanticsValidator::resolveCalleePath(const Expr &expr) const {
-  const Definition *activeDefinition = currentDefinitionContext_;
-  const Execution *activeExecution = currentExecutionContext_;
+std::string NameResolver::resolveCalleePath(const Expr &expr) const {
+  const Definition *activeDefinition = diagnostics_.currentDefinition();
+  const Execution *activeExecution = diagnostics_.currentExecution();
   const bool hasScopedOwner = activeDefinition != nullptr || activeExecution != nullptr;
   if (hasScopedOwner &&
       (callTargetResolutionScratch_.definitionOwner != activeDefinition ||
@@ -93,10 +93,10 @@ std::string SemanticsValidator::resolveCalleePath(const Expr &expr) const {
         cacheIt != definitionFamilyPathAnswerCache_.end()) {
       return cacheIt->second;
     }
-    const bool hasPath = defMap_.count(pathText) > 0 ||
-        definitionFamilyPathIndex().count(pathText) > 0 ||
-        anyDefinitionFamilyPathStartsWith(pathText + "<") ||
-        anyDefinitionFamilyPathStartsWith(pathText + "__t");
+    const bool hasPath = state_.defMap.count(pathText) > 0 ||
+                         definitionFamilyPathIndex().count(pathText) > 0 ||
+                         anyDefinitionFamilyPathStartsWith(pathText + "<") ||
+                         anyDefinitionFamilyPathStartsWith(pathText + "__t");
     definitionFamilyPathAnswerCache_.emplace(pathText, hasPath);
     return hasPath;
   };
@@ -134,7 +134,7 @@ std::string SemanticsValidator::resolveCalleePath(const Expr &expr) const {
   auto caseInsensitiveRootStructPathForName =
       [&](std::string_view name) -> std::string {
     std::string match;
-    for (const std::string &structPath : structNames_) {
+    for (const std::string &structPath : state_.structNames) {
       if (structPath.empty() || structPath.front() != '/') {
         continue;
       }
@@ -226,11 +226,11 @@ std::string SemanticsValidator::resolveCalleePath(const Expr &expr) const {
       if (aliasPath.empty()) {
         return resolvedPath;
       }
-      if (defMap_.count(resolvedPath) == 0 && defMap_.count(aliasPath) > 0) {
+      if (state_.defMap.count(resolvedPath) == 0 && state_.defMap.count(aliasPath) > 0) {
         return aliasPath;
       }
       if (requirePositionalBuiltinAlias && !hasNamedArguments(expr.argNames) &&
-          defMap_.count(resolvedPath) > 0) {
+          state_.defMap.count(resolvedPath) > 0) {
         return aliasPath;
       }
       return resolvedPath;
@@ -246,34 +246,34 @@ std::string SemanticsValidator::resolveCalleePath(const Expr &expr) const {
 
   auto preferredImageErrorHelperTarget = [&](std::string_view helperName) -> std::string {
     if (helperName == "why") {
-      if (defMap_.count("/std/image/ImageError/why") > 0) {
+      if (state_.defMap.count("/std/image/ImageError/why") > 0) {
         return "/std/image/ImageError/why";
       }
-      if (defMap_.count("/ImageError/why") > 0) {
+      if (state_.defMap.count("/ImageError/why") > 0) {
         return "/ImageError/why";
       }
       return {};
     }
     if (helperName == "status") {
-      if (defMap_.count("/std/image/ImageError/status") > 0) {
+      if (state_.defMap.count("/std/image/ImageError/status") > 0) {
         return "/std/image/ImageError/status";
       }
-      if (defMap_.count("/ImageError/status") > 0) {
+      if (state_.defMap.count("/ImageError/status") > 0) {
         return "/ImageError/status";
       }
-      if (defMap_.count("/std/image/imageErrorStatus") > 0) {
+      if (state_.defMap.count("/std/image/imageErrorStatus") > 0) {
         return "/std/image/imageErrorStatus";
       }
       return {};
     }
     if (helperName == "result") {
-      if (defMap_.count("/std/image/ImageError/result") > 0) {
+      if (state_.defMap.count("/std/image/ImageError/result") > 0) {
         return "/std/image/ImageError/result";
       }
-      if (defMap_.count("/ImageError/result") > 0) {
+      if (state_.defMap.count("/ImageError/result") > 0) {
         return "/ImageError/result";
       }
-      if (defMap_.count("/std/image/imageErrorResult") > 0) {
+      if (state_.defMap.count("/std/image/imageErrorResult") > 0) {
         return "/std/image/imageErrorResult";
       }
       return {};
@@ -373,7 +373,7 @@ std::string SemanticsValidator::resolveCalleePath(const Expr &expr) const {
                                         ? std::string_view(normalizedPrefix)
                                         : std::string_view(normalizedPrefix).substr(lastSlash + 1);
     if (suffix == "FileError") {
-      const std::string preferred = this->preferredFileErrorHelperTarget(expr.name);
+      const std::string preferred = preferredFileErrorHelperTarget(expr.name);
       if (!preferred.empty()) {
         return preferred;
       }
@@ -385,13 +385,13 @@ std::string SemanticsValidator::resolveCalleePath(const Expr &expr) const {
       }
     }
     if (suffix == "ContainerError") {
-      const std::string preferred = this->preferredContainerErrorHelperTarget(expr.name);
+      const std::string preferred = preferredContainerErrorHelperTarget(expr.name);
       if (!preferred.empty()) {
         return preferred;
       }
     }
     if (suffix == "GfxError") {
-      const std::string preferred = this->preferredGfxErrorHelperTarget(expr.name, normalizedPrefix);
+      const std::string preferred = preferredGfxErrorHelperTarget(expr.name, normalizedPrefix);
       if (!preferred.empty()) {
         return preferred;
       }

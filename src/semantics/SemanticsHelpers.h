@@ -315,6 +315,16 @@ bool buildOrderedArguments(const std::vector<ParameterInfo> &params,
                            std::vector<const Expr *> &packedArgs,
                            size_t &packedParamIndex,
                            std::string &error);
+bool isParam(const std::vector<ParameterInfo> &params, const std::string &name);
+std::string typeNameForReturnKind(ReturnKind kind);
+std::string expectedBindingTypeText(const BindingInfo &binding);
+bool isSoftwareNumericParamCompatible(ReturnKind expectedKind, ReturnKind actualKind);
+ReturnKind combineInferredNumericKinds(ReturnKind left, ReturnKind right);
+bool isSyntheticBlockValueBinding(const Expr &expr);
+bool isSumDefinition(const Definition &def);
+const char *exprKindName(Expr::Kind kind);
+bool isIfBlockEnvelope(const Expr &expr);
+const Expr *getIfBlockEnvelopeValueExpr(const Expr &expr);
 bool validateNamedArgumentsAgainstParams(const std::vector<ParameterInfo> &params,
                                          const std::vector<std::optional<std::string>> &argNames,
                                          std::string &error);

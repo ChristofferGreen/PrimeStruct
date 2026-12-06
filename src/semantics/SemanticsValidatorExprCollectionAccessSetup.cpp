@@ -1,8 +1,9 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
 
 namespace primec::semantics {
 
-void SemanticsValidator::prepareExprCollectionAccessDispatchContext(
+void TypeCheckerExprs::prepareExprCollectionAccessDispatchContext(
     const ExprCollectionDispatchSetup &dispatchSetup,
     bool shouldBuiltinValidateBareKeyValueContainsCall,
     bool shouldBuiltinValidateBareKeyValueAccessCall,
@@ -25,10 +26,10 @@ void SemanticsValidator::prepareExprCollectionAccessDispatchContext(
   contextOut.resolveStringTarget = dispatchResolvers.resolveStringTarget;
   contextOut.resolveMapTarget = resolveMapTarget;
   contextOut.hasResolvableKeyValueHelperPath = [&](const std::string &path) {
-    return this->hasResolvableKeyValueHelperPath(path);
+    return nameResolver_.hasResolvableKeyValueHelperPath(path);
   };
   contextOut.isIndexedArgsPackKeyValueReceiverTarget = [&](const Expr &target) {
-    return this->isIndexedArgsPackKeyValueReceiverTarget(target, dispatchResolvers);
+    return nameResolver_.isIndexedArgsPackKeyValueReceiverTarget(target, dispatchResolvers);
   };
 }
 

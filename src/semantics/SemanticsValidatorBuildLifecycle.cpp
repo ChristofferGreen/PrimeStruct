@@ -1,11 +1,11 @@
-#include "SemanticsValidator.h"
+#include "TypeChecker.h"
 
 #include <array>
 #include <string_view>
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateLifecycleHelperDefinitions() {
+bool TypeChecker::validateLifecycleHelperDefinitions() {
   struct HelperSuffixInfo {
     std::string_view suffix;
     std::string_view placement;
@@ -65,17 +65,17 @@ bool SemanticsValidator::validateLifecycleHelperDefinitions() {
                             moveSuffix.size()) == 0;
   };
 
-  for (const auto &def : program_.definitions) {
-    DefinitionContextScope definitionScope(*this, def);
+  for (const auto &def : state_.program.definitions) {
+    SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
     auto failLifecycleDiagnostic = [&](std::string message) -> bool {
-      return failDefinitionDiagnostic(def, std::move(message));
+      return diagnostics_.failDefinitionDiagnostic(def, std::move(message));
     };
     std::string parentPath;
     std::string placement;
     if (!isLifecycleHelper(def.fullPath, parentPath, placement)) {
       continue;
     }
-    if (parentPath.empty() || structNames_.count(parentPath) == 0) {
+    if (parentPath.empty() || state_.structNames.count(parentPath) == 0) {
       return failLifecycleDiagnostic(
           "lifecycle helper must be nested inside a struct: " + def.fullPath);
     }

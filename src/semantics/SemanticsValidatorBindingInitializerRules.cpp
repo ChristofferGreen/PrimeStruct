@@ -1,4 +1,7 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerStatements.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
+#include "TypeCheckerExprs.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
@@ -36,7 +39,7 @@ bool isPrimitiveScalarReturnKind(ReturnKind kind) {
 
 } // namespace
 
-PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) {
+PhaseStatus TypeCheckerStatements::validateBindingInitializer(BindingContext &ctx) {
   const std::vector<ParameterInfo> &params = ctx.params;
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
   const Expr &stmt = ctx.stmt;
@@ -56,19 +59,19 @@ PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) 
                                  !initializer.isMethodCall && !initializer.isFieldAccess &&
                                  isSimpleCallName(initializer, "move");
   if (initializer.kind == Expr::Kind::Call && isIfCall(initializer)) {
-    const auto taskHandlesBeforeIfPrecheck = currentValidationState_.borrowState.taskHandles;
-    if (!validateIfExpr(params, locals, initializer)) {
+    const auto taskHandlesBeforeIfPrecheck = state_.currentValidationState.borrowState.taskHandles;
+    if (!exprs_.validateIfExpr(params, locals, initializer)) {
       return ctx.done(false);
     }
-    currentValidationState_.borrowState.taskHandles = taskHandlesBeforeIfPrecheck;
+    state_.currentValidationState.borrowState.taskHandles = taskHandlesBeforeIfPrecheck;
   }
   BindingInfo prevalidatedComparableInfo = info;
   if (!hasExplicitType || explicitAutoType) {
-    (void)inferBindingTypeFromInitializer(
+    (void)inference_.inferBindingTypeFromInitializer(
         initializer, params, locals, prevalidatedComparableInfo, &stmt);
   }
   if (!validateBuiltinComparableKeyType(
-          prevalidatedComparableInfo, definitionTemplateArgs, error_)) {
+          prevalidatedComparableInfo, definitionTemplateArgs, diagnostics_.error())) {
     return ctx.done(false);
   }
   auto validateMapConstructorInitializerRelocation = [&]() -> bool {
@@ -84,9 +87,10 @@ PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) 
         getBuiltinCollectionName(initializer, builtinCollectionName) &&
         builtinCollectionName == "map";
     if (!isMapConstructorInitializer) {
-      std::string resolvedInitializerPath = preferredCollectionHelperResolvedPath(initializer);
+      std::string resolvedInitializerPath =
+          nameResolver_.preferredCollectionHelperResolvedPath(initializer);
       if (resolvedInitializerPath.empty()) {
-        resolvedInitializerPath = resolveCalleePath(initializer);
+        resolvedInitializerPath = nameResolver_.resolveCalleePath(initializer);
       }
       isMapConstructorInitializer = isResolvedKeyValueConstructorPath(resolvedInitializerPath);
     }
@@ -108,30 +112,33 @@ PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) 
   if (!validateMapConstructorInitializerRelocation()) {
     return ctx.done(false);
   }
-  if (!validateExpr(params, locals, initializer)) {
+  if (!exprs_.validateExpr(params, locals, initializer)) {
     if (isStandaloneSoaFieldViewInitializer(ctx) && !initializer.args.empty()) {
-      error_.clear();
-      if (!validateExpr(params, locals, initializer.args.front())) {
+      diagnostics_.error().clear();
+      if (!exprs_.validateExpr(params, locals, initializer.args.front())) {
         return ctx.done(false);
       }
     } else {
-      if (const auto pendingPath = builtinSoaDirectPendingHelperPath(initializer, params, locals)) {
+      if (const auto pendingPath =
+              nameResolver_.builtinSoaDirectPendingHelperPath(initializer, params, locals)) {
         return ctx.done(failBindingDiagnostic(ctx, soaUnavailableMethodDiagnostic(*pendingPath)));
       }
-      if (error_.empty()) {
+      if (diagnostics_.error().empty()) {
         return ctx.done(failBindingDiagnostic(ctx, "binding initializer validateExpr failed"));
       }
       return ctx.done(false);
     }
   }
-  if (const auto pendingPath = builtinSoaDirectPendingHelperPath(initializer, params, locals)) {
+  if (const auto pendingPath =
+          nameResolver_.builtinSoaDirectPendingHelperPath(initializer, params, locals)) {
     std::string pendingFieldName;
-    std::string resolvedInitializerPath = preferredCollectionHelperResolvedPath(initializer);
+    std::string resolvedInitializerPath =
+        nameResolver_.preferredCollectionHelperResolvedPath(initializer);
     if (resolvedInitializerPath.empty()) {
-      resolvedInitializerPath = resolveCalleePath(initializer);
+      resolvedInitializerPath = nameResolver_.resolveCalleePath(initializer);
     }
     if (splitSoaFieldViewHelperPath(*pendingPath, &pendingFieldName) &&
-        (isBuiltinSoaFieldViewExpr(initializer, params, locals, nullptr) ||
+        (nameResolver_.isBuiltinSoaFieldViewExpr(initializer, params, locals, nullptr) ||
          isExperimentalSoaFieldViewHelperPath(resolvedInitializerPath))) {
       // Field-view bindings are handled below so borrow roots and invalidation
       // diagnostics remain tied to the binding lifetime.
@@ -151,9 +158,9 @@ PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) 
         }
       }
     }
-    if (movedBinding == nullptr || !errorTypesMatch(expectedBindingTypeText(info),
-                                                    bindingTypeText(*movedBinding),
-                                                    namespacePrefix)) {
+    if (movedBinding == nullptr || !inference_.errorTypesMatch(expectedBindingTypeText(info),
+                                                               bindingTypeText(*movedBinding),
+                                                               namespacePrefix)) {
       return ctx.done(failBindingDiagnostic(ctx, "binding initializer type mismatch"));
     }
     if (restrictType.has_value()) {
@@ -163,10 +170,10 @@ PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) 
         return ctx.done(failBindingDiagnostic(ctx, "restrict type does not match binding type"));
       }
     }
-    if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, error_)) {
+    if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, diagnostics_.error())) {
       return ctx.done(false);
     }
-    insertLocalBinding(locals, stmt.name, std::move(info));
+    inference_.insertLocalBinding(locals, stmt.name, std::move(info));
     return ctx.done(true);
   }
   if (!isMoveInitializer) {
@@ -174,11 +181,11 @@ PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) 
       return ctx.done(*handled);
     }
   }
-  ReturnKind initKind = inferExprReturnKind(initializer, params, locals);
-  if (initKind == ReturnKind::Void && !isStructConstructorValueExpr(initializer)) {
+  ReturnKind initKind = inference_.inferExprReturnKind(initializer, params, locals);
+  if (initKind == ReturnKind::Void && !exprs_.isStructConstructorValueExpr(initializer)) {
     BindingInfo recoveredInitializerBinding;
     const bool recoveredInitializerValueBinding =
-        inferBindingTypeFromInitializer(
+        inference_.inferBindingTypeFromInitializer(
             initializer, params, locals, recoveredInitializerBinding, &stmt) &&
         !(recoveredInitializerBinding.typeName.empty() ||
           (recoveredInitializerBinding.typeName == "array" &&
@@ -230,7 +237,7 @@ PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) 
       auto it = localsIn.find(candidate.name);
       return it != localsIn.end() && it->second.typeName == "string";
     }
-    return inferExprReturnKind(candidate, paramsIn, localsIn) == ReturnKind::String;
+    return inference_.inferExprReturnKind(candidate, paramsIn, localsIn) == ReturnKind::String;
   };
   auto collectionRepresentation = [&](const std::string &typeName,
                                       const std::string &typeTemplateArg) -> std::string {
@@ -267,21 +274,22 @@ PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) 
     return isVectorRepresentationPair;
   };
   if (!hasExplicitType || explicitAutoType) {
-    (void)inferBindingTypeFromInitializer(initializer, params, locals, info, &stmt);
+    (void)inference_.inferBindingTypeFromInitializer(initializer, params, locals, info, &stmt);
   } else {
     const std::string expectedType = normalizeBindingTypeName(info.typeName);
     const std::string expectedRepresentation =
         collectionRepresentation(info.typeName, info.typeTemplateArg);
     ResultTypeInfo resultInfo;
     if (expectedType != "Result" &&
-        resolveResultTypeForExpr(initializer, params, locals, resultInfo) && resultInfo.isResult) {
+        inference_.resolveResultTypeForExpr(initializer, params, locals, resultInfo) &&
+        resultInfo.isResult) {
       return ctx.done(failBindingDiagnostic(ctx, "binding initializer type mismatch"));
     }
     if (expectedType == "Task" && !info.typeTemplateArg.empty()) {
       BindingInfo initializerBindingInfo;
       if (!borrowChecker_.inferTaskSpawnBinding(
               initializer, params, locals, initializerBindingInfo) ||
-          !errorTypesMatch(
+          !inference_.errorTypesMatch(
               info.typeTemplateArg, initializerBindingInfo.typeTemplateArg, namespacePrefix)) {
         return ctx.done(failBindingDiagnostic(ctx, "binding initializer type mismatch"));
       }
@@ -291,11 +299,11 @@ PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) 
       }
     } else {
       BindingInfo initializerBindingInfo;
-      const bool hasInitializerBindingInfo = inferBindingTypeFromInitializer(
+      const bool hasInitializerBindingInfo = inference_.inferBindingTypeFromInitializer(
           initializer, params, locals, initializerBindingInfo, &stmt);
       std::string initializerTypeText;
       const bool hasInitializerTypeText =
-          inferQueryExprTypeText(initializer, params, locals, initializerTypeText);
+          inference_.inferQueryExprTypeText(initializer, params, locals, initializerTypeText);
       if (hasInitializerTypeText) {
         std::string actualRepresentation = collectionRepresentation(initializerTypeText, {});
         const std::string initializerBindingRepresentation =
@@ -329,7 +337,7 @@ PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) 
         }
       }
       const std::string expectedStruct =
-          resolveStructTypePath(expectedType, namespacePrefix, structNames_);
+          resolveStructTypePath(expectedType, namespacePrefix, state_.structNames);
       // The `map<K, V>(...)` literal spelling (builtin or its rewritten stdlib
       // constructor) intentionally initializes the public `Map` wrapper.
       std::string builtinCollectionName;
@@ -340,8 +348,9 @@ PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) 
       initializerBase = initializerBase.substr(0, initializerBase.find("__"));
       if (!expectedStruct.empty() && initializerBase != "map" &&
           !getBuiltinCollectionName(initializer, builtinCollectionName)) {
-        const std::string actualStruct = inferStructReturnPath(initializer, params, locals);
-        if (structNames_.count(actualStruct) > 0 &&
+        const std::string actualStruct =
+            inference_.inferStructReturnPath(initializer, params, locals);
+        if (state_.structNames.count(actualStruct) > 0 &&
             actualStruct.substr(0, actualStruct.find("__t")) !=
                 expectedStruct.substr(0, expectedStruct.find("__t"))) {
           return ctx.done(failBindingDiagnostic(ctx, "binding initializer type mismatch"));
@@ -349,7 +358,7 @@ PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) 
         // A single unlabeled entry in a struct binding's braces is the value itself, not a
         // field entry (`[Lib] x{5i32}` is not `Lib{5i32}`). A scalar there would be bound as
         // the struct's address, so field reads go through a number (a null or stray reference).
-        if (expectedKind == ReturnKind::Unknown && structNames_.count(expectedStruct) > 0 &&
+        if (expectedKind == ReturnKind::Unknown && state_.structNames.count(expectedStruct) > 0 &&
             isPrimitiveScalarReturnKind(initKind)) {
           return ctx.done(failBindingDiagnostic(
               ctx,

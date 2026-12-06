@@ -1,10 +1,12 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "EffectChecker.h"
 
 #include <utility>
 
 namespace primec::semantics {
 
-bool SemanticsValidator::makeDefinitionValidationContext(const Definition &def, ValidationContext &out) {
+bool TypeCheckerInference::makeDefinitionValidationContext(const Definition &def,
+                                                           ValidationContext &out) {
   out = {};
   out.definitionPath = def.fullPath;
   for (const auto &transform : def.transforms) {
@@ -19,7 +21,8 @@ bool SemanticsValidator::makeDefinitionValidationContext(const Definition &def, 
       }
     }
   }
-  out.activeEffects = effectChecker_.resolveEffects(def.transforms, def.fullPath == entryPath_);
+  out.activeEffects =
+      effectChecker_.resolveEffects(def.transforms, def.fullPath == state_.entryPath);
   std::optional<OnErrorHandler> onErrorHandler;
   if (!parseOnErrorTransform(def.transforms, def.namespacePrefix, def.fullPath, onErrorHandler)) {
     return false;
@@ -28,8 +31,8 @@ bool SemanticsValidator::makeDefinitionValidationContext(const Definition &def, 
   return true;
 }
 
-SemanticsValidator::ValidationContext
-SemanticsValidator::makeExecutionValidationContext(const Execution &exec) const {
+ValidationContext
+TypeCheckerInference::makeExecutionValidationContext(const Execution &exec) const {
   ValidationContext context;
   context.definitionPath.clear();
   context.definitionIsCompute = false;
@@ -38,43 +41,41 @@ SemanticsValidator::makeExecutionValidationContext(const Execution &exec) const 
   return context;
 }
 
-SemanticsValidator::ValidationContext
-SemanticsValidator::buildDefinitionValidationContext(const Definition &def) const {
+ValidationContext
+TypeCheckerInference::buildDefinitionValidationContext(const Definition &def) const {
   ValidationContext context;
-  if (!const_cast<SemanticsValidator *>(this)->makeDefinitionValidationContext(def, context)) {
+  if (!const_cast<TypeCheckerInference *>(this)->makeDefinitionValidationContext(def, context)) {
     return {};
   }
   return context;
 }
 
-SemanticsValidator::ValidationContext
-SemanticsValidator::buildExecutionValidationContext(const Execution &exec) const {
+ValidationContext
+TypeCheckerInference::buildExecutionValidationContext(const Execution &exec) const {
   return makeExecutionValidationContext(exec);
 }
 
-bool SemanticsValidator::makeDefinitionValidationState(const Definition &def, ValidationState &out) {
+bool TypeCheckerInference::makeDefinitionValidationState(const Definition &def,
+                                                         ValidationState &out) {
   out = {};
   return makeDefinitionValidationContext(def, out.context);
 }
 
-SemanticsValidator::ValidationState
-SemanticsValidator::makeExecutionValidationState(const Execution &exec) const {
+ValidationState TypeCheckerInference::makeExecutionValidationState(const Execution &exec) const {
   ValidationState state;
   state.context = makeExecutionValidationContext(exec);
   return state;
 }
 
-SemanticsValidator::ValidationState
-SemanticsValidator::buildDefinitionValidationState(const Definition &def) const {
+ValidationState TypeCheckerInference::buildDefinitionValidationState(const Definition &def) const {
   ValidationState state;
-  if (!const_cast<SemanticsValidator *>(this)->makeDefinitionValidationState(def, state)) {
+  if (!const_cast<TypeCheckerInference *>(this)->makeDefinitionValidationState(def, state)) {
     return {};
   }
   return state;
 }
 
-SemanticsValidator::ValidationState
-SemanticsValidator::buildExecutionValidationState(const Execution &exec) const {
+ValidationState TypeCheckerInference::buildExecutionValidationState(const Execution &exec) const {
   return makeExecutionValidationState(exec);
 }
 

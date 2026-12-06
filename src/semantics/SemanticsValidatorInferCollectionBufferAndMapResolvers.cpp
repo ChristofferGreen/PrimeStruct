@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 
 #include <algorithm>
 #include <memory>
@@ -31,13 +31,14 @@ bool isNonMapSoaConversionCall(const Expr &candidate,
 
 } // namespace
 
-void SemanticsValidator::populateBuiltinCollectionDispatchBufferAndMapResolvers(
+void NameResolver::populateBuiltinCollectionDispatchBufferAndMapResolvers(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::shared_ptr<BuiltinCollectionDispatchResolvers> &state,
     const std::function<bool(const Expr &, BindingInfo &)> &resolveBindingTarget,
     const std::function<bool(const Expr &, BindingInfo &)> &inferCallBinding,
-    const std::function<bool(const BindingInfo &, std::string &, std::string &)> &resolveKeyValueBinding,
+    const std::function<bool(const BindingInfo &, std::string &, std::string &)>
+        &resolveKeyValueBinding,
     const std::function<bool(const BindingInfo &, std::string &, std::string &)>
         &extractExperimentalKeyValueFieldTypes,
     const std::function<bool(const Expr &)> &isDirectKeyValueConstructorCall) {
@@ -68,9 +69,8 @@ void SemanticsValidator::populateBuiltinCollectionDispatchBufferAndMapResolvers(
     }
     auto inferTypeText = [&](const Expr &arg, std::string &typeTextOut) {
       BindingInfo inferred;
-      if (!inferBindingTypeFromInitializer(arg, params, locals, inferred) &&
-          !tryInferBindingTypeFromInitializer(arg, params, locals, inferred,
-                                             hasAnyMathImport())) {
+      if (!host_.inferBindingTypeFromInitializer(arg, params, locals, inferred, nullptr) &&
+          !tryInferBindingTypeFromInitializer(arg, params, locals, inferred, hasAnyMathImport())) {
         return false;
       }
       if (inferred.typeName.empty()) {
@@ -250,10 +250,10 @@ void SemanticsValidator::populateBuiltinCollectionDispatchBufferAndMapResolvers(
         return false;
       }
       const std::string rootedAlias = "/" + alias;
-      if (defMap_.find(rootedAlias) != defMap_.end()) {
+      if (state_.defMap.find(rootedAlias) != state_.defMap.end()) {
         return true;
       }
-      for (const auto &[path, defPtr] : defMap_) {
+      for (const auto &[path, defPtr] : state_.defMap) {
         (void)defPtr;
         if (path.rfind(rootedAlias + "__", 0) == 0) {
           return true;
@@ -304,12 +304,10 @@ void SemanticsValidator::populateBuiltinCollectionDispatchBufferAndMapResolvers(
       return true;
     }
     std::string inferredTypeText;
-    if (queryTypeInferenceExprStack_.empty() &&
-        !isNonMapSoaConversionCall(target,
-                                   [&](const Expr &candidate) {
-                                     return resolveCalleePath(candidate);
-                                   }) &&
-        inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
+    if (!host_.queryTypeInferenceActive() &&
+        !isNonMapSoaConversionCall(
+            target, [&](const Expr &candidate) { return resolveCalleePath(candidate); }) &&
+        host_.inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
       const bool skipRootKeyValueAliasInference =
           target.kind == Expr::Kind::Call &&
           ([&]() {
@@ -422,8 +420,8 @@ void SemanticsValidator::populateBuiltinCollectionDispatchBufferAndMapResolvers(
           resolveKeyValueBinding(binding, keyTypeOut, valueTypeOut)) {
         return true;
       }
-      auto defIt = defMap_.find(resolveCalleePath(target));
-      if (defIt == defMap_.end() || !defIt->second) {
+      auto defIt = state_.defMap.find(resolveCalleePath(target));
+      if (defIt == state_.defMap.end() || !defIt->second) {
         return false;
       }
       for (const auto &transform : defIt->second->transforms) {
@@ -496,12 +494,10 @@ void SemanticsValidator::populateBuiltinCollectionDispatchBufferAndMapResolvers(
       }
     }
     std::string inferredTypeText;
-    if (queryTypeInferenceExprStack_.empty() &&
-        !isNonMapSoaConversionCall(target,
-                                   [&](const Expr &candidate) {
-                                     return resolveCalleePath(candidate);
-                                   }) &&
-        inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
+    if (!host_.queryTypeInferenceActive() &&
+        !isNonMapSoaConversionCall(
+            target, [&](const Expr &candidate) { return resolveCalleePath(candidate); }) &&
+        host_.inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
       assignBindingFromTypeText(inferredTypeText, binding);
       if (extractExperimentalKeyValueFieldTypes(binding, keyTypeOut, valueTypeOut)) {
         return true;
@@ -543,12 +539,10 @@ void SemanticsValidator::populateBuiltinCollectionDispatchBufferAndMapResolvers(
       return true;
     }
     std::string inferredTypeText;
-    if (queryTypeInferenceExprStack_.empty() &&
-        !isNonMapSoaConversionCall(target,
-                                   [&](const Expr &candidate) {
-                                     return resolveCalleePath(candidate);
-                                   }) &&
-        inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
+    if (!host_.queryTypeInferenceActive() &&
+        !isNonMapSoaConversionCall(
+            target, [&](const Expr &candidate) { return resolveCalleePath(candidate); }) &&
+        host_.inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
       assignBindingFromTypeText(inferredTypeText, binding);
       if (extractValueBinding(binding)) {
         return true;

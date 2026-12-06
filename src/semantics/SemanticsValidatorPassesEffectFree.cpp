@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
 
 #include <cctype>
 #include <functional>
@@ -54,7 +55,7 @@ bool seedEffectFreePickBranchContext(const Expr &arm,
 
 } // namespace
 
-SemanticsValidator::EffectFreeSummary SemanticsValidator::effectFreeSummaryForDefinition(const Definition &def) {
+EffectFreeSummary TypeCheckerInference::effectFreeSummaryForDefinition(const Definition &def) {
   auto cached = effectFreeDefCache_.find(def.fullPath);
   if (cached != effectFreeDefCache_.end()) {
     return cached->second;
@@ -94,7 +95,7 @@ SemanticsValidator::EffectFreeSummary SemanticsValidator::effectFreeSummaryForDe
   }
 
   EffectFreeContext ctx;
-  const auto &params = paramsByDef_[def.fullPath];
+  const auto &params = state_.paramsByDef[def.fullPath];
   ctx.params = &params;
   ctx.locals.reserve(params.size());
   ctx.paramNames.reserve(params.size());
@@ -129,7 +130,7 @@ SemanticsValidator::EffectFreeSummary SemanticsValidator::effectFreeSummaryForDe
   return summary;
 }
 
-bool SemanticsValidator::isOutsideEffectFreeStructConstructor(const std::string &structPath) {
+bool TypeCheckerInference::isOutsideEffectFreeStructConstructor(const std::string &structPath) {
   auto cached = effectFreeStructCache_.find(structPath);
   if (cached != effectFreeStructCache_.end()) {
     return cached->second;
@@ -142,8 +143,8 @@ bool SemanticsValidator::isOutsideEffectFreeStructConstructor(const std::string 
     effectFreeStructStack_.erase(structPath);
     return false;
   }
-  auto defIt = defMap_.find(structPath);
-  if (defIt == defMap_.end() || !defIt->second) {
+  auto defIt = state_.defMap.find(structPath);
+  if (defIt == state_.defMap.end() || !defIt->second) {
     effectFreeStructCache_.emplace(structPath, false);
     effectFreeStructStack_.erase(structPath);
     return false;
@@ -178,8 +179,8 @@ bool SemanticsValidator::isOutsideEffectFreeStructConstructor(const std::string 
   }
 
   const std::string createPath = structPath + "/Create";
-  auto createIt = defMap_.find(createPath);
-  if (createIt != defMap_.end() && createIt->second) {
+  auto createIt = state_.defMap.find(createPath);
+  if (createIt != state_.defMap.end() && createIt->second) {
     const EffectFreeSummary summary = effectFreeSummaryForDefinition(*createIt->second);
     if (!summary.effectFree) {
       effectFreeStructCache_.emplace(structPath, false);
@@ -193,9 +194,9 @@ bool SemanticsValidator::isOutsideEffectFreeStructConstructor(const std::string 
   return true;
 }
 
-bool SemanticsValidator::isOutsideEffectFreeStatement(const Expr &stmt,
-                                                      EffectFreeContext &ctx,
-                                                      bool &writesThis) {
+bool TypeCheckerInference::isOutsideEffectFreeStatement(const Expr &stmt,
+                                                        EffectFreeContext &ctx,
+                                                        bool &writesThis) {
   if (stmt.isBinding) {
     if (isCompileTimeTypeBinding(stmt)) {
       return true;
@@ -206,8 +207,16 @@ bool SemanticsValidator::isOutsideEffectFreeStatement(const Expr &stmt,
     BindingInfo info;
     std::optional<std::string> restrictType;
     std::string parseError;
-    if (!parseBindingInfo(stmt, stmt.namespacePrefix, structNames_, importAliases_, info, restrictType, parseError,
-                          &sumNames_, nullptr, /*allowCapabilityArg=*/true)) {
+    if (!parseBindingInfo(stmt,
+                          stmt.namespacePrefix,
+                          state_.structNames,
+                          nameResolver_.importAliases(),
+                          info,
+                          restrictType,
+                          parseError,
+                          &state_.sumNames,
+                          nullptr,
+                          /*allowCapabilityArg=*/true)) {
       return false;
     }
     if (!stmt.args.empty()) {
@@ -221,10 +230,12 @@ bool SemanticsValidator::isOutsideEffectFreeStatement(const Expr &stmt,
       if (!info.typeTemplateArg.empty()) {
         return false;
       }
-      std::string structPath = resolveStructTypePath(info.typeName, stmt.namespacePrefix, structNames_);
+      std::string structPath =
+          resolveStructTypePath(info.typeName, stmt.namespacePrefix, state_.structNames);
       if (structPath.empty()) {
-        auto importIt = importAliases_.find(info.typeName);
-        if (importIt != importAliases_.end() && structNames_.count(importIt->second) > 0) {
+        auto importIt = nameResolver_.importAliases().find(info.typeName);
+        if (importIt != nameResolver_.importAliases().end() &&
+            state_.structNames.count(importIt->second) > 0) {
           structPath = importIt->second;
         }
       }
@@ -264,7 +275,7 @@ bool SemanticsValidator::isOutsideEffectFreeStatement(const Expr &stmt,
       if (ctx.params == nullptr) {
         return false;
       }
-      const Definition *sumDef = resolvePickSumDefinitionForExpr(
+      const Definition *sumDef = host_.resolvePickSumDefinitionForExpr(
           stmt.args.front(), *ctx.params, ctx.locals, stmt.namespacePrefix);
       if (sumDef == nullptr) {
         return false;
@@ -289,7 +300,7 @@ bool SemanticsValidator::isOutsideEffectFreeStatement(const Expr &stmt,
       }
       auto checkBranch = [&](const Expr &branch) -> bool {
         EffectFreeContext branchCtx = ctx;
-        if (branch.kind == Expr::Kind::Call && isBuiltinBlockCall(branch) &&
+        if (branch.kind == Expr::Kind::Call && nameResolver_.isBuiltinBlockCall(branch) &&
             (branch.hasBodyArguments || !branch.bodyArguments.empty())) {
           for (const auto &bodyExpr : branch.bodyArguments) {
             if (!isOutsideEffectFreeStatement(bodyExpr, branchCtx, writesThis)) {
@@ -311,7 +322,7 @@ bool SemanticsValidator::isOutsideEffectFreeStatement(const Expr &stmt,
       }
       EffectFreeContext bodyCtx = ctx;
       const Expr &body = stmt.args[1];
-      if (body.kind == Expr::Kind::Call && isBuiltinBlockCall(body) &&
+      if (body.kind == Expr::Kind::Call && nameResolver_.isBuiltinBlockCall(body) &&
           (body.hasBodyArguments || !body.bodyArguments.empty())) {
         for (const auto &bodyStmt : body.bodyArguments) {
           if (!isOutsideEffectFreeStatement(bodyStmt, bodyCtx, writesThis)) {
@@ -328,7 +339,7 @@ bool SemanticsValidator::isOutsideEffectFreeStatement(const Expr &stmt,
       }
       EffectFreeContext bodyCtx = ctx;
       const Expr &body = stmt.args[1];
-      if (body.kind == Expr::Kind::Call && isBuiltinBlockCall(body) &&
+      if (body.kind == Expr::Kind::Call && nameResolver_.isBuiltinBlockCall(body) &&
           (body.hasBodyArguments || !body.bodyArguments.empty())) {
         for (const auto &bodyStmt : body.bodyArguments) {
           if (!isOutsideEffectFreeStatement(bodyStmt, bodyCtx, writesThis)) {
@@ -352,7 +363,7 @@ bool SemanticsValidator::isOutsideEffectFreeStatement(const Expr &stmt,
       }
       EffectFreeContext bodyCtx = loopCtx;
       const Expr &body = stmt.args[3];
-      if (body.kind == Expr::Kind::Call && isBuiltinBlockCall(body) &&
+      if (body.kind == Expr::Kind::Call && nameResolver_.isBuiltinBlockCall(body) &&
           (body.hasBodyArguments || !body.bodyArguments.empty())) {
         for (const auto &bodyStmt : body.bodyArguments) {
           if (!isOutsideEffectFreeStatement(bodyStmt, bodyCtx, writesThis)) {
@@ -368,7 +379,9 @@ bool SemanticsValidator::isOutsideEffectFreeStatement(const Expr &stmt,
   return isOutsideEffectFreeExpr(stmt, ctx, writesThis);
 }
 
-bool SemanticsValidator::isOutsideEffectFreeExpr(const Expr &expr, EffectFreeContext &ctx, bool &writesThis) {
+bool TypeCheckerInference::isOutsideEffectFreeExpr(const Expr &expr,
+                                                   EffectFreeContext &ctx,
+                                                   bool &writesThis) {
   if (expr.kind == Expr::Kind::Literal || expr.kind == Expr::Kind::BoolLiteral || expr.kind == Expr::Kind::FloatLiteral ||
       expr.kind == Expr::Kind::StringLiteral) {
     return true;
@@ -414,18 +427,22 @@ bool SemanticsValidator::isOutsideEffectFreeExpr(const Expr &expr, EffectFreeCon
         receiverStruct = effectFreeCollectionPathFromBinding(it->second);
         if (receiverStruct.empty() &&
             (it->second.typeName == "Reference" || it->second.typeName == "Pointer")) {
-          receiverStruct = resolveStructTypePath(it->second.typeTemplateArg, receiver.namespacePrefix, structNames_);
+          receiverStruct = resolveStructTypePath(
+              it->second.typeTemplateArg, receiver.namespacePrefix, state_.structNames);
           if (receiverStruct.empty()) {
-            auto importIt = importAliases_.find(it->second.typeTemplateArg);
-            if (importIt != importAliases_.end() && structNames_.count(importIt->second) > 0) {
+            auto importIt = nameResolver_.importAliases().find(it->second.typeTemplateArg);
+            if (importIt != nameResolver_.importAliases().end() &&
+                state_.structNames.count(importIt->second) > 0) {
               receiverStruct = importIt->second;
             }
           }
         } else if (receiverStruct.empty()) {
-          receiverStruct = resolveStructTypePath(it->second.typeName, receiver.namespacePrefix, structNames_);
+          receiverStruct = resolveStructTypePath(
+              it->second.typeName, receiver.namespacePrefix, state_.structNames);
           if (receiverStruct.empty()) {
-            auto importIt = importAliases_.find(it->second.typeName);
-            if (importIt != importAliases_.end() && structNames_.count(importIt->second) > 0) {
+            auto importIt = nameResolver_.importAliases().find(it->second.typeName);
+            if (importIt != nameResolver_.importAliases().end() &&
+                state_.structNames.count(importIt->second) > 0) {
               receiverStruct = importIt->second;
             }
           }
@@ -454,8 +471,8 @@ bool SemanticsValidator::isOutsideEffectFreeExpr(const Expr &expr, EffectFreeCon
     std::string methodPath;
     bool hasMethodDefinitionCandidate = false;
     for (const auto &candidate : methodCandidates) {
-      auto candidateIt = defMap_.find(candidate);
-      if (candidateIt == defMap_.end() || !candidateIt->second) {
+      auto candidateIt = state_.defMap.find(candidate);
+      if (candidateIt == state_.defMap.end() || !candidateIt->second) {
         continue;
       }
       if (isTemplateCompatibleDefinition(*candidateIt->second)) {
@@ -467,8 +484,8 @@ bool SemanticsValidator::isOutsideEffectFreeExpr(const Expr &expr, EffectFreeCon
     if (!hasMethodDefinitionCandidate) {
       return false;
     }
-    auto defIt = defMap_.find(methodPath);
-    if (defIt == defMap_.end() || !defIt->second) {
+    auto defIt = state_.defMap.find(methodPath);
+    if (defIt == state_.defMap.end() || !defIt->second) {
       return false;
     }
     const EffectFreeSummary summary = effectFreeSummaryForDefinition(*defIt->second);
@@ -525,7 +542,7 @@ bool SemanticsValidator::isOutsideEffectFreeExpr(const Expr &expr, EffectFreeCon
     if (ctx.params == nullptr) {
       return false;
     }
-    const Definition *sumDef = resolvePickSumDefinitionForExpr(
+    const Definition *sumDef = host_.resolvePickSumDefinitionForExpr(
         expr.args.front(), *ctx.params, ctx.locals, expr.namespacePrefix);
     if (sumDef == nullptr) {
       return false;
@@ -550,7 +567,7 @@ bool SemanticsValidator::isOutsideEffectFreeExpr(const Expr &expr, EffectFreeCon
     }
     auto checkBranch = [&](const Expr &branch) -> bool {
       EffectFreeContext branchCtx = ctx;
-      if (branch.kind == Expr::Kind::Call && isBuiltinBlockCall(branch) &&
+      if (branch.kind == Expr::Kind::Call && nameResolver_.isBuiltinBlockCall(branch) &&
           (branch.hasBodyArguments || !branch.bodyArguments.empty())) {
         for (const auto &bodyExpr : branch.bodyArguments) {
           if (!isOutsideEffectFreeStatement(bodyExpr, branchCtx, writesThis)) {
@@ -571,7 +588,7 @@ bool SemanticsValidator::isOutsideEffectFreeExpr(const Expr &expr, EffectFreeCon
         return false;
       }
     }
-    if (isBuiltinBlockCall(expr) && expr.args.empty() && expr.templateArgs.empty() &&
+    if (nameResolver_.isBuiltinBlockCall(expr) && expr.args.empty() && expr.templateArgs.empty() &&
         !hasNamedArguments(expr.argNames)) {
       return true;
     }
@@ -664,7 +681,7 @@ bool SemanticsValidator::isOutsideEffectFreeExpr(const Expr &expr, EffectFreeCon
     }
     return !def.templateArgs.empty() && def.templateArgs.size() == expr.templateArgs.size();
   };
-  std::string resolvedPath = resolveCalleePath(expr);
+  std::string resolvedPath = nameResolver_.resolveCalleePath(expr);
   const std::string bareKeyValueCallPath = resolveEffectFreeBareMapCallPath(expr, ctx);
   if (!bareKeyValueCallPath.empty()) {
     resolvedPath = bareKeyValueCallPath;
@@ -678,8 +695,8 @@ bool SemanticsValidator::isOutsideEffectFreeExpr(const Expr &expr, EffectFreeCon
   bool hasDefinitionCandidate = false;
   std::string selectedDefinitionPath;
   for (const auto &candidate : resolvedCandidates) {
-    auto candidateIt = defMap_.find(candidate);
-    if (candidateIt == defMap_.end() || !candidateIt->second) {
+    auto candidateIt = state_.defMap.find(candidate);
+    if (candidateIt == state_.defMap.end() || !candidateIt->second) {
       continue;
     }
     if (!isTemplateCompatibleDefinition(*candidateIt->second)) {
@@ -690,8 +707,8 @@ bool SemanticsValidator::isOutsideEffectFreeExpr(const Expr &expr, EffectFreeCon
     break;
   }
   if (!hasDefinitionCandidate && resolvedCandidates.empty()) {
-    auto preferredIt = defMap_.find(resolved);
-    if (preferredIt != defMap_.end() && preferredIt->second &&
+    auto preferredIt = state_.defMap.find(resolved);
+    if (preferredIt != state_.defMap.end() && preferredIt->second &&
         isTemplateCompatibleDefinition(*preferredIt->second)) {
       hasDefinitionCandidate = true;
       selectedDefinitionPath = resolved;
@@ -723,17 +740,17 @@ bool SemanticsValidator::isOutsideEffectFreeExpr(const Expr &expr, EffectFreeCon
     return true;
   }
 
-  auto defIt = defMap_.end();
+  auto defIt = state_.defMap.end();
   if (!selectedDefinitionPath.empty()) {
-    defIt = defMap_.find(selectedDefinitionPath);
+    defIt = state_.defMap.find(selectedDefinitionPath);
   } else if (resolvedCandidates.empty()) {
-    defIt = defMap_.find(resolved);
+    defIt = state_.defMap.find(resolved);
   }
-  if (defIt == defMap_.end() || !defIt->second) {
+  if (defIt == state_.defMap.end() || !defIt->second) {
     return false;
   }
   const std::string resolvedDefinitionPath = selectedDefinitionPath.empty() ? resolved : selectedDefinitionPath;
-  if (structNames_.count(resolvedDefinitionPath) > 0) {
+  if (state_.structNames.count(resolvedDefinitionPath) > 0) {
     if (!isOutsideEffectFreeStructConstructor(resolvedDefinitionPath)) {
       return false;
     }

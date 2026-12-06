@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "SemanticDiagnostics.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "TypeResolutionGraph.h"
@@ -51,15 +51,22 @@ bool isExplicitStdNamespacedVectorHelperCall(const Expr &expr,
 
 } // namespace
 
-void SemanticsValidator::capturePrimarySpanIfUnset(int line, int column) {
+SemanticDiagnostics::SemanticDiagnostics(std::string &error,
+                                         SemanticDiagnosticInfo *diagnosticInfo,
+                                         bool collectDiagnostics)
+    : error_(error), resultSink_(error, diagnosticInfo, collectDiagnostics) {
+  resultSink_.reset();
+}
+
+void SemanticDiagnostics::capturePrimarySpanIfUnset(int line, int column) {
   resultSink_.capturePrimarySpanIfUnset(line, column);
 }
 
-void SemanticsValidator::captureRelatedSpan(int line, int column, const std::string &label) {
+void SemanticDiagnostics::captureRelatedSpan(int line, int column, const std::string &label) {
   resultSink_.addRelatedSpan(line, column, label);
 }
 
-void SemanticsValidator::captureExprContext(const Expr &expr) {
+void SemanticDiagnostics::captureExprContext(const Expr &expr) {
   capturePrimarySpanIfUnset(expr.sourceLine, expr.sourceColumn);
   if (currentDefinitionContext_ != nullptr) {
     captureRelatedSpan(currentDefinitionContext_->sourceLine,
@@ -73,18 +80,17 @@ void SemanticsValidator::captureExprContext(const Expr &expr) {
   }
 }
 
-void SemanticsValidator::captureDefinitionContext(const Definition &def) {
+void SemanticDiagnostics::captureDefinitionContext(const Definition &def) {
   capturePrimarySpanIfUnset(def.sourceLine, def.sourceColumn);
   captureRelatedSpan(def.sourceLine, def.sourceColumn, "definition: " + def.fullPath);
 }
 
-void SemanticsValidator::captureExecutionContext(const Execution &exec) {
+void SemanticDiagnostics::captureExecutionContext(const Execution &exec) {
   capturePrimarySpanIfUnset(exec.sourceLine, exec.sourceColumn);
   captureRelatedSpan(exec.sourceLine, exec.sourceColumn, "execution: " + exec.fullPath);
 }
 
-bool SemanticsValidator::failExprDiagnostic(const Expr &expr,
-                                            std::string message) {
+bool SemanticDiagnostics::failExprDiagnostic(const Expr &expr, std::string message) {
   const std::string unknownVectorCountTarget =
       "unknown call target: " + canonicalVectorCompatibilityHelperPathOrFallback("count");
   const std::string unknownVectorCapacityTarget =
@@ -112,9 +118,7 @@ bool SemanticsValidator::failExprDiagnostic(const Expr &expr,
   return resultSink_.fail(std::move(message));
 }
 
-bool SemanticsValidator::failDefinitionDiagnostic(
-    const Definition &def,
-    std::string message) {
+bool SemanticDiagnostics::failDefinitionDiagnostic(const Definition &def, std::string message) {
   if (error_.empty()) {
     clearStructuredDiagnosticContext();
   }
@@ -122,8 +126,7 @@ bool SemanticsValidator::failDefinitionDiagnostic(
   return resultSink_.fail(std::move(message));
 }
 
-bool SemanticsValidator::failExecutionDiagnostic(const Execution &exec,
-                                                 std::string message) {
+bool SemanticDiagnostics::failExecutionDiagnostic(const Execution &exec, std::string message) {
   if (error_.empty()) {
     clearStructuredDiagnosticContext();
   }
@@ -131,9 +134,8 @@ bool SemanticsValidator::failExecutionDiagnostic(const Execution &exec,
   return resultSink_.fail(std::move(message));
 }
 
-bool SemanticsValidator::definitionDiagnosticOrderLess(
-    const Definition *left,
-    const Definition *right) {
+bool SemanticDiagnostics::definitionDiagnosticOrderLess(const Definition *left,
+                                                        const Definition *right) {
   const std::string leftOwningPath = diagnosticOwningPath(left->fullPath);
   const std::string rightOwningPath = diagnosticOwningPath(right->fullPath);
   if (leftOwningPath != rightOwningPath) {
@@ -152,7 +154,7 @@ bool SemanticsValidator::definitionDiagnosticOrderLess(
   return left->fullPath < right->fullPath;
 }
 
-void SemanticsValidator::sortDefinitionsForDiagnosticOrder(
+void SemanticDiagnostics::sortDefinitionsForDiagnosticOrder(
     std::vector<const Definition *> &definitions) {
   std::stable_sort(definitions.begin(), definitions.end(), [](const Definition *left,
                                                               const Definition *right) {
@@ -160,9 +162,8 @@ void SemanticsValidator::sortDefinitionsForDiagnosticOrder(
   });
 }
 
-bool SemanticsValidator::typeResolutionNodeDiagnosticOrderLess(
-    const TypeResolutionGraphNode &left,
-    const TypeResolutionGraphNode &right) {
+bool SemanticDiagnostics::typeResolutionNodeDiagnosticOrderLess(
+    const TypeResolutionGraphNode &left, const TypeResolutionGraphNode &right) {
   if (left.scopePath != right.scopePath) {
     return left.scopePath < right.scopePath;
   }
@@ -188,7 +189,7 @@ bool SemanticsValidator::typeResolutionNodeDiagnosticOrderLess(
   return left.label < right.label;
 }
 
-void SemanticsValidator::sortTypeResolutionNodesForDiagnosticOrder(
+void SemanticDiagnostics::sortTypeResolutionNodesForDiagnosticOrder(
     std::vector<const TypeResolutionGraphNode *> &nodes) {
   std::stable_sort(nodes.begin(),
                    nodes.end(),
@@ -198,10 +199,10 @@ void SemanticsValidator::sortTypeResolutionNodesForDiagnosticOrder(
                    });
 }
 
-bool SemanticsValidator::collectDuplicateDefinitionDiagnostics() {
+bool SemanticDiagnostics::collectDuplicateDefinitionDiagnostics(const Program &program) {
   std::unordered_map<std::string, std::vector<const Definition *>> definitionsByPath;
-  definitionsByPath.reserve(program_.definitions.size());
-  for (const auto &def : program_.definitions) {
+  definitionsByPath.reserve(program.definitions.size());
+  for (const auto &def : program.definitions) {
     definitionsByPath[def.fullPath].push_back(&def);
   }
 
@@ -284,16 +285,16 @@ bool SemanticsValidator::collectDuplicateDefinitionDiagnostics() {
                                         duplicateGroups.front().path);
 }
 
-bool SemanticsValidator::shouldCollectStructuredDiagnostics() const {
+bool SemanticDiagnostics::shouldCollectStructuredDiagnostics() const {
   return resultSink_.shouldCollectStructuredDiagnostics();
 }
 
-void SemanticsValidator::clearStructuredDiagnosticContext() {
+void SemanticDiagnostics::clearStructuredDiagnosticContext() {
   resultSink_.clearContext();
 }
 
-bool SemanticsValidator::runWithPreservedDiagnostic(const std::function<bool()> &fn) const {
-  auto *self = const_cast<SemanticsValidator *>(this);
+bool SemanticDiagnostics::runWithPreservedDiagnostic(const std::function<bool()> &fn) const {
+  auto *self = const_cast<SemanticDiagnostics *>(this);
   const std::string previousError = self->error_;
   DiagnosticSinkContext previousContext = self->resultSink_.saveContext();
   self->error_.clear();
@@ -303,26 +304,186 @@ bool SemanticsValidator::runWithPreservedDiagnostic(const std::function<bool()> 
   return ok;
 }
 
-void SemanticsValidator::moveCurrentStructuredDiagnosticTo(std::vector<SemanticDiagnosticRecord> &out) {
+void SemanticDiagnostics::moveCurrentStructuredDiagnosticTo(
+    std::vector<SemanticDiagnosticRecord> &out) {
   resultSink_.moveCurrentDiagnosticTo(out);
 }
 
-void SemanticsValidator::rememberFirstCollectedDiagnosticMessage(
-    const std::string &message) {
+void SemanticDiagnostics::rememberFirstCollectedDiagnosticMessage(const std::string &message) {
   resultSink_.rememberFirstCollectedMessage(message);
 }
 
-bool SemanticsValidator::failUncontextualizedDiagnostic(std::string message) {
+bool SemanticDiagnostics::failUncontextualizedDiagnostic(std::string message) {
   return resultSink_.fail(std::move(message));
 }
 
-bool SemanticsValidator::publishCurrentStructuredDiagnosticNow() {
+bool SemanticDiagnostics::publishCurrentStructuredDiagnosticNow() {
   return resultSink_.publishCurrentDiagnosticNow();
 }
 
-bool SemanticsValidator::finalizeCollectedStructuredDiagnostics(
+bool SemanticDiagnostics::finalizeCollectedStructuredDiagnostics(
     std::vector<SemanticDiagnosticRecord> &records) {
   return resultSink_.finalizeCollectedDiagnostics(records);
+}
+
+std::string
+SemanticDiagnostics::formatLocalGeneratedStructEscapeDiagnostic(const Program &program,
+                                                                const std::string &structPath) {
+  auto sourcePointText = [](int line, int column) {
+    return std::to_string(line) + ":" + std::to_string(column);
+  };
+
+  const Definition *structDef = nullptr;
+  for (const auto &def : program.definitions) {
+    if (def.fullPath == structPath) {
+      structDef = &def;
+      break;
+    }
+  }
+
+  std::string message = "local generated struct cannot escape return type: " + structPath;
+  if (structDef == nullptr) {
+    return message;
+  }
+
+  const std::size_t branchMarker = structPath.find("__ct_if_");
+  std::string selectedBranch;
+  if (branchMarker != std::string::npos) {
+    const std::size_t branchStart = branchMarker + std::string("__ct_if_").size();
+    const std::size_t branchEnd = structPath.find('_', branchStart);
+    if (branchEnd != std::string::npos && branchEnd > branchStart) {
+      selectedBranch = structPath.substr(branchStart, branchEnd - branchStart);
+      message += " (selected compile-time branch: ";
+      message += selectedBranch;
+    } else {
+      message += " (selected compile-time branch";
+    }
+  } else {
+    if (structDef->sourceLine > 0 && structDef->sourceColumn > 0) {
+      message += " (local type defined at ";
+      message += sourcePointText(structDef->sourceLine, structDef->sourceColumn);
+    } else {
+      message += " (local type definition source unknown";
+    }
+  }
+
+  if (branchMarker != std::string::npos) {
+    if (structDef->sourceLine > 0 && structDef->sourceColumn > 0) {
+      message += "; local type defined at ";
+      message += sourcePointText(structDef->sourceLine, structDef->sourceColumn);
+    } else {
+      message += "; local type definition source unknown";
+    }
+  }
+
+  message += "\ngenerated type path: ";
+  message += structPath;
+  if (!selectedBranch.empty()) {
+    message += "\nselected compile-time branch: ";
+    message += selectedBranch;
+  }
+  if (structDef->sourceLine > 0 && structDef->sourceColumn > 0) {
+    message += "\nlocal generated type source: ";
+    message += sourcePointText(structDef->sourceLine, structDef->sourceColumn);
+  }
+
+  const Definition *parentDef = nullptr;
+  for (const auto &def : program.definitions) {
+    if (def.fullPath == structDef->namespacePrefix) {
+      parentDef = &def;
+      break;
+    }
+  }
+  if (parentDef == nullptr) {
+    message += ")";
+    return message;
+  }
+
+  struct TypeLocalFact {
+    std::string name;
+    int line = 0;
+    int column = 0;
+  };
+  std::vector<TypeLocalFact> typeLocals;
+  for (const auto &stmt : parentDef->statements) {
+    if (stmt.sourceLine == structDef->sourceLine && stmt.sourceColumn == structDef->sourceColumn) {
+      break;
+    }
+    if (!isCompileTimeTypeBinding(stmt)) {
+      continue;
+    }
+    typeLocals.push_back({stmt.name, stmt.sourceLine, stmt.sourceColumn});
+  }
+
+  auto referencesTypeLocal = [](const Transform &transform, const TypeLocalFact &fact) {
+    auto nameMatches = [](const std::string &candidate, const std::string &name) {
+      if (candidate == name) {
+        return true;
+      }
+      const std::string suffix = "/" + name;
+      return candidate.size() >= suffix.size() &&
+             candidate.compare(candidate.size() - suffix.size(), suffix.size(), suffix) == 0;
+    };
+    if (nameMatches(transform.name, fact.name)) {
+      return true;
+    }
+    for (const auto &arg : transform.templateArgs) {
+      if (nameMatches(arg, fact.name)) {
+        return true;
+      }
+    }
+    return false;
+  };
+
+  std::vector<TypeLocalFact> referencedFacts;
+  for (const auto &field : structDef->statements) {
+    for (const auto &transform : field.transforms) {
+      if (isBindingAuxTransformName(transform.name)) {
+        continue;
+      }
+      for (const auto &fact : typeLocals) {
+        if (!referencesTypeLocal(transform, fact)) {
+          continue;
+        }
+        const bool alreadyRecorded =
+            std::any_of(referencedFacts.begin(),
+                        referencedFacts.end(),
+                        [&](const TypeLocalFact &existing) { return existing.name == fact.name; });
+        if (!alreadyRecorded) {
+          referencedFacts.push_back(fact);
+        }
+      }
+    }
+  }
+
+  if (!referencedFacts.empty()) {
+    message += "; type facts: ";
+    for (std::size_t i = 0; i < referencedFacts.size(); ++i) {
+      if (i > 0) {
+        message += ", ";
+      }
+      message += referencedFacts[i].name;
+      if (referencedFacts[i].line > 0 && referencedFacts[i].column > 0) {
+        message += " at ";
+        message += sourcePointText(referencedFacts[i].line, referencedFacts[i].column);
+      }
+    }
+    message += "\nlocal type fact provenance:";
+    for (const auto &fact : referencedFacts) {
+      message += "\n- ";
+      message += fact.name;
+      if (fact.line > 0 && fact.column > 0) {
+        message += " at ";
+        message += sourcePointText(fact.line, fact.column);
+      } else {
+        message += " at source unknown";
+      }
+    }
+  }
+  message += "\nhint: keep branch-local generated structs inside the selected "
+             "ct_if branch or return a top-level type.";
+  message += ")";
+  return message;
 }
 
 } // namespace primec::semantics

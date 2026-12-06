@@ -1,4 +1,7 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
+#include "primec/frontend/Lexer.h"
+#include "primec/frontend/Parser.h"
 #include "primec/support/Hash.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorExprCaptureSplitStep.h"
@@ -19,6 +22,20 @@
 namespace primec::semantics {
 
 namespace {
+
+bool parseTransformArgumentExpr(SemanticDiagnostics &diagnostics,
+                                const std::string &text,
+                                const std::string &namespacePrefix,
+                                Expr &out) {
+  Lexer lexer(text);
+  Parser parser(lexer.tokenize());
+  std::string parseError;
+  if (!parser.parseExpression(out, namespacePrefix, parseError)) {
+    return diagnostics.failUncontextualizedDiagnostic(
+        parseError.empty() ? "invalid transform argument expression" : parseError);
+  }
+  return true;
+}
 
 std::string trimText(const std::string &text) {
   size_t start = 0;
@@ -175,7 +192,8 @@ std::string_view normalizeFileErrorResultMethodName(std::string_view methodName)
 
 } // namespace
 
-bool SemanticsValidator::resolveResultTypeFromTemplateArg(const std::string &templateArg, ResultTypeInfo &out) const {
+bool TypeCheckerInference::resolveResultTypeFromTemplateArg(const std::string &templateArg,
+                                                            ResultTypeInfo &out) const {
   out = ResultTypeInfo{};
   std::vector<std::string> parts;
   if (!splitTopLevelTemplateArgs(templateArg, parts)) {
@@ -197,23 +215,25 @@ bool SemanticsValidator::resolveResultTypeFromTemplateArg(const std::string &tem
   return false;
 }
 
-bool SemanticsValidator::resolveResultTypeFromTypeName(const std::string &typeName, ResultTypeInfo &out) const {
+bool TypeCheckerInference::resolveResultTypeFromTypeName(const std::string &typeName,
+                                                         ResultTypeInfo &out) const {
   out = ResultTypeInfo{};
   std::string base;
   std::string arg;
   if (splitTemplateTypeName(typeName, base, arg) && isResultTypeBaseName(base)) {
     return resolveResultTypeFromTemplateArg(arg, out);
   }
-  if (const Definition *sumDef = resolveSumDefinitionForTypeText(typeName, "")) {
+  if (const Definition *sumDef = nameResolver_.resolveSumDefinitionForTypeText(typeName, "")) {
     return resolveResultTypeFromStdlibResultSumDefinition(*sumDef, out);
   }
   return false;
 }
 
-bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
-                                                  const std::vector<ParameterInfo> &params,
-                                                  const std::unordered_map<std::string, BindingInfo> &locals,
-                                                  ResultTypeInfo &out) {
+bool TypeCheckerInference::resolveResultTypeForExpr(
+    const Expr &expr,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    ResultTypeInfo &out) {
   out = ResultTypeInfo{};
   auto bindingTypeText = [](const BindingInfo &binding) {
     if (binding.typeTemplateArg.empty()) {
@@ -250,14 +270,14 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
       return false;
     }
     std::string errorType = preferredErrorType;
-    if (errorType.empty() && currentValidationState_.context.resultType.has_value() &&
-        currentValidationState_.context.resultType->isResult &&
-        !currentValidationState_.context.resultType->errorType.empty()) {
-      errorType = currentValidationState_.context.resultType->errorType;
+    if (errorType.empty() && state_.currentValidationState.context.resultType.has_value() &&
+        state_.currentValidationState.context.resultType->isResult &&
+        !state_.currentValidationState.context.resultType->errorType.empty()) {
+      errorType = state_.currentValidationState.context.resultType->errorType;
     }
-    if (errorType.empty() && currentValidationState_.context.onError.has_value() &&
-        !currentValidationState_.context.onError->errorType.empty()) {
-      errorType = currentValidationState_.context.onError->errorType;
+    if (errorType.empty() && state_.currentValidationState.context.onError.has_value() &&
+        !state_.currentValidationState.context.onError->errorType.empty()) {
+      errorType = state_.currentValidationState.context.onError->errorType;
     }
     if (errorType.empty()) {
       errorType = "_";
@@ -321,8 +341,8 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
     if (!isSpecializedExperimentalKeyValueBackingPath(resolvedPath)) {
       return false;
     }
-    auto defIt = defMap_.find(resolvedPath);
-    if (defIt == defMap_.end() || defIt->second == nullptr) {
+    auto defIt = state_.defMap.find(resolvedPath);
+    if (defIt == state_.defMap.end() || defIt->second == nullptr) {
       return false;
     }
     std::string valueType;
@@ -335,8 +355,8 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
       std::string parseError;
       if (!parseBindingInfo(fieldExpr,
                             defIt->second->namespacePrefix,
-                            structNames_,
-                            importAliases_,
+                            state_.structNames,
+                            nameResolver_.importAliases(),
                             fieldBinding,
                             restrictType,
                             parseError)) {
@@ -439,13 +459,19 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
       }
       BindingInfo binding;
       std::optional<std::string> restrictType;
-      if (!parseBindingInfo(
-              param, lambdaExpr.namespacePrefix, structNames_, importAliases_, binding, restrictType, error_,
-              &sumNames_)) {
+      if (!parseBindingInfo(param,
+                            lambdaExpr.namespacePrefix,
+                            state_.structNames,
+                            nameResolver_.importAliases(),
+                            binding,
+                            restrictType,
+                            diagnostics_.error(),
+                            &state_.sumNames)) {
         return false;
       }
       if (!hasExplicitBindingTypeTransform(param) && param.args.size() == 1) {
-        (void)tryInferBindingTypeFromInitializer(param.args.front(), {}, {}, binding, hasAnyMathImport());
+        (void)tryInferBindingTypeFromInitializer(
+            param.args.front(), {}, {}, binding, nameResolver_.hasAnyMathImport());
       }
       lambdaLocals[param.name] = std::move(binding);
     }
@@ -465,9 +491,14 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
       if (bodyExpr.isBinding) {
         BindingInfo binding;
         std::optional<std::string> restrictType;
-        if (!parseBindingInfo(
-                bodyExpr, bodyExpr.namespacePrefix, structNames_, importAliases_, binding, restrictType, error_,
-                &sumNames_)) {
+        if (!parseBindingInfo(bodyExpr,
+                              bodyExpr.namespacePrefix,
+                              state_.structNames,
+                              nameResolver_.importAliases(),
+                              binding,
+                              restrictType,
+                              diagnostics_.error(),
+                              &state_.sumNames)) {
           return false;
         }
         if (!hasExplicitBindingTypeTransform(bodyExpr) && bodyExpr.args.size() == 1) {
@@ -520,9 +551,14 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
       if (bodyExpr.isBinding) {
         BindingInfo binding;
         std::optional<std::string> restrictType;
-        if (!parseBindingInfo(
-                bodyExpr, bodyExpr.namespacePrefix, structNames_, importAliases_, binding, restrictType, error_,
-                &sumNames_)) {
+        if (!parseBindingInfo(bodyExpr,
+                              bodyExpr.namespacePrefix,
+                              state_.structNames,
+                              nameResolver_.importAliases(),
+                              binding,
+                              restrictType,
+                              diagnostics_.error(),
+                              &state_.sumNames)) {
           return false;
         }
         if (!hasExplicitBindingTypeTransform(bodyExpr) && bodyExpr.args.size() == 1) {
@@ -563,34 +599,34 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
   };
   auto preferredImageErrorHelperTarget = [&](std::string_view helperName) -> std::string {
     if (helperName == "why") {
-      if (defMap_.count("/std/image/ImageError/why") > 0) {
+      if (state_.defMap.count("/std/image/ImageError/why") > 0) {
         return "/std/image/ImageError/why";
       }
-      if (defMap_.count("/ImageError/why") > 0) {
+      if (state_.defMap.count("/ImageError/why") > 0) {
         return "/ImageError/why";
       }
       return "";
     }
     if (helperName == "status") {
-      if (defMap_.count("/std/image/ImageError/status") > 0) {
+      if (state_.defMap.count("/std/image/ImageError/status") > 0) {
         return "/std/image/ImageError/status";
       }
-      if (defMap_.count("/ImageError/status") > 0) {
+      if (state_.defMap.count("/ImageError/status") > 0) {
         return "/ImageError/status";
       }
-      if (defMap_.count("/std/image/imageErrorStatus") > 0) {
+      if (state_.defMap.count("/std/image/imageErrorStatus") > 0) {
         return "/std/image/imageErrorStatus";
       }
       return "";
     }
     if (helperName == "result") {
-      if (defMap_.count("/std/image/ImageError/result") > 0) {
+      if (state_.defMap.count("/std/image/ImageError/result") > 0) {
         return "/std/image/ImageError/result";
       }
-      if (defMap_.count("/ImageError/result") > 0) {
+      if (state_.defMap.count("/ImageError/result") > 0) {
         return "/ImageError/result";
       }
-      if (defMap_.count("/std/image/imageErrorResult") > 0) {
+      if (state_.defMap.count("/std/image/imageErrorResult") > 0) {
         return "/std/image/imageErrorResult";
       }
       return "";
@@ -602,15 +638,15 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
       return "";
     }
     const BuiltinCollectionDispatchResolvers dispatchResolvers =
-        makeBuiltinCollectionDispatchResolvers(params, locals);
+        nameResolver_.makeBuiltinCollectionDispatchResolvers(params, locals);
     std::string resolvedPath;
-    if (resolveLeadingNonCollectionAccessReceiverPath(
+    if (nameResolver_.resolveLeadingNonCollectionAccessReceiverPath(
             params, locals, expr.args.front(), expr.name, dispatchResolvers, resolvedPath)) {
       return resolvedPath;
     }
     const Expr &receiver = expr.args.front();
     auto resolveReceiverCallPath = [&](const Expr &receiverExpr) -> std::string {
-      std::string resolvedReceiverPath = resolveCalleePath(receiverExpr);
+      std::string resolvedReceiverPath = nameResolver_.resolveCalleePath(receiverExpr);
       if (receiverExpr.kind != Expr::Kind::Call) {
         return resolvedReceiverPath;
       }
@@ -619,17 +655,17 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
           return resolvedReceiverPath;
         }
         bool isBuiltin = false;
-        if (!resolveMethodTarget(params,
-                                 locals,
-                                 receiverExpr.namespacePrefix,
-                                 receiverExpr.args.front(),
-                                 receiverExpr.name,
-                                 resolvedReceiverPath,
-                                 isBuiltin)) {
+        if (!nameResolver_.resolveMethodTarget(params,
+                                               locals,
+                                               receiverExpr.namespacePrefix,
+                                               receiverExpr.args.front(),
+                                               receiverExpr.name,
+                                               resolvedReceiverPath,
+                                               isBuiltin)) {
           return resolvedReceiverPath;
         }
       }
-      return resolveExprConcreteCallPath(
+      return nameResolver_.resolveExprConcreteCallPath(
           params, locals, receiverExpr, resolvedReceiverPath);
     };
     // TODO-4751: a borrowed `Reference<T>` / `Pointer<T>` receiver
@@ -656,14 +692,16 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
           return receiver.name;
         }
         const std::string rootReceiverPath = "/" + receiver.name;
-        if (defMap_.find(rootReceiverPath) != defMap_.end() || structNames_.count(rootReceiverPath) > 0) {
+        if (state_.defMap.find(rootReceiverPath) != state_.defMap.end() ||
+            state_.structNames.count(rootReceiverPath) > 0) {
           return rootReceiverPath;
         }
-        auto importIt = importAliases_.find(receiver.name);
-        if (importIt != importAliases_.end()) {
+        auto importIt = nameResolver_.importAliases().find(receiver.name);
+        if (importIt != nameResolver_.importAliases().end()) {
           return importIt->second;
         }
-        const std::string resolvedType = resolveStructTypePath(receiver.name, receiver.namespacePrefix, structNames_);
+        const std::string resolvedType =
+            resolveStructTypePath(receiver.name, receiver.namespacePrefix, state_.structNames);
         if (!resolvedType.empty()) {
           return resolvedType;
         }
@@ -675,7 +713,8 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
           return inferredReceiverType;
         }
         std::string collectionTypePath;
-        if (resolveCallCollectionTypePath(receiver, params, locals, collectionTypePath) &&
+        if (nameResolver_.resolveCallCollectionTypePath(
+                receiver, params, locals, collectionTypePath) &&
             !collectionTypePath.empty()) {
           return collectionTypePath;
         }
@@ -717,12 +756,12 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
         (normalizedFileErrorMethodName == "why" || normalizedFileErrorMethodName == "is_eof" ||
          normalizedFileErrorMethodName == "eof" || normalizedFileErrorMethodName == "status" ||
          normalizedFileErrorMethodName == "result")) {
-      return this->preferredFileErrorHelperTarget(normalizedFileErrorMethodName);
+      return nameResolver_.preferredFileErrorHelperTarget(normalizedFileErrorMethodName);
     }
     if (typeMatches(receiverTypeName, "FileError") &&
         (normalizedFileErrorMethodName == "why" || normalizedFileErrorMethodName == "is_eof" ||
          normalizedFileErrorMethodName == "status" || normalizedFileErrorMethodName == "result")) {
-      return this->preferredFileErrorHelperTarget(normalizedFileErrorMethodName);
+      return nameResolver_.preferredFileErrorHelperTarget(normalizedFileErrorMethodName);
     }
     if (typeMatches(receiverTypeName, "ImageError") &&
         (expr.name == "why" || expr.name == "status" || expr.name == "result")) {
@@ -730,13 +769,13 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
     }
     if (typeMatches(receiverTypeName, "ContainerError") &&
         (expr.name == "why" || expr.name == "status" || expr.name == "result")) {
-      return this->preferredContainerErrorHelperTarget(expr.name);
+      return nameResolver_.preferredContainerErrorHelperTarget(expr.name);
     }
     if (typeMatches(receiverTypeName, "GfxError") &&
         (expr.name == "why" || expr.name == "status" || expr.name == "result")) {
-      return this->preferredGfxErrorHelperTarget(
+      return nameResolver_.preferredGfxErrorHelperTarget(
           expr.name,
-          resolveStructTypePath(receiverTypeName, receiver.namespacePrefix, structNames_));
+          resolveStructTypePath(receiverTypeName, receiver.namespacePrefix, state_.structNames));
     }
     if (receiverTypeName.empty() || typeMatches(receiverTypeName, "File")) {
       return "";
@@ -748,10 +787,11 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
     if (!receiverTypeName.empty() && receiverTypeName.front() == '/') {
       resolvedType = receiverTypeName;
     } else {
-      resolvedType = resolveStructTypePath(receiverTypeName, receiver.namespacePrefix, structNames_);
+      resolvedType =
+          resolveStructTypePath(receiverTypeName, receiver.namespacePrefix, state_.structNames);
       if (resolvedType.empty()) {
-        auto importIt = importAliases_.find(receiverTypeName);
-        if (importIt != importAliases_.end()) {
+        auto importIt = nameResolver_.importAliases().find(receiverTypeName);
+        if (importIt != nameResolver_.importAliases().end()) {
           resolvedType = importIt->second;
         }
       }
@@ -764,7 +804,8 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
     }
     if (resolvedType.rfind(collection_paths::specializedTypePrefix(collection_paths::kSoaFolder, collection_paths::kSoaVectorTypeName), 0) == 0 &&
         isCanonicalSoaWrapperMethodName(normalizedMethodName)) {
-      return preferredSoaHelperTargetForCollectionType(normalizedMethodName, collection_helpers::kRootedSoa);
+      return nameResolver_.preferredSoaHelperTargetForCollectionType(
+          normalizedMethodName, collection_helpers::kRootedSoa);
     }
     return resolvedType + "/" + expr.name;
   };
@@ -785,7 +826,8 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
   }
   if (expr.isFieldAccess && expr.args.size() == 1) {
     BindingInfo fieldBinding;
-    if (resolveStructFieldBinding(params, locals, expr.args.front(), expr.name, fieldBinding)) {
+    if (nameResolver_.resolveStructFieldBinding(
+            params, locals, expr.args.front(), expr.name, fieldBinding)) {
       return resolveResultTypeFromTypeName(bindingTypeText(fieldBinding), out);
     }
   }
@@ -856,8 +898,8 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
       const std::string qualifiedName = "Result." + std::string(methodName);
       return !expr.isMethodCall &&
              (isSimpleCallName(expr, qualifiedName.c_str()) ||
-              resolveCalleePath(expr) == "/result/" + std::string(methodName) ||
-              resolveCalleePath(expr) == "/Result/" + std::string(methodName));
+              nameResolver_.resolveCalleePath(expr) == "/result/" + std::string(methodName) ||
+              nameResolver_.resolveCalleePath(expr) == "/Result/" + std::string(methodName));
     };
     if (resultReceiverMethod || isStaticResultCall("map") ||
         isStaticResultCall("and_then") || isStaticResultCall("map2")) {
@@ -935,10 +977,10 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
       return true;
     }
     const std::string resolvedMethodPath =
-        resolveExprConcreteCallPath(params, locals, expr, resolveMethodResultPath());
+        nameResolver_.resolveExprConcreteCallPath(params, locals, expr, resolveMethodResultPath());
     if (!resolvedMethodPath.empty()) {
-      auto it = defMap_.find(resolvedMethodPath);
-      if (it != defMap_.end() && it->second != nullptr) {
+      auto it = state_.defMap.find(resolvedMethodPath);
+      if (it != state_.defMap.end() && it->second != nullptr) {
         return resolveDefinitionResultType(*it->second, out);
       }
     }
@@ -951,9 +993,9 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
     }
   }
   if (!expr.isMethodCall) {
-    const std::string resolved = resolveCalleePath(expr);
-    auto it = defMap_.find(resolved);
-    if (it != defMap_.end() && it->second != nullptr) {
+    const std::string resolved = nameResolver_.resolveCalleePath(expr);
+    auto it = state_.defMap.find(resolved);
+    if (it != state_.defMap.end() && it->second != nullptr) {
       return resolveDefinitionResultType(*it->second, out);
     }
     if (isMapTryAtResultHelperCall(resolved, expr) && !expr.args.empty()) {
@@ -977,9 +1019,9 @@ bool SemanticsValidator::resolveResultTypeForExpr(const Expr &expr,
   return false;
 }
 
-bool SemanticsValidator::errorTypesMatch(const std::string &left,
-                                         const std::string &right,
-                                         const std::string &namespacePrefix) const {
+bool TypeCheckerInference::errorTypesMatch(const std::string &left,
+                                           const std::string &right,
+                                           const std::string &namespacePrefix) const {
   const auto stripInnerWhitespace = [](const std::string &text) {
     std::string out;
     out.reserve(text.size());
@@ -1010,7 +1052,8 @@ bool SemanticsValidator::errorTypesMatch(const std::string &left,
     if (!trimmed.empty() && trimmed[0] == '/') {
       return stripInnerWhitespace(trimmed);
     }
-    if (auto aliasIt = importAliases_.find(trimmed); aliasIt != importAliases_.end()) {
+    if (auto aliasIt = nameResolver_.importAliases().find(trimmed);
+        aliasIt != nameResolver_.importAliases().end()) {
       return stripInnerWhitespace(aliasIt->second);
     }
     return stripInnerWhitespace(resolveTypePath(trimmed, namespacePrefix));
@@ -1050,16 +1093,17 @@ bool SemanticsValidator::errorTypesMatch(const std::string &left,
          rawRootMatch(right, left);
 }
 
-bool SemanticsValidator::parseOnErrorTransform(const std::vector<Transform> &transforms,
-                                               const std::string &namespacePrefix,
-                                               const std::string &context,
-                                               std::optional<OnErrorHandler> &out) {
+bool TypeCheckerInference::parseOnErrorTransform(const std::vector<Transform> &transforms,
+                                                 const std::string &namespacePrefix,
+                                                 const std::string &context,
+                                                 std::optional<OnErrorHandler> &out) {
   out.reset();
   auto failOnErrorTransformDiagnostic = [&](std::string message) -> bool {
-    if (currentDefinitionContext_ != nullptr) {
-      return failDefinitionDiagnostic(*currentDefinitionContext_, std::move(message));
+    if (diagnostics_.currentDefinition() != nullptr) {
+      return diagnostics_.failDefinitionDiagnostic(*diagnostics_.currentDefinition(),
+                                                   std::move(message));
     }
-    return failUncontextualizedDiagnostic(std::move(message));
+    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
   };
   for (const auto &transform : transforms) {
     if (transform.name != "on_error") {
@@ -1068,13 +1112,13 @@ bool SemanticsValidator::parseOnErrorTransform(const std::vector<Transform> &tra
     // A handler whose shape is wrong is reported at the `on_error` transform that names it, with the handler's
     // definition as a related span.
     auto failOnErrorHandlerShape = [&](const Definition &handlerDef, std::string message) -> bool {
-      if (error_.empty()) {
-        clearStructuredDiagnosticContext();
+      if (diagnostics_.error().empty()) {
+        diagnostics_.clearStructuredDiagnosticContext();
       }
-      capturePrimarySpanIfUnset(transform.sourceLine, transform.sourceColumn);
-      captureRelatedSpan(
+      diagnostics_.capturePrimarySpanIfUnset(transform.sourceLine, transform.sourceColumn);
+      diagnostics_.captureRelatedSpan(
           handlerDef.sourceLine, handlerDef.sourceColumn, "definition: " + handlerDef.fullPath);
-      return resultSink_.fail(std::move(message));
+      return diagnostics_.failDiagnosticMessage(std::move(message));
     };
     if (out.has_value()) {
       return failOnErrorTransformDiagnostic("duplicate on_error transform on " +
@@ -1090,20 +1134,20 @@ bool SemanticsValidator::parseOnErrorTransform(const std::vector<Transform> &tra
     handlerExpr.kind = Expr::Kind::Name;
     handlerExpr.name = transform.templateArgs[1];
     handlerExpr.namespacePrefix = namespacePrefix;
-    handler.handlerPath = resolveCalleePath(handlerExpr);
-    if (defMap_.count(handler.handlerPath) == 0) {
+    handler.handlerPath = nameResolver_.resolveCalleePath(handlerExpr);
+    if (state_.defMap.count(handler.handlerPath) == 0) {
       return failOnErrorTransformDiagnostic("unknown on_error handler: " +
                                             handler.handlerPath);
     }
-    auto paramIt = paramsByDef_.find(handler.handlerPath);
-    if (paramIt == paramsByDef_.end() || paramIt->second.empty()) {
+    auto paramIt = state_.paramsByDef.find(handler.handlerPath);
+    if (paramIt == state_.paramsByDef.end() || paramIt->second.empty()) {
       return failOnErrorTransformDiagnostic("on_error handler requires an error parameter: " +
                                             handler.handlerPath);
     }
     const BindingInfo &paramBinding = paramIt->second.front().binding;
     if (!errorTypesMatch(handler.errorType, paramBinding.typeName, namespacePrefix)) {
       return failOnErrorHandlerShape(
-          *defMap_.at(handler.handlerPath),
+          *state_.defMap.at(handler.handlerPath),
           "on_error handler error type mismatch: " + handler.handlerPath + " takes " +
               paramBinding.typeName + " as its first parameter, expected the error type " +
               handler.errorType);
@@ -1111,7 +1155,7 @@ bool SemanticsValidator::parseOnErrorTransform(const std::vector<Transform> &tra
     const size_t expectedParams = 1 + transform.arguments.size();
     if (paramIt->second.size() != expectedParams) {
       return failOnErrorHandlerShape(
-          *defMap_.at(handler.handlerPath),
+          *state_.defMap.at(handler.handlerPath),
           "on_error handler argument count mismatch: " + handler.handlerPath + " takes " +
               std::to_string(paramIt->second.size()) + " parameters, expected " +
               std::to_string(expectedParams) + " (the error of type " + handler.errorType +
@@ -1120,8 +1164,8 @@ bool SemanticsValidator::parseOnErrorTransform(const std::vector<Transform> &tra
     handler.boundArgs.reserve(transform.arguments.size());
     for (const auto &argText : transform.arguments) {
       Expr argExpr;
-      if (!parseTransformArgumentExpr(argText, namespacePrefix, argExpr)) {
-        if (error_.empty()) {
+      if (!parseTransformArgumentExpr(diagnostics_, argText, namespacePrefix, argExpr)) {
+        if (diagnostics_.error().empty()) {
           return failOnErrorTransformDiagnostic("invalid on_error argument on " +
                                                 context);
         }

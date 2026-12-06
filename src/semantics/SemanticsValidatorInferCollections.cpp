@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 
 #include <array>
 #include <cctype>
@@ -16,7 +16,7 @@
 
 namespace primec::semantics {
 
-SemanticsValidator::BuiltinCollectionDispatchResolvers SemanticsValidator::makeBuiltinCollectionDispatchResolvers(
+BuiltinCollectionDispatchResolvers NameResolver::makeBuiltinCollectionDispatchResolvers(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const BuiltinCollectionDispatchResolverAdapters &adapters) {
@@ -102,8 +102,8 @@ SemanticsValidator::BuiltinCollectionDispatchResolvers SemanticsValidator::makeB
         if (!isQualifiedExperimentalKeyValueBackingTypeName(normalizedResolvedPath)) {
           return false;
         }
-        auto defIt = defMap_.find(resolvedPath);
-        if (defIt == defMap_.end() || !defIt->second) {
+        auto defIt = state_.defMap.find(resolvedPath);
+        if (defIt == state_.defMap.end() || !defIt->second) {
           return false;
         }
         std::string keysElementType;
@@ -117,7 +117,7 @@ SemanticsValidator::BuiltinCollectionDispatchResolvers SemanticsValidator::makeB
           std::string parseError;
           if (!parseBindingInfo(fieldExpr,
                                 defIt->second->namespacePrefix,
-                                structNames_,
+                                state_.structNames,
                                 importAliases_,
                                 fieldBinding,
                                 restrictType,
@@ -202,12 +202,12 @@ SemanticsValidator::BuiltinCollectionDispatchResolvers SemanticsValidator::makeB
       return {};
     }
     if (normalizedType.front() == '/') {
-      if (structNames_.count(normalizedType) > 0 || defMap_.count(normalizedType) > 0) {
+      if (state_.structNames.count(normalizedType) > 0 || state_.defMap.count(normalizedType) > 0) {
         return normalizedType;
       }
     } else {
       const std::string rootPath = "/" + normalizedType;
-      if (structNames_.count(rootPath) > 0 || defMap_.count(rootPath) > 0) {
+      if (state_.structNames.count(rootPath) > 0 || state_.defMap.count(rootPath) > 0) {
         return rootPath;
       }
       auto importIt = importAliases_.find(normalizedType);
@@ -215,7 +215,8 @@ SemanticsValidator::BuiltinCollectionDispatchResolvers SemanticsValidator::makeB
         return importIt->second;
       }
     }
-    std::string resolvedType = resolveStructTypePath(normalizedType, typeNamespace, structNames_);
+    std::string resolvedType =
+        resolveStructTypePath(normalizedType, typeNamespace, state_.structNames);
     if (resolvedType.empty()) {
       resolvedType = resolveTypePath(normalizedType, typeNamespace);
     }
@@ -230,9 +231,9 @@ SemanticsValidator::BuiltinCollectionDispatchResolvers SemanticsValidator::makeB
       return true;
     }
     auto inferResolvedDefinitionBinding = [&](const std::string &resolvedPath) -> bool {
-      auto defIt = defMap_.find(resolvedPath);
-      return defIt != defMap_.end() && defIt->second != nullptr &&
-             inferDefinitionReturnBinding(*defIt->second, bindingOut);
+      auto defIt = state_.defMap.find(resolvedPath);
+      return defIt != state_.defMap.end() && defIt->second != nullptr &&
+             host_.inferDefinitionReturnBinding(*defIt->second, bindingOut);
     };
     if (inferResolvedDefinitionBinding(resolveCalleePath(target))) {
       return true;
@@ -356,7 +357,7 @@ SemanticsValidator::BuiltinCollectionDispatchResolvers SemanticsValidator::makeB
     if (target.kind != Expr::Kind::Call || !getBuiltinArrayAccessName(target, accessName) || target.args.size() != 2) {
       return false;
     }
-    const Expr *accessReceiver = this->resolveBuiltinAccessReceiverExpr(target);
+    const Expr *accessReceiver = resolveBuiltinAccessReceiverExpr(target);
     if (accessReceiver == nullptr || accessReceiver->kind != Expr::Kind::Name) {
       return false;
     }
@@ -511,7 +512,7 @@ SemanticsValidator::BuiltinCollectionDispatchResolvers SemanticsValidator::makeB
       return resolveVectorBinding(binding, elemType);
     }
     std::string inferredTypeText;
-    if (!inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
+    if (!host_.inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
       return false;
     }
     BindingInfo inferredBinding;
@@ -545,7 +546,7 @@ SemanticsValidator::BuiltinCollectionDispatchResolvers SemanticsValidator::makeB
       return true;
     }
     std::string inferredTypeText;
-    if (!inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
+    if (!host_.inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
       return false;
     }
     BindingInfo inferredBinding;
@@ -586,7 +587,7 @@ SemanticsValidator::BuiltinCollectionDispatchResolvers SemanticsValidator::makeB
       return true;
     }
     std::string inferredTypeText;
-    if (!inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
+    if (!host_.inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
       return false;
     }
     BindingInfo inferredBinding;
@@ -616,7 +617,7 @@ SemanticsValidator::BuiltinCollectionDispatchResolvers SemanticsValidator::makeB
       return resolveBindingTarget(candidate, binding) &&
              resolveSoaVectorBinding(binding, elemTypeOut);
     };
-    if (this->resolveSoaVectorOrExperimentalBorrowedReceiver(
+    if (resolveSoaVectorOrExperimentalBorrowedReceiver(
             target, params, locals, resolveDirectReceiver, elemType)) {
       return true;
     }
@@ -650,7 +651,7 @@ SemanticsValidator::BuiltinCollectionDispatchResolvers SemanticsValidator::makeB
       }
     }
     std::string inferredTypeText;
-    if (!inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
+    if (!host_.inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
       return false;
     }
     BindingInfo inferredBinding;

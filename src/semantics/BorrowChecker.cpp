@@ -173,8 +173,7 @@ const Expr *BorrowChecker::containerPlaceRoot(const Expr &place) {
 }
 
 void BorrowChecker::forgetMovedBinding(const std::string &name, BorrowCheckerState &state) {
-  state.movedBindings.erase(name);
-  state.moveArgumentSites.erase(name);
+  forgetMovedBindingInState(name, state);
 }
 
 void BorrowChecker::resetTransientState(BorrowCheckerState &state) {

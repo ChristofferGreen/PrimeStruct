@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
 
 #include <algorithm>
 #include <array>
@@ -18,7 +19,8 @@
 namespace primec::semantics {
 using namespace collectionReturnInferenceHelpers;
 
-bool SemanticsValidator::inferDefinitionReturnBinding(const Definition &def, BindingInfo &bindingOut) {
+bool TypeCheckerInference::inferDefinitionReturnBinding(const Definition &def,
+                                                        BindingInfo &bindingOut) {
   if (callSnapshotMemoDepth_ == 0) {
     return inferDefinitionReturnBindingUncached(def, bindingOut);
   }
@@ -40,8 +42,8 @@ bool SemanticsValidator::inferDefinitionReturnBinding(const Definition &def, Bin
   return ok;
 }
 
-bool SemanticsValidator::inferDefinitionReturnBindingUncached(const Definition &def,
-                                                              BindingInfo &bindingOut) {
+bool TypeCheckerInference::inferDefinitionReturnBindingUncached(const Definition &def,
+                                                                BindingInfo &bindingOut) {
   auto findDefParamBinding = [&](const std::vector<ParameterInfo> &defParams,
                                  const std::string &name) -> const BindingInfo * {
     for (const auto &param : defParams) {
@@ -77,10 +79,10 @@ bool SemanticsValidator::inferDefinitionReturnBindingUncached(const Definition &
     if (returnKindForTypeName(normalized) != ReturnKind::Unknown) {
       return true;
     }
-    if (!normalizeCollectionTypePath(normalized).empty()) {
+    if (!nameResolver_.normalizeCollectionTypePath(normalized).empty()) {
       return true;
     }
-    if (!resolveStructTypePath(normalized, def.namespacePrefix, structNames_).empty()) {
+    if (!resolveStructTypePath(normalized, def.namespacePrefix, state_.structNames).empty()) {
       return true;
     }
     std::string base;
@@ -92,14 +94,12 @@ bool SemanticsValidator::inferDefinitionReturnBindingUncached(const Definition &
     if (base.empty()) {
       return false;
     }
-    if (base == "Pointer" || base == "Reference" || base == "Result" ||
-        base == "Buffer" || base == "uninitialized" || base == "array" ||
-        base == "vector" || base == "soa" || base == "Task" ||
-        isKeyValueSurfaceTypeName(base) ||
-        base == "Vector" ||
+    if (base == "Pointer" || base == "Reference" || base == "Result" || base == "Buffer" ||
+        base == "uninitialized" || base == "array" || base == "vector" || base == "soa" ||
+        base == "Task" || isKeyValueSurfaceTypeName(base) || base == "Vector" ||
         isLegacyExperimentalVectorCompatibilityPath("/" + base) ||
         isUnspecializedExperimentalKeyValueBackingTypeName(base) ||
-        !resolveStructTypePath(base, def.namespacePrefix, structNames_).empty()) {
+        !resolveStructTypePath(base, def.namespacePrefix, state_.structNames).empty()) {
       std::vector<std::string> args;
       if (!splitTopLevelTemplateArgs(argText, args) || args.empty()) {
         return false;
@@ -182,8 +182,8 @@ bool SemanticsValidator::inferDefinitionReturnBindingUncached(const Definition &
         basePath += path.substr(nextSlash);
       }
       auto tryBase = [&](const std::string &candidate) -> bool {
-        auto baseIt = defMap_.find(candidate);
-        if (baseIt == defMap_.end() || baseIt->second == nullptr) {
+        auto baseIt = state_.defMap.find(candidate);
+        if (baseIt == state_.defMap.end() || baseIt->second == nullptr) {
           return false;
         }
         for (const auto &transform : baseIt->second->transforms) {
@@ -216,8 +216,8 @@ bool SemanticsValidator::inferDefinitionReturnBindingUncached(const Definition &
     }
   }
 
-  auto cachedBindingIt = returnBindings_.find(def.fullPath);
-  if (cachedBindingIt != returnBindings_.end() && !cachedBindingIt->second.typeName.empty()) {
+  auto cachedBindingIt = state_.returnBindings.find(def.fullPath);
+  if (cachedBindingIt != state_.returnBindings.end() && !cachedBindingIt->second.typeName.empty()) {
     bindingOut = cachedBindingIt->second;
     return true;
   }
@@ -234,7 +234,8 @@ bool SemanticsValidator::inferDefinitionReturnBindingUncached(const Definition &
     }
   } returnBindingInferenceGuard{returnBindingInferenceStack_, def.fullPath};
 
-  ValidationStateScope validationContextScope(*this, buildDefinitionValidationState(def));
+  ValidationStateScope validationContextScope(state_.currentValidationState,
+                                              buildDefinitionValidationState(def));
 
   std::vector<ParameterInfo> defParams;
   defParams.reserve(def.parameters.size());
@@ -243,15 +244,14 @@ bool SemanticsValidator::inferDefinitionReturnBindingUncached(const Definition &
     paramInfo.name = paramExpr.name;
     std::optional<std::string> restrictType;
     std::string parseError;
-    (void)parseBindingInfo(
-        paramExpr,
-        def.namespacePrefix,
-        structNames_,
-        importAliases_,
-        paramInfo.binding,
-        restrictType,
-        parseError,
-        &sumNames_);
+    (void)parseBindingInfo(paramExpr,
+                           def.namespacePrefix,
+                           state_.structNames,
+                           nameResolver_.importAliases(),
+                           paramInfo.binding,
+                           restrictType,
+                           parseError,
+                           &state_.sumNames);
     if (paramExpr.args.size() == 1) {
       paramInfo.defaultExpr = &paramExpr.args.front();
     }
@@ -269,8 +269,14 @@ bool SemanticsValidator::inferDefinitionReturnBindingUncached(const Definition &
       BindingInfo binding;
       std::optional<std::string> restrictType;
       std::string parseError;
-      if (parseBindingInfo(stmt, def.namespacePrefix, structNames_, importAliases_, binding, restrictType, parseError,
-                           &sumNames_)) {
+      if (parseBindingInfo(stmt,
+                           def.namespacePrefix,
+                           state_.structNames,
+                           nameResolver_.importAliases(),
+                           binding,
+                           restrictType,
+                           parseError,
+                           &state_.sumNames)) {
         const bool hasExplicitType = hasExplicitBindingTypeTransform(stmt);
         const bool explicitAutoType = hasExplicitType && normalizeBindingTypeName(binding.typeName) == "auto";
         if (stmt.args.size() == 1 && (!hasExplicitType || explicitAutoType)) {
@@ -278,7 +284,8 @@ bool SemanticsValidator::inferDefinitionReturnBindingUncached(const Definition &
         }
         defLocals[stmt.name] = binding;
       } else if (stmt.args.size() == 1 &&
-                 inferBindingTypeFromInitializer(stmt.args.front(), defParams, defLocals, binding, &stmt)) {
+                 inferBindingTypeFromInitializer(
+                     stmt.args.front(), defParams, defLocals, binding, &stmt)) {
         defLocals[stmt.name] = binding;
       }
       continue;

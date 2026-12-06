@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "SemanticsFieldModifiers.h"
 #include "SemanticsReadOnlyRoots.h"
 #include "StdlibCollectionSurfaceHelpers.h"
@@ -46,7 +48,7 @@ std::vector<std::string> explicitMapConstructorTemplateArgs(const Expr &expr) {
 
 } // namespace
 
-bool SemanticsValidator::validateExprResolvedCallArguments(
+bool TypeCheckerExprs::validateExprResolvedCallArguments(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -60,7 +62,7 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
     return true;
   }
   auto failResolvedCallArgumentDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
 
   Expr reorderedCallExpr;
@@ -68,7 +70,7 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
   const std::vector<Expr> *orderedCallArgs = &expr.args;
   const std::vector<std::optional<std::string>> *orderedCallArgNames =
       &expr.argNames;
-  if (this->isTypeNamespaceMethodCall(params, locals, expr, resolved)) {
+  if (nameResolver_.isTypeNamespaceMethodCall(params, locals, expr, resolved)) {
     trimmedTypeNamespaceCallExpr = expr;
     trimmedTypeNamespaceCallExpr.args.erase(
         trimmedTypeNamespaceCallExpr.args.begin());
@@ -78,8 +80,7 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
     }
     orderedCallArgs = &trimmedTypeNamespaceCallExpr.args;
     orderedCallArgNames = &trimmedTypeNamespaceCallExpr.argNames;
-  } else if (context.hasMethodReceiverIndex &&
-             context.methodReceiverIndex > 0 &&
+  } else if (context.hasMethodReceiverIndex && context.methodReceiverIndex > 0 &&
              context.methodReceiverIndex < expr.args.size()) {
     std::string calleeKeyType;
     std::string calleeValueType;
@@ -109,9 +110,9 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
   }
 
   const auto &calleeParams = *context.calleeParams;
-  if (!validateNamedArgumentsAgainstParams(calleeParams, *orderedCallArgNames,
-                                           error_)) {
-    if (error_.find("argument count mismatch") != std::string::npos) {
+  if (!validateNamedArgumentsAgainstParams(
+          calleeParams, *orderedCallArgNames, diagnostics_.error())) {
+    if (diagnostics_.error().find("argument count mismatch") != std::string::npos) {
       return failResolvedCallArgumentDiagnostic("argument count mismatch for " +
                                                 *context.diagnosticResolved);
     }
@@ -163,9 +164,11 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
       if (splitTemplateTypeName(packElementTypeText, packBase, packArgs)) {
         packElementTypeName = packBase;
       }
-      if (!this->validateArgumentsForParameter(
-              param, packElementTypeName, packElementTypeText, packedArgs,
-              *context.argumentValidationContext)) {
+      if (!validateArgumentsForParameter(param,
+                                         packElementTypeName,
+                                         packElementTypeText,
+                                         packedArgs,
+                                         *context.argumentValidationContext)) {
         return false;
       }
       continue;
@@ -179,12 +182,11 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
       continue;
     }
     const std::string &expectedTypeName = param.binding.typeName;
-    const std::string expectedTypeText =
-        this->expectedBindingTypeText(param.binding);
+    const std::string expectedTypeText = expectedBindingTypeText(param.binding);
     std::string expectedExperimentalVectorElemType;
     if (context.argumentValidationContext->dispatchResolvers != nullptr &&
-        this->extractCollectionVectorElementType(
-            param.binding, expectedExperimentalVectorElemType)) {
+        nameResolver_.extractCollectionVectorElementType(param.binding,
+                                                         expectedExperimentalVectorElemType)) {
       std::string actualElemType;
       std::string actualVectorSurface;
       const auto &dispatchResolvers =
@@ -200,7 +202,7 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
         actualVectorSurface = "array";
       } else {
         std::string actualTypeText;
-        if (this->inferQueryExprTypeText(*arg, params, locals, actualTypeText)) {
+        if (inference_.inferQueryExprTypeText(*arg, params, locals, actualTypeText)) {
           std::string actualBase;
           std::string actualArgText;
           if (splitTemplateTypeName(actualTypeText, actualBase, actualArgText)) {
@@ -236,9 +238,8 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
             " got " + actualVectorSurface + "<" + actualElemType + ">");
       }
     }
-    if (!this->validateArgumentTypeAgainstParam(
-            *arg, param, expectedTypeName, expectedTypeText,
-            *context.argumentValidationContext)) {
+    if (!validateArgumentTypeAgainstParam(
+            *arg, param, expectedTypeName, expectedTypeText, *context.argumentValidationContext)) {
       return false;
     }
   }
@@ -266,7 +267,7 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
       receiverOut = &arg.args.front();
       return true;
     }
-    const std::string resolvedPath = resolveCalleePath(arg);
+    const std::string resolvedPath = nameResolver_.resolveCalleePath(arg);
     const std::string resolvedPathCanonical =
         canonicalizeLegacySoaRefHelperPath(resolvedPath);
     const bool matchesCanonicalSoaRefHelperPath =
@@ -289,7 +290,7 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
                                           const Expr *&receiverOut) -> bool {
     receiverOut = nullptr;
     std::string fieldName;
-    if (!isBuiltinSoaFieldViewExpr(arg, params, locals, &fieldName)) {
+    if (!nameResolver_.isBuiltinSoaFieldViewExpr(arg, params, locals, &fieldName)) {
       return false;
     }
     if (arg.kind != Expr::Kind::Call || arg.args.empty()) {
@@ -316,10 +317,9 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
     }
     return receiverExpr->kind != Expr::Kind::Name;
   };
-  auto checkStandaloneSoaRefEscapes = [&](const Expr &arg,
-                                          const ParameterInfo &param) -> bool {
+  auto checkStandaloneSoaRefEscapes = [&](const Expr &arg, const ParameterInfo &param) -> bool {
     if (const auto pendingPath =
-            builtinSoaDirectPendingHelperPath(arg, params, locals)) {
+            nameResolver_.builtinSoaDirectPendingHelperPath(arg, params, locals)) {
       if (pendingPath->find(collection_helpers::kCanonicalSoaRef) == 0 ||
           pendingPath->find(collection_helpers::kCanonicalSoaRef) == 0) {
         return failResolvedCallArgumentDiagnostic(
@@ -335,7 +335,7 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
   auto checkStandaloneSoaFieldViewEscapes = [&](const Expr &arg,
                                                 const ParameterInfo &param) -> bool {
     if (const auto pendingPath =
-            builtinSoaDirectPendingHelperPath(arg, params, locals)) {
+            nameResolver_.builtinSoaDirectPendingHelperPath(arg, params, locals)) {
       std::string pendingFieldName;
       if (splitSoaFieldViewHelperPath(*pendingPath, &pendingFieldName)) {
         return failResolvedCallArgumentDiagnostic(
@@ -424,21 +424,21 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
     const Expr *arg = paramIndex < orderedArgs.size() ? orderedArgs[paramIndex] : nullptr;
     if (paramIndex == packedParamIndex || arg == nullptr || arg == param.defaultExpr ||
         !param.binding.isMove || arg->kind != Expr::Kind::Name ||
-        currentValidationState_.context.definitionIsUnsafe) {
+        state_.currentValidationState.context.definitionIsUnsafe) {
       continue;
     }
     if (borrowChecker_.isOwningBorrowedParameter(
             params, *arg, expr.namespacePrefix, borrowReadContext())) {
       return failResolvedCallArgumentDiagnostic("borrowed parameter cannot be moved: " + arg->name);
     }
-    if (currentValidationState_.borrowState.lentPickPayloadBinders.count(arg->name) > 0) {
+    if (state_.currentValidationState.borrowState.lentPickPayloadBinders.count(arg->name) > 0) {
       return failResolvedCallArgumentDiagnostic("borrowed pick payload cannot be moved: " +
                                                 arg->name);
     }
     const BindingInfo *binding = bindingForName(arg->name);
     if (binding == nullptr ||
         !borrowChecker_.bindingOwnsResources(
-            *binding, expr.namespacePrefix, currentValidationState_.context.definitionPath)) {
+            *binding, expr.namespacePrefix, state_.currentValidationState.context.definitionPath)) {
       continue;
     }
     // A reference, view or pointer to the argument that is used after the call would dangle once the callee owns it.
@@ -456,8 +456,8 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
                                                   arg->name + ", sink: " + param.name + ")");
       }
     }
-    auto &moveSites = currentValidationState_.borrowState.moveArgumentSites;
-    if (currentValidationState_.borrowState.movedBindings.count(arg->name) > 0) {
+    auto &moveSites = state_.currentValidationState.borrowState.moveArgumentSites;
+    if (state_.currentValidationState.borrowState.movedBindings.count(arg->name) > 0) {
       const auto site = moveSites.find(arg->name);
       if (site != moveSites.end() && site->second.matches(*arg)) {
         continue;
@@ -465,12 +465,12 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
       return failResolvedCallArgumentDiagnostic(
           borrowChecker_.useAfterMoveMessage(arg->name, params, locals, borrowReadContext()));
     }
-    borrowChecker_.recordMovedBinding(*arg, arg->name, currentValidationState_.borrowState);
+    borrowChecker_.recordMovedBinding(*arg, arg->name, state_.currentValidationState.borrowState);
   }
 
   // A pointer to a local handed to a `move`/`copy` parameter can be stored into a place the same
   // call borrows mutably (a container push or insert); that place must not outlive the local.
-  if (!currentValidationState_.context.definitionIsUnsafe) {
+  if (!state_.currentValidationState.context.definitionIsUnsafe) {
     for (size_t paramIndex = 0; paramIndex < calleeParams.size(); ++paramIndex) {
       const ParameterInfo &param = calleeParams[paramIndex];
       const Expr *arg = paramIndex < orderedArgs.size() ? orderedArgs[paramIndex] : nullptr;
@@ -509,14 +509,15 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
       isParameter = findParamBinding(params, name) != nullptr;
       return bindingForName(name);
     };
-    lookup.fieldOf =
-        [&](const Expr &receiver, const std::string &fieldName, BindingInfo &fieldOut) {
-          return resolveStructFieldBinding(params, locals, receiver, fieldName, fieldOut);
-        };
-    lookup.typeOf = [&](const Expr &typed, BindingInfo &typeOut) {
-      return inferBindingTypeFromInitializer(typed, params, locals, typeOut);
+    lookup.fieldOf = [&](const Expr &receiver,
+                         const std::string &fieldName,
+                         BindingInfo &fieldOut) {
+      return nameResolver_.resolveStructFieldBinding(params, locals, receiver, fieldName, fieldOut);
     };
-    lookup.inClosureBody = isClosureCallPath(currentValidationState_.context.definitionPath);
+    lookup.typeOf = [&](const Expr &typed, BindingInfo &typeOut) {
+      return inference_.inferBindingTypeFromInitializer(typed, params, locals, typeOut);
+    };
+    lookup.inClosureBody = isClosureCallPath(state_.currentValidationState.context.definitionPath);
     return lookup;
   };
 
@@ -562,7 +563,7 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
   if (!calleeParams.empty() && calleeParams.front().name == "this" &&
       calleeParams.front().binding.isMutable && packedParamIndex != 0 && !orderedArgs.empty() &&
       orderedArgs.front() != nullptr && orderedArgs.front() != calleeParams.front().defaultExpr &&
-      !isLifecycleHelperPath(currentValidationState_.context.definitionPath)) {
+      !isLifecycleHelperPath(state_.currentValidationState.context.definitionPath)) {
     const ReadOnlyRootLookup lookup = makeReadOnlyRootLookup();
     if (const auto root = findReadOnlyRoot(*orderedArgs.front(), lookup, true)) {
       const std::string &callee = *context.diagnosticResolved;
@@ -585,8 +586,10 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
         arg->kind != Expr::Kind::Call || (!isMutableReceiver && !isMutableBorrowParam(param))) {
       continue;
     }
-    noteVectorElementPlaces(
-        currentValidationState_.context.definitionPath, *arg, true, vectorElementPlaceSites_);
+    noteVectorElementPlaces(state_.currentValidationState.context.definitionPath,
+                            *arg,
+                            true,
+                            state_.vectorElementPlaceSites);
   }
 
   // Changing a container (a `mut` or `move` argument rooted at it) while a read-only view of it is
@@ -641,7 +644,8 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
   bool calleeIsUnsafe = false;
   if (context.resolvedDefinition != nullptr) {
     for (const auto &transform : context.resolvedDefinition->transforms) {
-      if (transform.name == "unsafe_api" && !currentValidationState_.context.definitionIsUnsafe) {
+      if (transform.name == "unsafe_api" &&
+          !state_.currentValidationState.context.definitionIsUnsafe) {
         // An `[unsafe_api]` definition can break memory safety when misused; only unsafe code may
         // call it (docs/spec/type-system.md, Ownership and Mutability).
         return failResolvedCallArgumentDiagnostic("calling " + resolved +
@@ -654,7 +658,7 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
     }
   }
 
-  if (currentValidationState_.context.definitionIsUnsafe && !calleeIsUnsafe) {
+  if (state_.currentValidationState.context.definitionIsUnsafe && !calleeIsUnsafe) {
     for (size_t i = 0; i < calleeParams.size(); ++i) {
       const ParameterInfo &param = calleeParams[i];
       if (i == packedParamIndex) {
@@ -712,7 +716,7 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
     }
 
     if (context.argumentValidationContext->dispatchResolvers != nullptr &&
-        isStringExprForArgumentValidation(
+        nameResolver_.isStringExprForArgumentValidation(
             arg, *context.argumentValidationContext->dispatchResolvers)) {
       actualTypeTextOut = "string";
       return normalizedExpected == "string";
@@ -720,7 +724,7 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
 
     const ReturnKind expectedKind = returnKindForTypeName(normalizedExpected);
     if (expectedKind != ReturnKind::Unknown) {
-      const ReturnKind actualKind = inferExprReturnKind(arg, params, locals);
+      const ReturnKind actualKind = inference_.inferExprReturnKind(arg, params, locals);
       if (actualKind != ReturnKind::Unknown) {
         actualTypeTextOut = typeNameForReturnKind(actualKind);
         return actualKind == expectedKind;
@@ -728,18 +732,17 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
     }
 
     std::string inferredTypeText;
-    if (inferQueryExprTypeText(arg, params, locals, inferredTypeText) &&
+    if (inference_.inferQueryExprTypeText(arg, params, locals, inferredTypeText) &&
         !inferredTypeText.empty()) {
       actualTypeTextOut = inferredTypeText;
       return normalizeBindingTypeName(inferredTypeText) == normalizedExpected;
     }
 
-    const std::string actualStructPath =
-        inferStructReturnPath(arg, params, locals);
+    const std::string actualStructPath = inference_.inferStructReturnPath(arg, params, locals);
     if (!actualStructPath.empty()) {
       actualTypeTextOut = actualStructPath;
-      const std::string expectedStructPath = resolveStructTypePath(
-          expectedTypeText, expr.namespacePrefix, structNames_);
+      const std::string expectedStructPath =
+          resolveStructTypePath(expectedTypeText, expr.namespacePrefix, state_.structNames);
       if (!expectedStructPath.empty()) {
         return actualStructPath == expectedStructPath;
       }

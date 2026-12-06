@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 
@@ -25,7 +27,7 @@ bool isCanonicalKeyValueHelperResolvedPath(const std::string &path,
 
 } // namespace
 
-bool SemanticsValidator::validateExprMapSoaBuiltins(
+bool TypeCheckerExprs::validateExprMapSoaBuiltins(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -34,7 +36,7 @@ bool SemanticsValidator::validateExprMapSoaBuiltins(
     const ExprMapSoaBuiltinContext &context,
     bool &handledOut) {
   handledOut = false;
-  const bool resolvedMissing = defMap_.find(resolved) == defMap_.end();
+  const bool resolvedMissing = state_.defMap.find(resolved) == state_.defMap.end();
   std::string resolvedNoTemplate = resolved;
   const size_t resolvedTemplateSuffix = resolvedNoTemplate.find("__t");
   if (resolvedTemplateSuffix != std::string::npos) {
@@ -72,16 +74,19 @@ bool SemanticsValidator::validateExprMapSoaBuiltins(
                (expr.namespacePrefix == "/" && expr.name == helper);
       };
   auto failKeyValueSoaBuiltinDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   auto hasBareKeyValueContainsDefinition = [&]() {
-    return hasImportedDefinitionPath(metadataBackedCanonicalKeyValueHelperPath("contains")) ||
-           hasDeclaredDefinitionPath(metadataBackedCanonicalKeyValueHelperPath("contains")) ||
-           hasImportedDefinitionPath(
+    return nameResolver_.hasImportedDefinitionPath(
+               metadataBackedCanonicalKeyValueHelperPath("contains")) ||
+           nameResolver_.hasDeclaredDefinitionPath(
+               metadataBackedCanonicalKeyValueHelperPath("contains")) ||
+           nameResolver_.hasImportedDefinitionPath(
                metadataBackedCanonicalKeyValueHelperPath(collection_helpers::kContainsRef)) ||
-           hasDeclaredDefinitionPath(
+           nameResolver_.hasDeclaredDefinitionPath(
                metadataBackedCanonicalKeyValueHelperPath(collection_helpers::kContainsRef)) ||
-           hasImportedDefinitionPath("/contains") || hasDeclaredDefinitionPath("/contains");
+           nameResolver_.hasImportedDefinitionPath("/contains") ||
+           nameResolver_.hasDeclaredDefinitionPath("/contains");
   };
   if (splitSoaFieldViewHelperPath(resolved)) {
     handledOut = true;
@@ -103,7 +108,7 @@ bool SemanticsValidator::validateExprMapSoaBuiltins(
     return returnKindForTypeName(binding.typeName);
   };
   auto isIntegerExpr = [&](const Expr &arg) -> bool {
-    ReturnKind kind = inferExprReturnKind(arg, params, locals);
+    ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
     if (kind == ReturnKind::Int || kind == ReturnKind::Int64 || (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8)) {
       return true;
     }
@@ -143,7 +148,7 @@ bool SemanticsValidator::validateExprMapSoaBuiltins(
     if (context.resolveStringTarget != nullptr && context.resolveStringTarget(arg)) {
       return true;
     }
-    return inferExprReturnKind(arg, params, locals) == ReturnKind::String;
+    return inference_.inferExprReturnKind(arg, params, locals) == ReturnKind::String;
   };
   auto validateSoaHelperReturnTemplateArgs =
       [&](const Expr &receiverExpr, const std::string &elemType, const std::string &helperName) {
@@ -180,7 +185,7 @@ bool SemanticsValidator::validateExprMapSoaBuiltins(
       return failKeyValueSoaBuiltinDiagnostic("contains requires map key type " +
                                         keyValueKeyType);
     }
-    ReturnKind candidateKind = inferExprReturnKind(keyExpr, params, locals);
+    ReturnKind candidateKind = inference_.inferExprReturnKind(keyExpr, params, locals);
     if (candidateKind != ReturnKind::Unknown && candidateKind != keyKind) {
       return failKeyValueSoaBuiltinDiagnostic("contains requires map key type " +
                                         keyValueKeyType);
@@ -329,9 +334,9 @@ bool SemanticsValidator::validateExprMapSoaBuiltins(
   const std::string resolvedSoaToAosCanonical =
       canonicalizeLegacySoaToAosHelperPath(resolved);
   const bool hasVisibleSamePathToAosHelper =
-      hasVisibleDefinitionPathForCurrentImports("/to_aos");
+      nameResolver_.hasVisibleDefinitionPathForCurrentImports("/to_aos");
   const bool hasVisibleSamePathToAosRefHelper =
-      hasVisibleDefinitionPathForCurrentImports("/to_aos_ref");
+      nameResolver_.hasVisibleDefinitionPathForCurrentImports("/to_aos_ref");
   const bool rejectExplicitOldSurfaceToAosCall =
       isExplicitOldSurfaceSoaConversionCall("to_aos") &&
       !hasVisibleSamePathToAosHelper;
@@ -399,12 +404,8 @@ bool SemanticsValidator::validateExprMapSoaBuiltins(
         helperName == "to_soa"
             ? (context.resolveVectorTarget != nullptr &&
                context.resolveVectorTarget(expr.args.front(), elemType))
-            : this->resolveSoaVectorOrExperimentalBorrowedReceiver(
-                  expr.args.front(),
-                  params,
-                  locals,
-                  context.resolveSoaVectorTarget,
-                  elemType);
+            : nameResolver_.resolveSoaVectorOrExperimentalBorrowedReceiver(
+                  expr.args.front(), params, locals, context.resolveSoaVectorTarget, elemType);
     if (!targetValid) {
       if (helperName == "to_aos" && matchesSoaToAosResolved) {
         return failKeyValueSoaBuiltinDiagnostic(
@@ -436,8 +437,7 @@ bool SemanticsValidator::validateExprMapSoaBuiltins(
     return true;
   }
 
-  const auto soaAccessHelperName =
-      builtinSoaAccessHelperName(expr, params, locals);
+  const auto soaAccessHelperName = nameResolver_.builtinSoaAccessHelperName(expr, params, locals);
   const bool hasExplicitSoaAccessSpelling =
       !expr.isMethodCall &&
       (collection_helpers::isRootedSoaPath(expr.name) ||
@@ -473,8 +473,8 @@ bool SemanticsValidator::validateExprMapSoaBuiltins(
           isLegacyOrCanonicalSoaHelperPath(resolvedSoaCanonical, collection_helpers::kRefRef)));
     const bool explicitOldSurfaceAccessCall =
         isExplicitOldSurfaceSoaAccessCall(helperName);
-    const bool hasVisibleSamePathHelper =
-        hasVisibleDefinitionPathForCurrentImports(collection_helpers::kRootedSoaPrefix + helperName);
+    const bool hasVisibleSamePathHelper = nameResolver_.hasVisibleDefinitionPathForCurrentImports(
+        collection_helpers::kRootedSoaPrefix + helperName);
     if (oldSurfaceCallShape && hasVisibleSamePathHelper) {
       handledOut = false;
       return true;
@@ -508,19 +508,15 @@ bool SemanticsValidator::validateExprMapSoaBuiltins(
                                         " does not accept block arguments");
     }
     std::string elemType;
-    if (explicitOldSurfaceAccessCall &&
-        hasVisibleDefinitionPathForCurrentImports(collection_helpers::kRootedSoaPrefix + helperName)) {
+    if (explicitOldSurfaceAccessCall && nameResolver_.hasVisibleDefinitionPathForCurrentImports(
+                                            collection_helpers::kRootedSoaPrefix + helperName)) {
       handledOut = false;
       return true;
     }
-    if (!this->resolveSoaVectorOrExperimentalBorrowedReceiver(
-            expr.args.front(),
-            params,
-            locals,
-            context.resolveSoaVectorTarget,
-            elemType)) {
+    if (!nameResolver_.resolveSoaVectorOrExperimentalBorrowedReceiver(
+            expr.args.front(), params, locals, context.resolveSoaVectorTarget, elemType)) {
       if (explicitOldSurfaceAccessCall &&
-          hasVisibleSoaHelperTargetForCurrentImports(helperName)) {
+          nameResolver_.hasVisibleSoaHelperTargetForCurrentImports(helperName)) {
         handledOut = false;
         return true;
       }
@@ -531,7 +527,8 @@ bool SemanticsValidator::validateExprMapSoaBuiltins(
       return false;
     }
     if (isExplicitOldSurfaceSoaAccessCall(helperName) &&
-        !hasVisibleDefinitionPathForCurrentImports(collection_helpers::kRootedSoaPrefix + helperName)) {
+        !nameResolver_.hasVisibleDefinitionPathForCurrentImports(
+            collection_helpers::kRootedSoaPrefix + helperName)) {
       return failKeyValueSoaBuiltinDiagnostic(
           soaUnavailableMethodDiagnostic(collection_helpers::kRootedSoaPrefix + helperName));
     }

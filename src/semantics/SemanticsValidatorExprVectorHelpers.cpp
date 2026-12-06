@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 
@@ -104,8 +104,8 @@ bool isVectorHelperReceiverName(const Expr &candidate,
 
 } // namespace
 
-bool SemanticsValidator::isUnqualifiedCollectionBuiltinName(const Expr &candidate,
-                                                            const char *helper) const {
+bool NameResolver::isUnqualifiedCollectionBuiltinName(const Expr &candidate,
+                                                      const char *helper) const {
   if (candidate.kind != Expr::Kind::Call || helper == nullptr ||
       candidate.name != helper) {
     return false;
@@ -125,7 +125,7 @@ bool SemanticsValidator::isUnqualifiedCollectionBuiltinName(const Expr &candidat
                               !hasImportedDefinitionPath(resolved));
 }
 
-bool SemanticsValidator::resolveVectorHelperMethodTarget(
+bool NameResolver::resolveVectorHelperMethodTarget(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &receiver,
@@ -210,19 +210,20 @@ bool SemanticsValidator::resolveVectorHelperMethodTarget(
            collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Map))) {
         return false;
       }
-      auto defIt = defMap_.find(resolveCalleePath(candidate));
-      if (defIt != defMap_.end() && defIt->second != nullptr &&
-          inferDefinitionReturnBinding(*defIt->second, inferredBinding) &&
+      auto defIt = state_.defMap.find(resolveCalleePath(candidate));
+      if (defIt != state_.defMap.end() && defIt->second != nullptr &&
+          host_.inferDefinitionReturnBinding(*defIt->second, inferredBinding) &&
           extractCollectionVectorElementType(inferredBinding, elemTypeOut)) {
         return true;
       }
-      if (inferBindingTypeFromInitializer(candidate, params, locals, inferredBinding) &&
+      if (host_.inferBindingTypeFromInitializer(
+              candidate, params, locals, inferredBinding, nullptr) &&
           extractCollectionVectorElementType(inferredBinding, elemTypeOut)) {
         return true;
       }
     }
     std::string receiverTypeText;
-    if (inferQueryExprTypeText(candidate, params, locals, receiverTypeText)) {
+    if (host_.inferQueryExprTypeText(candidate, params, locals, receiverTypeText)) {
       std::string base;
       std::string argText;
       const std::string normalizedType = normalizeBindingTypeName(receiverTypeText);
@@ -259,19 +260,20 @@ bool SemanticsValidator::resolveVectorHelperMethodTarget(
            collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Map))) {
         return false;
       }
-      auto defIt = defMap_.find(resolveCalleePath(candidate));
-      if (defIt != defMap_.end() && defIt->second != nullptr &&
-          inferDefinitionReturnBinding(*defIt->second, inferredBinding) &&
+      auto defIt = state_.defMap.find(resolveCalleePath(candidate));
+      if (defIt != state_.defMap.end() && defIt->second != nullptr &&
+          host_.inferDefinitionReturnBinding(*defIt->second, inferredBinding) &&
           extractExperimentalSoaVectorElementType(inferredBinding, elemTypeOut)) {
         return true;
       }
-      if (inferBindingTypeFromInitializer(candidate, params, locals, inferredBinding) &&
+      if (host_.inferBindingTypeFromInitializer(
+              candidate, params, locals, inferredBinding, nullptr) &&
           extractExperimentalSoaVectorElementType(inferredBinding, elemTypeOut)) {
         return true;
       }
     }
     std::string receiverTypeText;
-    if (inferQueryExprTypeText(candidate, params, locals, receiverTypeText)) {
+    if (host_.inferQueryExprTypeText(candidate, params, locals, receiverTypeText)) {
       std::string base;
       std::string argText;
       const std::string normalizedType = normalizeBindingTypeName(receiverTypeText);
@@ -314,21 +316,20 @@ bool SemanticsValidator::resolveVectorHelperMethodTarget(
           !concreteResolvedCandidatePath.empty()) {
         resolvedCandidatePath = concreteResolvedCandidatePath;
       }
-      auto defIt = defMap_.find(resolvedCandidatePath);
-      if (defIt != defMap_.end() && defIt->second != nullptr &&
-          inferDefinitionReturnBinding(*defIt->second, inferredBinding) &&
-          resolveExperimentalBorrowedSoaTypeText(bindingTypeText(inferredBinding),
-                                                 elemTypeOut)) {
+      auto defIt = state_.defMap.find(resolvedCandidatePath);
+      if (defIt != state_.defMap.end() && defIt->second != nullptr &&
+          host_.inferDefinitionReturnBinding(*defIt->second, inferredBinding) &&
+          resolveExperimentalBorrowedSoaTypeText(bindingTypeText(inferredBinding), elemTypeOut)) {
         return true;
       }
-      if (inferBindingTypeFromInitializer(candidate, params, locals, inferredBinding) &&
-          resolveExperimentalBorrowedSoaTypeText(bindingTypeText(inferredBinding),
-                                                 elemTypeOut)) {
+      if (host_.inferBindingTypeFromInitializer(
+              candidate, params, locals, inferredBinding, nullptr) &&
+          resolveExperimentalBorrowedSoaTypeText(bindingTypeText(inferredBinding), elemTypeOut)) {
         return true;
       }
     }
     std::string inferredTypeText;
-    return inferQueryExprTypeText(candidate, params, locals, inferredTypeText) &&
+    return host_.inferQueryExprTypeText(candidate, params, locals, inferredTypeText) &&
            !inferredTypeText.empty() &&
            resolveExperimentalBorrowedSoaTypeText(inferredTypeText, elemTypeOut);
   };
@@ -446,7 +447,7 @@ bool SemanticsValidator::resolveVectorHelperMethodTarget(
       return "/" + normalizeBindingTypeName(typeName);
     }
     std::string resolvedType = resolveTypePath(typeName, namespacePrefix);
-    if (structNames_.count(resolvedType) == 0 && defMap_.count(resolvedType) == 0) {
+    if (state_.structNames.count(resolvedType) == 0 && state_.defMap.count(resolvedType) == 0) {
       // A type declared in an enclosing namespace or at the root (a method of a generic struct runs in the
       // specialization's own namespace), or an imported one.
       const std::string enclosingType = resolveMethodTargetStructTypePath(typeName, namespacePrefix);
@@ -551,7 +552,7 @@ bool SemanticsValidator::resolveVectorHelperMethodTarget(
           preferredSoaHelperTargetForCurrentImports(normalizedHelperName);
       return true;
     }
-    if (sumNames_.count(resolvedType) > 0) {
+    if (state_.sumNames.count(resolvedType) > 0) {
       return false;
     }
     resolvedOut = resolvedType + "/" + normalizedHelperName;
@@ -559,8 +560,8 @@ bool SemanticsValidator::resolveVectorHelperMethodTarget(
   }
   if (receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
     std::string resolvedType = resolveCalleePath(receiver);
-    if (resolvedType.empty() || structNames_.count(resolvedType) == 0) {
-      resolvedType = inferStructReturnPath(receiver, params, locals);
+    if (resolvedType.empty() || state_.structNames.count(resolvedType) == 0) {
+      resolvedType = host_.inferStructReturnPath(receiver, params, locals);
     }
     if (!resolvedType.empty()) {
       if (isInternalSoaCollectionTypePath(resolvedType) &&
@@ -604,7 +605,7 @@ bool SemanticsValidator::resolveVectorHelperMethodTarget(
       resolvedOut = resolvedType + "/" + normalizedHelperName;
       return true;
     }
-    const ReturnKind receiverKind = inferExprReturnKind(receiver, params, locals);
+    const ReturnKind receiverKind = host_.inferExprReturnKind(receiver, params, locals);
     if (receiverKind == ReturnKind::Unknown || receiverKind == ReturnKind::Void ||
         receiverKind == ReturnKind::Array) {
       return false;
@@ -619,15 +620,16 @@ bool SemanticsValidator::resolveVectorHelperMethodTarget(
   return false;
 }
 
-bool SemanticsValidator::resolveExprVectorHelperCall(const std::vector<ParameterInfo> &params,
-                                                     const std::unordered_map<std::string, BindingInfo> &locals,
-                                                     const Expr &expr,
-                                                     bool allowStatementOnlyMutator,
-                                                     bool &hasResolutionOut,
-                                                     std::string &resolvedPathOut,
-                                                     size_t &receiverIndexOut) {
+bool NameResolver::resolveExprVectorHelperCall(
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const Expr &expr,
+    bool allowStatementOnlyMutator,
+    bool &hasResolutionOut,
+    std::string &resolvedPathOut,
+    size_t &receiverIndexOut) {
   auto failVectorHelperDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   hasResolutionOut = false;
   resolvedPathOut.clear();
@@ -646,7 +648,7 @@ bool SemanticsValidator::resolveExprVectorHelperCall(const std::vector<Parameter
     // is a definition only where one exists, whatever imports cover the namespace; the receiver's type finds the
     // method.
     if (expr.isMethodCall && expr.name.find('/') == std::string::npos && path == resolveCalleePath(expr)) {
-      return defMap_.count(path) > 0 || paramsByDef_.count(path) > 0;
+      return state_.defMap.count(path) > 0 || state_.paramsByDef.count(path) > 0;
     }
     if (hasImportedDefinitionPath(path) ||
         hasDeclaredDefinitionPath(path)) {
@@ -656,8 +658,8 @@ bool SemanticsValidator::resolveExprVectorHelperCall(const std::vector<Parameter
       return false;
     }
     if (isStdNamespacedVectorCompatibilityHelperPath(path, vectorHelper)) {
-      auto paramsIt = paramsByDef_.find(path);
-      if (paramsIt != paramsByDef_.end() && !paramsIt->second.empty()) {
+      auto paramsIt = state_.paramsByDef.find(path);
+      if (paramsIt != state_.paramsByDef.end() && !paramsIt->second.empty()) {
         std::string experimentalElemType;
         if (extractCollectionVectorElementType(paramsIt->second.front().binding, experimentalElemType)) {
           return false;
@@ -688,9 +690,10 @@ bool SemanticsValidator::resolveExprVectorHelperCall(const std::vector<Parameter
       }
     }
     if (receiverBinding.typeName.empty()) {
-      if (!inferBindingTypeFromInitializer(candidate, params, locals, receiverBinding)) {
+      if (!host_.inferBindingTypeFromInitializer(
+              candidate, params, locals, receiverBinding, nullptr)) {
         std::string receiverTypeText;
-        if (!inferQueryExprTypeText(candidate, params, locals, receiverTypeText)) {
+        if (!host_.inferQueryExprTypeText(candidate, params, locals, receiverTypeText)) {
           return {};
         }
         assignBindingFromTypeText(receiverTypeText);
@@ -727,8 +730,8 @@ bool SemanticsValidator::resolveExprVectorHelperCall(const std::vector<Parameter
     if (!hasVisibleDefinitionPath(path)) {
       return false;
     }
-    auto paramsIt = paramsByDef_.find(path);
-    if (paramsIt == paramsByDef_.end() || paramsIt->second.empty()) {
+    auto paramsIt = state_.paramsByDef.find(path);
+    if (paramsIt == state_.paramsByDef.end() || paramsIt->second.empty()) {
       return false;
     }
     const std::string receiverFamily = classifyReceiverFamily(receiverExpr);
@@ -876,7 +879,7 @@ bool SemanticsValidator::resolveExprVectorHelperCall(const std::vector<Parameter
     const std::string receiverFamily = classifyReceiverFamily(receiverExpr);
     if (!isStdNamespacedVectorDirectCallReceiverCompatible(
             receiverFamily,
-            defMap_.count(resolved) > 0 &&
+            state_.defMap.count(resolved) > 0 &&
                 hasReceiverCompatibleVisibleDefinitionPath(resolved, receiverExpr),
             isStdNamespacedVectorCountCapacityNamedArgException)) {
       return failVectorHelperDiagnostic("unknown call target: " + diagnosticCallTarget());

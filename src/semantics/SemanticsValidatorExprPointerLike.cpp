@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 
@@ -83,7 +83,7 @@ std::vector<std::string> pointerLikeCallPathCandidates(const std::string &path) 
 
 } // namespace
 
-std::string SemanticsValidator::normalizeCollectionMethodName(const std::string &methodName) const {
+std::string NameResolver::normalizeCollectionMethodName(const std::string &methodName) const {
   std::string normalized = methodName;
   if (!normalized.empty() && normalized.front() == '/') {
     normalized.erase(normalized.begin());
@@ -110,7 +110,7 @@ std::string SemanticsValidator::normalizeCollectionMethodName(const std::string 
   return normalized;
 }
 
-std::string SemanticsValidator::inferPointerLikeCallReturnType(
+std::string NameResolver::inferPointerLikeCallReturnType(
     const Expr &receiverExpr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) const {
@@ -147,8 +147,8 @@ std::string SemanticsValidator::inferPointerLikeCallReturnType(
   appendCandidatePaths(rawPath);
 
   for (const auto &callPath : candidatePaths) {
-    auto defIt = defMap_.find(callPath);
-    if (defIt == defMap_.end() || defIt->second == nullptr) {
+    auto defIt = state_.defMap.find(callPath);
+    if (defIt == state_.defMap.end() || defIt->second == nullptr) {
       continue;
     }
     for (const auto &transform : defIt->second->transforms) {
@@ -172,7 +172,7 @@ std::string SemanticsValidator::inferPointerLikeCallReturnType(
   return "";
 }
 
-bool SemanticsValidator::resolvePointerLikeMethodTarget(
+bool NameResolver::resolvePointerLikeMethodTarget(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &receiverExpr,
@@ -193,7 +193,7 @@ bool SemanticsValidator::resolvePointerLikeMethodTarget(
     typeName = inferPointerLikeCallReturnType(receiverExpr, params, locals);
   }
   if (typeName.empty()) {
-    ReturnKind inferredKind = inferExprReturnKind(receiverExpr, params, locals);
+    ReturnKind inferredKind = host_.inferExprReturnKind(receiverExpr, params, locals);
     std::string inferred = typeNameForReturnKind(inferredKind);
     if (!inferred.empty()) {
       typeName = inferred;

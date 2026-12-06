@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
 #include "primec/support/Hash.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
@@ -74,8 +75,9 @@ std::string keyValueBackingRootForInferStructReturn() {
 
 } // namespace
 
-std::string SemanticsValidator::inferStructReturnCollectionPath(const std::string &typeName,
-                                                                const std::string &typeTemplateArg) const {
+std::string
+TypeCheckerInference::inferStructReturnCollectionPath(const std::string &typeName,
+                                                      const std::string &typeTemplateArg) const {
   if (typeName.empty()) {
     return {};
   }
@@ -122,19 +124,20 @@ std::string SemanticsValidator::inferStructReturnCollectionPath(const std::strin
   return {};
 }
 
-std::string SemanticsValidator::resolveInferStructTypePath(const std::string &typeName,
-                                                           const std::string &namespacePrefix) const {
+std::string
+TypeCheckerInference::resolveInferStructTypePath(const std::string &typeName,
+                                                 const std::string &namespacePrefix) const {
   if (typeName.empty()) {
     return {};
   }
   if (typeName.front() == '/') {
-    return structNames_.count(typeName) > 0 ? typeName : std::string{};
+    return state_.structNames.count(typeName) > 0 ? typeName : std::string{};
   }
-  const std::string resolved = resolveMethodStructTypePath(typeName, namespacePrefix);
-  return structNames_.count(resolved) > 0 ? resolved : std::string{};
+  const std::string resolved = nameResolver_.resolveMethodStructTypePath(typeName, namespacePrefix);
+  return state_.structNames.count(resolved) > 0 ? resolved : std::string{};
 }
 
-bool SemanticsValidator::isInferStructReturnNumericScalarExpr(
+bool TypeCheckerInference::isInferStructReturnNumericScalarExpr(
     const Expr &expr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) {
@@ -160,7 +163,7 @@ bool SemanticsValidator::isInferStructReturnNumericScalarExpr(
   return false;
 }
 
-std::string SemanticsValidator::inferStructReturnPointerTargetTypeText(
+std::string TypeCheckerInference::inferStructReturnPointerTargetTypeText(
     const Expr &pointerExpr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) {
@@ -179,11 +182,11 @@ std::string SemanticsValidator::inferStructReturnPointerTargetTypeText(
       return {};
     }
     const std::string receiverStruct = inferStructReturnPath(target.args.front(), params, locals);
-    if (receiverStruct.empty() || structNames_.count(receiverStruct) == 0) {
+    if (receiverStruct.empty() || state_.structNames.count(receiverStruct) == 0) {
       return {};
     }
-    auto defIt = defMap_.find(receiverStruct);
-    if (defIt == defMap_.end() || defIt->second == nullptr) {
+    auto defIt = state_.defMap.find(receiverStruct);
+    if (defIt == state_.defMap.end() || defIt->second == nullptr) {
       return {};
     }
     for (const auto &stmt : defIt->second->statements) {
@@ -226,8 +229,8 @@ std::string SemanticsValidator::inferStructReturnPointerTargetTypeText(
     return resolveBindingTargetTypeText(pointerExpr.args.front());
   }
 
-  auto defIt = defMap_.find(resolveCalleePath(pointerExpr));
-  if (defIt == defMap_.end() || defIt->second == nullptr) {
+  auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(pointerExpr));
+  if (defIt == state_.defMap.end() || defIt->second == nullptr) {
     return {};
   }
   for (const auto &transform : defIt->second->transforms) {
@@ -249,22 +252,23 @@ std::string SemanticsValidator::inferStructReturnPointerTargetTypeText(
   return {};
 }
 
-std::string SemanticsValidator::normalizeInferStructReturnHelperPath(const std::string &path) const {
+std::string
+TypeCheckerInference::normalizeInferStructReturnHelperPath(const std::string &path) const {
   std::string normalizedPath = path;
   if (!normalizedPath.empty() && normalizedPath.front() != '/') {
     const std::string unrootedKeyValuePrefix =
         unrootedKeyValueHelperPrefixForInferStructReturn();
-    if (normalizedPath.rfind("array/", 0) == 0 || isUnrootedVectorHelperPath(normalizedPath) ||
+    if (normalizedPath.rfind("array/", 0) == 0 ||
+        nameResolver_.isUnrootedVectorHelperPath(normalizedPath) ||
         isUnrootedCanonicalVectorCompatibilityPath(normalizedPath) ||
-        (!unrootedKeyValuePrefix.empty() &&
-         normalizedPath.rfind(unrootedKeyValuePrefix, 0) == 0)) {
+        (!unrootedKeyValuePrefix.empty() && normalizedPath.rfind(unrootedKeyValuePrefix, 0) == 0)) {
       normalizedPath.insert(normalizedPath.begin(), '/');
     }
   }
   return normalizedPath;
 }
 
-std::vector<std::string> SemanticsValidator::inferStructReturnCollectionHelperPathCandidates(
+std::vector<std::string> TypeCheckerInference::inferStructReturnCollectionHelperPathCandidates(
     const std::string &path) const {
   std::vector<std::string> candidates;
   auto appendUnique = [&](const std::string &candidate) {
@@ -290,7 +294,7 @@ std::vector<std::string> SemanticsValidator::inferStructReturnCollectionHelperPa
   return candidates;
 }
 
-void SemanticsValidator::pruneInferStructReturnBuiltinVectorAccessCandidates(
+void TypeCheckerInference::pruneInferStructReturnBuiltinVectorAccessCandidates(
     const Expr &candidate,
     const std::string &path,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
@@ -337,7 +341,7 @@ void SemanticsValidator::pruneInferStructReturnBuiltinVectorAccessCandidates(
       candidates, canonicalVectorCompatibilityHelperPathOrFallback(suffix));
 }
 
-std::string SemanticsValidator::specializedExperimentalKeyValueStructReturnPath(
+std::string TypeCheckerInference::specializedExperimentalKeyValueStructReturnPath(
     const std::vector<std::string> &templateArgs) const {
   auto stripWhitespace = [](const std::string &text) {
     std::string result;

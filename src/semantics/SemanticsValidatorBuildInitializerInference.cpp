@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionSpellingClassifier.h"
@@ -11,90 +11,7 @@
 namespace primec::semantics {
 using namespace buildInitializerHelpers;
 
-bool SemanticsValidator::graphBindingIsUsable(const BindingInfo &binding) const {
-  const std::string normalizedType = normalizeBindingTypeName(binding.typeName);
-  if (normalizedType.empty() || normalizedType == "auto") {
-    return false;
-  }
-  if (normalizedType == "array" && binding.typeTemplateArg.empty()) {
-    return false;
-  }
-  std::string scopeNamespace;
-  const auto scopeIt = defMap_.find(currentValidationState_.context.definitionPath);
-  if (scopeIt != defMap_.end() && scopeIt->second != nullptr) {
-    scopeNamespace = scopeIt->second->namespacePrefix;
-  }
-  if (!binding.typeTemplateArg.empty()) {
-    return true;
-  }
-  std::string normalizedTypeBase = normalizedType;
-  std::string normalizedTypeArgText;
-  if (splitTemplateTypeName(normalizedType, normalizedTypeBase, normalizedTypeArgText) &&
-      !normalizedTypeArgText.empty()) {
-    if (normalizedTypeBase == "Result" || normalizedTypeBase == "Pointer" ||
-        normalizedTypeBase == "Reference") {
-      return true;
-    }
-    if (returnKindForTypeName(normalizedTypeBase) != ReturnKind::Unknown) {
-      return true;
-    }
-    if (structNames_.count(normalizedTypeBase) > 0) {
-      return true;
-    }
-    if (!resolveStructTypePath(normalizedTypeBase, scopeNamespace, structNames_).empty()) {
-      return true;
-    }
-    if (resolveSumDefinitionForTypeText(normalizedTypeBase, scopeNamespace) != nullptr) {
-      return true;
-    }
-    const auto importIt = importAliases_.find(normalizedTypeBase);
-    return importIt != importAliases_.end() && structNames_.count(importIt->second) > 0;
-  }
-  if (normalizedType == "Result" || normalizedType == "Pointer" || normalizedType == "Reference") {
-    return true;
-  }
-  if (returnKindForTypeName(normalizedType) != ReturnKind::Unknown) {
-    return true;
-  }
-  if (structNames_.count(binding.typeName) > 0) {
-    return true;
-  }
-  if (!resolveStructTypePath(normalizedType, scopeNamespace, structNames_).empty()) {
-    return true;
-  }
-  if (resolveSumDefinitionForTypeText(normalizedType, scopeNamespace) != nullptr) {
-    return true;
-  }
-  auto importIt = importAliases_.find(normalizedType);
-  return importIt != importAliases_.end() && structNames_.count(importIt->second) > 0;
-}
-
-bool SemanticsValidator::shouldBypassGraphBindingLookup(const Expr &candidate) const {
-  if (candidate.args.size() != 1 || candidate.args.front().kind != Expr::Kind::Call) {
-    return false;
-  }
-  const Expr &initializerCall = candidate.args.front();
-  std::string collectionName;
-  if (getBuiltinCollectionName(initializerCall, collectionName)) {
-    return true;
-  }
-  std::string normalizedName = initializerCall.name;
-  if (!normalizedName.empty() && normalizedName.front() == '/') {
-    normalizedName.erase(normalizedName.begin());
-  }
-  std::string normalizedPrefix = initializerCall.namespacePrefix;
-  if (!normalizedPrefix.empty() && normalizedPrefix.front() == '/') {
-    normalizedPrefix.erase(normalizedPrefix.begin());
-  }
-  if (normalizedName == "vector" ||
-      isCanonicalVectorConstructorCall(normalizedPrefix, normalizedName)) {
-    return true;
-  }
-  return false;
-}
-
-std::string SemanticsValidator::preferredCollectionHelperResolvedPath(
-    const Expr &initializerCall) const {
+std::string NameResolver::preferredCollectionHelperResolvedPath(const Expr &initializerCall) const {
   // Steps 2b/2c (docs/CompatPathResolutionConsolidation.md): the shared
   // spelling classifier is the single answer; the legacy composed
   // resolver is retired. The one intended behavior change from the
@@ -119,7 +36,7 @@ std::string SemanticsValidator::preferredCollectionHelperResolvedPath(
   // that shadow's own declared return, not the canonical helper's
   // The classifier canonicalizes bare /soa/ spellings
   // shadow-blind, so short-circuit before consulting it.
-  if (collection_helpers::isRootedSoaPath(rooted) && defMap_.count(rooted) > 0) {
+  if (collection_helpers::isRootedSoaPath(rooted) && state_.defMap.count(rooted) > 0) {
     return {};
   }
   const CompatSpellingDecision decision = classifyCollectionHelperSpelling(
@@ -130,15 +47,14 @@ std::string SemanticsValidator::preferredCollectionHelperResolvedPath(
         // Family-aware: stdlib collection helpers are templates, so the
         // bare canonical key is often absent from defMap_ while the
         // definition family (path<...>, path__t..., path__ov...) exists.
-        return defMap_.count(std::string(path)) > 0 ||
-               hasDefinitionFamilyPath(path);
+        return state_.defMap.count(std::string(path)) > 0 || hasDefinitionFamilyPath(path);
       });
   return decision.disposition == CompatSpellingDisposition::Canonicalize
              ? decision.canonicalPath
              : std::string{};
 }
 
-std::optional<std::string> SemanticsValidator::builtinSoaAccessHelperName(
+std::optional<std::string> NameResolver::builtinSoaAccessHelperName(
     const Expr &candidate,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) const {
@@ -265,7 +181,7 @@ std::optional<std::string> SemanticsValidator::builtinSoaAccessHelperName(
   return std::nullopt;
 }
 
-bool SemanticsValidator::isBuiltinSoaFieldViewExpr(
+bool NameResolver::isBuiltinSoaFieldViewExpr(
     const Expr &candidate,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -291,7 +207,7 @@ bool SemanticsValidator::isBuiltinSoaFieldViewExpr(
     return true;
   };
   auto withPreservedError = [&](const std::function<bool()> &fn) {
-    return runWithPreservedDiagnostic(fn);
+    return diagnostics_.runWithPreservedDiagnostic(fn);
   };
   auto inferSoaReceiverBinding = [&](const Expr &receiver, BindingInfo &bindingOut) -> bool {
     if (receiver.kind == Expr::Kind::Name) {
@@ -306,15 +222,14 @@ bool SemanticsValidator::isBuiltinSoaFieldViewExpr(
       }
     }
     if (withPreservedError([&]() {
-          return const_cast<SemanticsValidator *>(this)->inferBindingTypeFromInitializer(
-              receiver, params, locals, bindingOut);
+          return host_.inferBindingTypeFromInitializer(
+              receiver, params, locals, bindingOut, nullptr);
         })) {
       return true;
     }
     std::string inferredTypeText;
     return withPreservedError([&]() {
-             return const_cast<SemanticsValidator *>(this)->inferQueryExprTypeText(
-                 receiver, params, locals, inferredTypeText);
+             return host_.inferQueryExprTypeText(receiver, params, locals, inferredTypeText);
            }) &&
            assignBindingTypeFromText(inferredTypeText, bindingOut);
   };
@@ -390,32 +305,25 @@ bool SemanticsValidator::isBuiltinSoaFieldViewExpr(
   }
 
   std::string receiverElemType;
-  if (!const_cast<SemanticsValidator *>(this)
-           ->resolveSoaVectorOrExperimentalBorrowedReceiver(
-               *receiver,
-               params,
-               locals,
-               resolveDirectSoaReceiver,
-               receiverElemType) ||
+  if (!const_cast<NameResolver *>(this)->resolveSoaVectorOrExperimentalBorrowedReceiver(
+          *receiver, params, locals, resolveDirectSoaReceiver, receiverElemType) ||
       receiverElemType.empty()) {
     return false;
   }
 
   std::string currentNamespace;
-  if (!currentValidationState_.context.definitionPath.empty()) {
-    const size_t slash = currentValidationState_.context.definitionPath.find_last_of('/');
+  if (!state_.currentValidationState.context.definitionPath.empty()) {
+    const size_t slash = state_.currentValidationState.context.definitionPath.find_last_of('/');
     if (slash != std::string::npos && slash > 0) {
-      currentNamespace = currentValidationState_.context.definitionPath.substr(0, slash);
+      currentNamespace = state_.currentValidationState.context.definitionPath.substr(0, slash);
     }
   }
   const std::string lookupNamespace =
       !receiver->namespacePrefix.empty() ? receiver->namespacePrefix : currentNamespace;
-  const std::string elementStructPath =
-      resolveStructTypePath(normalizeBindingTypeName(receiverElemType),
-                            lookupNamespace,
-                            structNames_);
-  auto structIt = defMap_.find(elementStructPath);
-  if (elementStructPath.empty() || structIt == defMap_.end() || structIt->second == nullptr) {
+  const std::string elementStructPath = resolveStructTypePath(
+      normalizeBindingTypeName(receiverElemType), lookupNamespace, state_.structNames);
+  auto structIt = state_.defMap.find(elementStructPath);
+  if (elementStructPath.empty() || structIt == state_.defMap.end() || structIt->second == nullptr) {
     return false;
   }
 

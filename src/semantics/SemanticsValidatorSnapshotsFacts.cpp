@@ -1,11 +1,13 @@
 // Per-family semantic-product fact snapshots (types, bindings, array extents, returns, queries).
+#include "TypeChecker.h"
+#include "NameResolver.h"
 #include "SemanticsValidatorSnapshotHelpers.h"
 #include "SemanticsValidatorPublicationFactTraits.h"
 
 namespace primec::semantics {
 using namespace snapshot_detail;
 
-void SemanticsValidator::ensureOnErrorSnapshotFactCache() const {
+void TypeChecker::ensureOnErrorSnapshotFactCache() const {
   if (onErrorSnapshotFactCacheValid_) {
     return;
   }
@@ -14,22 +16,21 @@ void SemanticsValidator::ensureOnErrorSnapshotFactCache() const {
   if (mergedWorkerPublicationFactsValid_) {
     onErrorSnapshotCache_ = mergedWorkerPublicationFacts_.onErrorFacts;
   } else {
-    onErrorSnapshotCache_.reserve(program_.definitions.size());
+    onErrorSnapshotCache_.reserve(state_.program.definitions.size());
     collectOnErrorSnapshotEntriesForStableRange(
         0,
-        validationPlan_->definitionPrepass.declarationsInStableOrder.size(),
+        state_.validationPlan->definitionPrepass.declarationsInStableOrder.size(),
         onErrorSnapshotCache_);
   }
   sortCollectedOnErrorSnapshots(onErrorSnapshotCache_);
   onErrorSnapshotFactCacheValid_ = true;
 }
 
-std::vector<TypeMetadataSnapshotEntry>
-SemanticsValidator::typeMetadataSnapshotForSemanticProduct() const {
+std::vector<TypeMetadataSnapshotEntry> TypeChecker::typeMetadataSnapshotForSemanticProduct() const {
   std::vector<TypeMetadataSnapshotEntry> entries;
-  entries.reserve(program_.definitions.size());
+  entries.reserve(state_.program.definitions.size());
 
-  for (const auto &def : program_.definitions) {
+  for (const auto &def : state_.program.definitions) {
     const std::string category = typeMetadataCategoryForSnapshot(def);
     if (category.empty()) {
       continue;
@@ -66,7 +67,7 @@ SemanticsValidator::typeMetadataSnapshotForSemanticProduct() const {
     entries.push_back(TypeMetadataSnapshotEntry{
         def.fullPath,
         category,
-        publicDefinitions_.count(def.fullPath) > 0,
+        state_.publicDefinitions.count(def.fullPath) > 0,
         hasNoPadding,
         hasPlatformIndependentPadding,
         hasExplicitAlignment,
@@ -84,14 +85,14 @@ SemanticsValidator::typeMetadataSnapshotForSemanticProduct() const {
 }
 
 std::vector<StructFieldMetadataSnapshotEntry>
-SemanticsValidator::structFieldMetadataSnapshotForSemanticProduct() {
+TypeChecker::structFieldMetadataSnapshotForSemanticProduct() {
   std::vector<StructFieldMetadataSnapshotEntry> entries;
 
   auto withPreservedError = [&](const std::function<bool()> &fn) {
-    return runWithPreservedDiagnostic(fn);
+    return diagnostics_.runWithPreservedDiagnostic(fn);
   };
 
-  for (const auto &def : program_.definitions) {
+  for (const auto &def : state_.program.definitions) {
     const std::string category = typeMetadataCategoryForSnapshot(def);
     if (category.empty() || category == "enum" || category == "sum") {
       continue;
@@ -105,7 +106,8 @@ SemanticsValidator::structFieldMetadataSnapshotForSemanticProduct() {
       }
 
       BindingInfo binding;
-      if (!withPreservedError([&]() { return resolveStructFieldBinding(def, stmt, binding); })) {
+      if (!withPreservedError(
+              [&]() { return inference_.resolveStructFieldBinding(def, stmt, binding); })) {
         continue;
       }
 
@@ -127,17 +129,17 @@ SemanticsValidator::structFieldMetadataSnapshotForSemanticProduct() {
 }
 
 std::vector<SumTypeMetadataSnapshotEntry>
-SemanticsValidator::sumTypeMetadataSnapshotForSemanticProduct() const {
+TypeChecker::sumTypeMetadataSnapshotForSemanticProduct() const {
   std::vector<SumTypeMetadataSnapshotEntry> entries;
-  entries.reserve(program_.definitions.size());
+  entries.reserve(state_.program.definitions.size());
 
-  for (const auto &def : program_.definitions) {
+  for (const auto &def : state_.program.definitions) {
     if (!hasSumTransformSnapshot(def)) {
       continue;
     }
     entries.push_back(SumTypeMetadataSnapshotEntry{
         def.fullPath,
-        publicDefinitions_.count(def.fullPath) > 0,
+        state_.publicDefinitions.count(def.fullPath) > 0,
         "u32",
         "inline_max_payload",
         def.sumVariants.size(),
@@ -152,9 +154,9 @@ SemanticsValidator::sumTypeMetadataSnapshotForSemanticProduct() const {
 }
 
 std::vector<SumVariantMetadataSnapshotEntry>
-SemanticsValidator::sumVariantMetadataSnapshotForSemanticProduct() const {
+TypeChecker::sumVariantMetadataSnapshotForSemanticProduct() const {
   std::vector<SumVariantMetadataSnapshotEntry> entries;
-  for (const auto &def : program_.definitions) {
+  for (const auto &def : state_.program.definitions) {
     if (!hasSumTransformSnapshot(def)) {
       continue;
     }
@@ -190,15 +192,14 @@ SemanticsValidator::sumVariantMetadataSnapshotForSemanticProduct() const {
   return entries;
 }
 
-std::vector<BindingFactSnapshotEntry>
-SemanticsValidator::bindingFactSnapshotForSemanticProduct() {
+std::vector<BindingFactSnapshotEntry> TypeChecker::bindingFactSnapshotForSemanticProduct() {
   using ActiveLocalBindings = std::unordered_map<std::string, BindingInfo>;
 
   std::vector<BindingFactSnapshotEntry> entries;
 
-  for (const auto &def : program_.definitions) {
-    const auto paramsIt = paramsByDef_.find(def.fullPath);
-    if (paramsIt == paramsByDef_.end()) {
+  for (const auto &def : state_.program.definitions) {
+    const auto paramsIt = state_.paramsByDef.find(def.fullPath);
+    if (paramsIt == state_.paramsByDef.end()) {
       continue;
     }
     const auto &defParams = paramsIt->second;
@@ -223,7 +224,7 @@ SemanticsValidator::bindingFactSnapshotForSemanticProduct() {
   }
 
   auto withPreservedError = [&](const std::function<bool()> &fn) {
-    return runWithPreservedDiagnostic(fn);
+    return diagnostics_.runWithPreservedDiagnostic(fn);
   };
 
   auto inferBindingForLocals = [&](const Definition &def,
@@ -235,9 +236,16 @@ SemanticsValidator::bindingFactSnapshotForSemanticProduct() {
         bindingExpr.namespacePrefix.empty() ? def.fullPath : bindingExpr.namespacePrefix;
     std::optional<std::string> restrictType;
     if (!withPreservedError([&]() {
-          return parseBindingInfo(
-              bindingExpr, namespacePrefix, structNames_, importAliases_, bindingOut, restrictType, error_,
-              &sumNames_, nullptr, /*allowCapabilityArg=*/true);
+          return parseBindingInfo(bindingExpr,
+                                  namespacePrefix,
+                                  state_.structNames,
+                                  nameResolver_.importAliases(),
+                                  bindingOut,
+                                  restrictType,
+                                  diagnostics_.error(),
+                                  &state_.sumNames,
+                                  nullptr,
+                                  /*allowCapabilityArg=*/true);
         })) {
       return false;
     }
@@ -246,7 +254,7 @@ SemanticsValidator::bindingFactSnapshotForSemanticProduct() {
     if (bindingExpr.args.size() == 1 && (!hasExplicitType || explicitAutoType)) {
       BindingInfo inferred = bindingOut;
       if (withPreservedError([&]() {
-            return inferBindingTypeFromInitializer(
+            return inference_.inferBindingTypeFromInitializer(
                 bindingExpr.args.front(), defParams, activeLocals, inferred, &bindingExpr);
           })) {
         bindingOut = std::move(inferred);
@@ -254,7 +262,7 @@ SemanticsValidator::bindingFactSnapshotForSemanticProduct() {
     }
     if (bindingOut.typeTemplateArg.empty()) {
       const std::string resolvedStructType =
-          resolveStructTypePath(bindingOut.typeName, namespacePrefix, structNames_);
+          resolveStructTypePath(bindingOut.typeName, namespacePrefix, state_.structNames);
       if (!resolvedStructType.empty()) {
         bindingOut.typeName = resolvedStructType;
       }
@@ -298,11 +306,11 @@ SemanticsValidator::bindingFactSnapshotForSemanticProduct() {
     (void)scope;
     if (expr.isBinding) {
       for (const auto &arg : expr.args) {
-        LocalBindingScope argScope(*this, activeLocals);
+        LocalBindingScope argScope(state_, activeLocals);
         visitExpr(def, defParams, arg, activeLocals, argScope);
       }
       if (!expr.bodyArguments.empty()) {
-        LocalBindingScope bodyScope(*this, activeLocals);
+        LocalBindingScope bodyScope(state_, activeLocals);
         visitExprSequence(def, defParams, expr.bodyArguments, activeLocals, bodyScope);
       }
 
@@ -318,7 +326,7 @@ SemanticsValidator::bindingFactSnapshotForSemanticProduct() {
             binding,
             expr.semanticNodeId,
         });
-        insertLocalBinding(activeLocals, expr.name, std::move(binding));
+        inference_.insertLocalBinding(activeLocals, expr.name, std::move(binding));
       }
       return;
     }
@@ -343,7 +351,7 @@ SemanticsValidator::bindingFactSnapshotForSemanticProduct() {
 
     if (expr.kind == Expr::Kind::Call) {
       CallSnapshotData callData;
-      if (inferCallSnapshotData(defParams, activeLocals, expr, callData) &&
+      if (inference_.inferCallSnapshotData(defParams, activeLocals, expr, callData) &&
           !callData.binding.typeName.empty()) {
         entries.push_back(BindingFactSnapshotEntry{
             def.fullPath,
@@ -359,14 +367,14 @@ SemanticsValidator::bindingFactSnapshotForSemanticProduct() {
     }
 
     for (const auto &arg : expr.args) {
-      LocalBindingScope argScope(*this, activeLocals);
+      LocalBindingScope argScope(state_, activeLocals);
       visitExpr(def, defParams, arg, activeLocals, argScope);
     }
     if (isPickCall(expr) && !expr.bodyArguments.empty()) {
       // Each arm sees its own payload binding, as the arm's validation does.
       std::vector<std::pair<std::string, BindingInfo>> payloadBindings;
       withPreservedError([&]() {
-        payloadBindings = pickArmPayloadBindings(
+        payloadBindings = exprs_.pickArmPayloadBindings(
             expr,
             defParams,
             activeLocals,
@@ -374,53 +382,45 @@ SemanticsValidator::bindingFactSnapshotForSemanticProduct() {
         return true;
       });
       for (size_t armIndex = 0; armIndex < expr.bodyArguments.size(); ++armIndex) {
-        LocalBindingScope armScope(*this, activeLocals);
+        LocalBindingScope armScope(state_, activeLocals);
         if (armIndex < payloadBindings.size() && !payloadBindings[armIndex].first.empty()) {
-          insertLocalBinding(activeLocals,
-                             payloadBindings[armIndex].first,
-                             std::move(payloadBindings[armIndex].second));
+          inference_.insertLocalBinding(activeLocals,
+                                        payloadBindings[armIndex].first,
+                                        std::move(payloadBindings[armIndex].second));
         }
         visitExpr(def, defParams, expr.bodyArguments[armIndex], activeLocals, armScope);
       }
       return;
     }
     if (!expr.bodyArguments.empty()) {
-      LocalBindingScope bodyScope(*this, activeLocals);
+      LocalBindingScope bodyScope(state_, activeLocals);
       visitExprSequence(def, defParams, expr.bodyArguments, activeLocals, bodyScope);
     }
   };
 
   auto resetSnapshotInferenceCaches = [&]() {
-    callTargetResolutionScratch_.resetArena();
-    inferExprReturnKindMemo_.clear();
-    inferExprReturnKindMemo_.rehash(0);
-    inferStructReturnMemo_.clear();
-    inferStructReturnMemo_.rehash(0);
-    structFieldReturnKindMemo_.clear();
-    structFieldReturnKindMemo_.rehash(0);
-    localBindingMemoRevisionByIdentity_.clear();
-    localBindingMemoRevisionByIdentity_.rehash(0);
-    queryTypeInferenceDefinitionStack_.clear();
-    queryTypeInferenceDefinitionStack_.rehash(0);
-    queryTypeInferenceExprStack_.clear();
-    queryTypeInferenceExprStack_.rehash(0);
+    nameResolver_.resetCallTargetResolutionScratch();
+    inference_.resetDefinitionCaches();
+    state_.localBindingMemoRevisionByIdentity.clear();
+    state_.localBindingMemoRevisionByIdentity.rehash(0);
   };
 
-  for (const auto &def : program_.definitions) {
-    DefinitionContextScope definitionScope(*this, def);
-    ValidationStateScope validationStateScope(*this, buildDefinitionValidationState(def));
-    const auto paramsIt = paramsByDef_.find(def.fullPath);
-    if (paramsIt == paramsByDef_.end()) {
+  for (const auto &def : state_.program.definitions) {
+    SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
+    ValidationStateScope validationStateScope(state_.currentValidationState,
+                                              inference_.buildDefinitionValidationState(def));
+    const auto paramsIt = state_.paramsByDef.find(def.fullPath);
+    if (paramsIt == state_.paramsByDef.end()) {
       resetSnapshotInferenceCaches();
       continue;
     }
     const auto &defParams = paramsIt->second;
 
     ActiveLocalBindings definitionLocals;
-    LocalBindingScope definitionScopeLocals(*this, definitionLocals);
+    LocalBindingScope definitionScopeLocals(state_, definitionLocals);
     visitExprSequence(def, defParams, def.statements, definitionLocals, definitionScopeLocals);
     if (def.returnExpr.has_value()) {
-      LocalBindingScope returnScope(*this, definitionLocals);
+      LocalBindingScope returnScope(state_, definitionLocals);
       visitExpr(def, defParams, *def.returnExpr, definitionLocals, returnScope);
     }
     resetSnapshotInferenceCaches();
@@ -430,13 +430,12 @@ SemanticsValidator::bindingFactSnapshotForSemanticProduct() {
   return entries;
 }
 
-std::vector<ArrayExtentFactSnapshotEntry>
-SemanticsValidator::arrayExtentFactSnapshotForSemanticProduct() {
+std::vector<ArrayExtentFactSnapshotEntry> TypeChecker::arrayExtentFactSnapshotForSemanticProduct() {
   std::vector<ArrayExtentFactSnapshotEntry> entries;
   std::unordered_map<std::string, std::size_t> staticExtentsByResolvedPath;
   std::unordered_map<std::string, std::string> extentExpressionsByResolvedPath;
 
-  for (const auto &def : program_.definitions) {
+  for (const auto &def : state_.program.definitions) {
     collectStaticArrayExtentsForBindings(def.fullPath,
                                          def.statements,
                                          staticExtentsByResolvedPath,
@@ -540,18 +539,17 @@ SemanticsValidator::arrayExtentFactSnapshotForSemanticProduct() {
   return entries;
 }
 
-std::vector<ReturnFactSnapshotEntry>
-SemanticsValidator::returnFactSnapshotForSemanticProduct() {
+std::vector<ReturnFactSnapshotEntry> TypeChecker::returnFactSnapshotForSemanticProduct() {
   std::vector<ReturnFactSnapshotEntry> entries;
-  entries.reserve(program_.definitions.size());
+  entries.reserve(state_.program.definitions.size());
 
   auto withPreservedError = [&](const std::function<bool()> &fn) {
-    return runWithPreservedDiagnostic(fn);
+    return diagnostics_.runWithPreservedDiagnostic(fn);
   };
 
-  for (const auto &definition : program_.definitions) {
-    const auto kindIt = returnKinds_.find(definition.fullPath);
-    if (kindIt == returnKinds_.end()) {
+  for (const auto &definition : state_.program.definitions) {
+    const auto kindIt = state_.returnKinds.find(definition.fullPath);
+    if (kindIt == state_.returnKinds.end()) {
       continue;
     }
     ReturnFactSnapshotEntry entry;
@@ -561,18 +559,18 @@ SemanticsValidator::returnFactSnapshotForSemanticProduct() {
     entry.sourceColumn =
         definition.returnExpr.has_value() ? definition.returnExpr->sourceColumn : definition.sourceColumn;
     entry.semanticNodeId = definition.semanticNodeId;
-    if (const auto structIt = returnStructs_.find(definition.fullPath);
-        structIt != returnStructs_.end()) {
+    if (const auto structIt = state_.returnStructs.find(definition.fullPath);
+        structIt != state_.returnStructs.end()) {
       entry.structPath = structIt->second;
     }
-    if (const auto bindingIt = returnBindings_.find(definition.fullPath);
-        bindingIt != returnBindings_.end()) {
+    if (const auto bindingIt = state_.returnBindings.find(definition.fullPath);
+        bindingIt != state_.returnBindings.end()) {
       entry.binding = bindingIt->second;
     }
     if (entry.binding.typeName.empty()) {
       BindingInfo inferredBinding;
       if (withPreservedError([&]() {
-            return inferDefinitionReturnBinding(definition, inferredBinding);
+            return inference_.inferDefinitionReturnBinding(definition, inferredBinding);
           })) {
         entry.binding = std::move(inferredBinding);
       }
@@ -593,27 +591,24 @@ SemanticsValidator::returnFactSnapshotForSemanticProduct() {
 }
 
 std::vector<LocalAutoBindingSnapshotEntry>
-SemanticsValidator::localAutoFactSnapshotForSemanticProduct() const {
+TypeChecker::localAutoFactSnapshotForSemanticProduct() const {
   return localAutoBindingSnapshotForTesting();
 }
 
-std::vector<QueryFactSnapshotEntry>
-SemanticsValidator::queryFactSnapshotForSemanticProduct() {
+std::vector<QueryFactSnapshotEntry> TypeChecker::queryFactSnapshotForSemanticProduct() {
   ensureQuerySnapshotFactCaches();
   queryFactSnapshotCacheValid_ = false;
   return std::exchange(queryFactSnapshotCache_, {});
 }
 
-std::vector<TryValueSnapshotEntry>
-SemanticsValidator::tryFactSnapshotForSemanticProduct() {
+std::vector<TryValueSnapshotEntry> TypeChecker::tryFactSnapshotForSemanticProduct() {
   ensureCallAndTrySnapshotFactCaches(
       true, false);
   tryValueSnapshotCacheValid_ = false;
   return std::exchange(tryValueSnapshotCache_, {});
 }
 
-std::vector<OnErrorSnapshotEntry>
-SemanticsValidator::onErrorFactSnapshotForSemanticProduct() {
+std::vector<OnErrorSnapshotEntry> TypeChecker::onErrorFactSnapshotForSemanticProduct() {
   ensureOnErrorSnapshotFactCache();
   onErrorSnapshotFactCacheValid_ = false;
   return std::exchange(onErrorSnapshotCache_, {});

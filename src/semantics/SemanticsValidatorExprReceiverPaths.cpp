@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
@@ -26,7 +26,7 @@ bool isRootMapCollectionReceiverPath(std::string_view path) {
 }
 } // namespace
 
-bool SemanticsValidator::resolveNonCollectionAccessHelperPathFromTypeText(
+bool NameResolver::resolveNonCollectionAccessHelperPathFromTypeText(
     const std::string &typeText,
     const std::string &typeNamespace,
     std::string_view helperName,
@@ -52,7 +52,8 @@ bool SemanticsValidator::resolveNonCollectionAccessHelperPathFromTypeText(
     }
     resolvedLookupType = base;
   }
-  std::string resolvedType = resolveStructTypePath(resolvedLookupType, typeNamespace, structNames_);
+  std::string resolvedType =
+      resolveStructTypePath(resolvedLookupType, typeNamespace, state_.structNames);
   if (resolvedType.empty()) {
     auto importIt = importAliases_.find(resolvedLookupType);
     if (importIt != importAliases_.end()) {
@@ -70,7 +71,7 @@ bool SemanticsValidator::resolveNonCollectionAccessHelperPathFromTypeText(
   return true;
 }
 
-bool SemanticsValidator::resolveLeadingNonCollectionAccessReceiverPath(
+bool NameResolver::resolveLeadingNonCollectionAccessReceiverPath(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &receiverExpr,
@@ -132,8 +133,8 @@ bool SemanticsValidator::resolveLeadingNonCollectionAccessReceiverPath(
       isRootMapCollectionReceiverPath(resolvedReceiverPath) || collection_helpers::isCollectionFamilyRoot(resolvedReceiverPath, collection_helpers::CollectionFamily::Soa)) {
     return false;
   }
-  auto defIt = defMap_.find(resolvedReceiverPath);
-  if (defIt != defMap_.end() && defIt->second != nullptr) {
+  auto defIt = state_.defMap.find(resolvedReceiverPath);
+  if (defIt != state_.defMap.end() && defIt->second != nullptr) {
     for (const auto &transform : defIt->second->transforms) {
       if (transform.name != "return" || transform.templateArgs.size() != 1 ||
           normalizeBindingTypeName(transform.templateArgs.front()) == "auto") {
@@ -146,11 +147,12 @@ bool SemanticsValidator::resolveLeadingNonCollectionAccessReceiverPath(
       break;
     }
     BindingInfo inferredReturnBinding;
-    if (inferDefinitionReturnBinding(*defIt->second, inferredReturnBinding) &&
+    if (host_.inferDefinitionReturnBinding(*defIt->second, inferredReturnBinding) &&
         resolveNonCollectionAccessHelperPathFromTypeText(
             inferredReturnBinding.typeTemplateArg.empty()
                 ? inferredReturnBinding.typeName
-                : inferredReturnBinding.typeName + "<" + inferredReturnBinding.typeTemplateArg + ">",
+                : inferredReturnBinding.typeName + "<" + inferredReturnBinding.typeTemplateArg +
+                      ">",
             defIt->second->namespacePrefix,
             helperName,
             pathOut)) {
@@ -161,24 +163,26 @@ bool SemanticsValidator::resolveLeadingNonCollectionAccessReceiverPath(
     return false;
   }
   std::string receiverTypeText;
-  if (inferQueryExprTypeText(receiverExpr, params, locals, receiverTypeText) &&
+  if (host_.inferQueryExprTypeText(receiverExpr, params, locals, receiverTypeText) &&
       !receiverTypeText.empty() &&
       resolveNonCollectionAccessHelperPathFromTypeText(
           receiverTypeText, receiverExpr.namespacePrefix, helperName, pathOut)) {
     return true;
   }
   BindingInfo inferredReceiverBinding;
-  if (inferBindingTypeFromInitializer(receiverExpr, params, locals, inferredReceiverBinding) &&
+  if (host_.inferBindingTypeFromInitializer(
+          receiverExpr, params, locals, inferredReceiverBinding, nullptr) &&
       resolveNonCollectionAccessHelperPathFromTypeText(
           inferredReceiverBinding.typeTemplateArg.empty()
               ? inferredReceiverBinding.typeName
-              : inferredReceiverBinding.typeName + "<" + inferredReceiverBinding.typeTemplateArg + ">",
+              : inferredReceiverBinding.typeName + "<" + inferredReceiverBinding.typeTemplateArg +
+                    ">",
           receiverExpr.namespacePrefix,
           helperName,
           pathOut)) {
     return true;
   }
-  const std::string structPath = inferStructReturnPath(receiverExpr, params, locals);
+  const std::string structPath = host_.inferStructReturnPath(receiverExpr, params, locals);
   if (structPath.empty() || !normalizeCollectionTypePath(structPath).empty() ||
       isSpecializedExperimentalKeyValueBackingPath(structPath)) {
     return false;
@@ -187,10 +191,9 @@ bool SemanticsValidator::resolveLeadingNonCollectionAccessReceiverPath(
   return true;
 }
 
-bool SemanticsValidator::resolveDirectCallTemporaryAccessReceiverPath(
-    const Expr &receiverExpr,
-    std::string_view helperName,
-    std::string &pathOut) {
+bool NameResolver::resolveDirectCallTemporaryAccessReceiverPath(const Expr &receiverExpr,
+                                                                std::string_view helperName,
+                                                                std::string &pathOut) {
   pathOut.clear();
   if (receiverExpr.kind != Expr::Kind::Call || receiverExpr.isBinding || receiverExpr.isMethodCall) {
     return false;
@@ -200,8 +203,8 @@ bool SemanticsValidator::resolveDirectCallTemporaryAccessReceiverPath(
     return false;
   }
   const std::string resolvedReceiverPath = resolveCalleePath(receiverExpr);
-  auto defIt = defMap_.find(resolvedReceiverPath);
-  if (defIt == defMap_.end() || defIt->second == nullptr) {
+  auto defIt = state_.defMap.find(resolvedReceiverPath);
+  if (defIt == state_.defMap.end() || defIt->second == nullptr) {
     return false;
   }
   for (const auto &transform : defIt->second->transforms) {
@@ -212,17 +215,18 @@ bool SemanticsValidator::resolveDirectCallTemporaryAccessReceiverPath(
         transform.templateArgs.front(), defIt->second->namespacePrefix, helperName, pathOut);
   }
   BindingInfo inferredReturnBinding;
-  return inferDefinitionReturnBinding(*defIt->second, inferredReturnBinding) &&
+  return host_.inferDefinitionReturnBinding(*defIt->second, inferredReturnBinding) &&
          resolveNonCollectionAccessHelperPathFromTypeText(
              inferredReturnBinding.typeTemplateArg.empty()
                  ? inferredReturnBinding.typeName
-                 : inferredReturnBinding.typeName + "<" + inferredReturnBinding.typeTemplateArg + ">",
+                 : inferredReturnBinding.typeName + "<" + inferredReturnBinding.typeTemplateArg +
+                       ">",
              defIt->second->namespacePrefix,
              helperName,
              pathOut);
 }
 
-bool SemanticsValidator::resolveUserStructOwnAccessHelperCallPath(
+bool NameResolver::resolveUserStructOwnAccessHelperCallPath(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -233,21 +237,27 @@ bool SemanticsValidator::resolveUserStructOwnAccessHelperCallPath(
       !(isSimpleCallName(expr, "at") || isSimpleCallName(expr, collection_helpers::kAtRef) ||
         isSimpleCallName(expr, "at_unsafe") ||
         isSimpleCallName(expr, collection_helpers::kAtUnsafeRef)) ||
-      defMap_.count("/" + expr.name) > 0) {
+      state_.defMap.count("/" + expr.name) > 0) {
     return false;
   }
-  ExprDispatchBootstrap dispatchBootstrap;
-  prepareExprDispatchBootstrap(params, locals, dispatchBootstrap);
+  BuiltinCollectionDispatchResolverAdapters dispatchAdapters{
+      [this, &params, &locals](const Expr &target, BindingInfo &bindingOut) {
+        return resolveFieldBindingTarget(params, locals, target, bindingOut);
+      },
+      [this](const Expr &target, BindingInfo &bindingOut) {
+        if (target.kind != Expr::Kind::Call) {
+          return false;
+        }
+        auto defIt = state_.defMap.find(resolveCalleePath(target));
+        return defIt != state_.defMap.end() && defIt->second != nullptr &&
+               host_.inferDefinitionReturnBinding(*defIt->second, bindingOut);
+      }};
+  const BuiltinCollectionDispatchResolvers dispatchResolvers =
+      makeBuiltinCollectionDispatchResolvers(params, locals, dispatchAdapters);
   std::string candidatePath;
-  if (!resolveDirectCallTemporaryAccessReceiverPath(
-          expr.args.front(), expr.name, candidatePath) &&
+  if (!resolveDirectCallTemporaryAccessReceiverPath(expr.args.front(), expr.name, candidatePath) &&
       !resolveLeadingNonCollectionAccessReceiverPath(
-          params,
-          locals,
-          expr.args.front(),
-          expr.name,
-          dispatchBootstrap.dispatchResolvers,
-          candidatePath)) {
+          params, locals, expr.args.front(), expr.name, dispatchResolvers, candidatePath)) {
     return false;
   }
   const size_t helperSlash = candidatePath.find_last_of('/');
@@ -255,8 +265,8 @@ bool SemanticsValidator::resolveUserStructOwnAccessHelperCallPath(
     return false;
   }
   const std::string structPath = candidatePath.substr(0, helperSlash);
-  auto defIt = defMap_.find(candidatePath);
-  if (structNames_.count(structPath) == 0 || defIt == defMap_.end() ||
+  auto defIt = state_.defMap.find(candidatePath);
+  if (state_.structNames.count(structPath) == 0 || defIt == state_.defMap.end() ||
       defIt->second == nullptr) {
     return false;
   }

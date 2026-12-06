@@ -1,8 +1,9 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateExprLateMapSoaBuiltins(
+bool TypeCheckerExprs::validateExprLateMapSoaBuiltins(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -20,11 +21,11 @@ bool SemanticsValidator::validateExprLateMapSoaBuiltins(
   ExprMapSoaBuiltinContext mapSoaBuiltinContext;
   mapSoaBuiltinContext.shouldBuiltinValidateBareKeyValueContainsCall =
       context.shouldBuiltinValidateBareKeyValueContainsCall;
-  mapSoaBuiltinContext.resolveKeyValueKeyType =
-      [&](const Expr &target, std::string &keyValueKeyTypeOut) {
-        return this->resolveKeyValueKeyType(target, *context.dispatchResolvers,
-                                       keyValueKeyTypeOut);
-      };
+  mapSoaBuiltinContext.resolveKeyValueKeyType = [&](const Expr &target,
+                                                    std::string &keyValueKeyTypeOut) {
+    return nameResolver_.resolveKeyValueKeyType(
+        target, *context.dispatchResolvers, keyValueKeyTypeOut);
+  };
   mapSoaBuiltinContext.resolveVectorTarget =
       [&](const Expr &target, std::string &elemTypeOut) {
         return context.resolveVectorTarget(target, elemTypeOut);
@@ -34,27 +35,20 @@ bool SemanticsValidator::validateExprLateMapSoaBuiltins(
         return context.resolveSoaVectorTarget(target, elemTypeOut);
       };
   mapSoaBuiltinContext.resolveStringTarget = [&](const Expr &target) {
-    return this->isStringExprForArgumentValidation(target,
-                                                   *context.dispatchResolvers);
+    return nameResolver_.isStringExprForArgumentValidation(target, *context.dispatchResolvers);
   };
   mapSoaBuiltinContext.bareKeyValueHelperOperandIndices =
-      [&](const Expr &target, size_t &receiverIndexOut,
-          size_t &keyIndexOut) {
-        return this->bareKeyValueHelperOperandIndices(target,
-                                                 *context.dispatchResolvers,
-                                                 receiverIndexOut,
-                                                 keyIndexOut);
+      [&](const Expr &target, size_t &receiverIndexOut, size_t &keyIndexOut) {
+        return nameResolver_.bareKeyValueHelperOperandIndices(
+            target, *context.dispatchResolvers, receiverIndexOut, keyIndexOut);
       };
-  mapSoaBuiltinContext.isNamedArgsPackMethodAccessCall =
-      [&](const Expr &target) {
-        return this->isNamedArgsPackMethodAccessCall(target,
-                                                     *context.dispatchResolvers);
-      };
-  mapSoaBuiltinContext.isNamedArgsPackWrappedFileBuiltinAccessCall =
-      [&](const Expr &target) {
-        return this->isNamedArgsPackWrappedFileBuiltinAccessCall(
-            target, *context.dispatchResolvers);
-      };
+  mapSoaBuiltinContext.isNamedArgsPackMethodAccessCall = [&](const Expr &target) {
+    return nameResolver_.isNamedArgsPackMethodAccessCall(target, *context.dispatchResolvers);
+  };
+  mapSoaBuiltinContext.isNamedArgsPackWrappedFileBuiltinAccessCall = [&](const Expr &target) {
+    return nameResolver_.isNamedArgsPackWrappedFileBuiltinAccessCall(target,
+                                                                     *context.dispatchResolvers);
+  };
   return validateExprMapSoaBuiltins(params, locals, expr, resolved,
                                     resolvedMethod, mapSoaBuiltinContext,
                                     handledOut);

@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "primec/support/Hash.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
@@ -12,111 +12,13 @@
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateExprEarlyPointerBuiltin(
-    const std::vector<ParameterInfo> &params,
-    const std::unordered_map<std::string, BindingInfo> &locals,
-    const Expr &expr,
-    const ExprDispatchBootstrap &dispatchBootstrap,
-    bool &handledOut) {
-  handledOut = false;
-
-  auto isAcceptedLocationTarget = [&](const Expr &target, const auto &self) -> bool {
-    if (target.kind == Expr::Kind::Name) {
-      return !isEntryArgsName(target.name) &&
-             (locals.count(target.name) != 0 || isParam(params, target.name));
-    }
-    if (target.kind != Expr::Kind::Call) {
-      return false;
-    }
-    if (dispatchBootstrap.isDeclaredPointerLikeCall != nullptr &&
-        dispatchBootstrap.isDeclaredPointerLikeCall(target)) {
-      return true;
-    }
-    if (target.isFieldAccess && target.args.size() == 1) {
-      return self(target.args.front(), self);
-    }
-    // `location(at(values, index))`: the address of an element of a local array.
-    if (!target.isMethodCall && target.args.size() == 2 && (target.name == "at" || target.name == "at_unsafe") &&
-        target.args.front().kind == Expr::Kind::Name && !isEntryArgsName(target.args.front().name) &&
-        (locals.count(target.args.front().name) != 0 || isParam(params, target.args.front().name))) {
-      const BindingInfo *arrayBinding = nullptr;
-      if (const auto localIt = locals.find(target.args.front().name); localIt != locals.end()) {
-        arrayBinding = &localIt->second;
-      } else {
-        arrayBinding = findParamBinding(params, target.args.front().name);
-      }
-      if (arrayBinding != nullptr) {
-        std::string bindingType = normalizeBindingTypeName(arrayBinding->typeName);
-        std::string wrapped = arrayBinding->typeTemplateArg;
-        if (bindingType == "Reference" || bindingType == "Pointer") {
-          std::string base;
-          std::string argText;
-          if (splitTemplateTypeName(normalizeBindingTypeName(wrapped), base, argText)) {
-            bindingType = normalizeBindingTypeName(base);
-          }
-        }
-        if (bindingType == "array") {
-          return true;
-        }
-      }
-    }
-    std::string indexedElemType;
-    const auto &dispatchResolvers = dispatchBootstrap.dispatchResolvers;
-    const bool resolvesWrappedIndexedArgsPackElement =
-        ((dispatchResolvers.resolveIndexedArgsPackElementType != nullptr &&
-          dispatchResolvers.resolveIndexedArgsPackElementType(target, indexedElemType)) ||
-         (dispatchResolvers.resolveWrappedIndexedArgsPackElementType != nullptr &&
-          dispatchResolvers.resolveWrappedIndexedArgsPackElementType(target, indexedElemType)) ||
-         (dispatchResolvers.resolveDereferencedIndexedArgsPackElementType != nullptr &&
-          dispatchResolvers.resolveDereferencedIndexedArgsPackElementType(target, indexedElemType)));
-    if (!resolvesWrappedIndexedArgsPackElement) {
-      return false;
-    }
-    return unwrapReferencePointerTypeText(indexedElemType) != indexedElemType;
-  };
-
-  std::string earlyPointerBuiltin;
-  if (!getBuiltinPointerName(expr, earlyPointerBuiltin)) {
-    return true;
-  }
-
-  handledOut = true;
-  auto failExprCallResolution = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
-  };
-  if (hasNamedArguments(expr.argNames)) {
-    return failExprCallResolution("named arguments not supported for builtin calls");
-  }
-  if (!expr.templateArgs.empty()) {
-    return failExprCallResolution("pointer helpers do not accept template arguments");
-  }
-  if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
-    return failExprCallResolution("pointer helpers do not accept block arguments");
-  }
-  if (expr.args.size() != 1) {
-    return failExprCallResolution("argument count mismatch for builtin " + earlyPointerBuiltin);
-  }
-  if (earlyPointerBuiltin == "location") {
-    const Expr &target = expr.args.front();
-    if (!isAcceptedLocationTarget(target, isAcceptedLocationTarget)) {
-      return failExprCallResolution("location requires a local binding");
-    }
-  }
-  if (earlyPointerBuiltin == "dereference" &&
-      !isPointerLikeExpr(expr.args.front(), params, locals) &&
-      !dispatchBootstrap.isDeclaredPointerLikeCall(expr.args.front())) {
-    return failExprCallResolution("dereference requires a pointer or reference");
-  }
-  return validateExpr(params, locals, expr.args.front());
-}
-
-std::string SemanticsValidator::resolveExprConcreteCallPath(
+std::string NameResolver::resolveExprConcreteCallPath(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
     const std::string &candidatePath) const {
-  const Definition *activeDefinition = currentDefinitionContext_;
-  const Execution *activeExecution = currentExecutionContext_;
+  const Definition *activeDefinition = diagnostics_.currentDefinition();
+  const Execution *activeExecution = diagnostics_.currentExecution();
   const bool hasScopedOwner = activeDefinition != nullptr || activeExecution != nullptr;
   if (hasScopedOwner &&
       (callTargetResolutionScratch_.definitionOwner != activeDefinition ||
@@ -139,7 +41,7 @@ std::string SemanticsValidator::resolveExprConcreteCallPath(
   }
 
   auto pathExists = [&](const std::string &path) {
-    return defMap_.count(path) > 0 || paramsByDef_.count(path) > 0;
+    return state_.defMap.count(path) > 0 || state_.paramsByDef.count(path) > 0;
   };
   auto hasDefinitionFamilyPath = [&](std::string_view path) {
     const std::string pathText(path);
@@ -161,11 +63,11 @@ std::string SemanticsValidator::resolveExprConcreteCallPath(
   if (isEqualCandidate || candidatePath == "/not_equal" || candidatePath == "not_equal" ||
       isBuiltinComparisonCall) {
     std::string reflectedStructEqualityHelperPath;
-    if (resolveReflectedStructEqualityHelperPath(params,
-                                                 locals,
-                                                 expr,
-                                                 isEqualCandidate ? "equal" : "not_equal",
-                                                 reflectedStructEqualityHelperPath) &&
+    if (host_.resolveReflectedStructEqualityHelperPath(params,
+                                                       locals,
+                                                       expr,
+                                                       isEqualCandidate ? "equal" : "not_equal",
+                                                       reflectedStructEqualityHelperPath) &&
         pathExists(reflectedStructEqualityHelperPath)) {
       return reflectedStructEqualityHelperPath;
     }

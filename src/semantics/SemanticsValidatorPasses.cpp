@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "TypeChecker.h"
 
 #include <algorithm>
 #include <array>
@@ -10,19 +10,20 @@
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateEntry() {
+bool TypeChecker::validateEntry() {
   auto failEntryDiagnostic = [&](std::string message, const Definition *def = nullptr) -> bool {
     if (def != nullptr) {
-      return failDefinitionDiagnostic(*def, std::move(message));
+      return diagnostics_.failDefinitionDiagnostic(*def, std::move(message));
     }
-    return failUncontextualizedDiagnostic(std::move(message));
+    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
   };
-  const auto &entryMetadata = validationPlan_->entry;
-  auto entryIt = entryMetadata.declared ? defMap_.find(entryMetadata.fullPath) : defMap_.end();
-  if (entryIt == defMap_.end()) {
+  const auto &entryMetadata = state_.validationPlan->entry;
+  auto entryIt =
+      entryMetadata.declared ? state_.defMap.find(entryMetadata.fullPath) : state_.defMap.end();
+  if (entryIt == state_.defMap.end()) {
     return failEntryDiagnostic("missing entry definition " + entryMetadata.fullPath);
   }
-  const auto &entryParams = paramsByDef_[entryMetadata.fullPath];
+  const auto &entryParams = state_.paramsByDef[entryMetadata.fullPath];
   if (!entryParams.empty()) {
     if (entryParams.size() != 1) {
       return failEntryDiagnostic("entry definition must take a single array<string> parameter: " +

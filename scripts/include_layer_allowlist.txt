@@ -15,3 +15,6 @@ tests/unit/semantics/test_semantics_collection_path_predicates.cpp -> src/semant
 tests/unit/semantics/test_semantics_type_text.cpp -> src/semantics/SemanticsHelpers.h
 tests/unit/semantics/test_semantics_effect_checker.cpp -> src/semantics/EffectChecker.h
 tests/unit/semantics/test_semantics_borrow_checker.cpp -> src/semantics/BorrowChecker.h
+tests/unit/semantics/test_semantics_name_resolver.cpp -> src/semantics/NameResolver.h
+tests/unit/semantics/test_semantics_type_checker.cpp -> src/semantics/NameResolver.h
+tests/unit/semantics/test_semantics_type_checker.cpp -> src/semantics/TypeChecker.h

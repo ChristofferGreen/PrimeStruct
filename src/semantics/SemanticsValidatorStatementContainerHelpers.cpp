@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerStatements.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
@@ -39,10 +41,11 @@ bool isExperimentalKeyValueBackingStructPath(std::string_view structPath) {
 
 } // namespace
 
-bool SemanticsValidator::isDropTrivialContainerElementType(const std::string &typeName,
-                                                           const std::string &namespacePrefix,
-                                                           const std::vector<std::string> *definitionTemplateArgs,
-                                                           std::unordered_set<std::string> &visitingStructs) {
+bool TypeCheckerStatements::isDropTrivialContainerElementType(
+    const std::string &typeName,
+    const std::string &namespacePrefix,
+    const std::vector<std::string> *definitionTemplateArgs,
+    std::unordered_set<std::string> &visitingStructs) {
   if (templateArgsContainTypeName(definitionTemplateArgs, typeName)) {
     return true;
   }
@@ -77,11 +80,11 @@ bool SemanticsValidator::isDropTrivialContainerElementType(const std::string &ty
     base = normalizedType;
   }
 
-  const std::string structPath = resolveStructTypePath(base, namespacePrefix, structNames_);
+  const std::string structPath = resolveStructTypePath(base, namespacePrefix, state_.structNames);
   if (isExperimentalKeyValueBackingStructPath(structPath)) {
     return true;
   }
-  if (structPath.empty() || structNames_.count(structPath) == 0) {
+  if (structPath.empty() || state_.structNames.count(structPath) == 0) {
     return true;
   }
   if (!visitingStructs.insert(structPath).second) {
@@ -94,14 +97,16 @@ bool SemanticsValidator::isDropTrivialContainerElementType(const std::string &ty
     ~VisitingScope() { set.erase(value); }
   } visitingScope{visitingStructs, structPath};
 
-  if (defMap_.count(structPath + "/Destroy") > 0 || defMap_.count(structPath + "/DestroyStack") > 0 ||
-      defMap_.count(structPath + "/DestroyHeap") > 0 || defMap_.count(structPath + "/DestroyBuffer") > 0) {
+  if (state_.defMap.count(structPath + "/Destroy") > 0 ||
+      state_.defMap.count(structPath + "/DestroyStack") > 0 ||
+      state_.defMap.count(structPath + "/DestroyHeap") > 0 ||
+      state_.defMap.count(structPath + "/DestroyBuffer") > 0) {
     return false;
   }
 
   const Definition *structDef = nullptr;
-  auto defIt = defMap_.find(structPath);
-  if (defIt != defMap_.end()) {
+  auto defIt = state_.defMap.find(structPath);
+  if (defIt != state_.defMap.end()) {
     structDef = defIt->second;
   }
   if (structDef == nullptr) {
@@ -114,7 +119,7 @@ bool SemanticsValidator::isDropTrivialContainerElementType(const std::string &ty
       continue;
     }
     BindingInfo fieldBinding;
-    if (!resolveStructFieldBinding(*structDef, fieldStmt, fieldBinding)) {
+    if (!inference_.resolveStructFieldBinding(*structDef, fieldStmt, fieldBinding)) {
       continue;
     }
     if (!isDropTrivialContainerElementType(bindingTypeText(fieldBinding),
@@ -128,10 +133,11 @@ bool SemanticsValidator::isDropTrivialContainerElementType(const std::string &ty
   return true;
 }
 
-bool SemanticsValidator::isRelocationTrivialContainerElementType(const std::string &typeName,
-                                                                 const std::string &namespacePrefix,
-                                                                 const std::vector<std::string> *definitionTemplateArgs,
-                                                                 std::unordered_set<std::string> &visitingStructs) {
+bool TypeCheckerStatements::isRelocationTrivialContainerElementType(
+    const std::string &typeName,
+    const std::string &namespacePrefix,
+    const std::vector<std::string> *definitionTemplateArgs,
+    std::unordered_set<std::string> &visitingStructs) {
   if (templateArgsContainTypeName(definitionTemplateArgs, typeName)) {
     return true;
   }
@@ -169,11 +175,11 @@ bool SemanticsValidator::isRelocationTrivialContainerElementType(const std::stri
     base = normalizedType;
   }
 
-  const std::string structPath = resolveStructTypePath(base, namespacePrefix, structNames_);
+  const std::string structPath = resolveStructTypePath(base, namespacePrefix, state_.structNames);
   if (isExperimentalKeyValueBackingStructPath(structPath)) {
     return true;
   }
-  if (structPath.empty() || structNames_.count(structPath) == 0) {
+  if (structPath.empty() || state_.structNames.count(structPath) == 0) {
     return true;
   }
   if (!visitingStructs.insert(structPath).second) {
@@ -186,15 +192,18 @@ bool SemanticsValidator::isRelocationTrivialContainerElementType(const std::stri
     ~VisitingScope() { set.erase(value); }
   } visitingScope{visitingStructs, structPath};
 
-  if (defMap_.count(structPath + "/Destroy") > 0 || defMap_.count(structPath + "/DestroyStack") > 0 ||
-      defMap_.count(structPath + "/DestroyHeap") > 0 || defMap_.count(structPath + "/DestroyBuffer") > 0 ||
-      defMap_.count(structPath + "/Copy") > 0 || defMap_.count(structPath + "/Move") > 0) {
+  if (state_.defMap.count(structPath + "/Destroy") > 0 ||
+      state_.defMap.count(structPath + "/DestroyStack") > 0 ||
+      state_.defMap.count(structPath + "/DestroyHeap") > 0 ||
+      state_.defMap.count(structPath + "/DestroyBuffer") > 0 ||
+      state_.defMap.count(structPath + "/Copy") > 0 ||
+      state_.defMap.count(structPath + "/Move") > 0) {
     return false;
   }
 
   const Definition *structDef = nullptr;
-  auto defIt = defMap_.find(structPath);
-  if (defIt != defMap_.end()) {
+  auto defIt = state_.defMap.find(structPath);
+  if (defIt != state_.defMap.end()) {
     structDef = defIt->second;
   }
   if (structDef == nullptr) {
@@ -207,7 +216,7 @@ bool SemanticsValidator::isRelocationTrivialContainerElementType(const std::stri
       continue;
     }
     BindingInfo fieldBinding;
-    if (!resolveStructFieldBinding(*structDef, fieldStmt, fieldBinding)) {
+    if (!inference_.resolveStructFieldBinding(*structDef, fieldStmt, fieldBinding)) {
       continue;
     }
     if (!isRelocationTrivialContainerElementType(bindingTypeText(fieldBinding),
@@ -221,23 +230,24 @@ bool SemanticsValidator::isRelocationTrivialContainerElementType(const std::stri
   return true;
 }
 
-bool SemanticsValidator::validateVectorIndexedRemovalHelperElementType(
+bool TypeCheckerStatements::validateVectorIndexedRemovalHelperElementType(
     const BindingInfo &binding,
     const std::string &helperName,
     const std::string &namespacePrefix,
     const std::vector<std::string> *definitionTemplateArgs) {
   auto failContainerHelperDiagnostic = [&](std::string message) -> bool {
-    if (currentDefinitionContext_ != nullptr) {
-      return failDefinitionDiagnostic(*currentDefinitionContext_, std::move(message));
+    if (diagnostics_.currentDefinition() != nullptr) {
+      return diagnostics_.failDefinitionDiagnostic(*diagnostics_.currentDefinition(),
+                                                   std::move(message));
     }
-    return failUncontextualizedDiagnostic(std::move(message));
+    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
   };
   std::string experimentalElemType;
   const bool requiresDropTrivial = helperName != "remove_swap" && helperName != "remove_at";
-  if (requiresDropTrivial && !extractCollectionVectorElementType(binding, experimentalElemType) &&
+  if (requiresDropTrivial &&
+      !nameResolver_.extractCollectionVectorElementType(binding, experimentalElemType) &&
       !isLegacyExperimentalVectorValidationContext(
-          currentValidationState_.context.definitionPath,
-          namespacePrefix) &&
+          state_.currentValidationState.context.definitionPath, namespacePrefix) &&
       !binding.typeTemplateArg.empty()) {
     std::unordered_set<std::string> visitingStructs;
     if (!isDropTrivialContainerElementType(binding.typeTemplateArg,
@@ -253,27 +263,27 @@ bool SemanticsValidator::validateVectorIndexedRemovalHelperElementType(
   return validateVectorRelocationHelperElementType(binding, helperName, namespacePrefix, definitionTemplateArgs);
 }
 
-bool SemanticsValidator::validateVectorRelocationHelperElementType(
+bool TypeCheckerStatements::validateVectorRelocationHelperElementType(
     const BindingInfo &binding,
     const std::string &helperName,
     const std::string &namespacePrefix,
     const std::vector<std::string> *definitionTemplateArgs) {
   auto failContainerHelperDiagnostic = [&](std::string message) -> bool {
-    if (currentDefinitionContext_ != nullptr) {
-      return failDefinitionDiagnostic(*currentDefinitionContext_, std::move(message));
+    if (diagnostics_.currentDefinition() != nullptr) {
+      return diagnostics_.failDefinitionDiagnostic(*diagnostics_.currentDefinition(),
+                                                   std::move(message));
     }
-    return failUncontextualizedDiagnostic(std::move(message));
+    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
   };
   if (helperName == "remove_swap" || helperName == "remove_at") {
     return true;
   }
   std::string experimentalElemType;
-  if (extractCollectionVectorElementType(binding, experimentalElemType)) {
+  if (nameResolver_.extractCollectionVectorElementType(binding, experimentalElemType)) {
     return true;
   }
   if (isLegacyExperimentalVectorValidationContext(
-          currentValidationState_.context.definitionPath,
-          namespacePrefix)) {
+          state_.currentValidationState.context.definitionPath, namespacePrefix)) {
     return true;
   }
   if (binding.typeTemplateArg.empty()) {

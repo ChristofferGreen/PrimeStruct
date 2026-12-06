@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeChecker.h"
+#include "NameResolver.h"
 
 #include <array>
 #include <string_view>
@@ -7,23 +8,19 @@
 
 namespace primec::semantics {
 
-bool SemanticsValidator::buildDefinitionMaps() {
+bool TypeChecker::buildDefinitionMaps() {
   auto failBuildDefinitionMapDiagnostic = [&](std::string message,
                                               const Definition *def = nullptr) -> bool {
     if (def != nullptr) {
-      return failDefinitionDiagnostic(*def, std::move(message));
+      return diagnostics_.failDefinitionDiagnostic(*def, std::move(message));
     }
-    return failUncontextualizedDiagnostic(std::move(message));
+    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
   };
-  defMap_.clear();
-  returnKinds_.clear();
-  returnStructs_.clear();
-  returnBindings_.clear();
-  graphLocalAutoFacts_.clear();
-  graphLocalAutoScopePathInterner_.clear();
-  if (graphLocalAutoBenchmarkShadow_ != nullptr) {
-    graphLocalAutoBenchmarkShadow_->clear();
-  }
+  state_.defMap.clear();
+  state_.returnKinds.clear();
+  state_.returnStructs.clear();
+  state_.returnBindings.clear();
+  inference_.resetForBuild();
   pilotRoutingSemanticCollectorsValid_ = false;
   mergedWorkerPublicationFactsValid_ = false;
   mergedWorkerPublicationFactSemanticNodeIdsCurrent_ = false;
@@ -36,21 +33,15 @@ bool SemanticsValidator::buildDefinitionMaps() {
   mergedWorkerPublicationSeedStrings_.clear();
   onErrorSnapshotFactCacheValid_ = false;
   onErrorSnapshotCache_.clear();
-  structNames_.clear();
-  publicDefinitions_.clear();
-  paramsByDef_.clear();
-  definitionFamilyPathIndex_.clear();
-  definitionFamilyPathIndexValid_ = false;
-  declaredDefinitionPathIndex_.clear();
-  declaredDefinitionPathIndexValid_ = false;
-  localBindingMemoRevisionByIdentity_.clear();
-  inferExprReturnKindMemo_.clear();
-  inferStructReturnMemo_.clear();
-  structFieldReturnKindMemo_.clear();
-  currentValidationState_ = {};
-  sumNames_.clear();
+  state_.structNames.clear();
+  state_.publicDefinitions.clear();
+  state_.paramsByDef.clear();
+  nameResolver_.invalidateDefinitionIndexes();
+  state_.localBindingMemoRevisionByIdentity.clear();
+  state_.currentValidationState = {};
+  state_.sumNames.clear();
 
-  if (!effectChecker_.initializeDefaultEffects(defaultEffects_, entryDefaultEffects_)) {
+  if (!effectChecker_.initializeDefaultEffects(state_.defaultEffects, state_.entryDefaultEffects)) {
     return false;
   }
   std::unordered_set<std::string> explicitStructs;
@@ -90,15 +81,16 @@ bool SemanticsValidator::buildDefinitionMaps() {
     isExplicitOut = false;
     return true;
   };
-  for (const auto &declaration : validationPlan_->definitionPrepass.declarationsInStableOrder) {
-    const Definition &def = program_.definitions[declaration.stableIndex];
-    DefinitionContextScope definitionScope(*this, def);
+  for (const auto &declaration :
+       state_.validationPlan->definitionPrepass.declarationsInStableOrder) {
+    const Definition &def = state_.program.definitions[declaration.stableIndex];
+    SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
     if (isSumDefinition(def)) {
-      sumNames_.insert(def.fullPath);
+      state_.sumNames.insert(def.fullPath);
     }
     bool isExplicit = false;
     if (isStructDefinition(def, isExplicit)) {
-      structNames_.insert(def.fullPath);
+      state_.structNames.insert(def.fullPath);
       if (isExplicit) {
         explicitStructs.insert(def.fullPath);
       }
@@ -138,7 +130,7 @@ bool SemanticsValidator::buildDefinitionMaps() {
     if (!def.isNested) {
       return false;
     }
-    if (structNames_.count(def.fullPath) > 0) {
+    if (state_.structNames.count(def.fullPath) > 0) {
       return false;
     }
     const size_t slash = def.fullPath.find_last_of('/');
@@ -146,64 +138,62 @@ bool SemanticsValidator::buildDefinitionMaps() {
       return false;
     }
     const std::string parent = def.fullPath.substr(0, slash);
-    return structNames_.count(parent) > 0;
+    return state_.structNames.count(parent) > 0;
   };
   auto validateTemplateParameters = [&](const Definition &def) -> bool {
     if (!def.templateArgIsPack.empty() &&
         def.templateArgIsPack.size() != def.templateArgs.size()) {
-      return failDefinitionDiagnostic(def,
-                                      "template parameter metadata mismatch on " +
-                                          def.fullPath);
+      return diagnostics_.failDefinitionDiagnostic(
+          def, "template parameter metadata mismatch on " + def.fullPath);
     }
     std::unordered_set<std::string> seen;
     bool sawPack = false;
     for (std::size_t index = 0; index < def.templateArgs.size(); ++index) {
       const std::string &name = def.templateArgs[index];
       if (!seen.insert(name).second) {
-        return failDefinitionDiagnostic(def,
-                                        "duplicate template parameter: " + name);
+        return diagnostics_.failDefinitionDiagnostic(def, "duplicate template parameter: " + name);
       }
       const bool isPack = index < def.templateArgIsPack.size() &&
                           def.templateArgIsPack[index];
       if (isPack) {
         if (sawPack) {
-          return failDefinitionDiagnostic(def,
-                                          "only one type pack parameter is supported");
+          return diagnostics_.failDefinitionDiagnostic(def,
+                                                       "only one type pack parameter is supported");
         }
         sawPack = true;
       } else if (sawPack) {
-        return failDefinitionDiagnostic(def, "type pack parameter must be last");
+        return diagnostics_.failDefinitionDiagnostic(def, "type pack parameter must be last");
       }
     }
     std::unordered_set<std::string> seenPackBindings;
     for (const TemplatePackBinding &binding : def.templatePackBindings) {
       if (binding.parameterName.empty()) {
-        return failDefinitionDiagnostic(def,
-                                        "template pack binding is missing a parameter name");
+        return diagnostics_.failDefinitionDiagnostic(
+            def, "template pack binding is missing a parameter name");
       }
       if (!seenPackBindings.insert(binding.parameterName).second) {
-        return failDefinitionDiagnostic(def,
-                                        "duplicate template pack binding: " +
-                                            binding.parameterName);
+        return diagnostics_.failDefinitionDiagnostic(
+            def, "duplicate template pack binding: " + binding.parameterName);
       }
     }
     return true;
   };
   std::vector<SemanticDiagnosticRecord> transformDiagnosticRecords;
-  for (const auto &declaration : validationPlan_->definitionPrepass.declarationsInStableOrder) {
-    const Definition &def = program_.definitions[declaration.stableIndex];
-    DefinitionContextScope definitionScope(*this, def);
+  for (const auto &declaration :
+       state_.validationPlan->definitionPrepass.declarationsInStableOrder) {
+    const Definition &def = state_.program.definitions[declaration.stableIndex];
+    SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
     if (!validateTemplateParameters(def)) {
       return false;
     }
-    if (defMap_.count(def.fullPath) > 0) {
+    if (state_.defMap.count(def.fullPath) > 0) {
       return failBuildDefinitionMapDiagnostic("duplicate definition: " +
                                               def.fullPath,
                                               &def);
     }
     if (def.fullPath.find('/', 1) == std::string::npos) {
       const std::string rootName = def.fullPath.substr(1);
-      if ((mathImportAll_ || mathImports_.count(rootName) > 0) && isMathBuiltinName(rootName)) {
+      if (nameResolver_.isMathBuiltinImport(rootName) && isMathBuiltinName(rootName)) {
         return failBuildDefinitionMapDiagnostic(
             "import creates name conflict: " + rootName,
             &def);
@@ -227,14 +217,14 @@ bool SemanticsValidator::buildDefinitionMaps() {
     if (std::none_of(def.transforms.begin(), def.transforms.end(), [](const Transform &transform) {
           return transform.name == "namespace";
         })) {
-      defMap_[def.fullPath] = &def;
+      state_.defMap[def.fullPath] = &def;
     }
   }
-  if (!finalizeCollectedStructuredDiagnostics(transformDiagnosticRecords)) {
+  if (!diagnostics_.finalizeCollectedStructuredDiagnostics(transformDiagnosticRecords)) {
     return false;
   }
 
-  if (!buildImportAliases()) {
+  if (!nameResolver_.buildImportAliases()) {
     return false;
   }
 
@@ -249,17 +239,18 @@ bool SemanticsValidator::buildDefinitionMaps() {
   if (!buildParameters()) {
     return false;
   }
-  rebuildCallResolutionFamilyIndexes();
+  nameResolver_.rebuildCallResolutionFamilyIndexes();
 
   if (!validateRequirementPredicates()) {
     return false;
   }
 
-  for (const auto &declaration : validationPlan_->definitionPrepass.declarationsInStableOrder) {
-    const Definition &def = program_.definitions[declaration.stableIndex];
-    DefinitionContextScope definitionContextScope(*this, def);
+  for (const auto &declaration :
+       state_.validationPlan->definitionPrepass.declarationsInStableOrder) {
+    const Definition &def = state_.program.definitions[declaration.stableIndex];
+    SemanticDiagnostics::DefinitionContextScope definitionContextScope(diagnostics_, def);
     ValidationContext context;
-    if (!makeDefinitionValidationContext(def, context)) {
+    if (!inference_.makeDefinitionValidationContext(def, context)) {
       return false;
     }
   }

@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 
@@ -18,7 +20,7 @@ bool isStdNamespacedCanonicalKeyValueAccessPath(const std::string &path) {
 
 } // namespace
 
-bool SemanticsValidator::prepareExprCollectionDispatchSetup(
+bool TypeCheckerExprs::prepareExprCollectionDispatchSetup(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -28,7 +30,7 @@ bool SemanticsValidator::prepareExprCollectionDispatchSetup(
     ExprCollectionDispatchSetup &setupOut) {
   setupOut = {};
   auto failCollectionDispatchDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
 
   std::string accessHelperName;
@@ -40,9 +42,9 @@ bool SemanticsValidator::prepareExprCollectionDispatchSetup(
   setupOut.isNamespacedMapHelperCall =
       isNamespacedCollectionHelperCall && namespacedCollection == "map";
   const std::string directRemovedKeyValueCompatibilityPath =
-      !expr.isMethodCall
-          ? this->directKeyValueHelperCompatibilityPath(expr, params, locals, dispatchResolverAdapters)
-          : std::string();
+      !expr.isMethodCall ? nameResolver_.directKeyValueHelperCompatibilityPath(
+                               expr, params, locals, dispatchResolverAdapters)
+                         : std::string();
 
   auto resolveKeyValueTarget = [&](const Expr &target) -> bool {
     std::string keyType;
@@ -54,16 +56,16 @@ bool SemanticsValidator::prepareExprCollectionDispatchSetup(
     if (target.kind != Expr::Kind::Call) {
       return false;
     }
-    auto defIt = defMap_.find(resolveCalleePath(target));
-    if ((defIt == defMap_.end() || defIt->second == nullptr) &&
-        !target.name.empty() && target.name.find('/') == std::string::npos) {
-      defIt = defMap_.find("/" + target.name);
+    auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(target));
+    if ((defIt == state_.defMap.end() || defIt->second == nullptr) && !target.name.empty() &&
+        target.name.find('/') == std::string::npos) {
+      defIt = state_.defMap.find("/" + target.name);
     }
-    if (defIt == defMap_.end() || defIt->second == nullptr) {
+    if (defIt == state_.defMap.end() || defIt->second == nullptr) {
       return false;
     }
     BindingInfo inferredReturn;
-    if (inferDefinitionReturnBinding(*defIt->second, inferredReturn)) {
+    if (inference_.inferDefinitionReturnBinding(*defIt->second, inferredReturn)) {
       const std::string inferredTypeText =
           inferredReturn.typeTemplateArg.empty()
               ? inferredReturn.typeName
@@ -82,31 +84,31 @@ bool SemanticsValidator::prepareExprCollectionDispatchSetup(
   };
   auto hasVisibleCanonicalVectorHelperPath = [&](const std::string &path) {
     const bool isStdlibVectorWrapperDefinition =
-        currentValidationState_.context.definitionPath.rfind("/std/collections/", 0) == 0 ||
-        currentValidationState_.context.definitionPath.rfind("/std/image/", 0) == 0 ||
-        currentValidationState_.context.definitionPath.rfind("/std/ui/", 0) == 0;
-    if (hasImportedDefinitionPath(path)) {
+        state_.currentValidationState.context.definitionPath.rfind("/std/collections/", 0) == 0 ||
+        state_.currentValidationState.context.definitionPath.rfind("/std/image/", 0) == 0 ||
+        state_.currentValidationState.context.definitionPath.rfind("/std/ui/", 0) == 0;
+    if (nameResolver_.hasImportedDefinitionPath(path)) {
       return true;
     }
-    if (defMap_.count(path) == 0) {
+    if (state_.defMap.count(path) == 0) {
       return false;
     }
-    auto paramsIt = paramsByDef_.find(path);
-    if (paramsIt != paramsByDef_.end() && !paramsIt->second.empty()) {
+    auto paramsIt = state_.paramsByDef.find(path);
+    if (paramsIt != state_.paramsByDef.end() && !paramsIt->second.empty()) {
       std::string experimentalElemType;
-      if (extractCollectionVectorElementType(paramsIt->second.front().binding, experimentalElemType)) {
+      if (nameResolver_.extractCollectionVectorElementType(paramsIt->second.front().binding,
+                                                           experimentalElemType)) {
         return isStdlibVectorWrapperDefinition;
       }
     }
     return true;
   };
-  const bool callsStdNamespacedVectorCapacityHelper =
-      isStdNamespacedVectorCompatibilityDirectCall(
-          expr.isMethodCall, resolveCalleePath(expr), "capacity");
+  const bool callsStdNamespacedVectorCapacityHelper = isStdNamespacedVectorCompatibilityDirectCall(
+      expr.isMethodCall, nameResolver_.resolveCalleePath(expr), "capacity");
   const bool callsInvisibleStdNamespacedVectorCapacityHelper =
       isInvisibleStdNamespacedVectorCompatibilityDirectCall(
           expr.isMethodCall,
-          resolveCalleePath(expr),
+          nameResolver_.resolveCalleePath(expr),
           "capacity",
           hasVisibleCanonicalVectorHelperPath(
               canonicalVectorCompatibilityHelperPathOrFallback("capacity")));
@@ -114,30 +116,29 @@ bool SemanticsValidator::prepareExprCollectionDispatchSetup(
   setupOut.isNamespacedVectorCapacityCall =
       !expr.isMethodCall && !callsStdNamespacedVectorCapacityHelper &&
       setupOut.isNamespacedVectorHelperCall && setupOut.namespacedHelper == "capacity" &&
-      isUnqualifiedCollectionBuiltinName(expr, "capacity") && expr.args.size() == 1 &&
-      !hasDefinitionPath(resolved);
+      nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "capacity") && expr.args.size() == 1 &&
+      !nameResolver_.hasDefinitionPath(resolved);
   const bool hasBuiltinAccessSpelling =
       !expr.isMethodCall && getBuiltinArrayAccessName(expr, accessHelperName);
   setupOut.isStdNamespacedVectorAccessCall =
       hasBuiltinAccessSpelling && !expr.isMethodCall &&
-      isStdNamespacedVectorCompatibilityHelperPath(resolveCalleePath(expr),
-                                                   "at");
+      isStdNamespacedVectorCompatibilityHelperPath(nameResolver_.resolveCalleePath(expr), "at");
   const bool isStdlibVectorAccessWrapperDefinition =
-      currentValidationState_.context.definitionPath.rfind("/std/collections/", 0) == 0 ||
-      currentValidationState_.context.definitionPath.rfind("/std/image/", 0) == 0 ||
-      currentValidationState_.context.definitionPath.rfind("/std/ui/", 0) == 0;
+      state_.currentValidationState.context.definitionPath.rfind("/std/collections/", 0) == 0 ||
+      state_.currentValidationState.context.definitionPath.rfind("/std/image/", 0) == 0 ||
+      state_.currentValidationState.context.definitionPath.rfind("/std/ui/", 0) == 0;
   setupOut.hasStdNamespacedVectorAccessDefinition =
       setupOut.isStdNamespacedVectorAccessCall &&
-      (hasImportedDefinitionPath(resolveCalleePath(expr)) ||
-       hasDeclaredDefinitionPath(resolveCalleePath(expr)) ||
+      (nameResolver_.hasImportedDefinitionPath(nameResolver_.resolveCalleePath(expr)) ||
+       nameResolver_.hasDeclaredDefinitionPath(nameResolver_.resolveCalleePath(expr)) ||
        isStdlibVectorAccessWrapperDefinition);
   setupOut.isStdNamespacedMapAccessCall =
       !expr.isMethodCall &&
-      isStdNamespacedCanonicalKeyValueAccessPath(resolveCalleePath(expr));
+      isStdNamespacedCanonicalKeyValueAccessPath(nameResolver_.resolveCalleePath(expr));
   setupOut.hasStdNamespacedKeyValueAccessDefinition =
       setupOut.isStdNamespacedMapAccessCall &&
-      (hasImportedDefinitionPath(resolveCalleePath(expr)) ||
-       hasDeclaredDefinitionPath(resolveCalleePath(expr)));
+      (nameResolver_.hasImportedDefinitionPath(nameResolver_.resolveCalleePath(expr)) ||
+       nameResolver_.hasDeclaredDefinitionPath(nameResolver_.resolveCalleePath(expr)));
   setupOut.shouldAllowStdAccessCompatibilityFallback = false;
   if (setupOut.isStdNamespacedVectorAccessCall && expr.args.size() == 2) {
     size_t receiverIndex = 0;
@@ -174,7 +175,7 @@ bool SemanticsValidator::prepareExprCollectionDispatchSetup(
   }
   setupOut.isDirectStdNamespacedVectorCountWrapperKeyValueTarget =
       isStdNamespacedVectorCompatibilityDirectCall(
-          expr.isMethodCall, resolveCalleePath(expr), "count") &&
+          expr.isMethodCall, nameResolver_.resolveCalleePath(expr), "count") &&
       expr.args.size() == 1 && expr.args.front().kind == Expr::Kind::Call &&
       resolveKeyValueTarget(expr.args.front());
   const bool probesNamedStdNamespacedVectorUserReceiver =
@@ -185,17 +186,17 @@ bool SemanticsValidator::prepareExprCollectionDispatchSetup(
 
   if (!probesNamedStdNamespacedVectorUserReceiver) {
     if (const std::string stdNamespacedVectorCountDiagnosticMessage =
-        classifyStdNamespacedVectorCountDiagnosticMessage(
-            isInvisibleStdNamespacedVectorCompatibilityDirectCall(
-                expr.isMethodCall,
-                resolveCalleePath(expr),
-                "count",
-                hasVisibleCanonicalVectorHelperPath(
-                    canonicalVectorCompatibilityHelperPathOrFallback("count"))),
-            false,
-            false,
-            false,
-            false);
+            classifyStdNamespacedVectorCountDiagnosticMessage(
+                isInvisibleStdNamespacedVectorCompatibilityDirectCall(
+                    expr.isMethodCall,
+                    nameResolver_.resolveCalleePath(expr),
+                    "count",
+                    hasVisibleCanonicalVectorHelperPath(
+                        canonicalVectorCompatibilityHelperPathOrFallback("count"))),
+                false,
+                false,
+                false,
+                false);
         !stdNamespacedVectorCountDiagnosticMessage.empty()) {
       return failCollectionDispatchDiagnostic(
           stdNamespacedVectorCountDiagnosticMessage);
@@ -211,17 +212,16 @@ bool SemanticsValidator::prepareExprCollectionDispatchSetup(
        isSimpleCallName(expr, "at_unsafe") ||
        isSimpleCallName(expr, collection_helpers::kAtUnsafeRef)) &&
       isCanonicalKeyValueAccessOrTryAtHelperName(expr.name) &&
-      defMap_.find("/" + expr.name) == defMap_.end()) {
+      state_.defMap.find("/" + expr.name) == state_.defMap.end()) {
     std::string shadowedReceiverPath;
-    if (this->resolveDirectCallTemporaryAccessReceiverPath(
+    if (nameResolver_.resolveDirectCallTemporaryAccessReceiverPath(
             expr.args.front(), expr.name, shadowedReceiverPath) ||
-        this->resolveLeadingNonCollectionAccessReceiverPath(
-            params,
-            locals,
-            expr.args.front(),
-            expr.name,
-            dispatchResolvers,
-            shadowedReceiverPath)) {
+        nameResolver_.resolveLeadingNonCollectionAccessReceiverPath(params,
+                                                                    locals,
+                                                                    expr.args.front(),
+                                                                    expr.name,
+                                                                    dispatchResolvers,
+                                                                    shadowedReceiverPath)) {
       return failCollectionDispatchDiagnostic("unknown method: " +
                                               shadowedReceiverPath);
     }

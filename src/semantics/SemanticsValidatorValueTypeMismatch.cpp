@@ -1,9 +1,13 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 
 #include "AssignScalarTypeCheck.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 
+#include <algorithm>
+#include <array>
 #include <cctype>
 #include <functional>
 #include <vector>
@@ -136,16 +140,16 @@ enum class AssignCollectionFamily { None, Vector, Map, Soa };
 } // namespace
 
 std::string
-SemanticsValidator::valueTypeMismatch(const std::vector<ParameterInfo> &params,
-                                      const std::unordered_map<std::string, BindingInfo> &locals,
-                                      const Expr &value,
-                                      const std::string &expectedTypeText) {
+TypeCheckerExprs::valueTypeMismatch(const std::vector<ParameterInfo> &params,
+                                    const std::unordered_map<std::string, BindingInfo> &locals,
+                                    const Expr &value,
+                                    const std::string &expectedTypeText) {
   const std::string expectedType = normalizeBindingTypeName(expectedTypeText);
   if (expectedType.empty()) {
     return {};
   }
   const ReturnKind expectedKind = returnKindForTypeName(expectedType);
-  const ReturnKind actualKind = inferExprReturnKind(value, params, locals);
+  const ReturnKind actualKind = inference_.inferExprReturnKind(value, params, locals);
   if (expectedKind != ReturnKind::Unknown && expectedKind != ReturnKind::Array) {
     // Only a scalar kind of the same family converts (an `f32` into an `f64` element), as a binding does.
     const bool bothFloat =
@@ -161,12 +165,12 @@ SemanticsValidator::valueTypeMismatch(const std::vector<ParameterInfo> &params,
     return {};
   }
   const std::string expectedStruct =
-      resolveStructTypePath(expectedType, value.namespacePrefix, structNames_);
-  if (expectedStruct.empty() || structNames_.count(expectedStruct) == 0) {
+      resolveStructTypePath(expectedType, value.namespacePrefix, state_.structNames);
+  if (expectedStruct.empty() || state_.structNames.count(expectedStruct) == 0) {
     return {};
   }
-  const std::string actualStruct = inferStructReturnPath(value, params, locals);
-  if (structNames_.count(actualStruct) > 0) {
+  const std::string actualStruct = inference_.inferStructReturnPath(value, params, locals);
+  if (state_.structNames.count(actualStruct) > 0) {
     if (actualStruct != expectedStruct) {
       return actualStruct.front() == '/' ? actualStruct.substr(1) : actualStruct;
     }
@@ -181,23 +185,23 @@ SemanticsValidator::valueTypeMismatch(const std::vector<ParameterInfo> &params,
   return {};
 }
 
-bool SemanticsValidator::checkIndexedAssignmentTarget(
+bool TypeCheckerExprs::checkIndexedAssignmentTarget(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr) {
   (void)params;
   (void)locals;
   const Expr &target = expr.args.front();
-  const std::string &definitionPath = currentValidationState_.context.definitionPath;
-  noteVectorElementPlaces(definitionPath, target, false, vectorElementPlaceSites_);
+  const std::string &definitionPath = state_.currentValidationState.context.definitionPath;
+  noteVectorElementPlaces(definitionPath, target, false, state_.vectorElementPlaceSites);
   if (!isStdlibVectorElementRead(target)) {
     return true;
   }
-  vectorElementPlaceSites_.addAssignedElement(definitionPath, target);
+  state_.vectorElementPlaceSites.addAssignedElement(definitionPath, target);
   return true;
 }
 
-bool SemanticsValidator::validateAssignmentValueType(
+bool TypeCheckerExprs::validateAssignmentValueType(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -227,12 +231,12 @@ bool SemanticsValidator::validateAssignmentValueType(
     if (normalized.empty()) {
       return {};
     }
-    std::string resolved = resolveStructTypePath(normalized, scope, structNames_);
+    std::string resolved = resolveStructTypePath(normalized, scope, state_.structNames);
     if (!resolved.empty()) {
       return resolved;
     }
     if (!namespacePrefix.empty() && scope != namespacePrefix) {
-      resolved = resolveStructTypePath(normalized, namespacePrefix, structNames_);
+      resolved = resolveStructTypePath(normalized, namespacePrefix, state_.structNames);
       if (!resolved.empty()) {
         return resolved;
       }
@@ -241,18 +245,21 @@ bool SemanticsValidator::validateAssignmentValueType(
       auto checkAliasMap =
           [&](const std::unordered_map<std::string, std::string> &aliases) -> std::string {
         const auto it = aliases.find(normalized);
-        if (it != aliases.end() && structNames_.count(it->second) > 0) {
+        if (it != aliases.end() && state_.structNames.count(it->second) > 0) {
           return it->second;
         }
         return {};
       };
-      if (std::string aliasPath = checkAliasMap(directImportAliases_); !aliasPath.empty()) {
+      if (std::string aliasPath = checkAliasMap(nameResolver_.directImportAliases());
+          !aliasPath.empty()) {
         return aliasPath;
       }
-      if (std::string aliasPath = checkAliasMap(transitiveImportAliases_); !aliasPath.empty()) {
+      if (std::string aliasPath = checkAliasMap(nameResolver_.transitiveImportAliases());
+          !aliasPath.empty()) {
         return aliasPath;
       }
-      if (std::string aliasPath = checkAliasMap(importAliases_); !aliasPath.empty()) {
+      if (std::string aliasPath = checkAliasMap(nameResolver_.importAliases());
+          !aliasPath.empty()) {
         return aliasPath;
       }
     }
@@ -311,9 +318,9 @@ bool SemanticsValidator::validateAssignmentValueType(
     if (structPath.empty()) {
       return false;
     }
-    if (const auto defIt = defMap_.find(structPath); defIt != defMap_.end() &&
-                                                     defIt->second != nullptr &&
-                                                     !defIt->second->instanceOfTemplate.empty()) {
+    if (const auto defIt = state_.defMap.find(structPath);
+        defIt != state_.defMap.end() && defIt->second != nullptr &&
+        !defIt->second->instanceOfTemplate.empty()) {
       const std::string &tmpl = defIt->second->instanceOfTemplate;
       const auto &tArgs = defIt->second->instanceTemplateArgs;
       if ((tmpl == "/std/collections/vector/Vector" ||
@@ -338,20 +345,20 @@ bool SemanticsValidator::validateAssignmentValueType(
       }
     }
     std::string elemType;
-    if (extractCollectionVectorElementTypeFromStructPath(structPath, elemType)) {
+    if (nameResolver_.extractCollectionVectorElementTypeFromStructPath(structPath, elemType)) {
       familyOut = AssignCollectionFamily::Vector;
       argsOut = {elemType};
       return true;
     }
     std::string keyType;
     std::string valueType;
-    if (extractExperimentalKeyValueFieldTypesFromStructPath(
+    if (nameResolver_.extractExperimentalKeyValueFieldTypesFromStructPath(
             structPath, keyType, valueType, false)) {
       familyOut = AssignCollectionFamily::Map;
       argsOut = {keyType, valueType};
       return true;
     }
-    if (extractExperimentalSoaVectorElementTypeFromStructPath(structPath, elemType)) {
+    if (nameResolver_.extractExperimentalSoaVectorElementTypeFromStructPath(structPath, elemType)) {
       familyOut = AssignCollectionFamily::Soa;
       argsOut = {elemType};
       return true;
@@ -372,8 +379,8 @@ bool SemanticsValidator::validateAssignmentValueType(
     }
     concreteStructOut = resolveStructPathWithAliases(normalized, namespacePrefix);
     if (!concreteStructOut.empty()) {
-      if (const auto defIt = defMap_.find(concreteStructOut);
-          defIt != defMap_.end() && defIt->second != nullptr &&
+      if (const auto defIt = state_.defMap.find(concreteStructOut);
+          defIt != state_.defMap.end() && defIt->second != nullptr &&
           !defIt->second->instanceOfTemplate.empty() &&
           !defIt->second->instanceTemplateArgs.empty()) {
         templateBaseOut = defIt->second->instanceOfTemplate;
@@ -393,7 +400,8 @@ bool SemanticsValidator::validateAssignmentValueType(
       } else {
         std::string resolvedBase = resolveTypePath(normBase, namespacePrefix);
         if (normBase.find('/') == std::string::npos) {
-          if (auto aliasIt = importAliases_.find(normBase); aliasIt != importAliases_.end()) {
+          if (auto aliasIt = nameResolver_.importAliases().find(normBase);
+              aliasIt != nameResolver_.importAliases().end()) {
             resolvedBase = aliasIt->second;
           }
         }
@@ -528,7 +536,7 @@ bool SemanticsValidator::validateAssignmentValueType(
 
   auto resolveDereferenceTargetTypeText = [&](const Expr &pointerExpr) -> std::string {
     BindingInfo ptrBinding;
-    if (inferBuiltinPointerBinding(pointerExpr, params, locals, ptrBinding) &&
+    if (inference_.inferBuiltinPointerBinding(pointerExpr, params, locals, ptrBinding) &&
         (ptrBinding.typeName == "Pointer" || ptrBinding.typeName == "Reference") &&
         !ptrBinding.typeTemplateArg.empty()) {
       return ptrBinding.typeTemplateArg;
@@ -544,7 +552,7 @@ bool SemanticsValidator::validateAssignmentValueType(
     if (pointerExpr.kind == Expr::Kind::Call && pointerExpr.isFieldAccess &&
         pointerExpr.args.size() == 1) {
       BindingInfo fieldBinding;
-      if (resolveStructFieldBinding(
+      if (nameResolver_.resolveStructFieldBinding(
               params, locals, pointerExpr.args.front(), pointerExpr.name, fieldBinding)) {
         const std::string norm = normalizeBindingTypeName(fieldBinding.typeName);
         if ((norm == "Pointer" || norm == "Reference") && !fieldBinding.typeTemplateArg.empty()) {
@@ -553,24 +561,24 @@ bool SemanticsValidator::validateAssignmentValueType(
       }
     }
     std::string ptrQueryText;
-    if (inferQueryExprTypeText(pointerExpr, params, locals, ptrQueryText) &&
+    if (inference_.inferQueryExprTypeText(pointerExpr, params, locals, ptrQueryText) &&
         !ptrQueryText.empty()) {
       const std::string unwrapped = unwrapReferencePointerTypeText(ptrQueryText);
       if (unwrapped != ptrQueryText && !unwrapped.empty()) {
         return unwrapped;
       }
     }
-    return inferStructReturnPointerTargetTypeText(pointerExpr, params, locals);
+    return inference_.inferStructReturnPointerTargetTypeText(pointerExpr, params, locals);
   };
 
   auto resolveIndexedElementTypeText = [&](const Expr &indexedExpr) -> std::string {
     std::string queried;
-    if (inferQueryExprTypeText(indexedExpr, params, locals, queried) && !queried.empty() &&
-        queried != "array") {
+    if (inference_.inferQueryExprTypeText(indexedExpr, params, locals, queried) &&
+        !queried.empty() && queried != "array") {
       return queried;
     }
     BindingInfo elemInfo;
-    if (inferBindingTypeFromInitializer(indexedExpr, params, locals, elemInfo) &&
+    if (inference_.inferBindingTypeFromInitializer(indexedExpr, params, locals, elemInfo) &&
         !elemInfo.typeName.empty() &&
         !(elemInfo.typeName == "array" && elemInfo.typeTemplateArg.empty())) {
       return formatBindingType(elemInfo);
@@ -581,7 +589,7 @@ bool SemanticsValidator::validateAssignmentValueType(
     const Expr &receiver = indexedExpr.args.front();
     const BuiltinCollectionDispatchResolverAdapters adapters;
     const BuiltinCollectionDispatchResolvers resolvers =
-        makeBuiltinCollectionDispatchResolvers(params, locals, adapters);
+        nameResolver_.makeBuiltinCollectionDispatchResolvers(params, locals, adapters);
     std::string elemType;
     if (resolvers.resolveVectorTarget(receiver, elemType) ||
         resolvers.resolveCollectionVectorTarget(receiver, elemType) ||
@@ -614,7 +622,7 @@ bool SemanticsValidator::validateAssignmentValueType(
     } else if (receiver.kind == Expr::Kind::Call && receiver.isFieldAccess &&
                receiver.args.size() == 1) {
       BindingInfo fieldBinding;
-      if (resolveStructFieldBinding(
+      if (nameResolver_.resolveStructFieldBinding(
               params, locals, receiver.args.front(), receiver.name, fieldBinding)) {
         if (std::string elem = extractFromContainerTypeText(formatBindingType(fieldBinding));
             !elem.empty()) {
@@ -629,17 +637,17 @@ bool SemanticsValidator::validateAssignmentValueType(
   if (expectedTypeText.empty() && soaFieldViewReceiver != nullptr && !soaFieldViewName.empty()) {
     const BuiltinCollectionDispatchResolverAdapters adapters;
     const BuiltinCollectionDispatchResolvers resolvers =
-        makeBuiltinCollectionDispatchResolvers(params, locals, adapters);
+        nameResolver_.makeBuiltinCollectionDispatchResolvers(params, locals, adapters);
     std::string soaElemType;
     if (resolvers.resolveSoaVectorTarget(*soaFieldViewReceiver, soaElemType)) {
       const std::string soaStruct = resolveStructTypePath(
-          normalizeBindingTypeName(soaElemType), expr.namespacePrefix, structNames_);
-      if (auto it = defMap_.find(soaStruct);
-          !soaStruct.empty() && it != defMap_.end() && it->second != nullptr) {
+          normalizeBindingTypeName(soaElemType), expr.namespacePrefix, state_.structNames);
+      if (auto it = state_.defMap.find(soaStruct);
+          !soaStruct.empty() && it != state_.defMap.end() && it->second != nullptr) {
         for (const auto &stmt : it->second->statements) {
           if (stmt.isBinding && stmt.name == soaFieldViewName) {
             BindingInfo fieldInfo;
-            if (resolveStructFieldBinding(*it->second, stmt, fieldInfo)) {
+            if (inference_.resolveStructFieldBinding(*it->second, stmt, fieldInfo)) {
               expectedTypeText = formatBindingType(fieldInfo);
             }
             break;
@@ -669,15 +677,18 @@ bool SemanticsValidator::validateAssignmentValueType(
     }
   }
 
-  const ReturnKind actualKind = inferExprReturnKind(rhs, params, locals);
+  const ReturnKind actualKind = inference_.inferExprReturnKind(rhs, params, locals);
   ResultTypeInfo actualResultInfo;
   const bool actualIsResult =
-      resolveResultTypeForExpr(rhs, params, locals, actualResultInfo) && actualResultInfo.isResult;
-  const std::string actualStruct = inferStructReturnPath(rhs, params, locals);
+      inference_.resolveResultTypeForExpr(rhs, params, locals, actualResultInfo) &&
+      actualResultInfo.isResult;
+  const std::string actualStruct = inference_.inferStructReturnPath(rhs, params, locals);
   BindingInfo actualBinding;
-  const bool hasActualBinding = inferBindingTypeFromInitializer(rhs, params, locals, actualBinding);
+  const bool hasActualBinding =
+      inference_.inferBindingTypeFromInitializer(rhs, params, locals, actualBinding);
   std::string actualQueryText;
-  const bool hasActualQueryText = inferQueryExprTypeText(rhs, params, locals, actualQueryText);
+  const bool hasActualQueryText =
+      inference_.inferQueryExprTypeText(rhs, params, locals, actualQueryText);
 
   std::string actualTypeText;
   if (actualIsResult) {
@@ -685,7 +696,7 @@ bool SemanticsValidator::validateAssignmentValueType(
         actualResultInfo.hasValue
             ? ("Result<" + actualResultInfo.valueType + ", " + actualResultInfo.errorType + ">")
             : ("Result<" + actualResultInfo.errorType + ">");
-  } else if (!actualStruct.empty() && structNames_.count(actualStruct) > 0) {
+  } else if (!actualStruct.empty() && state_.structNames.count(actualStruct) > 0) {
     actualTypeText = actualStruct;
   } else if (hasActualBinding && !actualBinding.typeName.empty() &&
              !(actualBinding.typeName == "array" && actualBinding.typeTemplateArg.empty())) {
@@ -710,15 +721,15 @@ bool SemanticsValidator::validateAssignmentValueType(
 
   if (!expectedTypeText.empty() && !actualTypeText.empty()) {
     if (!canonicalTypesCompatible(expectedTypeText, actualTypeText)) {
-      return failExprDiagnostic(expr,
-                                "assign value type mismatch: expected " +
-                                    formatDisplayType(expectedTypeText) + ", got " +
-                                    formatDisplayType(actualTypeText));
+      return diagnostics_.failExprDiagnostic(expr,
+                                             "assign value type mismatch: expected " +
+                                                 formatDisplayType(expectedTypeText) + ", got " +
+                                                 formatDisplayType(actualTypeText));
     }
     return true;
   }
 
-  ReturnKind fallbackTargetKind = inferExprReturnKind(target, params, locals);
+  ReturnKind fallbackTargetKind = inference_.inferExprReturnKind(target, params, locals);
   if (!expectedTypeText.empty()) {
     bool isBareResult = false;
     std::vector<std::string> resultArgs;
@@ -738,17 +749,108 @@ bool SemanticsValidator::validateAssignmentValueType(
   }
 
   if (actualIsResult && fallbackTargetKind != ReturnKind::Unknown && expectedTypeText.empty()) {
-    return failExprDiagnostic(expr,
-                              "assign value type mismatch: expected " +
-                                  std::string(assignKindDisplayName(fallbackTargetKind) != nullptr
-                                                  ? assignKindDisplayName(fallbackTargetKind)
-                                                  : "value") +
-                                  ", got " + actualTypeText);
+    return diagnostics_.failExprDiagnostic(
+        expr,
+        "assign value type mismatch: expected " +
+            std::string(assignKindDisplayName(fallbackTargetKind) != nullptr
+                            ? assignKindDisplayName(fallbackTargetKind)
+                            : "value") +
+            ", got " + actualTypeText);
   }
 
   if (const auto message =
           assignScalarTypeMismatchMessage(fallbackTargetKind, referenceFieldKind, actualKind)) {
-    return failExprDiagnostic(expr, *message);
+    return diagnostics_.failExprDiagnostic(expr, *message);
+  }
+  return true;
+}
+
+bool TypeCheckerExprs::validateAssignedMapConstructorValue(
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const Expr &expr,
+    const BindingInfo *targetBinding) {
+  if (expr.args[1].kind != Expr::Kind::Call || expr.args[1].args.empty() ||
+      expr.args[1].args.size() % 2 != 0) {
+    return true;
+  }
+  const std::string rhsPath = nameResolver_.resolveCalleePath(expr.args[1]);
+  std::string constructorPath = rhsPath;
+  if (constructorPath.empty() || !isResolvedKeyValueConstructorPath(constructorPath)) {
+    return true;
+  }
+  {
+    // Entry-pack constructor arguments are whole entries, not
+    // alternating key/value scalars; skip the pairwise check.
+    const StdlibSurfaceMetadata *entryMetadata = keyValueHelperSurfaceMetadataLocal();
+    const auto isEntryConstructorArg = [&](const Expr &argExpr) {
+      return entryMetadata != nullptr && argExpr.kind == Expr::Kind::Call &&
+             !argExpr.isMethodCall && !argExpr.name.empty() &&
+             resolveStdlibSurfaceMemberName(*entryMetadata, argExpr.name) == "entry";
+    };
+    if (std::all_of(expr.args[1].args.begin(), expr.args[1].args.end(), isEntryConstructorArg)) {
+      return true;
+    }
+  }
+  if (targetBinding == nullptr) {
+    return true;
+  }
+  std::string keyType;
+  std::string valueType;
+  if (!extractKeyValueCollectionTypes(*targetBinding, keyType, valueType)) {
+    return true;
+  }
+  const std::array<std::string, 2> expectedTypes = {keyType, valueType};
+  auto argumentMatchesExpectedType =
+      [&](const Expr &arg, const std::string &expectedType, std::string &actualTypeOut) {
+        actualTypeOut.clear();
+        const std::string normalizedExpected = normalizeBindingTypeName(expectedType);
+        if (normalizedExpected.empty()) {
+          return true;
+        }
+        const std::string primitiveType = inferPrimitiveBindingTypeFromInitializer(arg);
+        if (!primitiveType.empty()) {
+          actualTypeOut = primitiveType;
+          return normalizeBindingTypeName(primitiveType) == normalizedExpected;
+        }
+        const ReturnKind expectedKind = returnKindForTypeName(normalizedExpected);
+        if (expectedKind != ReturnKind::Unknown) {
+          const ReturnKind actualKind = inference_.inferExprReturnKind(arg, params, locals);
+          if (actualKind != ReturnKind::Unknown) {
+            actualTypeOut = typeNameForReturnKind(actualKind);
+            return actualKind == expectedKind;
+          }
+        }
+        std::string inferredTypeText;
+        if (inference_.inferQueryExprTypeText(arg, params, locals, inferredTypeText) &&
+            !inferredTypeText.empty()) {
+          actualTypeOut = inferredTypeText;
+          return normalizeBindingTypeName(inferredTypeText) == normalizedExpected;
+        }
+        const std::string actualStructPath = inference_.inferStructReturnPath(arg, params, locals);
+        if (!actualStructPath.empty()) {
+          actualTypeOut = actualStructPath;
+          const std::string expectedStructPath =
+              resolveStructTypePath(expectedType, expr.namespacePrefix, state_.structNames);
+          if (!expectedStructPath.empty()) {
+            return actualStructPath == expectedStructPath;
+          }
+          return normalizeBindingTypeName(actualStructPath) == normalizedExpected;
+        }
+        return true;
+      };
+  for (size_t argIndex = 0; argIndex < expr.args[1].args.size(); ++argIndex) {
+    const std::string &expectedType = expectedTypes[argIndex % 2];
+    std::string actualType;
+    if (argumentMatchesExpectedType(expr.args[1].args[argIndex], expectedType, actualType)) {
+      continue;
+    }
+    std::string message = "argument type mismatch for " + constructorPath + " parameter " +
+                          (argIndex % 2 == 0 ? "key" : "value") + ": expected " + expectedType;
+    if (!actualType.empty()) {
+      message += " got " + actualType;
+    }
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   }
   return true;
 }

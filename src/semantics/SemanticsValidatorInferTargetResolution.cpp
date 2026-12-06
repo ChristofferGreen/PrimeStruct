@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 
 #include <string_view>
@@ -13,7 +13,7 @@ bool isDirectInferMapConstructorPath(std::string_view resolvedCandidate) {
 
 } // namespace
 
-bool SemanticsValidator::resolveInferArgsPackCountTarget(
+bool NameResolver::resolveInferArgsPackCountTarget(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &target,
@@ -34,9 +34,9 @@ bool SemanticsValidator::resolveInferArgsPackCountTarget(
   return false;
 }
 
-bool SemanticsValidator::extractInferExperimentalKeyValueFieldTypes(const BindingInfo &binding,
-                                                               std::string &keyTypeOut,
-                                                               std::string &valueTypeOut) const {
+bool NameResolver::extractInferExperimentalKeyValueFieldTypes(const BindingInfo &binding,
+                                                              std::string &keyTypeOut,
+                                                              std::string &valueTypeOut) const {
   auto extractFromTypeText = [&](std::string normalizedType) -> bool {
     while (true) {
       std::string base;
@@ -78,7 +78,7 @@ bool SemanticsValidator::extractInferExperimentalKeyValueFieldTypes(const Bindin
   return extractFromTypeText(normalizeBindingTypeName(binding.typeName + "<" + binding.typeTemplateArg + ">"));
 }
 
-bool SemanticsValidator::resolveInferExperimentalKeyValueTarget(
+bool NameResolver::resolveInferExperimentalKeyValueTarget(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &target,
@@ -109,16 +109,16 @@ bool SemanticsValidator::resolveInferExperimentalKeyValueTarget(
     }
   }
 
-  auto defIt = defMap_.find(resolvedTarget);
-  if (defIt == defMap_.end() || !defIt->second) {
+  auto defIt = state_.defMap.find(resolvedTarget);
+  if (defIt == state_.defMap.end() || !defIt->second) {
     return false;
   }
   BindingInfo inferredReturn;
-  return inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
+  return host_.inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
          extractInferExperimentalKeyValueFieldTypes(inferredReturn, keyTypeOut, valueTypeOut);
 }
 
-bool SemanticsValidator::resolveInferExperimentalKeyValueValueTarget(
+bool NameResolver::resolveInferExperimentalKeyValueValueTarget(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &target,
@@ -151,12 +151,12 @@ bool SemanticsValidator::resolveInferExperimentalKeyValueValueTarget(
     return false;
   }
 
-  auto defIt = defMap_.find(resolveCalleePath(target));
-  if (defIt == defMap_.end() || !defIt->second) {
+  auto defIt = state_.defMap.find(resolveCalleePath(target));
+  if (defIt == state_.defMap.end() || !defIt->second) {
     return false;
   }
   BindingInfo inferredReturn;
-  return inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
+  return host_.inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
          extractValueBinding(inferredReturn);
 }
 

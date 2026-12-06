@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeChecker.h"
+#include "NameResolver.h"
 
 #include <algorithm>
 #include <array>
@@ -9,8 +10,8 @@
 
 namespace primec::semantics {
 
-bool SemanticsValidator::buildParameters() {
-  entryArgsName_.clear();
+bool TypeChecker::buildParameters() {
+  state_.entryArgsName.clear();
   struct HelperSuffixInfo {
     std::string_view suffix;
     std::string_view placement;
@@ -78,7 +79,7 @@ bool SemanticsValidator::buildParameters() {
     if (!def.isNested) {
       return false;
     }
-    if (structNames_.count(def.fullPath) > 0) {
+    if (state_.structNames.count(def.fullPath) > 0) {
       return false;
     }
     const size_t slash = def.fullPath.find_last_of('/');
@@ -86,7 +87,7 @@ bool SemanticsValidator::buildParameters() {
       return false;
     }
     const std::string parent = def.fullPath.substr(0, slash);
-    if (structNames_.count(parent) == 0) {
+    if (state_.structNames.count(parent) == 0) {
       return false;
     }
     parentOut = parent;
@@ -101,8 +102,8 @@ bool SemanticsValidator::buildParameters() {
     return false;
   };
 
-  for (const auto &def : program_.definitions) {
-    DefinitionContextScope definitionScope(*this, def);
+  for (const auto &def : state_.program.definitions) {
+    SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
     ValidationState definitionValidationState;
     definitionValidationState.context.definitionPath = def.fullPath;
     for (const auto &transform : def.transforms) {
@@ -112,14 +113,15 @@ bool SemanticsValidator::buildParameters() {
         definitionValidationState.context.definitionIsUnsafe = true;
       } else if (transform.name == "return" && transform.templateArgs.size() == 1) {
         ResultTypeInfo resultInfo;
-        if (resolveResultTypeFromTypeName(transform.templateArgs.front(), resultInfo)) {
+        if (inference_.resolveResultTypeFromTypeName(transform.templateArgs.front(), resultInfo)) {
           definitionValidationState.context.resultType = std::move(resultInfo);
         }
       }
     }
     definitionValidationState.context.activeEffects =
-        effectChecker_.resolveEffects(def.transforms, def.fullPath == entryPath_);
-    ValidationStateScope validationContextScope(*this, std::move(definitionValidationState));
+        effectChecker_.resolveEffects(def.transforms, def.fullPath == state_.entryPath);
+    ValidationStateScope validationContextScope(state_.currentValidationState,
+                                                std::move(definitionValidationState));
     std::unordered_set<std::string> seen;
     std::vector<ParameterInfo> params;
     params.reserve(def.parameters.size());
@@ -130,7 +132,8 @@ bool SemanticsValidator::buildParameters() {
       return binding.typeName + "<" + binding.typeTemplateArg + ">";
     };
     auto defaultResolvesToDefinition = [&](const Expr &candidate) -> bool {
-      return candidate.kind == Expr::Kind::Call && defMap_.find(resolveCalleePath(candidate)) != defMap_.end();
+      return candidate.kind == Expr::Kind::Call &&
+             state_.defMap.find(nameResolver_.resolveCalleePath(candidate)) != state_.defMap.end();
     };
     auto typeTextIsExperimentalKeyValue = [](const std::string &typeText) {
       std::string normalizedType = normalizeBindingTypeName(typeText);
@@ -149,9 +152,8 @@ bool SemanticsValidator::buildParameters() {
         return true;
       }
       ResultTypeInfo resultInfo;
-      return resolveResultTypeFromTypeName(typeText, resultInfo) &&
-             resultInfo.hasValue &&
-             typeTextIsExperimentalKeyValue(resultInfo.valueType);
+      return inference_.resolveResultTypeFromTypeName(typeText, resultInfo) &&
+             resultInfo.hasValue && typeTextIsExperimentalKeyValue(resultInfo.valueType);
     };
     auto bindingCarriesExperimentalKeyValue = [&](const BindingInfo &binding) {
       return typeTextCarriesExperimentalKeyValue(bindingTypeText(binding));
@@ -206,7 +208,7 @@ bool SemanticsValidator::buildParameters() {
       if (isBuiltinResultOkPayloadCall(candidate)) {
         return isAllowedExperimentalKeyValueDefaultExpr(candidate.args.back());
       }
-      const std::string resolvedPath = resolveCalleePath(candidate);
+      const std::string resolvedPath = nameResolver_.resolveCalleePath(candidate);
       const bool isDirectExperimentalKeyValueConstructor = isResolvedExperimentalKeyValueConstructorPath(resolvedPath);
       if (isDirectExperimentalKeyValueConstructor) {
         return true;
@@ -223,7 +225,7 @@ bool SemanticsValidator::buildParameters() {
           if (expr.kind != Expr::Kind::Call) {
             return false;
           }
-          const std::string resolvedExprPath = resolveCalleePath(expr);
+          const std::string resolvedExprPath = nameResolver_.resolveCalleePath(expr);
           if (isResolvedExperimentalKeyValueConstructorPath(resolvedExprPath)) {
             return true;
           }
@@ -247,10 +249,10 @@ bool SemanticsValidator::buildParameters() {
             return true;
           }
           BindingInfo argBinding;
-          return (inferBindingTypeFromInitializer(argExpr, {}, {}, argBinding) &&
+          return (inference_.inferBindingTypeFromInitializer(argExpr, {}, {}, argBinding) &&
                   bindingCarriesExperimentalKeyValue(argBinding)) ||
                  (tryInferBindingTypeFromInitializer(
-                      argExpr, {}, {}, argBinding, hasAnyMathImport()) &&
+                      argExpr, {}, {}, argBinding, nameResolver_.hasAnyMathImport()) &&
                   bindingCarriesExperimentalKeyValue(argBinding));
         };
         auto stripSpecialization = [](std::string path) {
@@ -261,26 +263,26 @@ bool SemanticsValidator::buildParameters() {
           return path;
         };
         auto findDefinitionForCallPath = [&](const std::string &path) {
-          auto it = defMap_.find(path);
-          if (it != defMap_.end()) {
+          auto it = state_.defMap.find(path);
+          if (it != state_.defMap.end()) {
             return it;
           }
           const std::string basePath = stripSpecialization(path);
-          it = defMap_.find(basePath);
-          if (it != defMap_.end()) {
+          it = state_.defMap.find(basePath);
+          if (it != state_.defMap.end()) {
             return it;
           }
           const std::string specializedPrefix = basePath + "__t";
-          return std::find_if(defMap_.begin(), defMap_.end(), [&](const auto &entry) {
+          return std::find_if(state_.defMap.begin(), state_.defMap.end(), [&](const auto &entry) {
             return entry.first.rfind(specializedPrefix, 0) == 0;
           });
         };
         auto defIt = findDefinitionForCallPath(resolvedPath);
-        if (defIt == defMap_.end()) {
+        if (defIt == state_.defMap.end()) {
           defIt = findDefinitionForCallPath(candidate.name);
         }
         const bool returnsExperimentalKeyValue =
-            defIt != defMap_.end() && defIt->second != nullptr &&
+            defIt != state_.defMap.end() && defIt->second != nullptr &&
             std::any_of(defIt->second->transforms.begin(),
                         defIt->second->transforms.end(),
                         [&](const Transform &transform) {
@@ -292,7 +294,7 @@ bool SemanticsValidator::buildParameters() {
           return true;
         }
         const bool returnsSingleParameterValue =
-            defIt != defMap_.end() && defIt->second != nullptr &&
+            defIt != state_.defMap.end() && defIt->second != nullptr &&
             defIt->second->parameters.size() == 1 &&
             std::any_of(defIt->second->transforms.begin(),
                         defIt->second->transforms.end(),
@@ -306,12 +308,12 @@ bool SemanticsValidator::buildParameters() {
                           std::string paramParseError;
                           if (!parseBindingInfo(defIt->second->parameters.front(),
                                                 defIt->second->namespacePrefix,
-                                                structNames_,
-                                                importAliases_,
+                                                state_.structNames,
+                                                nameResolver_.importAliases(),
                                                 paramBinding,
                                                 paramRestrictType,
                                                 paramParseError,
-                                                &sumNames_)) {
+                                                &state_.sumNames)) {
                             return false;
                           }
                           return normalizeBindingTypeName(transform.templateArgs.front()) ==
@@ -321,7 +323,7 @@ bool SemanticsValidator::buildParameters() {
           return true;
         }
         const bool returnsTemplateParam =
-            defIt != defMap_.end() && defIt->second != nullptr &&
+            defIt != state_.defMap.end() && defIt->second != nullptr &&
             std::any_of(defIt->second->transforms.begin(),
                         defIt->second->transforms.end(),
                         [](const Transform &transform) {
@@ -334,16 +336,17 @@ bool SemanticsValidator::buildParameters() {
         }
       }
       BindingInfo inferredBinding;
-      if (!inferBindingTypeFromInitializer(candidate, {}, {}, inferredBinding) ||
+      if (!inference_.inferBindingTypeFromInitializer(candidate, {}, {}, inferredBinding) ||
           !bindingCarriesExperimentalKeyValue(inferredBinding)) {
         BindingInfo fallbackBinding;
-        if (!tryInferBindingTypeFromInitializer(candidate, {}, {}, fallbackBinding, hasAnyMathImport()) ||
+        if (!tryInferBindingTypeFromInitializer(
+                candidate, {}, {}, fallbackBinding, nameResolver_.hasAnyMathImport()) ||
             !bindingCarriesExperimentalKeyValue(fallbackBinding)) {
           return false;
         }
         inferredBinding = std::move(fallbackBinding);
       }
-      if (defMap_.find(resolvedPath) != defMap_.end()) {
+      if (state_.defMap.find(resolvedPath) != state_.defMap.end()) {
         return true;
       }
       if (!isDirectExperimentalKeyValueConstructor) {
@@ -353,7 +356,7 @@ bool SemanticsValidator::buildParameters() {
     };
     for (const auto &param : def.parameters) {
       auto failParameterDiagnostic = [&](std::string message) -> bool {
-        return failExprDiagnostic(param, std::move(message));
+        return diagnostics_.failExprDiagnostic(param, std::move(message));
       };
       if (!param.isBinding) {
         return failParameterDiagnostic("parameters must use binding syntax: " +
@@ -368,10 +371,17 @@ bool SemanticsValidator::buildParameters() {
       }
       BindingInfo binding;
       std::optional<std::string> restrictType;
-      if (!parseBindingInfo(param, def.namespacePrefix, structNames_, importAliases_, binding,
-                            restrictType, error_, &sumNames_, nullptr,
+      if (!parseBindingInfo(param,
+                            def.namespacePrefix,
+                            state_.structNames,
+                            nameResolver_.importAliases(),
+                            binding,
+                            restrictType,
+                            diagnostics_.error(),
+                            &state_.sumNames,
+                            nullptr,
                             /*allowCapabilityArg=*/true)) {
-        return failExprDiagnostic(param, error_);
+        return diagnostics_.failExprDiagnostic(param, diagnostics_.error());
       }
       if (binding.typeName == "uninitialized") {
         return failParameterDiagnostic(
@@ -399,10 +409,12 @@ bool SemanticsValidator::buildParameters() {
         const bool isCopy = binding.isCopy;
         const bool isMove = binding.isMove;
         BindingInfo inferredBinding;
-        if (inferBindingTypeFromInitializer(param.args.front(), {}, {}, inferredBinding, &param)) {
+        if (inference_.inferBindingTypeFromInitializer(
+                param.args.front(), {}, {}, inferredBinding, &param)) {
           binding = std::move(inferredBinding);
         } else {
-          (void)tryInferBindingTypeFromInitializer(param.args.front(), {}, {}, binding, hasAnyMathImport());
+          (void)tryInferBindingTypeFromInitializer(
+              param.args.front(), {}, {}, binding, nameResolver_.hasAnyMathImport());
         }
         binding.isCopy = isCopy;
         binding.isMove = isMove;
@@ -412,8 +424,8 @@ bool SemanticsValidator::buildParameters() {
         binding.typeName = "Reference";
         binding.typeTemplateArg = parentPath;
       }
-      if (!validateBuiltinComparableKeyType(binding, &def.templateArgs, error_)) {
-        return failExprDiagnostic(param, error_);
+      if (!validateBuiltinComparableKeyType(binding, &def.templateArgs, diagnostics_.error())) {
+        return diagnostics_.failExprDiagnostic(param, diagnostics_.error());
       }
       std::string argsPackElementType;
       if (getArgsPackElementType(binding, argsPackElementType)) {
@@ -449,7 +461,7 @@ bool SemanticsValidator::buildParameters() {
     }
     bool sawMut = false;
     auto failBuildParameterDefinitionDiagnostic = [&](std::string message) -> bool {
-      return failDefinitionDiagnostic(def, std::move(message));
+      return diagnostics_.failDefinitionDiagnostic(def, std::move(message));
     };
     for (const auto &transform : def.transforms) {
       if (transform.name != "mut") {
@@ -520,13 +532,13 @@ bool SemanticsValidator::buildParameters() {
       info.binding.isMutable = sawMut;
       params.insert(params.begin(), std::move(info));
     }
-    if (def.fullPath == entryPath_) {
+    if (def.fullPath == state_.entryPath) {
       if (params.size() == 1 && params.front().binding.typeName == "array" &&
           params.front().binding.typeTemplateArg == "string") {
-        entryArgsName_ = params.front().name;
+        state_.entryArgsName = params.front().name;
       }
     }
-    paramsByDef_[def.fullPath] = std::move(params);
+    state_.paramsByDef[def.fullPath] = std::move(params);
   }
   return true;
 }

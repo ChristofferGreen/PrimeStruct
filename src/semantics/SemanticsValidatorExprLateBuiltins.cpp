@@ -1,10 +1,10 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
 
 #include "primec/support/BuiltinGenericTypes.h"
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateExprLateBuiltins(
+bool TypeCheckerExprs::validateExprLateBuiltins(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -14,7 +14,7 @@ bool SemanticsValidator::validateExprLateBuiltins(
     bool &handledOut) {
   handledOut = false;
   // `File<Mode>(path)` stays the builtin handle next to a user struct named `File`.
-  if (defMap_.find(resolved) != defMap_.end() && !resolvedMethod &&
+  if (state_.defMap.find(resolved) != state_.defMap.end() && !resolvedMethod &&
       !(isSimpleCallName(expr, "File") &&
         isBuiltinFileHandleCall(expr.templateArgs.size(), resolved))) {
     return true;

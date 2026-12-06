@@ -837,4 +837,186 @@ bool parseBindingInfo(const Expr &expr,
   return true;
 }
 
+bool isParam(const std::vector<ParameterInfo> &params, const std::string &name) {
+  for (const auto &param : params) {
+    if (param.name == name) {
+      return true;
+    }
+  }
+  return false;
+}
+
+std::string typeNameForReturnKind(ReturnKind kind) {
+  switch (kind) {
+  case ReturnKind::Int:
+    return "i32";
+  case ReturnKind::Int64:
+    return "i64";
+  case ReturnKind::UInt64:
+    return "u64";
+  case ReturnKind::UInt8:
+    return "u8";
+  case ReturnKind::Bool:
+    return "bool";
+  case ReturnKind::String:
+    return "string";
+  case ReturnKind::Float32:
+    return "f32";
+  case ReturnKind::Float64:
+    return "f64";
+  case ReturnKind::Integer:
+    return "integer";
+  case ReturnKind::Decimal:
+    return "decimal";
+  case ReturnKind::Complex:
+    return "complex";
+  case ReturnKind::Array:
+    return "array";
+  default:
+    return "";
+  }
+}
+
+std::string expectedBindingTypeText(const BindingInfo &binding) {
+  if (binding.typeName.empty()) {
+    return std::string();
+  }
+  if (binding.typeTemplateArg.empty()) {
+    return binding.typeName;
+  }
+  return binding.typeName + "<" + binding.typeTemplateArg + ">";
+}
+
+bool isSoftwareNumericParamCompatible(ReturnKind expectedKind, ReturnKind actualKind) {
+  auto isSoftwareIntegerKind = [](ReturnKind kind) {
+    return kind == ReturnKind::Int || kind == ReturnKind::Int64 ||
+           (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8) || kind == ReturnKind::Bool ||
+           kind == ReturnKind::Integer;
+  };
+  auto isSoftwareDecimalKind = [&](ReturnKind kind) {
+    return isSoftwareIntegerKind(kind) || kind == ReturnKind::Float32 ||
+           kind == ReturnKind::Float64 || kind == ReturnKind::Decimal;
+  };
+  switch (expectedKind) {
+  case ReturnKind::Int:
+  case ReturnKind::Int64:
+  case ReturnKind::UInt64:
+  case ReturnKind::UInt8:
+  case ReturnKind::Integer:
+    return isSoftwareIntegerKind(actualKind);
+  case ReturnKind::Float32:
+  case ReturnKind::Float64:
+  case ReturnKind::Decimal:
+    return isSoftwareDecimalKind(actualKind);
+  case ReturnKind::Complex:
+    return isSoftwareDecimalKind(actualKind) || actualKind == ReturnKind::Complex;
+  default:
+    return false;
+  }
+}
+
+ReturnKind combineInferredNumericKinds(ReturnKind left, ReturnKind right) {
+  if (left == ReturnKind::Unknown || right == ReturnKind::Unknown) {
+    return ReturnKind::Unknown;
+  }
+  if (left == ReturnKind::Bool || right == ReturnKind::Bool || left == ReturnKind::String ||
+      right == ReturnKind::String || left == ReturnKind::Void || right == ReturnKind::Void ||
+      left == ReturnKind::Array || right == ReturnKind::Array) {
+    return ReturnKind::Unknown;
+  }
+  if (left == ReturnKind::Float64 || right == ReturnKind::Float64) {
+    return ReturnKind::Float64;
+  }
+  if (left == ReturnKind::Float32 || right == ReturnKind::Float32) {
+    return ReturnKind::Float32;
+  }
+  if (left == ReturnKind::UInt8 || right == ReturnKind::UInt8) {
+    return (left == ReturnKind::UInt8 && right == ReturnKind::UInt8) ? ReturnKind::UInt8
+                                                                     : ReturnKind::Unknown;
+  }
+  if (left == ReturnKind::UInt64 || right == ReturnKind::UInt64) {
+    return (left == ReturnKind::UInt64 && right == ReturnKind::UInt64) ? ReturnKind::UInt64
+                                                                       : ReturnKind::Unknown;
+  }
+  if (left == ReturnKind::Int64 || right == ReturnKind::Int64) {
+    if ((left == ReturnKind::Int64 || left == ReturnKind::Int) &&
+        (right == ReturnKind::Int64 || right == ReturnKind::Int)) {
+      return ReturnKind::Int64;
+    }
+    return ReturnKind::Unknown;
+  }
+  if (left == ReturnKind::Int && right == ReturnKind::Int) {
+    return ReturnKind::Int;
+  }
+  return ReturnKind::Unknown;
+}
+
+bool isSyntheticBlockValueBinding(const Expr &expr) {
+  if (expr.kind != Expr::Kind::Call || !expr.isBinding || expr.isMethodCall ||
+      expr.name != "block") {
+    return false;
+  }
+  if (expr.args.size() != 1 || !expr.templateArgs.empty() || hasNamedArguments(expr.argNames)) {
+    return false;
+  }
+  if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
+    return false;
+  }
+  return expr.transforms.empty();
+}
+
+bool isSumDefinition(const Definition &def) {
+  for (const auto &transform : def.transforms) {
+    if (transform.name == "sum") {
+      return true;
+    }
+  }
+  return false;
+}
+
+const char *exprKindName(Expr::Kind kind) {
+  switch (kind) {
+  case Expr::Kind::Literal:
+    return "Literal";
+  case Expr::Kind::BoolLiteral:
+    return "BoolLiteral";
+  case Expr::Kind::FloatLiteral:
+    return "FloatLiteral";
+  case Expr::Kind::StringLiteral:
+    return "StringLiteral";
+  case Expr::Kind::Name:
+    return "Name";
+  case Expr::Kind::Call:
+    return "Call";
+  }
+  return "Unknown";
+}
+
+bool isIfBlockEnvelope(const Expr &expr) {
+  return expr.kind == Expr::Kind::Call && !expr.isBinding && !expr.isMethodCall &&
+         expr.args.empty() && expr.templateArgs.empty() && !hasNamedArguments(expr.argNames) &&
+         (expr.hasBodyArguments || !expr.bodyArguments.empty());
+}
+
+const Expr *getIfBlockEnvelopeValueExpr(const Expr &expr) {
+  if (!isIfBlockEnvelope(expr)) {
+    return nullptr;
+  }
+  const Expr *valueExpr = nullptr;
+  for (const auto &bodyExpr : expr.bodyArguments) {
+    if (bodyExpr.isBinding) {
+      if (isSyntheticBlockValueBinding(bodyExpr)) {
+        valueExpr = &bodyExpr.args.front();
+      }
+      continue;
+    }
+    if (isReturnCall(bodyExpr) && bodyExpr.args.size() == 1) {
+      valueExpr = &bodyExpr.args.front();
+      break;
+    }
+    valueExpr = &bodyExpr;
+  }
+  return valueExpr;
+}
+
 } // namespace primec::semantics

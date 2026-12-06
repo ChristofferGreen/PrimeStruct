@@ -59,7 +59,7 @@ if(PRIMESTRUCT_SEMANTICS_PCH)
   foreach(_primestruct_frontend_source IN LISTS PRIMESTRUCT_FRONTEND_SOURCES)
     file(STRINGS "${_primestruct_frontend_source}"
          _primestruct_includes_validator
-         REGEX "^#include \"SemanticsValidator\\.h\"")
+         REGEX "^#include \"(SemanticsValidator|NameResolver|TypeChecker|SemanticDiagnostics|EffectChecker|BorrowChecker).*\\.h\"")
     if(NOT _primestruct_includes_validator)
       set_source_files_properties("${_primestruct_frontend_source}"
         PROPERTIES SKIP_PRECOMPILE_HEADERS ON)

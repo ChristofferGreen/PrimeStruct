@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
+#include "BorrowChecker.h"
 
 #include <algorithm>
 #include <array>
@@ -19,16 +21,17 @@
 namespace primec::semantics {
 using namespace collectionReturnInferenceHelpers;
 
-bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
-                                                const std::vector<ParameterInfo> &params,
-                                                const std::unordered_map<std::string, BindingInfo> &locals,
-                                                std::string &typeTextOut) {
-  error_.clear();
+bool TypeCheckerInference::inferQueryExprTypeText(
+    const Expr &expr,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    std::string &typeTextOut) {
+  diagnostics_.error().clear();
   // `File<Mode>(path)` opens a file even next to a user struct named `File`: its value is the open result, not
   // the struct.
   if (expr.kind == Expr::Kind::Call && !expr.isMethodCall && !expr.isBinding &&
       isSimpleCallName(expr, "File") && expr.templateArgs.size() == 1 &&
-      isBuiltinFileHandleCall(expr.templateArgs.size(), resolveCalleePath(expr))) {
+      isBuiltinFileHandleCall(expr.templateArgs.size(), nameResolver_.resolveCalleePath(expr))) {
     typeTextOut = "Result<File<" + expr.templateArgs.front() + ">, FileError>";
     return true;
   }
@@ -51,7 +54,7 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
     if (candidate.kind != Expr::Kind::Call || candidate.args.size() != 1) {
       return false;
     }
-    const std::string resolvedCandidate = resolveCalleePath(candidate);
+    const std::string resolvedCandidate = nameResolver_.resolveCalleePath(candidate);
     const bool isBareToAosCall =
         isSimpleCallName(candidate, "to_aos") ||
         isSimpleCallName(candidate, collection_helpers::kToAosRef);
@@ -72,7 +75,7 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
          candidate.name == "/to_aos_ref")
             ? "/to_aos_ref"
             : "/to_aos";
-    if (hasVisibleDefinitionPathForCurrentImports(samePathHelper)) {
+    if (nameResolver_.hasVisibleDefinitionPathForCurrentImports(samePathHelper)) {
       return false;
     }
     std::function<bool(const Expr &, std::string &)> resolveReceiverTypeText =
@@ -119,7 +122,8 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
   }
   BuiltinCollectionDispatchResolverAdapters builtinCollectionDispatchResolverAdapters;
   const BuiltinCollectionDispatchResolvers builtinCollectionDispatchResolvers =
-      makeBuiltinCollectionDispatchResolvers(params, locals, builtinCollectionDispatchResolverAdapters);
+      nameResolver_.makeBuiltinCollectionDispatchResolvers(
+          params, locals, builtinCollectionDispatchResolverAdapters);
   std::function<bool(const Expr &, std::string &)> inferExprTypeText;
   std::function<bool(const Expr &, std::string &)> inferExprTypeTextUncached;
   inferExprTypeTextUncached = [&](const Expr &candidate, std::string &currentTypeTextOut) -> bool {
@@ -162,10 +166,10 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
       std::unordered_map<std::string, BindingInfo> ifBranchLocals = locals;
       auto inferIfBranchTypeText = [&](const Expr &branchExpr, std::string &branchTypeTextOut) -> bool {
         branchTypeTextOut.clear();
-        if (!this->isEnvelopeValueExpr(branchExpr, true)) {
+        if (!nameResolver_.isEnvelopeValueExpr(branchExpr, true)) {
           return inferExprTypeText(branchExpr, branchTypeTextOut);
         }
-        LocalBindingScope branchScope(*this, ifBranchLocals);
+        LocalBindingScope branchScope(state_, ifBranchLocals);
         const Expr *valueExpr = nullptr;
         bool sawReturn = false;
         for (const auto &bodyExpr : branchExpr.bodyArguments) {
@@ -180,12 +184,12 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
             std::optional<std::string> restrictType;
             if (!parseBindingInfo(bodyExpr,
                                   branchExpr.namespacePrefix,
-                                  structNames_,
-                                  importAliases_,
+                                  state_.structNames,
+                                  nameResolver_.importAliases(),
                                   binding,
                                   restrictType,
-                                  error_,
-                                  &sumNames_)) {
+                                  diagnostics_.error(),
+                                  &state_.sumNames)) {
               return false;
             }
             const bool hasExplicitType = hasExplicitBindingTypeTransform(bodyExpr);
@@ -241,27 +245,28 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
       currentTypeTextOut = thenTypeText;
       return true;
     }
-    if (const Expr *valueExpr = this->getEnvelopeValueExpr(candidate, false)) {
+    if (const Expr *valueExpr = nameResolver_.getEnvelopeValueExpr(candidate, false)) {
       return inferExprTypeText(*valueExpr, currentTypeTextOut);
     }
     if (candidate.kind != Expr::Kind::Call) {
       return false;
     }
     if (isPickCall(candidate)) {
-      return inferPickExprTypeText(candidate, params, locals, currentTypeTextOut);
+      return host_.inferPickExprTypeText(candidate, params, locals, currentTypeTextOut);
     }
     BindingInfo sumConstructorBinding;
-    if (inferExplicitSumConstructorBinding(candidate, sumConstructorBinding)) {
+    if (host_.inferExplicitSumConstructorBinding(candidate, sumConstructorBinding)) {
       currentTypeTextOut = bindingTypeText(sumConstructorBinding);
       return !currentTypeTextOut.empty();
     }
     if (candidate.isFieldAccess && candidate.args.size() == 1) {
       BindingInfo fieldBinding;
-      if (!resolveStructFieldBinding(params, locals, candidate.args.front(), candidate.name, fieldBinding)) {
+      if (!nameResolver_.resolveStructFieldBinding(
+              params, locals, candidate.args.front(), candidate.name, fieldBinding)) {
         return false;
       }
       currentTypeTextOut = bindingTypeText(fieldBinding);
-      error_.clear();
+      diagnostics_.error().clear();
       return !currentTypeTextOut.empty();
     }
     if (isSimpleCallName(candidate, "move") && candidate.args.size() == 1) {
@@ -286,7 +291,7 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
       currentTypeTextOut = unwrapReferencePointerTypeText(wrappedTypeText);
       return !currentTypeTextOut.empty();
     }
-    const std::string resolvedCandidate = resolveCalleePath(candidate);
+    const std::string resolvedCandidate = nameResolver_.resolveCalleePath(candidate);
     auto inferOldSurfaceSoaToAosTypeText = [&]() -> bool {
       if (candidate.args.size() != 1) {
         return false;
@@ -311,7 +316,7 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
            candidate.name == "/to_aos_ref")
               ? "/to_aos_ref"
               : "/to_aos";
-      if (hasVisibleDefinitionPathForCurrentImports(samePathHelper)) {
+      if (nameResolver_.hasVisibleDefinitionPathForCurrentImports(samePathHelper)) {
         return false;
       }
       std::string receiverTypeText;
@@ -348,7 +353,7 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
         canonicalizeLegacySoaGetHelperPath(resolvedCandidate);
     const auto soaAccessHelper =
         candidate.args.size() == 2
-            ? builtinSoaAccessHelperName(candidate, params, locals)
+            ? nameResolver_.builtinSoaAccessHelperName(candidate, params, locals)
             : std::nullopt;
     if (soaAccessHelper.has_value()) {
       const bool oldSurfaceCallShape =
@@ -369,8 +374,8 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
             (candidate.isMethodCall && candidate.name == *soaAccessHelper) ||
             isLegacyOrCanonicalSoaHelperPath(resolvedSoaCanonical,
                                              *soaAccessHelper)));
-      if (!(hasVisibleDefinitionPathForCurrentImports(collection_helpers::kRootedSoaPrefix +
-                                                      *soaAccessHelper) &&
+      if (!(nameResolver_.hasVisibleDefinitionPathForCurrentImports(
+                collection_helpers::kRootedSoaPrefix + *soaAccessHelper) &&
             oldSurfaceCallShape)) {
         std::string elemType;
         if (builtinCollectionDispatchResolvers.resolveSoaVectorTarget(candidate.args.front(), elemType)) {
@@ -384,11 +389,11 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
                                                     bool allowGeneratedInstance = true) -> bool {
       typeTextOut.clear();
       const Definition *definition = nullptr;
-      auto defIt = defMap_.find(candidatePath);
-      if (defIt != defMap_.end() && defIt->second != nullptr) {
+      auto defIt = state_.defMap.find(candidatePath);
+      if (defIt != state_.defMap.end() && defIt->second != nullptr) {
         definition = defIt->second;
       } else if (allowGeneratedInstance) {
-        const auto matches = definitionsMatchingPathOrSpecialization(candidatePath);
+        const auto matches = nameResolver_.definitionsMatchingPathOrSpecialization(candidatePath);
         if (!matches.empty()) {
           definition = matches.front();
         }
@@ -446,12 +451,15 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
         bool isBuiltinMethod = false;
         bool haveResolvedAccessTarget = false;
         if (candidate.isMethodCall && !isExplicitAccessAlias) {
-          haveResolvedAccessTarget =
-              resolveMethodTarget(params, locals, candidate.namespacePrefix,
-                                  receiver, candidate.name,
-                                  resolvedAccessTarget, isBuiltinMethod);
+          haveResolvedAccessTarget = nameResolver_.resolveMethodTarget(params,
+                                                                       locals,
+                                                                       candidate.namespacePrefix,
+                                                                       receiver,
+                                                                       candidate.name,
+                                                                       resolvedAccessTarget,
+                                                                       isBuiltinMethod);
         } else {
-          resolvedAccessTarget = resolveCalleePath(candidate);
+          resolvedAccessTarget = nameResolver_.resolveCalleePath(candidate);
           haveResolvedAccessTarget = !resolvedAccessTarget.empty();
         }
         // A builtin vector receiver keeps the element type of the receiver unless a definition sits at the helper
@@ -485,10 +493,15 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
       if (candidate.isMethodCall && !isExplicitAccessAlias) {
         std::string resolvedMethodTarget;
         bool isBuiltinMethod = false;
-        if (resolveMethodTarget(params, locals, candidate.namespacePrefix, receiver, candidate.name,
-                                resolvedMethodTarget, isBuiltinMethod)) {
-          auto resolvedMethodIt = defMap_.find(resolvedMethodTarget);
-          if (resolvedMethodIt != defMap_.end() && resolvedMethodIt->second != nullptr) {
+        if (nameResolver_.resolveMethodTarget(params,
+                                              locals,
+                                              candidate.namespacePrefix,
+                                              receiver,
+                                              candidate.name,
+                                              resolvedMethodTarget,
+                                              isBuiltinMethod)) {
+          auto resolvedMethodIt = state_.defMap.find(resolvedMethodTarget);
+          if (resolvedMethodIt != state_.defMap.end() && resolvedMethodIt->second != nullptr) {
             for (const auto &transform : resolvedMethodIt->second->transforms) {
               if (transform.name != "return" || transform.templateArgs.size() != 1 ||
                   transform.templateArgs.front() == "auto") {
@@ -528,7 +541,8 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
       return path;
     };
     auto hasDirectExperimentalVectorImport = [&]() {
-      const auto &importPaths = program_.sourceImports.empty() ? program_.imports : program_.sourceImports;
+      const auto &importPaths = state_.program.sourceImports.empty() ? state_.program.imports
+                                                                     : state_.program.sourceImports;
       for (const auto &importPath : importPaths) {
         if (importPath == legacyExperimentalVectorCompatibilityWildcardPath() ||
             importPath == legacyExperimentalVectorCompatibilityConstructorPath() ||
@@ -551,8 +565,8 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
         candidate.templateArgs.size() == 1 &&
         [&]() {
           if (candidate.name == "vector" && candidate.namespacePrefix.empty()) {
-            auto aliasIt = importAliases_.find(candidate.name);
-            if (aliasIt != importAliases_.end() &&
+            auto aliasIt = nameResolver_.importAliases().find(candidate.name);
+            if (aliasIt != nameResolver_.importAliases().end() &&
                 canonicalizeResolvedPath(aliasIt->second) ==
                     legacyExperimentalVectorCompatibilityConstructorPath()) {
               return true;
@@ -591,7 +605,7 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
         return {};
       }
       const size_t receiverIndex =
-          keyValueHelperReceiverIndex(candidate, builtinCollectionDispatchResolvers);
+          nameResolver_.keyValueHelperReceiverIndex(candidate, builtinCollectionDispatchResolvers);
       if (receiverIndex >= candidate.args.size()) {
         return {};
       }
@@ -610,7 +624,7 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
       if (!isKeyValueReceiver && !isExperimentalKeyValueReceiver) {
         return {};
       }
-      return preferredBareKeyValueHelperTarget(helperName);
+      return nameResolver_.preferredBareKeyValueHelperTarget(helperName);
     };
     if (collection_helpers::isCollectionFamilyRoot(canonicalResolvedCandidate, collection_helpers::CollectionFamily::Vector) &&
         !hasDirectExperimentalVectorImport() &&
@@ -621,9 +635,8 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
     std::string collection;
     if (getBuiltinCollectionName(candidate, collection)) {
       const bool preferResolvedCollectionDefinition =
-          !canonicalResolvedCandidate.empty() &&
-          canonicalResolvedCandidate != "/" + collection &&
-          defMap_.count(canonicalResolvedCandidate) != 0;
+          !canonicalResolvedCandidate.empty() && canonicalResolvedCandidate != "/" + collection &&
+          state_.defMap.count(canonicalResolvedCandidate) != 0;
       if (preferResolvedCollectionDefinition) {
         // Imported stdlib collection constructors should infer from their declared return type
         // instead of collapsing to the legacy builtin collection surface.
@@ -639,10 +652,10 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
     }
     auto preferredResolvedCandidate = [&]() -> std::string {
       if (const std::string preferredCollectionHelper =
-              preferredCollectionHelperResolvedPath(candidate);
+              nameResolver_.preferredCollectionHelperResolvedPath(candidate);
           !preferredCollectionHelper.empty()) {
         const std::string concretePreferredCollectionHelper =
-            resolveExprConcreteCallPath(
+            nameResolver_.resolveExprConcreteCallPath(
                 params, locals, candidate, preferredCollectionHelper);
         if (!concretePreferredCollectionHelper.empty()) {
           return concretePreferredCollectionHelper;
@@ -689,8 +702,8 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
       };
       if (const std::string helperName = explicitLegacyOrCanonicalSoaHelperName();
           !helperName.empty()) {
-        return preferredSoaHelperTargetForCollectionType(helperName,
-                                                         collection_helpers::kRootedSoa);
+        return nameResolver_.preferredSoaHelperTargetForCollectionType(
+            helperName, collection_helpers::kRootedSoa);
       }
       return {};
     };
@@ -715,7 +728,7 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
         if (splitTemplateTypeName(normalizedType, base, argText)) {
           const std::string normalizedBase = normalizeBindingTypeName(base);
           if (!normalizedBase.empty()) {
-            if (!normalizeCollectionTypePath(normalizedBase).empty()) {
+            if (!nameResolver_.normalizeCollectionTypePath(normalizedBase).empty()) {
               return std::string{};
             }
             normalizedType = normalizedBase;
@@ -725,21 +738,23 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
           return "/" + normalizedType;
         }
         if (!normalizedType.empty() && normalizedType.front() == '/') {
-          if (structNames_.count(normalizedType) > 0 || defMap_.count(normalizedType) > 0) {
+          if (state_.structNames.count(normalizedType) > 0 ||
+              state_.defMap.count(normalizedType) > 0) {
             return normalizedType;
           }
         }
         if (!normalizedType.empty() && normalizedType.front() != '/') {
           const std::string rootPath = "/" + normalizedType;
-          if (structNames_.count(rootPath) > 0 || defMap_.count(rootPath) > 0) {
+          if (state_.structNames.count(rootPath) > 0 || state_.defMap.count(rootPath) > 0) {
             return rootPath;
           }
-          auto importIt = importAliases_.find(normalizedType);
-          if (importIt != importAliases_.end()) {
+          auto importIt = nameResolver_.importAliases().find(normalizedType);
+          if (importIt != nameResolver_.importAliases().end()) {
             return importIt->second;
           }
         }
-        std::string resolvedType = resolveStructTypePath(normalizedType, typeNamespace, structNames_);
+        std::string resolvedType =
+            resolveStructTypePath(normalizedType, typeNamespace, state_.structNames);
         if (resolvedType.empty()) {
           resolvedType = resolveTypePath(normalizedType, typeNamespace);
         }
@@ -763,14 +778,13 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
       }
       std::string resolvedMethodTarget;
       bool isBuiltinMethod = false;
-      if (!resolveMethodTarget(
-              params,
-              locals,
-              candidate.namespacePrefix,
-              candidate.args.front(),
-              candidate.name,
-              resolvedMethodTarget,
-              isBuiltinMethod)) {
+      if (!nameResolver_.resolveMethodTarget(params,
+                                             locals,
+                                             candidate.namespacePrefix,
+                                             candidate.args.front(),
+                                             candidate.name,
+                                             resolvedMethodTarget,
+                                             isBuiltinMethod)) {
         return {};
       }
       return resolvedMethodTarget;
@@ -834,7 +848,8 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
       const ReturnKind inferredKind = inferExprReturnKind(candidate, params, locals);
       if (inferredKind == ReturnKind::Array) {
         collectionMethodFallbackTypeText = inferStructReturnPath(candidate, params, locals);
-        const std::string normalizedCollectionType = normalizeCollectionTypePath(collectionMethodFallbackTypeText);
+        const std::string normalizedCollectionType =
+            nameResolver_.normalizeCollectionTypePath(collectionMethodFallbackTypeText);
         if (!normalizedCollectionType.empty()) {
           const bool keepExperimentalCollectionPath =
               collectionMethodFallbackTypeText == "Vector" ||
@@ -875,13 +890,14 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
     const Definition *resolvedDefinition = nullptr;
     std::string resolvedDefinitionPath;
     for (const auto &candidatePath : resolvedCandidates) {
-      auto defIt = defMap_.find(candidatePath);
-      if (defIt != defMap_.end() && defIt->second != nullptr) {
+      auto defIt = state_.defMap.find(candidatePath);
+      if (defIt != state_.defMap.end() && defIt->second != nullptr) {
         resolvedDefinition = defIt->second;
         resolvedDefinitionPath = candidatePath;
         break;
       }
-      if (const auto matches = definitionsMatchingPathOrSpecialization(candidatePath); !matches.empty()) {
+      if (const auto matches = nameResolver_.definitionsMatchingPathOrSpecialization(candidatePath);
+          !matches.empty()) {
         resolvedDefinition = matches.front();
         resolvedDefinitionPath = matches.front()->fullPath;
       }
@@ -991,8 +1007,8 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
     }
     QueryTextMemoKey key;
     key.expr = &candidate;
-    key.definitionOwner = currentDefinitionContext_;
-    key.executionOwner = currentExecutionContext_;
+    key.definitionOwner = diagnostics_.currentDefinition();
+    key.executionOwner = diagnostics_.currentExecution();
     key.environmentHash = *environmentHash;
     if (const auto it = queryTextMemo_.find(key); it != queryTextMemo_.end()) {
       currentTypeTextOut = it->second.typeText;
@@ -1000,7 +1016,7 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
     }
     const uint64_t cycleHitsBefore = inferenceCycleHits_;
     const bool ok = inferExprTypeTextUncached(candidate, currentTypeTextOut);
-    if (cycleHitsBefore == inferenceCycleHits_ && error_.empty()) {
+    if (cycleHitsBefore == inferenceCycleHits_ && diagnostics_.error().empty()) {
       queryTextMemo_.emplace(key, QueryTextMemoEntry{ok, currentTypeTextOut});
     }
     return ok;

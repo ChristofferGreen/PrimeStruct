@@ -581,7 +581,7 @@ bool shouldPreferTemplatedVectorFallbackForTypeMismatch(const Definition &def,
         const semantics::ReturnKind expectedKind = semantics::returnKindForTypeName(normalizedExpected);
         const semantics::ReturnKind actualKind = semantics::returnKindForTypeName(normalizedActual);
         if (expectedKind != semantics::ReturnKind::Unknown && actualKind != semantics::ReturnKind::Unknown) {
-          if (!isSoftwareNumericParamCompatible(expectedKind, actualKind)) {
+          if (!primec::isSoftwareNumericParamCompatible(expectedKind, actualKind)) {
             if (expectedKind == actualKind && expectedKind == semantics::ReturnKind::Array &&
                 normalizedExpected != normalizedActual) {
               return true;
@@ -641,7 +641,7 @@ bool shouldPreferTemplatedVectorFallbackForTypeMismatch(const Definition &def,
       }
       continue;
     }
-    if (isSoftwareNumericParamCompatible(expectedKind, actualKind)) {
+    if (primec::isSoftwareNumericParamCompatible(expectedKind, actualKind)) {
       continue;
     }
     if (expectedKind == actualKind && expectedKind == semantics::ReturnKind::Array && normalizedExpected != normalizedActual) {

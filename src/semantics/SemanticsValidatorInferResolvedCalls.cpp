@@ -1,8 +1,9 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
 
 namespace primec::semantics {
 
-ReturnKind SemanticsValidator::inferResolvedCallReturnKind(
+ReturnKind TypeCheckerInference::inferResolvedCallReturnKind(
     const Expr &expr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -17,20 +18,19 @@ ReturnKind SemanticsValidator::inferResolvedCallReturnKind(
   const auto &inferCollectionDispatchSetup = *context.collectionDispatchSetup;
   const auto &builtinCollectionDispatchResolvers = *context.dispatchResolvers;
   std::string resolvedPath =
-      resolveExprConcreteCallPath(params, locals, expr, context.resolved);
+      nameResolver_.resolveExprConcreteCallPath(params, locals, expr, context.resolved);
   if (resolvedPath.empty()) {
     resolvedPath = context.resolved;
   }
-  const auto defIt = defMap_.find(resolvedPath);
-  if (defIt == defMap_.end() ||
-      inferCollectionDispatchSetup
-          .shouldDeferResolvedNamespacedCollectionHelperReturn) {
+  const auto defIt = state_.defMap.find(resolvedPath);
+  if (defIt == state_.defMap.end() ||
+      inferCollectionDispatchSetup.shouldDeferResolvedNamespacedCollectionHelperReturn) {
     return ReturnKind::Unknown;
   }
 
   handled = true;
   auto failInferResolvedCallDiagnostic = [&](std::string message) -> ReturnKind {
-    (void)failExprDiagnostic(expr, std::move(message));
+    (void)diagnostics_.failExprDiagnostic(expr, std::move(message));
     return ReturnKind::Unknown;
   };
   if (inferCollectionDispatchSetup.hasPreferredBuiltinAccessKind &&
@@ -65,7 +65,7 @@ ReturnKind SemanticsValidator::inferResolvedCallReturnKind(
   };
 
   if (expr.isMethodCall) {
-    const auto &calleeParams = paramsByDef_[resolvedPath];
+    const auto &calleeParams = state_.paramsByDef[resolvedPath];
     Expr trimmedTypeNamespaceCallExpr;
     const std::vector<Expr> *orderedCallArgs = &expr.args;
     const std::vector<std::optional<std::string>> *orderedCallArgNames =
@@ -156,8 +156,8 @@ ReturnKind SemanticsValidator::inferResolvedCallReturnKind(
     return ReturnKind::Unknown;
   }
 
-  auto kindIt = returnKinds_.find(resolvedPath);
-  if (kindIt != returnKinds_.end() && kindIt->second != ReturnKind::Unknown) {
+  auto kindIt = state_.returnKinds.find(resolvedPath);
+  if (kindIt != state_.returnKinds.end() && kindIt->second != ReturnKind::Unknown) {
     return kindIt->second;
   }
 

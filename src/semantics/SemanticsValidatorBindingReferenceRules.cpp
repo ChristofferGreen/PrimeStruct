@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerStatements.h"
+#include "TypeCheckerInference.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
@@ -15,7 +16,7 @@ using namespace statementBindingsHelpers;
 // Decides what the initializer is: a `location(...)`, a direct `borrow(...)` of storage, a standalone `ref(...)`
 // borrow, or (in an unsafe body) a pointer conversion. The first three kinds of rejection and both of the early
 // acceptances happen here; a `location(...)` or direct borrow continues to `bindReferenceRoot`.
-PhaseStatus SemanticsValidator::classifyReferenceInitializer(BindingReferenceContext &ctx) {
+PhaseStatus TypeCheckerStatements::classifyReferenceInitializer(BindingReferenceContext &ctx) {
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
   const Expr &stmt = ctx.stmt;
   const std::string &namespacePrefix = ctx.namespacePrefix;
@@ -34,17 +35,17 @@ PhaseStatus SemanticsValidator::classifyReferenceInitializer(BindingReferenceCon
   const bool initIsBorrowedFieldAccess = init.kind == Expr::Kind::Call && init.isFieldAccess &&
                                          init.args.size() == 1 && initIsPointerLike;
   if (!initIsLocation && !initIsDirectBorrowStorage && !initIsPointerLike &&
-      !currentValidationState_.context.definitionIsUnsafe) {
+      !state_.currentValidationState.context.definitionIsUnsafe) {
     return ctx.done(st.done(failBindingDiagnostic(st, "Reference bindings require location(...)")));
   }
   if (initIsLocation || initIsDirectBorrowStorage ||
-      (!currentValidationState_.context.definitionIsUnsafe && initIsPointerLike)) {
-    if (!errorTypesMatch(safeTargetType, info.typeTemplateArg, namespacePrefix)) {
+      (!state_.currentValidationState.context.definitionIsUnsafe && initIsPointerLike)) {
+    if (!inference_.errorTypesMatch(safeTargetType, info.typeTemplateArg, namespacePrefix)) {
       return ctx.done(st.done(failBindingDiagnostic(st, "Reference binding type mismatch")));
     }
   }
   if (!initIsLocation && !initIsDirectBorrowStorage && !initIsBorrowedFieldAccess &&
-      !currentValidationState_.context.definitionIsUnsafe) {
+      !state_.currentValidationState.context.definitionIsUnsafe) {
     std::string borrowRoot;
     const ExprSubstitutions substitutions;
     const bool resolvedStandaloneRoot =
@@ -66,22 +67,22 @@ PhaseStatus SemanticsValidator::classifyReferenceInitializer(BindingReferenceCon
       }
       info.referenceRoot = std::move(borrowRoot);
     }
-    if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, error_)) {
+    if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, diagnostics_.error())) {
       return ctx.done(st.done(false));
     }
-    insertLocalBinding(locals, stmt.name, std::move(info));
+    inference_.insertLocalBinding(locals, stmt.name, std::move(info));
     return ctx.done(st.done(true));
   }
   // `borrow(...)` takes the ordinary borrow path in unsafe bodies too; other non-`location`
   // initializers there are pointer conversions.
   if (!initIsLocation && !initIsDirectBorrowStorage &&
-      currentValidationState_.context.definitionIsUnsafe) {
+      state_.currentValidationState.context.definitionIsUnsafe) {
     std::string pointerTargetType;
     if (!resolvePointerTargetType(ctx, init, pointerTargetType)) {
       return ctx.done(st.done(
           failBindingDiagnostic(st, "unsafe Reference bindings require pointer-like initializer")));
     }
-    if (!errorTypesMatch(pointerTargetType, info.typeTemplateArg, namespacePrefix)) {
+    if (!inference_.errorTypesMatch(pointerTargetType, info.typeTemplateArg, namespacePrefix)) {
       return ctx.done(st.done(failBindingDiagnostic(st, "unsafe Reference binding type mismatch")));
     }
     std::string borrowRoot;
@@ -89,10 +90,10 @@ PhaseStatus SemanticsValidator::classifyReferenceInitializer(BindingReferenceCon
       info.referenceRoot = std::move(borrowRoot);
     }
     info.isUnsafeReference = true;
-    if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, error_)) {
+    if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, diagnostics_.error())) {
       return ctx.done(st.done(false));
     }
-    insertLocalBinding(locals, stmt.name, std::move(info));
+    inference_.insertLocalBinding(locals, stmt.name, std::move(info));
     return ctx.done(st.done(true));
   }
   ctx.target = &((initIsLocation || initIsDirectBorrowStorage) ? init.args.front() : init);
@@ -101,7 +102,7 @@ PhaseStatus SemanticsValidator::classifyReferenceInitializer(BindingReferenceCon
 
 // Finds the root a `location(...)`/direct borrow borrows from, rejects it when another borrow of that root
 // conflicts and records the root on the binding.
-PhaseStatus SemanticsValidator::bindReferenceRoot(BindingReferenceContext &ctx) {
+PhaseStatus TypeCheckerStatements::bindReferenceRoot(BindingReferenceContext &ctx) {
   const std::vector<ParameterInfo> &params = ctx.params;
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
   const Expr &stmt = ctx.stmt;
@@ -114,25 +115,25 @@ PhaseStatus SemanticsValidator::bindReferenceRoot(BindingReferenceContext &ctx) 
   }
   const bool conflict = borrowChecker_.hasBorrowConflictForRoot(
       params, locals, borrowRoot, info.isMutable, borrowReadContext());
-  if (conflict && !currentValidationState_.context.definitionIsUnsafe) {
+  if (conflict && !state_.currentValidationState.context.definitionIsUnsafe) {
     return ctx.done(st.done(failBindingDiagnostic(st,
                                                   "borrow conflict: " + borrowRoot + " (root: " +
                                                       borrowRoot + ", sink: " + stmt.name + ")")));
   }
   info.referenceRoot = std::move(borrowRoot);
-  info.isUnsafeReference = currentValidationState_.context.definitionIsUnsafe;
+  info.isUnsafeReference = state_.currentValidationState.context.definitionIsUnsafe;
   return PhaseStatus::Continue;
 }
 
-PhaseStatus SemanticsValidator::validateBindingReference(BindingContext &outer) {
+PhaseStatus TypeCheckerStatements::validateBindingReference(BindingContext &outer) {
   if (outer.info.typeName != "Reference") {
     return PhaseStatus::Continue;
   }
   BindingReferenceContext ctx{
       outer.params, outer.locals, outer.stmt, outer.namespacePrefix, outer, *outer.initializer};
-  using Rule = PhaseStatus (SemanticsValidator::*)(BindingReferenceContext &);
-  static constexpr Rule Rules[] = {&SemanticsValidator::classifyReferenceInitializer,
-                                   &SemanticsValidator::bindReferenceRoot};
+  using Rule = PhaseStatus (TypeCheckerStatements::*)(BindingReferenceContext &);
+  static constexpr Rule Rules[] = {&TypeCheckerStatements::classifyReferenceInitializer,
+                                   &TypeCheckerStatements::bindReferenceRoot};
   for (const Rule rule : Rules) {
     if ((this->*rule)(ctx) == PhaseStatus::Done) {
       return PhaseStatus::Done;

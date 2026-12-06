@@ -117,6 +117,9 @@ set(_primestruct_semantics_sources
   SemanticsValidateTransforms.cpp
   SemanticsValidatorGraphLocalAuto.cpp
   SemanticsWorkerSymbolMerge.cpp
+  NameResolver.cpp
+  TypeCheckerInference.cpp
+  TypeChecker.cpp
   SemanticsValidator.cpp
   SemanticsValidatorSnapshots.cpp
   SemanticsValidatorSnapshotsFacts.cpp

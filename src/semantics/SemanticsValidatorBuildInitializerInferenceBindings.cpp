@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
+#include "BorrowChecker.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionSpellingClassifier.h"
@@ -11,7 +13,92 @@
 namespace primec::semantics {
 using namespace buildInitializerHelpers;
 
-bool SemanticsValidator::canonicalizeInferredCollectionBinding(
+bool TypeCheckerInference::graphBindingIsUsable(const BindingInfo &binding) const {
+  const std::string normalizedType = normalizeBindingTypeName(binding.typeName);
+  if (normalizedType.empty() || normalizedType == "auto") {
+    return false;
+  }
+  if (normalizedType == "array" && binding.typeTemplateArg.empty()) {
+    return false;
+  }
+  std::string scopeNamespace;
+  const auto scopeIt = state_.defMap.find(state_.currentValidationState.context.definitionPath);
+  if (scopeIt != state_.defMap.end() && scopeIt->second != nullptr) {
+    scopeNamespace = scopeIt->second->namespacePrefix;
+  }
+  if (!binding.typeTemplateArg.empty()) {
+    return true;
+  }
+  std::string normalizedTypeBase = normalizedType;
+  std::string normalizedTypeArgText;
+  if (splitTemplateTypeName(normalizedType, normalizedTypeBase, normalizedTypeArgText) &&
+      !normalizedTypeArgText.empty()) {
+    if (normalizedTypeBase == "Result" || normalizedTypeBase == "Pointer" ||
+        normalizedTypeBase == "Reference") {
+      return true;
+    }
+    if (returnKindForTypeName(normalizedTypeBase) != ReturnKind::Unknown) {
+      return true;
+    }
+    if (state_.structNames.count(normalizedTypeBase) > 0) {
+      return true;
+    }
+    if (!resolveStructTypePath(normalizedTypeBase, scopeNamespace, state_.structNames).empty()) {
+      return true;
+    }
+    if (nameResolver_.resolveSumDefinitionForTypeText(normalizedTypeBase, scopeNamespace) !=
+        nullptr) {
+      return true;
+    }
+    const auto importIt = nameResolver_.importAliases().find(normalizedTypeBase);
+    return importIt != nameResolver_.importAliases().end() &&
+           state_.structNames.count(importIt->second) > 0;
+  }
+  if (normalizedType == "Result" || normalizedType == "Pointer" || normalizedType == "Reference") {
+    return true;
+  }
+  if (returnKindForTypeName(normalizedType) != ReturnKind::Unknown) {
+    return true;
+  }
+  if (state_.structNames.count(binding.typeName) > 0) {
+    return true;
+  }
+  if (!resolveStructTypePath(normalizedType, scopeNamespace, state_.structNames).empty()) {
+    return true;
+  }
+  if (nameResolver_.resolveSumDefinitionForTypeText(normalizedType, scopeNamespace) != nullptr) {
+    return true;
+  }
+  auto importIt = nameResolver_.importAliases().find(normalizedType);
+  return importIt != nameResolver_.importAliases().end() &&
+         state_.structNames.count(importIt->second) > 0;
+}
+
+bool TypeCheckerInference::shouldBypassGraphBindingLookup(const Expr &candidate) const {
+  if (candidate.args.size() != 1 || candidate.args.front().kind != Expr::Kind::Call) {
+    return false;
+  }
+  const Expr &initializerCall = candidate.args.front();
+  std::string collectionName;
+  if (getBuiltinCollectionName(initializerCall, collectionName)) {
+    return true;
+  }
+  std::string normalizedName = initializerCall.name;
+  if (!normalizedName.empty() && normalizedName.front() == '/') {
+    normalizedName.erase(normalizedName.begin());
+  }
+  std::string normalizedPrefix = initializerCall.namespacePrefix;
+  if (!normalizedPrefix.empty() && normalizedPrefix.front() == '/') {
+    normalizedPrefix.erase(normalizedPrefix.begin());
+  }
+  if (normalizedName == "vector" ||
+      isCanonicalVectorConstructorCall(normalizedPrefix, normalizedName)) {
+    return true;
+  }
+  return false;
+}
+
+bool TypeCheckerInference::canonicalizeInferredCollectionBinding(
     const Expr *sourceExpr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -31,14 +118,14 @@ bool SemanticsValidator::canonicalizeInferredCollectionBinding(
     if (getBuiltinCollectionName(candidate, builtinCollectionName)) {
       return false;
     }
-    std::string resolvedCandidate = preferredCollectionHelperResolvedPath(candidate);
+    std::string resolvedCandidate = nameResolver_.preferredCollectionHelperResolvedPath(candidate);
     if (resolvedCandidate.empty()) {
-      resolvedCandidate = resolveCalleePath(candidate);
+      resolvedCandidate = nameResolver_.resolveCalleePath(candidate);
     }
     resolvedCandidate = canonicalizeResolvedPath(std::move(resolvedCandidate));
     if (!resolvedCandidate.empty()) {
       const std::string concreteResolvedCandidate =
-          resolveExprConcreteCallPath(params, locals, candidate, resolvedCandidate);
+          nameResolver_.resolveExprConcreteCallPath(params, locals, candidate, resolvedCandidate);
       if (!concreteResolvedCandidate.empty()) {
         resolvedCandidate = canonicalizeResolvedPath(concreteResolvedCandidate);
       }
@@ -50,7 +137,7 @@ bool SemanticsValidator::canonicalizeInferredCollectionBinding(
     if (!inferResolvedDirectCallBindingType(resolvedCandidate, resolvedBinding)) {
       return false;
     }
-    if (normalizeCollectionTypePath(bindingTypeText(resolvedBinding)).empty()) {
+    if (nameResolver_.normalizeCollectionTypePath(bindingTypeText(resolvedBinding)).empty()) {
       return false;
     }
     bindingOut = std::move(resolvedBinding);
@@ -60,13 +147,13 @@ bool SemanticsValidator::canonicalizeInferredCollectionBinding(
     if (candidate.kind != Expr::Kind::Call) {
       return false;
     }
-    std::string resolvedCandidate = preferredCollectionHelperResolvedPath(candidate);
+    std::string resolvedCandidate = nameResolver_.preferredCollectionHelperResolvedPath(candidate);
     if (resolvedCandidate.empty()) {
-      resolvedCandidate = resolveCalleePath(candidate);
+      resolvedCandidate = nameResolver_.resolveCalleePath(candidate);
     }
     if (!resolvedCandidate.empty()) {
       const std::string concreteResolvedCandidate =
-          resolveExprConcreteCallPath(params, locals, candidate, resolvedCandidate);
+          nameResolver_.resolveExprConcreteCallPath(params, locals, candidate, resolvedCandidate);
       if (!concreteResolvedCandidate.empty()) {
         resolvedCandidate = concreteResolvedCandidate;
       }
@@ -105,8 +192,8 @@ bool SemanticsValidator::canonicalizeInferredCollectionBinding(
         }
         std::string entryKeyType;
         std::string entryValueType;
-        if (deriveKeyValueTypesFromEntryPackCall(candidate, entryKeyType,
-                                                 entryValueType)) {
+        if (nameResolver_.deriveKeyValueTypesFromEntryPackCall(
+                candidate, entryKeyType, entryValueType)) {
           bindingOut.typeName = "map";
           bindingOut.isInferredKeyValueConstructorResult = true;
           bindingOut.typeTemplateArg = entryKeyType + ", " + entryValueType;
@@ -141,11 +228,8 @@ bool SemanticsValidator::canonicalizeInferredCollectionBinding(
   };
   auto applySourceExprCollectionTemplateArgs = [&](const Expr &candidate) -> bool {
     std::vector<std::string> collectionArgs;
-    if (resolveCallCollectionTemplateArgs(candidate,
-                                         bindingOut.typeName,
-                                         params,
-                                         locals,
-                                         collectionArgs) &&
+    if (nameResolver_.resolveCallCollectionTemplateArgs(
+            candidate, bindingOut.typeName, params, locals, collectionArgs) &&
         !collectionArgs.empty()) {
       bindingOut.typeTemplateArg = joinTemplateArgs(collectionArgs);
       return true;
@@ -203,7 +287,8 @@ bool SemanticsValidator::canonicalizeInferredCollectionBinding(
       isSpecializedExperimentalKeyValueBackingPath(normalizedBindingType)) {
     return true;
   }
-  const std::string normalizedCollectionType = normalizeCollectionTypePath(bindingTypeText(bindingOut));
+  const std::string normalizedCollectionType =
+      nameResolver_.normalizeCollectionTypePath(bindingTypeText(bindingOut));
   if (normalizedCollectionType.empty()) {
     return false;
   }
@@ -225,7 +310,7 @@ bool SemanticsValidator::canonicalizeInferredCollectionBinding(
   return true;
 }
 
-bool SemanticsValidator::inferBindingTypeFromInitializer(
+bool TypeCheckerInference::inferBindingTypeFromInitializer(
     const Expr &initializer,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -326,7 +411,7 @@ bool SemanticsValidator::inferBindingTypeFromInitializer(
     bindingOut.typeTemplateArg.clear();
     return preserveBindingQualifiers();
   }
-  if (inferExplicitSumConstructorBinding(initializer, bindingOut)) {
+  if (host_.inferExplicitSumConstructorBinding(initializer, bindingOut)) {
     return preserveBindingQualifiers();
   }
   if (borrowChecker_.inferTaskSpawnBinding(initializer, params, locals, bindingOut) ||
@@ -336,7 +421,7 @@ bool SemanticsValidator::inferBindingTypeFromInitializer(
   if (initializer.kind == Expr::Kind::Call && initializer.isFieldAccess &&
       initializer.args.size() == 1) {
     BindingInfo fieldBinding;
-    if (resolveStructFieldBinding(
+    if (nameResolver_.resolveStructFieldBinding(
             params, locals, initializer.args.front(), initializer.name, fieldBinding)) {
       bindingOut.typeName = fieldBinding.typeName;
       bindingOut.typeTemplateArg = fieldBinding.typeTemplateArg;
@@ -371,13 +456,13 @@ bool SemanticsValidator::inferBindingTypeFromInitializer(
     bindingOut = {};
   }
   std::string resolvedInitializerPath =
-      preferredCollectionHelperResolvedPath(initializer);
+      nameResolver_.preferredCollectionHelperResolvedPath(initializer);
   if (resolvedInitializerPath.empty()) {
-    resolvedInitializerPath = resolveCalleePath(initializer);
+    resolvedInitializerPath = nameResolver_.resolveCalleePath(initializer);
   }
   if (!resolvedInitializerPath.empty()) {
-    const std::string concreteResolvedInitializerPath =
-        resolveExprConcreteCallPath(params, locals, initializer, resolvedInitializerPath);
+    const std::string concreteResolvedInitializerPath = nameResolver_.resolveExprConcreteCallPath(
+        params, locals, initializer, resolvedInitializerPath);
     if (!concreteResolvedInitializerPath.empty()) {
       resolvedInitializerPath = concreteResolvedInitializerPath;
     }
@@ -392,17 +477,17 @@ bool SemanticsValidator::inferBindingTypeFromInitializer(
   const std::string canonicalResolvedInitializerPath =
       canonicalizeResolvedPath(resolvedInitializerPath);
   const bool isBareImportedExperimentalVectorConstructor =
-      initializer.name == "vector" &&
-      initializer.namespacePrefix.empty() &&
-      hasDirectExperimentalVectorImport();
+      initializer.name == "vector" && initializer.namespacePrefix.empty() &&
+      nameResolver_.hasDirectExperimentalVectorImport();
   if (initializer.kind == Expr::Kind::Call &&
       !initializer.isMethodCall &&
       initializer.templateArgs.size() == 1 &&
       (isResolvedExperimentalVectorConstructorPath(canonicalResolvedInitializerPath) ||
        collection_helpers::isCollectionFamilyRoot(canonicalResolvedInitializerPath, collection_helpers::CollectionFamily::Vector) ||
        isBareImportedExperimentalVectorConstructor)) {
-    if (collection_helpers::isCollectionFamilyRoot(canonicalResolvedInitializerPath, collection_helpers::CollectionFamily::Vector) &&
-        !hasDirectExperimentalVectorImport()) {
+    if (collection_helpers::isCollectionFamilyRoot(canonicalResolvedInitializerPath,
+                                                   collection_helpers::CollectionFamily::Vector) &&
+        !nameResolver_.hasDirectExperimentalVectorImport()) {
       bindingOut.typeName = "vector";
       bindingOut.typeTemplateArg = initializer.templateArgs.front();
       return preserveBindingQualifiers();
@@ -440,14 +525,14 @@ bool SemanticsValidator::inferBindingTypeFromInitializer(
       return false;
     }
     auto inferCurrentErrorType = [&]() -> std::string {
-      if (currentValidationState_.context.resultType.has_value() &&
-          currentValidationState_.context.resultType->isResult &&
-          !currentValidationState_.context.resultType->errorType.empty()) {
-        return currentValidationState_.context.resultType->errorType;
+      if (state_.currentValidationState.context.resultType.has_value() &&
+          state_.currentValidationState.context.resultType->isResult &&
+          !state_.currentValidationState.context.resultType->errorType.empty()) {
+        return state_.currentValidationState.context.resultType->errorType;
       }
-      if (currentValidationState_.context.onError.has_value() &&
-          !currentValidationState_.context.onError->errorType.empty()) {
-        return currentValidationState_.context.onError->errorType;
+      if (state_.currentValidationState.context.onError.has_value() &&
+          !state_.currentValidationState.context.onError->errorType.empty()) {
+        return state_.currentValidationState.context.onError->errorType;
       }
       return "_";
     };
@@ -485,7 +570,8 @@ bool SemanticsValidator::inferBindingTypeFromInitializer(
     }
     bindingOut = previousBinding;
   }
-  if (tryInferBindingTypeFromInitializer(initializer, params, locals, bindingOut, hasAnyMathImport())) {
+  if (tryInferBindingTypeFromInitializer(
+          initializer, params, locals, bindingOut, nameResolver_.hasAnyMathImport())) {
     (void)canonicalizeInferredCollectionBinding(&initializer, params, locals, bindingOut);
     if (!(bindingOut.typeName == "array" && bindingOut.typeTemplateArg.empty())) {
       return preserveBindingQualifiers();
@@ -537,7 +623,8 @@ bool SemanticsValidator::inferBindingTypeFromInitializer(
   {
     std::string entryPackKeyType;
     std::string entryPackValueType;
-    if (deriveKeyValueTypesFromEntryPackCall(initializer, entryPackKeyType, entryPackValueType)) {
+    if (nameResolver_.deriveKeyValueTypesFromEntryPackCall(
+            initializer, entryPackKeyType, entryPackValueType)) {
       bindingOut.typeName = "map";
       bindingOut.isInferredKeyValueConstructorResult = true;
       bindingOut.typeTemplateArg = entryPackKeyType + ", " + entryPackValueType;

@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 
 #include <array>
 #include <cctype>
@@ -20,7 +20,7 @@
 namespace primec::semantics {
 using namespace collectionCompatibilityHelpers;
 
-std::string SemanticsValidator::directKeyValueHelperCompatibilityPath(
+std::string NameResolver::directKeyValueHelperCompatibilityPath(
     const Expr &candidate,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -72,7 +72,7 @@ std::string SemanticsValidator::directKeyValueHelperCompatibilityPath(
   const std::string canonicalPath = canonicalKeyValueHelperPathLocal(helperName);
   std::string resolvedExperimentalHelperName;
   if (isCanonicalKeyValueHelperResolvedPathLocal(
-          currentValidationState_.context.definitionPath) &&
+          state_.currentValidationState.context.definitionPath) &&
       resolvedPath.rfind(experimentalCollectionConstructorRootLocal("map"), 0) == 0 &&
       resolvePublishedKeyValueHelperResolvedPathLocal(resolvedPath,
                                                       resolvedExperimentalHelperName)) {
@@ -85,7 +85,7 @@ std::string SemanticsValidator::directKeyValueHelperCompatibilityPath(
   if (removedPath.empty()) {
     return "";
   }
-  if (hasExplicitDefinitionFamilyPath(program_, defMap_, removedPath) ||
+  if (hasExplicitDefinitionFamilyPath(state_.program, state_.defMap, removedPath) ||
       candidate.args.empty()) {
     return "";
   }
@@ -101,8 +101,8 @@ std::string SemanticsValidator::directKeyValueHelperCompatibilityPath(
       return false;
     }
     const std::string canonicalPath = canonicalKeyValueHelperPathLocal(helperName);
-    auto defIt = defMap_.find(canonicalPath);
-    if (defIt == defMap_.end() || defIt->second == nullptr) {
+    auto defIt = state_.defMap.find(canonicalPath);
+    if (defIt == state_.defMap.end() || defIt->second == nullptr) {
       return false;
     }
     for (const auto &transform : defIt->second->transforms) {
@@ -157,8 +157,9 @@ std::string SemanticsValidator::directKeyValueHelperCompatibilityPath(
   return removedPath;
 }
 
-std::string SemanticsValidator::explicitRemovedCollectionMethodPath(std::string_view rawMethodName,
-                                                                    std::string_view namespacePrefix) const {
+std::string
+NameResolver::explicitRemovedCollectionMethodPath(std::string_view rawMethodName,
+                                                  std::string_view namespacePrefix) const {
   std::string rawName = std::string(trimLeadingSlash(rawMethodName));
   std::string rawNamespace = std::string(trimLeadingSlash(namespacePrefix));
   auto declaredRootVectorAliasPath = [&]() -> std::string {
@@ -189,7 +190,7 @@ std::string SemanticsValidator::explicitRemovedCollectionMethodPath(std::string_
   return removedCollectionMethodPath(family, helperName, preserveArrayPath);
 }
 
-std::string SemanticsValidator::methodRemovedCollectionCompatibilityPath(
+std::string NameResolver::methodRemovedCollectionCompatibilityPath(
     const Expr &candidate,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -212,7 +213,7 @@ std::string SemanticsValidator::methodRemovedCollectionCompatibilityPath(
   if (family == RemovedCollectionHelperFamily::Map) {
     const std::string removedPath = removedCollectionMethodPath(family, helperName, preserveArrayPath);
     if (removedPath.empty() ||
-        hasExplicitDefinitionFamilyPath(program_, defMap_, removedPath)) {
+        hasExplicitDefinitionFamilyPath(state_.program, state_.defMap, removedPath)) {
       return "";
     }
     std::string keyType;
@@ -233,8 +234,8 @@ std::string SemanticsValidator::methodRemovedCollectionCompatibilityPath(
   return removedCollectionMethodPath(family, helperName, preserveArrayPath);
 }
 
-bool SemanticsValidator::getVectorMutatorHelperName(const Expr &candidate,
-                                                    std::string &helperNameOut) const {
+bool NameResolver::getVectorMutatorHelperName(const Expr &candidate,
+                                              std::string &helperNameOut) const {
   helperNameOut.clear();
   if (candidate.kind != Expr::Kind::Call || candidate.name.empty()) {
     return false;
@@ -315,8 +316,7 @@ bool SemanticsValidator::getVectorMutatorHelperName(const Expr &candidate,
   return true;
 }
 
-std::string SemanticsValidator::getRemovedRootedVectorDirectCallPath(
-    const Expr &candidate) const {
+std::string NameResolver::getRemovedRootedVectorDirectCallPath(const Expr &candidate) const {
   if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall ||
       candidate.name.empty()) {
     return "";
@@ -340,8 +340,7 @@ std::string SemanticsValidator::getRemovedRootedVectorDirectCallPath(
              : removedPath;
 }
 
-std::string SemanticsValidator::getRemovedRootedVectorDirectCallDiagnostic(
-    const Expr &candidate) const {
+std::string NameResolver::getRemovedRootedVectorDirectCallDiagnostic(const Expr &candidate) const {
   const std::string removedPath = getRemovedRootedVectorDirectCallPath(candidate);
   if (removedPath.empty()) {
     return "";
@@ -349,7 +348,7 @@ std::string SemanticsValidator::getRemovedRootedVectorDirectCallDiagnostic(
   return "unknown call target: " + removedPath;
 }
 
-bool SemanticsValidator::shouldPreserveRemovedCollectionHelperPath(const std::string &path) const {
+bool NameResolver::shouldPreserveRemovedCollectionHelperPath(const std::string &path) const {
   RemovedCollectionHelperFamily family = RemovedCollectionHelperFamily::VectorLike;
   std::string helperName;
   bool preserveArrayPath = false;
@@ -359,7 +358,7 @@ bool SemanticsValidator::shouldPreserveRemovedCollectionHelperPath(const std::st
   return !removedCollectionMethodPath(family, helperName, preserveArrayPath).empty();
 }
 
-bool SemanticsValidator::isUnnamespacedMapCountBuiltinFallbackCall(
+bool NameResolver::isUnnamespacedMapCountBuiltinFallbackCall(
     const Expr &candidate,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -384,7 +383,7 @@ bool SemanticsValidator::isUnnamespacedMapCountBuiltinFallbackCall(
   if (!spellsCount && !resolvesCount) {
     return false;
   }
-  if (defMap_.find("/count") != defMap_.end() || candidate.args.empty()) {
+  if (state_.defMap.find("/count") != state_.defMap.end() || candidate.args.empty()) {
     return false;
   }
   size_t receiverIndex = 0;
@@ -408,12 +407,13 @@ bool SemanticsValidator::isUnnamespacedMapCountBuiltinFallbackCall(
   return resolveAnyKeyValueTarget(candidate.args[receiverIndex]);
 }
 
-bool SemanticsValidator::resolveRemovedMapBodyArgumentTarget(const Expr &candidate,
-                                                             const std::string &resolvedPath,
-                                                             const std::vector<ParameterInfo> &params,
-                                                             const std::unordered_map<std::string, BindingInfo> &locals,
-                                                             const BuiltinCollectionDispatchResolverAdapters &adapters,
-                                                             std::string &targetPathOut) {
+bool NameResolver::resolveRemovedMapBodyArgumentTarget(
+    const Expr &candidate,
+    const std::string &resolvedPath,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const BuiltinCollectionDispatchResolverAdapters &adapters,
+    std::string &targetPathOut) {
   targetPathOut.clear();
   const BuiltinCollectionDispatchResolvers dispatchResolvers =
       makeBuiltinCollectionDispatchResolvers(params, locals, adapters);
@@ -441,7 +441,7 @@ bool SemanticsValidator::resolveRemovedMapBodyArgumentTarget(const Expr &candida
       return false;
     }
     if (!isPublishedKeyValueBaseHelperName(helperName) ||
-        defMap_.count("/" + helperName) > 0) {
+        state_.defMap.count("/" + helperName) > 0) {
       return false;
     }
 
@@ -506,8 +506,8 @@ bool SemanticsValidator::resolveRemovedMapBodyArgumentTarget(const Expr &candida
     if (receiverExpr.kind != Expr::Kind::Call) {
       return false;
     }
-    auto defIt = defMap_.find(resolveCalleePath(receiverExpr));
-    if (defIt == defMap_.end() || defIt->second == nullptr) {
+    auto defIt = state_.defMap.find(resolveCalleePath(receiverExpr));
+    if (defIt == state_.defMap.end() || defIt->second == nullptr) {
       return false;
     }
     for (const auto &transform : defIt->second->transforms) {

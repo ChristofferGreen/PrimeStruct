@@ -240,7 +240,11 @@ inline MapOwnershipSources loadMapOwnershipSources() {
       readText(repoRoot() / "src" / "semantics" /
                "SemanticsBindingTypeHelpers.cpp");
   const std::string validatorSource =
-      readText(repoRoot() / "src" / "semantics" / "SemanticsValidator.cpp");
+      readSemanticsUnits({"SemanticsValidator.cpp",
+                          "SemanticsValidatorDefinitionPathIndex.cpp",
+                          "NameResolver.cpp",
+                          "TypeChecker.cpp",
+                          "TypeCheckerInference.cpp"});
   const std::string callResolutionSource =
       readText(repoRoot() / "src" / "semantics" /
                "SemanticsValidatorExprCallResolution.cpp");
@@ -289,14 +293,17 @@ inline MapOwnershipSources loadMapOwnershipSources() {
       readText(repoRoot() / "src" / "semantics" /
                "SemanticsValidatorExprMethodResolution.cpp");
   const std::string privateExprValidationSource =
-      readText(repoRoot() / "src" / "semantics" /
-               "SemanticsValidatorPrivateExprValidation.h");
+      readText(repoRoot() / "src" / "semantics" / "TypeCheckerExprContexts.h") +
+      readText(repoRoot() / "src" / "semantics" / "TypeCheckerExprs.h") +
+      readText(repoRoot() / "src" / "semantics" / "NameResolver.h");
   const std::string privateExprInferenceSource =
-      readText(repoRoot() / "src" / "semantics" /
-               "SemanticsValidatorPrivateExprInference.h");
+      readText(repoRoot() / "src" / "semantics" / "TypeCheckerInference.h") +
+      readText(repoRoot() / "src" / "semantics" / "NameResolver.h");
   const std::string privateCoreSource =
-      readText(repoRoot() / "src" / "semantics" /
-               "SemanticsValidatorPrivateCore.h");
+      readText(repoRoot() / "src" / "semantics" / "SemanticsValidationTypes.h") +
+      readText(repoRoot() / "src" / "semantics" / "SemanticDiagnostics.h") +
+      readText(repoRoot() / "src" / "semantics" / "TypeChecker.h") +
+      readText(repoRoot() / "src" / "semantics" / "SemanticsValidator.h");
   const std::string exprCollectionDispatchSetupSource =
       readText(repoRoot() / "src" / "semantics" /
                "SemanticsValidatorExprCollectionDispatchSetup.cpp");

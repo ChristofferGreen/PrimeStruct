@@ -1,122 +1,114 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+
+#include "BorrowChecker.h"
+
+#include <utility>
 
 namespace primec::semantics {
 
-bool SemanticsValidator::isBuiltinBlockCall(const Expr &expr) const {
-  if (!isBlockCall(expr)) {
-    return false;
-  }
-  std::string resolvedPath = preferredCollectionHelperResolvedPath(expr);
-  if (resolvedPath.empty()) {
-    resolvedPath = resolveCalleePath(expr);
-  }
-  std::string canonicalResolvedPath = resolvedPath;
-  if (const size_t suffix = canonicalResolvedPath.find("__t");
-      suffix != std::string::npos) {
-    canonicalResolvedPath.erase(suffix);
-  }
-  canonicalResolvedPath =
-      canonicalizeLegacySoaGetHelperPath(canonicalResolvedPath);
-  canonicalResolvedPath =
-      canonicalizeLegacySoaRefHelperPath(canonicalResolvedPath);
-  canonicalResolvedPath =
-      canonicalizeLegacySoaToAosHelperPath(canonicalResolvedPath);
-  const std::string &resolvedLookupPath =
-      !canonicalResolvedPath.empty() ? canonicalResolvedPath : resolvedPath;
-  return defMap_.count(resolvedLookupPath) == 0;
+TypeCheckerInference::TypeCheckerInference(SemanticValidatorState &state,
+                                           SemanticDiagnostics &diagnostics,
+                                           NameResolver &nameResolver,
+                                           EffectChecker &effectChecker,
+                                           BorrowChecker &borrowChecker,
+                                           TypeCheckerInferenceHost host)
+    : state_(state), diagnostics_(diagnostics), nameResolver_(nameResolver),
+      effectChecker_(effectChecker), borrowChecker_(borrowChecker), host_(std::move(host)) {
 }
 
-bool SemanticsValidator::isEnvelopeValueExpr(const Expr &expr, bool allowAnyName) const {
-  if (expr.kind != Expr::Kind::Call || expr.isBinding || expr.isMethodCall) {
-    return false;
+void TypeCheckerInference::resetForBuild() {
+  graphLocalAutoFacts_.clear();
+  graphLocalAutoScopePathInterner_.clear();
+  if (graphLocalAutoBenchmarkShadow_ != nullptr) {
+    graphLocalAutoBenchmarkShadow_->clear();
   }
-  if (!expr.args.empty() || !expr.templateArgs.empty() || hasNamedArguments(expr.argNames)) {
-    return false;
-  }
-  if (!expr.hasBodyArguments && expr.bodyArguments.empty()) {
-    return false;
-  }
-  return allowAnyName || isBuiltinBlockCall(expr);
+  inferExprReturnKindMemo_.clear();
+  inferStructReturnMemo_.clear();
+  structFieldReturnKindMemo_.clear();
 }
 
-bool SemanticsValidator::isSyntheticBlockValueBinding(const Expr &expr) const {
-  if (expr.kind != Expr::Kind::Call || !expr.isBinding || expr.isMethodCall || expr.name != "block") {
-    return false;
-  }
-  if (expr.args.size() != 1 || !expr.templateArgs.empty() || hasNamedArguments(expr.argNames)) {
-    return false;
-  }
-  if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
-    return false;
-  }
-  return expr.transforms.empty();
+void TypeCheckerInference::releaseTransientCaches() {
+  inferExprReturnKindMemo_.clear();
+  inferExprReturnKindMemo_.rehash(0);
+  inferStructReturnMemo_.clear();
+  inferStructReturnMemo_.rehash(0);
+  structFieldReturnKindMemo_.clear();
+  structFieldReturnKindMemo_.rehash(0);
 }
 
-const Expr *SemanticsValidator::getEnvelopeValueExpr(const Expr &expr, bool allowAnyName) const {
-  if (!isEnvelopeValueExpr(expr, allowAnyName)) {
-    return nullptr;
-  }
+void TypeCheckerInference::resetPostMutationCaches() {
+  releaseTransientCaches();
+  returnBindingMemo_.clear();
+  returnBindingMemo_.rehash(0);
+  queryTextMemo_.clear();
+  queryTextMemo_.rehash(0);
+  queryTypeInferenceExprStack_.clear();
+  queryTypeInferenceDefinitionStack_.clear();
+}
 
-  const Expr *valueExpr = nullptr;
-  for (const auto &bodyExpr : expr.bodyArguments) {
-    if (bodyExpr.isBinding) {
-      if (isSyntheticBlockValueBinding(bodyExpr)) {
-        valueExpr = &bodyExpr.args.front();
-      }
+void TypeCheckerInference::resetDefinitionCaches() {
+  releaseTransientCaches();
+  queryTypeInferenceDefinitionStack_.clear();
+  queryTypeInferenceDefinitionStack_.rehash(0);
+  queryTypeInferenceExprStack_.clear();
+  queryTypeInferenceExprStack_.rehash(0);
+}
+
+void TypeCheckerInference::setGraphLocalAutoBenchmarkShadow(
+    std::unique_ptr<GraphLocalAutoBenchmarkShadow> shadow) {
+  graphLocalAutoBenchmarkShadow_ = std::move(shadow);
+}
+
+void TypeCheckerInference::insertLocalBinding(std::unordered_map<std::string, BindingInfo> &locals,
+                                              const std::string &name,
+                                              BindingInfo info) {
+  auto [it, inserted] = locals.emplace(name, std::move(info));
+  if (!inserted) {
+    return;
+  }
+  state_.bumpLocalBindingMemoRevision(&locals);
+  if (state_.currentValidationState.borrowState.taskHandleRecordingSuppressionDepth == 0) {
+    borrowChecker_.recordTaskHandleBinding(
+        name, it->second, state_.currentValidationState.borrowState);
+  }
+  if (state_.activeLocalBindingScopes.empty()) {
+    return;
+  }
+  for (auto scopeIt = state_.activeLocalBindingScopes.rbegin();
+       scopeIt != state_.activeLocalBindingScopes.rend();
+       ++scopeIt) {
+    if (&((*scopeIt)->locals) != &locals) {
       continue;
     }
-    if (isReturnCall(bodyExpr) && bodyExpr.args.size() == 1) {
-      valueExpr = &bodyExpr.args.front();
-      break;
-    }
-    valueExpr = &bodyExpr;
-  }
-  return valueExpr;
-}
-
-bool SemanticsValidator::isParam(const std::vector<ParameterInfo> &params, const std::string &name) const {
-  for (const auto &param : params) {
-    if (param.name == name) {
-      return true;
-    }
-  }
-  return false;
-}
-
-std::string SemanticsValidator::typeNameForReturnKind(ReturnKind kind) const {
-  switch (kind) {
-    case ReturnKind::Int:
-      return "i32";
-    case ReturnKind::Int64:
-      return "i64";
-    case ReturnKind::UInt64:
-      return "u64";
-      case ReturnKind::UInt8:
-      return "u8";
-    case ReturnKind::Bool:
-      return "bool";
-    case ReturnKind::String:
-      return "string";
-    case ReturnKind::Float32:
-      return "f32";
-    case ReturnKind::Float64:
-      return "f64";
-    case ReturnKind::Integer:
-      return "integer";
-    case ReturnKind::Decimal:
-      return "decimal";
-    case ReturnKind::Complex:
-      return "complex";
-    case ReturnKind::Array:
-      return "array";
-    default:
-      return "";
+    (*scopeIt)->insertedNames.push_back(it->first);
+    return;
   }
 }
 
-bool SemanticsValidator::lookupGraphLocalAutoBinding(const std::string &scopePath,
-                                                     const Expr &bindingExpr,
-                                                     BindingInfo &bindingOut) const {
+GraphLocalAutoKey TypeCheckerInference::graphLocalAutoBindingKey(std::string_view scopePath,
+                                                                 int sourceLine,
+                                                                 int sourceColumn) const {
+  if (graphLocalAutoBenchmarkShadow_ != nullptr) {
+    graphLocalAutoBenchmarkShadow_->noteLegacyKey(scopePath, sourceLine, sourceColumn);
+  }
+  const SymbolId scopePathId = graphLocalAutoScopePathInterner_.intern(scopePath);
+  return GraphLocalAutoKey{scopePathId, sourceLine, sourceColumn};
+}
+
+std::pair<int, int> TypeCheckerInference::graphLocalAutoSourceLocation(const Expr &expr) {
+  if (expr.sourceLine > 0 && expr.sourceColumn > 0) {
+    return {expr.sourceLine, expr.sourceColumn};
+  }
+  if (!expr.args.empty() && expr.args.front().sourceLine > 0 &&
+      expr.args.front().sourceColumn > 0) {
+    return {expr.args.front().sourceLine, expr.args.front().sourceColumn};
+  }
+  return {expr.sourceLine, expr.sourceColumn};
+}
+
+bool TypeCheckerInference::lookupGraphLocalAutoBinding(const std::string &scopePath,
+                                                       const Expr &bindingExpr,
+                                                       BindingInfo &bindingOut) const {
   if (scopePath.empty()) {
     return false;
   }
@@ -130,14 +122,16 @@ bool SemanticsValidator::lookupGraphLocalAutoBinding(const std::string &scopePat
   return true;
 }
 
-bool SemanticsValidator::lookupGraphLocalAutoBinding(const Expr &bindingExpr, BindingInfo &bindingOut) const {
-  return lookupGraphLocalAutoBinding(currentValidationState_.context.definitionPath, bindingExpr, bindingOut);
+bool TypeCheckerInference::lookupGraphLocalAutoBinding(const Expr &bindingExpr,
+                                                       BindingInfo &bindingOut) const {
+  return lookupGraphLocalAutoBinding(
+      state_.currentValidationState.context.definitionPath, bindingExpr, bindingOut);
 }
 
-bool SemanticsValidator::lookupGraphLocalAutoDirectCallFact(const std::string &scopePath,
-                                                            const Expr &bindingExpr,
-                                                            std::string &resolvedPathOut,
-                                                            ReturnKind &returnKindOut) const {
+bool TypeCheckerInference::lookupGraphLocalAutoDirectCallFact(const std::string &scopePath,
+                                                              const Expr &bindingExpr,
+                                                              std::string &resolvedPathOut,
+                                                              ReturnKind &returnKindOut) const {
   resolvedPathOut.clear();
   returnKindOut = ReturnKind::Unknown;
   if (scopePath.empty()) {
@@ -172,17 +166,19 @@ bool SemanticsValidator::lookupGraphLocalAutoDirectCallFact(const std::string &s
   return found;
 }
 
-bool SemanticsValidator::lookupGraphLocalAutoDirectCallFact(const Expr &bindingExpr,
-                                                            std::string &resolvedPathOut,
-                                                            ReturnKind &returnKindOut) const {
-  return lookupGraphLocalAutoDirectCallFact(
-      currentValidationState_.context.definitionPath, bindingExpr, resolvedPathOut, returnKindOut);
+bool TypeCheckerInference::lookupGraphLocalAutoDirectCallFact(const Expr &bindingExpr,
+                                                              std::string &resolvedPathOut,
+                                                              ReturnKind &returnKindOut) const {
+  return lookupGraphLocalAutoDirectCallFact(state_.currentValidationState.context.definitionPath,
+                                            bindingExpr,
+                                            resolvedPathOut,
+                                            returnKindOut);
 }
 
-bool SemanticsValidator::lookupGraphLocalAutoMethodCallFact(const std::string &scopePath,
-                                                            const Expr &bindingExpr,
-                                                            std::string &resolvedPathOut,
-                                                            ReturnKind &returnKindOut) const {
+bool TypeCheckerInference::lookupGraphLocalAutoMethodCallFact(const std::string &scopePath,
+                                                              const Expr &bindingExpr,
+                                                              std::string &resolvedPathOut,
+                                                              ReturnKind &returnKindOut) const {
   resolvedPathOut.clear();
   returnKindOut = ReturnKind::Unknown;
   if (scopePath.empty()) {
@@ -217,11 +213,13 @@ bool SemanticsValidator::lookupGraphLocalAutoMethodCallFact(const std::string &s
   return found;
 }
 
-bool SemanticsValidator::lookupGraphLocalAutoMethodCallFact(const Expr &bindingExpr,
-                                                            std::string &resolvedPathOut,
-                                                            ReturnKind &returnKindOut) const {
-  return lookupGraphLocalAutoMethodCallFact(
-      currentValidationState_.context.definitionPath, bindingExpr, resolvedPathOut, returnKindOut);
+bool TypeCheckerInference::lookupGraphLocalAutoMethodCallFact(const Expr &bindingExpr,
+                                                              std::string &resolvedPathOut,
+                                                              ReturnKind &returnKindOut) const {
+  return lookupGraphLocalAutoMethodCallFact(state_.currentValidationState.context.definitionPath,
+                                            bindingExpr,
+                                            resolvedPathOut,
+                                            returnKindOut);
 }
 
 }  // namespace primec::semantics

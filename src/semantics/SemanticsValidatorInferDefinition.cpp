@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
 
@@ -26,17 +27,17 @@ bool isInferDefinitionCanonicalKeyValueAccessHelperPath(std::string_view path) {
 
 } // namespace
 
-bool SemanticsValidator::recordDefinitionInferredReturn(
+bool TypeCheckerInference::recordDefinitionInferredReturn(
     const Definition &def,
     const Expr *valueExpr,
     const std::vector<ParameterInfo> &defParams,
     const std::unordered_map<std::string, BindingInfo> &activeLocals,
     DefinitionReturnInferenceState &state) {
   auto failInferDefinitionDiagnostic = [&](std::string message) -> bool {
-    if (!error_.empty()) {
+    if (!diagnostics_.error().empty()) {
       return false;
     }
-    return failDefinitionDiagnostic(def, std::move(message));
+    return diagnostics_.failDefinitionDiagnostic(def, std::move(message));
   };
   auto bindingTypeText = [](const BindingInfo &binding) {
     if (binding.typeTemplateArg.empty()) {
@@ -61,7 +62,8 @@ bool SemanticsValidator::recordDefinitionInferredReturn(
     return true;
   };
   auto normalizedBindingTypeText = [&](const BindingInfo &binding) {
-    const std::string normalizedCollectionType = normalizeCollectionTypePath(binding.typeName);
+    const std::string normalizedCollectionType =
+        nameResolver_.normalizeCollectionTypePath(binding.typeName);
     const std::string normalizedBase =
         normalizedCollectionType.empty() ? normalizeBindingTypeName(binding.typeName) : normalizedCollectionType;
     if (binding.typeTemplateArg.empty()) {
@@ -83,11 +85,11 @@ bool SemanticsValidator::recordDefinitionInferredReturn(
         collection_helpers::isToAosHelperName(helperName)) {
       return false;
     }
-    if (!hasVisibleSoaHelperTargetForCurrentImports(helperName)) {
+    if (!nameResolver_.hasVisibleSoaHelperTargetForCurrentImports(helperName)) {
       return false;
     }
     const std::string helperPath =
-        preferredSoaHelperTargetForCurrentImports(helperName);
+        nameResolver_.preferredSoaHelperTargetForCurrentImports(helperName);
     BindingInfo receiverBinding;
     const Expr &receiver = candidate.args.front();
     if (!inferBindingTypeFromInitializer(receiver, defParams, activeLocals, receiverBinding)) {
@@ -107,7 +109,7 @@ bool SemanticsValidator::recordDefinitionInferredReturn(
       [&](const Expr &candidate,
           auto &&containsDeferredKeyValueAliasInferenceRef) -> bool {
     std::string builtinAccessName;
-    const std::string resolvedCandidatePath = resolveCalleePath(candidate);
+    const std::string resolvedCandidatePath = nameResolver_.resolveCalleePath(candidate);
     if (candidate.kind == Expr::Kind::Call && candidate.isMethodCall &&
         (getBuiltinArrayAccessName(candidate, builtinAccessName) ||
          isInferDefinitionCanonicalKeyValueAccessHelperPath(resolvedCandidatePath))) {
@@ -145,8 +147,8 @@ bool SemanticsValidator::recordDefinitionInferredReturn(
         exprKind = ReturnKind::Array;
       }
     }
-    const std::string previousError = error_;
-    error_.clear();
+    const std::string previousError = diagnostics_.error();
+    diagnostics_.error().clear();
     hasExprBinding = inferBindingTypeFromInitializer(*valueExpr, defParams, activeLocals, exprBinding);
     if (!hasExprBinding) {
       std::string inferredTypeText;
@@ -157,23 +159,26 @@ bool SemanticsValidator::recordDefinitionInferredReturn(
     if (!hasExprBinding) {
       hasExprBinding = inferVisibleSoaFieldViewHelperBinding(*valueExpr, exprBinding);
     }
-    if (hasExprBinding && structNames_.count(def.fullPath) == 0) {
+    if (hasExprBinding && state_.structNames.count(def.fullPath) == 0) {
       std::string typeText = exprBinding.typeName;
       if (!exprBinding.typeTemplateArg.empty()) {
         typeText += "<" + exprBinding.typeTemplateArg + ">";
       }
-      std::string localStructPath = resolveStructTypePath(typeText, def.fullPath, structNames_);
+      std::string localStructPath =
+          resolveStructTypePath(typeText, def.fullPath, state_.structNames);
       if (localStructPath.empty()) {
-        localStructPath = resolveStructTypePath(exprBinding.typeName, def.fullPath, structNames_);
+        localStructPath =
+            resolveStructTypePath(exprBinding.typeName, def.fullPath, state_.structNames);
       }
       const std::string localPrefix = def.fullPath + "/";
       if (!localStructPath.empty() && localStructPath.rfind(localPrefix, 0) == 0) {
         return failInferDefinitionDiagnostic(
-            formatLocalGeneratedStructEscapeDiagnostic(localStructPath));
+            SemanticDiagnostics::formatLocalGeneratedStructEscapeDiagnostic(state_.program,
+                                                                            localStructPath));
       }
     }
-    error_.clear();
-    error_ = previousError;
+    diagnostics_.error().clear();
+    diagnostics_.error() = previousError;
     if (exprKind == ReturnKind::Unknown && hasExprBinding) {
       const std::string normalizedTypeName = normalizeBindingTypeName(exprBinding.typeName);
       if ((normalizedTypeName == "array" || normalizedTypeName == "vector" ||
@@ -184,18 +189,18 @@ bool SemanticsValidator::recordDefinitionInferredReturn(
         exprKind = returnKindForTypeName(bindingTypeText(exprBinding));
       }
       if (exprKind == ReturnKind::Array) {
-        exprStructPath = resolveStructTypePath(exprBinding.typeName, def.namespacePrefix, structNames_);
+        exprStructPath =
+            resolveStructTypePath(exprBinding.typeName, def.namespacePrefix, state_.structNames);
       }
       if (exprKind != ReturnKind::Unknown) {
-        error_.clear();
+        diagnostics_.error().clear();
       }
     }
   }
   if (exprKind == ReturnKind::Unknown) {
     if (valueExpr != nullptr) {
-      if (const auto pendingPath =
-              builtinSoaDirectPendingHelperPath(*valueExpr, defParams,
-                                                activeLocals)) {
+      if (const auto pendingPath = nameResolver_.builtinSoaDirectPendingHelperPath(
+              *valueExpr, defParams, activeLocals)) {
         std::string pendingFieldName;
         if (splitSoaFieldViewHelperPath(*pendingPath, &pendingFieldName)) {
           return failInferDefinitionDiagnostic("field-view escapes via return");
@@ -209,7 +214,7 @@ bool SemanticsValidator::recordDefinitionInferredReturn(
           valueExpr != nullptr &&
           containsDeferredKeyValueAliasInference(
               *valueExpr, containsDeferredKeyValueAliasInference);
-      if (!error_.empty() && !shouldDeferExplicitKeyValueAliasDiagnostic) {
+      if (!diagnostics_.error().empty() && !shouldDeferExplicitKeyValueAliasDiagnostic) {
         return false;
       }
       state.sawUnresolvedReturnDependency = true;
@@ -259,14 +264,14 @@ bool SemanticsValidator::recordDefinitionInferredReturn(
   return true;
 }
 
-bool SemanticsValidator::inferDefinitionStatementReturns(
+bool TypeCheckerInference::inferDefinitionStatementReturns(
     const Definition &def,
     const std::vector<ParameterInfo> &defParams,
     const Expr &stmt,
     std::unordered_map<std::string, BindingInfo> &activeLocals,
     DefinitionReturnInferenceState &state) {
   auto failInferDefinitionStatementDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(stmt, std::move(message));
+    return diagnostics_.failExprDiagnostic(stmt, std::move(message));
   };
   if (stmt.isBinding) {
     if (isCompileTimeTypeBinding(stmt)) {
@@ -274,7 +279,7 @@ bool SemanticsValidator::inferDefinitionStatementReturns(
     }
     BindingInfo info;
     std::optional<std::string> restrictType;
-    if (structNames_.count(def.fullPath) > 0) {
+    if (state_.structNames.count(def.fullPath) > 0) {
       if (!resolveStructFieldBinding(def, stmt, info)) {
         return false;
       }
@@ -283,8 +288,16 @@ bool SemanticsValidator::inferDefinitionStatementReturns(
     }
     const std::string bindingLookupNamespace =
         !def.fullPath.empty() ? def.fullPath : def.namespacePrefix;
-    if (!parseBindingInfo(stmt, bindingLookupNamespace, structNames_, importAliases_, info, restrictType, error_,
-                          &sumNames_, nullptr, /*allowCapabilityArg=*/true)) {
+    if (!parseBindingInfo(stmt,
+                          bindingLookupNamespace,
+                          state_.structNames,
+                          nameResolver_.importAliases(),
+                          info,
+                          restrictType,
+                          diagnostics_.error(),
+                          &state_.sumNames,
+                          nullptr,
+                          /*allowCapabilityArg=*/true)) {
       return false;
     }
     const bool hasExplicitType = hasExplicitBindingTypeTransform(stmt);
@@ -312,14 +325,14 @@ bool SemanticsValidator::inferDefinitionStatementReturns(
   }
   if (isMatchCall(stmt)) {
     Expr expanded;
-    if (!lowerMatchToIf(stmt, expanded, error_)) {
+    if (!lowerMatchToIf(stmt, expanded, diagnostics_.error())) {
       return false;
     }
     return inferDefinitionStatementReturns(def, defParams, expanded, activeLocals, state);
   }
   auto inferStatementBody = [&](const std::vector<Expr> &body,
                                 std::unordered_map<std::string, BindingInfo> &bodyLocals) {
-    LocalBindingScope bodyScope(*this, bodyLocals);
+    LocalBindingScope bodyScope(state_, bodyLocals);
     for (const auto &bodyExpr : body) {
       if (!inferDefinitionStatementReturns(def, defParams, bodyExpr, bodyLocals, state)) {
         return false;
@@ -329,26 +342,26 @@ bool SemanticsValidator::inferDefinitionStatementReturns(
   };
   if (isIfCall(stmt) && stmt.args.size() == 3) {
     {
-      LocalBindingScope thenScope(*this, activeLocals);
+      LocalBindingScope thenScope(state_, activeLocals);
       if (!inferStatementBody(stmt.args[1].bodyArguments, activeLocals)) {
         return false;
       }
     }
     {
-      LocalBindingScope elseScope(*this, activeLocals);
+      LocalBindingScope elseScope(state_, activeLocals);
       return inferStatementBody(stmt.args[2].bodyArguments, activeLocals);
     }
   }
   if (isLoopCall(stmt) && stmt.args.size() == 2) {
-    LocalBindingScope loopScope(*this, activeLocals);
+    LocalBindingScope loopScope(state_, activeLocals);
     return inferStatementBody(stmt.args[1].bodyArguments, activeLocals);
   }
   if (isWhileCall(stmt) && stmt.args.size() == 2) {
-    LocalBindingScope whileScope(*this, activeLocals);
+    LocalBindingScope whileScope(state_, activeLocals);
     return inferStatementBody(stmt.args[1].bodyArguments, activeLocals);
   }
   if (isForCall(stmt) && stmt.args.size() == 4) {
-    LocalBindingScope loopScope(*this, activeLocals);
+    LocalBindingScope loopScope(state_, activeLocals);
     if (!inferDefinitionStatementReturns(def, defParams, stmt.args[0], activeLocals, state)) {
       return false;
     }
@@ -362,25 +375,25 @@ bool SemanticsValidator::inferDefinitionStatementReturns(
     return inferStatementBody(stmt.args[3].bodyArguments, activeLocals);
   }
   if (isRepeatCall(stmt)) {
-    LocalBindingScope repeatScope(*this, activeLocals);
+    LocalBindingScope repeatScope(state_, activeLocals);
     return inferStatementBody(stmt.bodyArguments, activeLocals);
   }
   if (isBlockCall(stmt) && stmt.hasBodyArguments) {
-    LocalBindingScope blockScope(*this, activeLocals);
+    LocalBindingScope blockScope(state_, activeLocals);
     return inferStatementBody(stmt.bodyArguments, activeLocals);
   }
   return true;
 }
 
-bool SemanticsValidator::inferDefinitionReturnKind(const Definition &def) {
+bool TypeCheckerInference::inferDefinitionReturnKind(const Definition &def) {
   auto failInferDefinitionDiagnostic = [&](std::string message) -> bool {
-    if (!error_.empty()) {
+    if (!diagnostics_.error().empty()) {
       return false;
     }
-    return failDefinitionDiagnostic(def, std::move(message));
+    return diagnostics_.failDefinitionDiagnostic(def, std::move(message));
   };
-  auto kindIt = returnKinds_.find(def.fullPath);
-  if (kindIt == returnKinds_.end()) {
+  auto kindIt = state_.returnKinds.find(def.fullPath);
+  if (kindIt == state_.returnKinds.end()) {
     return false;
   }
   bool hasReturnTransform = false;
@@ -405,7 +418,7 @@ bool SemanticsValidator::inferDefinitionReturnKind(const Definition &def) {
   DefinitionReturnInferenceState inferenceState;
   bool sawExplicitReturnStmt = false;
   size_t implicitReturnStmtIndex = def.statements.size();
-  const auto &defParams = paramsByDef_[def.fullPath];
+  const auto &defParams = state_.paramsByDef[def.fullPath];
   std::unordered_map<std::string, BindingInfo> locals;
   for (size_t stmtIndex = 0; stmtIndex < def.statements.size(); ++stmtIndex) {
     if (isReturnCall(def.statements[stmtIndex])) {
@@ -439,20 +452,20 @@ bool SemanticsValidator::inferDefinitionReturnKind(const Definition &def) {
                                            def.fullPath);
     }
     kindIt->second = ReturnKind::Void;
-    returnBindings_.erase(def.fullPath);
+    state_.returnBindings.erase(def.fullPath);
   } else if (inferenceState.inferred == ReturnKind::Unknown) {
     return failInferDefinitionDiagnostic("unable to infer return type on " +
                                          def.fullPath);
   } else {
     kindIt->second = inferenceState.inferred;
     if (inferenceState.hasInferredBinding) {
-      returnBindings_[def.fullPath] = inferenceState.inferredBinding;
+      state_.returnBindings[def.fullPath] = inferenceState.inferredBinding;
     } else {
-      returnBindings_.erase(def.fullPath);
+      state_.returnBindings.erase(def.fullPath);
     }
   }
   if (!inferenceState.inferredStructPath.empty()) {
-    returnStructs_[def.fullPath] = inferenceState.inferredStructPath;
+    state_.returnStructs[def.fullPath] = inferenceState.inferredStructPath;
   }
   inferenceStack_.erase(def.fullPath);
   return true;

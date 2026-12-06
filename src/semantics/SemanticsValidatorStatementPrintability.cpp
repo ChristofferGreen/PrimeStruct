@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerStatements.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
@@ -54,12 +56,14 @@ bool isCanonicalKeyValueHelperResolvedPath(const std::string &path,
 
 } // namespace
 
-bool SemanticsValidator::isStringStatementExpr(const Expr &arg,
-                                               const std::vector<ParameterInfo> &params,
-                                               const std::unordered_map<std::string, BindingInfo> &locals) {
+bool TypeCheckerStatements::isStringStatementExpr(
+    const Expr &arg,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals) {
   BuiltinCollectionDispatchResolverAdapters builtinCollectionDispatchResolverAdapters;
-  const auto builtinCollectionDispatchResolvers = makeBuiltinCollectionDispatchResolvers(
-      params, locals, builtinCollectionDispatchResolverAdapters);
+  const auto builtinCollectionDispatchResolvers =
+      nameResolver_.makeBuiltinCollectionDispatchResolvers(
+          params, locals, builtinCollectionDispatchResolverAdapters);
   std::function<bool(const Expr &, const std::unordered_map<std::string, BindingInfo> &)> isStringExprRef;
   auto resolveArrayTarget = [&](const Expr &target, std::string &elemTypeOut) -> bool {
     elemTypeOut.clear();
@@ -107,18 +111,22 @@ bool SemanticsValidator::isStringStatementExpr(const Expr &arg,
     }
     if (target.kind == Expr::Kind::Call) {
       std::string collectionTypePath;
-      if (resolveCallCollectionTypePath(target, params, locals, collectionTypePath) &&
-          (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Array) || collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector))) {
+      if (nameResolver_.resolveCallCollectionTypePath(target, params, locals, collectionTypePath) &&
+          (collection_helpers::isCollectionFamilyRoot(
+               collectionTypePath, collection_helpers::CollectionFamily::Array) ||
+           collection_helpers::isCollectionFamilyRoot(
+               collectionTypePath, collection_helpers::CollectionFamily::Vector))) {
         std::vector<std::string> templateArgs;
         const std::string expectedBase = collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Array) ? "array" : "vector";
-        if (resolveCallCollectionTemplateArgs(target, expectedBase, params, locals, templateArgs) &&
+        if (nameResolver_.resolveCallCollectionTemplateArgs(
+                target, expectedBase, params, locals, templateArgs) &&
             templateArgs.size() == 1) {
           elemTypeOut = templateArgs.front();
           return true;
         }
       }
       std::string collection;
-      if (defMap_.find(resolveCalleePath(target)) != defMap_.end()) {
+      if (state_.defMap.find(nameResolver_.resolveCalleePath(target)) != state_.defMap.end()) {
         return false;
       }
       if (getBuiltinCollectionName(target, collection) && (collection == "array" || collection == "vector") &&
@@ -144,8 +152,8 @@ bool SemanticsValidator::isStringStatementExpr(const Expr &arg,
       return extractKeyValueCollectionTypes(it->second, ignoredKeyType, valueTypeOut);
     }
     if (target.kind == Expr::Kind::Call) {
-      auto defIt = defMap_.find(resolveCalleePath(target));
-      if (defIt != defMap_.end() && defIt->second) {
+      auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(target));
+      if (defIt != state_.defMap.end() && defIt->second) {
         auto extractKeyValueValueTypeFromReturn = [&](const std::string &typeName) -> bool {
           std::string normalizedType = normalizeBindingTypeName(typeName);
           while (true) {
@@ -227,18 +235,19 @@ bool SemanticsValidator::isStringStatementExpr(const Expr &arg,
             std::optional<std::string> restrictType;
             if (!parseBindingInfo(bodyExpr,
                                   bodyExpr.namespacePrefix,
-                                  structNames_,
-                                  importAliases_,
+                                  state_.structNames,
+                                  nameResolver_.importAliases(),
                                   info,
                                   restrictType,
-                                  error_,
-                                  &sumNames_)) {
+                                  diagnostics_.error(),
+                                  &state_.sumNames)) {
               return false;
             }
             if (!hasExplicitBindingTypeTransform(bodyExpr) && bodyExpr.args.size() == 1) {
-              (void)inferBindingTypeFromInitializer(bodyExpr.args.front(), params, branchLocals, info, &bodyExpr);
+              (void)inference_.inferBindingTypeFromInitializer(
+                  bodyExpr.args.front(), params, branchLocals, info, &bodyExpr);
             }
-            insertLocalBinding(branchLocals, bodyExpr.name, std::move(info));
+            inference_.insertLocalBinding(branchLocals, bodyExpr.name, std::move(info));
             continue;
           }
           if (isReturnCall(bodyExpr) && bodyExpr.args.size() == 1) {
@@ -258,16 +267,16 @@ bool SemanticsValidator::isStringStatementExpr(const Expr &arg,
              isStringExprRef(*thenValue, thenLocals) &&
              isStringExprRef(*elseValue, elseLocals);
     }
-    if (this->isStringExprForArgumentValidation(candidate, builtinCollectionDispatchResolvers)) {
+    if (nameResolver_.isStringExprForArgumentValidation(candidate,
+                                                        builtinCollectionDispatchResolvers)) {
       return true;
     }
     if (candidate.kind == Expr::Kind::Call) {
-      const std::string resolvedPath = resolveCalleePath(candidate);
+      const std::string resolvedPath = nameResolver_.resolveCalleePath(candidate);
       const bool treatAsBuiltinAccess =
-          defMap_.find(resolvedPath) == defMap_.end() ||
+          state_.defMap.find(resolvedPath) == state_.defMap.end() ||
           isStdNamespacedVectorCompatibilityHelperPath(resolvedPath, "at") ||
-          isStdNamespacedVectorCompatibilityHelperPath(resolvedPath,
-                                                       "at_unsafe") ||
+          isStdNamespacedVectorCompatibilityHelperPath(resolvedPath, "at_unsafe") ||
           isCanonicalKeyValueHelperResolvedPath(resolvedPath, "at") ||
           isCanonicalKeyValueHelperResolvedPath(resolvedPath, "at_unsafe");
       std::string accessName;
@@ -286,11 +295,12 @@ bool SemanticsValidator::isStringStatementExpr(const Expr &arg,
         }
       }
       std::string inferredTypeText;
-      if (inferQueryExprTypeText(candidate, params, candidateLocals, inferredTypeText) &&
+      if (inference_.inferQueryExprTypeText(candidate, params, candidateLocals, inferredTypeText) &&
           normalizeBindingTypeName(inferredTypeText) == "string") {
         return true;
       }
-      if (inferExprReturnKind(candidate, params, candidateLocals) == ReturnKind::String) {
+      if (inference_.inferExprReturnKind(candidate, params, candidateLocals) ==
+          ReturnKind::String) {
         return true;
       }
     }
@@ -309,13 +319,14 @@ bool SemanticsValidator::isStringStatementExpr(const Expr &arg,
   return isStringExprRef(arg, locals);
 }
 
-bool SemanticsValidator::isPrintableStatementExpr(const Expr &arg,
-                                                  const std::vector<ParameterInfo> &params,
-                                                  const std::unordered_map<std::string, BindingInfo> &locals) {
+bool TypeCheckerStatements::isPrintableStatementExpr(
+    const Expr &arg,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals) {
   if (isStringStatementExpr(arg, params, locals)) {
     return true;
   }
-  ReturnKind kind = inferExprReturnKind(arg, params, locals);
+  ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
   if (kind == ReturnKind::Int || kind == ReturnKind::Int64 || (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8) || kind == ReturnKind::Bool) {
     return true;
   }
@@ -329,7 +340,7 @@ bool SemanticsValidator::isPrintableStatementExpr(const Expr &arg,
   // binding from the same call gets says what it yields.
   if (arg.kind == Expr::Kind::Call && !isPointerLikeExpr(arg, params, locals)) {
     BindingInfo inferred;
-    if (inferBindingTypeFromInitializer(arg, params, locals, inferred)) {
+    if (inference_.inferBindingTypeFromInitializer(arg, params, locals, inferred)) {
       const ReturnKind inferredKind = returnKindForStatementBinding(inferred);
       if (inferredKind == ReturnKind::Int || inferredKind == ReturnKind::Int64 ||
           inferredKind == ReturnKind::UInt64 || inferredKind == ReturnKind::UInt8 ||
@@ -356,7 +367,8 @@ bool SemanticsValidator::isPrintableStatementExpr(const Expr &arg,
   }
   if (arg.kind == Expr::Kind::Call) {
     std::string builtinName;
-    if (defMap_.find(resolveCalleePath(arg)) == defMap_.end() && getBuiltinCollectionName(arg, builtinName)) {
+    if (state_.defMap.find(nameResolver_.resolveCalleePath(arg)) == state_.defMap.end() &&
+        getBuiltinCollectionName(arg, builtinName)) {
       return false;
     }
   }

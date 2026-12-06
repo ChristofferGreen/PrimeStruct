@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "SemanticsValidatorMethodTargetResolutionDetail.h"
@@ -16,8 +16,9 @@
 namespace primec::semantics {
 using namespace method_target_detail;
 
-bool SemanticsValidator::extractExperimentalKeyValueFieldTypes(
-    const BindingInfo &binding, std::string &keyTypeOut, std::string &valueTypeOut) const {
+bool NameResolver::extractExperimentalKeyValueFieldTypes(const BindingInfo &binding,
+                                                         std::string &keyTypeOut,
+                                                         std::string &valueTypeOut) const {
   auto extractFromTypeText = [&](std::string normalizedType) -> bool {
     while (true) {
       std::string base;
@@ -71,7 +72,7 @@ bool SemanticsValidator::extractExperimentalKeyValueFieldTypes(
       normalizeBindingTypeName(binding.typeName + "<" + binding.typeTemplateArg + ">"));
 }
 
-bool SemanticsValidator::isWrappedKeyValueTypeText(const std::string &typeText) const {
+bool NameResolver::isWrappedKeyValueTypeText(const std::string &typeText) const {
   std::string pointeeType;
   std::string keyType;
   std::string valueType;
@@ -79,15 +80,16 @@ bool SemanticsValidator::isWrappedKeyValueTypeText(const std::string &typeText) 
          extractKeyValueCollectionTypesFromTypeText(pointeeType, keyType, valueType);
 }
 
-bool SemanticsValidator::extractAnyKeyValueTypes(const BindingInfo &binding,
-                                                 std::string &keyTypeOut,
-                                                 std::string &valueTypeOut) const {
+bool NameResolver::extractAnyKeyValueTypes(const BindingInfo &binding,
+                                           std::string &keyTypeOut,
+                                           std::string &valueTypeOut) const {
   return extractKeyValueCollectionTypes(binding, keyTypeOut, valueTypeOut) ||
          extractExperimentalKeyValueFieldTypes(binding, keyTypeOut, valueTypeOut);
 }
 
-bool SemanticsValidator::isWrappedKeyValueReceiver(
-    const Expr &receiverExpr, const std::vector<ParameterInfo> &params,
+bool NameResolver::isWrappedKeyValueReceiver(
+    const Expr &receiverExpr,
+    const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) {
   auto bindingTypeText = [](const BindingInfo &binding) {
@@ -119,8 +121,9 @@ bool SemanticsValidator::isWrappedKeyValueReceiver(
   return false;
 }
 
-bool SemanticsValidator::isCanonicalKeyValueReceiver(
-    const Expr &receiverExpr, const std::vector<ParameterInfo> &params,
+bool NameResolver::isCanonicalKeyValueReceiver(
+    const Expr &receiverExpr,
+    const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) {
   std::string keyType;
   std::string valueType;
@@ -145,17 +148,19 @@ bool SemanticsValidator::isCanonicalKeyValueReceiver(
     return true;
   }
   const std::string resolvedTarget = resolveCalleePath(receiverExpr);
-  auto defIt = defMap_.find(resolvedTarget);
-  if (defIt == defMap_.end() || !defIt->second) {
+  auto defIt = state_.defMap.find(resolvedTarget);
+  if (defIt == state_.defMap.end() || !defIt->second) {
     return false;
   }
   BindingInfo inferredReturn;
-  return inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
+  return host_.inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
          extractAnyKeyValueTypes(inferredReturn, keyType, valueType);
 }
 
-bool SemanticsValidator::resolveExperimentalKeyValueTarget(
-    const Expr &target, std::string &keyTypeOut, std::string &valueTypeOut,
+bool NameResolver::resolveExperimentalKeyValueTarget(
+    const Expr &target,
+    std::string &keyTypeOut,
+    std::string &valueTypeOut,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) {
   keyTypeOut.clear();
@@ -185,17 +190,18 @@ bool SemanticsValidator::resolveExperimentalKeyValueTarget(
       return true;
     }
   }
-  auto defIt = defMap_.find(resolvedTarget);
-  if (defIt == defMap_.end() || !defIt->second) {
+  auto defIt = state_.defMap.find(resolvedTarget);
+  if (defIt == state_.defMap.end() || !defIt->second) {
     return false;
   }
   BindingInfo inferredReturn;
-  return inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
+  return host_.inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
          extractExperimentalKeyValueFieldTypes(inferredReturn, keyTypeOut, valueTypeOut);
 }
 
-std::string SemanticsValidator::borrowedKeyValueHelperNameForReceiver(
-    const Expr &receiverExpr, const std::string &helperName,
+std::string NameResolver::borrowedKeyValueHelperNameForReceiver(
+    const Expr &receiverExpr,
+    const std::string &helperName,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) {
@@ -219,8 +225,9 @@ std::string SemanticsValidator::borrowedKeyValueHelperNameForReceiver(
   return helperName;
 }
 
-std::string SemanticsValidator::preferredKeyValueMethodTarget(
-    const Expr &receiverExpr, const std::string &helperName,
+std::string NameResolver::preferredKeyValueMethodTarget(
+    const Expr &receiverExpr,
+    const std::string &helperName,
     const std::string &explicitKeyValueHelperPath,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -262,16 +269,20 @@ std::string SemanticsValidator::preferredKeyValueMethodTarget(
   return std::string{};
 }
 
-bool SemanticsValidator::setPreferredKeyValueMethodTarget(
-    const Expr &receiverExpr, const std::string &helperName,
-    const std::string &explicitKeyValueHelperPath, const Expr &receiver,
-    const std::string &explicitRemovedMethodPath, const std::string &normalizedMethodName,
+bool NameResolver::setPreferredKeyValueMethodTarget(
+    const Expr &receiverExpr,
+    const std::string &helperName,
+    const std::string &explicitKeyValueHelperPath,
+    const Expr &receiver,
+    const std::string &explicitRemovedMethodPath,
+    const std::string &normalizedMethodName,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
-    std::string &resolvedOut, bool &isBuiltinOut) {
+    std::string &resolvedOut,
+    bool &isBuiltinOut) {
   const std::function<bool(const Expr &, std::string &)> resolveArgsPackAccessTargetFn =
       [this, &params, &locals](const Expr &target, std::string &elemType) -> bool {
-    return this->resolveArgsPackAccessTarget(target, elemType, params, locals);
+    return resolveArgsPackAccessTarget(target, elemType, params, locals);
   };
   const std::string preferredKeyValueHelper = preferredKeyValueMethodTarget(
       receiverExpr, helperName, explicitKeyValueHelperPath, params, locals,
@@ -285,9 +296,10 @@ bool SemanticsValidator::setPreferredKeyValueMethodTarget(
         !receiver.isMethodCall &&
         (collection_helpers::isCountHelperName(helperName));
     const std::string errorTargetPath = isBareBareMapCall ? helperName : directPath;
-    return failExprDiagnostic(receiver,
-        receiver.isMethodCall ? "unknown method: " + directPath
-                              : "unknown call target: " + errorTargetPath);
+    return diagnostics_.failExprDiagnostic(receiver,
+                                           receiver.isMethodCall
+                                               ? "unknown method: " + directPath
+                                               : "unknown call target: " + errorTargetPath);
   }
   if (hasDeclaredDefinitionPath(preferredKeyValueHelper) ||
       hasDefinitionFamilyPath(preferredKeyValueHelper)) {
@@ -300,8 +312,9 @@ bool SemanticsValidator::setPreferredKeyValueMethodTarget(
       params, locals, resolvedOut, isBuiltinOut);
 }
 
-bool SemanticsValidator::resolveKeyValueTarget(
-    const Expr &target, const std::vector<ParameterInfo> &params,
+bool NameResolver::resolveKeyValueTarget(
+    const Expr &target,
+    const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) {
   std::string keyType;
@@ -351,12 +364,12 @@ bool SemanticsValidator::resolveKeyValueTarget(
       }
       return true;
     }
-    auto defIt = defMap_.find(resolveCalleePath(target));
-    if (defIt == defMap_.end() || !defIt->second) {
+    auto defIt = state_.defMap.find(resolveCalleePath(target));
+    if (defIt == state_.defMap.end() || !defIt->second) {
       return false;
     }
     BindingInfo inferredReturn;
-    if (inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
+    if (host_.inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
         extractAnyKeyValueTypes(inferredReturn, keyType, valueType)) {
       return true;
     }
@@ -369,8 +382,10 @@ bool SemanticsValidator::resolveKeyValueTarget(
   return false;
 }
 
-bool SemanticsValidator::resolveMethodTargetKeyValueValueType(
-    const Expr &target, std::string &valueTypeOut, const std::vector<ParameterInfo> &params,
+bool NameResolver::resolveMethodTargetKeyValueValueType(
+    const Expr &target,
+    std::string &valueTypeOut,
+    const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) {
   valueTypeOut.clear();
@@ -418,8 +433,9 @@ bool SemanticsValidator::resolveMethodTargetKeyValueValueType(
   return false;
 }
 
-std::string SemanticsValidator::getDirectKeyValueHelperCompatibilityPath(
-    const Expr &candidate, const std::vector<ParameterInfo> &params,
+std::string NameResolver::getDirectKeyValueHelperCompatibilityPath(
+    const Expr &candidate,
+    const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) {
   if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall || candidate.name.empty()) {
@@ -436,13 +452,13 @@ std::string SemanticsValidator::getDirectKeyValueHelperCompatibilityPath(
   if (removedPath.empty()) {
     return "";
   }
-  if (defMap_.find(removedPath) != defMap_.end() || candidate.args.empty()) {
+  if (state_.defMap.find(removedPath) != state_.defMap.end() || candidate.args.empty()) {
     return "";
   }
   if (isCanonicalKeyValueAccessMethodName(helperName)) {
     const std::string canonicalPath = canonicalKeyValueHelperPathLocal(helperName);
-    auto defIt = defMap_.find(canonicalPath);
-    if (defIt != defMap_.end() && defIt->second != nullptr) {
+    auto defIt = state_.defMap.find(canonicalPath);
+    if (defIt != state_.defMap.end() && defIt->second != nullptr) {
       for (const auto &transform : defIt->second->transforms) {
         if (transform.name != "return" ||
             transform.templateArgs.size() != 1) {
@@ -481,8 +497,8 @@ std::string SemanticsValidator::getDirectKeyValueHelperCompatibilityPath(
              : "";
 }
 
-std::string SemanticsValidator::explicitKeyValueMethodPath(
-    const std::string &rawMethodName, const std::string &callNamespacePrefix) const {
+std::string NameResolver::explicitKeyValueMethodPath(const std::string &rawMethodName,
+                                                     const std::string &callNamespacePrefix) const {
   std::string candidate = rawMethodName;
   if (!candidate.empty() && candidate.front() == '/') {
     candidate.erase(candidate.begin());
@@ -508,19 +524,23 @@ std::string SemanticsValidator::explicitKeyValueMethodPath(
   return "";
 }
 
-bool SemanticsValidator::setIndexedArgsPackKeyValueMethodTarget(
-    const Expr &receiverExpr, const std::string &helperName,
-    const std::string &explicitKeyValueHelperPath, const Expr &receiver,
-    const std::string &explicitRemovedMethodPath, const std::string &normalizedMethodName,
+bool NameResolver::setIndexedArgsPackKeyValueMethodTarget(
+    const Expr &receiverExpr,
+    const std::string &helperName,
+    const std::string &explicitKeyValueHelperPath,
+    const Expr &receiver,
+    const std::string &explicitRemovedMethodPath,
+    const std::string &normalizedMethodName,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
-    std::string &resolvedOut, bool &isBuiltinOut) {
+    std::string &resolvedOut,
+    bool &isBuiltinOut) {
   if (receiverExpr.kind != Expr::Kind::Call || receiverExpr.isBinding || receiverExpr.args.size() != 2) {
     return false;
   }
   const std::function<bool(const Expr &, std::string &)> resolveArgsPackAccessTargetFn =
       [this, &params, &locals](const Expr &target, std::string &elemType) -> bool {
-    return this->resolveArgsPackAccessTarget(target, elemType, params, locals);
+    return resolveArgsPackAccessTarget(target, elemType, params, locals);
   };
   std::string indexedElemType;
   std::string keyType;
@@ -559,9 +579,11 @@ bool SemanticsValidator::setIndexedArgsPackKeyValueMethodTarget(
                                           resolvedOut, isBuiltinOut);
 }
 
-bool SemanticsValidator::resolveExplicitRootKeyValueMethodPath(
-    const std::string &explicitKeyValueHelperPath, const Expr &receiver,
-    std::string &resolvedOut, bool &isBuiltinOut) {
+bool NameResolver::resolveExplicitRootKeyValueMethodPath(
+    const std::string &explicitKeyValueHelperPath,
+    const Expr &receiver,
+    std::string &resolvedOut,
+    bool &isBuiltinOut) {
   if (!isRootedKeyValueHelperAliasPathForMethodTargets(explicitKeyValueHelperPath)) {
     return false;
   }
@@ -570,7 +592,7 @@ bool SemanticsValidator::resolveExplicitRootKeyValueMethodPath(
     isBuiltinOut = false;
     return true;
   }
-  return failExprDiagnostic(receiver, "unknown method: " + explicitKeyValueHelperPath);
+  return diagnostics_.failExprDiagnostic(receiver, "unknown method: " + explicitKeyValueHelperPath);
 }
 
 } // namespace primec::semantics

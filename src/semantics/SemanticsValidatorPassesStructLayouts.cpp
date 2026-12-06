@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeChecker.h"
+#include "NameResolver.h"
 #include "primec/support/Hash.h"
 
 #include "StdlibCollectionSurfaceHelpers.h"
@@ -12,12 +13,13 @@
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateStructLayouts() {
+bool TypeChecker::validateStructLayouts() {
   auto failPassesStructLayoutsDiagnostic = [&](std::string message) -> bool {
-    if (currentDefinitionContext_ != nullptr) {
-      return failDefinitionDiagnostic(*currentDefinitionContext_, std::move(message));
+    if (diagnostics_.currentDefinition() != nullptr) {
+      return diagnostics_.failDefinitionDiagnostic(*diagnostics_.currentDefinition(),
+                                                   std::move(message));
     }
-    return failUncontextualizedDiagnostic(std::move(message));
+    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
   };
   struct LayoutInfo {
     uint32_t sizeBytes = 0;
@@ -73,8 +75,8 @@ bool SemanticsValidator::validateStructLayouts() {
       if (hasAlignment) {
         return failPassesStructLayoutsDiagnostic("duplicate " + transform.name + " transform on " + context);
       }
-      if (!validateAlignTransform(transform, context, error_)) {
-        return failPassesStructLayoutsDiagnostic(error_);
+      if (!validateAlignTransform(transform, context, diagnostics_.error())) {
+        return failPassesStructLayoutsDiagnostic(diagnostics_.error());
       }
       auto parsePositiveInt = [](const std::string &text, int &valueOut) -> bool {
         std::string digits = text;
@@ -118,15 +120,15 @@ bool SemanticsValidator::validateStructLayouts() {
     return true;
   };
   auto resolveUniqueSpecializedStructPath = [&](const std::string &path) -> std::string {
-    if (structNames_.count(path) > 0) {
+    if (state_.structNames.count(path) > 0) {
       return path;
     }
-    if (ambiguousSpecializationBasePaths_.count(path) > 0) {
+    if (nameResolver_.ambiguousSpecializationBasePaths().count(path) > 0) {
       return path;
     }
-    auto specializedIt = uniqueSpecializationPathByBase_.find(path);
-    if (specializedIt != uniqueSpecializationPathByBase_.end() &&
-        structNames_.count(specializedIt->second) > 0) {
+    auto specializedIt = nameResolver_.uniqueSpecializationPathByBase().find(path);
+    if (specializedIt != nameResolver_.uniqueSpecializationPathByBase().end() &&
+        state_.structNames.count(specializedIt->second) > 0) {
       return specializedIt->second;
     }
     return path;
@@ -140,7 +142,7 @@ bool SemanticsValidator::validateStructLayouts() {
     out << canonicalVectorTypeIdentityPrefix()
         << "Vector__t" << std::hex << hash;
     std::string path = out.str();
-    return structNames_.count(path) > 0 ? path : std::string{};
+    return state_.structNames.count(path) > 0 ? path : std::string{};
   };
   auto resolveStructTypePath = [&](const std::string &typeName, const std::string &namespacePrefix) -> std::string {
     if (!typeName.empty() && typeName[0] == '/') {
@@ -151,20 +153,20 @@ bool SemanticsValidator::validateStructLayouts() {
     while (true) {
       if (!current.empty()) {
         std::string direct = current + "/" + typeName;
-        if (structNames_.count(direct) > 0) {
+        if (state_.structNames.count(direct) > 0) {
           return resolveUniqueSpecializedStructPath(direct);
         }
         if (current.size() > typeName.size()) {
           const size_t start = current.size() - typeName.size();
           if (start > 0 && current[start - 1] == '/' &&
               current.compare(start, typeName.size(), typeName) == 0 &&
-              structNames_.count(current) > 0) {
+              state_.structNames.count(current) > 0) {
             return resolveUniqueSpecializedStructPath(current);
           }
         }
       } else {
         std::string root = "/" + typeName;
-        if (structNames_.count(root) > 0) {
+        if (state_.structNames.count(root) > 0) {
           return resolveUniqueSpecializedStructPath(root);
         }
       }
@@ -178,15 +180,15 @@ bool SemanticsValidator::validateStructLayouts() {
         current.erase(slash);
       }
     }
-    auto importIt = importAliases_.find(typeName);
-    if (importIt != importAliases_.end()) {
+    auto importIt = nameResolver_.importAliases().find(typeName);
+    if (importIt != nameResolver_.importAliases().end()) {
       return resolveUniqueSpecializedStructPath(importIt->second);
     }
     if (typeName == "Vector") {
       const std::string vectorPath =
           resolveUniqueSpecializedStructPath(
               canonicalVectorTypeIdentityPrefix() + "Vector");
-      if (structNames_.count(vectorPath) > 0) {
+      if (state_.structNames.count(vectorPath) > 0) {
         return vectorPath;
       }
     }
@@ -200,7 +202,7 @@ bool SemanticsValidator::validateStructLayouts() {
   std::function<bool(const BindingInfo &, const std::string &, LayoutInfo &)> typeLayoutForBinding;
 
   computeStructLayout = [&](const Definition &def, LayoutInfo &out) -> bool {
-    DefinitionContextScope definitionScope(*this, def);
+    SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
     auto isStaticField = [&](const Expr &stmt) -> bool {
       for (const auto &transform : stmt.transforms) {
         if (transform.name == "static" || transform.name == "ctor_only") {
@@ -239,8 +241,8 @@ bool SemanticsValidator::validateStructLayouts() {
       }
       const bool fieldIsStatic = isStaticField(stmt);
       BindingInfo binding;
-      if (!resolveStructFieldBinding(def, stmt, binding)) {
-        return failPassesStructLayoutsDiagnostic(error_);
+      if (!inference_.resolveStructFieldBinding(def, stmt, binding)) {
+        return failPassesStructLayoutsDiagnostic(diagnostics_.error());
       }
       // A struct-typed field (static or not) initialized with a bare scalar
       // (`[ShaderLibrary] shader{0i32}`) is not a construction: the scalar
@@ -248,13 +250,13 @@ bool SemanticsValidator::validateStructLayouts() {
       if (def.templateArgs.empty() && stmt.args.size() == 1 && binding.typeTemplateArg.empty() &&
           !hasNamedArguments(stmt.argNames)) {
         const std::string fieldTypeName = normalizeBindingTypeName(binding.typeName);
-        const std::string expectedStruct =
-            semantics::resolveStructTypePath(fieldTypeName, def.namespacePrefix, structNames_);
-        if (!expectedStruct.empty() && structNames_.count(expectedStruct) > 0 &&
+        const std::string expectedStruct = semantics::resolveStructTypePath(
+            fieldTypeName, def.namespacePrefix, state_.structNames);
+        if (!expectedStruct.empty() && state_.structNames.count(expectedStruct) > 0 &&
             returnKindForTypeName(fieldTypeName) == ReturnKind::Unknown) {
           const std::vector<ParameterInfo> noParams;
           const std::unordered_map<std::string, BindingInfo> noLocals;
-          switch (inferExprReturnKind(stmt.args.front(), noParams, noLocals)) {
+          switch (inference_.inferExprReturnKind(stmt.args.front(), noParams, noLocals)) {
           case ReturnKind::Int:
           case ReturnKind::Int64:
           case ReturnKind::UInt64:
@@ -278,16 +280,15 @@ bool SemanticsValidator::validateStructLayouts() {
       if (def.templateArgs.empty() && stmt.args.size() == 1 &&
           binding.typeTemplateArg.empty()) {
         const std::string expectedStruct = semantics::resolveStructTypePath(
-            normalizeBindingTypeName(binding.typeName), def.namespacePrefix,
-            structNames_);
+            normalizeBindingTypeName(binding.typeName), def.namespacePrefix, state_.structNames);
         if (!expectedStruct.empty()) {
           const std::vector<ParameterInfo> noParams;
           const std::unordered_map<std::string, BindingInfo> noLocals;
           const std::string actualStruct =
-              inferStructReturnPath(stmt.args.front(), noParams, noLocals);
-          if (structNames_.count(actualStruct) > 0 &&
-            actualStruct.substr(0, actualStruct.find("__t")) !=
-                expectedStruct.substr(0, expectedStruct.find("__t"))) {
+              inference_.inferStructReturnPath(stmt.args.front(), noParams, noLocals);
+          if (state_.structNames.count(actualStruct) > 0 &&
+              actualStruct.substr(0, actualStruct.find("__t")) !=
+                  expectedStruct.substr(0, expectedStruct.find("__t"))) {
             return failPassesStructLayoutsDiagnostic(
                 "struct field initializer type mismatch: " + def.fullPath +
                 "/" + stmt.name + " expected " + expectedStruct + ", got " +
@@ -409,15 +410,15 @@ bool SemanticsValidator::validateStructLayouts() {
       return typeLayoutForBinding(inner, namespacePrefix, layoutOut);
     }
     std::string structPath = resolveStructTypePath(binding.typeName, namespacePrefix);
-    auto defIt = defMap_.find(structPath);
-    if (defIt == defMap_.end() && normalized == "Vector") {
+    auto defIt = state_.defMap.find(structPath);
+    if (defIt == state_.defMap.end() && normalized == "Vector") {
       const std::string vectorPath = vectorSpecializationPath(binding.typeTemplateArg);
       if (!vectorPath.empty()) {
         structPath = vectorPath;
-        defIt = defMap_.find(structPath);
+        defIt = state_.defMap.find(structPath);
       }
     }
-    if (defIt == defMap_.end()) {
+    if (defIt == state_.defMap.end()) {
       return failPassesStructLayoutsDiagnostic("unknown struct type for layout: " + binding.typeName);
     }
     LayoutInfo nested;
@@ -428,8 +429,8 @@ bool SemanticsValidator::validateStructLayouts() {
     return true;
   };
 
-  for (const auto &def : program_.definitions) {
-    DefinitionContextScope definitionScope(*this, def);
+  for (const auto &def : state_.program.definitions) {
+    SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
     if (!isStructDefinition(def)) {
       continue;
     }

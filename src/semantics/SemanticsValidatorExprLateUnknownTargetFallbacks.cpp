@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/support/CollectionHelperNames.h"
@@ -64,14 +66,14 @@ std::string_view normalizeFileLateFallbackMethodName(std::string_view methodName
 
 } // namespace
 
-bool SemanticsValidator::validateExprLateUnknownTargetFallbacks(
+bool TypeCheckerExprs::validateExprLateUnknownTargetFallbacks(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
     const ExprLateUnknownTargetFallbackContext &context,
     bool &handledOut) {
   auto failLateUnknownTargetDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   handledOut = false;
   // TODO-4610: some rewrite branches below re-enter validateExpr() on a
@@ -83,17 +85,17 @@ bool SemanticsValidator::validateExprLateUnknownTargetFallbacks(
   // the recursion so a misclassification fails closed with a diagnostic
   // instead of an unbounded stack recursion / hang.
   if (lateUnknownTargetRewriteDepth_ >= 32) {
-    return failLateUnknownTargetDiagnostic(
-        "unknown call target: " + resolveCalleePath(expr));
+    return failLateUnknownTargetDiagnostic("unknown call target: " +
+                                           nameResolver_.resolveCalleePath(expr));
   }
   struct RecursionGuard {
     int &depth;
     RecursionGuard(int &d) : depth(d) { ++depth; }
     ~RecursionGuard() { --depth; }
   } recursionGuard(lateUnknownTargetRewriteDepth_);
-  const std::string resolvedTarget =
-      resolveExprConcreteCallPath(params, locals, expr, resolveCalleePath(expr));
-  if (hasDefinitionFamilyPath(resolvedTarget)) {
+  const std::string resolvedTarget = nameResolver_.resolveExprConcreteCallPath(
+      params, locals, expr, nameResolver_.resolveCalleePath(expr));
+  if (nameResolver_.hasDefinitionFamilyPath(resolvedTarget)) {
     return true;
   }
   if (!expr.isMethodCall && resolvedTarget == "/file_error/why") {
@@ -126,9 +128,8 @@ bool SemanticsValidator::validateExprLateUnknownTargetFallbacks(
     normalizedMethodNamespace.erase(normalizedMethodNamespace.begin());
   }
   const bool requestsExplicitVectorCompatibilityMethod =
-      isExplicitVectorCompatibilityMethodNamespace(
-          normalizedMethodNamespace) ||
-      isRootedVectorHelperPath(expr.name) ||
+      isExplicitVectorCompatibilityMethodNamespace(normalizedMethodNamespace) ||
+      nameResolver_.isRootedVectorHelperPath(expr.name) ||
       isCanonicalVectorCompatibilityPath(expr.name);
   if (context.resolveMapTarget != nullptr && expr.isMethodCall &&
       !requestsExplicitVectorCompatibilityMethod &&
@@ -139,7 +140,7 @@ bool SemanticsValidator::validateExprLateUnknownTargetFallbacks(
     Expr rewrittenKeyValueMethodCall = expr;
     rewrittenKeyValueMethodCall.isMethodCall = false;
     rewrittenKeyValueMethodCall.namespacePrefix.clear();
-    rewrittenKeyValueMethodCall.name = preferredKeyValueMethodTargetForCall(
+    rewrittenKeyValueMethodCall.name = nameResolver_.preferredKeyValueMethodTargetForCall(
         params, locals, expr.args.front(), normalizedMethodName);
     if (rewrittenKeyValueMethodCall.name.empty()) {
       rewrittenKeyValueMethodCall.name =
@@ -158,9 +159,8 @@ bool SemanticsValidator::validateExprLateUnknownTargetFallbacks(
         context.resolveMapTarget(receiverExpr);
     if (!isKeyValueReceiver) {
       std::string vectorMethodTarget;
-      if (resolveVectorHelperMethodTarget(params, locals, receiverExpr,
-                                          normalizedMethodName,
-                                          vectorMethodTarget) &&
+      if (nameResolver_.resolveVectorHelperMethodTarget(
+              params, locals, receiverExpr, normalizedMethodName, vectorMethodTarget) &&
           isVectorFamilyHelperPath(vectorMethodTarget)) {
         Expr rewrittenVectorMethodCall = expr;
         rewrittenVectorMethodCall.isMethodCall = false;
@@ -172,8 +172,8 @@ bool SemanticsValidator::validateExprLateUnknownTargetFallbacks(
       bool hasCollectionReceiver = false;
       std::string matchedCollectionTypePath;
       std::string receiverCollectionTypePath;
-      if (resolveCallCollectionTypePath(receiverExpr, params, locals,
-                                        receiverCollectionTypePath)) {
+      if (nameResolver_.resolveCallCollectionTypePath(
+              receiverExpr, params, locals, receiverCollectionTypePath)) {
         matchedCollectionTypePath = receiverCollectionTypePath;
         hasCollectionReceiver = collection_helpers::isCollectionFamilyRoot(receiverCollectionTypePath, collection_helpers::CollectionFamily::Vector) ||
                                 collection_helpers::isCollectionFamilyRoot(receiverCollectionTypePath, collection_helpers::CollectionFamily::Array) ||
@@ -182,10 +182,9 @@ bool SemanticsValidator::validateExprLateUnknownTargetFallbacks(
       }
       if (!hasCollectionReceiver) {
         std::string receiverTypeText;
-        if (inferQueryExprTypeText(receiverExpr, params, locals,
-                                   receiverTypeText)) {
+        if (inference_.inferQueryExprTypeText(receiverExpr, params, locals, receiverTypeText)) {
           const std::string normalizedCollectionType =
-              normalizeCollectionTypePath(receiverTypeText);
+              nameResolver_.normalizeCollectionTypePath(receiverTypeText);
           matchedCollectionTypePath = normalizedCollectionType;
           hasCollectionReceiver = collection_helpers::isCollectionFamilyRoot(normalizedCollectionType, collection_helpers::CollectionFamily::Vector) ||
                                   collection_helpers::isCollectionFamilyRoot(normalizedCollectionType, collection_helpers::CollectionFamily::Array) ||
@@ -195,7 +194,7 @@ bool SemanticsValidator::validateExprLateUnknownTargetFallbacks(
       }
       if (!hasCollectionReceiver) {
         const ReturnKind receiverKind =
-            inferExprReturnKind(receiverExpr, params, locals);
+            inference_.inferExprReturnKind(receiverExpr, params, locals);
         hasCollectionReceiver =
             receiverKind == ReturnKind::Array || receiverKind == ReturnKind::String;
       }
@@ -217,9 +216,10 @@ bool SemanticsValidator::validateExprLateUnknownTargetFallbacks(
         // array receivers keep the builtin bare array helper; only
         // vector-family receivers use the preferred vector helper
         rewrittenVectorMethodCall.name =
-            collection_helpers::isCollectionFamilyRoot(matchedCollectionTypePath, collection_helpers::CollectionFamily::Array)
+            collection_helpers::isCollectionFamilyRoot(matchedCollectionTypePath,
+                                                       collection_helpers::CollectionFamily::Array)
                 ? normalizedMethodName
-                : preferredBareVectorHelperTarget(normalizedMethodName);
+                : nameResolver_.preferredBareVectorHelperTarget(normalizedMethodName);
         handledOut = true;
         return validateExpr(params, locals, rewrittenVectorMethodCall);
       }
@@ -233,10 +233,9 @@ bool SemanticsValidator::validateExprLateUnknownTargetFallbacks(
        collection_helpers::isToAosHelperName(normalizedMethodName)) &&
       !expr.args.empty()) {
     std::string collectionMethodTarget;
-    if (resolveVectorHelperMethodTarget(params, locals, expr.args.front(),
-                                        normalizedMethodName,
-                                        collectionMethodTarget) &&
-        hasVisibleDefinitionPathForCurrentImports(collectionMethodTarget)) {
+    if (nameResolver_.resolveVectorHelperMethodTarget(
+            params, locals, expr.args.front(), normalizedMethodName, collectionMethodTarget) &&
+        nameResolver_.hasVisibleDefinitionPathForCurrentImports(collectionMethodTarget)) {
       Expr rewrittenCollectionMethodCall = expr;
       rewrittenCollectionMethodCall.isMethodCall = false;
       rewrittenCollectionMethodCall.namespacePrefix.clear();
@@ -273,7 +272,7 @@ bool SemanticsValidator::validateExprLateUnknownTargetFallbacks(
       (collection_helpers::isGetHelperName(normalizedMethodName) ||
        collection_helpers::isRefHelperName(normalizedMethodName))) {
     const std::string samePathHelper = collection_helpers::kRootedSoaPrefix + normalizedMethodName;
-    if (hasVisibleDefinitionPathForCurrentImports(samePathHelper)) {
+    if (nameResolver_.hasVisibleDefinitionPathForCurrentImports(samePathHelper)) {
       std::function<bool(const Expr &)> isVectorOrSoaLikeReceiver =
           [&](const Expr &receiverExpr) {
         if (receiverExpr.kind == Expr::Kind::Call && !receiverExpr.isBinding &&
@@ -287,22 +286,21 @@ bool SemanticsValidator::validateExprLateUnknownTargetFallbacks(
           return isVectorOrSoaLikeReceiver(receiverExpr.args.front());
         }
         std::string collectionTypePath;
-        if (resolveCallCollectionTypePath(receiverExpr, params, locals,
-                                          collectionTypePath)) {
+        if (nameResolver_.resolveCallCollectionTypePath(
+                receiverExpr, params, locals, collectionTypePath)) {
           if (collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Vector) ||
               collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::Soa)) {
             return true;
           }
         }
         std::string receiverTypeText;
-        if (!inferQueryExprTypeText(receiverExpr, params, locals,
-                                    receiverTypeText)) {
+        if (!inference_.inferQueryExprTypeText(receiverExpr, params, locals, receiverTypeText)) {
           return false;
         }
         std::string normalizedReceiverType =
             normalizeBindingTypeName(receiverTypeText);
         const std::string directCollectionType =
-            normalizeCollectionTypePath(normalizedReceiverType);
+            nameResolver_.normalizeCollectionTypePath(normalizedReceiverType);
         if (collection_helpers::isCollectionFamilyRoot(directCollectionType, collection_helpers::CollectionFamily::Vector) ||
             collection_helpers::isCollectionFamilyRoot(directCollectionType, collection_helpers::CollectionFamily::Soa)) {
           return true;
@@ -313,7 +311,7 @@ bool SemanticsValidator::validateExprLateUnknownTargetFallbacks(
             (normalizeBindingTypeName(base) == "Reference" ||
              normalizeBindingTypeName(base) == "Pointer")) {
           const std::string pointeeCollectionType =
-              normalizeCollectionTypePath(argText);
+              nameResolver_.normalizeCollectionTypePath(argText);
           return collection_helpers::isCollectionFamilyRoot(pointeeCollectionType, collection_helpers::CollectionFamily::Vector) ||
                  collection_helpers::isCollectionFamilyRoot(pointeeCollectionType, collection_helpers::CollectionFamily::Soa);
         }
@@ -358,7 +356,7 @@ bool SemanticsValidator::validateExprLateUnknownTargetFallbacks(
       return slash == std::string::npos ? value : value.substr(slash + 1);
     };
     std::string receiverTypeText;
-    if (inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText) &&
+    if (inference_.inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText) &&
         normalizedTypeLeafName(receiverTypeText) == "File") {
       Expr rewrittenFileBuiltin = expr;
       rewrittenFileBuiltin.isMethodCall = false;
@@ -400,7 +398,7 @@ bool SemanticsValidator::validateExprLateUnknownTargetFallbacks(
 
   handledOut = true;
   return failLateUnknownTargetDiagnostic("unknown call target: " +
-                                         formatUnknownCallTarget(expr));
+                                         nameResolver_.formatUnknownCallTarget(expr));
 }
 
 } // namespace primec::semantics

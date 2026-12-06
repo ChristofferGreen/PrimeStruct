@@ -1,9 +1,11 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec::semantics {
 
-void SemanticsValidator::prepareExprDispatchBootstrap(
+void TypeCheckerExprs::prepareExprDispatchBootstrap(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     ExprDispatchBootstrap &bootstrapOut) {
@@ -33,23 +35,24 @@ void SemanticsValidator::prepareExprDispatchBootstrap(
             !receiverBinding->typeTemplateArg.empty()) {
           receiverType = receiverBinding->typeTemplateArg;
         }
-        structPath = resolveStructTypePath(receiverType, receiver.namespacePrefix,
-                                           structNames_);
+        structPath =
+            resolveStructTypePath(receiverType, receiver.namespacePrefix, state_.structNames);
         if (structPath.empty()) {
-          auto importIt = importAliases_.find(receiverType);
-          if (importIt != importAliases_.end() &&
-              structNames_.count(importIt->second) > 0) {
+          auto importIt = nameResolver_.importAliases().find(receiverType);
+          if (importIt != nameResolver_.importAliases().end() &&
+              state_.structNames.count(importIt->second) > 0) {
             structPath = importIt->second;
           }
         }
       }
     } else if (receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
-      std::string inferredStruct = inferStructReturnPath(receiver, *paramsPtr, *localsPtr);
-      if (!inferredStruct.empty() && structNames_.count(inferredStruct) > 0) {
+      std::string inferredStruct =
+          inference_.inferStructReturnPath(receiver, *paramsPtr, *localsPtr);
+      if (!inferredStruct.empty() && state_.structNames.count(inferredStruct) > 0) {
         structPath = inferredStruct;
       } else {
-        const std::string resolvedType = resolveCalleePath(receiver);
-        if (structNames_.count(resolvedType) > 0) {
+        const std::string resolvedType = nameResolver_.resolveCalleePath(receiver);
+        if (state_.structNames.count(resolvedType) > 0) {
           structPath = resolvedType;
         }
       }
@@ -57,8 +60,8 @@ void SemanticsValidator::prepareExprDispatchBootstrap(
     if (structPath.empty()) {
       return false;
     }
-    auto defIt = defMap_.find(structPath);
-    if (defIt == defMap_.end() || defIt->second == nullptr) {
+    auto defIt = state_.defMap.find(structPath);
+    if (defIt == state_.defMap.end() || defIt->second == nullptr) {
       return false;
     }
     for (const auto &fieldStmt : defIt->second->statements) {
@@ -73,7 +76,7 @@ void SemanticsValidator::prepareExprDispatchBootstrap(
           isStaticField || fieldStmt.name != target.name) {
         continue;
       }
-      return resolveStructFieldBinding(*defIt->second, fieldStmt, bindingOut);
+      return inference_.resolveStructFieldBinding(*defIt->second, fieldStmt, bindingOut);
     }
     return false;
   };
@@ -88,11 +91,11 @@ void SemanticsValidator::prepareExprDispatchBootstrap(
             if (target.kind != Expr::Kind::Call) {
               return false;
             }
-            auto defIt = defMap_.find(resolveCalleePath(target));
-            return defIt != defMap_.end() && defIt->second != nullptr &&
-                   inferDefinitionReturnBinding(*defIt->second, bindingOut);
+            auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(target));
+            return defIt != state_.defMap.end() && defIt->second != nullptr &&
+                   inference_.inferDefinitionReturnBinding(*defIt->second, bindingOut);
           }};
-  bootstrapOut.dispatchResolvers = makeBuiltinCollectionDispatchResolvers(
+  bootstrapOut.dispatchResolvers = nameResolver_.makeBuiltinCollectionDispatchResolvers(
       params, locals, bootstrapOut.dispatchResolverAdapters);
   // bootstrapOut.isDeclaredPointerLikeCall = [this](const Expr &candidate) -> bool {
   bootstrapOut.isDeclaredPointerLikeCall =
@@ -118,18 +121,15 @@ void SemanticsValidator::prepareExprDispatchBootstrap(
         if (receiver.kind == Expr::Kind::Name) {
         if (const BindingInfo *paramBinding =
                 findParamBinding(*paramsPtr, receiver.name)) {
-          return extractExperimentalSoaVectorElementType(*paramBinding, elemType);
+          return nameResolver_.extractExperimentalSoaVectorElementType(*paramBinding, elemType);
         }
         auto localIt = localsPtr->find(receiver.name);
         return localIt != localsPtr->end() &&
-               extractExperimentalSoaVectorElementType(localIt->second, elemType);
+               nameResolver_.extractExperimentalSoaVectorElementType(localIt->second, elemType);
       }
       BindingInfo receiverBinding;
       std::string receiverTypeText;
-      if (!inferQueryExprTypeText(receiver,
-                                  *paramsPtr,
-                                  *localsPtr,
-                                  receiverTypeText)) {
+      if (!inference_.inferQueryExprTypeText(receiver, *paramsPtr, *localsPtr, receiverTypeText)) {
         return false;
       }
       std::string base;
@@ -142,47 +142,42 @@ void SemanticsValidator::prepareExprDispatchBootstrap(
         receiverBinding.typeName = normalizedType;
         receiverBinding.typeTemplateArg.clear();
       }
-      return extractExperimentalSoaVectorElementType(receiverBinding, elemType);
+      return nameResolver_.extractExperimentalSoaVectorElementType(receiverBinding, elemType);
     };
     if (isImplicitSoaRefMethod()) {
       return true;
     }
-    std::string resolvedPath = resolveCalleePath(candidate);
+    std::string resolvedPath = nameResolver_.resolveCalleePath(candidate);
     if (candidate.isMethodCall) {
       if (candidate.args.empty()) {
         return false;
       }
       bool isBuiltin = false;
-      if (!resolveMethodTarget(*paramsPtr,
-                               *localsPtr,
-                               candidate.namespacePrefix,
-                               candidate.args.front(),
-                               candidate.name,
-                               resolvedPath,
-                               isBuiltin)) {
+      if (!nameResolver_.resolveMethodTarget(*paramsPtr,
+                                             *localsPtr,
+                                             candidate.namespacePrefix,
+                                             candidate.args.front(),
+                                             candidate.name,
+                                             resolvedPath,
+                                             isBuiltin)) {
         return false;
       }
     }
     resolvedPath =
-        resolveExprConcreteCallPath(*paramsPtr,
-                                    *localsPtr,
-                                    candidate,
-                                    resolvedPath);
+        nameResolver_.resolveExprConcreteCallPath(*paramsPtr, *localsPtr, candidate, resolvedPath);
     BindingInfo inferredReturn;
-    if (inferResolvedDirectCallBindingType(resolvedPath, inferredReturn) &&
+    if (inference_.inferResolvedDirectCallBindingType(resolvedPath, inferredReturn) &&
         isPointerLikeBinding(inferredReturn)) {
       return true;
     }
-    if (inferBindingTypeFromInitializer(candidate,
-                                        *paramsPtr,
-                                        *localsPtr,
-                                        inferredReturn) &&
+    if (inference_.inferBindingTypeFromInitializer(
+            candidate, *paramsPtr, *localsPtr, inferredReturn) &&
         isPointerLikeBinding(inferredReturn)) {
       return true;
     }
-    auto defIt = defMap_.find(resolvedPath);
-    return defIt != defMap_.end() && defIt->second != nullptr &&
-           inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
+    auto defIt = state_.defMap.find(resolvedPath);
+    return defIt != state_.defMap.end() && defIt->second != nullptr &&
+           inference_.inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
            isPointerLikeBinding(inferredReturn);
   };
   auto isRootKeyValueAliasPath = [](const std::string &path) {
@@ -211,12 +206,12 @@ void SemanticsValidator::prepareExprDispatchBootstrap(
       return true;
     }
     if (target.kind == Expr::Kind::Call &&
-        (isRootKeyValueAliasPath(resolveCalleePath(target)) ||
+        (isRootKeyValueAliasPath(nameResolver_.resolveCalleePath(target)) ||
          isRootKeyValueAliasPath(explicitCallPath(target)))) {
       return false;
     }
     std::string inferredTypeText;
-    return inferQueryExprTypeText(target, *paramsPtr, *localsPtr, inferredTypeText) &&
+    return inference_.inferQueryExprTypeText(target, *paramsPtr, *localsPtr, inferredTypeText) &&
            returnsKeyValueCollectionType(inferredTypeText);
   };
 }

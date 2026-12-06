@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
 #include <optional>
@@ -121,20 +121,19 @@ bool isSpecializedExperimentalMapBackingStructPath(std::string structPath) {
 
 } // namespace
 
-bool SemanticsValidator::isBuiltinCollectionLiteralExpr(const Expr &candidate) const {
+bool NameResolver::isBuiltinCollectionLiteralExpr(const Expr &candidate) const {
   if (candidate.kind != Expr::Kind::Call) {
     return false;
   }
-  if (defMap_.find(resolveCalleePath(candidate)) != defMap_.end()) {
+  if (state_.defMap.find(resolveCalleePath(candidate)) != state_.defMap.end()) {
     return false;
   }
   std::string collectionName;
   return getBuiltinCollectionName(candidate, collectionName);
 }
 
-bool SemanticsValidator::isStringExprForArgumentValidation(
-    const Expr &arg,
-    const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
+bool NameResolver::isStringExprForArgumentValidation(
+    const Expr &arg, const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
   if (dispatchResolvers.resolveStringTarget != nullptr &&
       dispatchResolvers.resolveStringTarget(arg)) {
     return true;
@@ -168,8 +167,8 @@ bool SemanticsValidator::isStringExprForArgumentValidation(
           dispatchResolvers.resolveMapTarget(arg.args.front(), keyType, valueType);
       if (!receiverIsKeyValue && arg.args.front().kind == Expr::Kind::Call) {
         const std::string receiverPath = resolveCalleePath(arg.args.front());
-        auto receiverDefIt = defMap_.find(receiverPath);
-        if (receiverDefIt != defMap_.end() && receiverDefIt->second != nullptr) {
+        auto receiverDefIt = state_.defMap.find(receiverPath);
+        if (receiverDefIt != state_.defMap.end() && receiverDefIt->second != nullptr) {
           std::string receiverReturnType;
           if (definitionReturnTypeTextForArgumentValidation(*receiverDefIt->second,
                                                             receiverReturnType)) {
@@ -183,16 +182,17 @@ bool SemanticsValidator::isStringExprForArgumentValidation(
       }
       const std::string helperPath =
           canonicalKeyValueHelperPathForArgumentValidation(helperName);
-      auto defIt = defMap_.find(helperPath);
-      if (defIt == defMap_.end()) {
-        for (auto candidateIt = defMap_.begin(); candidateIt != defMap_.end(); ++candidateIt) {
+      auto defIt = state_.defMap.find(helperPath);
+      if (defIt == state_.defMap.end()) {
+        for (auto candidateIt = state_.defMap.begin(); candidateIt != state_.defMap.end();
+             ++candidateIt) {
           if (stripGeneratedHelperSuffix(candidateIt->first) == helperPath) {
             defIt = candidateIt;
             break;
           }
         }
       }
-      if (defIt == defMap_.end() || defIt->second == nullptr) {
+      if (defIt == state_.defMap.end() || defIt->second == nullptr) {
         return false;
       }
       std::string returnTypeText;
@@ -225,8 +225,8 @@ bool SemanticsValidator::isStringExprForArgumentValidation(
       }
       const std::string canonicalAtUnsafe =
           canonicalVectorCompatibilityHelperPathOrFallback("at_unsafe");
-      auto defIt = defMap_.find(canonicalAtUnsafe);
-      if (defIt == defMap_.end()) {
+      auto defIt = state_.defMap.find(canonicalAtUnsafe);
+      if (defIt == state_.defMap.end()) {
         return false;
       }
       std::string returnTypeText;
@@ -240,11 +240,11 @@ bool SemanticsValidator::isStringExprForArgumentValidation(
     const bool isExplicitKeyValueAccessPath =
         isCanonicalKeyValueAccessResolvedPath(resolvedBasePath);
     if (isExplicitKeyValueAccessPath) {
-      auto defIt = defMap_.find(resolvedPath);
-      if (defIt == defMap_.end()) {
-        defIt = defMap_.find(resolvedBasePath);
+      auto defIt = state_.defMap.find(resolvedPath);
+      if (defIt == state_.defMap.end()) {
+        defIt = state_.defMap.find(resolvedBasePath);
       }
-      if (defIt != defMap_.end() && defIt->second != nullptr) {
+      if (defIt != state_.defMap.end() && defIt->second != nullptr) {
         for (const auto &transform : defIt->second->transforms) {
           if (transform.name == "return" && transform.templateArgs.size() == 1) {
             return normalizeBindingTypeName(transform.templateArgs.front()) == "string";
@@ -253,7 +253,7 @@ bool SemanticsValidator::isStringExprForArgumentValidation(
       }
     }
     const bool treatAsBuiltinAccess =
-        defMap_.find(resolvedPath) == defMap_.end() ||
+        state_.defMap.find(resolvedPath) == state_.defMap.end() ||
         isStdNamespacedVectorCompatibilityHelperPath(resolvedPath, "at") ||
         isStdNamespacedVectorCompatibilityHelperPath(resolvedPath, "at_unsafe") ||
         isExplicitKeyValueAccessPath;
@@ -279,7 +279,7 @@ bool SemanticsValidator::isStringExprForArgumentValidation(
   return false;
 }
 
-bool SemanticsValidator::extractExperimentalKeyValueFieldTypesFromStructPath(
+bool NameResolver::extractExperimentalKeyValueFieldTypesFromStructPath(
     const std::string &structPath,
     std::string &keyTypeOut,
     std::string &valueTypeOut,
@@ -299,8 +299,8 @@ bool SemanticsValidator::extractExperimentalKeyValueFieldTypesFromStructPath(
       !isSpecializedExperimentalMapBackingStructPath(structPath)) {
     return false;
   }
-  auto defIt = defMap_.find(structPath);
-  if (defIt == defMap_.end() || defIt->second == nullptr) {
+  auto defIt = state_.defMap.find(structPath);
+  if (defIt == state_.defMap.end() || defIt->second == nullptr) {
     return false;
   }
   for (const auto &fieldExpr : defIt->second->statements) {
@@ -312,7 +312,7 @@ bool SemanticsValidator::extractExperimentalKeyValueFieldTypesFromStructPath(
     std::string parseError;
     if (!parseBindingInfo(fieldExpr,
                           defIt->second->namespacePrefix,
-                          structNames_,
+                          state_.structNames,
                           importAliases_,
                           fieldBinding,
                           restrictType,
@@ -335,15 +335,14 @@ bool SemanticsValidator::extractExperimentalKeyValueFieldTypesFromStructPath(
   return !keyTypeOut.empty() && !valueTypeOut.empty();
 }
 
-bool SemanticsValidator::extractCollectionVectorElementTypeFromStructPath(
-    const std::string &structPath,
-    std::string &elemTypeOut) const {
+bool NameResolver::extractCollectionVectorElementTypeFromStructPath(
+    const std::string &structPath, std::string &elemTypeOut) const {
   elemTypeOut.clear();
   if (!isLegacyExperimentalVectorCompatibilitySpecializedTypePath(structPath)) {
     return false;
   }
-  auto defIt = defMap_.find(structPath);
-  if (defIt == defMap_.end() || defIt->second == nullptr) {
+  auto defIt = state_.defMap.find(structPath);
+  if (defIt == state_.defMap.end() || defIt->second == nullptr) {
     return false;
   }
   for (const auto &fieldExpr : defIt->second->statements) {
@@ -355,12 +354,12 @@ bool SemanticsValidator::extractCollectionVectorElementTypeFromStructPath(
     std::string parseError;
     if (!parseBindingInfo(fieldExpr,
                           defIt->second->namespacePrefix,
-                          structNames_,
+                          state_.structNames,
                           importAliases_,
                           fieldBinding,
                           restrictType,
                           parseError,
-                          &sumNames_)) {
+                          &state_.sumNames)) {
       continue;
     }
     if (normalizeBindingTypeName(fieldBinding.typeName) != "Pointer" ||
@@ -386,8 +385,8 @@ bool SemanticsValidator::extractCollectionVectorElementTypeFromStructPath(
   return false;
 }
 
-bool SemanticsValidator::extractCollectionVectorElementType(const BindingInfo &binding,
-                                                              std::string &elemTypeOut) const {
+bool NameResolver::extractCollectionVectorElementType(const BindingInfo &binding,
+                                                      std::string &elemTypeOut) const {
   auto extractFromTypeText = [&](std::string normalizedType) {
     while (true) {
       std::string base;
@@ -443,15 +442,14 @@ bool SemanticsValidator::extractCollectionVectorElementType(const BindingInfo &b
       normalizeBindingTypeName(binding.typeName + "<" + binding.typeTemplateArg + ">"));
 }
 
-bool SemanticsValidator::extractExperimentalSoaVectorElementTypeFromStructPath(
-    const std::string &structPath,
-    std::string &elemTypeOut) const {
+bool NameResolver::extractExperimentalSoaVectorElementTypeFromStructPath(
+    const std::string &structPath, std::string &elemTypeOut) const {
   elemTypeOut.clear();
   if (!isExperimentalSoaVectorSpecializedTypePath(structPath)) {
     return false;
   }
-  auto defIt = defMap_.find(structPath);
-  if (defIt == defMap_.end() || defIt->second == nullptr) {
+  auto defIt = state_.defMap.find(structPath);
+  if (defIt == state_.defMap.end() || defIt->second == nullptr) {
     return false;
   }
   for (const auto &fieldExpr : defIt->second->statements) {
@@ -463,7 +461,7 @@ bool SemanticsValidator::extractExperimentalSoaVectorElementTypeFromStructPath(
     std::string parseError;
     if (!parseBindingInfo(fieldExpr,
                           defIt->second->namespacePrefix,
-                          structNames_,
+                          state_.structNames,
                           importAliases_,
                           fieldBinding,
                           restrictType,
@@ -497,15 +495,14 @@ bool SemanticsValidator::extractExperimentalSoaVectorElementTypeFromStructPath(
   return false;
 }
 
-bool SemanticsValidator::extractExperimentalSoaColumnElementTypeFromStructPath(
-    const std::string &structPath,
-    std::string &elemTypeOut) const {
+bool NameResolver::extractExperimentalSoaColumnElementTypeFromStructPath(
+    const std::string &structPath, std::string &elemTypeOut) const {
   elemTypeOut.clear();
   if (structPath.rfind(collection_paths::specializedTypePrefix(collection_paths::kInternalSoaStorageFolder, collection_paths::kSoaColumnTypeName), 0) != 0) {
     return false;
   }
-  auto defIt = defMap_.find(structPath);
-  if (defIt == defMap_.end() || defIt->second == nullptr) {
+  auto defIt = state_.defMap.find(structPath);
+  if (defIt == state_.defMap.end() || defIt->second == nullptr) {
     return false;
   }
   for (const auto &fieldExpr : defIt->second->statements) {
@@ -517,12 +514,12 @@ bool SemanticsValidator::extractExperimentalSoaColumnElementTypeFromStructPath(
     std::string parseError;
     if (!parseBindingInfo(fieldExpr,
                           defIt->second->namespacePrefix,
-                          structNames_,
+                          state_.structNames,
                           importAliases_,
                           fieldBinding,
                           restrictType,
                           parseError,
-                          &sumNames_)) {
+                          &state_.sumNames)) {
       continue;
     }
     if (normalizeBindingTypeName(fieldBinding.typeName) != "Pointer" ||
@@ -548,8 +545,8 @@ bool SemanticsValidator::extractExperimentalSoaColumnElementTypeFromStructPath(
   return false;
 }
 
-bool SemanticsValidator::extractExperimentalSoaVectorElementType(const BindingInfo &binding,
-                                                                 std::string &elemTypeOut) const {
+bool NameResolver::extractExperimentalSoaVectorElementType(const BindingInfo &binding,
+                                                           std::string &elemTypeOut) const {
   auto extractFromTypeText = [&](std::string normalizedType) {
     while (true) {
       std::string base;
@@ -605,8 +602,8 @@ bool SemanticsValidator::extractExperimentalSoaVectorElementType(const BindingIn
       normalizeBindingTypeName(binding.typeName + "<" + binding.typeTemplateArg + ">"));
 }
 
-bool SemanticsValidator::resolveExperimentalBorrowedSoaTypeText(
-    const std::string &typeText, std::string &elemTypeOut) const {
+bool NameResolver::resolveExperimentalBorrowedSoaTypeText(const std::string &typeText,
+                                                          std::string &elemTypeOut) const {
   BindingInfo inferredBinding;
   const std::string normalizedType = normalizeBindingTypeName(typeText);
   std::string base;
@@ -631,7 +628,7 @@ bool SemanticsValidator::resolveExperimentalBorrowedSoaTypeText(
   return extractExperimentalSoaVectorElementType(inferredBinding, elemTypeOut);
 }
 
-bool SemanticsValidator::resolveDirectSoaVectorOrExperimentalBorrowedReceiver(
+bool NameResolver::resolveDirectSoaVectorOrExperimentalBorrowedReceiver(
     const Expr &target,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -670,14 +667,14 @@ bool SemanticsValidator::resolveDirectSoaVectorOrExperimentalBorrowedReceiver(
   return false;
 }
 
-bool SemanticsValidator::resolveSoaVectorOrExperimentalBorrowedReceiver(
+bool NameResolver::resolveSoaVectorOrExperimentalBorrowedReceiver(
     const Expr &target,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::function<bool(const Expr &, std::string &)> &resolveDirectReceiver,
     std::string &elemTypeOut) {
   auto withPreservedError = [&](const std::function<bool()> &fn) {
-    return runWithPreservedDiagnostic(fn);
+    return diagnostics_.runWithPreservedDiagnostic(fn);
   };
   if (resolveDirectSoaVectorOrExperimentalBorrowedReceiver(
           target, params, locals, resolveDirectReceiver, elemTypeOut)) {
@@ -697,7 +694,7 @@ bool SemanticsValidator::resolveSoaVectorOrExperimentalBorrowedReceiver(
     }
     std::string inferredTypeText;
     return withPreservedError([&]() {
-             return inferQueryExprTypeText(valueExpr, params, locals, inferredTypeText);
+             return host_.inferQueryExprTypeText(valueExpr, params, locals, inferredTypeText);
            }) &&
            !inferredTypeText.empty() &&
            resolveExperimentalBorrowedSoaTypeText(inferredTypeText, elemTypeOut);
@@ -718,7 +715,7 @@ bool SemanticsValidator::resolveSoaVectorOrExperimentalBorrowedReceiver(
 
   std::string inferredTypeText;
   return withPreservedError([&]() {
-           return inferQueryExprTypeText(target, params, locals, inferredTypeText);
+           return host_.inferQueryExprTypeText(target, params, locals, inferredTypeText);
          }) &&
          !inferredTypeText.empty() &&
          resolveExperimentalBorrowedSoaTypeText(inferredTypeText, elemTypeOut);

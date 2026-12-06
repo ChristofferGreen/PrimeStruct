@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "SemanticsValidatorInferMethodResolutionHelpers.h"
@@ -13,14 +13,14 @@ namespace primec::semantics {
 
 using namespace inferMethodResolutionHelpers;
 
-bool SemanticsValidator::resolveInferMethodCallPath(
+bool NameResolver::resolveInferMethodCallPath(
     const Expr &expr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::string &methodName,
     std::string &resolvedOut) {
-  const Definition *activeDefinition = currentDefinitionContext_;
-  const Execution *activeExecution = currentExecutionContext_;
+  const Definition *activeDefinition = diagnostics_.currentDefinition();
+  const Execution *activeExecution = diagnostics_.currentExecution();
   const bool hasScopedOwner = activeDefinition != nullptr || activeExecution != nullptr;
   if (hasScopedOwner &&
       (callTargetResolutionScratch_.definitionOwner != activeDefinition ||
@@ -239,7 +239,7 @@ bool SemanticsValidator::resolveInferMethodCallPath(
     if (receiverTypeTextKey == InvalidSymbolId) {
       return std::nullopt;
     }
-    const uint64_t localsRevision = currentLocalBindingMemoRevision(&locals);
+    const uint64_t localsRevision = state_.currentLocalBindingMemoRevision(&locals);
     return CallTargetResolutionScratch::MethodTargetMemoKey{
         expr.semanticNodeId,
         expr.sourceLine,
@@ -251,7 +251,7 @@ bool SemanticsValidator::resolveInferMethodCallPath(
   auto lookupMethodTargetMemo = [&](std::string_view receiverTypeText,
                                     std::string &resolvedPathOut,
                                     bool &successOut) -> bool {
-    if (!methodTargetMemoizationEnabled_) {
+    if (!state_.methodTargetMemoizationEnabled) {
       return false;
     }
     const auto key = methodTargetMemoKey(receiverTypeText);
@@ -267,7 +267,7 @@ bool SemanticsValidator::resolveInferMethodCallPath(
     return true;
   };
   auto storeMethodTargetMemo = [&](std::string_view receiverTypeText, bool success) {
-    if (!methodTargetMemoizationEnabled_) {
+    if (!state_.methodTargetMemoizationEnabled) {
       return;
     }
     const auto key = methodTargetMemoKey(receiverTypeText);
@@ -457,31 +457,30 @@ bool SemanticsValidator::resolveInferMethodCallPath(
     std::string elemType;
     auto resolveDirectReceiver = [&](const Expr &directCandidate,
                                      std::string &directElemTypeOut) -> bool {
-      return this->resolveDirectSoaVectorOrExperimentalBorrowedReceiver(
-          directCandidate, params, locals, resolveSoaVectorTarget,
-          directElemTypeOut);
+      return resolveDirectSoaVectorOrExperimentalBorrowedReceiver(
+          directCandidate, params, locals, resolveSoaVectorTarget, directElemTypeOut);
     };
-    if (!this->resolveSoaVectorOrExperimentalBorrowedReceiver(
+    if (!resolveSoaVectorOrExperimentalBorrowedReceiver(
             soaReceiver, params, locals, resolveDirectReceiver, elemType)) {
       return false;
     }
     const std::string normalizedElemType = normalizeBindingTypeName(elemType);
     std::string currentNamespace;
-    if (!currentValidationState_.context.definitionPath.empty()) {
-      const size_t slash = currentValidationState_.context.definitionPath.find_last_of('/');
+    if (!state_.currentValidationState.context.definitionPath.empty()) {
+      const size_t slash = state_.currentValidationState.context.definitionPath.find_last_of('/');
       if (slash != std::string::npos && slash > 0) {
-        currentNamespace = currentValidationState_.context.definitionPath.substr(0, slash);
+        currentNamespace = state_.currentValidationState.context.definitionPath.substr(0, slash);
       }
     }
     const std::string lookupNamespace =
         !soaReceiver.namespacePrefix.empty() ? soaReceiver.namespacePrefix : currentNamespace;
-    const std::string elementStructPath =
-        primec::semantics::resolveStructTypePath(normalizedElemType, lookupNamespace, structNames_);
+    const std::string elementStructPath = primec::semantics::resolveStructTypePath(
+        normalizedElemType, lookupNamespace, state_.structNames);
     if (elementStructPath.empty()) {
       return false;
     }
-    auto structIt = defMap_.find(elementStructPath);
-    if (structIt == defMap_.end() || structIt->second == nullptr) {
+    auto structIt = state_.defMap.find(elementStructPath);
+    if (structIt == state_.defMap.end() || structIt->second == nullptr) {
       return false;
     }
     for (const auto &stmt : structIt->second->statements) {
@@ -523,13 +522,12 @@ bool SemanticsValidator::resolveInferMethodCallPath(
     return preferredSoaHelperTargetForCollectionType(helperName, collection_helpers::kRootedSoa);
   };
   auto resolvesBorrowedExperimentalSoaReceiver = [&](const Expr &candidate) {
-    const std::string previousError = error_;
-    error_.clear();
+    const std::string previousError = diagnostics_.error();
+    diagnostics_.error().clear();
     std::string inferredTypeText;
-    const bool inferred =
-        inferQueryExprTypeText(candidate, params, locals, inferredTypeText);
-    error_.clear();
-    error_ = previousError;
+    const bool inferred = host_.inferQueryExprTypeText(candidate, params, locals, inferredTypeText);
+    diagnostics_.error().clear();
+    diagnostics_.error() = previousError;
     if (!inferred) {
       return false;
     }
@@ -571,7 +569,7 @@ bool SemanticsValidator::resolveInferMethodCallPath(
     if (!getBuiltinArrayAccessName(receiverExpr, accessName)) {
       return false;
     }
-    const Expr *accessReceiver = this->resolveBuiltinAccessReceiverExpr(receiverExpr);
+    const Expr *accessReceiver = resolveBuiltinAccessReceiverExpr(receiverExpr);
     if (accessReceiver == nullptr) {
       return false;
     }
@@ -599,13 +597,13 @@ bool SemanticsValidator::resolveInferMethodCallPath(
 
   if (receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
     std::string resolvedType = resolveCalleePath(receiver);
-    if (!resolvedType.empty() && structNames_.count(resolvedType) > 0) {
+    if (!resolvedType.empty() && state_.structNames.count(resolvedType) > 0) {
       resolvedOut = joinMethodTarget(resolvedType, normalizedMethodName);
       return true;
     }
     if (receiver.isMethodCall) {
-      resolvedType = inferStructReturnPath(receiver, params, locals);
-      if (!resolvedType.empty() && structNames_.count(resolvedType) > 0) {
+      resolvedType = host_.inferStructReturnPath(receiver, params, locals);
+      if (!resolvedType.empty() && state_.structNames.count(resolvedType) > 0) {
         if (redirectConcreteExperimentalSoaMethodTarget(resolvedType)) {
           return true;
         }
@@ -619,7 +617,7 @@ bool SemanticsValidator::resolveInferMethodCallPath(
       return true;
     }
     std::string receiverTypeText;
-    if (inferQueryExprTypeText(receiver, params, locals, receiverTypeText) &&
+    if (host_.inferQueryExprTypeText(receiver, params, locals, receiverTypeText) &&
         !receiverTypeText.empty()) {
       const std::string normalizedReceiverType = normalizeBindingTypeName(receiverTypeText);
       const std::string receiverCollectionTypePath =
@@ -639,9 +637,8 @@ bool SemanticsValidator::resolveInferMethodCallPath(
       }
       if (isPrimitiveBindingTypeName(normalizedReceiverType)) {
         const std::string inferredStructPath =
-            inferStructReturnPath(receiver, params, locals);
-        if (!inferredStructPath.empty() &&
-            structNames_.count(inferredStructPath) > 0) {
+            host_.inferStructReturnPath(receiver, params, locals);
+        if (!inferredStructPath.empty() && state_.structNames.count(inferredStructPath) > 0) {
           resolvedOut = joinMethodTarget(inferredStructPath, normalizedMethodName);
           return true;
         }
@@ -655,7 +652,7 @@ bool SemanticsValidator::resolveInferMethodCallPath(
       resolvedOut = preferredBufferMethodTargetForCall(params, locals, receiver, normalizedMethodName);
       return !resolvedOut.empty();
     }
-    resolvedType = inferStructReturnPath(receiver, params, locals);
+    resolvedType = host_.inferStructReturnPath(receiver, params, locals);
     if (!resolvedType.empty()) {
       if (redirectConcreteExperimentalSoaMethodTarget(resolvedType)) {
         return true;
@@ -663,7 +660,7 @@ bool SemanticsValidator::resolveInferMethodCallPath(
       resolvedOut = joinMethodTarget(resolvedType, normalizedMethodName);
       return true;
     }
-    const ReturnKind receiverKind = inferExprReturnKind(receiver, params, locals);
+    const ReturnKind receiverKind = host_.inferExprReturnKind(receiver, params, locals);
     if (receiverKind == ReturnKind::Unknown || receiverKind == ReturnKind::Void) {
       return false;
     }
@@ -678,8 +675,8 @@ bool SemanticsValidator::resolveInferMethodCallPath(
   }
   if (receiver.kind == Expr::Kind::Call && !receiver.isBinding &&
       shouldPreferStructReturnMethodTargetForCall(receiver)) {
-    std::string inferredStructPath = inferStructReturnPath(receiver, params, locals);
-    if (!inferredStructPath.empty() && structNames_.count(inferredStructPath) > 0) {
+    std::string inferredStructPath = host_.inferStructReturnPath(receiver, params, locals);
+    if (!inferredStructPath.empty() && state_.structNames.count(inferredStructPath) > 0) {
       resolvedOut = joinMethodTarget(inferredStructPath, normalizedMethodName);
       return true;
     }
@@ -700,10 +697,10 @@ bool SemanticsValidator::resolveInferMethodCallPath(
         resolveKeyValueTarget(receiver.args.front(), keyType, valueType)) {
       const std::string resolvedReceiver =
           preferredKeyValueMethodTargetForCall(params, locals, receiver, receiverHelperName);
-      auto defIt = defMap_.find(resolvedReceiver);
-      if (defIt != defMap_.end() && defIt->second != nullptr) {
+      auto defIt = state_.defMap.find(resolvedReceiver);
+      if (defIt != state_.defMap.end() && defIt->second != nullptr) {
         BindingInfo inferredReceiverBinding;
-        if (inferDefinitionReturnBinding(*defIt->second, inferredReceiverBinding)) {
+        if (host_.inferDefinitionReturnBinding(*defIt->second, inferredReceiverBinding)) {
           const std::string receiverTypeText =
               inferredReceiverBinding.typeTemplateArg.empty()
                   ? inferredReceiverBinding.typeName
@@ -743,7 +740,7 @@ bool SemanticsValidator::resolveInferMethodCallPath(
       locals.find(receiver.name) == locals.end()) {
     std::string resolvedReceiverPath;
     const std::string rootReceiverPath = rootedPathFragment(receiver.name);
-    if (defMap_.find(rootReceiverPath) != defMap_.end()) {
+    if (state_.defMap.find(rootReceiverPath) != state_.defMap.end()) {
       resolvedReceiverPath = rootReceiverPath;
     } else {
       auto importIt = importAliases_.find(receiver.name);
@@ -752,8 +749,9 @@ bool SemanticsValidator::resolveInferMethodCallPath(
       }
     }
     if (!resolvedReceiverPath.empty() &&
-        (structNames_.count(resolvedReceiverPath) > 0 ||
-         defMap_.find(joinMethodTarget(resolvedReceiverPath, normalizedMethodName)) != defMap_.end())) {
+        (state_.structNames.count(resolvedReceiverPath) > 0 ||
+         state_.defMap.find(joinMethodTarget(resolvedReceiverPath, normalizedMethodName)) !=
+             state_.defMap.end())) {
       resolvedOut = joinMethodTarget(resolvedReceiverPath, normalizedMethodName);
       return true;
     }
@@ -765,9 +763,8 @@ bool SemanticsValidator::resolveInferMethodCallPath(
   }
   auto resolveDirectReceiver = [&](const Expr &directCandidate,
                                    std::string &directElemTypeOut) -> bool {
-    return this->resolveDirectSoaVectorOrExperimentalBorrowedReceiver(
-        directCandidate, params, locals, resolveSoaVectorTarget,
-        directElemTypeOut);
+    return resolveDirectSoaVectorOrExperimentalBorrowedReceiver(
+        directCandidate, params, locals, resolveSoaVectorTarget, directElemTypeOut);
   };
   {
     std::string elemType;
@@ -879,7 +876,7 @@ bool SemanticsValidator::resolveInferMethodCallPath(
       return true;
     }
     if ((collection_helpers::isCountHelperName(normalizedMethodName)) &&
-        this->resolveSoaVectorOrExperimentalBorrowedReceiver(
+        resolveSoaVectorOrExperimentalBorrowedReceiver(
             receiver, params, locals, resolveDirectReceiver, elemType)) {
       resolvedOut = preferredBorrowedSoaAccessHelperTarget(normalizedMethodName);
       return true;
@@ -905,7 +902,7 @@ bool SemanticsValidator::resolveInferMethodCallPath(
       return true;
     }
     if ((collection_helpers::isGetHelperName(normalizedMethodName)) &&
-        this->resolveSoaVectorOrExperimentalBorrowedReceiver(
+        resolveSoaVectorOrExperimentalBorrowedReceiver(
             receiver, params, locals, resolveDirectReceiver, elemType)) {
       resolvedOut = preferredBorrowedSoaAccessHelperTarget(normalizedMethodName);
       return true;
@@ -924,7 +921,7 @@ bool SemanticsValidator::resolveInferMethodCallPath(
       return true;
     }
     if ((collection_helpers::isRefHelperName(normalizedMethodName)) &&
-        this->resolveSoaVectorOrExperimentalBorrowedReceiver(
+        resolveSoaVectorOrExperimentalBorrowedReceiver(
             receiver, params, locals, resolveDirectReceiver, elemType)) {
       resolvedOut = preferredBorrowedSoaAccessHelperTarget(normalizedMethodName);
       return true;
@@ -949,7 +946,7 @@ bool SemanticsValidator::resolveInferMethodCallPath(
       return true;
     }
     if ((collection_helpers::isToAosHelperName(normalizedMethodName)) &&
-        this->resolveSoaVectorOrExperimentalBorrowedReceiver(
+        resolveSoaVectorOrExperimentalBorrowedReceiver(
             receiver, params, locals, resolveDirectReceiver, elemType)) {
       resolvedOut = preferredSoaToAosHelperTargetForReceiver(receiver);
       return true;
@@ -973,7 +970,7 @@ bool SemanticsValidator::resolveInferMethodCallPath(
   if (typeName.empty()) {
     std::string receiverTypeText;
     if (receiver.kind == Expr::Kind::Call &&
-        inferQueryExprTypeText(receiver, params, locals, receiverTypeText) &&
+        host_.inferQueryExprTypeText(receiver, params, locals, receiverTypeText) &&
         !receiverTypeText.empty()) {
       const std::string normalizedReceiverType = normalizeBindingTypeName(receiverTypeText);
       const std::string receiverCollectionTypePath =
@@ -991,10 +988,10 @@ bool SemanticsValidator::resolveInferMethodCallPath(
     }
   }
   if (typeName.empty()) {
-    ReturnKind inferredKind = inferExprReturnKind(receiver, params, locals);
+    ReturnKind inferredKind = host_.inferExprReturnKind(receiver, params, locals);
     std::string inferred;
     if (inferredKind == ReturnKind::Array) {
-      inferred = inferStructReturnPath(receiver, params, locals);
+      inferred = host_.inferStructReturnPath(receiver, params, locals);
       if (inferred.empty()) {
         inferred = typeNameForReturnKind(inferredKind);
       }
@@ -1023,11 +1020,11 @@ bool SemanticsValidator::resolveInferMethodCallPath(
       };
       appendCanonicalReceiverResolutionCandidates(resolvedReceiverPath, appendResolvedCandidate);
       for (const auto &candidate : resolvedCandidates) {
-        auto defIt = defMap_.find(candidate);
-        if (defIt == defMap_.end() || defIt->second == nullptr) {
+        auto defIt = state_.defMap.find(candidate);
+        if (defIt == state_.defMap.end() || defIt->second == nullptr) {
           continue;
         }
-        if (!inferDefinitionReturnBinding(*defIt->second, callBinding)) {
+        if (!host_.inferDefinitionReturnBinding(*defIt->second, callBinding)) {
           continue;
         }
         typeName = callBinding.typeName;

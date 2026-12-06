@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 
 #include <algorithm>
 #include <optional>
@@ -202,7 +204,7 @@ ReturnKind combinePickNumericReturnKinds(ReturnKind left, ReturnKind right) {
 
 } // namespace
 
-bool SemanticsValidator::resolveStatusOnlyResultTypeTextForPickTarget(
+bool TypeCheckerExprs::resolveStatusOnlyResultTypeTextForPickTarget(
     const Expr &expr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -237,20 +239,20 @@ bool SemanticsValidator::resolveStatusOnlyResultTypeTextForPickTarget(
 
   BindingInfo inferredBinding;
   if ((inferExplicitSumConstructorBinding(expr, inferredBinding) ||
-       inferBindingTypeFromInitializer(expr, params, locals, inferredBinding)) &&
+       inference_.inferBindingTypeFromInitializer(expr, params, locals, inferredBinding)) &&
       checkBinding(inferredBinding)) {
     return true;
   }
 
   std::string inferredTypeText;
-  if (inferQueryExprTypeText(expr, params, locals, inferredTypeText) &&
+  if (inference_.inferQueryExprTypeText(expr, params, locals, inferredTypeText) &&
       checkTypeText(inferredTypeText)) {
     return true;
   }
   return false;
 }
 
-bool SemanticsValidator::isMutableBindingExpr(
+bool TypeCheckerExprs::isMutableBindingExpr(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr) const {
@@ -264,11 +266,11 @@ bool SemanticsValidator::isMutableBindingExpr(
   return localIt != locals.end() && localIt->second.isMutable;
 }
 
-std::vector<std::pair<std::string, BindingInfo>> SemanticsValidator::pickArmPayloadBindings(
-    const Expr &pickExpr,
-    const std::vector<ParameterInfo> &params,
-    const std::unordered_map<std::string, BindingInfo> &locals,
-    const std::string &namespacePrefix) {
+std::vector<std::pair<std::string, BindingInfo>>
+TypeCheckerExprs::pickArmPayloadBindings(const Expr &pickExpr,
+                                         const std::vector<ParameterInfo> &params,
+                                         const std::unordered_map<std::string, BindingInfo> &locals,
+                                         const std::string &namespacePrefix) {
   std::vector<std::pair<std::string, BindingInfo>> bindings(pickExpr.bodyArguments.size());
   if (pickExpr.args.size() != 1) {
     return bindings;
@@ -295,13 +297,11 @@ std::vector<std::pair<std::string, BindingInfo>> SemanticsValidator::pickArmPayl
   return bindings;
 }
 
-bool SemanticsValidator::validatePickExpr(
-    const std::vector<ParameterInfo> &params,
-    const std::unordered_map<std::string, BindingInfo> &locals,
-    const Expr &expr) {
-  auto failPickDiagnostic = [&](const Expr &diagnosticExpr,
-                                std::string message) -> bool {
-    return failExprDiagnostic(diagnosticExpr, std::move(message));
+bool TypeCheckerExprs::validatePickExpr(const std::vector<ParameterInfo> &params,
+                                        const std::unordered_map<std::string, BindingInfo> &locals,
+                                        const Expr &expr) {
+  auto failPickDiagnostic = [&](const Expr &diagnosticExpr, std::string message) -> bool {
+    return diagnostics_.failExprDiagnostic(diagnosticExpr, std::move(message));
   };
   if (hasNamedArguments(expr.argNames)) {
     return failPickDiagnostic(expr, "named arguments not supported for builtin calls");
@@ -395,12 +395,12 @@ bool SemanticsValidator::validatePickExpr(
   // Moves are tracked per arm: each arm starts from the state before the `pick`, a payload binding's move
   // state ends with its arm, and after the `pick` a binding is moved when an arm moved it.
   const std::unordered_set<std::string> movedBefore =
-      currentValidationState_.borrowState.movedBindings;
+      state_.currentValidationState.borrowState.movedBindings;
   std::unordered_set<std::string> movedAfter;
   for (const PickArm &arm : arms) {
-    currentValidationState_.borrowState.movedBindings = movedBefore;
+    state_.currentValidationState.borrowState.movedBindings = movedBefore;
     if (arm.hasPayloadBinder) {
-      currentValidationState_.borrowState.movedBindings.erase(arm.binderName);
+      state_.currentValidationState.borrowState.movedBindings.erase(arm.binderName);
     }
     std::unordered_map<std::string, BindingInfo> branchLocals = locals;
     if (arm.hasPayloadBinder &&
@@ -416,10 +416,10 @@ bool SemanticsValidator::validatePickExpr(
       const BindingInfo payloadBinding = payloadBindingForVariant(*arm.variant, targetIsMutable);
       payloadOwner = borrowChecker_.pickPayloadOwner(
           params, locals, target, payloadBinding, expr.namespacePrefix, borrowReadContext());
-      insertLocalBinding(branchLocals, arm.binderName, payloadBinding);
+      inference_.insertLocalBinding(branchLocals, arm.binderName, payloadBinding);
     }
     LentPickPayloadScope lentPayloadScope(
-        currentValidationState_.borrowState.lentPickPayloadBinders,
+        state_.currentValidationState.borrowState.lentPickPayloadBinders,
         arm.binderName,
         payloadOwner == PickPayloadOwner::Lent);
 
@@ -439,13 +439,13 @@ bool SemanticsValidator::validatePickExpr(
       }
       if (bodyExpr.isBinding) {
         bool handledBinding = false;
-        if (!validateBindingStatement(params,
-                                      branchLocals,
-                                      bodyExpr,
-                                      true,
-                                      bodyExpr.namespacePrefix,
-                                      false,
-                                      handledBinding)) {
+        if (!host_.validateBindingStatement(params,
+                                            branchLocals,
+                                            bodyExpr,
+                                            true,
+                                            bodyExpr.namespacePrefix,
+                                            false,
+                                            handledBinding)) {
           return false;
         }
         if (!handledBinding) {
@@ -480,24 +480,27 @@ bool SemanticsValidator::validatePickExpr(
     if (arm.hasPayloadBinder) {
       // Moving the payload out leaves the sum that owned it without a value.
       if (payloadOwner == PickPayloadOwner::Binding &&
-          currentValidationState_.borrowState.movedBindings.count(arm.binderName) > 0) {
-        borrowChecker_.recordMovedBinding(target, target.name, currentValidationState_.borrowState);
+          state_.currentValidationState.borrowState.movedBindings.count(arm.binderName) > 0) {
+        borrowChecker_.recordMovedBinding(
+            target, target.name, state_.currentValidationState.borrowState);
       }
-      currentValidationState_.borrowState.movedBindings.erase(arm.binderName);
+      state_.currentValidationState.borrowState.movedBindings.erase(arm.binderName);
     }
-    movedAfter.insert(currentValidationState_.borrowState.movedBindings.begin(),
-                      currentValidationState_.borrowState.movedBindings.end());
-    ReturnKind armKind = inferExprReturnKind(*valueExpr, params, branchLocals);
+    movedAfter.insert(state_.currentValidationState.borrowState.movedBindings.begin(),
+                      state_.currentValidationState.borrowState.movedBindings.end());
+    ReturnKind armKind = inference_.inferExprReturnKind(*valueExpr, params, branchLocals);
     // A field or an element that holds a vector or a struct is an aggregate like the constructor, call or
     // local of another arm.
-    if (BindingInfo placeBinding;
-        armKind == ReturnKind::Unknown && valueExpr->kind == Expr::Kind::Call &&
-        inferBindingTypeFromInitializer(*valueExpr, params, branchLocals, placeBinding)) {
+    if (BindingInfo placeBinding; armKind == ReturnKind::Unknown &&
+                                  valueExpr->kind == Expr::Kind::Call &&
+                                  inference_.inferBindingTypeFromInitializer(
+                                      *valueExpr, params, branchLocals, placeBinding)) {
       const std::string placeType = normalizeBindingTypeName(placeBinding.typeName);
-      const auto importIt = importAliases_.find(placeType);
+      const auto importIt = nameResolver_.importAliases().find(placeType);
       if (placeType == "vector" ||
-          !resolveStructTypePath(placeType, expr.namespacePrefix, structNames_).empty() ||
-          (importIt != importAliases_.end() && structNames_.count(importIt->second) > 0)) {
+          !resolveStructTypePath(placeType, expr.namespacePrefix, state_.structNames).empty() ||
+          (importIt != nameResolver_.importAliases().end() &&
+           state_.structNames.count(importIt->second) > 0)) {
         armKind = ReturnKind::Array;
       }
     }
@@ -528,7 +531,7 @@ bool SemanticsValidator::validatePickExpr(
   return true;
 }
 
-ReturnKind SemanticsValidator::inferPickExprReturnKind(
+ReturnKind TypeCheckerExprs::inferPickExprReturnKind(
     const Expr &expr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) {
@@ -559,9 +562,8 @@ ReturnKind SemanticsValidator::inferPickExprReturnKind(
     }
     std::unordered_map<std::string, BindingInfo> branchLocals = locals;
     if (payloadArm) {
-      insertLocalBinding(branchLocals,
-                         arm.args.front().name,
-                         payloadBindingForVariant(*variant, targetIsMutable));
+      inference_.insertLocalBinding(
+          branchLocals, arm.args.front().name, payloadBindingForVariant(*variant, targetIsMutable));
     }
 
     const Expr *valueExpr = nullptr;
@@ -580,25 +582,22 @@ ReturnKind SemanticsValidator::inferPickExprReturnKind(
         std::optional<std::string> restrictType;
         if (!parseBindingInfo(bodyExpr,
                               bodyExpr.namespacePrefix,
-                              structNames_,
-                              importAliases_,
+                              state_.structNames,
+                              nameResolver_.importAliases(),
                               binding,
                               restrictType,
-                              error_,
-                              &sumNames_)) {
+                              diagnostics_.error(),
+                              &state_.sumNames)) {
           return ReturnKind::Unknown;
         }
         const bool hasExplicitType = hasExplicitBindingTypeTransform(bodyExpr);
         const bool explicitAutoType =
             hasExplicitType && normalizeBindingTypeName(binding.typeName) == "auto";
         if (bodyExpr.args.size() == 1 && (!hasExplicitType || explicitAutoType)) {
-          (void)inferBindingTypeFromInitializer(bodyExpr.args.front(),
-                                                params,
-                                                branchLocals,
-                                                binding,
-                                                &bodyExpr);
+          (void)inference_.inferBindingTypeFromInitializer(
+              bodyExpr.args.front(), params, branchLocals, binding, &bodyExpr);
         }
-        insertLocalBinding(branchLocals, bodyExpr.name, std::move(binding));
+        inference_.insertLocalBinding(branchLocals, bodyExpr.name, std::move(binding));
         continue;
       }
       if (isReturnCall(bodyExpr)) {
@@ -616,7 +615,7 @@ ReturnKind SemanticsValidator::inferPickExprReturnKind(
     if (valueExpr == nullptr) {
       return ReturnKind::Unknown;
     }
-    const ReturnKind armKind = inferExprReturnKind(*valueExpr, params, branchLocals);
+    const ReturnKind armKind = inference_.inferExprReturnKind(*valueExpr, params, branchLocals);
     if (!combinedKind.has_value()) {
       combinedKind = armKind;
     } else if (*combinedKind != armKind) {
@@ -626,7 +625,7 @@ ReturnKind SemanticsValidator::inferPickExprReturnKind(
   return combinedKind.value_or(ReturnKind::Unknown);
 }
 
-bool SemanticsValidator::inferPickExprTypeText(
+bool TypeCheckerExprs::inferPickExprTypeText(
     const Expr &expr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -648,15 +647,16 @@ bool SemanticsValidator::inferPickExprTypeText(
       return std::string{};
     }
     if (normalizedType.front() == '/') {
-      return structNames_.count(normalizedType) > 0 ? normalizedType : std::string{};
+      return state_.structNames.count(normalizedType) > 0 ? normalizedType : std::string{};
     }
     std::string resolved =
-        resolveStructTypePath(normalizedType, expr.namespacePrefix, structNames_);
+        resolveStructTypePath(normalizedType, expr.namespacePrefix, state_.structNames);
     if (!resolved.empty()) {
       return resolved;
     }
-    auto importIt = importAliases_.find(normalizedType);
-    if (importIt != importAliases_.end() && structNames_.count(importIt->second) > 0) {
+    auto importIt = nameResolver_.importAliases().find(normalizedType);
+    if (importIt != nameResolver_.importAliases().end() &&
+        state_.structNames.count(importIt->second) > 0) {
       return importIt->second;
     }
     return std::string{};
@@ -676,17 +676,17 @@ bool SemanticsValidator::inferPickExprTypeText(
           const std::unordered_map<std::string, BindingInfo> &branchLocals,
           std::string &valueTypeTextOut) {
         valueTypeTextOut.clear();
-        if (inferQueryExprTypeText(valueExpr, params, branchLocals, valueTypeTextOut) &&
+        if (inference_.inferQueryExprTypeText(valueExpr, params, branchLocals, valueTypeTextOut) &&
             !valueTypeTextOut.empty()) {
           return true;
         }
         const std::string structPath =
-            inferStructReturnPath(valueExpr, params, branchLocals);
+            inference_.inferStructReturnPath(valueExpr, params, branchLocals);
         if (!structPath.empty()) {
           valueTypeTextOut = structPath;
           return true;
         }
-        const ReturnKind kind = inferExprReturnKind(valueExpr, params, branchLocals);
+        const ReturnKind kind = inference_.inferExprReturnKind(valueExpr, params, branchLocals);
         if (kind == ReturnKind::Unknown || kind == ReturnKind::Void ||
             kind == ReturnKind::Array) {
           return false;
@@ -710,9 +710,8 @@ bool SemanticsValidator::inferPickExprTypeText(
 
     std::unordered_map<std::string, BindingInfo> branchLocals = locals;
     if (payloadArm) {
-      insertLocalBinding(branchLocals,
-                         arm.args.front().name,
-                         payloadBindingForVariant(*variant, targetIsMutable));
+      inference_.insertLocalBinding(
+          branchLocals, arm.args.front().name, payloadBindingForVariant(*variant, targetIsMutable));
     }
 
     const Expr *valueExpr = nullptr;
@@ -731,25 +730,22 @@ bool SemanticsValidator::inferPickExprTypeText(
         std::optional<std::string> restrictType;
         if (!parseBindingInfo(bodyExpr,
                               bodyExpr.namespacePrefix,
-                              structNames_,
-                              importAliases_,
+                              state_.structNames,
+                              nameResolver_.importAliases(),
                               binding,
                               restrictType,
-                              error_,
-                              &sumNames_)) {
+                              diagnostics_.error(),
+                              &state_.sumNames)) {
           return false;
         }
         const bool hasExplicitType = hasExplicitBindingTypeTransform(bodyExpr);
         const bool explicitAutoType =
             hasExplicitType && normalizeBindingTypeName(binding.typeName) == "auto";
         if (bodyExpr.args.size() == 1 && (!hasExplicitType || explicitAutoType)) {
-          (void)inferBindingTypeFromInitializer(bodyExpr.args.front(),
-                                                params,
-                                                branchLocals,
-                                                binding,
-                                                &bodyExpr);
+          (void)inference_.inferBindingTypeFromInitializer(
+              bodyExpr.args.front(), params, branchLocals, binding, &bodyExpr);
         }
-        insertLocalBinding(branchLocals, bodyExpr.name, std::move(binding));
+        inference_.insertLocalBinding(branchLocals, bodyExpr.name, std::move(binding));
         continue;
       }
       if (isReturnCall(bodyExpr)) {
@@ -795,7 +791,7 @@ bool SemanticsValidator::inferPickExprTypeText(
   return true;
 }
 
-std::string SemanticsValidator::inferPickExprStructReturnPath(
+std::string TypeCheckerExprs::inferPickExprStructReturnPath(
     const Expr &expr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) {
@@ -808,41 +804,40 @@ std::string SemanticsValidator::inferPickExprStructReturnPath(
     return {};
   }
   if (normalizedType.front() == '/') {
-    return structNames_.count(normalizedType) > 0 ? normalizedType : std::string{};
+    return state_.structNames.count(normalizedType) > 0 ? normalizedType : std::string{};
   }
   std::string resolved =
-      resolveStructTypePath(normalizedType, expr.namespacePrefix, structNames_);
+      resolveStructTypePath(normalizedType, expr.namespacePrefix, state_.structNames);
   if (!resolved.empty()) {
     return resolved;
   }
-  auto importIt = importAliases_.find(normalizedType);
-  if (importIt != importAliases_.end() && structNames_.count(importIt->second) > 0) {
+  auto importIt = nameResolver_.importAliases().find(normalizedType);
+  if (importIt != nameResolver_.importAliases().end() &&
+      state_.structNames.count(importIt->second) > 0) {
     return importIt->second;
   }
   return {};
 }
 
-bool SemanticsValidator::validatePickStatement(
-    const std::vector<ParameterInfo> &params,
-    std::unordered_map<std::string, BindingInfo> &locals,
-    const Expr &stmt,
-    ReturnKind returnKind,
-    bool allowReturn,
-    bool allowBindings,
-    bool *sawReturn,
-    const std::string &namespacePrefix,
-    const std::vector<Expr> *enclosingStatements,
-    size_t statementIndex,
-    bool &handled) {
+bool TypeCheckerExprs::validatePickStatement(const std::vector<ParameterInfo> &params,
+                                             std::unordered_map<std::string, BindingInfo> &locals,
+                                             const Expr &stmt,
+                                             ReturnKind returnKind,
+                                             bool allowReturn,
+                                             bool allowBindings,
+                                             bool *sawReturn,
+                                             const std::string &namespacePrefix,
+                                             const std::vector<Expr> *enclosingStatements,
+                                             size_t statementIndex,
+                                             bool &handled) {
   handled = false;
   if (!isPickCall(stmt)) {
     return true;
   }
   handled = true;
 
-  auto failPickStatementDiagnostic = [&](const Expr &diagnosticExpr,
-                                         std::string message) -> bool {
-    return failExprDiagnostic(diagnosticExpr, std::move(message));
+  auto failPickStatementDiagnostic = [&](const Expr &diagnosticExpr, std::string message) -> bool {
+    return diagnostics_.failExprDiagnostic(diagnosticExpr, std::move(message));
   };
   if (hasNamedArguments(stmt.argNames)) {
     return failPickStatementDiagnostic(stmt, "named arguments not supported for builtin calls");
@@ -937,7 +932,7 @@ bool SemanticsValidator::validatePickStatement(
   // Moves are tracked per arm: each arm starts from the state before the `pick`, a payload binding's move
   // state ends with its arm, and after the `pick` a binding is moved when an arm that falls through moved it.
   const std::unordered_set<std::string> movedBefore =
-      currentValidationState_.borrowState.movedBindings;
+      state_.currentValidationState.borrowState.movedBindings;
   std::unordered_set<std::string> movedAfter;
   bool anyArmFallsThrough = false;
   for (const Expr &arm : stmt.bodyArguments) {
@@ -946,9 +941,9 @@ bool SemanticsValidator::validatePickStatement(
     if (variant == nullptr || (variant->hasPayload && !payloadArm)) {
       continue;
     }
-    currentValidationState_.borrowState.movedBindings = movedBefore;
+    state_.currentValidationState.borrowState.movedBindings = movedBefore;
     if (payloadArm) {
-      currentValidationState_.borrowState.movedBindings.erase(arm.args.front().name);
+      state_.currentValidationState.borrowState.movedBindings.erase(arm.args.front().name);
     }
     std::unordered_map<std::string, BindingInfo> branchLocals = locals;
     PickPayloadOwner payloadOwner = PickPayloadOwner::Untracked;
@@ -956,60 +951,63 @@ bool SemanticsValidator::validatePickStatement(
       const BindingInfo payloadBinding = payloadBindingForVariant(*variant, targetIsMutable);
       payloadOwner = borrowChecker_.pickPayloadOwner(
           params, locals, stmt.args.front(), payloadBinding, namespacePrefix, borrowReadContext());
-      insertLocalBinding(branchLocals, arm.args.front().name, payloadBinding);
+      inference_.insertLocalBinding(branchLocals, arm.args.front().name, payloadBinding);
     }
     LentPickPayloadScope lentPayloadScope(
-        currentValidationState_.borrowState.lentPickPayloadBinders,
+        state_.currentValidationState.borrowState.lentPickPayloadBinders,
         payloadArm ? arm.args.front().name : std::string(),
         payloadOwner == PickPayloadOwner::Lent);
 
-    BorrowEndScope borrowScope(currentValidationState_.borrowState,
-                               currentValidationState_.borrowState.endedReferenceBorrows);
+    BorrowEndScope borrowScope(state_.currentValidationState.borrowState,
+                               state_.currentValidationState.borrowState.endedReferenceBorrows);
     const std::vector<const Expr *> bodyExprs = pickArmBodyExprs(arm);
     const std::vector<Expr> *bodyRange = pickArmBodyRange(arm);
     for (size_t bodyIndex = 0; bodyIndex < bodyExprs.size(); ++bodyIndex) {
       const Expr &bodyExpr = *bodyExprs[bodyIndex];
-      BorrowContinuationScope continuationScope(currentValidationState_.borrowState, &bodyExpr);
+      BorrowContinuationScope continuationScope(state_.currentValidationState.borrowState,
+                                                &bodyExpr);
       if (bodyRange != nullptr) {
         continuationScope.push(bodyRange, bodyIndex + 1);
       }
       continuationScope.push(postMergeStatements, postMergeStartIndex);
-      if (!validateStatement(params,
-                             branchLocals,
-                             bodyExpr,
-                             returnKind,
-                             allowReturn,
-                             allowBindings,
-                             sawReturn,
-                             namespacePrefix,
-                             nullptr,
-                             bodyIndex)) {
+      if (!host_.validateStatement(params,
+                                   branchLocals,
+                                   bodyExpr,
+                                   returnKind,
+                                   allowReturn,
+                                   allowBindings,
+                                   sawReturn,
+                                   namespacePrefix,
+                                   nullptr,
+                                   bodyIndex,
+                                   false)) {
         return false;
       }
       borrowChecker_.expireReferenceBorrowsForRanges(
           params,
           branchLocals,
-          currentValidationState_.borrowState.tailLivenessRanges,
-          currentValidationState_.borrowState);
+          state_.currentValidationState.borrowState.tailLivenessRanges,
+          state_.currentValidationState.borrowState);
     }
     if (payloadArm) {
       // Moving the payload out leaves the sum that owned it without a value.
       if (payloadOwner == PickPayloadOwner::Binding &&
-          currentValidationState_.borrowState.movedBindings.count(arm.args.front().name) > 0) {
+          state_.currentValidationState.borrowState.movedBindings.count(arm.args.front().name) >
+              0) {
         borrowChecker_.recordMovedBinding(
-            stmt.args.front(), stmt.args.front().name, currentValidationState_.borrowState);
+            stmt.args.front(), stmt.args.front().name, state_.currentValidationState.borrowState);
       }
-      currentValidationState_.borrowState.movedBindings.erase(arm.args.front().name);
+      state_.currentValidationState.borrowState.movedBindings.erase(arm.args.front().name);
     }
     const bool endsWithReturn = !bodyExprs.empty() && bodyExprs.back()->kind == Expr::Kind::Call &&
                                 !bodyExprs.back()->isBinding && bodyExprs.back()->name == "return";
     if (!endsWithReturn) {
       anyArmFallsThrough = true;
-      movedAfter.insert(currentValidationState_.borrowState.movedBindings.begin(),
-                        currentValidationState_.borrowState.movedBindings.end());
+      movedAfter.insert(state_.currentValidationState.borrowState.movedBindings.begin(),
+                        state_.currentValidationState.borrowState.movedBindings.end());
     }
   }
-  currentValidationState_.borrowState.movedBindings =
+  state_.currentValidationState.borrowState.movedBindings =
       anyArmFallsThrough ? std::move(movedAfter) : movedBefore;
   return true;
 }

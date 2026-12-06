@@ -1,8 +1,9 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
 
 namespace primec::semantics {
 
-ReturnKind SemanticsValidator::inferScalarBuiltinReturnKind(
+ReturnKind TypeCheckerInference::inferScalarBuiltinReturnKind(
     const Expr &expr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -119,7 +120,7 @@ ReturnKind SemanticsValidator::inferScalarBuiltinReturnKind(
     return ReturnKind::Bool;
   }
 
-  if (getBuiltinMathName(expr, builtinName, allowMathBareName(expr.name))) {
+  if (getBuiltinMathName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
     handled = true;
     if (builtinName == "is_nan" || builtinName == "is_inf" ||
         builtinName == "is_finite") {
@@ -178,7 +179,7 @@ ReturnKind SemanticsValidator::inferScalarBuiltinReturnKind(
     return combineInferredNumericKinds(left, right);
   }
 
-  if (getBuiltinClampName(expr, builtinName, allowMathBareName(expr.name))) {
+  if (getBuiltinClampName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
     handled = true;
     if (expr.args.size() != 3) {
       return ReturnKind::Unknown;
@@ -191,7 +192,7 @@ ReturnKind SemanticsValidator::inferScalarBuiltinReturnKind(
     return result;
   }
 
-  if (getBuiltinMinMaxName(expr, builtinName, allowMathBareName(expr.name))) {
+  if (getBuiltinMinMaxName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
     handled = true;
     if (expr.args.size() != 2) {
       return ReturnKind::Unknown;
@@ -202,7 +203,7 @@ ReturnKind SemanticsValidator::inferScalarBuiltinReturnKind(
     return result;
   }
 
-  if (getBuiltinAbsSignName(expr, builtinName, allowMathBareName(expr.name))) {
+  if (getBuiltinAbsSignName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
     handled = true;
     if (expr.args.size() != 1) {
       return ReturnKind::Unknown;
@@ -215,7 +216,7 @@ ReturnKind SemanticsValidator::inferScalarBuiltinReturnKind(
     return argKind;
   }
 
-  if (getBuiltinSaturateName(expr, builtinName, allowMathBareName(expr.name))) {
+  if (getBuiltinSaturateName(expr, builtinName, nameResolver_.allowMathBareName(expr.name))) {
     handled = true;
     if (expr.args.size() != 1) {
       return ReturnKind::Unknown;

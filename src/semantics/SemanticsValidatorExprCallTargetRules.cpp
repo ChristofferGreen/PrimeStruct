@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/ir/StdlibCollectionPaths.h"
@@ -18,7 +20,7 @@ namespace primec::semantics {
 
 // The rules that resolve method and collection targets of a call.
 
-PhaseStatus SemanticsValidator::resolveCollectionMethodTargets(ExprCallContext &cc) {
+PhaseStatus TypeCheckerExprs::resolveCollectionMethodTargets(ExprCallContext &cc) {
   const std::vector<ParameterInfo> &params = cc.params;
   const std::unordered_map<std::string, BindingInfo> &locals = cc.locals;
   const Expr &expr = cc.expr;
@@ -32,11 +34,11 @@ PhaseStatus SemanticsValidator::resolveCollectionMethodTargets(ExprCallContext &
   [[maybe_unused]] auto &methodReceiverIndex = cc.methodReceiverIndex;
   [[maybe_unused]] auto &collectionDispatchSetup = cc.collectionDispatchSetup;
   [[maybe_unused]] auto publishExprRootDiagnostic = [&]() -> bool {
-    captureExprContext(expr);
-    return publishCurrentStructuredDiagnosticNow();
+    diagnostics_.captureExprContext(expr);
+    return diagnostics_.publishCurrentStructuredDiagnosticNow();
   };
   [[maybe_unused]] auto failExprRootDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   cc.hasMethodReceiverIndex = methodCompatibilitySetup.hasMethodReceiverIndex;
   cc.methodReceiverIndex = methodCompatibilitySetup.methodReceiverIndex;
@@ -57,11 +59,11 @@ PhaseStatus SemanticsValidator::resolveCollectionMethodTargets(ExprCallContext &
       methodCompatibilitySetup.unavailableMethodDiagnostic;
   const bool isIndexedArgsPackKeyValueMethodReceiver = [&]() {
     if (!expr.isMethodCall || expr.args.empty() ||
-        !this->isIndexedArgsPackKeyValueReceiverTarget(expr.args.front(),
-                                                       dispatchBootstrap.dispatchResolvers)) {
+        !nameResolver_.isIndexedArgsPackKeyValueReceiverTarget(
+            expr.args.front(), dispatchBootstrap.dispatchResolvers)) {
       return false;
     }
-    std::string methodName = normalizeCollectionMethodName(expr.name);
+    std::string methodName = nameResolver_.normalizeCollectionMethodName(expr.name);
     const size_t slash = methodName.find_last_of('/');
     if (slash != std::string::npos) {
       methodName = methodName.substr(slash + 1);
@@ -90,7 +92,7 @@ PhaseStatus SemanticsValidator::resolveCollectionMethodTargets(ExprCallContext &
                                     usedMethodTarget,
                                     hasMethodReceiverIndex,
                                     methodReceiverIndex)) {
-    if (error_.empty()) {
+    if (diagnostics_.error().empty()) {
       auto exprKindName = [](Expr::Kind kind) -> const char * {
         switch (kind) {
         case Expr::Kind::Literal:
@@ -121,7 +123,7 @@ PhaseStatus SemanticsValidator::resolveCollectionMethodTargets(ExprCallContext &
     }
     return cc.done(false);
   }
-  resolved = resolveExprConcreteCallPath(params, locals, expr, resolved);
+  resolved = nameResolver_.resolveExprConcreteCallPath(params, locals, expr, resolved);
   auto stripSpecializationSuffix = [](const std::string &path) -> std::string {
     const size_t suffix = path.find("__t");
     return suffix == std::string::npos ? path : path.substr(0, suffix);
@@ -163,7 +165,7 @@ PhaseStatus SemanticsValidator::resolveCollectionMethodTargets(ExprCallContext &
         return true;
       }
       std::string elemType;
-      if (extractExperimentalSoaVectorElementType(binding, elemType)) {
+      if (nameResolver_.extractExperimentalSoaVectorElementType(binding, elemType)) {
         return true;
       }
       const std::string normalizedType = normalizeBindingTypeName(binding.typeName);
@@ -254,7 +256,7 @@ PhaseStatus SemanticsValidator::resolveCollectionMethodTargets(ExprCallContext &
   return PhaseStatus::Continue;
 }
 
-PhaseStatus SemanticsValidator::resolveCollectionTargets(ExprCallContext &cc) {
+PhaseStatus TypeCheckerExprs::resolveCollectionTargets(ExprCallContext &cc) {
   const std::vector<ParameterInfo> &params = cc.params;
   const std::unordered_map<std::string, BindingInfo> &locals = cc.locals;
   const Expr &expr = cc.expr;
@@ -275,11 +277,11 @@ PhaseStatus SemanticsValidator::resolveCollectionTargets(ExprCallContext &cc) {
   [[maybe_unused]] auto &statementIndex = cc.statementIndex;
   [[maybe_unused]] auto &expressionIsStatementContext = cc.expressionIsStatementContext;
   [[maybe_unused]] auto publishExprRootDiagnostic = [&]() -> bool {
-    captureExprContext(expr);
-    return publishCurrentStructuredDiagnosticNow();
+    diagnostics_.captureExprContext(expr);
+    return diagnostics_.publishCurrentStructuredDiagnosticNow();
   };
   [[maybe_unused]] auto failExprRootDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   ExprCollectionCountCapacityDispatchContext collectionCountCapacityDispatchContext;
   collectionCountCapacityDispatchContext.isNamespacedVectorHelperCall =
@@ -293,12 +295,12 @@ PhaseStatus SemanticsValidator::resolveCollectionTargets(ExprCallContext &cc) {
   collectionCountCapacityDispatchContext.resolveMapTarget = dispatchBootstrap.resolveMapTarget;
   collectionCountCapacityDispatchContext.isArrayNamespacedVectorCountCompatibilityCall =
       [&](const Expr &target) {
-        return this->isArrayNamespacedVectorCountCompatibilityCall(
+        return nameResolver_.isArrayNamespacedVectorCountCompatibilityCall(
             target, dispatchBootstrap.dispatchResolvers);
       };
   collectionCountCapacityDispatchContext.tryRewriteBareVectorHelperCall =
       [&](const std::string &helperName, Expr &rewrittenOut) {
-        return this->tryRewriteBareVectorHelperCall(
+        return nameResolver_.tryRewriteBareVectorHelperCall(
             expr, helperName, dispatchBootstrap.dispatchResolvers, rewrittenOut);
       };
   collectionCountCapacityDispatchContext.promoteCapacityToBuiltinValidation =
@@ -406,7 +408,7 @@ PhaseStatus SemanticsValidator::resolveCollectionTargets(ExprCallContext &cc) {
                                          namedArgumentBuiltinContext);
   if (!validateExprNamedArguments(
           params, locals, expr, resolved, resolvedMethod, namedArgumentBuiltinContext)) {
-    if (error_.empty()) {
+    if (diagnostics_.error().empty()) {
       return cc.done(failExprRootDiagnostic("validateExprNamedArguments failed"));
     }
     return cc.done(false);
@@ -427,11 +429,11 @@ PhaseStatus SemanticsValidator::resolveCollectionTargets(ExprCallContext &cc) {
       return true;
     }
     std::string keyValueKeyType;
-    if (!resolveKeyValueKeyType(
+    if (!nameResolver_.resolveKeyValueKeyType(
             expr.args.front(), dispatchBootstrap.dispatchResolvers, keyValueKeyType)) {
       std::string receiverTypeText;
       std::string keyValueValueType;
-      if (!inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText) ||
+      if (!inference_.inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText) ||
           !extractKeyValueCollectionTypesFromTypeText(
               receiverTypeText, keyValueKeyType, keyValueValueType)) {
         return true;
@@ -440,15 +442,17 @@ PhaseStatus SemanticsValidator::resolveCollectionTargets(ExprCallContext &cc) {
     auto failKeyValueKeyDiagnostic = [&]() {
       if (collection_helpers::isTryAtHelperName(helperName)) {
         if (normalizeBindingTypeName(keyValueKeyType) == "string") {
-          return failExprDiagnostic(expr.args[1], "tryAt requires string map key");
+          return diagnostics_.failExprDiagnostic(expr.args[1], "tryAt requires string map key");
         }
-        return failExprDiagnostic(expr.args[1], "tryAt requires map key type " + keyValueKeyType);
+        return diagnostics_.failExprDiagnostic(expr.args[1],
+                                               "tryAt requires map key type " + keyValueKeyType);
       }
-      return failExprDiagnostic(expr.args[1],
-                                "argument type mismatch for " + resolved + " parameter key");
+      return diagnostics_.failExprDiagnostic(
+          expr.args[1], "argument type mismatch for " + resolved + " parameter key");
     };
     if (normalizeBindingTypeName(keyValueKeyType) == "string") {
-      if (!isStringExprForArgumentValidation(expr.args[1], dispatchBootstrap.dispatchResolvers)) {
+      if (!nameResolver_.isStringExprForArgumentValidation(expr.args[1],
+                                                           dispatchBootstrap.dispatchResolvers)) {
         return failKeyValueKeyDiagnostic();
       }
       return true;
@@ -461,7 +465,7 @@ PhaseStatus SemanticsValidator::resolveCollectionTargets(ExprCallContext &cc) {
         dispatchBootstrap.dispatchResolvers.resolveStringTarget(expr.args[1])) {
       return failKeyValueKeyDiagnostic();
     }
-    const ReturnKind argKind = inferExprReturnKind(expr.args[1], params, locals);
+    const ReturnKind argKind = inference_.inferExprReturnKind(expr.args[1], params, locals);
     if (argKind != ReturnKind::Unknown && argKind != keyKind) {
       return failKeyValueKeyDiagnostic();
     }

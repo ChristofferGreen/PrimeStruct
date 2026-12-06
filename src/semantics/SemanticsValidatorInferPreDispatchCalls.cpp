@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
+#include "BorrowChecker.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
@@ -8,7 +10,7 @@
 
 namespace primec::semantics {
 
-ReturnKind SemanticsValidator::inferPreDispatchCallReturnKind(
+ReturnKind TypeCheckerInference::inferPreDispatchCallReturnKind(
     const Expr &expr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -50,11 +52,11 @@ ReturnKind SemanticsValidator::inferPreDispatchCallReturnKind(
     return kind;
   };
   auto failInferPreDispatchDiagnostic = [&](std::string message) -> ReturnKind {
-    (void)failExprDiagnostic(expr, std::move(message));
+    (void)diagnostics_.failExprDiagnostic(expr, std::move(message));
     return finish(ReturnKind::Unknown);
   };
   Expr rewrittenCanonicalExperimentalVectorHelperCall;
-  if (tryRewriteCanonicalExperimentalVectorHelperCall(
+  if (nameResolver_.tryRewriteCanonicalExperimentalVectorHelperCall(
           expr,
           builtinCollectionDispatchResolvers,
           rewrittenCanonicalExperimentalVectorHelperCall)) {
@@ -64,26 +66,24 @@ ReturnKind SemanticsValidator::inferPreDispatchCallReturnKind(
                             locals));
   }
 
-  auto resolveArgsPackCountTarget =
-      [&](const Expr &target, std::string &elemType) -> bool {
-    return resolveInferArgsPackCountTarget(params, locals, target, elemType);
+  auto resolveArgsPackCountTarget = [&](const Expr &target, std::string &elemType) -> bool {
+    return nameResolver_.resolveInferArgsPackCountTarget(params, locals, target, elemType);
   };
-  auto resolveMethodCallPath =
-      [&](const std::string &methodName, std::string &resolvedOut) -> bool {
-    return resolveInferMethodCallPath(expr, params, locals, methodName,
-                                      resolvedOut);
+  auto resolveMethodCallPath = [&](const std::string &methodName,
+                                   std::string &resolvedOut) -> bool {
+    return nameResolver_.resolveInferMethodCallPath(expr, params, locals, methodName, resolvedOut);
   };
-  auto inferResolvedPathReturnKind =
-      [&](const std::string &resolvedPath, ReturnKind &kindOut) -> bool {
-    auto methodIt = defMap_.find(resolvedPath);
-    if (methodIt == defMap_.end()) {
+  auto inferResolvedPathReturnKind = [&](const std::string &resolvedPath,
+                                         ReturnKind &kindOut) -> bool {
+    auto methodIt = state_.defMap.find(resolvedPath);
+    if (methodIt == state_.defMap.end()) {
       return false;
     }
     if (!ensureDefinitionReturnKindReady(*methodIt->second)) {
       return false;
     }
-    auto kindIt = returnKinds_.find(resolvedPath);
-    if (kindIt == returnKinds_.end()) {
+    auto kindIt = state_.returnKinds.find(resolvedPath);
+    if (kindIt == state_.returnKinds.end()) {
       return false;
     }
     kindOut = kindIt->second;
@@ -260,45 +260,39 @@ ReturnKind SemanticsValidator::inferPreDispatchCallReturnKind(
     }
   }
 
-  std::string resolvedCallee = resolveCalleePath(expr);
+  std::string resolvedCallee = nameResolver_.resolveCalleePath(expr);
   std::string canonicalExperimentalKeyValueHelperResolved;
   if (!expr.isMethodCall &&
-      (defMap_.count(resolvedCallee) == 0 ||
-       shouldLogicalCanonicalizeDefinedExperimentalKeyValueHelperPath(
+      (state_.defMap.count(resolvedCallee) == 0 ||
+       nameResolver_.shouldLogicalCanonicalizeDefinedExperimentalKeyValueHelperPath(
            resolvedCallee)) &&
-      canonicalizeExperimentalKeyValueHelperResolvedPath(
+      nameResolver_.canonicalizeExperimentalKeyValueHelperResolvedPath(
           resolvedCallee, canonicalExperimentalKeyValueHelperResolved)) {
     resolvedCallee = canonicalExperimentalKeyValueHelperResolved;
   }
   Expr rewrittenCanonicalExperimentalKeyValueHelperCall;
-  if (!expr.isMethodCall &&
-      tryRewriteCanonicalExperimentalKeyValueHelperCall(
-          expr,
-          builtinCollectionDispatchResolvers,
-          rewrittenCanonicalExperimentalKeyValueHelperCall)) {
+  if (!expr.isMethodCall && nameResolver_.tryRewriteCanonicalExperimentalKeyValueHelperCall(
+                                expr,
+                                builtinCollectionDispatchResolvers,
+                                rewrittenCanonicalExperimentalKeyValueHelperCall)) {
     return finish(inferExprReturnKind(
         rewrittenCanonicalExperimentalKeyValueHelperCall, params, locals));
   }
   std::string borrowedExplicitCanonicalExperimentalKeyValueHelperPath;
-  if (!expr.isMethodCall &&
-      explicitCanonicalExperimentalKeyValueBorrowedHelperPath(
-          expr,
-          builtinCollectionDispatchResolvers,
-          borrowedExplicitCanonicalExperimentalKeyValueHelperPath)) {
+  if (!expr.isMethodCall && nameResolver_.explicitCanonicalExperimentalKeyValueBorrowedHelperPath(
+                                expr,
+                                builtinCollectionDispatchResolvers,
+                                borrowedExplicitCanonicalExperimentalKeyValueHelperPath)) {
     return finish(ReturnKind::Unknown);
   }
-  if (!expr.isMethodCall &&
-      isArrayNamespacedVectorCountCompatibilityCall(
-          expr, builtinCollectionDispatchResolvers)) {
+  if (!expr.isMethodCall && nameResolver_.isArrayNamespacedVectorCountCompatibilityCall(
+                                expr, builtinCollectionDispatchResolvers)) {
     return finish(ReturnKind::Unknown);
   }
   const std::string directRemovedKeyValueCompatibilityPath =
-      !expr.isMethodCall
-          ? directKeyValueHelperCompatibilityPath(expr,
-                                             params,
-                                             locals,
-                                             builtinCollectionDispatchResolverAdapters)
-          : std::string();
+      !expr.isMethodCall ? nameResolver_.directKeyValueHelperCompatibilityPath(
+                               expr, params, locals, builtinCollectionDispatchResolverAdapters)
+                         : std::string();
   auto isRemovedKeyValueAccessCompatibilityPath = [](std::string_view path) {
     const std::string helperName =
         metadataBackedKeyValueHelperRootAliasMethodName(path);
@@ -311,11 +305,8 @@ ReturnKind SemanticsValidator::inferPreDispatchCallReturnKind(
     return finish(ReturnKind::Unknown);
   }
   const std::string removedCollectionMethodCompatibilityPath =
-      expr.isMethodCall ? methodRemovedCollectionCompatibilityPath(
-                              expr,
-                              params,
-                              locals,
-                              builtinCollectionDispatchResolverAdapters)
+      expr.isMethodCall ? nameResolver_.methodRemovedCollectionCompatibilityPath(
+                              expr, params, locals, builtinCollectionDispatchResolverAdapters)
                         : "";
   if (!removedCollectionMethodCompatibilityPath.empty()) {
     return finish(ReturnKind::Unknown);
@@ -323,14 +314,14 @@ ReturnKind SemanticsValidator::inferPreDispatchCallReturnKind(
 
   const auto resolvedCandidates = collectionHelperPathCandidates(resolvedCallee);
   context.resolved = resolvedCandidates.empty()
-                         ? preferVectorStdlibHelperPath(resolvedCallee)
+                         ? nameResolver_.preferVectorStdlibHelperPath(resolvedCallee)
                          : resolvedCandidates.front();
   bool hasResolvedPath = !expr.isMethodCall;
   if (!expr.isMethodCall && !resolvedCandidates.empty()) {
     std::string firstTemplateCompatibleCandidate;
     for (const auto &candidate : resolvedCandidates) {
-      auto candidateIt = defMap_.find(candidate);
-      if (candidateIt == defMap_.end() || !candidateIt->second) {
+      auto candidateIt = state_.defMap.find(candidate);
+      if (candidateIt == state_.defMap.end() || !candidateIt->second) {
         continue;
       }
       if (!isTemplateCompatibleDefinition(*candidateIt->second)) {
@@ -342,20 +333,18 @@ ReturnKind SemanticsValidator::inferPreDispatchCallReturnKind(
       if (!ensureDefinitionReturnKindReady(*candidateIt->second)) {
         return finish(ReturnKind::Unknown);
       }
-      auto candidateKindIt = returnKinds_.find(candidate);
-      const bool candidateReturnsStruct =
-          candidateKindIt != returnKinds_.end() &&
-          candidateKindIt->second == ReturnKind::Array;
+      auto candidateKindIt = state_.returnKinds.find(candidate);
+      const bool candidateReturnsStruct = candidateKindIt != state_.returnKinds.end() &&
+                                          candidateKindIt->second == ReturnKind::Array;
       if (candidateReturnsStruct &&
-          returnStructs_.find(candidate) != returnStructs_.end()) {
+          state_.returnStructs.find(candidate) != state_.returnStructs.end()) {
         context.resolved = candidate;
         hasResolvedPath = true;
         break;
       }
     }
-    if (!firstTemplateCompatibleCandidate.empty() &&
-        !expr.templateArgs.empty() &&
-        returnStructs_.find(context.resolved) == returnStructs_.end()) {
+    if (!firstTemplateCompatibleCandidate.empty() && !expr.templateArgs.empty() &&
+        state_.returnStructs.find(context.resolved) == state_.returnStructs.end()) {
       context.resolved = firstTemplateCompatibleCandidate;
       hasResolvedPath = true;
     }
@@ -375,53 +364,55 @@ ReturnKind SemanticsValidator::inferPreDispatchCallReturnKind(
   }
   if (expr.isMethodCall) {
     const std::string removedCollectionMethodPath =
-        methodRemovedCollectionCompatibilityPath(
+        nameResolver_.methodRemovedCollectionCompatibilityPath(
             expr, params, locals, builtinCollectionDispatchResolverAdapters);
     if (!removedCollectionMethodPath.empty()) {
       return failInferPreDispatchDiagnostic(
           "unknown method: " + removedCollectionMethodPath);
     }
   }
-  if (expr.isMethodCall && isUnqualifiedCollectionBuiltinName(expr, "count") &&
+  if (expr.isMethodCall && nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "count") &&
       expr.args.size() == 1 &&
-      !isArrayNamespacedVectorCountCompatibilityCall(
+      !nameResolver_.isArrayNamespacedVectorCountCompatibilityCall(
           expr, builtinCollectionDispatchResolvers)) {
     std::string elemType;
     if (resolveArgsPackCountTarget(expr.args.front(), elemType)) {
-      const std::string methodPath = preferVectorStdlibHelperPath(collection_helpers::kRootedArrayCount);
-      if (!hasDefinitionPath(methodPath)) {
+      const std::string methodPath =
+          nameResolver_.preferVectorStdlibHelperPath(collection_helpers::kRootedArrayCount);
+      if (!nameResolver_.hasDefinitionPath(methodPath)) {
         return finish(ReturnKind::Int);
       }
       context.resolved = methodPath;
       hasResolvedPath = true;
     } else if (resolveVectorTarget(expr.args.front(), elemType)) {
-      const std::string methodPath = preferredBareVectorHelperTarget("count");
-      if (!hasDefinitionPath(methodPath)) {
+      const std::string methodPath = nameResolver_.preferredBareVectorHelperTarget("count");
+      if (!nameResolver_.hasDefinitionPath(methodPath)) {
         return finish(ReturnKind::Int);
       }
       context.resolved = methodPath;
       hasResolvedPath = true;
     } else if (resolveArrayTarget(expr.args.front(), elemType)) {
-      const std::string methodPath = preferVectorStdlibHelperPath(collection_helpers::kRootedArrayCount);
-      if (!hasDefinitionPath(methodPath)) {
+      const std::string methodPath =
+          nameResolver_.preferVectorStdlibHelperPath(collection_helpers::kRootedArrayCount);
+      if (!nameResolver_.hasDefinitionPath(methodPath)) {
         return finish(ReturnKind::Int);
       }
       context.resolved = methodPath;
       hasResolvedPath = true;
     } else if (resolveStringTarget(expr.args.front())) {
-      if (!hasDefinitionPath(collection_helpers::kRootedStringCount)) {
+      if (!nameResolver_.hasDefinitionPath(collection_helpers::kRootedStringCount)) {
         return finish(ReturnKind::Int);
       }
       context.resolved = collection_helpers::kRootedStringCount;
       hasResolvedPath = true;
     }
   }
-  if (expr.isMethodCall && isUnqualifiedCollectionBuiltinName(expr, "capacity") &&
+  if (expr.isMethodCall && nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "capacity") &&
       expr.args.size() == 1) {
     std::string elemType;
     if (resolveVectorTarget(expr.args.front(), elemType)) {
-      const std::string methodPath = preferredBareVectorHelperTarget("capacity");
-      if (!hasDefinitionPath(methodPath)) {
+      const std::string methodPath = nameResolver_.preferredBareVectorHelperTarget("capacity");
+      if (!nameResolver_.hasDefinitionPath(methodPath)) {
         return finish(ReturnKind::Int);
       }
       context.resolved = methodPath;
@@ -432,28 +423,28 @@ ReturnKind SemanticsValidator::inferPreDispatchCallReturnKind(
     std::string methodResolved;
     bool resolvedMethodTarget = false;
     bool isBuiltinMethod = false;
-    if (!expr.args.empty() &&
-        resolveMethodTarget(params,
-                            locals,
-                            expr.namespacePrefix,
-                            expr.args.front(),
-                            expr.name,
-                            methodResolved,
-                            isBuiltinMethod)) {
+    if (!expr.args.empty() && nameResolver_.resolveMethodTarget(params,
+                                                                locals,
+                                                                expr.namespacePrefix,
+                                                                expr.args.front(),
+                                                                expr.name,
+                                                                methodResolved,
+                                                                isBuiltinMethod)) {
       resolvedMethodTarget = true;
     } else if (resolveMethodCallPath(expr.name, methodResolved)) {
       resolvedMethodTarget = true;
     }
     if (resolvedMethodTarget) {
-      methodResolved = preferVectorStdlibHelperPath(methodResolved);
+      methodResolved = nameResolver_.preferVectorStdlibHelperPath(methodResolved);
       std::string logicalMethodResolved = methodResolved;
       std::string canonicalMethodResolved;
-      if (canonicalizeExperimentalKeyValueHelperResolvedPath(
+      if (nameResolver_.canonicalizeExperimentalKeyValueHelperResolvedPath(
               methodResolved, canonicalMethodResolved)) {
         logicalMethodResolved = canonicalMethodResolved;
       }
       auto hasVisibleStdlibKeyValueMethodDefinition = [&](const std::string &path) {
-        return hasImportedDefinitionPath(path) || hasDeclaredDefinitionPath(path);
+        return nameResolver_.hasImportedDefinitionPath(path) ||
+               nameResolver_.hasDeclaredDefinitionPath(path);
       };
       auto resolveStdlibKeyValueMethodHelperName = [&](const std::string &path,
                                                        std::string &helperNameOut) {
@@ -493,11 +484,11 @@ ReturnKind SemanticsValidator::inferPreDispatchCallReturnKind(
             isStdNamespacedVectorCompatibilityHelperPath(logicalMethodResolved, "at_unsafe")) {
           std::string builtinReceiverElemType;
           if (resolveVectorTarget(expr.args.front(), builtinReceiverElemType)) {
-            const auto exactIt = defMap_.find(logicalMethodResolved);
-            return exactIt != defMap_.end() && exactIt->second != nullptr;
+            const auto exactIt = state_.defMap.find(logicalMethodResolved);
+            return exactIt != state_.defMap.end() && exactIt->second != nullptr;
           }
         }
-        return hasDefinitionPath(logicalMethodResolved);
+        return nameResolver_.hasDefinitionPath(logicalMethodResolved);
       }();
       if (isVisibleStdlibKeyValueMethodWithBuiltinReturn(logicalMethodResolved) &&
           !hasDefinitionForReceiver) {
@@ -513,9 +504,9 @@ ReturnKind SemanticsValidator::inferPreDispatchCallReturnKind(
       std::string builtinKeyValueKeyType;
       std::string builtinKeyValueValueType;
       if (isMissingStdlibKeyValueMethodDefinition(logicalMethodResolved) &&
-          !hasDefinitionPath(logicalMethodResolved) &&
-          !resolveKeyValueTarget(expr.args.front(), builtinKeyValueKeyType,
-                                 builtinKeyValueValueType)) {
+          !nameResolver_.hasDefinitionPath(logicalMethodResolved) &&
+          !resolveKeyValueTarget(
+              expr.args.front(), builtinKeyValueKeyType, builtinKeyValueValueType)) {
         return failInferPreDispatchDiagnostic(
             soaUnavailableMethodDiagnostic(methodResolved));
       }
@@ -527,8 +518,8 @@ ReturnKind SemanticsValidator::inferPreDispatchCallReturnKind(
                                                    builtinMethodKind)) {
         return finish(builtinMethodKind);
       }
-      if (!hasDefinitionPath(methodResolved) &&
-          !hasImportedDefinitionPath(methodResolved)) {
+      if (!nameResolver_.hasDefinitionPath(methodResolved) &&
+          !nameResolver_.hasImportedDefinitionPath(methodResolved)) {
         return failInferPreDispatchDiagnostic(
             soaUnavailableMethodDiagnostic(methodResolved));
       }
@@ -538,7 +529,7 @@ ReturnKind SemanticsValidator::inferPreDispatchCallReturnKind(
   }
   if (!expr.isMethodCall) {
     std::string vectorHelper;
-    if (getVectorMutatorHelperName(expr, vectorHelper) && !expr.args.empty()) {
+    if (nameResolver_.getVectorMutatorHelperName(expr, vectorHelper) && !expr.args.empty()) {
       std::string namespacedCollection;
       std::string namespacedHelper;
       const bool isNamespacedCollectionHelperCall =
@@ -547,14 +538,13 @@ ReturnKind SemanticsValidator::inferPreDispatchCallReturnKind(
       const bool isNamespacedVectorHelperCall =
           isNamespacedCollectionHelperCall && namespacedCollection == "vector";
       const bool isStdNamespacedVectorCanonicalHelperCall =
-          isCanonicalVectorCompatibilityPath(resolveCalleePath(expr)) &&
+          isCanonicalVectorCompatibilityPath(nameResolver_.resolveCalleePath(expr)) &&
           (namespacedHelper == "push" || namespacedHelper == "pop" ||
            namespacedHelper == "reserve" || namespacedHelper == "clear" ||
-           namespacedHelper == "remove_at" ||
-           namespacedHelper == "remove_swap");
-      if ((!hasDefinitionPath(context.resolved) || isNamespacedVectorHelperCall) &&
+           namespacedHelper == "remove_at" || namespacedHelper == "remove_swap");
+      if ((!nameResolver_.hasDefinitionPath(context.resolved) || isNamespacedVectorHelperCall) &&
           !(isStdNamespacedVectorCanonicalHelperCall &&
-            !hasDefinitionPath(context.resolved))) {
+            !nameResolver_.hasDefinitionPath(context.resolved))) {
         auto isVectorHelperReceiverName = [&](const Expr &candidate) -> bool {
           if (candidate.kind != Expr::Kind::Name) {
             return false;
@@ -577,20 +567,17 @@ ReturnKind SemanticsValidator::inferPreDispatchCallReturnKind(
           }
           const Expr &receiverCandidate = expr.args[index];
           std::string methodResolved;
-          if (!resolveVectorHelperMethodTarget(params,
-                                               locals,
-                                               receiverCandidate,
-                                               vectorHelper,
-                                               methodResolved)) {
+          if (!nameResolver_.resolveVectorHelperMethodTarget(
+                  params, locals, receiverCandidate, vectorHelper, methodResolved)) {
             return std::nullopt;
           }
-          methodResolved = preferVectorStdlibHelperPath(methodResolved);
+          methodResolved = nameResolver_.preferVectorStdlibHelperPath(methodResolved);
           ReturnKind helperReturnKind = ReturnKind::Unknown;
           if (inferResolvedPathReturnKind(methodResolved, helperReturnKind)) {
             return helperReturnKind;
           }
-          if (hasDefinitionPath(methodResolved) ||
-              hasImportedDefinitionPath(methodResolved)) {
+          if (nameResolver_.hasDefinitionPath(methodResolved) ||
+              nameResolver_.hasImportedDefinitionPath(methodResolved)) {
             context.resolved = methodResolved;
             hasResolvedPath = true;
           }

@@ -1,8 +1,9 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateExprLateCollectionAccessFallbacks(
+bool TypeCheckerExprs::validateExprLateCollectionAccessFallbacks(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -39,41 +40,37 @@ bool SemanticsValidator::validateExprLateCollectionAccessFallbacks(
       context.dispatchResolvers->resolveArrayTarget;
   collectionAccessValidationContext.resolveStringTarget =
       context.dispatchResolvers->resolveStringTarget;
-  collectionAccessValidationContext.resolveKeyValueKeyType =
-      [&](const Expr &target, std::string &keyValueKeyTypeOut) {
-        return this->resolveKeyValueKeyType(target, *context.dispatchResolvers,
-                                       keyValueKeyTypeOut);
-      };
+  collectionAccessValidationContext.resolveKeyValueKeyType = [&](const Expr &target,
+                                                                 std::string &keyValueKeyTypeOut) {
+    return nameResolver_.resolveKeyValueKeyType(
+        target, *context.dispatchResolvers, keyValueKeyTypeOut);
+  };
   collectionAccessValidationContext.resolveKeyValueTarget =
       context.dispatchResolvers->resolveKeyValueTarget;
   collectionAccessValidationContext.isIndexedArgsPackKeyValueReceiverTarget =
       [&](const Expr &target) {
-        return this->isIndexedArgsPackKeyValueReceiverTarget(target,
-                                                        *context.dispatchResolvers);
+        return nameResolver_.isIndexedArgsPackKeyValueReceiverTarget(target,
+                                                                     *context.dispatchResolvers);
       };
-  collectionAccessValidationContext.isNamedArgsPackMethodAccessCall =
-      [&](const Expr &target) {
-        return this->isNamedArgsPackMethodAccessCall(target,
-                                                     *context.dispatchResolvers);
-      };
+  collectionAccessValidationContext.isNamedArgsPackMethodAccessCall = [&](const Expr &target) {
+    return nameResolver_.isNamedArgsPackMethodAccessCall(target, *context.dispatchResolvers);
+  };
   collectionAccessValidationContext.isNamedArgsPackWrappedFileBuiltinAccessCall =
       [&](const Expr &target) {
-        return this->isNamedArgsPackWrappedFileBuiltinAccessCall(
+        return nameResolver_.isNamedArgsPackWrappedFileBuiltinAccessCall(
             target, *context.dispatchResolvers);
       };
   collectionAccessValidationContext.isKeyValueLikeBareAccessReceiverTarget =
       [&](const Expr &target) {
-        return this->isMapLikeBareAccessReceiver(target, params, locals,
-                                                 *context.dispatchResolvers);
+        return nameResolver_.isMapLikeBareAccessReceiver(
+            target, params, locals, *context.dispatchResolvers);
       };
   collectionAccessValidationContext.isNonCollectionStructAccessTarget =
       context.isNonCollectionStructAccessTarget;
   collectionAccessValidationContext.tryRewriteBareKeyValueHelperCall =
-      [&](const Expr &target, const std::string &helperName,
-          Expr &rewrittenOut) {
-        return this->tryRewriteBareKeyValueHelperCall(target, helperName,
-                                                 *context.dispatchResolvers,
-                                                 rewrittenOut);
+      [&](const Expr &target, const std::string &helperName, Expr &rewrittenOut) {
+        return nameResolver_.tryRewriteBareKeyValueHelperCall(
+            target, helperName, *context.dispatchResolvers, rewrittenOut);
       };
   return validateExprCollectionAccessFallbacks(
       params, locals, expr, resolved, resolvedMethod,

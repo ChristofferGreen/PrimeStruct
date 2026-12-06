@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
 
 #include <functional>
 #include <unordered_set>
@@ -7,18 +8,19 @@
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateOmittedBindingInitializer(const Expr &binding,
-                                                           const BindingInfo &info,
-                                                           const std::string &namespacePrefix) {
+bool TypeCheckerInference::validateOmittedBindingInitializer(const Expr &binding,
+                                                             const BindingInfo &info,
+                                                             const std::string &namespacePrefix) {
   auto failPassesOmittedInitializersDiagnostic =
       [&](const Expr *expr, std::string message) -> bool {
     if (expr != nullptr) {
-      return failExprDiagnostic(*expr, std::move(message));
+      return diagnostics_.failExprDiagnostic(*expr, std::move(message));
     }
-    if (currentDefinitionContext_ != nullptr) {
-      return failDefinitionDiagnostic(*currentDefinitionContext_, std::move(message));
+    if (diagnostics_.currentDefinition() != nullptr) {
+      return diagnostics_.failDefinitionDiagnostic(*diagnostics_.currentDefinition(),
+                                                   std::move(message));
     }
-    return failUncontextualizedDiagnostic(std::move(message));
+    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
   };
   if (!hasExplicitBindingTypeTransform(binding)) {
     return failPassesOmittedInitializersDiagnostic(
@@ -40,10 +42,12 @@ bool SemanticsValidator::validateOmittedBindingInitializer(const Expr &binding,
         &binding,
         "omitted initializer requires struct type: " + info.typeName);
   }
-  std::string structPath = resolveStructTypePath(info.typeName, namespacePrefix, structNames_);
+  std::string structPath =
+      resolveStructTypePath(info.typeName, namespacePrefix, state_.structNames);
   if (structPath.empty()) {
-    auto importIt = importAliases_.find(info.typeName);
-    if (importIt != importAliases_.end() && structNames_.count(importIt->second) > 0) {
+    auto importIt = nameResolver_.importAliases().find(info.typeName);
+    if (importIt != nameResolver_.importAliases().end() &&
+        state_.structNames.count(importIt->second) > 0) {
       structPath = importIt->second;
     }
   }
@@ -66,9 +70,9 @@ bool SemanticsValidator::validateOmittedBindingInitializer(const Expr &binding,
   return true;
 }
 
-bool SemanticsValidator::hasStructZeroArgConstructor(const std::string &structPath) const {
-  auto defIt = defMap_.find(structPath);
-  if (defIt == defMap_.end() || !defIt->second) {
+bool TypeCheckerInference::hasStructZeroArgConstructor(const std::string &structPath) const {
+  auto defIt = state_.defMap.find(structPath);
+  if (defIt == state_.defMap.end() || !defIt->second) {
     return false;
   }
   auto isStaticField = [](const Expr &stmt) -> bool {
@@ -94,14 +98,15 @@ bool SemanticsValidator::hasStructZeroArgConstructor(const std::string &structPa
     return true;
   }
   const std::string createPath = structPath + "/Create";
-  auto createIt = defMap_.find(createPath);
-  if (createIt == defMap_.end() || !createIt->second) {
+  auto createIt = state_.defMap.find(createPath);
+  if (createIt == state_.defMap.end() || !createIt->second) {
     return false;
   }
   const Definition &createDef = *createIt->second;
   std::string thisName = "this";
-  auto paramsIt = paramsByDef_.find(createDef.fullPath);
-  if (paramsIt != paramsByDef_.end() && !paramsIt->second.empty() && paramsIt->second.front().name == "this") {
+  auto paramsIt = state_.paramsByDef.find(createDef.fullPath);
+  if (paramsIt != state_.paramsByDef.end() && !paramsIt->second.empty() &&
+      paramsIt->second.front().name == "this") {
     thisName = paramsIt->second.front().name;
   }
 
@@ -238,7 +243,7 @@ bool SemanticsValidator::hasStructZeroArgConstructor(const std::string &structPa
       result.assigned = assignedIn;
       return result;
     }
-    if (isBuiltinBlockCall(stmt) && stmt.hasBodyArguments) {
+    if (nameResolver_.isBuiltinBlockCall(stmt) && stmt.hasBodyArguments) {
       return analyzeStatements(stmt.bodyArguments, assignedIn);
     }
     std::unordered_set<std::string> assignedOut = assignedIn;

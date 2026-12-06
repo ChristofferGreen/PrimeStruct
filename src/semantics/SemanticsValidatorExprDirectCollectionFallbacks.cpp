@@ -1,23 +1,24 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateExprDirectCollectionFallbacks(
+bool TypeCheckerExprs::validateExprDirectCollectionFallbacks(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
     const std::string &resolved,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     std::optional<Expr> &rewrittenExprOut) {
-  auto failDirectCollectionFallbackDiagnostic =
-      [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+  auto failDirectCollectionFallbackDiagnostic = [&](std::string message) -> bool {
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   rewrittenExprOut.reset();
 
   const std::string removedRootedVectorDirectCallDiagnostic =
-      getRemovedRootedVectorDirectCallDiagnostic(expr);
+      nameResolver_.getRemovedRootedVectorDirectCallDiagnostic(expr);
   if (!removedRootedVectorDirectCallDiagnostic.empty()) {
     return failDirectCollectionFallbackDiagnostic(
         removedRootedVectorDirectCallDiagnostic);
@@ -70,8 +71,8 @@ bool SemanticsValidator::validateExprDirectCollectionFallbacks(
         const std::string canonicalPath =
             canonicalVectorCompatibilityHelperPathOrFallback(
                 vectorMutatorHelper);
-        if (!hasDeclaredDefinitionPath(canonicalPath) &&
-            !hasImportedDefinitionPath(canonicalPath)) {
+        if (!nameResolver_.hasDeclaredDefinitionPath(canonicalPath) &&
+            !nameResolver_.hasImportedDefinitionPath(canonicalPath)) {
           return failDirectCollectionFallbackDiagnostic(
               "unknown method: " + canonicalPath);
         }
@@ -80,7 +81,7 @@ bool SemanticsValidator::validateExprDirectCollectionFallbacks(
              vectorMutatorHelper == "remove_swap") &&
             expr.args.size() == 2) {
           const ReturnKind payloadKind =
-              inferExprReturnKind(expr.args[1], params, locals);
+              inference_.inferExprReturnKind(expr.args[1], params, locals);
           if (payloadKind != ReturnKind::Int &&
               payloadKind != ReturnKind::Int64 &&
               (payloadKind != ReturnKind::UInt64 && payloadKind != ReturnKind::UInt8)) {
@@ -92,11 +93,8 @@ bool SemanticsValidator::validateExprDirectCollectionFallbacks(
         }
       }
       Expr rewrittenBareVectorMutatorCall;
-      if (this->tryRewriteBareVectorHelperCall(
-              expr,
-              vectorMutatorHelper,
-              dispatchResolvers,
-              rewrittenBareVectorMutatorCall)) {
+      if (nameResolver_.tryRewriteBareVectorHelperCall(
+              expr, vectorMutatorHelper, dispatchResolvers, rewrittenBareVectorMutatorCall)) {
         rewrittenExprOut = rewrittenBareVectorMutatorCall;
         return true;
       }
@@ -136,13 +134,13 @@ bool SemanticsValidator::validateExprDirectCollectionFallbacks(
       const std::string canonicalPath =
           canonicalVectorCompatibilityHelperPathOrFallback(vectorMutatorHelper);
       std::string methodTarget;
-      if (!resolveVectorHelperMethodTarget(
+      if (!nameResolver_.resolveVectorHelperMethodTarget(
               params, locals, receiverExpr, vectorMutatorHelper, methodTarget) ||
           methodTarget.empty()) {
         methodTarget = canonicalPath;
       }
-      if (!hasDeclaredDefinitionPath(methodTarget) &&
-          !hasImportedDefinitionPath(methodTarget)) {
+      if (!nameResolver_.hasDeclaredDefinitionPath(methodTarget) &&
+          !nameResolver_.hasImportedDefinitionPath(methodTarget)) {
         return failDirectCollectionFallbackDiagnostic(
             (expr.sourceIsMethodCall ? "unknown method: "
                                      : "unknown call target: ") +
@@ -152,8 +150,7 @@ bool SemanticsValidator::validateExprDirectCollectionFallbacks(
            vectorMutatorHelper == "remove_at" ||
            vectorMutatorHelper == "remove_swap") &&
           expr.args.size() == 2) {
-        const ReturnKind payloadKind =
-            inferExprReturnKind(expr.args[1], params, locals);
+        const ReturnKind payloadKind = inference_.inferExprReturnKind(expr.args[1], params, locals);
         if (payloadKind != ReturnKind::Int &&
             payloadKind != ReturnKind::Int64 &&
             (payloadKind != ReturnKind::UInt64 && payloadKind != ReturnKind::UInt8)) {
@@ -189,7 +186,7 @@ bool SemanticsValidator::validateExprDirectCollectionFallbacks(
     const std::string helperName = isUnsafeHelper ? "at_unsafe" : "at";
     std::string experimentalElemType;
     std::string receiverTypeText;
-    if (inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText)) {
+    if (inference_.inferQueryExprTypeText(expr.args.front(), params, locals, receiverTypeText)) {
       BindingInfo inferredBinding;
       const std::string normalizedType =
           normalizeBindingTypeName(receiverTypeText);
@@ -205,7 +202,7 @@ bool SemanticsValidator::validateExprDirectCollectionFallbacks(
       const std::string normalizedBase =
           normalizeBindingTypeName(inferredBinding.typeName);
       if (normalizedBase != "Reference" && normalizedBase != "Pointer" &&
-          extractCollectionVectorElementType(inferredBinding, experimentalElemType)) {
+          nameResolver_.extractCollectionVectorElementType(inferredBinding, experimentalElemType)) {
         if (isBareVectorAccessHelperCall) {
           rewrittenExprOut = expr;
           rewrittenExprOut->isMethodCall = true;
@@ -224,12 +221,16 @@ bool SemanticsValidator::validateExprDirectCollectionFallbacks(
     bool isBuiltinMethod = false;
     std::string methodResolved;
     if (!resolvesBuiltinVectorReceiver &&
-        resolveMethodTarget(params, locals, expr.namespacePrefix,
-                            expr.args.front(), helperName, methodResolved,
-                            isBuiltinMethod) &&
+        nameResolver_.resolveMethodTarget(params,
+                                          locals,
+                                          expr.namespacePrefix,
+                                          expr.args.front(),
+                                          helperName,
+                                          methodResolved,
+                                          isBuiltinMethod) &&
         !isBuiltinMethod &&
-        (hasDeclaredDefinitionPath(methodResolved) ||
-         hasImportedDefinitionPath(methodResolved))) {
+        (nameResolver_.hasDeclaredDefinitionPath(methodResolved) ||
+         nameResolver_.hasImportedDefinitionPath(methodResolved))) {
       rewrittenExprOut = expr;
       rewrittenExprOut->isMethodCall = true;
       rewrittenExprOut->name = helperName;
@@ -237,17 +238,15 @@ bool SemanticsValidator::validateExprDirectCollectionFallbacks(
       return true;
     }
     Expr rewrittenBareVectorHelperCall;
-    if (this->tryRewriteBareVectorHelperCall(
-            expr, helperName, dispatchResolvers,
-            rewrittenBareVectorHelperCall)) {
+    if (nameResolver_.tryRewriteBareVectorHelperCall(
+            expr, helperName, dispatchResolvers, rewrittenBareVectorHelperCall)) {
       rewrittenExprOut = rewrittenBareVectorHelperCall;
       return true;
     }
-  } else if (this->tryRewriteBareVectorHelperCall(
+  } else if (nameResolver_.tryRewriteBareVectorHelperCall(
                  expr, "at", dispatchResolvers, rewrittenVectorHelperCall) ||
-             this->tryRewriteBareVectorHelperCall(
-                 expr, "at_unsafe", dispatchResolvers,
-                 rewrittenVectorHelperCall)) {
+             nameResolver_.tryRewriteBareVectorHelperCall(
+                 expr, "at_unsafe", dispatchResolvers, rewrittenVectorHelperCall)) {
     rewrittenExprOut = rewrittenVectorHelperCall;
     return true;
   }

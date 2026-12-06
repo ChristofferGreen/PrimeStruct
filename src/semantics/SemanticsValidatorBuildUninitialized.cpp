@@ -1,12 +1,14 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
 
 namespace primec::semantics {
 
-bool SemanticsValidator::resolveUninitializedStorageBinding(const std::vector<ParameterInfo> &params,
-                                                            const std::unordered_map<std::string, BindingInfo> &locals,
-                                                            const Expr &storage,
-                                                            BindingInfo &bindingOut,
-                                                            bool &resolvedOut) {
+bool TypeCheckerInference::resolveUninitializedStorageBinding(
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const Expr &storage,
+    BindingInfo &bindingOut,
+    bool &resolvedOut) {
   resolvedOut = false;
   auto bindingTypeText = [](const BindingInfo &binding) {
     if (binding.typeTemplateArg.empty()) {
@@ -83,8 +85,8 @@ bool SemanticsValidator::resolveUninitializedStorageBinding(const std::vector<Pa
     if (inferBindingTypeFromInitializer(pointerExpr, params, locals, pointerBinding)) {
       return true;
     }
-    auto defIt = defMap_.find(resolveCalleePath(pointerExpr));
-    if (defIt == defMap_.end() || defIt->second == nullptr) {
+    auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(pointerExpr));
+    if (defIt == state_.defMap.end() || defIt->second == nullptr) {
       return false;
     }
     for (const auto &transform : defIt->second->transforms) {
@@ -143,10 +145,11 @@ bool SemanticsValidator::resolveUninitializedStorageBinding(const std::vector<Pa
       if (receiverType.empty()) {
         return false;
       }
-      structPathOut = resolveStructTypePath(receiverType, namespacePrefix, structNames_);
+      structPathOut = resolveStructTypePath(receiverType, namespacePrefix, state_.structNames);
       if (structPathOut.empty()) {
-        auto importIt = importAliases_.find(receiverType);
-        if (importIt != importAliases_.end() && structNames_.count(importIt->second) > 0) {
+        auto importIt = nameResolver_.importAliases().find(receiverType);
+        if (importIt != nameResolver_.importAliases().end() &&
+            state_.structNames.count(importIt->second) > 0) {
           structPathOut = importIt->second;
         }
       }
@@ -168,12 +171,12 @@ bool SemanticsValidator::resolveUninitializedStorageBinding(const std::vector<Pa
       return false;
     }
     std::string inferredStruct = inferStructReturnPath(receiver, params, locals);
-    if (!inferredStruct.empty() && structNames_.count(inferredStruct) > 0) {
+    if (!inferredStruct.empty() && state_.structNames.count(inferredStruct) > 0) {
       structPathOut = inferredStruct;
       return true;
     }
-    const std::string resolvedType = resolveCalleePath(receiver);
-    if (structNames_.count(resolvedType) > 0) {
+    const std::string resolvedType = nameResolver_.resolveCalleePath(receiver);
+    if (state_.structNames.count(resolvedType) > 0) {
       structPathOut = resolvedType;
       return true;
     }
@@ -184,8 +187,8 @@ bool SemanticsValidator::resolveUninitializedStorageBinding(const std::vector<Pa
   if (!resolveStructReceiverPath(receiver, structPath)) {
     return true;
   }
-  auto defIt = defMap_.find(structPath);
-  if (defIt == defMap_.end() || !defIt->second) {
+  auto defIt = state_.defMap.find(structPath);
+  if (defIt == state_.defMap.end() || !defIt->second) {
     return true;
   }
   auto isStaticField = [](const Expr &stmt) -> bool {

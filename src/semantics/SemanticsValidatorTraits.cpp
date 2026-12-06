@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeChecker.h"
+#include "NameResolver.h"
 
 #include <cctype>
 #include <functional>
@@ -57,36 +58,35 @@ bool typeKeysMatch(const TypeKey &left, const TypeKey &right) {
 }
 } // namespace
 
-bool SemanticsValidator::validateTraitConstraints() {
-  auto failTraitDiagnostic = [&](const Definition &defContext,
-                                 std::string message) -> bool {
-    return failDefinitionDiagnostic(defContext, std::move(message));
+bool TypeChecker::validateTraitConstraints() {
+  auto failTraitDiagnostic = [&](const Definition &defContext, std::string message) -> bool {
+    return diagnostics_.failDefinitionDiagnostic(defContext, std::move(message));
   };
   auto resolveStructPath = [&](const std::string &typeName, const std::string &namespacePrefix) -> std::string {
     if (typeName.empty()) {
       return {};
     }
     if (!typeName.empty() && typeName[0] == '/') {
-      return structNames_.count(typeName) > 0 ? typeName : std::string{};
+      return state_.structNames.count(typeName) > 0 ? typeName : std::string{};
     }
     std::string current = namespacePrefix;
     while (true) {
       if (!current.empty()) {
         std::string scoped = current + "/" + typeName;
-        if (structNames_.count(scoped) > 0) {
+        if (state_.structNames.count(scoped) > 0) {
           return scoped;
         }
         if (current.size() > typeName.size()) {
           const size_t start = current.size() - typeName.size();
           if (start > 0 && current[start - 1] == '/' &&
               current.compare(start, typeName.size(), typeName) == 0 &&
-              structNames_.count(current) > 0) {
+              state_.structNames.count(current) > 0) {
             return current;
           }
         }
       } else {
         std::string root = "/" + typeName;
-        if (structNames_.count(root) > 0) {
+        if (state_.structNames.count(root) > 0) {
           return root;
         }
       }
@@ -100,8 +100,9 @@ bool SemanticsValidator::validateTraitConstraints() {
         current.erase(slash);
       }
     }
-    auto importIt = importAliases_.find(typeName);
-    if (importIt != importAliases_.end() && structNames_.count(importIt->second) > 0) {
+    auto importIt = nameResolver_.importAliases().find(typeName);
+    if (importIt != nameResolver_.importAliases().end() &&
+        state_.structNames.count(importIt->second) > 0) {
       return importIt->second;
     }
     return {};
@@ -121,7 +122,7 @@ bool SemanticsValidator::validateTraitConstraints() {
         return false;
       }
       if (trimmed == "Self") {
-        if (structNames_.count(prefix) == 0) {
+        if (state_.structNames.count(prefix) == 0) {
           typeError = "Self is only valid inside struct definitions";
           return false;
         }
@@ -221,14 +222,14 @@ bool SemanticsValidator::validateTraitConstraints() {
       }
       return buildTypeKey(typeName, def.namespacePrefix, out, typeError);
     }
-    auto structIt = returnStructs_.find(def.fullPath);
-    if (structIt != returnStructs_.end()) {
+    auto structIt = state_.returnStructs.find(def.fullPath);
+    if (structIt != state_.returnStructs.end()) {
       out.base = structIt->second;
       out.isStruct = true;
       return true;
     }
-    auto kindIt = returnKinds_.find(def.fullPath);
-    if (kindIt == returnKinds_.end()) {
+    auto kindIt = state_.returnKinds.find(def.fullPath);
+    if (kindIt == state_.returnKinds.end()) {
       typeError = "trait return type is unknown";
       return false;
     }
@@ -310,13 +311,13 @@ bool SemanticsValidator::validateTraitConstraints() {
                                    const std::string &functionPath,
                                    const std::vector<TypeKey> &expectedParams,
                                    const TypeKey &expectedReturn) -> bool {
-    auto defIt = defMap_.find(functionPath);
-    if (defIt == defMap_.end()) {
+    auto defIt = state_.defMap.find(functionPath);
+    if (defIt == state_.defMap.end()) {
       return makeTraitError(contextDef, traitDisplay, requirementText);
     }
     const Definition &def = *defIt->second;
-    auto paramIt = paramsByDef_.find(functionPath);
-    if (paramIt == paramsByDef_.end()) {
+    auto paramIt = state_.paramsByDef.find(functionPath);
+    if (paramIt == state_.paramsByDef.end()) {
       return makeTraitError(contextDef, traitDisplay, requirementText);
     }
     const auto &params = paramIt->second;
@@ -351,7 +352,7 @@ bool SemanticsValidator::validateTraitConstraints() {
   const TypeKey boolKey = typeKeyForPrimitive("bool");
   const TypeKey intKey = typeKeyForPrimitive("i32");
 
-  for (const auto &def : program_.definitions) {
+  for (const auto &def : state_.program.definitions) {
     for (const auto &transform : def.transforms) {
       const bool isAdditive = transform.name == "Additive";
       const bool isMultiplicative = transform.name == "Multiplicative";

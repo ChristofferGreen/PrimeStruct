@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 
@@ -269,7 +271,7 @@ std::string rootedKeyValueAliasHelperPath(std::string_view helperName) {
 
 } // namespace
 
-bool SemanticsValidator::validateExprPreDispatchDirectCalls(
+bool TypeCheckerExprs::validateExprPreDispatchDirectCalls(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -279,7 +281,7 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
     bool &handledOut) {
   rewrittenExprOut.reset();
   handledOut = false;
-  resolvedOut = resolveCalleePath(expr);
+  resolvedOut = nameResolver_.resolveCalleePath(expr);
   auto bareKeyValueWrapperHelperPath = [&](const Expr &candidate,
                                       std::string &helperNameOut) {
     helperNameOut.clear();
@@ -305,12 +307,12 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
     const std::string removedCompatibilityPath =
         rootedKeyValueAliasHelperPath(bareKeyValueWrapperHelperName);
     auto hasDefinitionFamilyPath = [&](const std::string &path) {
-      if (defMap_.count(path) > 0 || paramsByDef_.count(path) > 0) {
+      if (state_.defMap.count(path) > 0 || state_.paramsByDef.count(path) > 0) {
         return true;
       }
-      return anyDefinitionFamilyPathStartsWith(path + "<") ||
-             anyDefinitionFamilyPathStartsWith(path + "__t") ||
-             anyDefinitionFamilyPathStartsWith(path + "__ov");
+      return nameResolver_.anyDefinitionFamilyPathStartsWith(path + "<") ||
+             nameResolver_.anyDefinitionFamilyPathStartsWith(path + "__t") ||
+             nameResolver_.anyDefinitionFamilyPathStartsWith(path + "__ov");
     };
     const bool resolvesRemovedCompatibilityPath =
         resolvedOut == removedCompatibilityPath ||
@@ -318,14 +320,14 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
     if (!removedCompatibilityPath.empty() &&
         (resolvedOut.empty() || resolvesRemovedCompatibilityPath) &&
         !hasDefinitionFamilyPath(removedCompatibilityPath) &&
-        (hasImportedDefinitionPath(normalizedBareKeyValueWrapperHelperPath) ||
-         hasDeclaredDefinitionPath(normalizedBareKeyValueWrapperHelperPath) ||
-         defMap_.count(normalizedBareKeyValueWrapperHelperPath) > 0)) {
+        (nameResolver_.hasImportedDefinitionPath(normalizedBareKeyValueWrapperHelperPath) ||
+         nameResolver_.hasDeclaredDefinitionPath(normalizedBareKeyValueWrapperHelperPath) ||
+         state_.defMap.count(normalizedBareKeyValueWrapperHelperPath) > 0)) {
       resolvedOut = normalizedBareKeyValueWrapperHelperPath;
     }
   }
   auto failPreDispatchDirectCallDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   if (!expr.isMethodCall && expr.name.rfind("/file/", 0) == 0) {
     resolvedOut = expr.name;
@@ -357,12 +359,12 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
         removedKeyValueCompatibilityHelperFromPath(explicitCallPath);
   }
   auto hasExactRemovedKeyValueAliasDefinition = [&](const std::string &path) {
-    if (defMap_.count(path) > 0 || paramsByDef_.count(path) > 0) {
+    if (state_.defMap.count(path) > 0 || state_.paramsByDef.count(path) > 0) {
       return true;
     }
     const std::string templatedPrefix = path + "<";
     const std::string specializedPrefix = path + "__";
-    for (const auto &definition : program_.definitions) {
+    for (const auto &definition : state_.program.definitions) {
       if (definition.fullPath == path ||
           definition.fullPath.rfind(templatedPrefix, 0) == 0 ||
           definition.fullPath.rfind(specializedPrefix, 0) == 0) {
@@ -385,8 +387,8 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
       }
       const std::string canonicalPath =
           canonicalKeyValueHelperPathLocal(removedKeyValueCompatibilityHelper);
-      auto defIt = defMap_.find(canonicalPath);
-      if (defIt == defMap_.end() || defIt->second == nullptr) {
+      auto defIt = state_.defMap.find(canonicalPath);
+      if (defIt == state_.defMap.end() || defIt->second == nullptr) {
         return false;
       }
       for (const auto &transform : defIt->second->transforms) {
@@ -436,7 +438,7 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
             canonicalKeyValueHelperPathLocal(helperName);
         std::string receiverTypeText;
         const bool receiverIsExperimentalKeyValue =
-            inferQueryExprTypeText(receiverExpr, params, locals, receiverTypeText) &&
+            inference_.inferQueryExprTypeText(receiverExpr, params, locals, receiverTypeText) &&
             isExperimentalKeyValueTypeText(receiverTypeText);
         const bool canonicalKeyValueAccessDiagnostic =
             isSourceSpelledCanonicalKeyValueAccessCall(expr) ||
@@ -495,10 +497,10 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
     }
     if (!expr.args.empty()) {
       const Definition *currentDef = nullptr;
-      if (!currentValidationState_.context.definitionPath.empty()) {
+      if (!state_.currentValidationState.context.definitionPath.empty()) {
         auto currentDefIt =
-            defMap_.find(currentValidationState_.context.definitionPath);
-        if (currentDefIt != defMap_.end()) {
+            state_.defMap.find(state_.currentValidationState.context.definitionPath);
+        if (currentDefIt != state_.defMap.end()) {
           currentDef = currentDefIt->second;
         }
       }
@@ -510,9 +512,8 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
       }
       std::unordered_set<std::string> visitingStructs;
       const std::string &valueType = mapConstructorTemplateArgs[1];
-      if (!isRelocationTrivialContainerElementType(
-              valueType, definitionNamespacePrefix, definitionTemplateArgs,
-              visitingStructs)) {
+      if (!host_.isRelocationTrivialContainerElementType(
+              valueType, definitionNamespacePrefix, definitionTemplateArgs, visitingStructs)) {
         return failPreDispatchDirectCallDiagnostic(
             std::string("map ") +
             "literal requires relocation-trivial map value type until container "
@@ -527,22 +528,24 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
         }
         break;
       }
-      if (!this->validateCollectionElementType(
-              expr.args[i], mapConstructorTemplateArgs[0],
-              "argument type mismatch for " +
-                  canonicalKeyValueHelperPathLocal("map") +
-                  " parameter key: expected ",
-              params, locals,
-              dispatchBootstrap.dispatchResolvers)) {
+      if (!validateCollectionElementType(expr.args[i],
+                                         mapConstructorTemplateArgs[0],
+                                         "argument type mismatch for " +
+                                             canonicalKeyValueHelperPathLocal("map") +
+                                             " parameter key: expected ",
+                                         params,
+                                         locals,
+                                         dispatchBootstrap.dispatchResolvers)) {
         return false;
       }
-      if (!this->validateCollectionElementType(
-              expr.args[i + 1], mapConstructorTemplateArgs[1],
-              "argument type mismatch for " +
-                  canonicalKeyValueHelperPathLocal("map") +
-                  " parameter value: expected ",
-              params, locals,
-              dispatchBootstrap.dispatchResolvers)) {
+      if (!validateCollectionElementType(expr.args[i + 1],
+                                         mapConstructorTemplateArgs[1],
+                                         "argument type mismatch for " +
+                                             canonicalKeyValueHelperPathLocal("map") +
+                                             " parameter value: expected ",
+                                         params,
+                                         locals,
+                                         dispatchBootstrap.dispatchResolvers)) {
         return false;
       }
     }
@@ -568,9 +571,9 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
             if (i + 1 >= expr.args.size()) {
               break;
             }
-            ReturnKind keyArgKind = inferExprReturnKind(expr.args[i], params, locals);
+            ReturnKind keyArgKind = inference_.inferExprReturnKind(expr.args[i], params, locals);
             ReturnKind valueArgKind =
-                inferExprReturnKind(expr.args[i + 1], params, locals);
+                inference_.inferExprReturnKind(expr.args[i + 1], params, locals);
             ReturnKind expectedKeyKind =
                 returnKindForTypeName(normalizeBindingTypeName(mapTemplateArgs[0]));
             ReturnKind expectedValueKind =
@@ -619,7 +622,7 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
   if (const std::string helperName = sourceMethodKeyValueHelperName(expr);
       !helperName.empty() && !expr.args.empty()) {
     const size_t receiverIndex =
-        this->keyValueHelperReceiverIndex(expr, dispatchBootstrap.dispatchResolvers);
+        nameResolver_.keyValueHelperReceiverIndex(expr, dispatchBootstrap.dispatchResolvers);
     if (receiverIndex < expr.args.size()) {
       std::string keyType;
       std::string valueType;
@@ -634,25 +637,25 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
           dispatchBootstrap.dispatchResolvers.resolveKeyValueTarget(
               expr.args[receiverIndex], keyType, valueType);
       if (isKeyValueReceiver || isExperimentalKeyValueReceiver) {
-        resolvedOut = preferredBareKeyValueHelperTarget(helperName);
+        resolvedOut = nameResolver_.preferredBareKeyValueHelperTarget(helperName);
       }
     }
   }
   auto isExperimentalKeyValueReceiverExpr = [&](const Expr &candidate) {
     std::string receiverTypeText;
-    if (inferQueryExprTypeText(candidate, params, locals, receiverTypeText) &&
+    if (inference_.inferQueryExprTypeText(candidate, params, locals, receiverTypeText) &&
         isExperimentalKeyValueTypeText(receiverTypeText)) {
       return true;
     }
     if (candidate.kind != Expr::Kind::Call) {
       return false;
     }
-    auto defIt = defMap_.find(resolveCalleePath(candidate));
-    if (defIt == defMap_.end() || defIt->second == nullptr) {
+    auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(candidate));
+    if (defIt == state_.defMap.end() || defIt->second == nullptr) {
       return false;
     }
     BindingInfo inferredReturn;
-    if (!inferDefinitionReturnBinding(*defIt->second, inferredReturn)) {
+    if (!inference_.inferDefinitionReturnBinding(*defIt->second, inferredReturn)) {
       return false;
     }
     const std::string inferredTypeText =
@@ -664,35 +667,36 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
 
   std::string canonicalExperimentalKeyValueHelperResolved;
   if (!expr.isMethodCall &&
-      (defMap_.count(resolvedOut) == 0 ||
-       this->shouldLogicalCanonicalizeDefinedExperimentalKeyValueHelperPath(
-           resolvedOut)) &&
-      this->canonicalizeExperimentalKeyValueHelperResolvedPath(
+      (state_.defMap.count(resolvedOut) == 0 ||
+       nameResolver_.shouldLogicalCanonicalizeDefinedExperimentalKeyValueHelperPath(resolvedOut)) &&
+      nameResolver_.canonicalizeExperimentalKeyValueHelperResolvedPath(
           resolvedOut, canonicalExperimentalKeyValueHelperResolved)) {
     resolvedOut = canonicalExperimentalKeyValueHelperResolved;
   }
 
   Expr rewrittenCanonicalExperimentalVectorHelperCall;
-  if (this->tryRewriteCanonicalExperimentalVectorHelperCall(
-          expr, dispatchBootstrap.dispatchResolvers,
+  if (nameResolver_.tryRewriteCanonicalExperimentalVectorHelperCall(
+          expr,
+          dispatchBootstrap.dispatchResolvers,
           rewrittenCanonicalExperimentalVectorHelperCall)) {
     rewrittenExprOut = rewrittenCanonicalExperimentalVectorHelperCall;
     return true;
   }
 
   Expr rewrittenCanonicalExperimentalKeyValueHelperCall;
-  if (this->tryRewriteCanonicalExperimentalKeyValueHelperCall(
-          expr, dispatchBootstrap.dispatchResolvers,
+  if (nameResolver_.tryRewriteCanonicalExperimentalKeyValueHelperCall(
+          expr,
+          dispatchBootstrap.dispatchResolvers,
           rewrittenCanonicalExperimentalKeyValueHelperCall)) {
     rewrittenExprOut = rewrittenCanonicalExperimentalKeyValueHelperCall;
     return true;
   }
 
   std::string borrowedCanonicalExperimentalKeyValueHelperPath;
-  if (!expr.isMethodCall &&
-      this->explicitCanonicalExperimentalKeyValueBorrowedHelperPath(
-          expr, dispatchBootstrap.dispatchResolvers,
-          borrowedCanonicalExperimentalKeyValueHelperPath)) {
+  if (!expr.isMethodCall && nameResolver_.explicitCanonicalExperimentalKeyValueBorrowedHelperPath(
+                                expr,
+                                dispatchBootstrap.dispatchResolvers,
+                                borrowedCanonicalExperimentalKeyValueHelperPath)) {
     return failPreDispatchDirectCallDiagnostic(
         "unknown call target: " +
         borrowedCanonicalExperimentalKeyValueHelperPath);
@@ -703,9 +707,9 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
       resolveKeyValueHelperNameWithGeneratedSuffix(resolvedOut,
                                                    resolvedCanonicalKeyValueHelperName) &&
       isCanonicalMapBuiltinPreDispatchHelperName(resolvedCanonicalKeyValueHelperName) &&
-      !hasDeclaredDefinitionPath(resolvedOut)) {
+      !nameResolver_.hasDeclaredDefinitionPath(resolvedOut)) {
     const size_t receiverIndex =
-        this->keyValueHelperReceiverIndex(expr, dispatchBootstrap.dispatchResolvers);
+        nameResolver_.keyValueHelperReceiverIndex(expr, dispatchBootstrap.dispatchResolvers);
     if (receiverIndex < expr.args.size()) {
       const Expr &receiverExpr = expr.args[receiverIndex];
       if (receiverExpr.kind == Expr::Kind::Call &&
@@ -732,7 +736,7 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
         std::string receiverTypeText;
         bool isNamedReferenceReceiver = false;
         if (receiverExpr.kind == Expr::Kind::Name &&
-            inferQueryExprTypeText(receiverExpr, params, locals, receiverTypeText)) {
+            inference_.inferQueryExprTypeText(receiverExpr, params, locals, receiverTypeText)) {
           std::string receiverBase;
           std::string receiverArg;
           isNamedReferenceReceiver =
@@ -741,8 +745,7 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
                                     receiverArg) &&
               normalizeBindingTypeName(receiverBase) == "Reference";
         }
-        if (!hasImportedDefinitionPath(resolvedOut) &&
-            !isNamedReferenceReceiver) {
+        if (!nameResolver_.hasImportedDefinitionPath(resolvedOut) && !isNamedReferenceReceiver) {
           return failPreDispatchDirectCallDiagnostic("unknown call target: " +
                                                      resolvedOut);
         }
@@ -750,7 +753,7 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
         // alias receiver (map<K,V> rather than MapValue<K,V>) is retired.
         // Detect this by inspecting the receiver's inferred type text.
         bool isLegacyAliasReceiver = false;
-        if (inferQueryExprTypeText(receiverExpr, params, locals, receiverTypeText)) {
+        if (inference_.inferQueryExprTypeText(receiverExpr, params, locals, receiverTypeText)) {
           std::string normalized = normalizeBindingTypeName(receiverTypeText);
           while (true) {
             std::string base;
@@ -803,9 +806,10 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
       (expr.name == "count" || expr.name == "capacity")) {
     std::string receiverCollectionTypePath;
     if (expr.args.front().kind == Expr::Kind::Call &&
-        resolveCallCollectionTypePath(expr.args.front(), params, locals,
-                                      receiverCollectionTypePath) &&
-        collection_helpers::isCollectionFamilyRoot(receiverCollectionTypePath, collection_helpers::CollectionFamily::Vector)) {
+        nameResolver_.resolveCallCollectionTypePath(
+            expr.args.front(), params, locals, receiverCollectionTypePath) &&
+        collection_helpers::isCollectionFamilyRoot(receiverCollectionTypePath,
+                                                   collection_helpers::CollectionFamily::Vector)) {
       if ((expr.name == "count" || expr.name == "capacity") &&
           expr.templateArgs.empty() && !expr.hasBodyArguments &&
           expr.bodyArguments.empty()) {
@@ -824,7 +828,8 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
     std::string builtinAccessName;
     auto hasVisibleStdlibKeyValueAccessDefinition = [&](const std::string &helperName) {
       const std::string path = canonicalKeyValueHelperPathLocal(helperName);
-      return hasImportedDefinitionPath(path) || hasDeclaredDefinitionPath(path);
+      return nameResolver_.hasImportedDefinitionPath(path) ||
+             nameResolver_.hasDeclaredDefinitionPath(path);
     };
     const bool isBareKeyValueAccessBuiltinSurface =
         getBuiltinArrayAccessName(expr, builtinAccessName) &&
@@ -843,7 +848,7 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
         const Expr &keyExpr = expr.args[1];
         if (!keyValueKeyType.empty()) {
           if (normalizeBindingTypeName(keyValueKeyType) == "string") {
-            if (!this->isStringExprForArgumentValidation(
+            if (!nameResolver_.isStringExprForArgumentValidation(
                     keyExpr, dispatchBootstrap.dispatchResolvers)) {
               return failPreDispatchDirectCallKeyValueKeyMismatch(
                   builtinAccessName, keyValueKeyType, expr.args.front());
@@ -857,8 +862,7 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
                 return failPreDispatchDirectCallKeyValueKeyMismatch(
                     builtinAccessName, keyValueKeyType, expr.args.front());
               }
-              const ReturnKind indexKind =
-                  inferExprReturnKind(keyExpr, params, locals);
+              const ReturnKind indexKind = inference_.inferExprReturnKind(keyExpr, params, locals);
               if (indexKind != ReturnKind::Unknown && indexKind != keyKind) {
                 return failPreDispatchDirectCallKeyValueKeyMismatch(
                     builtinAccessName, keyValueKeyType, expr.args.front());
@@ -874,14 +878,13 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
         return true;
       }
     }
-    if (!builtinAccessName.empty() &&
-        !rootedBuiltinAccessAlias.empty() &&
+    if (!builtinAccessName.empty() && !rootedBuiltinAccessAlias.empty() &&
         hasVisibleStdlibKeyValueAccessDefinition(builtinAccessName) &&
         (isBareKeyValueAccessBuiltinSurface ||
-         defMap_.find(builtinAccessPath) == defMap_.end())) {
+         state_.defMap.find(builtinAccessPath) == state_.defMap.end())) {
       size_t receiverIndex = 0;
       size_t keyIndex = 1;
-      const bool hasBareKeyValueOperands = this->bareKeyValueHelperOperandIndices(
+      const bool hasBareKeyValueOperands = nameResolver_.bareKeyValueHelperOperandIndices(
           expr, dispatchBootstrap.dispatchResolvers, receiverIndex, keyIndex);
       const Expr &receiverExpr =
           hasBareKeyValueOperands ? expr.args[receiverIndex] : expr.args.front();
@@ -894,14 +897,13 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
           (dispatchBootstrap.dispatchResolvers.resolveMapTarget != nullptr &&
            dispatchBootstrap.dispatchResolvers.resolveMapTarget(
                receiverExpr, keyValueKeyType, keyValueValueType)) ||
-          (inferQueryExprTypeText(receiverExpr, params, locals,
-                                  receiverTypeText) &&
-           extractKeyValueCollectionTypesFromTypeText(receiverTypeText, keyValueKeyType,
-                                                      keyValueValueType));
+          (inference_.inferQueryExprTypeText(receiverExpr, params, locals, receiverTypeText) &&
+           extractKeyValueCollectionTypesFromTypeText(
+               receiverTypeText, keyValueKeyType, keyValueValueType));
       if (receiverIsKeyValue) {
         if (!keyValueKeyType.empty()) {
           if (normalizeBindingTypeName(keyValueKeyType) == "string") {
-            if (!this->isStringExprForArgumentValidation(
+            if (!nameResolver_.isStringExprForArgumentValidation(
                     keyExpr, dispatchBootstrap.dispatchResolvers)) {
               return failPreDispatchDirectCallKeyValueKeyMismatch(
                   builtinAccessName, keyValueKeyType, receiverExpr);
@@ -915,8 +917,7 @@ bool SemanticsValidator::validateExprPreDispatchDirectCalls(
                 return failPreDispatchDirectCallKeyValueKeyMismatch(
                     builtinAccessName, keyValueKeyType, receiverExpr);
               }
-              ReturnKind indexKind =
-                  inferExprReturnKind(keyExpr, params, locals);
+              ReturnKind indexKind = inference_.inferExprReturnKind(keyExpr, params, locals);
               if (indexKind != ReturnKind::Unknown && indexKind != keyKind) {
                 return failPreDispatchDirectCallKeyValueKeyMismatch(
                     builtinAccessName, keyValueKeyType, receiverExpr);

@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "SemanticsPrivateFieldAccess.h"
 #include "primec/support/Hash.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
@@ -9,47 +9,7 @@
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateExprFieldAccess(const std::vector<ParameterInfo> &params,
-                                                 const std::unordered_map<std::string, BindingInfo> &locals,
-                                                 const Expr &expr) {
-  auto failFieldAccessDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
-  };
-  if (expr.args.size() != 1) {
-    return failFieldAccessDiagnostic("field access requires a receiver");
-  }
-  if (!expr.templateArgs.empty()) {
-    return failFieldAccessDiagnostic("field access does not accept template arguments");
-  }
-  if (hasNamedArguments(expr.argNames)) {
-    return failFieldAccessDiagnostic("field access does not accept named arguments");
-  }
-  if (expr.hasBodyArguments || !expr.bodyArguments.empty()) {
-    return failFieldAccessDiagnostic("field access does not accept block arguments");
-  }
-  std::string typeReceiverPath;
-  const bool typeNamespaceReceiver =
-      isTypeNamespaceFieldReceiver(params, locals, expr.args.front(), typeReceiverPath);
-  if (!typeNamespaceReceiver && !validateExpr(params, locals, expr.args.front())) {
-    return false;
-  }
-  BindingInfo fieldBinding;
-  if (!resolveStructFieldBinding(params, locals, expr.args.front(), expr.name, fieldBinding)) {
-    if (error_.empty()) {
-      std::string receiverStructPath;
-      if (!resolveStructFieldReceiverPath(params, locals, expr.args.front(), receiverStructPath)) {
-        return failFieldAccessDiagnostic("field access requires struct receiver");
-      } else {
-        return failFieldAccessDiagnostic("unknown field: " + expr.name);
-      }
-    }
-    return failExprDiagnostic(expr, error_);
-  }
-  error_.clear();
-  return checkPrivateFieldAccess(params, locals, expr.args.front(), expr.name, expr);
-}
-
-bool SemanticsValidator::checkPrivateFieldAccess(
+bool NameResolver::checkPrivateFieldAccess(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &receiver,
@@ -59,25 +19,26 @@ bool SemanticsValidator::checkPrivateFieldAccess(
   if (!resolveStructFieldReceiverPath(params, locals, receiver, structPath)) {
     return true;
   }
-  const std::string &accessPath = currentValidationState_.context.definitionPath;
+  const std::string &accessPath = state_.currentValidationState.context.definitionPath;
   const std::string violation =
-      privateFieldViolation(defMap_,
+      privateFieldViolation(state_.defMap,
                             structPath,
                             fieldName,
                             accessPath.empty() ? diagnosticExpr.namespacePrefix : accessPath);
   if (violation.empty()) {
     return true;
   }
-  return failExprDiagnostic(diagnosticExpr, violation);
+  return diagnostics_.failExprDiagnostic(diagnosticExpr, violation);
 }
 
-bool SemanticsValidator::resolveStructFieldReceiverPath(const std::vector<ParameterInfo> &params,
-                                                        const std::unordered_map<std::string, BindingInfo> &locals,
-                                                        const Expr &receiverExpr,
-                                                        std::string &structPathOut) {
+bool NameResolver::resolveStructFieldReceiverPath(
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const Expr &receiverExpr,
+    std::string &structPathOut) {
   const std::string currentDefinitionNamespace = [&]() -> std::string {
-    if (!currentValidationState_.context.definitionPath.empty()) {
-      return currentValidationState_.context.definitionPath;
+    if (!state_.currentValidationState.context.definitionPath.empty()) {
+      return state_.currentValidationState.context.definitionPath;
     }
     return std::string{};
   }();
@@ -110,14 +71,14 @@ bool SemanticsValidator::resolveStructFieldReceiverPath(const std::vector<Parame
         out << canonicalVectorTypeIdentityPrefix() << "Vector__t"
             << std::hex << hash;
         const std::string path = out.str();
-        if (structNames_.count(path) == 0) {
+        if (state_.structNames.count(path) == 0) {
           return false;
         }
         resolvedStructPathOut = path;
         return true;
       };
       if (!lookupTypeName.empty() && lookupTypeName[0] == '/') {
-        if (structNames_.count(lookupTypeName) > 0) {
+        if (state_.structNames.count(lookupTypeName) > 0) {
           resolvedStructPathOut = lookupTypeName;
           return true;
         }
@@ -127,7 +88,7 @@ bool SemanticsValidator::resolveStructFieldReceiverPath(const std::vector<Parame
       while (true) {
         if (!current.empty()) {
           std::string scoped = current + "/" + lookupTypeName;
-          if (structNames_.count(scoped) > 0) {
+          if (state_.structNames.count(scoped) > 0) {
             resolvedStructPathOut = scoped;
             return true;
           }
@@ -135,14 +96,14 @@ bool SemanticsValidator::resolveStructFieldReceiverPath(const std::vector<Parame
             const size_t start = current.size() - lookupTypeName.size();
             if (start > 0 && current[start - 1] == '/' &&
                 current.compare(start, lookupTypeName.size(), lookupTypeName) == 0 &&
-                structNames_.count(current) > 0) {
+                state_.structNames.count(current) > 0) {
               resolvedStructPathOut = current;
               return true;
             }
           }
         } else {
           std::string root = "/" + lookupTypeName;
-          if (structNames_.count(root) > 0) {
+          if (state_.structNames.count(root) > 0) {
             resolvedStructPathOut = root;
             return true;
           }
@@ -158,7 +119,7 @@ bool SemanticsValidator::resolveStructFieldReceiverPath(const std::vector<Parame
         }
       }
       auto importIt = importAliases_.find(lookupTypeName);
-      if (importIt != importAliases_.end() && structNames_.count(importIt->second) > 0) {
+      if (importIt != importAliases_.end() && state_.structNames.count(importIt->second) > 0) {
         resolvedStructPathOut = importIt->second;
         return true;
       }
@@ -326,7 +287,7 @@ bool SemanticsValidator::resolveStructFieldReceiverPath(const std::vector<Parame
     if (!receiverExpr.isMethodCall && isSimpleCallName(receiverExpr, "try") &&
         receiverExpr.args.size() == 1) {
       ResultTypeInfo tryResult;
-      if (resolveResultTypeForExpr(receiverExpr.args.front(), params, locals, tryResult) &&
+      if (host_.resolveResultTypeForExpr(receiverExpr.args.front(), params, locals, tryResult) &&
           tryResult.isResult && tryResult.hasValue) {
         (void)resolveStructPathFromType(
             unwrapReferencePointerTypeText(normalizeBindingTypeName(tryResult.valueType)),
@@ -378,12 +339,12 @@ bool SemanticsValidator::resolveStructFieldReceiverPath(const std::vector<Parame
       }
     }
     if (structPathOut.empty()) {
-      std::string inferredStruct = inferStructReturnPath(receiverExpr, params, locals);
-      if (!inferredStruct.empty() && structNames_.count(inferredStruct) > 0) {
+      std::string inferredStruct = host_.inferStructReturnPath(receiverExpr, params, locals);
+      if (!inferredStruct.empty() && state_.structNames.count(inferredStruct) > 0) {
         structPathOut = inferredStruct;
       } else {
         std::string inferredTypeText;
-        if (inferQueryExprTypeText(receiverExpr, params, locals, inferredTypeText)) {
+        if (host_.inferQueryExprTypeText(receiverExpr, params, locals, inferredTypeText)) {
           const std::string inferredValueType =
               unwrapReferencePointerTypeText(normalizeBindingTypeName(inferredTypeText));
           (void)resolveStructPathFromType(inferredValueType, receiverNamespace, structPathOut);
@@ -392,7 +353,7 @@ bool SemanticsValidator::resolveStructFieldReceiverPath(const std::vector<Parame
     }
     if (structPathOut.empty()) {
       std::string resolvedType = resolveCalleePath(receiverExpr);
-      if (structNames_.count(resolvedType) > 0) {
+      if (state_.structNames.count(resolvedType) > 0) {
         structPathOut = resolvedType;
       }
     }
@@ -400,10 +361,11 @@ bool SemanticsValidator::resolveStructFieldReceiverPath(const std::vector<Parame
   return !structPathOut.empty();
 }
 
-bool SemanticsValidator::isTypeNamespaceFieldReceiver(const std::vector<ParameterInfo> &params,
-                                                      const std::unordered_map<std::string, BindingInfo> &locals,
-                                                      const Expr &receiverExpr,
-                                                      std::string &structPathOut) {
+bool NameResolver::isTypeNamespaceFieldReceiver(
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const Expr &receiverExpr,
+    std::string &structPathOut) {
   structPathOut.clear();
   if (receiverExpr.kind != Expr::Kind::Name) {
     return false;
@@ -414,14 +376,15 @@ bool SemanticsValidator::isTypeNamespaceFieldReceiver(const std::vector<Paramete
   return resolveStructFieldReceiverPath(params, locals, receiverExpr, structPathOut);
 }
 
-bool SemanticsValidator::resolveStructFieldBinding(const std::vector<ParameterInfo> &params,
-                                                   const std::unordered_map<std::string, BindingInfo> &locals,
-                                                   const Expr &receiver,
-                                                   const std::string &fieldName,
-                                                   BindingInfo &bindingOut) {
+bool NameResolver::resolveStructFieldBinding(
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const Expr &receiver,
+    const std::string &fieldName,
+    BindingInfo &bindingOut) {
   auto failFieldResolutionDiagnostic = [&](const Expr &diagnosticExpr,
                                            std::string message) -> bool {
-    return failExprDiagnostic(diagnosticExpr, std::move(message));
+    return diagnostics_.failExprDiagnostic(diagnosticExpr, std::move(message));
   };
   auto bindingTypeText = [](const BindingInfo &binding) -> std::string {
     if (binding.typeTemplateArg.empty()) {
@@ -487,7 +450,7 @@ bool SemanticsValidator::resolveStructFieldBinding(const std::vector<ParameterIn
             receiver, "private field is not accessible: " + def.fullPath + "/" + bindingFieldName);
       }
       BindingInfo fieldBinding;
-      if (!SemanticsValidator::resolveStructFieldBinding(def, stmt, fieldBinding)) {
+      if (!host_.resolveStructFieldDefinitionBinding(def, stmt, fieldBinding)) {
         return false;
       }
       fieldBindingOut = std::move(fieldBinding);
@@ -496,15 +459,15 @@ bool SemanticsValidator::resolveStructFieldBinding(const std::vector<ParameterIn
     return false;
   };
   const std::string currentDefinitionNamespace = [&]() -> std::string {
-    auto currentDefIt = defMap_.find(currentValidationState_.context.definitionPath);
-    if (currentDefIt != defMap_.end() && currentDefIt->second != nullptr) {
+    auto currentDefIt = state_.defMap.find(state_.currentValidationState.context.definitionPath);
+    if (currentDefIt != state_.defMap.end() && currentDefIt->second != nullptr) {
       return currentDefIt->second->namespacePrefix;
     }
-    const size_t slash = currentValidationState_.context.definitionPath.find_last_of('/');
+    const size_t slash = state_.currentValidationState.context.definitionPath.find_last_of('/');
     if (slash == std::string::npos || slash == 0) {
       return std::string{};
     }
-    return currentValidationState_.context.definitionPath.substr(0, slash);
+    return state_.currentValidationState.context.definitionPath.substr(0, slash);
   }();
 
   std::string structPath;
@@ -512,8 +475,8 @@ bool SemanticsValidator::resolveStructFieldBinding(const std::vector<ParameterIn
   if (!isTypeReceiver && !resolveStructFieldReceiverPath(params, locals, receiver, structPath)) {
     return false;
   }
-  auto defIt = defMap_.find(structPath);
-  if (defIt == defMap_.end() || !defIt->second) {
+  auto defIt = state_.defMap.find(structPath);
+  if (defIt == state_.defMap.end() || !defIt->second) {
     return false;
   }
   const Definition *fieldSourceDef = defIt->second;
@@ -524,8 +487,9 @@ bool SemanticsValidator::resolveStructFieldBinding(const std::vector<ParameterIn
     const size_t suffix = structPath.find("__t", nameStart);
     if (suffix != std::string::npos) {
       const std::string basePath = structPath.substr(0, suffix);
-      auto baseIt = defMap_.find(basePath);
-      if (baseIt != defMap_.end() && baseIt->second != nullptr && !baseIt->second->templateArgs.empty()) {
+      auto baseIt = state_.defMap.find(basePath);
+      if (baseIt != state_.defMap.end() && baseIt->second != nullptr &&
+          !baseIt->second->templateArgs.empty()) {
         templateSourceDef = baseIt->second;
       }
     }
@@ -544,7 +508,7 @@ bool SemanticsValidator::resolveStructFieldBinding(const std::vector<ParameterIn
           !isStaticField(stmt) || stmt.name != fieldName) {
         continue;
       }
-      return SemanticsValidator::resolveStructFieldBinding(*defIt->second, stmt, bindingOut);
+      return host_.resolveStructFieldDefinitionBinding(*defIt->second, stmt, bindingOut);
     }
     return false;
   }
@@ -553,16 +517,16 @@ bool SemanticsValidator::resolveStructFieldBinding(const std::vector<ParameterIn
     return false;
   }
   BindingInfo receiverBinding;
-  if (inferBindingTypeFromInitializer(receiver, params, locals, receiverBinding) &&
-      !receiverBinding.typeTemplateArg.empty() &&
-      !templateSourceDef->templateArgs.empty()) {
+  if (host_.inferBindingTypeFromInitializer(receiver, params, locals, receiverBinding, nullptr) &&
+      !receiverBinding.typeTemplateArg.empty() && !templateSourceDef->templateArgs.empty()) {
     std::string receiverTypeText = bindingTypeText(receiverBinding);
     std::string receiverBase;
     std::string receiverArgText;
     if (splitTemplateTypeName(normalizeBindingTypeName(receiverTypeText), receiverBase, receiverArgText)) {
       const std::string receiverNamespace =
           !receiver.namespacePrefix.empty() ? receiver.namespacePrefix : currentDefinitionNamespace;
-      std::string resolvedReceiverBase = resolveStructTypePath(receiverBase, receiverNamespace, structNames_);
+      std::string resolvedReceiverBase =
+          resolveStructTypePath(receiverBase, receiverNamespace, state_.structNames);
       if (resolvedReceiverBase.empty()) {
         resolvedReceiverBase = resolveTypePath(receiverBase, receiverNamespace);
       }
@@ -614,10 +578,11 @@ bool SemanticsValidator::resolveStructFieldBinding(const std::vector<ParameterIn
   return true;
 }
 
-bool SemanticsValidator::isTypeNamespaceMethodCall(const std::vector<ParameterInfo> &params,
-                                                   const std::unordered_map<std::string, BindingInfo> &locals,
-                                                   const Expr &callExpr,
-                                                   const std::string &resolvedPath) const {
+bool NameResolver::isTypeNamespaceMethodCall(
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const Expr &callExpr,
+    const std::string &resolvedPath) const {
   if (!callExpr.isMethodCall || callExpr.args.empty() || resolvedPath.empty()) {
     return false;
   }
@@ -639,7 +604,7 @@ bool SemanticsValidator::isTypeNamespaceMethodCall(const std::vector<ParameterIn
   return receiverTypeName == receiver.name;
 }
 
-std::string SemanticsValidator::describeMethodReflectionTarget(
+std::string NameResolver::describeMethodReflectionTarget(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &callExpr) const {

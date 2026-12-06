@@ -2,8 +2,8 @@
 
 // What the rules and helpers that validate a `Reference<T>` binding read: the statement and its scope,
 // the outer binding state, and the two things the rules find as they go. Data only; the helpers are members of
-// SemanticsValidator (SemanticsValidatorBindingReferenceResolver.cpp).
-#include "SemanticsValidator.h"
+// TypeCheckerStatements (SemanticsValidatorBindingReferenceResolver.cpp).
+#include "SemanticsValidationTypes.h"
 #include "SemanticsValidatorBindingContext.h"
 
 #include <string>
@@ -12,8 +12,6 @@
 #include <vector>
 
 namespace primec::semantics {
-
-using ExprSubstitutions = std::vector<std::pair<std::string, const Expr *>>;
 
 struct BindingReferenceContext {
   const std::vector<ParameterInfo> &params;

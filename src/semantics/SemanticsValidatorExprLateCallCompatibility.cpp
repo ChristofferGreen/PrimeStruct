@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
 #include <string>
@@ -7,7 +8,7 @@
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateExprLateCallCompatibility(
+bool TypeCheckerExprs::validateExprLateCallCompatibility(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -15,12 +16,11 @@ bool SemanticsValidator::validateExprLateCallCompatibility(
     const ExprLateCallCompatibilityContext &context,
     bool &handledOut) {
   handledOut = false;
-  auto failLateCallCompatibilityDiagnostic =
-      [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+  auto failLateCallCompatibilityDiagnostic = [&](std::string message) -> bool {
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
 
-  if (!allowMathBareName(expr.name) && expr.name.find('/') == std::string::npos) {
+  if (!nameResolver_.allowMathBareName(expr.name) && expr.name.find('/') == std::string::npos) {
     std::string builtinName;
       if (getBuiltinClampName(expr, builtinName, true) ||
           getBuiltinMinMaxName(expr, builtinName, true) ||
@@ -68,9 +68,8 @@ bool SemanticsValidator::validateExprLateCallCompatibility(
     return true;
   }
 
-  if (!expr.isMethodCall &&
-      isStdNamespacedVectorCompatibilityHelperPath(resolved, "count") &&
-      expr.args.size() == 1 && defMap_.find(resolved) == defMap_.end()) {
+  if (!expr.isMethodCall && isStdNamespacedVectorCompatibilityHelperPath(resolved, "count") &&
+      expr.args.size() == 1 && state_.defMap.find(resolved) == state_.defMap.end()) {
     std::string elemType;
     std::string arrayElemType;
     const bool resolvesVector =
@@ -111,16 +110,15 @@ bool SemanticsValidator::validateExprLateCallCompatibility(
           std::move(stdNamespacedVectorCountTargetDiagnosticMessage));
     }
     if (resolvesVectorLikeCountTarget &&
-        !hasVisibleDefinitionPathForCurrentImports(
+        !nameResolver_.hasVisibleDefinitionPathForCurrentImports(
             canonicalVectorCompatibilityHelperPathOrFallback("count"))) {
       return failLateCallCompatibilityDiagnostic(
           vectorCompatibilityUnknownCallTargetDiagnostic("count"));
     }
   }
 
-  if (!expr.isMethodCall &&
-      isStdNamespacedVectorCompatibilityHelperPath(resolved, "capacity") &&
-      expr.args.size() == 1 && defMap_.find(resolved) == defMap_.end()) {
+  if (!expr.isMethodCall && isStdNamespacedVectorCompatibilityHelperPath(resolved, "capacity") &&
+      expr.args.size() == 1 && state_.defMap.find(resolved) == state_.defMap.end()) {
     std::string elemType;
     const bool resolvesVector =
         context.dispatchResolvers->resolveVectorTarget(expr.args.front(),

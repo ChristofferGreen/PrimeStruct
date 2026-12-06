@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
 
 #include "CondensationDag.h"
 #include "TypeResolutionGraph.h"
@@ -74,17 +75,17 @@ bool useForwardGraphLayerOrder() {
 
 } // namespace
 
-bool SemanticsValidator::inferUnknownReturnKinds() {
+bool TypeCheckerInference::inferUnknownReturnKinds() {
   return inferUnknownReturnKindsGraph();
 }
 
-bool SemanticsValidator::inferUnknownReturnKindsGraph() {
+bool TypeCheckerInference::inferUnknownReturnKindsGraph() {
   graphLocalAutoScopePathInterner_.clear();
   if (graphLocalAutoBenchmarkShadow_ != nullptr) {
     graphLocalAutoBenchmarkShadow_->clear();
   }
   graphLocalAutoFacts_.clear();
-  const TypeResolutionGraph graph = buildTypeResolutionGraph(program_);
+  const TypeResolutionGraph graph = buildTypeResolutionGraph(state_.program);
   const CondensationDag dag = computeTypeResolutionDependencyDag(graph);
 
   auto collectUnknownDefinitionNodes = [&](const CondensationDagNode &componentNode) {
@@ -98,17 +99,17 @@ bool SemanticsValidator::inferUnknownReturnKindsGraph() {
       if (node.kind != TypeResolutionNodeKind::DefinitionReturn) {
         continue;
       }
-      auto kindIt = returnKinds_.find(node.resolvedPath);
-      if (kindIt == returnKinds_.end() || kindIt->second != ReturnKind::Unknown) {
+      auto kindIt = state_.returnKinds.find(node.resolvedPath);
+      if (kindIt == state_.returnKinds.end() || kindIt->second != ReturnKind::Unknown) {
         continue;
       }
-      auto defIt = defMap_.find(node.resolvedPath);
-      if (defIt == defMap_.end() || defIt->second == nullptr) {
+      auto defIt = state_.defMap.find(node.resolvedPath);
+      if (defIt == state_.defMap.end() || defIt->second == nullptr) {
         continue;
       }
       unresolvedNodes.push_back(&node);
     }
-    sortTypeResolutionNodesForDiagnosticOrder(unresolvedNodes);
+    diagnostics_.sortTypeResolutionNodesForDiagnosticOrder(unresolvedNodes);
     return unresolvedNodes;
   };
   auto collectUnknownDefinitions = [&](const CondensationDagNode &componentNode) {
@@ -117,8 +118,8 @@ bool SemanticsValidator::inferUnknownReturnKindsGraph() {
         collectUnknownDefinitionNodes(componentNode);
     definitions.reserve(unresolvedNodes.size());
     for (const TypeResolutionGraphNode *node : unresolvedNodes) {
-      auto defIt = defMap_.find(node->resolvedPath);
-      if (defIt == defMap_.end() || defIt->second == nullptr) {
+      auto defIt = state_.defMap.find(node->resolvedPath);
+      if (defIt == state_.defMap.end() || defIt->second == nullptr) {
         continue;
       }
       definitions.push_back(defIt->second);
@@ -130,15 +131,15 @@ bool SemanticsValidator::inferUnknownReturnKindsGraph() {
     std::vector<const Definition *> unresolvedDefinitions;
     unresolvedDefinitions.reserve(unresolvedNodes.size());
     for (const TypeResolutionGraphNode *node : unresolvedNodes) {
-      auto defIt = defMap_.find(node->resolvedPath);
-      if (defIt == defMap_.end() || defIt->second == nullptr) {
+      auto defIt = state_.defMap.find(node->resolvedPath);
+      if (defIt == state_.defMap.end() || defIt->second == nullptr) {
         continue;
       }
       unresolvedDefinitions.push_back(defIt->second);
     }
     const std::string message =
         formatReturnInferenceCycleDiagnostic(unresolvedDefinitions);
-    if (shouldCollectStructuredDiagnostics()) {
+    if (diagnostics_.shouldCollectStructuredDiagnostics()) {
       DiagnosticSinkRecord record;
       record.message = message;
       const Definition *primary = unresolvedDefinitions.front();
@@ -162,11 +163,11 @@ bool SemanticsValidator::inferUnknownReturnKindsGraph() {
         span.label = "cycle member: " + unresolvedNodes[index]->resolvedPath;
         record.relatedSpans.push_back(std::move(span));
       }
-      resultSink_.setRecords({std::move(record)});
-      rememberFirstCollectedDiagnosticMessage(message);
+      diagnostics_.setDiagnosticRecords({std::move(record)});
+      diagnostics_.rememberFirstCollectedDiagnosticMessage(message);
       return false;
     }
-    return failUncontextualizedDiagnostic(message);
+    return diagnostics_.failUncontextualizedDiagnostic(message);
   };
 
   const std::vector<std::vector<uint32_t>> dagLayers = buildCondensationDagLayers(dag);
@@ -202,8 +203,8 @@ bool SemanticsValidator::inferUnknownReturnKindsGraph() {
         std::vector<const Definition *> unresolvedDefinitions;
         unresolvedDefinitions.reserve(unresolvedNodes.size());
         for (const TypeResolutionGraphNode *node : unresolvedNodes) {
-          auto defIt = defMap_.find(node->resolvedPath);
-          if (defIt == defMap_.end() || defIt->second == nullptr) {
+          auto defIt = state_.defMap.find(node->resolvedPath);
+          if (defIt == state_.defMap.end() || defIt->second == nullptr) {
             continue;
           }
           unresolvedDefinitions.push_back(defIt->second);
@@ -255,8 +256,8 @@ bool SemanticsValidator::inferUnknownReturnKindsGraph() {
       std::vector<const Definition *> unresolvedDefinitions;
       unresolvedDefinitions.reserve(unresolvedNodes.size());
       for (const TypeResolutionGraphNode *node : unresolvedNodes) {
-        auto defIt = defMap_.find(node->resolvedPath);
-        if (defIt == defMap_.end() || defIt->second == nullptr) {
+        auto defIt = state_.defMap.find(node->resolvedPath);
+        if (defIt == state_.defMap.end() || defIt->second == nullptr) {
           continue;
         }
         unresolvedDefinitions.push_back(defIt->second);
@@ -279,9 +280,9 @@ bool SemanticsValidator::inferUnknownReturnKindsGraph() {
   }
   }
 
-  for (const auto &def : program_.definitions) {
-    auto kindIt = returnKinds_.find(def.fullPath);
-    if (kindIt == returnKinds_.end() || kindIt->second != ReturnKind::Unknown) {
+  for (const auto &def : state_.program.definitions) {
+    auto kindIt = state_.returnKinds.find(def.fullPath);
+    if (kindIt == state_.returnKinds.end() || kindIt->second != ReturnKind::Unknown) {
       continue;
     }
     bool hasReturnTransform = false;
@@ -310,7 +311,7 @@ bool SemanticsValidator::inferUnknownReturnKindsGraph() {
   return true;
 }
 
-void SemanticsValidator::collectGraphLocalAutoBindings(const TypeResolutionGraph &graph) {
+void TypeCheckerInference::collectGraphLocalAutoBindings(const TypeResolutionGraph &graph) {
   struct GraphLocalAutoDependencyScratch {
     using PmrDependencyCountMap = std::pmr::unordered_map<GraphLocalAutoKey, size_t, GraphLocalAutoKeyHash>;
 
@@ -326,7 +327,7 @@ void SemanticsValidator::collectGraphLocalAutoBindings(const TypeResolutionGraph
   StdDependencyCountMap stdDependencyCountByBindingKey;
   GraphLocalAutoDependencyScratch dependencyScratch;
   auto &dependencyCountByBindingKey = dependencyScratch.dependencyCountByBindingKey;
-  const bool usePmrDependencyScratch = benchmarkGraphLocalAutoDependencyScratchPmrEnabled_;
+  const bool usePmrDependencyScratch = state_.benchmarkGraphLocalAutoDependencyScratchPmrEnabled;
   if (!usePmrDependencyScratch) {
     stdDependencyCountByBindingKey.reserve(graph.nodes.size());
   }
@@ -408,17 +409,16 @@ void SemanticsValidator::collectGraphLocalAutoBindings(const TypeResolutionGraph
   };
 
   auto withPreservedError = [&](const std::function<bool()> &fn) {
-    return runWithPreservedDiagnostic(fn);
+    return diagnostics_.runWithPreservedDiagnostic(fn);
   };
 
   auto shouldCaptureGraphBinding = [&](const Definition &def, const Expr &bindingExpr) {
     const auto [sourceLine, sourceColumn] = graphLocalAutoSourceLocation(bindingExpr);
     const GraphLocalAutoKey bindingKey =
         graphLocalAutoBindingKey(def.fullPath, sourceLine, sourceColumn);
-    const bool isStructFieldOmittedEnvelope =
-        structNames_.count(def.fullPath) > 0 &&
-        !hasExplicitBindingTypeTransform(bindingExpr) &&
-        bindingExpr.args.size() == 1;
+    const bool isStructFieldOmittedEnvelope = state_.structNames.count(def.fullPath) > 0 &&
+                                              !hasExplicitBindingTypeTransform(bindingExpr) &&
+                                              bindingExpr.args.size() == 1;
     if (isStructFieldOmittedEnvelope) {
       return true;
     }
@@ -429,7 +429,8 @@ void SemanticsValidator::collectGraphLocalAutoBindings(const TypeResolutionGraph
     if (initializer.kind != Expr::Kind::Call || initializer.isBinding) {
       return true;
     }
-    if (isIfCall(initializer) || isMatchCall(initializer) || isBuiltinBlockCall(initializer)) {
+    if (isIfCall(initializer) || isMatchCall(initializer) ||
+        nameResolver_.isBuiltinBlockCall(initializer)) {
       return true;
     }
     if (initializer.isMethodCall && !initializer.args.empty()) {
@@ -457,9 +458,14 @@ void SemanticsValidator::collectGraphLocalAutoBindings(const TypeResolutionGraph
         bindingExpr.namespacePrefix.empty() ? def.namespacePrefix : bindingExpr.namespacePrefix;
     std::optional<std::string> restrictType;
     if (!withPreservedError([&]() {
-          return parseBindingInfo(
-              bindingExpr, namespacePrefix, structNames_, importAliases_, bindingOut, restrictType, error_,
-              &sumNames_);
+          return parseBindingInfo(bindingExpr,
+                                  namespacePrefix,
+                                  state_.structNames,
+                                  nameResolver_.importAliases(),
+                                  bindingOut,
+                                  restrictType,
+                                  diagnostics_.error(),
+                                  &state_.sumNames);
         })) {
       return false;
     }
@@ -516,7 +522,7 @@ void SemanticsValidator::collectGraphLocalAutoBindings(const TypeResolutionGraph
       // The value of a binding that is initialized by a block (a unit arm of a value `pick`) is a local of that
       // block, so the block's scope stays open until the binding's type is inferred.
       const bool blockInitializer = expr.args.size() == 1 &&
-                                    isBuiltinBlockCall(expr.args.front()) &&
+                                    nameResolver_.isBuiltinBlockCall(expr.args.front()) &&
                                     expr.args.front().hasBodyArguments;
       std::optional<ActiveLocalBindings::Scope> initializerBlockScope;
       if (blockInitializer) {
@@ -555,16 +561,16 @@ void SemanticsValidator::collectGraphLocalAutoBindings(const TypeResolutionGraph
             !initializerAnalysisExpr->hasBodyArguments &&
             initializerAnalysisExpr->bodyArguments.empty()) {
           std::string initializerWrapperPath =
-              preferredCollectionHelperResolvedPath(*initializerAnalysisExpr);
+              nameResolver_.preferredCollectionHelperResolvedPath(*initializerAnalysisExpr);
           if (initializerWrapperPath.empty()) {
-            initializerWrapperPath = resolveCalleePath(*initializerAnalysisExpr);
+            initializerWrapperPath = nameResolver_.resolveCalleePath(*initializerAnalysisExpr);
           }
           if (!initializerWrapperPath.empty()) {
             const std::string concreteInitializerWrapperPath =
-                resolveExprConcreteCallPath(defParams,
-                                            activeLocals.bindings,
-                                            *initializerAnalysisExpr,
-                                            initializerWrapperPath);
+                nameResolver_.resolveExprConcreteCallPath(defParams,
+                                                          activeLocals.bindings,
+                                                          *initializerAnalysisExpr,
+                                                          initializerWrapperPath);
             if (!concreteInitializerWrapperPath.empty()) {
               initializerWrapperPath = concreteInitializerWrapperPath;
             }
@@ -602,25 +608,25 @@ void SemanticsValidator::collectGraphLocalAutoBindings(const TypeResolutionGraph
           std::string directCallResolvedPath = inferredInitializerResolvedPath;
           if (directCallResolvedPath.empty()) {
             directCallResolvedPath =
-                preferredCollectionHelperResolvedPath(*initializerAnalysisExpr);
+                nameResolver_.preferredCollectionHelperResolvedPath(*initializerAnalysisExpr);
           }
           if (directCallResolvedPath.empty()) {
-            directCallResolvedPath = resolveCalleePath(*initializerAnalysisExpr);
+            directCallResolvedPath = nameResolver_.resolveCalleePath(*initializerAnalysisExpr);
           }
           if (!directCallResolvedPath.empty()) {
-            const std::string concreteDirectCallResolvedPath = resolveExprConcreteCallPath(
-                defParams,
-                activeLocals.bindings,
-                *initializerAnalysisExpr,
-                directCallResolvedPath);
+            const std::string concreteDirectCallResolvedPath =
+                nameResolver_.resolveExprConcreteCallPath(defParams,
+                                                          activeLocals.bindings,
+                                                          *initializerAnalysisExpr,
+                                                          directCallResolvedPath);
             if (!concreteDirectCallResolvedPath.empty()) {
               directCallResolvedPath = concreteDirectCallResolvedPath;
             }
           }
           if (!directCallResolvedPath.empty()) {
             fact.directCallResolvedPath = directCallResolvedPath;
-            const auto directCallReturnKindIt = returnKinds_.find(directCallResolvedPath);
-            if (directCallReturnKindIt != returnKinds_.end()) {
+            const auto directCallReturnKindIt = state_.returnKinds.find(directCallResolvedPath);
+            if (directCallReturnKindIt != state_.returnKinds.end()) {
               fact.hasDirectCallReturnKind = true;
               fact.directCallReturnKind = directCallReturnKindIt->second;
             } else {
@@ -645,26 +651,26 @@ void SemanticsValidator::collectGraphLocalAutoBindings(const TypeResolutionGraph
           std::string resolvedMethodTarget;
           bool isBuiltinMethod = false;
           if (withPreservedError([&]() {
-                return resolveMethodTarget(defParams,
-                                           activeLocals.bindings,
-                                           initializerAnalysisExpr->namespacePrefix,
-                                           initializerAnalysisExpr->args.front(),
-                                           initializerAnalysisExpr->name,
-                                           resolvedMethodTarget,
-                                           isBuiltinMethod);
+                return nameResolver_.resolveMethodTarget(defParams,
+                                                         activeLocals.bindings,
+                                                         initializerAnalysisExpr->namespacePrefix,
+                                                         initializerAnalysisExpr->args.front(),
+                                                         initializerAnalysisExpr->name,
+                                                         resolvedMethodTarget,
+                                                         isBuiltinMethod);
               }) &&
               !resolvedMethodTarget.empty()) {
-            const std::string concreteResolvedMethodTarget = resolveExprConcreteCallPath(
-                defParams,
-                activeLocals.bindings,
-                *initializerAnalysisExpr,
-                resolvedMethodTarget);
+            const std::string concreteResolvedMethodTarget =
+                nameResolver_.resolveExprConcreteCallPath(defParams,
+                                                          activeLocals.bindings,
+                                                          *initializerAnalysisExpr,
+                                                          resolvedMethodTarget);
             if (!concreteResolvedMethodTarget.empty()) {
               resolvedMethodTarget = concreteResolvedMethodTarget;
             }
             fact.methodCallResolvedPath = resolvedMethodTarget;
-            const auto methodCallReturnKindIt = returnKinds_.find(resolvedMethodTarget);
-            if (methodCallReturnKindIt != returnKinds_.end()) {
+            const auto methodCallReturnKindIt = state_.returnKinds.find(resolvedMethodTarget);
+            if (methodCallReturnKindIt != state_.returnKinds.end()) {
               fact.hasMethodCallReturnKind = true;
               fact.methodCallReturnKind = methodCallReturnKindIt->second;
             } else {
@@ -707,7 +713,8 @@ void SemanticsValidator::collectGraphLocalAutoBindings(const TypeResolutionGraph
 
     if (isMatchCall(expr)) {
       Expr expanded;
-      if (withPreservedError([&]() { return lowerMatchToIf(expr, expanded, error_); })) {
+      if (withPreservedError(
+              [&]() { return lowerMatchToIf(expr, expanded, diagnostics_.error()); })) {
         visitExpr(def, defParams, expanded, activeLocals);
         return;
       }
@@ -759,7 +766,7 @@ void SemanticsValidator::collectGraphLocalAutoBindings(const TypeResolutionGraph
       return;
     }
 
-    if (isBuiltinBlockCall(expr) && expr.hasBodyArguments) {
+    if (nameResolver_.isBuiltinBlockCall(expr) && expr.hasBodyArguments) {
       ActiveLocalBindings::Scope blockScope(activeLocals);
       visitExprSequence(def, defParams, expr.bodyArguments, activeLocals);
       return;
@@ -775,11 +782,12 @@ void SemanticsValidator::collectGraphLocalAutoBindings(const TypeResolutionGraph
     }
   };
 
-  for (const auto &def : program_.definitions) {
-    DefinitionContextScope definitionScope(*this, def);
-    ValidationStateScope validationContextScope(*this, buildDefinitionValidationState(def));
-    const auto paramsIt = paramsByDef_.find(def.fullPath);
-    if (paramsIt == paramsByDef_.end()) {
+  for (const auto &def : state_.program.definitions) {
+    SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, def);
+    ValidationStateScope validationContextScope(state_.currentValidationState,
+                                                buildDefinitionValidationState(def));
+    const auto paramsIt = state_.paramsByDef.find(def.fullPath);
+    if (paramsIt == state_.paramsByDef.end()) {
       continue;
     }
     const auto &defParams = paramsIt->second;
@@ -808,23 +816,23 @@ void SemanticsValidator::collectGraphLocalAutoBindings(const TypeResolutionGraph
   }
 }
 
-bool SemanticsValidator::ensureDefinitionReturnKindReady(const Definition &def) {
+bool TypeCheckerInference::ensureDefinitionReturnKindReady(const Definition &def) {
   if (!allowRecursiveReturnInference_) {
     return true;
   }
   return inferDefinitionReturnKind(def);
 }
 
-bool SemanticsValidator::inferDefinitionReturnKindGraphStep(const Definition &def,
-                                                           bool finalize,
-                                                           bool componentHasCycle,
-                                                           bool &changed) {
+bool TypeCheckerInference::inferDefinitionReturnKindGraphStep(const Definition &def,
+                                                              bool finalize,
+                                                              bool componentHasCycle,
+                                                              bool &changed) {
   changed = false;
   auto failInferGraphDiagnostic = [&](std::string message) -> bool {
-    return failUncontextualizedDiagnostic(std::move(message));
+    return diagnostics_.failUncontextualizedDiagnostic(std::move(message));
   };
-  auto kindIt = returnKinds_.find(def.fullPath);
-  if (kindIt == returnKinds_.end()) {
+  auto kindIt = state_.returnKinds.find(def.fullPath);
+  if (kindIt == state_.returnKinds.end()) {
     return false;
   }
 
@@ -848,7 +856,7 @@ bool SemanticsValidator::inferDefinitionReturnKindGraphStep(const Definition &de
   DefinitionReturnInferenceState inferenceState;
   bool sawExplicitReturnStmt = false;
   size_t implicitReturnStmtIndex = def.statements.size();
-  const auto &defParams = paramsByDef_[def.fullPath];
+  const auto &defParams = state_.paramsByDef[def.fullPath];
   std::unordered_map<std::string, BindingInfo> locals;
   for (size_t stmtIndex = 0; stmtIndex < def.statements.size(); ++stmtIndex) {
     if (isReturnCall(def.statements[stmtIndex])) {
@@ -891,7 +899,8 @@ bool SemanticsValidator::inferDefinitionReturnKindGraphStep(const Definition &de
                                     const std::string &structPath,
                                     const BindingInfo *binding) {
     auto normalizedBindingTypeText = [&](const BindingInfo &candidate) {
-      const std::string normalizedCollectionType = normalizeCollectionTypePath(candidate.typeName);
+      const std::string normalizedCollectionType =
+          nameResolver_.normalizeCollectionTypePath(candidate.typeName);
       const std::string normalizedBase =
           normalizedCollectionType.empty() ? normalizeBindingTypeName(candidate.typeName) : normalizedCollectionType;
       if (candidate.typeTemplateArg.empty()) {
@@ -904,31 +913,32 @@ bool SemanticsValidator::inferDefinitionReturnKindGraphStep(const Definition &de
       changed = true;
     }
 
-    auto structIt = returnStructs_.find(def.fullPath);
-    const std::string previousStructPath = structIt == returnStructs_.end() ? std::string() : structIt->second;
+    auto structIt = state_.returnStructs.find(def.fullPath);
+    const std::string previousStructPath =
+        structIt == state_.returnStructs.end() ? std::string() : structIt->second;
     if (kind == ReturnKind::Array && !structPath.empty()) {
       if (previousStructPath != structPath) {
-        returnStructs_[def.fullPath] = structPath;
+        state_.returnStructs[def.fullPath] = structPath;
         changed = true;
       }
-    } else if (structIt != returnStructs_.end() && !previousStructPath.empty()) {
-      returnStructs_.erase(structIt);
+    } else if (structIt != state_.returnStructs.end() && !previousStructPath.empty()) {
+      state_.returnStructs.erase(structIt);
       changed = true;
     }
 
-    auto bindingIt = returnBindings_.find(def.fullPath);
+    auto bindingIt = state_.returnBindings.find(def.fullPath);
     if (binding != nullptr && !binding->typeName.empty()) {
       const bool bindingChanged =
-          bindingIt == returnBindings_.end() ||
+          bindingIt == state_.returnBindings.end() ||
           normalizedBindingTypeText(bindingIt->second) != normalizedBindingTypeText(*binding);
       if (bindingChanged) {
-        returnBindings_[def.fullPath] = *binding;
+        state_.returnBindings[def.fullPath] = *binding;
         changed = true;
       }
       return;
     }
-    if (bindingIt != returnBindings_.end()) {
-      returnBindings_.erase(bindingIt);
+    if (bindingIt != state_.returnBindings.end()) {
+      state_.returnBindings.erase(bindingIt);
       changed = true;
     }
   };
@@ -959,7 +969,7 @@ bool SemanticsValidator::inferDefinitionReturnKindGraphStep(const Definition &de
       for (const Expr &stmt : def.statements) {
         if (stmt.kind == Expr::Kind::Call && stmt.name == "return" && stmt.args.size() == 1 &&
             stmt.args.front().kind == Expr::Kind::Call && stmt.args.front().name == "location") {
-          return failExprDiagnostic(
+          return diagnostics_.failExprDiagnostic(
               stmt.args.front(),
               "unable to infer return type on " + def.fullPath +
                   " (location of a Reference parameter has no inferable type; "

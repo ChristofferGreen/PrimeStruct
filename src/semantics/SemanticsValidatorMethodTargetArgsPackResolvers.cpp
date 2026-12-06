@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "SemanticsValidatorMethodTargetResolutionDetail.h"
@@ -19,20 +19,20 @@
 namespace primec::semantics {
 using namespace method_target_detail;
 
-bool SemanticsValidator::resolveCurrentDefinitionParamBinding(
-    const std::string &name, BindingInfo &bindingOut) const {
-  if (currentValidationState_.context.definitionPath.empty()) {
+bool NameResolver::resolveCurrentDefinitionParamBinding(const std::string &name,
+                                                        BindingInfo &bindingOut) const {
+  if (state_.currentValidationState.context.definitionPath.empty()) {
     return false;
   }
-  if (auto paramsIt = paramsByDef_.find(currentValidationState_.context.definitionPath);
-      paramsIt != paramsByDef_.end()) {
+  if (auto paramsIt = state_.paramsByDef.find(state_.currentValidationState.context.definitionPath);
+      paramsIt != state_.paramsByDef.end()) {
     if (const BindingInfo *binding = findParamBinding(paramsIt->second, name)) {
       bindingOut = *binding;
       return true;
     }
   }
-  auto defIt = defMap_.find(currentValidationState_.context.definitionPath);
-  if (defIt == defMap_.end() || defIt->second == nullptr) {
+  auto defIt = state_.defMap.find(state_.currentValidationState.context.definitionPath);
+  if (defIt == state_.defMap.end() || defIt->second == nullptr) {
     return false;
   }
   for (const Expr &param : defIt->second->parameters) {
@@ -43,18 +43,19 @@ bool SemanticsValidator::resolveCurrentDefinitionParamBinding(
     std::string parseError;
     return parseBindingInfo(param,
                             defIt->second->namespacePrefix,
-                            structNames_,
+                            state_.structNames,
                             importAliases_,
                             bindingOut,
                             restrictType,
                             parseError,
-                            &sumNames_);
+                            &state_.sumNames);
   }
   return false;
 }
 
-bool SemanticsValidator::resolveArgsPackCountTarget(
-    const Expr &target, std::string &elemType,
+bool NameResolver::resolveArgsPackCountTarget(
+    const Expr &target,
+    std::string &elemType,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) const {
   elemType.clear();
@@ -81,8 +82,9 @@ bool SemanticsValidator::resolveArgsPackCountTarget(
   return false;
 }
 
-bool SemanticsValidator::resolveArgsPackAccessTarget(
-    const Expr &target, std::string &elemType,
+bool NameResolver::resolveArgsPackAccessTarget(
+    const Expr &target,
+    std::string &elemType,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) const {
   if (resolveArgsPackElementTypeForExpr(target, params, locals, elemType)) {
@@ -96,8 +98,9 @@ bool SemanticsValidator::resolveArgsPackAccessTarget(
          getArgsPackElementType(currentDefBinding, elemType);
 }
 
-bool SemanticsValidator::resolveIndexedArgsPackElementType(
-    const Expr &target, std::string &elemTypeOut,
+bool NameResolver::resolveIndexedArgsPackElementType(
+    const Expr &target,
+    std::string &elemTypeOut,
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) const {
   elemTypeOut.clear();
   std::string accessName;
@@ -109,8 +112,9 @@ bool SemanticsValidator::resolveIndexedArgsPackElementType(
   return accessReceiver != nullptr && resolveArgsPackAccessTarget(*accessReceiver, elemTypeOut);
 }
 
-bool SemanticsValidator::resolveDereferencedIndexedArgsPackElementType(
-    const Expr &target, std::string &elemTypeOut,
+bool NameResolver::resolveDereferencedIndexedArgsPackElementType(
+    const Expr &target,
+    std::string &elemTypeOut,
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) const {
   elemTypeOut.clear();
   if (!isSimpleCallName(target, "dereference") || target.args.size() != 1) {
@@ -122,8 +126,9 @@ bool SemanticsValidator::resolveDereferencedIndexedArgsPackElementType(
          extractWrappedPointeeType(wrappedType, elemTypeOut);
 }
 
-bool SemanticsValidator::resolveWrappedIndexedArgsPackElementType(
-    const Expr &target, std::string &elemTypeOut,
+bool NameResolver::resolveWrappedIndexedArgsPackElementType(
+    const Expr &target,
+    std::string &elemTypeOut,
     const std::function<bool(const Expr &, std::string &)> &resolveArgsPackAccessTarget) const {
   elemTypeOut.clear();
   std::string wrappedType;
@@ -131,9 +136,9 @@ bool SemanticsValidator::resolveWrappedIndexedArgsPackElementType(
          extractWrappedPointeeType(wrappedType, elemTypeOut);
 }
 
-bool SemanticsValidator::extractCollectionElementType(const std::string &typeText,
-                                                       const std::string &expectedBase,
-                                                       std::string &elemTypeOut) const {
+bool NameResolver::extractCollectionElementType(const std::string &typeText,
+                                                const std::string &expectedBase,
+                                                std::string &elemTypeOut) const {
   elemTypeOut.clear();
   std::string base;
   std::string argText;
@@ -152,13 +157,14 @@ bool SemanticsValidator::extractCollectionElementType(const std::string &typeTex
   return true;
 }
 
-bool SemanticsValidator::resolveArgsPackElementMethodTarget(
-    const std::string &elementTypeText, const Expr &receiverExpr,
+bool NameResolver::resolveArgsPackElementMethodTarget(
+    const std::string &elementTypeText,
+    const Expr &receiverExpr,
     const std::string &normalizedMethodName,
     const std::function<bool(const std::string &)> &setCollectionMethodTarget,
-    const std::function<bool(const Expr &, const std::string &)>
-        &setPreferredKeyValueMethodTarget,
-    std::string &resolvedOut, bool &isBuiltinOut) {
+    const std::function<bool(const Expr &, const std::string &)> &setPreferredKeyValueMethodTarget,
+    std::string &resolvedOut,
+    bool &isBuiltinOut) {
   const std::string normalizedElemType = normalizeBindingTypeName(elementTypeText);
   std::string normalizedElemBaseType = normalizedElemType;
   if (!normalizedElemBaseType.empty() && normalizedElemBaseType.front() == '/') {
@@ -221,7 +227,7 @@ bool SemanticsValidator::resolveArgsPackElementMethodTarget(
       return setPreferredKeyValueMethodTarget(receiverExpr, normalizedMethodName);
     case primec::ReceiverElementFamily::File:
       resolvedOut = preferredFileHelperTarget(normalizedMethodName,
-                                             currentValidationState_.context.definitionPath);
+                                              state_.currentValidationState.context.definitionPath);
       isBuiltinOut = (resolvedOut.rfind("/file/", 0) == 0);
       return true;
     case primec::ReceiverElementFamily::Primitive:

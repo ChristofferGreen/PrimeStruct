@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 
 #include <array>
 #include <cctype>
@@ -18,10 +18,11 @@
 
 namespace primec::semantics {
 
-bool SemanticsValidator::resolveCallCollectionTypePath(const Expr &target,
-                                                       const std::vector<ParameterInfo> &params,
-                                                       const std::unordered_map<std::string, BindingInfo> &locals,
-                                                       std::string &typePathOut) {
+bool NameResolver::resolveCallCollectionTypePath(
+    const Expr &target,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    std::string &typePathOut) {
   typePathOut.clear();
   auto explicitCallPath = [&](const Expr &callExpr) -> std::string {
     if (callExpr.kind != Expr::Kind::Call || callExpr.name.empty()) {
@@ -100,7 +101,7 @@ bool SemanticsValidator::resolveCallCollectionTypePath(const Expr &target,
 
   std::string targetTypeText;
   bool inferredNonCollectionTargetType = false;
-  if (inferQueryExprTypeText(target, params, locals, targetTypeText)) {
+  if (host_.inferQueryExprTypeText(target, params, locals, targetTypeText)) {
     const std::string inferred = inferCollectionTypePathFromType(targetTypeText, inferCollectionTypePathFromType);
     if (!inferred.empty()) {
       typePathOut = inferred;
@@ -128,12 +129,9 @@ bool SemanticsValidator::resolveCallCollectionTypePath(const Expr &target,
   }
   auto inferCallArgumentTypeText = [&](const Expr &arg, std::string &typeTextOut) {
     BindingInfo inferredBinding;
-    if (!inferBindingTypeFromInitializer(arg, params, locals, inferredBinding) &&
-        !tryInferBindingTypeFromInitializer(arg,
-                                           params,
-                                           locals,
-                                           inferredBinding,
-                                           hasAnyMathImport())) {
+    if (!host_.inferBindingTypeFromInitializer(arg, params, locals, inferredBinding, nullptr) &&
+        !tryInferBindingTypeFromInitializer(
+            arg, params, locals, inferredBinding, hasAnyMathImport())) {
       return false;
     }
     if (inferredBinding.typeName.empty()) {
@@ -178,8 +176,8 @@ bool SemanticsValidator::resolveCallCollectionTypePath(const Expr &target,
     if (candidatePath->empty()) {
       continue;
     }
-    auto structIt = returnStructs_.find(*candidatePath);
-    if (structIt == returnStructs_.end()) {
+    auto structIt = state_.returnStructs.find(*candidatePath);
+    if (structIt == state_.returnStructs.end()) {
       continue;
     }
     std::string normalized = normalizeCollectionTypePath(structIt->second);
@@ -193,12 +191,12 @@ bool SemanticsValidator::resolveCallCollectionTypePath(const Expr &target,
     if (candidatePath->empty()) {
       continue;
     }
-    auto defIt = defMap_.find(*candidatePath);
-    if (defIt == defMap_.end() || defIt->second == nullptr) {
+    auto defIt = state_.defMap.find(*candidatePath);
+    if (defIt == state_.defMap.end() || defIt->second == nullptr) {
       continue;
     }
     BindingInfo inferredReturn;
-    if (inferDefinitionReturnBinding(*defIt->second, inferredReturn)) {
+    if (host_.inferDefinitionReturnBinding(*defIt->second, inferredReturn)) {
       const std::string inferredReturnTypeText =
           inferredReturn.typeTemplateArg.empty()
               ? inferredReturn.typeName
@@ -226,8 +224,8 @@ bool SemanticsValidator::resolveCallCollectionTypePath(const Expr &target,
   if (inferredDeclaredNonCollectionReturnType) {
     return false;
   }
-  auto kindIt = returnKinds_.find(resolvedTarget);
-  if (kindIt != returnKinds_.end()) {
+  auto kindIt = state_.returnKinds.find(resolvedTarget);
+  if (kindIt != state_.returnKinds.end()) {
     if (kindIt->second == ReturnKind::Array) {
       typePathOut = collection_helpers::kRootedArray;
       return true;
@@ -240,11 +238,12 @@ bool SemanticsValidator::resolveCallCollectionTypePath(const Expr &target,
   return false;
 }
 
-bool SemanticsValidator::resolveCallCollectionTemplateArgs(const Expr &target,
-                                                           const std::string &expectedBase,
-                                                           const std::vector<ParameterInfo> &params,
-                                                           const std::unordered_map<std::string, BindingInfo> &locals,
-                                                           std::vector<std::string> &argsOut) {
+bool NameResolver::resolveCallCollectionTemplateArgs(
+    const Expr &target,
+    const std::string &expectedBase,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    std::vector<std::string> &argsOut) {
   argsOut.clear();
   auto explicitCallPath = [&](const Expr &callExpr) -> std::string {
     if (callExpr.kind != Expr::Kind::Call || callExpr.name.empty()) {
@@ -327,12 +326,9 @@ bool SemanticsValidator::resolveCallCollectionTemplateArgs(const Expr &target,
   };
   auto inferCallArgumentTypeText = [&](const Expr &arg, std::string &typeTextOut) {
     BindingInfo inferredBinding;
-    if (!inferBindingTypeFromInitializer(arg, params, locals, inferredBinding) &&
-        !tryInferBindingTypeFromInitializer(arg,
-                                           params,
-                                           locals,
-                                           inferredBinding,
-                                           hasAnyMathImport())) {
+    if (!host_.inferBindingTypeFromInitializer(arg, params, locals, inferredBinding, nullptr) &&
+        !tryInferBindingTypeFromInitializer(
+            arg, params, locals, inferredBinding, hasAnyMathImport())) {
       return false;
     }
     if (inferredBinding.typeName.empty()) {
@@ -371,7 +367,7 @@ bool SemanticsValidator::resolveCallCollectionTemplateArgs(const Expr &target,
 
   std::string targetTypeText;
   bool inferredNonCollectionTargetType = false;
-  if (inferQueryExprTypeText(target, params, locals, targetTypeText) &&
+  if (host_.inferQueryExprTypeText(target, params, locals, targetTypeText) &&
       extractCollectionArgsFromType(targetTypeText, extractCollectionArgsFromType)) {
     return true;
   }
@@ -458,9 +454,9 @@ bool SemanticsValidator::resolveCallCollectionTemplateArgs(const Expr &target,
     }
     auto inferArgTypeText = [&](const Expr &arg, std::string &typeTextOut) {
       BindingInfo inferredBinding;
-      if (!inferBindingTypeFromInitializer(arg, params, locals, inferredBinding) &&
-          !tryInferBindingTypeFromInitializer(arg, params, locals, inferredBinding,
-                                             hasAnyMathImport())) {
+      if (!host_.inferBindingTypeFromInitializer(arg, params, locals, inferredBinding, nullptr) &&
+          !tryInferBindingTypeFromInitializer(
+              arg, params, locals, inferredBinding, hasAnyMathImport())) {
         return false;
       }
       if (inferredBinding.typeName.empty()) {
@@ -495,12 +491,12 @@ bool SemanticsValidator::resolveCallCollectionTemplateArgs(const Expr &target,
     if (candidatePath->empty()) {
       continue;
     }
-    auto defIt = defMap_.find(*candidatePath);
-    if (defIt == defMap_.end() || defIt->second == nullptr) {
+    auto defIt = state_.defMap.find(*candidatePath);
+    if (defIt == state_.defMap.end() || defIt->second == nullptr) {
       continue;
     }
     BindingInfo inferredReturn;
-    if (inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
+    if (host_.inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
         extractCollectionArgsFromBinding(inferredReturn)) {
       return true;
     }

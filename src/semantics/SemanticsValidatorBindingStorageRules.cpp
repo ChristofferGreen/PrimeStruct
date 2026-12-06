@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerStatements.h"
+#include "TypeCheckerInference.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
@@ -16,7 +17,7 @@ using namespace statementBindingsHelpers;
 
 // The rule that settles the borrow, pointer and restrict facts of a binding.
 
-PhaseStatus SemanticsValidator::resolveBindingStorageRoots(BindingContext &ctx) {
+PhaseStatus TypeCheckerStatements::resolveBindingStorageRoots(BindingContext &ctx) {
   std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
   const Expr &stmt = ctx.stmt;
   const std::string &namespacePrefix = ctx.namespacePrefix;
@@ -44,7 +45,8 @@ PhaseStatus SemanticsValidator::resolveBindingStorageRoots(BindingContext &ctx) 
       return ctx.done(failBindingDiagnostic(ctx, "uninitialized does not accept arguments"));
     }
     if (initializer.templateArgs.size() != 1 ||
-        !errorTypesMatch(info.typeTemplateArg, initializer.templateArgs.front(), namespacePrefix)) {
+        !inference_.errorTypesMatch(
+            info.typeTemplateArg, initializer.templateArgs.front(), namespacePrefix)) {
       return ctx.done(failBindingDiagnostic(ctx, "uninitialized initializer type mismatch"));
     }
   }
@@ -72,10 +74,10 @@ PhaseStatus SemanticsValidator::resolveBindingStorageRoots(BindingContext &ctx) 
     if (resolvePointerRoot(ctx, initializer, pointerRoot)) {
       info.referenceRoot = std::move(pointerRoot);
     }
-    if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, error_)) {
+    if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, diagnostics_.error())) {
       return ctx.done(false);
     }
-    insertLocalBinding(locals, stmt.name, std::move(info));
+    inference_.insertLocalBinding(locals, stmt.name, std::move(info));
     return ctx.done(true);
   }
   return PhaseStatus::Continue;

@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
+#include "BorrowChecker.h"
 #include "primec/support/BuiltinGenericTypes.h"
 #include "primec/support/Hash.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
@@ -10,7 +12,7 @@
 
 namespace primec::semantics {
 
-uint64_t SemanticsValidator::exprMemoFingerprint(const Expr &expr) {
+uint64_t TypeCheckerInference::exprMemoFingerprint(const Expr &expr) {
   uint64_t hash = 0xcbf29ce484222325ULL;
   auto mix = [&](uint64_t value) {
     hash ^= value + 0x9e3779b97f4a7c15ULL + (hash << 6) + (hash >> 2);
@@ -30,14 +32,15 @@ uint64_t SemanticsValidator::exprMemoFingerprint(const Expr &expr) {
   return hash;
 }
 
-ReturnKind SemanticsValidator::inferExprReturnKind(const Expr &expr,
-                                                   const std::vector<ParameterInfo> &params,
-                                                   const std::unordered_map<std::string, BindingInfo> &locals) {
-  const uint64_t localsRevision = currentLocalBindingMemoRevision(&locals);
+ReturnKind TypeCheckerInference::inferExprReturnKind(
+    const Expr &expr,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals) {
+  const uint64_t localsRevision = state_.currentLocalBindingMemoRevision(&locals);
   const ExprReturnKindMemoKey memoKey{
       &expr,
-      currentDefinitionContext_,
-      currentExecutionContext_,
+      diagnostics_.currentDefinition(),
+      diagnostics_.currentExecution(),
       params.empty() ? nullptr : params.data(),
       params.size(),
       &locals,
@@ -50,16 +53,17 @@ ReturnKind SemanticsValidator::inferExprReturnKind(const Expr &expr,
     return memoIt->second.kind;
   }
   const ReturnKind inferred = [&]() {
-    SuppressTaskHandleRecordingScope suppressTasks(currentValidationState_.borrowState);
+    SuppressTaskHandleRecordingScope suppressTasks(state_.currentValidationState.borrowState);
     return inferExprReturnKindImpl(expr, params, locals);
   }();
   inferExprReturnKindMemo_[memoKey] = ExprReturnKindMemoValue{inferred, localsRevision, fingerprint};
   return inferred;
 }
 
-ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
-                                                       const std::vector<ParameterInfo> &params,
-                                                       const std::unordered_map<std::string, BindingInfo> &locals) {
+ReturnKind TypeCheckerInference::inferExprReturnKindImpl(
+    const Expr &expr,
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals) {
   auto bindingTypeText = [](const BindingInfo &binding) {
     if (binding.typeTemplateArg.empty()) {
       return binding.typeName;
@@ -91,7 +95,7 @@ ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
   if (const std::string removedRootMapDiagnostic =
           removedRootMapMethodDiagnostic(expr);
       !removedRootMapDiagnostic.empty()) {
-    (void)failExprDiagnostic(expr, removedRootMapDiagnostic);
+    (void)diagnostics_.failExprDiagnostic(expr, removedRootMapDiagnostic);
     return ReturnKind::Unknown;
   }
   if (expr.kind == Expr::Kind::Name) {
@@ -135,7 +139,7 @@ ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
     return returnKindForTypeName(bindingTypeText(it->second));
   }
   if (expr.kind == Expr::Kind::Name &&
-      isBuiltinMathConstant(expr.name, allowMathBareName(expr.name))) {
+      isBuiltinMathConstant(expr.name, nameResolver_.allowMathBareName(expr.name))) {
     return ReturnKind::Float64;
   }
   if (expr.kind == Expr::Kind::Call) {
@@ -184,14 +188,14 @@ ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
             out << canonicalVectorTypeIdentityPrefix()
                 << "Vector__t" << std::hex << hash;
             const std::string path = out.str();
-            if (structNames_.count(path) == 0) {
+            if (state_.structNames.count(path) == 0) {
               return false;
             }
             structPathOut = path;
             return true;
           };
           if (!lookupTypeName.empty() && lookupTypeName[0] == '/') {
-            if (structNames_.count(lookupTypeName) > 0) {
+            if (state_.structNames.count(lookupTypeName) > 0) {
               structPathOut = lookupTypeName;
               return true;
             }
@@ -201,7 +205,7 @@ ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
           while (true) {
             if (!current.empty()) {
               std::string scoped = current + "/" + lookupTypeName;
-              if (structNames_.count(scoped) > 0) {
+              if (state_.structNames.count(scoped) > 0) {
                 structPathOut = scoped;
                 return true;
               }
@@ -209,14 +213,14 @@ ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
                 const size_t start = current.size() - lookupTypeName.size();
                 if (start > 0 && current[start - 1] == '/' &&
                     current.compare(start, lookupTypeName.size(), lookupTypeName) == 0 &&
-                    structNames_.count(current) > 0) {
+                    state_.structNames.count(current) > 0) {
                   structPathOut = current;
                   return true;
                 }
               }
             } else {
               std::string root = "/" + lookupTypeName;
-              if (structNames_.count(root) > 0) {
+              if (state_.structNames.count(root) > 0) {
                 structPathOut = root;
                 return true;
               }
@@ -231,8 +235,9 @@ ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
               current.erase(slash);
             }
           }
-          auto importIt = importAliases_.find(lookupTypeName);
-          if (importIt != importAliases_.end() && structNames_.count(importIt->second) > 0) {
+          auto importIt = nameResolver_.importAliases().find(lookupTypeName);
+          if (importIt != nameResolver_.importAliases().end() &&
+              state_.structNames.count(importIt->second) > 0) {
             structPathOut = importIt->second;
             return true;
           }
@@ -271,9 +276,10 @@ ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
             // but the query type of the element is its struct.
             std::string elementType;
             if (inferQueryExprTypeText(receiver, params, locals, elementType) && !elementType.empty()) {
-              const std::string scope = !receiver.namespacePrefix.empty() || currentDefinitionContext_ == nullptr
-                                            ? receiver.namespacePrefix
-                                            : currentDefinitionContext_->fullPath;
+              const std::string scope =
+                  !receiver.namespacePrefix.empty() || diagnostics_.currentDefinition() == nullptr
+                      ? receiver.namespacePrefix
+                      : diagnostics_.currentDefinition()->fullPath;
               (void)resolveStructPathFromType(elementType, scope, structPath);
             }
           }
@@ -285,8 +291,8 @@ ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
           }
           return ReturnKind::Unknown;
         }
-        auto defIt = defMap_.find(structPath);
-        if (defIt == defMap_.end() || !defIt->second) {
+        auto defIt = state_.defMap.find(structPath);
+        if (defIt == state_.defMap.end() || !defIt->second) {
           return ReturnKind::Unknown;
         }
         const Definition *structDefinition = defIt->second;
@@ -358,7 +364,8 @@ ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
         }
       }
     }
-    const std::string resolvedCalleePath = preferVectorStdlibHelperPath(resolveCalleePath(expr));
+    const std::string resolvedCalleePath =
+        nameResolver_.preferVectorStdlibHelperPath(nameResolver_.resolveCalleePath(expr));
     // `File<Mode>(path)` is the builtin handle even next to a user struct named `File`, so the struct's return
     // kind does not describe it.
     if (!expr.isMethodCall && isSimpleCallName(expr, "File") &&
@@ -366,7 +373,8 @@ ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
       return ReturnKind::Unknown;
     }
     std::string collection;
-    if (defMap_.find(resolvedCalleePath) == defMap_.end() && getBuiltinCollectionName(expr, collection)) {
+    if (state_.defMap.find(resolvedCalleePath) == state_.defMap.end() &&
+        getBuiltinCollectionName(expr, collection)) {
       if ((collection == "array" || collection == "vector" || collection == "soa") &&
           expr.templateArgs.size() == 1) {
         return ReturnKind::Array;
@@ -382,7 +390,8 @@ ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
     }
     const BuiltinCollectionDispatchResolverAdapters builtinCollectionDispatchResolverAdapters;
     const BuiltinCollectionDispatchResolvers builtinCollectionDispatchResolvers =
-        makeBuiltinCollectionDispatchResolvers(params, locals, builtinCollectionDispatchResolverAdapters);
+        nameResolver_.makeBuiltinCollectionDispatchResolvers(
+            params, locals, builtinCollectionDispatchResolverAdapters);
     if (expr.kind == Expr::Kind::Call && !expr.isMethodCall && !expr.args.empty()) {
       std::string builtinArgsPackAccessHelperName;
       if (getBuiltinArrayAccessName(expr, builtinArgsPackAccessHelperName)) {
@@ -408,9 +417,9 @@ ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
           // path (e.g. a user-declared root `at(...)` fallback with a
           // completely different signature), and its declared return kind
           // must not be used for this access.
-          const auto argsPackCandidateParamsIt = paramsByDef_.find(resolvedCalleePath);
+          const auto argsPackCandidateParamsIt = state_.paramsByDef.find(resolvedCalleePath);
           const bool candidateAcceptsArgsPack =
-              argsPackCandidateParamsIt != paramsByDef_.end() &&
+              argsPackCandidateParamsIt != state_.paramsByDef.end() &&
               !argsPackCandidateParamsIt->second.empty() &&
               normalizeBindingTypeName(
                   argsPackCandidateParamsIt->second.front().binding.typeName) == "args";
@@ -420,22 +429,25 @@ ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
         }
       }
     }
-    auto resolveMethodCallPath = [&](const std::string &methodName, std::string &resolvedOut) -> bool {
-      return resolveInferMethodCallPath(expr, params, locals, methodName, resolvedOut);
+    auto resolveMethodCallPath = [&](const std::string &methodName,
+                                     std::string &resolvedOut) -> bool {
+      return nameResolver_.resolveInferMethodCallPath(
+          expr, params, locals, methodName, resolvedOut);
     };
     auto resolveArgsPackCountTarget = [&](const Expr &target, std::string &elemType) -> bool {
-      return resolveInferArgsPackCountTarget(params, locals, target, elemType);
+      return nameResolver_.resolveInferArgsPackCountTarget(params, locals, target, elemType);
     };
-    auto inferResolvedPathReturnKind = [&](const std::string &resolvedPath, ReturnKind &kindOut) -> bool {
-      auto methodIt = defMap_.find(resolvedPath);
-      if (methodIt == defMap_.end()) {
+    auto inferResolvedPathReturnKind = [&](const std::string &resolvedPath,
+                                           ReturnKind &kindOut) -> bool {
+      auto methodIt = state_.defMap.find(resolvedPath);
+      if (methodIt == state_.defMap.end()) {
         return false;
       }
       if (!ensureDefinitionReturnKindReady(*methodIt->second)) {
         return false;
       }
-      auto kindIt = returnKinds_.find(resolvedPath);
-      if (kindIt == returnKinds_.end()) {
+      auto kindIt = state_.returnKinds.find(resolvedPath);
+      if (kindIt == state_.returnKinds.end()) {
         return false;
       }
       kindOut = kindIt->second;

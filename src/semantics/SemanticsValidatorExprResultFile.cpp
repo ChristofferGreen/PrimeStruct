@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "primec/support/CollectionHelperNames.h"
 
 #include <string>
@@ -24,7 +26,7 @@ std::string_view normalizeFileBuiltinHelperName(std::string_view helperName) {
 
 } // namespace
 
-bool SemanticsValidator::validateExprResultFileBuiltins(
+bool TypeCheckerExprs::validateExprResultFileBuiltins(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -33,7 +35,7 @@ bool SemanticsValidator::validateExprResultFileBuiltins(
     const ExprResultFileBuiltinContext &context,
     bool &handledOut) {
   auto failResultFileDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   handledOut = false;
   auto isMutableBinding = [&](const std::string &name) -> bool {
@@ -61,20 +63,21 @@ bool SemanticsValidator::validateExprResultFileBuiltins(
     if (arg.kind == Expr::Kind::StringLiteral) {
       return true;
     }
-    if (inferExprReturnKind(arg, params, locals) == ReturnKind::String) {
+    if (inference_.inferExprReturnKind(arg, params, locals) == ReturnKind::String) {
       return true;
     }
     std::string collectionTypePath;
     return arg.kind == Expr::Kind::Call &&
-           resolveCallCollectionTypePath(arg, params, locals, collectionTypePath) &&
-           collection_helpers::isCollectionFamilyRoot(collectionTypePath, collection_helpers::CollectionFamily::String);
+           nameResolver_.resolveCallCollectionTypePath(arg, params, locals, collectionTypePath) &&
+           collection_helpers::isCollectionFamilyRoot(collectionTypePath,
+                                                      collection_helpers::CollectionFamily::String);
   };
   auto isStringExpr = [&](const Expr &arg) -> bool {
     return context.isStringExpr != nullptr ? context.isStringExpr(arg)
                                            : defaultIsStringExpr(arg);
   };
   auto isIntegerExpr = [&](const Expr &arg) -> bool {
-    ReturnKind kind = inferExprReturnKind(arg, params, locals);
+    ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
     if (kind == ReturnKind::Int || kind == ReturnKind::Int64 || (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8)) {
       return true;
     }
@@ -180,7 +183,8 @@ bool SemanticsValidator::validateExprResultFileBuiltins(
       return false;
     }
     ResultTypeInfo argResult;
-    if (!resolveResultTypeForExpr(expr.args[1], params, locals, argResult) || !argResult.isResult) {
+    if (!inference_.resolveResultTypeForExpr(expr.args[1], params, locals, argResult) ||
+        !argResult.isResult) {
       return failResultFileDiagnostic("Result.error requires Result argument");
     }
     return true;
@@ -204,7 +208,8 @@ bool SemanticsValidator::validateExprResultFileBuiltins(
       return false;
     }
     ResultTypeInfo argResult;
-    if (!resolveResultTypeForExpr(expr.args[1], params, locals, argResult) || !argResult.isResult) {
+    if (!inference_.resolveResultTypeForExpr(expr.args[1], params, locals, argResult) ||
+        !argResult.isResult) {
       return failResultFileDiagnostic("Result.why requires Result argument");
     }
     return true;
@@ -228,7 +233,8 @@ bool SemanticsValidator::validateExprResultFileBuiltins(
       return false;
     }
     ResultTypeInfo argResult;
-    if (!resolveResultTypeForExpr(expr.args[1], params, locals, argResult) || !argResult.isResult) {
+    if (!inference_.resolveResultTypeForExpr(expr.args[1], params, locals, argResult) ||
+        !argResult.isResult) {
       return failResultFileDiagnostic("Result." + expr.name + " requires Result argument");
     }
     if (!argResult.hasValue) {
@@ -265,14 +271,17 @@ bool SemanticsValidator::validateExprResultFileBuiltins(
     }
     ResultTypeInfo leftResult;
     ResultTypeInfo rightResult;
-    if (!resolveResultTypeForExpr(expr.args[1], params, locals, leftResult) || !leftResult.isResult ||
-        !resolveResultTypeForExpr(expr.args[2], params, locals, rightResult) || !rightResult.isResult) {
+    if (!inference_.resolveResultTypeForExpr(expr.args[1], params, locals, leftResult) ||
+        !leftResult.isResult ||
+        !inference_.resolveResultTypeForExpr(expr.args[2], params, locals, rightResult) ||
+        !rightResult.isResult) {
       return failResultFileDiagnostic("Result.map2 requires Result arguments");
     }
     if (!leftResult.hasValue || !rightResult.hasValue) {
       return failResultFileDiagnostic("Result.map2 requires value Results");
     }
-    if (!errorTypesMatch(leftResult.errorType, rightResult.errorType, expr.namespacePrefix)) {
+    if (!inference_.errorTypesMatch(
+            leftResult.errorType, rightResult.errorType, expr.namespacePrefix)) {
       return failResultFileDiagnostic("Result.map2 requires matching error types");
     }
     if (!expr.args[3].isLambda) {
@@ -353,7 +362,7 @@ bool SemanticsValidator::validateExprResultFileBuiltins(
       if (isStringExpr(arg)) {
         return true;
       }
-      ReturnKind kind = inferExprReturnKind(arg, params, locals);
+      ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
       if (kind == ReturnKind::Int || kind == ReturnKind::Int64 || (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8) ||
           kind == ReturnKind::Bool) {
         return true;
@@ -379,7 +388,7 @@ bool SemanticsValidator::validateExprResultFileBuiltins(
       }
       if (arg.kind == Expr::Kind::Call) {
         std::string builtinName;
-        if (defMap_.find(resolveCalleePath(arg)) == defMap_.end() &&
+        if (state_.defMap.find(nameResolver_.resolveCalleePath(arg)) == state_.defMap.end() &&
             getBuiltinCollectionName(arg, builtinName)) {
           return false;
         }
@@ -387,7 +396,7 @@ bool SemanticsValidator::validateExprResultFileBuiltins(
       return false;
     };
     auto isIntegerOrBoolExpr = [&](const Expr &arg) -> bool {
-      ReturnKind kind = inferExprReturnKind(arg, params, locals);
+      ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
       if (kind == ReturnKind::Int || kind == ReturnKind::Int64 || (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8) ||
           kind == ReturnKind::Bool) {
         return true;
@@ -482,7 +491,8 @@ bool SemanticsValidator::validateExprResultFileBuiltins(
       bool ok = false;
       if (expr.args[1].kind == Expr::Kind::Call) {
         std::string collection;
-        if (defMap_.find(resolveCalleePath(expr.args[1])) == defMap_.end() &&
+        if (state_.defMap.find(nameResolver_.resolveCalleePath(expr.args[1])) ==
+                state_.defMap.end() &&
             getBuiltinCollectionName(expr.args[1], collection) && collection == "array") {
           ok = true;
         }

@@ -1,11 +1,12 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "TypeCheckerInference.h"
 #include "SemanticsValidatorExprNumericInternal.h"
 
 namespace primec::semantics {
 
-bool SemanticsValidator::isNumericExpr(const std::vector<ParameterInfo> &params,
-                                      const std::unordered_map<std::string, BindingInfo> &locals,
-                                      const Expr &expr) {
+bool TypeCheckerExprs::isNumericExpr(const std::vector<ParameterInfo> &params,
+                                     const std::unordered_map<std::string, BindingInfo> &locals,
+                                     const Expr &expr) {
   auto returnKindForBinding = [&](const BindingInfo &binding) -> ReturnKind {
     if (binding.typeName == "Reference") {
       std::string base;
@@ -21,7 +22,7 @@ bool SemanticsValidator::isNumericExpr(const std::vector<ParameterInfo> &params,
     return returnKindForTypeName(binding.typeName);
   };
 
-  ReturnKind kind = inferExprReturnKind(expr, params, locals);
+  ReturnKind kind = inference_.inferExprReturnKind(expr, params, locals);
   const bool isSoftware = kind == ReturnKind::Integer || kind == ReturnKind::Decimal || kind == ReturnKind::Complex;
   if (kind == ReturnKind::Int || kind == ReturnKind::Int64 || (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8) ||
       kind == ReturnKind::Float32 || kind == ReturnKind::Float64 || isSoftware) {
@@ -59,9 +60,9 @@ bool SemanticsValidator::isNumericExpr(const std::vector<ParameterInfo> &params,
   return false;
 }
 
-bool SemanticsValidator::isFloatExpr(const std::vector<ParameterInfo> &params,
-                                    const std::unordered_map<std::string, BindingInfo> &locals,
-                                    const Expr &expr) {
+bool TypeCheckerExprs::isFloatExpr(const std::vector<ParameterInfo> &params,
+                                   const std::unordered_map<std::string, BindingInfo> &locals,
+                                   const Expr &expr) {
   auto returnKindForBinding = [&](const BindingInfo &binding) -> ReturnKind {
     if (binding.typeName == "Reference") {
       std::string base;
@@ -77,7 +78,7 @@ bool SemanticsValidator::isFloatExpr(const std::vector<ParameterInfo> &params,
     return returnKindForTypeName(binding.typeName);
   };
 
-  ReturnKind kind = inferExprReturnKind(expr, params, locals);
+  ReturnKind kind = inference_.inferExprReturnKind(expr, params, locals);
   if (kind == ReturnKind::Float32 || kind == ReturnKind::Float64 || kind == ReturnKind::Decimal) {
     return true;
   }
@@ -114,9 +115,10 @@ bool SemanticsValidator::isFloatExpr(const std::vector<ParameterInfo> &params,
   return false;
 }
 
-bool SemanticsValidator::isComparisonOperand(const std::vector<ParameterInfo> &params,
-                                             const std::unordered_map<std::string, BindingInfo> &locals,
-                                             const Expr &expr) {
+bool TypeCheckerExprs::isComparisonOperand(
+    const std::vector<ParameterInfo> &params,
+    const std::unordered_map<std::string, BindingInfo> &locals,
+    const Expr &expr) {
   auto returnKindForBinding = [&](const BindingInfo &binding) -> ReturnKind {
     if (binding.typeName == "Reference") {
       std::string base;
@@ -132,7 +134,7 @@ bool SemanticsValidator::isComparisonOperand(const std::vector<ParameterInfo> &p
     return returnKindForTypeName(binding.typeName);
   };
 
-  ReturnKind kind = inferExprReturnKind(expr, params, locals);
+  ReturnKind kind = inference_.inferExprReturnKind(expr, params, locals);
   if (kind == ReturnKind::Bool || kind == ReturnKind::Int || kind == ReturnKind::Int64 || (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8) ||
       kind == ReturnKind::Float32 || kind == ReturnKind::Float64 || kind == ReturnKind::Integer ||
       kind == ReturnKind::Decimal || kind == ReturnKind::Complex) {
@@ -170,29 +172,30 @@ bool SemanticsValidator::isComparisonOperand(const std::vector<ParameterInfo> &p
   return false;
 }
 
-std::string SemanticsValidator::inferMatrixQuaternionTypePath(
+std::string TypeCheckerExprs::inferMatrixQuaternionTypePath(
     const Expr &expr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) {
-  std::string typePath = inferStructReturnPath(expr, params, locals);
+  std::string typePath = inference_.inferStructReturnPath(expr, params, locals);
   if (!detail::isMatrixQuaternionTypePath(typePath)) {
     return "";
   }
   return typePath;
 }
 
-std::string SemanticsValidator::inferVectorTypePath(const Expr &expr,
-                                                    const std::vector<ParameterInfo> &params,
-                                                    const std::unordered_map<std::string, BindingInfo> &locals) {
-  std::string typePath = inferStructReturnPath(expr, params, locals);
+std::string
+TypeCheckerExprs::inferVectorTypePath(const Expr &expr,
+                                      const std::vector<ParameterInfo> &params,
+                                      const std::unordered_map<std::string, BindingInfo> &locals) {
+  std::string typePath = inference_.inferStructReturnPath(expr, params, locals);
   if (!detail::isVectorTypePath(typePath)) {
     return "";
   }
   return typePath;
 }
 
-bool SemanticsValidator::isImplicitMatrixQuaternionConversion(const std::string &expectedTypePath,
-                                                              const std::string &actualTypePath) const {
+bool TypeCheckerExprs::isImplicitMatrixQuaternionConversion(
+    const std::string &expectedTypePath, const std::string &actualTypePath) const {
   return !expectedTypePath.empty() && !actualTypePath.empty() && expectedTypePath != actualTypePath &&
          detail::isMatrixQuaternionConversionTypePath(expectedTypePath) &&
          detail::isMatrixQuaternionConversionTypePath(actualTypePath) &&
@@ -200,14 +203,13 @@ bool SemanticsValidator::isImplicitMatrixQuaternionConversion(const std::string 
           detail::isMatrixQuaternionTypePath(actualTypePath));
 }
 
-std::string SemanticsValidator::implicitMatrixQuaternionConversionDiagnostic(
-    const std::string &expectedTypePath,
-    const std::string &actualTypePath) const {
+std::string TypeCheckerExprs::implicitMatrixQuaternionConversionDiagnostic(
+    const std::string &expectedTypePath, const std::string &actualTypePath) const {
   return "implicit matrix/quaternion family conversion requires explicit helper: expected " + expectedTypePath +
          " got " + actualTypePath;
 }
 
-bool SemanticsValidator::resolveReflectedStructEqualityHelperPath(
+bool TypeCheckerExprs::resolveReflectedStructEqualityHelperPath(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -222,20 +224,18 @@ bool SemanticsValidator::resolveReflectedStructEqualityHelperPath(
   }
   const std::string generatorName = isEqual ? "Equal" : "NotEqual";
 
-  auto *mutableSelf = const_cast<SemanticsValidator *>(this);
-  const std::string leftStructPath =
-      mutableSelf->inferStructReturnPath(expr.args[0], params, locals);
+  const std::string leftStructPath = inference_.inferStructReturnPath(expr.args[0], params, locals);
   if (leftStructPath.empty()) {
     return false;
   }
   const std::string rightStructPath =
-      mutableSelf->inferStructReturnPath(expr.args[1], params, locals);
+      inference_.inferStructReturnPath(expr.args[1], params, locals);
   if (rightStructPath.empty() || rightStructPath != leftStructPath) {
     return false;
   }
 
-  const auto structIt = defMap_.find(leftStructPath);
-  if (structIt == defMap_.end() || structIt->second == nullptr) {
+  const auto structIt = state_.defMap.find(leftStructPath);
+  if (structIt == state_.defMap.end() || structIt->second == nullptr) {
     return false;
   }
 
@@ -259,7 +259,7 @@ bool SemanticsValidator::resolveReflectedStructEqualityHelperPath(
   }
 
   const std::string helperPath = leftStructPath + "/" + generatorName;
-  if (defMap_.count(helperPath) == 0 && paramsByDef_.count(helperPath) == 0) {
+  if (state_.defMap.count(helperPath) == 0 && state_.paramsByDef.count(helperPath) == 0) {
     return false;
   }
 

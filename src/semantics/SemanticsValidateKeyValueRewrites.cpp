@@ -24,7 +24,6 @@
 #include "SemanticsHelpers.h"
 #include "SemanticsValidationBenchmarkOrchestration.h"
 #include "SemanticsValidationPublicationOrchestration.h"
-#include "SemanticsValidator.h"
 #include "TypeResolutionGraphPreparation.h"
 
 #include <algorithm>

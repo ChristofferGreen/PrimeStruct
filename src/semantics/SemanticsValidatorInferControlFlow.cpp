@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
+#include "NameResolver.h"
 
 #include <optional>
 
@@ -41,7 +42,7 @@ ReturnKind combineNumericReturnKinds(ReturnKind left, ReturnKind right) {
 
 } // namespace
 
-ReturnKind SemanticsValidator::inferControlFlowExprReturnKind(
+ReturnKind TypeCheckerInference::inferControlFlowExprReturnKind(
     const Expr &expr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
@@ -51,7 +52,7 @@ ReturnKind SemanticsValidator::inferControlFlowExprReturnKind(
   if (isMatchCall(expr)) {
     handled = true;
     Expr expanded;
-    if (!lowerMatchToIf(expr, expanded, error_)) {
+    if (!lowerMatchToIf(expr, expanded, diagnostics_.error())) {
       return ReturnKind::Unknown;
     }
     return inferExprReturnKind(expanded, params, locals);
@@ -59,7 +60,7 @@ ReturnKind SemanticsValidator::inferControlFlowExprReturnKind(
 
   if (isPickCall(expr)) {
     handled = true;
-    return inferPickExprReturnKind(expr, params, locals);
+    return host_.inferPickExprReturnKind(expr, params, locals);
   }
 
   if (isIfCall(expr) && expr.args.size() == 3) {
@@ -68,10 +69,10 @@ ReturnKind SemanticsValidator::inferControlFlowExprReturnKind(
     auto inferBlockEnvelopeValue = [&](const Expr &candidate,
                                        ReturnKind &kindOut) -> bool {
       kindOut = ReturnKind::Unknown;
-      if (!isEnvelopeValueExpr(candidate, true)) {
+      if (!nameResolver_.isEnvelopeValueExpr(candidate, true)) {
         return false;
       }
-      LocalBindingScope branchScope(*this, branchLocals);
+      LocalBindingScope branchScope(state_, branchLocals);
       const Expr *valueExpr = nullptr;
       bool sawReturn = false;
       for (const auto &bodyExpr : candidate.bodyArguments) {
@@ -84,8 +85,14 @@ ReturnKind SemanticsValidator::inferControlFlowExprReturnKind(
         if (bodyExpr.isBinding) {
           BindingInfo binding;
           std::optional<std::string> restrictType;
-          if (!parseBindingInfo(bodyExpr, candidate.namespacePrefix, structNames_, importAliases_, binding, restrictType,
-                                error_, &sumNames_)) {
+          if (!parseBindingInfo(bodyExpr,
+                                candidate.namespacePrefix,
+                                state_.structNames,
+                                nameResolver_.importAliases(),
+                                binding,
+                                restrictType,
+                                diagnostics_.error(),
+                                &state_.sumNames)) {
             return false;
           }
           const bool hasExplicitType = hasExplicitBindingTypeTransform(bodyExpr);
@@ -129,9 +136,9 @@ ReturnKind SemanticsValidator::inferControlFlowExprReturnKind(
   }
 
   if (isBlockCall(expr) && expr.hasBodyArguments) {
-    const std::string resolved = resolveCalleePath(expr);
-    if (defMap_.find(resolved) == defMap_.end() && expr.args.empty() && expr.templateArgs.empty() &&
-        !hasNamedArguments(expr.argNames)) {
+    const std::string resolved = nameResolver_.resolveCalleePath(expr);
+    if (state_.defMap.find(resolved) == state_.defMap.end() && expr.args.empty() &&
+        expr.templateArgs.empty() && !hasNamedArguments(expr.argNames)) {
       handled = true;
       if (expr.bodyArguments.empty()) {
         return ReturnKind::Unknown;
@@ -143,8 +150,14 @@ ReturnKind SemanticsValidator::inferControlFlowExprReturnKind(
         if (bodyExpr.isBinding) {
           BindingInfo info;
           std::optional<std::string> restrictType;
-          if (!parseBindingInfo(bodyExpr, bodyExpr.namespacePrefix, structNames_, importAliases_, info, restrictType,
-                                error_, &sumNames_)) {
+          if (!parseBindingInfo(bodyExpr,
+                                bodyExpr.namespacePrefix,
+                                state_.structNames,
+                                nameResolver_.importAliases(),
+                                info,
+                                restrictType,
+                                diagnostics_.error(),
+                                &state_.sumNames)) {
             return ReturnKind::Unknown;
           }
           if (!hasExplicitBindingTypeTransform(bodyExpr) && bodyExpr.args.size() == 1) {

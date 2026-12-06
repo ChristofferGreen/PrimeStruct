@@ -1,4 +1,7 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerStatements.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
+#include "TypeCheckerExprs.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 
 #include <string_view>
@@ -15,14 +18,14 @@ bool isStdlibBufferStoreWrapperDefinitionPath(std::string_view path) {
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validatePathSpaceComputeBuiltinStatement(
+bool TypeCheckerStatements::validatePathSpaceComputeBuiltinStatement(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &stmt,
     bool &handled) {
   handled = false;
   auto failStatementDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(stmt, std::move(message));
+    return diagnostics_.failExprDiagnostic(stmt, std::move(message));
   };
 
   auto isIntegerKind = [&](ReturnKind kind) -> bool {
@@ -50,7 +53,7 @@ bool SemanticsValidator::validatePathSpaceComputeBuiltinStatement(
     }
     if (arg.kind == Expr::Kind::Call) {
       std::string collection;
-      if (defMap_.find(resolveCalleePath(arg)) != defMap_.end()) {
+      if (state_.defMap.find(nameResolver_.resolveCalleePath(arg)) != state_.defMap.end()) {
         return false;
       }
       if (getBuiltinCollectionName(arg, collection) && collection == "array" && arg.templateArgs.size() == 1) {
@@ -182,7 +185,7 @@ bool SemanticsValidator::validatePathSpaceComputeBuiltinStatement(
 
   if (isSimpleCallName(stmt, "dispatch")) {
     handled = true;
-    if (currentValidationState_.context.definitionIsCompute) {
+    if (state_.currentValidationState.context.definitionIsCompute) {
       return failStatementDiagnostic("dispatch is not allowed in compute definitions");
     }
     if (!effectChecker_.requireEffect("gpu_dispatch", effectCallerContext())) {
@@ -204,9 +207,9 @@ bool SemanticsValidator::validatePathSpaceComputeBuiltinStatement(
       return failStatementDiagnostic("dispatch requires kernel name as first argument");
     }
     const Expr &kernelExpr = stmt.args.front();
-    const std::string kernelPath = resolveCalleePath(kernelExpr);
-    auto defIt = defMap_.find(kernelPath);
-    if (defIt == defMap_.end()) {
+    const std::string kernelPath = nameResolver_.resolveCalleePath(kernelExpr);
+    auto defIt = state_.defMap.find(kernelPath);
+    if (defIt == state_.defMap.end()) {
       return failStatementDiagnostic("unknown kernel: " + kernelPath);
     }
     bool isCompute = false;
@@ -220,15 +223,15 @@ bool SemanticsValidator::validatePathSpaceComputeBuiltinStatement(
       return failStatementDiagnostic("dispatch requires compute definition: " + kernelPath);
     }
     for (size_t i = 1; i <= 3; ++i) {
-      if (!validateExpr(params, locals, stmt.args[i])) {
+      if (!exprs_.validateExpr(params, locals, stmt.args[i])) {
         return false;
       }
-      ReturnKind dimKind = inferExprReturnKind(stmt.args[i], params, locals);
+      ReturnKind dimKind = inference_.inferExprReturnKind(stmt.args[i], params, locals);
       if (!isIntegerKind(dimKind)) {
         return failStatementDiagnostic("dispatch dimensions require integer expressions");
       }
     }
-    const auto &kernelParams = paramsByDef_[kernelPath];
+    const auto &kernelParams = state_.paramsByDef[kernelPath];
     size_t trailingArgsPackIndex = kernelParams.size();
     const bool hasTrailingArgsPack = findTrailingArgsPackParameter(kernelParams, trailingArgsPackIndex, nullptr);
     const size_t minDispatchArgs = (hasTrailingArgsPack ? trailingArgsPackIndex : kernelParams.size()) + 4;
@@ -237,7 +240,7 @@ bool SemanticsValidator::validatePathSpaceComputeBuiltinStatement(
       return failStatementDiagnostic("dispatch argument count mismatch for " + kernelPath);
     }
     for (size_t i = 4; i < stmt.args.size(); ++i) {
-      if (!validateExpr(params, locals, stmt.args[i])) {
+      if (!exprs_.validateExpr(params, locals, stmt.args[i])) {
         return false;
       }
     }
@@ -246,8 +249,9 @@ bool SemanticsValidator::validatePathSpaceComputeBuiltinStatement(
 
   if (isSimpleCallName(stmt, "buffer_store")) {
     handled = true;
-    if (!currentValidationState_.context.definitionIsCompute &&
-        !isStdlibBufferStoreWrapperDefinitionPath(currentValidationState_.context.definitionPath)) {
+    if (!state_.currentValidationState.context.definitionIsCompute &&
+        !isStdlibBufferStoreWrapperDefinitionPath(
+            state_.currentValidationState.context.definitionPath)) {
       return failStatementDiagnostic("buffer_store requires a compute definition");
     }
     if (hasNamedArguments(stmt.argNames)) {
@@ -262,8 +266,9 @@ bool SemanticsValidator::validatePathSpaceComputeBuiltinStatement(
     if (stmt.hasBodyArguments || !stmt.bodyArguments.empty()) {
       return failStatementDiagnostic("buffer_store does not accept block arguments");
     }
-    if (!validateExpr(params, locals, stmt.args[0]) || !validateExpr(params, locals, stmt.args[1]) ||
-        !validateExpr(params, locals, stmt.args[2])) {
+    if (!exprs_.validateExpr(params, locals, stmt.args[0]) ||
+        !exprs_.validateExpr(params, locals, stmt.args[1]) ||
+        !exprs_.validateExpr(params, locals, stmt.args[2])) {
       return false;
     }
     std::string elemType;
@@ -274,11 +279,11 @@ bool SemanticsValidator::validatePathSpaceComputeBuiltinStatement(
     if (!isNumericOrBoolKind(elemKind)) {
       return failStatementDiagnostic("buffer_store requires numeric/bool element type");
     }
-    ReturnKind indexKind = inferExprReturnKind(stmt.args[1], params, locals);
+    ReturnKind indexKind = inference_.inferExprReturnKind(stmt.args[1], params, locals);
     if (!isIntegerKind(indexKind)) {
       return failStatementDiagnostic("buffer_store requires integer index");
     }
-    ReturnKind valueKind = inferExprReturnKind(stmt.args[2], params, locals);
+    ReturnKind valueKind = inference_.inferExprReturnKind(stmt.args[2], params, locals);
     if (valueKind != ReturnKind::Unknown && valueKind != elemKind) {
       return failStatementDiagnostic("buffer_store value type mismatch");
     }
@@ -286,7 +291,8 @@ bool SemanticsValidator::validatePathSpaceComputeBuiltinStatement(
   }
 
   PathSpaceBuiltin pathSpaceBuiltin;
-  if (getPathSpaceBuiltin(stmt, pathSpaceBuiltin) && defMap_.find(resolveCalleePath(stmt)) == defMap_.end()) {
+  if (getPathSpaceBuiltin(stmt, pathSpaceBuiltin) &&
+      state_.defMap.find(nameResolver_.resolveCalleePath(stmt)) == state_.defMap.end()) {
     handled = true;
     if (hasNamedArguments(stmt.argNames)) {
       return failStatementDiagnostic("named arguments not supported for builtin calls");
@@ -339,7 +345,7 @@ bool SemanticsValidator::validatePathSpaceComputeBuiltinStatement(
         }
         if (target.kind == Expr::Kind::Call) {
           std::string collection;
-          if (defMap_.find(resolveCalleePath(target)) != defMap_.end()) {
+          if (state_.defMap.find(nameResolver_.resolveCalleePath(target)) != state_.defMap.end()) {
             return false;
           }
           if (!getBuiltinCollectionName(target, collection)) {
@@ -363,7 +369,7 @@ bool SemanticsValidator::validatePathSpaceComputeBuiltinStatement(
       }
       if (candidate.kind == Expr::Kind::Call) {
         std::string accessName;
-        if (defMap_.find(resolveCalleePath(candidate)) == defMap_.end() &&
+        if (state_.defMap.find(nameResolver_.resolveCalleePath(candidate)) == state_.defMap.end() &&
             getBuiltinArrayAccessName(candidate, accessName) && candidate.args.size() == 2) {
           return isStringCollectionTarget(candidate.args.front());
         }
@@ -374,7 +380,7 @@ bool SemanticsValidator::validatePathSpaceComputeBuiltinStatement(
       return failStatementDiagnostic(pathSpaceBuiltin.name + " requires string path argument");
     }
     for (const auto &arg : stmt.args) {
-      if (!validateExpr(params, locals, arg)) {
+      if (!exprs_.validateExpr(params, locals, arg)) {
         return false;
       }
     }

@@ -1,12 +1,13 @@
 #include "RequirementPredicateFacts.h"
-#include "SemanticsValidator.h"
+#include "TypeChecker.h"
+#include "NameResolver.h"
 
 #include <algorithm>
 #include <sstream>
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateRequirementPredicates() {
+bool TypeChecker::validateRequirementPredicates() {
   auto bindingTypeText = [](const BindingInfo &binding) {
     if (!binding.typeTemplateArg.empty()) {
       return binding.typeName + "<" + binding.typeTemplateArg + ">";
@@ -124,17 +125,16 @@ bool SemanticsValidator::validateRequirementPredicates() {
         return out.str();
       };
   auto returnTypeTextForDefinition = [&](const Definition &definition) {
-    if (const auto bindingIt = returnBindings_.find(definition.fullPath);
-        bindingIt != returnBindings_.end() &&
-        !bindingIt->second.typeName.empty()) {
+    if (const auto bindingIt = state_.returnBindings.find(definition.fullPath);
+        bindingIt != state_.returnBindings.end() && !bindingIt->second.typeName.empty()) {
       return bindingTypeText(bindingIt->second);
     }
-    if (const auto structIt = returnStructs_.find(definition.fullPath);
-        structIt != returnStructs_.end() && !structIt->second.empty()) {
+    if (const auto structIt = state_.returnStructs.find(definition.fullPath);
+        structIt != state_.returnStructs.end() && !structIt->second.empty()) {
       return structIt->second;
     }
-    if (const auto kindIt = returnKinds_.find(definition.fullPath);
-        kindIt != returnKinds_.end()) {
+    if (const auto kindIt = state_.returnKinds.find(definition.fullPath);
+        kindIt != state_.returnKinds.end()) {
       if (kindIt->second == ReturnKind::Void) {
         return std::string("void");
       }
@@ -151,9 +151,9 @@ bool SemanticsValidator::validateRequirementPredicates() {
     context.callables.clear();
     context.structFields.clear();
     context.structTraits.clear();
-    context.callables.reserve(program_.definitions.size());
-    for (const auto &candidate : program_.definitions) {
-      auto paramsIt = paramsByDef_.find(candidate.fullPath);
+    context.callables.reserve(state_.program.definitions.size());
+    for (const auto &candidate : state_.program.definitions) {
+      auto paramsIt = state_.paramsByDef.find(candidate.fullPath);
       const std::string returnType = returnTypeTextForDefinition(candidate);
       if (!returnType.empty()) {
         RequirementPredicateDefinitionContext::CallableFact callable;
@@ -175,7 +175,7 @@ bool SemanticsValidator::validateRequirementPredicates() {
           callable.returnExprIsBoolLiteral = true;
           callable.returnBoolValue = candidate.returnExpr->boolValue;
         }
-        if (paramsIt != paramsByDef_.end()) {
+        if (paramsIt != state_.paramsByDef.end()) {
           callable.parameterTypes.reserve(paramsIt->second.size());
           for (const auto &param : paramsIt->second) {
             callable.parameterTypes.push_back(bindingTypeText(param.binding));
@@ -184,7 +184,7 @@ bool SemanticsValidator::validateRequirementPredicates() {
         context.callables.push_back(std::move(callable));
       }
 
-      if (structNames_.count(candidate.fullPath) == 0) {
+      if (state_.structNames.count(candidate.fullPath) == 0) {
         continue;
       }
       appendStructCategoryTraits(context, candidate);
@@ -194,7 +194,7 @@ bool SemanticsValidator::validateRequirementPredicates() {
           continue;
         }
         BindingInfo binding;
-        if (!resolveStructFieldBinding(candidate, stmt, binding)) {
+        if (!inference_.resolveStructFieldBinding(candidate, stmt, binding)) {
           continue;
         }
         RequirementPredicateDefinitionContext::StructFieldFact field;
@@ -207,13 +207,12 @@ bool SemanticsValidator::validateRequirementPredicates() {
     }
   };
 
-  for (const auto &definition : program_.definitions) {
-    DefinitionContextScope definitionScope(*this, definition);
+  for (const auto &definition : state_.program.definitions) {
+    SemanticDiagnostics::DefinitionContextScope definitionScope(diagnostics_, definition);
     if (isReservedRequirementPredicateNamespace(definition.fullPath)) {
-      return failDefinitionDiagnostic(
+      return diagnostics_.failDefinitionDiagnostic(
           definition,
-          "/std/meta is reserved for builtin requirement predicates: " +
-              definition.fullPath);
+          "/std/meta is reserved for builtin requirement predicates: " + definition.fullPath);
     }
   }
 
@@ -229,20 +228,20 @@ bool SemanticsValidator::validateRequirementPredicates() {
     return false;
   };
 
-  for (const auto &definition : program_.definitions) {
+  for (const auto &definition : state_.program.definitions) {
     if (!hasRequirementTransform(definition)) {
       continue;
     }
-    const auto paramsIt = paramsByDef_.find(definition.fullPath);
+    const auto paramsIt = state_.paramsByDef.find(definition.fullPath);
     RequirementPredicateDefinitionContext context;
     context.definitionPath = definition.fullPath;
     context.namespacePrefix = definition.namespacePrefix;
     context.templateArgs = definition.templateArgs;
     context.compileTimeEffects = compileTimeEffectsForDefinition(definition);
-    context.structNames = structNames_;
-    context.sumNames = sumNames_;
-    context.importAliases = importAliases_;
-    if (paramsIt != paramsByDef_.end()) {
+    context.structNames = state_.structNames;
+    context.sumNames = state_.sumNames;
+    context.importAliases = nameResolver_.importAliases();
+    if (paramsIt != state_.paramsByDef.end()) {
       context.params = paramsIt->second;
     }
     populateCapabilityFacts(context);
@@ -274,14 +273,10 @@ bool SemanticsValidator::validateRequirementPredicates() {
             transform.name == "require") {
           continue;
         }
-        return failDefinitionDiagnostic(
+        return diagnostics_.failDefinitionDiagnostic(
             definition,
-            formatRequirementPredicateDiagnostic(definition,
-                                                 transform.name,
-                                                 sourceLine,
-                                                 sourceColumn,
-                                                 argument,
-                                                 fact));
+            formatRequirementPredicateDiagnostic(
+                definition, transform.name, sourceLine, sourceColumn, argument, fact));
       }
     }
   }

@@ -1,8 +1,8 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerInference.h"
 
 namespace primec::semantics {
 
-bool SemanticsValidator::resolveBuiltinCollectionCountCapacityReturnKind(
+bool TypeCheckerInference::resolveBuiltinCollectionCountCapacityReturnKind(
     const Expr &callExpr,
     const BuiltinCollectionCountCapacityDispatchContext &context,
     ReturnKind &kindOut) {
@@ -23,13 +23,13 @@ bool SemanticsValidator::resolveBuiltinCollectionCountCapacityReturnKind(
   }
   methodResolved = context.preferVectorStdlibHelperPath(methodResolved);
 
-  auto methodIt = defMap_.find(methodResolved);
-  if (methodIt != defMap_.end()) {
+  auto methodIt = state_.defMap.find(methodResolved);
+  if (methodIt != state_.defMap.end()) {
     if (!ensureDefinitionReturnKindReady(*methodIt->second)) {
       return false;
     }
-    auto kindIt = returnKinds_.find(methodResolved);
-    if (kindIt != returnKinds_.end() && kindIt->second != ReturnKind::Unknown) {
+    auto kindIt = state_.returnKinds.find(methodResolved);
+    if (kindIt != state_.returnKinds.end() && kindIt->second != ReturnKind::Unknown) {
       kindOut = kindIt->second;
       return true;
     }

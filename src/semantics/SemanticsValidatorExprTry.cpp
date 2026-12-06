@@ -1,17 +1,19 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateExprTryBuiltin(
+bool TypeCheckerExprs::validateExprTryBuiltin(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
     const ExprTryBuiltinContext &context,
     bool &handledOut) {
   auto failTryDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   handledOut = false;
 
@@ -41,14 +43,13 @@ bool SemanticsValidator::validateExprTryBuiltin(
     if (!removedKeyValueCompatibilityPath.empty()) {
       return failTryDiagnostic("unknown call target: " + removedKeyValueCompatibilityPath);
     }
-    const std::string tryTargetPath = resolveCalleePath(tryTargetExpr);
+    const std::string tryTargetPath = nameResolver_.resolveCalleePath(tryTargetExpr);
     bool isBareKeyValueTryAtFallback = false;
     if (isSimpleCallName(tryTargetExpr, "tryAt") &&
-        defMap_.find("/tryAt") == defMap_.end() &&
-        tryTargetExpr.args.size() == 2) {
+        state_.defMap.find("/tryAt") == state_.defMap.end() && tryTargetExpr.args.size() == 2) {
       for (const auto &tryArg : tryTargetExpr.args) {
         std::string inferredTypeText;
-        if (inferQueryExprTypeText(tryArg, params, locals, inferredTypeText) &&
+        if (inference_.inferQueryExprTypeText(tryArg, params, locals, inferredTypeText) &&
             returnsKeyValueCollectionType(inferredTypeText)) {
           isBareKeyValueTryAtFallback = true;
           break;
@@ -56,11 +57,12 @@ bool SemanticsValidator::validateExprTryBuiltin(
       }
     }
     const bool allowCurrentKeyValueWrapperTryAt =
-        shouldBuiltinValidateCurrentMapWrapperHelper("tryAt") ||
-        shouldBuiltinValidateCurrentMapWrapperHelper("at") ||
-        shouldBuiltinValidateCurrentMapWrapperHelper(collection_helpers::kAtRef) ||
-        shouldBuiltinValidateCurrentMapWrapperHelper("at_unsafe") ||
-        shouldBuiltinValidateCurrentMapWrapperHelper(collection_helpers::kAtUnsafeRef);
+        nameResolver_.shouldBuiltinValidateCurrentMapWrapperHelper("tryAt") ||
+        nameResolver_.shouldBuiltinValidateCurrentMapWrapperHelper("at") ||
+        nameResolver_.shouldBuiltinValidateCurrentMapWrapperHelper(collection_helpers::kAtRef) ||
+        nameResolver_.shouldBuiltinValidateCurrentMapWrapperHelper("at_unsafe") ||
+        nameResolver_.shouldBuiltinValidateCurrentMapWrapperHelper(
+            collection_helpers::kAtUnsafeRef);
     const std::string canonicalTryAtPath =
         metadataBackedCanonicalKeyValueHelperPath("tryAt");
     const std::string canonicalTryAtRefPath =
@@ -69,13 +71,12 @@ bool SemanticsValidator::validateExprTryBuiltin(
         tryTargetPath == canonicalTryAtPath || tryTargetPath == canonicalTryAtRefPath;
     const std::string canonicalTryAtDiagnosticPath =
         tryTargetPath == canonicalTryAtRefPath ? canonicalTryAtRefPath : canonicalTryAtPath;
-    if ((isCanonicalTryAtTarget ||
-         isBareKeyValueTryAtFallback) &&
+    if ((isCanonicalTryAtTarget || isBareKeyValueTryAtFallback) &&
         !allowCurrentKeyValueWrapperTryAt &&
-        !hasImportedDefinitionPath(canonicalTryAtDiagnosticPath) &&
-        !hasDeclaredDefinitionPath(canonicalTryAtDiagnosticPath) &&
-        !hasImportedDefinitionPath("/tryAt") &&
-        !hasDeclaredDefinitionPath("/tryAt") &&
+        !nameResolver_.hasImportedDefinitionPath(canonicalTryAtDiagnosticPath) &&
+        !nameResolver_.hasDeclaredDefinitionPath(canonicalTryAtDiagnosticPath) &&
+        !nameResolver_.hasImportedDefinitionPath("/tryAt") &&
+        !nameResolver_.hasDeclaredDefinitionPath("/tryAt") &&
         !(context.isIndexedArgsPackKeyValueReceiverTarget != nullptr &&
           !tryTargetExpr.args.empty() &&
           context.isIndexedArgsPackKeyValueReceiverTarget(tryTargetExpr.args.front()))) {
@@ -85,39 +86,40 @@ bool SemanticsValidator::validateExprTryBuiltin(
   }
 
   ReturnKind enclosingReturnKind = ReturnKind::Unknown;
-  if (!currentValidationState_.context.definitionPath.empty()) {
-    auto enclosingReturnIt = returnKinds_.find(currentValidationState_.context.definitionPath);
-    if (enclosingReturnIt != returnKinds_.end()) {
+  if (!state_.currentValidationState.context.definitionPath.empty()) {
+    auto enclosingReturnIt =
+        state_.returnKinds.find(state_.currentValidationState.context.definitionPath);
+    if (enclosingReturnIt != state_.returnKinds.end()) {
       enclosingReturnKind = enclosingReturnIt->second;
     }
   }
 
-  const bool returnsResult =
-      currentValidationState_.context.resultType.has_value() &&
-      currentValidationState_.context.resultType->isResult;
-  if (!currentValidationState_.context.onError.has_value()) {
+  const bool returnsResult = state_.currentValidationState.context.resultType.has_value() &&
+                             state_.currentValidationState.context.resultType->isResult;
+  if (!state_.currentValidationState.context.onError.has_value()) {
     return failTryDiagnostic("missing on_error for ? usage");
   }
   if (!returnsResult && enclosingReturnKind != ReturnKind::Int) {
     return failTryDiagnostic("try requires Result or int return type");
   }
   if (returnsResult &&
-      !errorTypesMatch(currentValidationState_.context.resultType->errorType,
-                       currentValidationState_.context.onError->errorType,
-                       expr.namespacePrefix)) {
+      !inference_.errorTypesMatch(state_.currentValidationState.context.resultType->errorType,
+                                  state_.currentValidationState.context.onError->errorType,
+                                  expr.namespacePrefix)) {
     return failTryDiagnostic("on_error error type mismatch");
   }
   if (!validateExpr(params, locals, expr.args.front())) {
     return false;
   }
   ResultTypeInfo argResult;
-  if (!resolveResultTypeForExpr(expr.args.front(), params, locals, argResult) ||
+  if (!inference_.resolveResultTypeForExpr(expr.args.front(), params, locals, argResult) ||
       !argResult.isResult) {
     return failTryDiagnostic("try requires Result argument");
   }
-  if (currentValidationState_.context.onError.has_value() &&
-      !errorTypesMatch(argResult.errorType, currentValidationState_.context.onError->errorType,
-                       expr.namespacePrefix)) {
+  if (state_.currentValidationState.context.onError.has_value() &&
+      !inference_.errorTypesMatch(argResult.errorType,
+                                  state_.currentValidationState.context.onError->errorType,
+                                  expr.namespacePrefix)) {
     return failTryDiagnostic("try error type mismatch");
   }
 

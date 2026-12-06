@@ -1,9 +1,10 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateExprPostAccessPrechecks(
+bool TypeCheckerExprs::validateExprPostAccessPrechecks(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -16,7 +17,7 @@ bool SemanticsValidator::validateExprPostAccessPrechecks(
     bool &handledOut) {
   handledOut = false;
   auto failPostAccessPrecheckDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   auto isTypeQualifiedStaticHelperCall = [&]() -> bool {
     if (!usedMethodTarget || expr.args.empty()) {
@@ -40,14 +41,15 @@ bool SemanticsValidator::validateExprPostAccessPrechecks(
       return true;
     }
     // A bare type name brought in by `import` resolves to the imported struct's path.
-    const auto importIt = importAliases_.find(receiver.name);
-    return importIt != importAliases_.end() && structNames_.count(importIt->second) > 0 &&
+    const auto importIt = nameResolver_.importAliases().find(receiver.name);
+    return importIt != nameResolver_.importAliases().end() &&
+           state_.structNames.count(importIt->second) > 0 &&
            resolved.rfind(importIt->second + "/" + expr.name, 0) == 0;
   };
 
   if (usedMethodTarget && !resolvedMethod) {
-    auto defIt = defMap_.find(resolved);
-    if (defIt != defMap_.end() && isStaticHelperDefinition(*defIt->second) &&
+    auto defIt = state_.defMap.find(resolved);
+    if (defIt != state_.defMap.end() && nameResolver_.isStaticHelperDefinition(*defIt->second) &&
         !isTypeQualifiedStaticHelperCall()) {
       return failPostAccessPrecheckDiagnostic("static helper does not accept method-call syntax: " +
                                               resolved);
@@ -75,7 +77,7 @@ bool SemanticsValidator::validateExprPostAccessPrechecks(
     if (!expr.args.empty()) {
       return failPostAccessPrecheckDiagnostic("gpu builtins do not accept arguments");
     }
-    if (!currentValidationState_.context.definitionIsCompute) {
+    if (!state_.currentValidationState.context.definitionIsCompute) {
       return failPostAccessPrecheckDiagnostic("gpu builtins require a compute definition");
     }
     return true;
@@ -83,12 +85,12 @@ bool SemanticsValidator::validateExprPostAccessPrechecks(
 
   PathSpaceBuiltin pathSpaceBuiltin;
   if (getPathSpaceBuiltin(expr, pathSpaceBuiltin) &&
-      defMap_.find(resolved) == defMap_.end()) {
+      state_.defMap.find(resolved) == state_.defMap.end()) {
     return failPostAccessPrecheckDiagnostic(pathSpaceBuiltin.name + " is statement-only");
   }
 
   if (!resolvedMethod && resolved == "/file_error/why" &&
-      defMap_.find(resolved) == defMap_.end()) {
+      state_.defMap.find(resolved) == state_.defMap.end()) {
     resolvedMethod = true;
   }
 
@@ -98,10 +100,10 @@ bool SemanticsValidator::validateExprPostAccessPrechecks(
       canonicalGfxBufferHelper == "/std/gfx/Buffer/load";
   const bool isStdlibBufferStoreWrapperCall =
       canonicalGfxBufferHelper == "/std/gfx/Buffer/store";
-  if (!currentValidationState_.context.definitionIsCompute &&
-      (defMap_.find(resolved) != defMap_.end() ||
-       hasDeclaredDefinitionPath(resolved) ||
-       hasImportedDefinitionPath(resolved)) &&
+  if (!state_.currentValidationState.context.definitionIsCompute &&
+      (state_.defMap.find(resolved) != state_.defMap.end() ||
+       nameResolver_.hasDeclaredDefinitionPath(resolved) ||
+       nameResolver_.hasImportedDefinitionPath(resolved)) &&
       (isStdlibBufferLoadWrapperCall || isStdlibBufferStoreWrapperCall)) {
     return failPostAccessPrecheckDiagnostic(
         isStdlibBufferLoadWrapperCall ? "buffer_load requires a compute definition"

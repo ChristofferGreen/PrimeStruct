@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 
 #include <optional>
 #include <string>
@@ -22,7 +24,7 @@ bool isSupportedMemoryIndexKind(ReturnKind kind) {
 
 } // namespace
 
-bool SemanticsValidator::validateExprScalarPointerMemoryBuiltins(
+bool TypeCheckerExprs::validateExprScalarPointerMemoryBuiltins(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -43,10 +45,10 @@ bool SemanticsValidator::validateExprScalarPointerMemoryBuiltins(
     return returnKindForTypeName(binding.typeName);
   };
   auto failScalarPointerMemoryBuiltin = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   auto isIntegerExpr = [&](const Expr &arg) -> bool {
-    ReturnKind kind = inferExprReturnKind(arg, params, locals);
+    ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
     if (kind == ReturnKind::Int || kind == ReturnKind::Int64 || (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8)) {
       return true;
     }
@@ -80,7 +82,7 @@ bool SemanticsValidator::validateExprScalarPointerMemoryBuiltins(
     return false;
   };
   auto isConvertibleExpr = [&](const Expr &arg) -> bool {
-    ReturnKind kind = inferExprReturnKind(arg, params, locals);
+    ReturnKind kind = inference_.inferExprReturnKind(arg, params, locals);
     if (kind == ReturnKind::Int || kind == ReturnKind::Int64 || (kind == ReturnKind::UInt64 || kind == ReturnKind::UInt8) ||
         kind == ReturnKind::Float32 || kind == ReturnKind::Float64 || kind == ReturnKind::Bool ||
         kind == ReturnKind::Integer || kind == ReturnKind::Decimal || kind == ReturnKind::Complex) {
@@ -97,7 +99,7 @@ bool SemanticsValidator::validateExprScalarPointerMemoryBuiltins(
     }
     if (arg.kind == Expr::Kind::Call) {
       std::string collection;
-      if (defMap_.find(resolveCalleePath(arg)) == defMap_.end() &&
+      if (state_.defMap.find(nameResolver_.resolveCalleePath(arg)) == state_.defMap.end() &&
           getBuiltinCollectionName(arg, collection)) {
         return false;
       }
@@ -144,15 +146,15 @@ bool SemanticsValidator::validateExprScalarPointerMemoryBuiltins(
       const Expr &receiver = candidate.args.front();
       if (receiver.kind == Expr::Kind::Name) {
         if (const BindingInfo *paramBinding = findParamBinding(params, receiver.name)) {
-          return extractExperimentalSoaVectorElementType(*paramBinding, elemType);
+          return nameResolver_.extractExperimentalSoaVectorElementType(*paramBinding, elemType);
         }
         auto localIt = locals.find(receiver.name);
         return localIt != locals.end() &&
-               extractExperimentalSoaVectorElementType(localIt->second, elemType);
+               nameResolver_.extractExperimentalSoaVectorElementType(localIt->second, elemType);
       }
       BindingInfo receiverBinding;
       std::string receiverTypeText;
-      if (!inferQueryExprTypeText(receiver, params, locals, receiverTypeText)) {
+      if (!inference_.inferQueryExprTypeText(receiver, params, locals, receiverTypeText)) {
         return false;
       }
       std::string base;
@@ -165,40 +167,41 @@ bool SemanticsValidator::validateExprScalarPointerMemoryBuiltins(
         receiverBinding.typeName = normalizedType;
         receiverBinding.typeTemplateArg.clear();
       }
-      return extractExperimentalSoaVectorElementType(receiverBinding, elemType);
+      return nameResolver_.extractExperimentalSoaVectorElementType(receiverBinding, elemType);
     };
     if (isImplicitSoaRefMethod()) {
       return true;
     }
-    std::string resolvedPath = resolveCalleePath(candidate);
+    std::string resolvedPath = nameResolver_.resolveCalleePath(candidate);
     if (candidate.isMethodCall) {
       if (candidate.args.empty()) {
         return false;
       }
       bool isBuiltin = false;
-      if (!resolveMethodTarget(params,
-                               locals,
-                               candidate.namespacePrefix,
-                               candidate.args.front(),
-                               candidate.name,
-                               resolvedPath,
-                               isBuiltin)) {
+      if (!nameResolver_.resolveMethodTarget(params,
+                                             locals,
+                                             candidate.namespacePrefix,
+                                             candidate.args.front(),
+                                             candidate.name,
+                                             resolvedPath,
+                                             isBuiltin)) {
         return false;
       }
     }
-    resolvedPath = resolveExprConcreteCallPath(params, locals, candidate, resolvedPath);
+    resolvedPath =
+        nameResolver_.resolveExprConcreteCallPath(params, locals, candidate, resolvedPath);
     BindingInfo inferredReturn;
-    if (inferResolvedDirectCallBindingType(resolvedPath, inferredReturn) &&
+    if (inference_.inferResolvedDirectCallBindingType(resolvedPath, inferredReturn) &&
         isPointerLikeBinding(inferredReturn)) {
       return true;
     }
-    if (inferBindingTypeFromInitializer(candidate, params, locals, inferredReturn) &&
+    if (inference_.inferBindingTypeFromInitializer(candidate, params, locals, inferredReturn) &&
         isPointerLikeBinding(inferredReturn)) {
       return true;
     }
-    auto defIt = defMap_.find(resolvedPath);
-    return defIt != defMap_.end() && defIt->second != nullptr &&
-           inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
+    auto defIt = state_.defMap.find(resolvedPath);
+    return defIt != state_.defMap.end() && defIt->second != nullptr &&
+           inference_.inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
            isPointerLikeBinding(inferredReturn);
   };
 
@@ -220,9 +223,14 @@ bool SemanticsValidator::validateExprScalarPointerMemoryBuiltins(
     BindingInfo bindingInfo;
     std::optional<std::string> restrictType;
     std::string parseError;
-    if (!parseBindingInfo(bindingExpr, expr.namespacePrefix, structNames_,
-                          importAliases_, bindingInfo, restrictType,
-                          parseError, &sumNames_)) {
+    if (!parseBindingInfo(bindingExpr,
+                          expr.namespacePrefix,
+                          state_.structNames,
+                          nameResolver_.importAliases(),
+                          bindingInfo,
+                          restrictType,
+                          parseError,
+                          &state_.sumNames)) {
       return failScalarPointerMemoryBuiltin(std::move(parseError));
     }
     return true;
@@ -249,16 +257,16 @@ bool SemanticsValidator::validateExprScalarPointerMemoryBuiltins(
         candidate.templateArgs.size() == 2) {
       return true;
     }
-    auto defIt = defMap_.find(resolveCalleePath(candidate));
-    if (defIt != defMap_.end() && defIt->second != nullptr) {
+    auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(candidate));
+    if (defIt != state_.defMap.end() && defIt->second != nullptr) {
       BindingInfo inferredReturn;
-      if (inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
+      if (inference_.inferDefinitionReturnBinding(*defIt->second, inferredReturn) &&
           extractKeyValueCollectionTypes(inferredReturn, keyType, valueType)) {
         return true;
       }
     }
     std::string inferredTypeText;
-    return inferQueryExprTypeText(candidate, params, locals, inferredTypeText) &&
+    return inference_.inferQueryExprTypeText(candidate, params, locals, inferredTypeText) &&
            returnsKeyValueCollectionType(inferredTypeText);
   };
   if (getBuiltinConvertName(expr, builtinName)) {
@@ -306,7 +314,7 @@ bool SemanticsValidator::validateExprScalarPointerMemoryBuiltins(
     }
     if (builtinName == "location") {
       const Expr &target = expr.args.front();
-      if (target.kind != Expr::Kind::Name || isEntryArgsName(target.name) ||
+      if (target.kind != Expr::Kind::Name || host_.isEntryArgsName(target.name) ||
           (locals.count(target.name) == 0 && !isParam(params, target.name))) {
         return failScalarPointerMemoryBuiltin("location requires a local binding");
       }
@@ -374,16 +382,16 @@ bool SemanticsValidator::validateExprScalarPointerMemoryBuiltins(
       if (!validateExpr(params, locals, expr.args[1])) {
         return false;
       }
-      ReturnKind indexKind = normalizeMemoryIndexKind(
-          inferExprReturnKind(expr.args[1], params, locals));
+      ReturnKind indexKind =
+          normalizeMemoryIndexKind(inference_.inferExprReturnKind(expr.args[1], params, locals));
       if (!isSupportedMemoryIndexKind(indexKind)) {
         return failScalarPointerMemoryBuiltin("at requires integer index");
       }
       if (!validateExpr(params, locals, expr.args[2])) {
         return false;
       }
-      ReturnKind countKind = normalizeMemoryIndexKind(
-          inferExprReturnKind(expr.args[2], params, locals));
+      ReturnKind countKind =
+          normalizeMemoryIndexKind(inference_.inferExprReturnKind(expr.args[2], params, locals));
       if (!isSupportedMemoryIndexKind(countKind)) {
         return failScalarPointerMemoryBuiltin("at requires integer element count");
       }
@@ -397,7 +405,7 @@ bool SemanticsValidator::validateExprScalarPointerMemoryBuiltins(
     // only unsafe code may use them (docs/spec/pointers-and-references.md, heap intrinsics).
     if ((builtinName == "at_unsafe" || builtinName == "reinterpret" || builtinName == "free" ||
          builtinName == "realloc") &&
-        !currentValidationState_.context.definitionIsUnsafe) {
+        !state_.currentValidationState.context.definitionIsUnsafe) {
       return failScalarPointerMemoryBuiltin(builtinName + " requires an unsafe definition");
     }
     if (builtinName == "at_unsafe") {
@@ -416,8 +424,8 @@ bool SemanticsValidator::validateExprScalarPointerMemoryBuiltins(
       if (!validateExpr(params, locals, expr.args[1])) {
         return false;
       }
-      ReturnKind indexKind = normalizeMemoryIndexKind(
-          inferExprReturnKind(expr.args[1], params, locals));
+      ReturnKind indexKind =
+          normalizeMemoryIndexKind(inference_.inferExprReturnKind(expr.args[1], params, locals));
       if (!isSupportedMemoryIndexKind(indexKind)) {
         return failScalarPointerMemoryBuiltin("at_unsafe requires integer index");
       }

@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 
 #include <algorithm>
@@ -97,7 +99,7 @@ std::string canonicalStdlibKeyValueContainsPathForResolvedMethod(
 
 } // namespace
 
-bool SemanticsValidator::resolveExprCollectionAccessTarget(
+bool TypeCheckerExprs::resolveExprCollectionAccessTarget(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -111,7 +113,7 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
   handledOut = false;
 
   auto failCollectionAccessTargetDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   auto explicitCallPath = [](const Expr &candidate) -> std::string {
     if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall ||
@@ -134,7 +136,7 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
     if (candidate.kind != Expr::Kind::Call || candidate.isMethodCall) {
       return false;
     }
-    const std::string resolvedCandidate = resolveCalleePath(candidate);
+    const std::string resolvedCandidate = nameResolver_.resolveCalleePath(candidate);
     if (collection_helpers::isCollectionFamilyRoot(resolvedCandidate, collection_helpers::CollectionFamily::Map) ||
         resolvedCandidate.rfind(collection_helpers::kRootedMapSpecialized, 0) == 0) {
       return true;
@@ -155,7 +157,7 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
         if (getBuiltinArrayAccessName(candidate, helperNameOut)) {
           return true;
         }
-        const std::string resolvedPath = resolveCalleePath(candidate);
+        const std::string resolvedPath = nameResolver_.resolveCalleePath(candidate);
         std::string resolvedKeyValueHelperName;
         if (resolveKeyValueHelperNameFromBareOrCanonicalSpelling(resolvedPath,
                                                                  resolvedKeyValueHelperName) &&
@@ -201,13 +203,13 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
   // the family fallback would pick an unrelated specialization.
   if (hasBuiltinAccessSpelling && !expr.isMethodCall &&
       expr.name.find("__t") != std::string::npos &&
-      defMap_.find(expr.name) != defMap_.end()) {
+      state_.defMap.find(expr.name) != state_.defMap.end()) {
     return true;
   }
   const bool isStdNamespacedVectorAccessCall =
       hasBuiltinAccessSpelling && !expr.isMethodCall &&
       isValueSurfaceAccessHelperName(accessHelperName) &&
-      isStdNamespacedVectorCompatibilityHelperPath(resolveCalleePath(expr),
+      isStdNamespacedVectorCompatibilityHelperPath(nameResolver_.resolveCalleePath(expr),
                                                    accessHelperName);
   const bool isBuiltinAccessName =
       hasBuiltinAccessSpelling &&
@@ -216,11 +218,11 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
       !isStdNamespacedVectorAccessCall && isBuiltinAccessName &&
       context.isNamespacedVectorHelperCall &&
       isValueSurfaceAccessHelperName(context.namespacedHelper) &&
-      defMap_.find(resolved) == defMap_.end();
+      state_.defMap.find(resolved) == state_.defMap.end();
   const bool isNamespacedKeyValueAccessCall =
       isBuiltinAccessName && context.isNamespacedMapHelperCall &&
       isCanonicalKeyValueAccessHelperName(context.namespacedHelper) &&
-      defMap_.find(resolved) == defMap_.end();
+      state_.defMap.find(resolved) == state_.defMap.end();
   auto isCollectionAccessReceiverExpr = [&](const Expr &candidate) -> bool {
     std::string elemType;
     return context.resolveVectorTarget(candidate, elemType) ||
@@ -232,13 +234,12 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
       isBuiltinAccessName && !expr.args.empty() &&
       isCollectionAccessReceiverExpr(expr.args.front());
   const std::string explicitRemovedMethodPath =
-      explicitRemovedCollectionMethodPath(expr.name, expr.namespacePrefix);
+      nameResolver_.explicitRemovedCollectionMethodPath(expr.name, expr.namespacePrefix);
   const bool preservesExplicitRemovedArrayAccessMethod =
       collection_helpers::isRootedArrayPath(explicitRemovedMethodPath) &&
-      hasDefinitionPath(explicitRemovedMethodPath);
-  auto resolveDirectSoaReceiver = [&](const Expr &target,
-                                      std::string &elemTypeOut) -> bool {
-    return this->resolveDirectSoaVectorOrExperimentalBorrowedReceiver(
+      nameResolver_.hasDefinitionPath(explicitRemovedMethodPath);
+  auto resolveDirectSoaReceiver = [&](const Expr &target, std::string &elemTypeOut) -> bool {
+    return nameResolver_.resolveDirectSoaVectorOrExperimentalBorrowedReceiver(
         target, params, locals, context.resolveSoaVectorTarget, elemTypeOut);
   };
   std::string explicitCanonicalKeyValueAccessHelperName;
@@ -257,11 +258,11 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
     const std::string helperPath = canonicalStdlibKeyValueAccessPathForHelper(
         hasBuiltinAccessSpelling ? accessHelperName
                                  : explicitCanonicalKeyValueAccessHelperName);
-    auto helperIt = defMap_.find(helperPath);
-    if ((helperIt != defMap_.end() && helperIt->second != nullptr) ||
-        hasDefinitionFamilyPath(helperPath) ||
-        hasDeclaredDefinitionPath(helperPath) ||
-        hasImportedDefinitionPath(helperPath)) {
+    auto helperIt = state_.defMap.find(helperPath);
+    if ((helperIt != state_.defMap.end() && helperIt->second != nullptr) ||
+        nameResolver_.hasDefinitionFamilyPath(helperPath) ||
+        nameResolver_.hasDeclaredDefinitionPath(helperPath) ||
+        nameResolver_.hasImportedDefinitionPath(helperPath)) {
       return true;
     }
     handledOut = true;
@@ -269,15 +270,14 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
     hasMethodReceiverIndex = true;
     methodReceiverIndex = 0;
     resolved = helperPath;
-    resolvedMethod = helperIt == defMap_.end() || helperIt->second == nullptr;
+    resolvedMethod = helperIt == state_.defMap.end() || helperIt->second == nullptr;
     return true;
   }
 
   if (isBuiltinAccessName &&
       !(isStdNamespacedVectorAccessCall && hasNamedArguments(expr.argNames)) &&
-      (defMap_.find(resolved) == defMap_.end() || hasBareCollectionAccessReceiver ||
-       isNamespacedVectorAccessCall ||
-       isNamespacedKeyValueAccessCall)) {
+      (state_.defMap.find(resolved) == state_.defMap.end() || hasBareCollectionAccessReceiver ||
+       isNamespacedVectorAccessCall || isNamespacedKeyValueAccessCall)) {
     handledOut = true;
     const bool hasNamedArgs = hasNamedArguments(expr.argNames);
     const bool usesBuiltinVectorSurfaceMethodSemantics =
@@ -288,10 +288,10 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
         return false;
       }
       const std::string preferredVectorAccessTarget =
-          preferredBareVectorHelperTarget(accessHelperName);
-      return isRootedVectorHelperPath(preferredVectorAccessTarget) &&
-             (hasDeclaredDefinitionPath(preferredVectorAccessTarget) ||
-              hasImportedDefinitionPath(preferredVectorAccessTarget));
+          nameResolver_.preferredBareVectorHelperTarget(accessHelperName);
+      return nameResolver_.isRootedVectorHelperPath(preferredVectorAccessTarget) &&
+             (nameResolver_.hasDeclaredDefinitionPath(preferredVectorAccessTarget) ||
+              nameResolver_.hasImportedDefinitionPath(preferredVectorAccessTarget));
     };
     auto canonicalVectorAccessHelperTarget = [&]() {
       return canonicalVectorCompatibilityHelperPathOrFallback(
@@ -303,11 +303,11 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
     auto hasVisibleCanonicalVectorAccessHelper = [&]() {
       const std::string canonicalTarget = canonicalVectorAccessHelperTarget();
       const bool isStdlibVectorAccessWrapperDefinition =
-          currentValidationState_.context.definitionPath.rfind("/std/collections/", 0) == 0 ||
-          currentValidationState_.context.definitionPath.rfind("/std/image/", 0) == 0 ||
-          currentValidationState_.context.definitionPath.rfind("/std/ui/", 0) == 0;
-      return hasDeclaredDefinitionPath(canonicalTarget) ||
-             hasImportedDefinitionPath(canonicalTarget) ||
+          state_.currentValidationState.context.definitionPath.rfind("/std/collections/", 0) == 0 ||
+          state_.currentValidationState.context.definitionPath.rfind("/std/image/", 0) == 0 ||
+          state_.currentValidationState.context.definitionPath.rfind("/std/ui/", 0) == 0;
+      return nameResolver_.hasDeclaredDefinitionPath(canonicalTarget) ||
+             nameResolver_.hasImportedDefinitionPath(canonicalTarget) ||
              isStdlibVectorAccessWrapperDefinition;
     };
     const bool probePositionalReorderedReceiver =
@@ -374,9 +374,9 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
         methodResolved = canonicalKeyValueAccessHelperTarget();
         isBuiltinMethod = true;
         resolvedCanonicalKeyValueAccessMethod = true;
-        if (!hasDefinitionPath(methodResolved) &&
-            !hasDeclaredDefinitionPath(methodResolved) &&
-            !hasImportedDefinitionPath(methodResolved)) {
+        if (!nameResolver_.hasDefinitionPath(methodResolved) &&
+            !nameResolver_.hasDeclaredDefinitionPath(methodResolved) &&
+            !nameResolver_.hasImportedDefinitionPath(methodResolved)) {
           (void)failCollectionAccessTargetDiagnostic(
               "unknown call target: " + methodResolved);
           failedReceiverProbe = true;
@@ -391,54 +391,58 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
            hasVisiblePreferredVectorAccessHelper() ||
            (receiverIsBuiltinVectorAccessTarget &&
             !receiverHasVisibleCanonicalVectorAccessHelper)) &&
-          resolveVectorHelperMethodTarget(params, locals, receiverCandidate,
-                                          accessHelperName, methodResolved)) {
+          nameResolver_.resolveVectorHelperMethodTarget(
+              params, locals, receiverCandidate, accessHelperName, methodResolved)) {
         if (isLegacyExperimentalVectorCompatibilityPath(methodResolved) &&
-            !hasDefinitionPath(methodResolved) &&
-            !hasDeclaredDefinitionPath(methodResolved) &&
-            !hasImportedDefinitionPath(methodResolved)) {
+            !nameResolver_.hasDefinitionPath(methodResolved) &&
+            !nameResolver_.hasDeclaredDefinitionPath(methodResolved) &&
+            !nameResolver_.hasImportedDefinitionPath(methodResolved)) {
           const std::string canonicalVectorMethodTarget =
               canonicalVectorAccessHelperTarget();
-          if (hasDefinitionFamilyPath(canonicalVectorMethodTarget) ||
-              hasDefinitionPath(canonicalVectorMethodTarget) ||
-              hasDeclaredDefinitionPath(canonicalVectorMethodTarget) ||
-              hasImportedDefinitionPath(canonicalVectorMethodTarget)) {
+          if (nameResolver_.hasDefinitionFamilyPath(canonicalVectorMethodTarget) ||
+              nameResolver_.hasDefinitionPath(canonicalVectorMethodTarget) ||
+              nameResolver_.hasDeclaredDefinitionPath(canonicalVectorMethodTarget) ||
+              nameResolver_.hasImportedDefinitionPath(canonicalVectorMethodTarget)) {
             methodResolved = canonicalVectorMethodTarget;
           }
         }
-        methodResolved = preferVectorStdlibHelperPath(methodResolved);
-        if (hasDefinitionPath(methodResolved) ||
-            hasDeclaredDefinitionPath(methodResolved) ||
-            hasImportedDefinitionPath(methodResolved)) {
+        methodResolved = nameResolver_.preferVectorStdlibHelperPath(methodResolved);
+        if (nameResolver_.hasDefinitionPath(methodResolved) ||
+            nameResolver_.hasDeclaredDefinitionPath(methodResolved) ||
+            nameResolver_.hasImportedDefinitionPath(methodResolved)) {
           isBuiltinMethod = false;
           resolvedVectorAccessMethod = true;
         }
       }
       if (!resolvedVectorAccessMethod && !resolvedCanonicalKeyValueAccessMethod &&
-          !resolveMethodTarget(params, locals, expr.namespacePrefix, receiverCandidate, accessHelperName,
-                               methodResolved, isBuiltinMethod)) {
+          !nameResolver_.resolveMethodTarget(params,
+                                             locals,
+                                             expr.namespacePrefix,
+                                             receiverCandidate,
+                                             accessHelperName,
+                                             methodResolved,
+                                             isBuiltinMethod)) {
         (void)validateExpr(params, locals, receiverCandidate);
         failedReceiverProbe = true;
         return true;
       }
-      if (!isBuiltinMethod &&
-          isLegacyExperimentalVectorCompatibilityTypePath(methodResolved) &&
-          !hasDefinitionPath(methodResolved) &&
-          !hasDeclaredDefinitionPath(methodResolved) &&
-          !hasImportedDefinitionPath(methodResolved)) {
+      if (!isBuiltinMethod && isLegacyExperimentalVectorCompatibilityTypePath(methodResolved) &&
+          !nameResolver_.hasDefinitionPath(methodResolved) &&
+          !nameResolver_.hasDeclaredDefinitionPath(methodResolved) &&
+          !nameResolver_.hasImportedDefinitionPath(methodResolved)) {
         const std::string canonicalVectorMethodTarget =
             canonicalVectorAccessHelperTarget();
-        if (hasDefinitionFamilyPath(canonicalVectorMethodTarget) ||
-            hasDefinitionPath(canonicalVectorMethodTarget) ||
-            hasDeclaredDefinitionPath(canonicalVectorMethodTarget) ||
-            hasImportedDefinitionPath(canonicalVectorMethodTarget)) {
+        if (nameResolver_.hasDefinitionFamilyPath(canonicalVectorMethodTarget) ||
+            nameResolver_.hasDefinitionPath(canonicalVectorMethodTarget) ||
+            nameResolver_.hasDeclaredDefinitionPath(canonicalVectorMethodTarget) ||
+            nameResolver_.hasImportedDefinitionPath(canonicalVectorMethodTarget)) {
           methodResolved = canonicalVectorMethodTarget;
         }
       }
       if (!isBuiltinMethod && !resolvedVectorAccessMethod &&
-          !hasDefinitionPath(methodResolved) &&
-          !hasDeclaredDefinitionPath(methodResolved) &&
-          !hasImportedDefinitionPath(methodResolved)) {
+          !nameResolver_.hasDefinitionPath(methodResolved) &&
+          !nameResolver_.hasDeclaredDefinitionPath(methodResolved) &&
+          !nameResolver_.hasImportedDefinitionPath(methodResolved)) {
         (void)failCollectionAccessTargetDiagnostic("unknown method: " + methodResolved);
         failedReceiverProbe = true;
         return true;
@@ -521,9 +525,9 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
         methodResolved = canonicalKeyValueAccessHelperTarget();
         isBuiltinMethod = true;
         resolvedCanonicalKeyValueAccessMethod = true;
-        if (!hasDefinitionPath(methodResolved) &&
-            !hasDeclaredDefinitionPath(methodResolved) &&
-            !hasImportedDefinitionPath(methodResolved)) {
+        if (!nameResolver_.hasDefinitionPath(methodResolved) &&
+            !nameResolver_.hasDeclaredDefinitionPath(methodResolved) &&
+            !nameResolver_.hasImportedDefinitionPath(methodResolved)) {
           return failCollectionAccessTargetDiagnostic(
               "unknown call target: " + methodResolved);
         }
@@ -536,44 +540,47 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
            hasVisiblePreferredVectorAccessHelper() ||
            (receiverIsBuiltinVectorAccessTarget &&
             !receiverHasVisibleCanonicalVectorAccessHelper)) &&
-          resolveVectorHelperMethodTarget(params, locals, expr.args.front(),
-                                          accessHelperName, methodResolved)) {
+          nameResolver_.resolveVectorHelperMethodTarget(
+              params, locals, expr.args.front(), accessHelperName, methodResolved)) {
         if (isLegacyExperimentalVectorCompatibilityPath(methodResolved) &&
-            !hasDefinitionPath(methodResolved) &&
-            !hasDeclaredDefinitionPath(methodResolved) &&
-            !hasImportedDefinitionPath(methodResolved)) {
+            !nameResolver_.hasDefinitionPath(methodResolved) &&
+            !nameResolver_.hasDeclaredDefinitionPath(methodResolved) &&
+            !nameResolver_.hasImportedDefinitionPath(methodResolved)) {
           const std::string canonicalVectorMethodTarget =
               canonicalVectorAccessHelperTarget();
-          if (hasDefinitionFamilyPath(canonicalVectorMethodTarget) ||
-              hasDefinitionPath(canonicalVectorMethodTarget) ||
-              hasDeclaredDefinitionPath(canonicalVectorMethodTarget) ||
-              hasImportedDefinitionPath(canonicalVectorMethodTarget)) {
+          if (nameResolver_.hasDefinitionFamilyPath(canonicalVectorMethodTarget) ||
+              nameResolver_.hasDefinitionPath(canonicalVectorMethodTarget) ||
+              nameResolver_.hasDeclaredDefinitionPath(canonicalVectorMethodTarget) ||
+              nameResolver_.hasImportedDefinitionPath(canonicalVectorMethodTarget)) {
             methodResolved = canonicalVectorMethodTarget;
           }
         }
-        methodResolved = preferVectorStdlibHelperPath(methodResolved);
-        if (hasDefinitionPath(methodResolved) ||
-            hasDeclaredDefinitionPath(methodResolved) ||
-            hasImportedDefinitionPath(methodResolved)) {
+        methodResolved = nameResolver_.preferVectorStdlibHelperPath(methodResolved);
+        if (nameResolver_.hasDefinitionPath(methodResolved) ||
+            nameResolver_.hasDeclaredDefinitionPath(methodResolved) ||
+            nameResolver_.hasImportedDefinitionPath(methodResolved)) {
           isBuiltinMethod = false;
           resolvedVectorAccessMethod = true;
         }
       }
-      if (resolvedVectorAccessMethod ||
-          resolvedCanonicalKeyValueAccessMethod ||
-          resolveMethodTarget(params, locals, expr.namespacePrefix, expr.args.front(), accessHelperName,
-                              methodResolved, isBuiltinMethod)) {
-        if (!isBuiltinMethod &&
-            isLegacyExperimentalVectorCompatibilityTypePath(methodResolved) &&
-            !hasDefinitionPath(methodResolved) &&
-            !hasDeclaredDefinitionPath(methodResolved) &&
-            !hasImportedDefinitionPath(methodResolved)) {
+      if (resolvedVectorAccessMethod || resolvedCanonicalKeyValueAccessMethod ||
+          nameResolver_.resolveMethodTarget(params,
+                                            locals,
+                                            expr.namespacePrefix,
+                                            expr.args.front(),
+                                            accessHelperName,
+                                            methodResolved,
+                                            isBuiltinMethod)) {
+        if (!isBuiltinMethod && isLegacyExperimentalVectorCompatibilityTypePath(methodResolved) &&
+            !nameResolver_.hasDefinitionPath(methodResolved) &&
+            !nameResolver_.hasDeclaredDefinitionPath(methodResolved) &&
+            !nameResolver_.hasImportedDefinitionPath(methodResolved)) {
           const std::string canonicalVectorMethodTarget =
               canonicalVectorAccessHelperTarget();
-          if (hasDefinitionFamilyPath(canonicalVectorMethodTarget) ||
-              hasDefinitionPath(canonicalVectorMethodTarget) ||
-              hasDeclaredDefinitionPath(canonicalVectorMethodTarget) ||
-              hasImportedDefinitionPath(canonicalVectorMethodTarget)) {
+          if (nameResolver_.hasDefinitionFamilyPath(canonicalVectorMethodTarget) ||
+              nameResolver_.hasDefinitionPath(canonicalVectorMethodTarget) ||
+              nameResolver_.hasDeclaredDefinitionPath(canonicalVectorMethodTarget) ||
+              nameResolver_.hasImportedDefinitionPath(canonicalVectorMethodTarget)) {
             methodResolved = canonicalVectorMethodTarget;
           }
         }
@@ -587,15 +594,14 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
           const size_t methodSlash = methodResolved.find_last_of('/');
           const bool hasStructReceiver =
               methodSlash != std::string::npos && methodSlash > 0 &&
-              structNames_.count(methodResolved.substr(0, methodSlash)) > 0;
+              state_.structNames.count(methodResolved.substr(0, methodSlash)) > 0;
           if (hasStructReceiver) {
             usedMethodTarget = true;
             hasMethodReceiverIndex = true;
             methodReceiverIndex = 0;
-            if (!resolvedVectorAccessMethod &&
-                !hasDefinitionPath(methodResolved) &&
-                !hasDeclaredDefinitionPath(methodResolved) &&
-                !hasImportedDefinitionPath(methodResolved)) {
+            if (!resolvedVectorAccessMethod && !nameResolver_.hasDefinitionPath(methodResolved) &&
+                !nameResolver_.hasDeclaredDefinitionPath(methodResolved) &&
+                !nameResolver_.hasImportedDefinitionPath(methodResolved)) {
               return failCollectionAccessTargetDiagnostic("unknown method: " + methodResolved);
             }
             resolved = methodResolved;
@@ -611,19 +617,19 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
             receiverStructPath = resolveTypePath(it->second.typeName, expr.args.front().namespacePrefix);
           }
         } else if (expr.args.front().kind == Expr::Kind::Call) {
-          receiverStructPath = inferStructReturnPath(expr.args.front(), params, locals);
+          receiverStructPath = inference_.inferStructReturnPath(expr.args.front(), params, locals);
           if (receiverStructPath.empty()) {
-            auto defIt = defMap_.find(resolveCalleePath(expr.args.front()));
-            if (defIt != defMap_.end() && defIt->second != nullptr) {
+            auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(expr.args.front()));
+            if (defIt != state_.defMap.end() && defIt->second != nullptr) {
               BindingInfo inferredReturn;
-              if (inferDefinitionReturnBinding(*defIt->second, inferredReturn)) {
+              if (inference_.inferDefinitionReturnBinding(*defIt->second, inferredReturn)) {
                 receiverStructPath = resolveTypePath(inferredReturn.typeName, expr.args.front().namespacePrefix);
               }
             }
           }
           if (receiverStructPath.empty()) {
-            const std::string resolvedReceiver = resolveCalleePath(expr.args.front());
-            if (structNames_.count(resolvedReceiver) > 0) {
+            const std::string resolvedReceiver = nameResolver_.resolveCalleePath(expr.args.front());
+            if (state_.structNames.count(resolvedReceiver) > 0) {
               receiverStructPath = resolvedReceiver;
             }
           }
@@ -631,15 +637,14 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
         if (!receiverStructPath.empty() && receiverStructPath.front() != '/') {
           receiverStructPath.insert(receiverStructPath.begin(), '/');
         }
-        if (!receiverStructPath.empty() && structNames_.count(receiverStructPath) > 0) {
+        if (!receiverStructPath.empty() && state_.structNames.count(receiverStructPath) > 0) {
           if (isSoaAccessHelperName(accessHelperName) &&
               isSoaReceiverStructPath(receiverStructPath)) {
             usedMethodTarget = true;
             hasMethodReceiverIndex = true;
             methodReceiverIndex = 0;
-            resolved =
-                preferredSoaHelperTargetForCollectionType(accessHelperName,
-                                                          collection_helpers::kRootedSoa);
+            resolved = nameResolver_.preferredSoaHelperTargetForCollectionType(
+                accessHelperName, collection_helpers::kRootedSoa);
             resolvedMethod = true;
             return true;
           }
@@ -647,10 +652,10 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
                   receiverStructPath)) {
             const std::string canonicalVectorMethodTarget =
                 canonicalVectorAccessHelperTarget();
-            if (hasDefinitionFamilyPath(canonicalVectorMethodTarget) ||
-                hasDefinitionPath(canonicalVectorMethodTarget) ||
-                hasDeclaredDefinitionPath(canonicalVectorMethodTarget) ||
-                hasImportedDefinitionPath(canonicalVectorMethodTarget)) {
+            if (nameResolver_.hasDefinitionFamilyPath(canonicalVectorMethodTarget) ||
+                nameResolver_.hasDefinitionPath(canonicalVectorMethodTarget) ||
+                nameResolver_.hasDeclaredDefinitionPath(canonicalVectorMethodTarget) ||
+                nameResolver_.hasImportedDefinitionPath(canonicalVectorMethodTarget)) {
               usedMethodTarget = true;
               hasMethodReceiverIndex = true;
               methodReceiverIndex = 0;
@@ -669,7 +674,7 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
 
   if ((isSimpleCallName(expr, "get") || isSimpleCallName(expr, collection_helpers::kGetRef) ||
        isSimpleCallName(expr, "ref") || isSimpleCallName(expr, collection_helpers::kRefRef)) &&
-      expr.args.size() == 2 && defMap_.find(resolved) == defMap_.end()) {
+      expr.args.size() == 2 && state_.defMap.find(resolved) == state_.defMap.end()) {
     handledOut = true;
     bool failedReceiverProbe = false;
     auto tryResolveReceiverIndex = [&](size_t receiverIndex) {
@@ -678,9 +683,11 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
       }
       const Expr &receiverCandidate = expr.args[receiverIndex];
       std::string methodTarget;
-      if (resolveVectorHelperMethodTarget(params, locals, receiverCandidate, expr.name, methodTarget)) {
-        methodTarget = preferVectorStdlibHelperPath(methodTarget);
-        if (hasDeclaredDefinitionPath(methodTarget) || hasImportedDefinitionPath(methodTarget)) {
+      if (nameResolver_.resolveVectorHelperMethodTarget(
+              params, locals, receiverCandidate, expr.name, methodTarget)) {
+        methodTarget = nameResolver_.preferVectorStdlibHelperPath(methodTarget);
+        if (nameResolver_.hasDeclaredDefinitionPath(methodTarget) ||
+            nameResolver_.hasImportedDefinitionPath(methodTarget)) {
           usedMethodTarget = true;
           resolved = methodTarget;
           resolvedMethod = false;
@@ -708,13 +715,18 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
       usedMethodTarget = true;
       bool isBuiltinMethod = false;
       std::string methodResolved;
-      if (!resolveMethodTarget(params, locals, expr.namespacePrefix, receiverCandidate, expr.name,
-                               methodResolved, isBuiltinMethod)) {
+      if (!nameResolver_.resolveMethodTarget(params,
+                                             locals,
+                                             expr.namespacePrefix,
+                                             receiverCandidate,
+                                             expr.name,
+                                             methodResolved,
+                                             isBuiltinMethod)) {
         (void)validateExpr(params, locals, receiverCandidate);
         failedReceiverProbe = true;
         return true;
       }
-      if (!isBuiltinMethod && defMap_.find(methodResolved) == defMap_.end()) {
+      if (!isBuiltinMethod && state_.defMap.find(methodResolved) == state_.defMap.end()) {
         const std::string canonicalGetPath =
             canonicalizeLegacySoaGetHelperPath(methodResolved);
         const std::string canonicalRefPath =
@@ -775,29 +787,28 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
   }
 
   if (!expr.isMethodCall && !expr.args.empty() &&
-      defMap_.find(resolved) == defMap_.end() &&
-      !isSimpleCallName(expr, "to_soa") && !isSimpleCallName(expr, "to_aos") &&
-      !isSimpleCallName(expr, collection_helpers::kToAosRef) &&
-      !isSimpleCallName(expr, "contains") &&
-      !getBuiltinArrayAccessName(expr, accessHelperName)) {
+      state_.defMap.find(resolved) == state_.defMap.end() && !isSimpleCallName(expr, "to_soa") &&
+      !isSimpleCallName(expr, "to_aos") && !isSimpleCallName(expr, collection_helpers::kToAosRef) &&
+      !isSimpleCallName(expr, "contains") && !getBuiltinArrayAccessName(expr, accessHelperName)) {
     handledOut = true;
     const Expr &receiverCandidate = expr.args.front();
     std::string elemType;
-    if (this->resolveSoaVectorOrExperimentalBorrowedReceiver(
-            receiverCandidate,
-            params,
-            locals,
-            resolveDirectSoaReceiver,
-            elemType)) {
+    if (nameResolver_.resolveSoaVectorOrExperimentalBorrowedReceiver(
+            receiverCandidate, params, locals, resolveDirectSoaReceiver, elemType)) {
       usedMethodTarget = true;
       bool isBuiltinMethod = false;
       std::string methodResolved;
-      if (!resolveMethodTarget(params, locals, expr.namespacePrefix, receiverCandidate, expr.name,
-                               methodResolved, isBuiltinMethod)) {
+      if (!nameResolver_.resolveMethodTarget(params,
+                                             locals,
+                                             expr.namespacePrefix,
+                                             receiverCandidate,
+                                             expr.name,
+                                             methodResolved,
+                                             isBuiltinMethod)) {
         (void)validateExpr(params, locals, receiverCandidate);
         return false;
       }
-      if (!isBuiltinMethod && defMap_.find(methodResolved) == defMap_.end()) {
+      if (!isBuiltinMethod && state_.defMap.find(methodResolved) == state_.defMap.end()) {
         std::string canonicalSoaMutatorPath = methodResolved;
         if (const size_t spec = canonicalSoaMutatorPath.find("__");
             spec != std::string::npos) {
@@ -817,7 +828,7 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
   }
 
   if (!expr.isMethodCall && expr.args.size() == 2 &&
-      defMap_.find(resolved) == defMap_.end() &&
+      state_.defMap.find(resolved) == state_.defMap.end() &&
       (isSimpleCallName(expr, "contains") ||
        getCanonicalKeyValueAccessHelperNameForDispatch(expr, accessHelperName))) {
     handledOut = true;
@@ -827,8 +838,13 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
       usedMethodTarget = true;
       bool isBuiltinMethod = false;
       std::string methodResolved;
-      if (!resolveMethodTarget(params, locals, expr.namespacePrefix, receiverCandidate, expr.name,
-                               methodResolved, isBuiltinMethod)) {
+      if (!nameResolver_.resolveMethodTarget(params,
+                                             locals,
+                                             expr.namespacePrefix,
+                                             receiverCandidate,
+                                             expr.name,
+                                             methodResolved,
+                                             isBuiltinMethod)) {
         (void)validateExpr(params, locals, receiverCandidate);
         return false;
       }
@@ -836,14 +852,13 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
       const bool resolvedCanonicalKeyValueHelper =
           resolveKeyValueHelperNameFromBareOrCanonicalSpelling(methodResolved,
                                                                canonicalKeyValueMethodHelperName);
-      if (expr.name == "contains" &&
-          resolvedCanonicalKeyValueHelper &&
+      if (expr.name == "contains" && resolvedCanonicalKeyValueHelper &&
           (collection_helpers::isContainsHelperName(canonicalKeyValueMethodHelperName)) &&
-          !hasImportedDefinitionPath("/contains") &&
-          !hasDeclaredDefinitionPath("/contains") &&
-          !hasImportedDefinitionPath(
+          !nameResolver_.hasImportedDefinitionPath("/contains") &&
+          !nameResolver_.hasDeclaredDefinitionPath("/contains") &&
+          !nameResolver_.hasImportedDefinitionPath(
               canonicalStdlibKeyValueContainsPathForResolvedMethod(methodResolved)) &&
-          !hasDeclaredDefinitionPath(
+          !nameResolver_.hasDeclaredDefinitionPath(
               canonicalStdlibKeyValueContainsPathForResolvedMethod(methodResolved))) {
         return failCollectionAccessTargetDiagnostic(
             "unknown call target: " +
@@ -852,7 +867,7 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
       if (isBuiltinMethod) {
         const bool resolvedDeclaredCanonicalKeyValueHelper =
             resolvedCanonicalKeyValueHelper &&
-            hasDeclaredDefinitionPath(
+            nameResolver_.hasDeclaredDefinitionPath(
                 canonicalKeyValueHelperPathLocal(canonicalKeyValueMethodHelperName));
         const bool resolvedCanonicalContainsHelper =
             resolvedCanonicalKeyValueHelper &&
@@ -873,20 +888,20 @@ bool SemanticsValidator::resolveExprCollectionAccessTarget(
         if (isCanonicalKeyValueContainsResolvedPath(methodResolved) &&
             !context.shouldBuiltinValidateBareKeyValueContainsCall &&
             !context.isIndexedArgsPackKeyValueReceiverTarget(receiverCandidate) &&
-            !hasImportedDefinitionPath(methodResolved) &&
-            !hasDeclaredDefinitionPath(methodResolved)) {
+            !nameResolver_.hasImportedDefinitionPath(methodResolved) &&
+            !nameResolver_.hasDeclaredDefinitionPath(methodResolved)) {
           return failCollectionAccessTargetDiagnostic(
               "unknown call target: " + methodResolved);
         }
         if (isCanonicalKeyValueAccessResolvedPath(methodResolved) &&
             !context.shouldBuiltinValidateBareKeyValueAccessCall &&
             !context.isIndexedArgsPackKeyValueReceiverTarget(receiverCandidate) &&
-            !hasImportedDefinitionPath(methodResolved) &&
-            !hasDeclaredDefinitionPath(methodResolved)) {
+            !nameResolver_.hasImportedDefinitionPath(methodResolved) &&
+            !nameResolver_.hasDeclaredDefinitionPath(methodResolved)) {
           return failCollectionAccessTargetDiagnostic(
               "unknown call target: " + methodResolved);
         }
-      } else if (defMap_.find(methodResolved) == defMap_.end() &&
+      } else if (state_.defMap.find(methodResolved) == state_.defMap.end() &&
                  !context.hasResolvableKeyValueHelperPath(methodResolved)) {
         return failCollectionAccessTargetDiagnostic("unknown method: " + methodResolved);
       }

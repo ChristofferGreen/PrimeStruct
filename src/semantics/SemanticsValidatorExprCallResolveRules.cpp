@@ -1,4 +1,5 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
 #include "SemanticsPrivateDefinitionAccess.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
@@ -20,9 +21,9 @@ namespace primec::semantics {
 
 // The rules that find the callee of a call and validate the call against it.
 
-bool SemanticsValidator::matchesResolvedFamilyPath([[maybe_unused]] ExprCallContext &cc,
-                                                   std::string_view candidate,
-                                                   std::string_view familyPath) {
+bool TypeCheckerExprs::matchesResolvedFamilyPath([[maybe_unused]] ExprCallContext &cc,
+                                                 std::string_view candidate,
+                                                 std::string_view familyPath) {
 
   const std::string templatedPrefix = std::string(familyPath) + "<";
   const std::string specializedPrefix = std::string(familyPath) + "__t";
@@ -31,7 +32,7 @@ bool SemanticsValidator::matchesResolvedFamilyPath([[maybe_unused]] ExprCallCont
          candidate.rfind(specializedPrefix, 0) == 0 || candidate.rfind(overloadPrefix, 0) == 0;
 }
 
-PhaseStatus SemanticsValidator::resolveCallee(ExprCallContext &cc) {
+PhaseStatus TypeCheckerExprs::resolveCallee(ExprCallContext &cc) {
   const std::vector<ParameterInfo> &params = cc.params;
   const std::unordered_map<std::string, BindingInfo> &locals = cc.locals;
   const Expr &expr = cc.expr;
@@ -46,17 +47,17 @@ PhaseStatus SemanticsValidator::resolveCallee(ExprCallContext &cc) {
   [[maybe_unused]] auto &resolvedDefinition = cc.resolvedDefinition;
   [[maybe_unused]] auto &calleeParamsIt = cc.calleeParamsIt;
   [[maybe_unused]] auto publishExprRootDiagnostic = [&]() -> bool {
-    captureExprContext(expr);
-    return publishCurrentStructuredDiagnosticNow();
+    diagnostics_.captureExprContext(expr);
+    return diagnostics_.publishCurrentStructuredDiagnosticNow();
   };
   [[maybe_unused]] auto failExprRootDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   std::string activeSpecializationSuffix;
-  if (currentDefinitionContext_ != nullptr) {
-    const size_t suffixPos = currentDefinitionContext_->fullPath.find("__t");
+  if (diagnostics_.currentDefinition() != nullptr) {
+    const size_t suffixPos = diagnostics_.currentDefinition()->fullPath.find("__t");
     if (suffixPos != std::string::npos) {
-      activeSpecializationSuffix = currentDefinitionContext_->fullPath.substr(suffixPos);
+      activeSpecializationSuffix = diagnostics_.currentDefinition()->fullPath.substr(suffixPos);
     }
   }
   auto matchesActiveSpecialization = [&](std::string_view candidate) {
@@ -66,11 +67,11 @@ PhaseStatus SemanticsValidator::resolveCallee(ExprCallContext &cc) {
                              activeSpecializationSuffix.size(),
                              activeSpecializationSuffix) == 0;
   };
-  auto it = defMap_.find(resolved);
-  cc.resolvedDefinition = it != defMap_.end() ? it->second : nullptr;
-  if (resolvedDefinition == nullptr && hasDefinitionFamilyPath(resolved)) {
+  auto it = state_.defMap.find(resolved);
+  cc.resolvedDefinition = it != state_.defMap.end() ? it->second : nullptr;
+  if (resolvedDefinition == nullptr && nameResolver_.hasDefinitionFamilyPath(resolved)) {
     const Definition *firstMatch = nullptr;
-    for (const auto &def : program_.definitions) {
+    for (const auto &def : state_.program.definitions) {
       if (!matchesResolvedFamilyPath(cc, def.fullPath, resolved)) {
         continue;
       }
@@ -86,24 +87,24 @@ PhaseStatus SemanticsValidator::resolveCallee(ExprCallContext &cc) {
       resolvedDefinition = firstMatch;
     }
   }
-  cc.calleeParamsIt = paramsByDef_.find(resolved);
+  cc.calleeParamsIt = state_.paramsByDef.find(resolved);
   // `File<Mode>(path)` is the builtin handle even when the program defines its own `File` struct.
   const bool builtinFileHandleCall = !expr.isMethodCall && isSimpleCallName(expr, "File") &&
                                      isBuiltinFileHandleCall(expr.templateArgs.size(), resolved);
   if (builtinFileHandleCall) {
-    it = defMap_.end();
+    it = state_.defMap.end();
     cc.resolvedDefinition = nullptr;
-    cc.calleeParamsIt = paramsByDef_.end();
+    cc.calleeParamsIt = state_.paramsByDef.end();
   }
-  if (calleeParamsIt == paramsByDef_.end() && !builtinFileHandleCall &&
-      hasDefinitionFamilyPath(resolved)) {
-    auto firstMatchIt = paramsByDef_.end();
-    for (auto candidateIt = paramsByDef_.begin(); candidateIt != paramsByDef_.end();
+  if (calleeParamsIt == state_.paramsByDef.end() && !builtinFileHandleCall &&
+      nameResolver_.hasDefinitionFamilyPath(resolved)) {
+    auto firstMatchIt = state_.paramsByDef.end();
+    for (auto candidateIt = state_.paramsByDef.begin(); candidateIt != state_.paramsByDef.end();
          ++candidateIt) {
       if (!matchesResolvedFamilyPath(cc, candidateIt->first, resolved)) {
         continue;
       }
-      if (firstMatchIt == paramsByDef_.end()) {
+      if (firstMatchIt == state_.paramsByDef.end()) {
         firstMatchIt = candidateIt;
       }
       if (matchesActiveSpecialization(candidateIt->first)) {
@@ -111,15 +112,15 @@ PhaseStatus SemanticsValidator::resolveCallee(ExprCallContext &cc) {
         break;
       }
     }
-    if (calleeParamsIt == paramsByDef_.end()) {
+    if (calleeParamsIt == state_.paramsByDef.end()) {
       calleeParamsIt = firstMatchIt;
     }
   }
   // Namespace definitions are not in the definition map, but their paths have (empty) parameter entries: a call
   // that names one is not callable.
-  if (it == defMap_.end() && calleeParamsIt != paramsByDef_.end() &&
+  if (it == state_.defMap.end() && calleeParamsIt != state_.paramsByDef.end() &&
       calleeParamsIt->first == resolved && calleeParamsIt->second.empty()) {
-    for (const Definition &candidate : program_.definitions) {
+    for (const Definition &candidate : state_.program.definitions) {
       if (candidate.fullPath == resolved &&
           std::any_of(candidate.transforms.begin(),
                       candidate.transforms.end(),
@@ -139,8 +140,8 @@ PhaseStatus SemanticsValidator::resolveCallee(ExprCallContext &cc) {
     const size_t slash = type.find_last_of('/');
     return slash == std::string::npos ? type : type.substr(slash + 1);
   };
-  if (it == defMap_.end() && resolvedDefinition != nullptr &&
-      calleeParamsIt != paramsByDef_.end() && !calleeParamsIt->second.empty() &&
+  if (it == state_.defMap.end() && resolvedDefinition != nullptr &&
+      calleeParamsIt != state_.paramsByDef.end() && !calleeParamsIt->second.empty() &&
       !matchesActiveSpecialization(resolvedDefinition->fullPath) &&
       (isStdNamespacedVectorCompatibilityHelperPath(resolved, "at") ||
        isStdNamespacedVectorCompatibilityHelperPath(resolved, "at_unsafe")) &&
@@ -149,12 +150,12 @@ PhaseStatus SemanticsValidator::resolveCallee(ExprCallContext &cc) {
     std::string candidateElemType;
     if (dispatchBootstrap.dispatchResolvers.resolveVectorTarget(expr.args.front(),
                                                                 receiverElemType) &&
-        extractCollectionVectorElementType(calleeParamsIt->second.front().binding,
-                                           candidateElemType) &&
+        nameResolver_.extractCollectionVectorElementType(calleeParamsIt->second.front().binding,
+                                                         candidateElemType) &&
         !receiverElemType.empty() && !candidateElemType.empty() &&
         elementTypeLeaf(receiverElemType) != elementTypeLeaf(candidateElemType)) {
       resolvedDefinition = nullptr;
-      calleeParamsIt = paramsByDef_.end();
+      calleeParamsIt = state_.paramsByDef.end();
     }
   }
   if (!expr.isMethodCall && isResolvedKeyValueConstructorPath(resolved) &&
@@ -175,20 +176,20 @@ PhaseStatus SemanticsValidator::resolveCallee(ExprCallContext &cc) {
         }
         break;
       }
-      if (!this->validateCollectionElementType(expr.args[i],
-                                               expr.templateArgs[0],
-                                               "map constructor requires key type ",
-                                               params,
-                                               locals,
-                                               dispatchBootstrap.dispatchResolvers)) {
+      if (!validateCollectionElementType(expr.args[i],
+                                         expr.templateArgs[0],
+                                         "map constructor requires key type ",
+                                         params,
+                                         locals,
+                                         dispatchBootstrap.dispatchResolvers)) {
         return cc.done(false);
       }
-      if (!this->validateCollectionElementType(expr.args[i + 1],
-                                               expr.templateArgs[1],
-                                               "map constructor requires value type ",
-                                               params,
-                                               locals,
-                                               dispatchBootstrap.dispatchResolvers)) {
+      if (!validateCollectionElementType(expr.args[i + 1],
+                                         expr.templateArgs[1],
+                                         "map constructor requires value type ",
+                                         params,
+                                         locals,
+                                         dispatchBootstrap.dispatchResolvers)) {
         return cc.done(false);
       }
     }
@@ -327,8 +328,8 @@ PhaseStatus SemanticsValidator::resolveCallee(ExprCallContext &cc) {
     lateUnknownTargetFallbackContext.resolveMapTarget = dispatchBootstrap.resolveMapTarget;
     lateUnknownTargetFallbackContext.isIndexedArgsPackKeyValueReceiverTarget =
         [&](const Expr &target) {
-          return this->isIndexedArgsPackKeyValueReceiverTarget(target,
-                                                               dispatchBootstrap.dispatchResolvers);
+          return nameResolver_.isIndexedArgsPackKeyValueReceiverTarget(
+              target, dispatchBootstrap.dispatchResolvers);
         };
     bool handledLateUnknownTargetFallback = false;
     if (!validateExprLateUnknownTargetFallbacks(params,
@@ -336,7 +337,7 @@ PhaseStatus SemanticsValidator::resolveCallee(ExprCallContext &cc) {
                                                 expr,
                                                 lateUnknownTargetFallbackContext,
                                                 handledLateUnknownTargetFallback)) {
-      if (error_.empty()) {
+      if (diagnostics_.error().empty()) {
         return cc.done(failExprRootDiagnostic("validateExprLateUnknownTargetFallbacks failed"));
       }
       return cc.done(false);
@@ -348,7 +349,7 @@ PhaseStatus SemanticsValidator::resolveCallee(ExprCallContext &cc) {
   return PhaseStatus::Continue;
 }
 
-PhaseStatus SemanticsValidator::validateResolvedCall(ExprCallContext &cc) {
+PhaseStatus TypeCheckerExprs::validateResolvedCall(ExprCallContext &cc) {
   const std::vector<ParameterInfo> &params = cc.params;
   const std::unordered_map<std::string, BindingInfo> &locals = cc.locals;
   const Expr &expr = cc.expr;
@@ -360,15 +361,15 @@ PhaseStatus SemanticsValidator::validateResolvedCall(ExprCallContext &cc) {
   [[maybe_unused]] auto &calleeParamsIt = cc.calleeParamsIt;
   [[maybe_unused]] auto &expressionIsStatementContext = cc.expressionIsStatementContext;
   [[maybe_unused]] auto publishExprRootDiagnostic = [&]() -> bool {
-    captureExprContext(expr);
-    return publishCurrentStructuredDiagnosticNow();
+    diagnostics_.captureExprContext(expr);
+    return diagnostics_.publishCurrentStructuredDiagnosticNow();
   };
   [[maybe_unused]] auto failExprRootDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   if (!expr.isMethodCall && isResolvedKeyValueConstructorPath(resolved) &&
       !(hasNamedArguments(expr.argNames) &&
-        (defMap_.count(resolved) > 0 || hasImportedDefinitionPath(resolved)))) {
+        (state_.defMap.count(resolved) > 0 || nameResolver_.hasImportedDefinitionPath(resolved)))) {
     if (hasNamedArguments(expr.argNames)) {
       return cc.done(failExprRootDiagnostic("named arguments not supported for builtin calls"));
     }
@@ -389,9 +390,10 @@ PhaseStatus SemanticsValidator::validateResolvedCall(ExprCallContext &cc) {
     }
     if (expr.templateArgs.size() == 2 && !expr.args.empty()) {
       const Definition *currentDef = nullptr;
-      if (!currentValidationState_.context.definitionPath.empty()) {
-        auto currentDefIt = defMap_.find(currentValidationState_.context.definitionPath);
-        if (currentDefIt != defMap_.end()) {
+      if (!state_.currentValidationState.context.definitionPath.empty()) {
+        auto currentDefIt =
+            state_.defMap.find(state_.currentValidationState.context.definitionPath);
+        if (currentDefIt != state_.defMap.end()) {
           currentDef = currentDefIt->second;
         }
       }
@@ -403,7 +405,7 @@ PhaseStatus SemanticsValidator::validateResolvedCall(ExprCallContext &cc) {
       }
       std::unordered_set<std::string> visitingStructs;
       const std::string &valueType = expr.templateArgs[1];
-      if (!isRelocationTrivialContainerElementType(
+      if (!host_.isRelocationTrivialContainerElementType(
               valueType, definitionNamespacePrefix, definitionTemplateArgs, visitingStructs)) {
         return cc.done(failExprRootDiagnostic(
             std::string("map ") +
@@ -418,28 +420,28 @@ PhaseStatus SemanticsValidator::validateResolvedCall(ExprCallContext &cc) {
           }
           break;
         }
-        if (!this->validateCollectionElementType(expr.args[i],
-                                                 expr.templateArgs[0],
-                                                 "map constructor requires key type ",
-                                                 params,
-                                                 locals,
-                                                 dispatchBootstrap.dispatchResolvers)) {
+        if (!validateCollectionElementType(expr.args[i],
+                                           expr.templateArgs[0],
+                                           "map constructor requires key type ",
+                                           params,
+                                           locals,
+                                           dispatchBootstrap.dispatchResolvers)) {
           return cc.done(false);
         }
-        if (!this->validateCollectionElementType(expr.args[i + 1],
-                                                 expr.templateArgs[1],
-                                                 "map constructor requires value type ",
-                                                 params,
-                                                 locals,
-                                                 dispatchBootstrap.dispatchResolvers)) {
+        if (!validateCollectionElementType(expr.args[i + 1],
+                                           expr.templateArgs[1],
+                                           "map constructor requires value type ",
+                                           params,
+                                           locals,
+                                           dispatchBootstrap.dispatchResolvers)) {
           return cc.done(false);
         }
       }
     }
     return cc.done(true);
   }
-  if (resolvedDefinition == nullptr || calleeParamsIt == paramsByDef_.end()) {
-    const std::string unknownCallTarget = formatUnknownCallTarget(expr);
+  if (resolvedDefinition == nullptr || calleeParamsIt == state_.paramsByDef.end()) {
+    const std::string unknownCallTarget = nameResolver_.formatUnknownCallTarget(expr);
     if (expressionIsStatementContext &&
         (isStdNamespacedVectorCompatibilityHelperPath(resolved, "push") ||
          isStdNamespacedVectorCompatibilityHelperPath(unknownCallTarget, "push") ||
@@ -495,14 +497,14 @@ PhaseStatus SemanticsValidator::validateResolvedCall(ExprCallContext &cc) {
   }
   // A safe caller of an `[unsafe_api]` definition is told about the unsafe rule first (argument validation).
   const bool unsafeApiFromSafeCode =
-      !currentValidationState_.context.definitionIsUnsafe &&
+      !state_.currentValidationState.context.definitionIsUnsafe &&
       std::any_of(resolvedDefinition->transforms.begin(),
                   resolvedDefinition->transforms.end(),
                   [](const Transform &transform) { return transform.name == "unsafe_api"; });
   if (!unsafeApiFromSafeCode) {
-    const std::string &callerPath = currentValidationState_.context.definitionPath;
+    const std::string &callerPath = state_.currentValidationState.context.definitionPath;
     std::string privateViolation = privateDefinitionCallViolation(
-        defMap_, *resolvedDefinition, callerPath.empty() ? expr.namespacePrefix : callerPath);
+        state_.defMap, *resolvedDefinition, callerPath.empty() ? expr.namespacePrefix : callerPath);
     if (!privateViolation.empty()) {
       return cc.done(failExprRootDiagnostic(std::move(privateViolation)));
     }
@@ -541,7 +543,7 @@ PhaseStatus SemanticsValidator::validateResolvedCall(ExprCallContext &cc) {
                                          resolved,
                                          resolvedCallSetup.resolvedCallArgumentContext,
                                          handledResolvedCallArguments)) {
-    if (error_.empty()) {
+    if (diagnostics_.error().empty()) {
       return cc.done(failExprRootDiagnostic("validateExprResolvedCallArguments failed"));
     }
     return cc.done(false);

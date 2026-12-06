@@ -1,19 +1,21 @@
-#include "SemanticsValidator.h"
+#include "TypeChecker.h"
+#include "NameResolver.h"
 
 #include <utility>
 #include <vector>
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateExecutions() {
+bool TypeChecker::validateExecutions() {
   std::vector<SemanticDiagnosticRecord> collectedRecords;
-  const bool collectDiagnostics = shouldCollectStructuredDiagnostics();
+  const bool collectDiagnostics = diagnostics_.shouldCollectStructuredDiagnostics();
   auto validateExecution = [&](const Execution &exec) -> bool {
     auto failPassesExecutionsDiagnostic = [&](std::string message) -> bool {
-      return failExecutionDiagnostic(exec, std::move(message));
+      return diagnostics_.failExecutionDiagnostic(exec, std::move(message));
     };
-    ExecutionContextScope executionScope(*this, exec);
-    ValidationStateScope validationContextScope(*this, buildExecutionValidationState(exec));
+    SemanticDiagnostics::ExecutionContextScope executionScope(diagnostics_, exec);
+    ValidationStateScope validationContextScope(state_.currentValidationState,
+                                                inference_.buildExecutionValidationState(exec));
     bool sawEffects = false;
     bool sawCapabilities = false;
     for (const auto &transform : exec.transforms) {
@@ -52,16 +54,16 @@ bool SemanticsValidator::validateExecutions() {
           return failPassesExecutionsDiagnostic("duplicate effects transform on " + exec.fullPath);
         }
         sawEffects = true;
-        if (!validateEffectsTransform(transform, exec.fullPath, error_)) {
-          return failExecutionDiagnostic(exec, error_);
+        if (!validateEffectsTransform(transform, exec.fullPath, diagnostics_.error())) {
+          return diagnostics_.failExecutionDiagnostic(exec, diagnostics_.error());
         }
       } else if (transform.name == "capabilities") {
         if (sawCapabilities) {
           return failPassesExecutionsDiagnostic("duplicate capabilities transform on " + exec.fullPath);
         }
         sawCapabilities = true;
-        if (!validateCapabilitiesTransform(transform, exec.fullPath, error_)) {
-          return failExecutionDiagnostic(exec, error_);
+        if (!validateCapabilitiesTransform(transform, exec.fullPath, diagnostics_.error())) {
+          return diagnostics_.failExecutionDiagnostic(exec, diagnostics_.error());
         }
       } else if (transform.name == "align_bytes" || transform.name == "align_kbytes") {
         return failPassesExecutionsDiagnostic("alignment transforms are not supported on executions: " + exec.fullPath);
@@ -83,25 +85,27 @@ bool SemanticsValidator::validateExecutions() {
     } else {
       execTarget.name = exec.fullPath;
     }
-    const std::string resolvedPath = resolveCalleePath(execTarget);
-    auto it = defMap_.find(resolvedPath);
-    if (it == defMap_.end()) {
+    const std::string resolvedPath = nameResolver_.resolveCalleePath(execTarget);
+    auto it = state_.defMap.find(resolvedPath);
+    if (it == state_.defMap.end()) {
       return failPassesExecutionsDiagnostic("unknown execution target: " + resolvedPath);
     }
-    const std::unordered_set<std::string> targetEffects =
-        effectChecker_.resolveEffects(it->second->transforms, it->second->fullPath == entryPath_);
-    for (const auto &effect : currentValidationState_.context.activeEffects) {
+    const std::unordered_set<std::string> targetEffects = effectChecker_.resolveEffects(
+        it->second->transforms, it->second->fullPath == state_.entryPath);
+    for (const auto &effect : state_.currentValidationState.context.activeEffects) {
       if (targetEffects.count(effect) == 0) {
         return failPassesExecutionsDiagnostic("execution effects must be a subset of enclosing effects on " +
                                               resolvedPath + ": " + effect);
       }
     }
-    if (!validateNamedArguments(exec.arguments, exec.argumentNames, resolvedPath, error_)) {
-      return failExecutionDiagnostic(exec, error_);
+    if (!validateNamedArguments(
+            exec.arguments, exec.argumentNames, resolvedPath, diagnostics_.error())) {
+      return diagnostics_.failExecutionDiagnostic(exec, diagnostics_.error());
     }
-    const auto &execParams = paramsByDef_[resolvedPath];
-    if (!validateNamedArgumentsAgainstParams(execParams, exec.argumentNames, error_)) {
-      return failExecutionDiagnostic(exec, error_);
+    const auto &execParams = state_.paramsByDef[resolvedPath];
+    if (!validateNamedArgumentsAgainstParams(
+            execParams, exec.argumentNames, diagnostics_.error())) {
+      return diagnostics_.failExecutionDiagnostic(exec, diagnostics_.error());
     }
     Expr execCall;
     execCall.kind = Expr::Kind::Call;
@@ -117,46 +121,48 @@ bool SemanticsValidator::validateExecutions() {
     execCall.argNames = exec.argumentNames;
     execCall.sourceLine = exec.sourceLine;
     execCall.sourceColumn = exec.sourceColumn;
-    if (!validateExpr({}, std::unordered_map<std::string, BindingInfo>{}, execCall)) {
+    if (!exprs_.validateExpr({}, std::unordered_map<std::string, BindingInfo>{}, execCall)) {
       return false;
     }
     std::unordered_map<std::string, BindingInfo> execLocals;
-    observeLocalMapSize(execLocals.size());
+    state_.observeLocalMapSize(execLocals.size());
     for (size_t bodyIndex = 0; bodyIndex < exec.bodyArguments.size(); ++bodyIndex) {
       const Expr &arg = exec.bodyArguments[bodyIndex];
-      BorrowContinuationScope continuationScope(currentValidationState_.borrowState, &arg);
+      BorrowContinuationScope continuationScope(state_.currentValidationState.borrowState, &arg);
       continuationScope.push(&exec.bodyArguments, bodyIndex + 1);
-      if (!validateStatement({},
-                             execLocals,
-                             arg,
-                             ReturnKind::Unknown,
-                             false,
-                             true,
-                             nullptr,
-                             exec.namespacePrefix,
-                             &exec.bodyArguments,
-                             bodyIndex)) {
+      if (!statements_.validateStatement({},
+                                         execLocals,
+                                         arg,
+                                         ReturnKind::Unknown,
+                                         false,
+                                         true,
+                                         nullptr,
+                                         exec.namespacePrefix,
+                                         &exec.bodyArguments,
+                                         bodyIndex)) {
         return false;
       }
-      observeLocalMapSize(execLocals.size());
+      state_.observeLocalMapSize(execLocals.size());
       borrowChecker_.expireReferenceBorrowsForRanges(
           {},
           execLocals,
-          currentValidationState_.borrowState.tailLivenessRanges,
-          currentValidationState_.borrowState);
+          state_.currentValidationState.borrowState.tailLivenessRanges,
+          state_.currentValidationState.borrowState);
     }
     return true;
   };
 
-  for (const auto &executionDeclaration : validationPlan_->executionSlice.executionsInStableOrder) {
-    const Execution &exec = program_.executions[executionDeclaration.stableIndex];
-    clearStructuredDiagnosticContext();
+  for (const auto &executionDeclaration :
+       state_.validationPlan->executionSlice.executionsInStableOrder) {
+    const Execution &exec = state_.program.executions[executionDeclaration.stableIndex];
+    diagnostics_.clearStructuredDiagnosticContext();
     if (collectDiagnostics) {
-      ValidationStateScope validationContextScope(*this, buildExecutionValidationState(exec));
+      ValidationStateScope validationContextScope(state_.currentValidationState,
+                                                  inference_.buildExecutionValidationState(exec));
       std::vector<SemanticDiagnosticRecord> intraExecutionRecords;
       collectExecutionIntraBodyCallDiagnostics(exec, intraExecutionRecords);
       if (!intraExecutionRecords.empty()) {
-        rememberFirstCollectedDiagnosticMessage(intraExecutionRecords.front().message);
+        diagnostics_.rememberFirstCollectedDiagnosticMessage(intraExecutionRecords.front().message);
         collectedRecords.insert(collectedRecords.end(),
                                 std::make_move_iterator(intraExecutionRecords.begin()),
                                 std::make_move_iterator(intraExecutionRecords.end()));
@@ -167,11 +173,11 @@ bool SemanticsValidator::validateExecutions() {
       if (!collectDiagnostics) {
         return false;
       }
-      moveCurrentStructuredDiagnosticTo(collectedRecords);
+      diagnostics_.moveCurrentStructuredDiagnosticTo(collectedRecords);
     }
   }
 
-  if (!finalizeCollectedStructuredDiagnostics(collectedRecords)) {
+  if (!diagnostics_.finalizeCollectedStructuredDiagnostics(collectedRecords)) {
     return false;
   }
 

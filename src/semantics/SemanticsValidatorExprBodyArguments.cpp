@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 
 #include <algorithm>
 #include <string>
@@ -6,7 +8,7 @@
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateExprBodyArguments(
+bool TypeCheckerExprs::validateExprBodyArguments(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -17,25 +19,27 @@ bool SemanticsValidator::validateExprBodyArguments(
     size_t statementIndex) {
   auto failExprBodyArgumentDiagnostic = [&](const Expr &diagnosticExpr,
                                             std::string message) -> bool {
-    return failExprDiagnostic(diagnosticExpr, std::move(message));
+    return diagnostics_.failExprDiagnostic(diagnosticExpr, std::move(message));
   };
   if (!(expr.hasBodyArguments || !expr.bodyArguments.empty()) ||
-      isBuiltinBlockCall(expr)) {
+      nameResolver_.isBuiltinBlockCall(expr)) {
     return true;
   }
 
   std::string remappedRemovedKeyValueBodyArgumentTarget;
   const bool remappedRemovedKeyValueTarget =
-      this->resolveRemovedMapBodyArgumentTarget(
-          expr, resolved, params, locals,
-          builtinCollectionDispatchResolverAdapters,
-          remappedRemovedKeyValueBodyArgumentTarget);
+      nameResolver_.resolveRemovedMapBodyArgumentTarget(expr,
+                                                        resolved,
+                                                        params,
+                                                        locals,
+                                                        builtinCollectionDispatchResolverAdapters,
+                                                        remappedRemovedKeyValueBodyArgumentTarget);
   if (remappedRemovedKeyValueTarget) {
     resolved = remappedRemovedKeyValueBodyArgumentTarget;
     resolvedMethod = false;
   } else if (!resolvedMethod &&
-             !this->shouldPreserveRemovedCollectionHelperPath(resolved)) {
-    resolved = preferVectorStdlibHelperPath(resolved);
+             !nameResolver_.shouldPreserveRemovedCollectionHelperPath(resolved)) {
+    resolved = nameResolver_.preferVectorStdlibHelperPath(resolved);
   }
 
   auto bindingTypeText = [](const BindingInfo &binding) {
@@ -68,13 +72,13 @@ bool SemanticsValidator::validateExprBodyArguments(
           return bindingTypeText(*binding);
         }
       }
-      const ReturnKind targetKind = inferExprReturnKind(target, params, locals);
+      const ReturnKind targetKind = inference_.inferExprReturnKind(target, params, locals);
       return typeNameForReturnKind(targetKind);
     }
 
-    const std::string receiverPath = resolveCalleePath(receiverExpr);
-    auto defIt = defMap_.find(receiverPath);
-    if (defIt == defMap_.end() || defIt->second == nullptr) {
+    const std::string receiverPath = nameResolver_.resolveCalleePath(receiverExpr);
+    auto defIt = state_.defMap.find(receiverPath);
+    if (defIt == state_.defMap.end() || defIt->second == nullptr) {
       return "";
     }
     for (const auto &transform : defIt->second->transforms) {
@@ -108,9 +112,8 @@ bool SemanticsValidator::validateExprBodyArguments(
     }
   }
 
-  if (resolvedMethod ||
-      (!hasDeclaredDefinitionPath(resolved) &&
-       !hasImportedDefinitionPath(resolved))) {
+  if (resolvedMethod || (!nameResolver_.hasDeclaredDefinitionPath(resolved) &&
+                         !nameResolver_.hasImportedDefinitionPath(resolved))) {
     return failExprBodyArgumentDiagnostic(
         expr, "block arguments require a definition target: " + resolved);
   }
@@ -120,31 +123,32 @@ bool SemanticsValidator::validateExprBodyArguments(
   const size_t postMergeStartIndex = enclosingStatements == nullptr
                                          ? 0
                                          : std::min(statementIndex + 1, enclosingStatements->size());
-  BorrowEndScope borrowScope(currentValidationState_.borrowState,
-                             currentValidationState_.borrowState.endedReferenceBorrows);
+  BorrowEndScope borrowScope(state_.currentValidationState.borrowState,
+                             state_.currentValidationState.borrowState.endedReferenceBorrows);
   for (size_t bodyIndex = 0; bodyIndex < expr.bodyArguments.size();
        ++bodyIndex) {
     const Expr &bodyExpr = expr.bodyArguments[bodyIndex];
-    BorrowContinuationScope continuationScope(currentValidationState_.borrowState, &bodyExpr);
+    BorrowContinuationScope continuationScope(state_.currentValidationState.borrowState, &bodyExpr);
     continuationScope.push(&expr.bodyArguments, bodyIndex + 1);
     continuationScope.push(postMergeStatements, postMergeStartIndex);
-    if (!validateStatement(params,
-                           blockLocals,
-                           bodyExpr,
-                           ReturnKind::Unknown,
-                           false,
-                           true,
-                           nullptr,
-                           expr.namespacePrefix,
-                           &expr.bodyArguments,
-                           bodyIndex)) {
+    if (!host_.validateStatement(params,
+                                 blockLocals,
+                                 bodyExpr,
+                                 ReturnKind::Unknown,
+                                 false,
+                                 true,
+                                 nullptr,
+                                 expr.namespacePrefix,
+                                 &expr.bodyArguments,
+                                 bodyIndex,
+                                 false)) {
       return false;
     }
     borrowChecker_.expireReferenceBorrowsForRanges(
         params,
         blockLocals,
-        currentValidationState_.borrowState.tailLivenessRanges,
-        currentValidationState_.borrowState);
+        state_.currentValidationState.borrowState.tailLivenessRanges,
+        state_.currentValidationState.borrowState);
   }
   return true;
 }

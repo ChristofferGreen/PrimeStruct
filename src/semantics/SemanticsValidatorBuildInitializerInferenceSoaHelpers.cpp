@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionSpellingClassifier.h"
@@ -11,7 +11,7 @@
 namespace primec::semantics {
 using namespace buildInitializerHelpers;
 
-std::optional<std::string> SemanticsValidator::builtinSoaDirectPendingHelperPath(
+std::optional<std::string> NameResolver::builtinSoaDirectPendingHelperPath(
     const Expr &candidate,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals) const {
@@ -48,7 +48,7 @@ std::optional<std::string> SemanticsValidator::builtinSoaDirectPendingHelperPath
         return candidate.templateArgs.front();
       }
       auto withPreservedError = [&](const std::function<bool()> &fn) {
-        return runWithPreservedDiagnostic(fn);
+        return diagnostics_.runWithPreservedDiagnostic(fn);
       };
       const Expr &receiverExpr = candidate.args.front();
       auto extractReceiverStructType = [&](const BindingInfo &binding)
@@ -75,11 +75,8 @@ std::optional<std::string> SemanticsValidator::builtinSoaDirectPendingHelperPath
       }
       BindingInfo receiverBinding;
       if (withPreservedError([&]() {
-            return const_cast<SemanticsValidator *>(this)
-                ->inferBindingTypeFromInitializer(receiverExpr,
-                                                  params,
-                                                  locals,
-                                                  receiverBinding);
+            return host_.inferBindingTypeFromInitializer(
+                receiverExpr, params, locals, receiverBinding, nullptr);
           })) {
         if (const auto elemType = extractReceiverStructType(receiverBinding)) {
           return elemType;
@@ -87,8 +84,7 @@ std::optional<std::string> SemanticsValidator::builtinSoaDirectPendingHelperPath
       }
       std::string inferredTypeText;
       if (withPreservedError([&]() {
-            return const_cast<SemanticsValidator *>(this)->inferQueryExprTypeText(
-                receiverExpr, params, locals, inferredTypeText);
+            return host_.inferQueryExprTypeText(receiverExpr, params, locals, inferredTypeText);
           })) {
         BindingInfo inferredBinding;
         std::string base;
@@ -111,21 +107,16 @@ std::optional<std::string> SemanticsValidator::builtinSoaDirectPendingHelperPath
       return std::nullopt;
     }
     std::string currentNamespace;
-    if (!currentValidationState_.context.definitionPath.empty()) {
-      const size_t slash =
-          currentValidationState_.context.definitionPath.find_last_of('/');
+    if (!state_.currentValidationState.context.definitionPath.empty()) {
+      const size_t slash = state_.currentValidationState.context.definitionPath.find_last_of('/');
       if (slash != std::string::npos && slash > 0) {
-        currentNamespace =
-            currentValidationState_.context.definitionPath.substr(0, slash);
+        currentNamespace = state_.currentValidationState.context.definitionPath.substr(0, slash);
       }
     }
     const std::string structPath = resolveStructTypePath(
-        normalizeBindingTypeName(*structTypeText),
-        currentNamespace,
-        structNames_);
-    auto defIt = defMap_.find(structPath);
-    if (structPath.empty() || defIt == defMap_.end() ||
-        defIt->second == nullptr) {
+        normalizeBindingTypeName(*structTypeText), currentNamespace, state_.structNames);
+    auto defIt = state_.defMap.find(structPath);
+    if (structPath.empty() || defIt == state_.defMap.end() || defIt->second == nullptr) {
       return std::nullopt;
     }
     const size_t targetFieldIndex =
@@ -207,11 +198,9 @@ std::optional<std::string> SemanticsValidator::builtinSoaDirectPendingHelperPath
   }
   auto isExperimentalSoaLikeExpr = [&](const Expr &expr) {
     std::string typeText;
-    if (!const_cast<SemanticsValidator *>(this)->inferQueryExprTypeText(
-            expr, params, locals, typeText)) {
+    if (!host_.inferQueryExprTypeText(expr, params, locals, typeText)) {
       BindingInfo inferredBinding;
-      if (!const_cast<SemanticsValidator *>(this)->inferBindingTypeFromInitializer(
-              expr, params, locals, inferredBinding)) {
+      if (!host_.inferBindingTypeFromInitializer(expr, params, locals, inferredBinding, nullptr)) {
         return false;
       }
       typeText = inferredBinding.typeTemplateArg.empty()
@@ -267,15 +256,14 @@ std::optional<std::string> SemanticsValidator::builtinSoaDirectPendingHelperPath
   return std::nullopt;
 }
 
-bool SemanticsValidator::hasVisibleDefinitionPathForCurrentImports(
-    std::string_view path) const {
+bool NameResolver::hasVisibleDefinitionPathForCurrentImports(std::string_view path) const {
   const std::string ownedPath(path);
   return hasDeclaredDefinitionPath(ownedPath) ||
          hasImportedDefinitionPath(ownedPath);
 }
 
-std::string SemanticsValidator::preferredSoaHelperTargetForCurrentImports(
-    std::string_view helperName) const {
+std::string
+NameResolver::preferredSoaHelperTargetForCurrentImports(std::string_view helperName) const {
   const std::string helper(helperName);
   const std::string samePath = samePathSoaHelperTargetPath(helper);
   if (hasVisibleDefinitionPathForCurrentImports(samePath) ||
@@ -294,15 +282,13 @@ std::string SemanticsValidator::preferredSoaHelperTargetForCurrentImports(
   return compatibilitySoaHelperTargetPath(helper);
 }
 
-bool SemanticsValidator::usesSamePathSoaHelperTargetForCurrentImports(
-    std::string_view helperName) const {
+bool NameResolver::usesSamePathSoaHelperTargetForCurrentImports(std::string_view helperName) const {
   const std::string helper(helperName);
   const std::string samePath = samePathSoaHelperTargetPath(helper);
   return preferredSoaHelperTargetForCurrentImports(helperName) == samePath;
 }
 
-bool SemanticsValidator::hasVisibleSoaHelperTargetForCurrentImports(
-    std::string_view helperName) const {
+bool NameResolver::hasVisibleSoaHelperTargetForCurrentImports(std::string_view helperName) const {
   const std::string helper(helperName);
   const std::string samePath = samePathSoaHelperTargetPath(helper);
   const std::string canonicalPath = compatibilitySoaHelperTargetPath(helper);
@@ -314,9 +300,9 @@ bool SemanticsValidator::hasVisibleSoaHelperTargetForCurrentImports(
           hasVisibleDefinitionPathForCurrentImports(publicPath));
 }
 
-std::string SemanticsValidator::preferredSoaHelperTargetForCollectionType(
-    std::string_view helperName,
-    std::string_view collectionTypePath) const {
+std::string
+NameResolver::preferredSoaHelperTargetForCollectionType(std::string_view helperName,
+                                                        std::string_view collectionTypePath) const {
   const std::string helper(helperName);
   const bool wantsInternalSoaCollection =
       isInternalSoaCollectionTypePath(collectionTypePath);
@@ -334,13 +320,13 @@ std::string SemanticsValidator::preferredSoaHelperTargetForCollectionType(
   if (wantsInternalSoaCollection && hasVisibleSamePathHelper) {
     return samePath;
   }
-  auto paramsIt = paramsByDef_.find(samePath);
-  if (paramsIt == paramsByDef_.end() && hasDefinitionFamilyPath(samePath)) {
+  auto paramsIt = state_.paramsByDef.find(samePath);
+  if (paramsIt == state_.paramsByDef.end() && hasDefinitionFamilyPath(samePath)) {
     const std::string templatedPrefix = samePath + "<";
     const std::string specializedPrefix = samePath + "__t";
     const std::string overloadPrefix = samePath + "__ov";
-    paramsIt = std::find_if(paramsByDef_.begin(),
-                            paramsByDef_.end(),
+    paramsIt = std::find_if(state_.paramsByDef.begin(),
+                            state_.paramsByDef.end(),
                             [&](const auto &entry) {
                               return entry.first == samePath ||
                                      entry.first.rfind(templatedPrefix, 0) == 0 ||
@@ -348,7 +334,7 @@ std::string SemanticsValidator::preferredSoaHelperTargetForCollectionType(
                                      entry.first.rfind(overloadPrefix, 0) == 0;
                             });
   }
-  if (paramsIt == paramsByDef_.end() || paramsIt->second.empty()) {
+  if (paramsIt == state_.paramsByDef.end() || paramsIt->second.empty()) {
     return canonicalPath;
   }
   const BindingInfo &receiverBinding = paramsIt->second.front().binding;
@@ -382,9 +368,8 @@ std::string SemanticsValidator::preferredSoaHelperTargetForCollectionType(
   return canonicalPath;
 }
 
-bool SemanticsValidator::usesSamePathSoaHelperTargetForCollectionType(
-    std::string_view helperName,
-    std::string_view collectionTypePath) const {
+bool NameResolver::usesSamePathSoaHelperTargetForCollectionType(
+    std::string_view helperName, std::string_view collectionTypePath) const {
   const std::string helper(helperName);
   const std::string samePath = samePathSoaHelperTargetPath(helper);
   return preferredSoaHelperTargetForCollectionType(helperName,
@@ -392,8 +377,9 @@ bool SemanticsValidator::usesSamePathSoaHelperTargetForCollectionType(
          samePath;
 }
 
-bool SemanticsValidator::hasDirectExperimentalVectorImport() const {
-  const auto &importPaths = program_.sourceImports.empty() ? program_.imports : program_.sourceImports;
+bool NameResolver::hasDirectExperimentalVectorImport() const {
+  const auto &importPaths =
+      state_.program.sourceImports.empty() ? state_.program.imports : state_.program.sourceImports;
   for (const auto &importPath : importPaths) {
     if (isDirectCollectionVectorImportPath(importPath)) {
       return true;

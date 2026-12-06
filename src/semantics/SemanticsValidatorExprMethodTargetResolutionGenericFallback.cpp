@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "SemanticsValidatorMethodTargetResolutionDetail.h"
@@ -19,19 +19,22 @@
 namespace primec::semantics {
 using namespace method_target_detail;
 
-bool SemanticsValidator::resolveMethodTargetGenericFallback(
+bool NameResolver::resolveMethodTargetGenericFallback(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
-    const std::string &callNamespacePrefix, const Expr &receiver,
+    const std::string &callNamespacePrefix,
+    const Expr &receiver,
     const std::string &normalizedMethodName,
     const std::string &canonicalCollectionHelperName,
     const std::string &explicitVectorHelperPath,
     const std::string &explicitKeyValueHelperPath,
-    const std::string &explicitRemovedMethodPath, bool traceFileErrorResult,
+    const std::string &explicitRemovedMethodPath,
+    bool traceFileErrorResult,
     const std::function<bool(std::string)> &failMethodTargetResolutionDiagnostic,
     const std::function<void(std::string_view, std::string_view, std::string_view)>
         &stampFileErrorResultFailure,
-    std::string &resolvedOut, bool &isBuiltinOut) {
+    std::string &resolvedOut,
+    bool &isBuiltinOut) {
   auto normalizedTypeLeafName = [](std::string value) {
     value = normalizeBindingTypeName(value);
     std::string base;
@@ -62,7 +65,7 @@ bool SemanticsValidator::resolveMethodTargetGenericFallback(
   inferMethodTargetReceiverType(params, locals, receiver, typeName, typeTemplateArg);
   if (typeMatches(typeName, "File") && isFileMethodName(normalizedMethodName)) {
     resolvedOut = preferredFileHelperTarget(normalizedMethodName,
-                                           currentValidationState_.context.definitionPath);
+                                            state_.currentValidationState.context.definitionPath);
     isBuiltinOut = (resolvedOut.rfind("/file/", 0) == 0);
     return true;
   }
@@ -142,9 +145,7 @@ bool SemanticsValidator::resolveMethodTargetGenericFallback(
     std::string keyType;
     std::string valueType;
     if (resolveExperimentalKeyValueTarget(receiver, keyType, valueType, params, locals)) {
-      resolvedOut =
-          this->preferredCanonicalExperimentalKeyValueHelperTarget(
-              normalizedMethodName);
+      resolvedOut = preferredCanonicalExperimentalKeyValueHelperTarget(normalizedMethodName);
       isBuiltinOut = false;
       return true;
     }
@@ -169,7 +170,7 @@ bool SemanticsValidator::resolveMethodTargetGenericFallback(
     return setCollectionMethodTarget(collection_helpers::kRootedStringPrefix + normalizedMethodName);
   }
   if (typeName.empty()) {
-    if (receiver.kind == Expr::Kind::Call && !validateExpr(params, locals, receiver)) {
+    if (receiver.kind == Expr::Kind::Call && !host_.validateExpr(params, locals, receiver)) {
       stampFileErrorResultFailure("validate-receiver-call", typeName, {});
       return false;
     }
@@ -242,12 +243,10 @@ bool SemanticsValidator::resolveMethodTargetGenericFallback(
     if (!normalizedPointeeType.empty() &&
         normalizedPointeeCollectionTypePath.empty()) {
       std::string currentNamespace;
-      if (!currentValidationState_.context.definitionPath.empty()) {
-        const size_t slash =
-            currentValidationState_.context.definitionPath.find_last_of('/');
+      if (!state_.currentValidationState.context.definitionPath.empty()) {
+        const size_t slash = state_.currentValidationState.context.definitionPath.find_last_of('/');
         if (slash != std::string::npos && slash > 0) {
-          currentNamespace =
-              currentValidationState_.context.definitionPath.substr(0, slash);
+          currentNamespace = state_.currentValidationState.context.definitionPath.substr(0, slash);
         }
       }
       const std::string lookupNamespace =
@@ -392,7 +391,7 @@ bool SemanticsValidator::resolveMethodTargetGenericFallback(
   return true;
 }
 
-std::string SemanticsValidator::explicitRemovedCollectionMethodPathForCallNamespace(
+std::string NameResolver::explicitRemovedCollectionMethodPathForCallNamespace(
     const std::string &rawMethodName, const std::string &callNamespacePrefix) const {
   std::string candidate = rawMethodName;
   if (!candidate.empty() && candidate.front() == '/') {
@@ -472,6 +471,5 @@ std::string SemanticsValidator::explicitRemovedCollectionMethodPathForCallNamesp
   }
   return "/" + candidate;
 }
-
 
 } // namespace primec::semantics

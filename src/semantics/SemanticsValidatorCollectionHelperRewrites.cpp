@@ -1,4 +1,4 @@
-#include "SemanticsValidator.h"
+#include "NameResolver.h"
 #include "primec/support/Hash.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
@@ -106,9 +106,8 @@ std::string preferredKeyValueHelperLoweringPathForRewrite(
 
 } // namespace
 
-size_t SemanticsValidator::keyValueHelperReceiverIndex(
-    const Expr &candidate,
-    const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
+size_t NameResolver::keyValueHelperReceiverIndex(
+    const Expr &candidate, const BuiltinCollectionDispatchResolvers &dispatchResolvers) const {
   if (hasNamedArguments(candidate.argNames)) {
     for (size_t i = 0; i < candidate.args.size(); ++i) {
       if (i < candidate.argNames.size() && candidate.argNames[i].has_value() &&
@@ -132,7 +131,7 @@ size_t SemanticsValidator::keyValueHelperReceiverIndex(
   return 0;
 }
 
-bool SemanticsValidator::bareKeyValueHelperOperandIndices(
+bool NameResolver::bareKeyValueHelperOperandIndices(
     const Expr &candidate,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     size_t &receiverIndexOut,
@@ -156,8 +155,7 @@ bool SemanticsValidator::bareKeyValueHelperOperandIndices(
   return keyIndexOut < candidate.args.size();
 }
 
-std::string SemanticsValidator::preferredBareKeyValueHelperTarget(
-    std::string_view helperName) const {
+std::string NameResolver::preferredBareKeyValueHelperTarget(std::string_view helperName) const {
   auto hasVisibleKeyValueHelperFamily = [&](const std::string &path) {
     return hasDeclaredDefinitionPath(path) ||
            hasImportedDefinitionPath(path) ||
@@ -174,10 +172,8 @@ std::string SemanticsValidator::preferredBareKeyValueHelperTarget(
   return canonical;
 }
 
-std::string SemanticsValidator::specializedExperimentalKeyValueHelperTarget(
-    std::string_view helperName,
-    const std::string &keyType,
-    const std::string &valueType) const {
+std::string NameResolver::specializedExperimentalKeyValueHelperTarget(
+    std::string_view helperName, const std::string &keyType, const std::string &valueType) const {
   auto stripWhitespace = [](const std::string &text) {
     std::string out;
     out.reserve(text.size());
@@ -189,14 +185,14 @@ std::string SemanticsValidator::specializedExperimentalKeyValueHelperTarget(
     return out;
   };
   const std::string currentNamespacePrefix = [&]() -> std::string {
-    if (currentValidationState_.context.definitionPath.empty()) {
+    if (state_.currentValidationState.context.definitionPath.empty()) {
       return {};
     }
-    const size_t slash = currentValidationState_.context.definitionPath.find_last_of('/');
+    const size_t slash = state_.currentValidationState.context.definitionPath.find_last_of('/');
     if (slash == std::string::npos || slash == 0) {
       return {};
     }
-    return currentValidationState_.context.definitionPath.substr(0, slash);
+    return state_.currentValidationState.context.definitionPath.substr(0, slash);
   }();
   std::function<std::string(const std::string &)> canonicalizeTypeText =
       [&](const std::string &typeText) -> std::string {
@@ -217,7 +213,8 @@ std::string SemanticsValidator::specializedExperimentalKeyValueHelperTarget(
       std::string canonicalBase = normalizeBindingTypeName(base);
       if (!canonicalBase.empty() && canonicalBase.front() != '/' &&
           std::isupper(static_cast<unsigned char>(canonicalBase.front()))) {
-        std::string resolved = resolveStructTypePath(canonicalBase, currentNamespacePrefix, structNames_);
+        std::string resolved =
+            resolveStructTypePath(canonicalBase, currentNamespacePrefix, state_.structNames);
         if (resolved.empty()) {
           resolved = resolveTypePath(canonicalBase, currentNamespacePrefix);
         }
@@ -229,7 +226,8 @@ std::string SemanticsValidator::specializedExperimentalKeyValueHelperTarget(
     }
     if (!normalizedType.empty() && normalizedType.front() != '/' &&
         std::isupper(static_cast<unsigned char>(normalizedType.front()))) {
-      std::string resolved = resolveStructTypePath(normalizedType, currentNamespacePrefix, structNames_);
+      std::string resolved =
+          resolveStructTypePath(normalizedType, currentNamespacePrefix, state_.structNames);
       if (resolved.empty()) {
         resolved = resolveTypePath(normalizedType, currentNamespacePrefix);
       }
@@ -246,13 +244,13 @@ std::string SemanticsValidator::specializedExperimentalKeyValueHelperTarget(
   specializedPath << basePath << "__t" << std::hex
                   << nameHash(stripWhitespace(joinTemplateArgs(
                          {canonicalizeTypeText(keyType), canonicalizeTypeText(valueType)})));
-  if (defMap_.count(specializedPath.str()) > 0) {
+  if (state_.defMap.count(specializedPath.str()) > 0) {
     return specializedPath.str();
   }
   const std::string canonicalKeyType = canonicalizeTypeText(keyType);
   const std::string canonicalValueType = canonicalizeTypeText(valueType);
   const std::string specializationPrefix = basePath + "__t";
-  for (const auto &[path, params] : paramsByDef_) {
+  for (const auto &[path, params] : state_.paramsByDef) {
     if (path.rfind(specializationPrefix, 0) != 0 || params.empty()) {
       continue;
     }
@@ -269,7 +267,7 @@ std::string SemanticsValidator::specializedExperimentalKeyValueHelperTarget(
   return basePath;
 }
 
-std::string SemanticsValidator::preferredBareVectorHelperTarget(std::string_view helperName) const {
+std::string NameResolver::preferredBareVectorHelperTarget(std::string_view helperName) const {
   auto hasVisibleVectorHelperFamily = [&](const std::string &path) {
     return hasDeclaredDefinitionPath(path) ||
            hasImportedDefinitionPath(path) ||
@@ -304,11 +302,10 @@ std::string SemanticsValidator::preferredBareVectorHelperTarget(std::string_view
   return canonical;
 }
 
-std::string SemanticsValidator::preferVectorStdlibHelperPath(const std::string &path) const {
+std::string NameResolver::preferVectorStdlibHelperPath(const std::string &path) const {
   auto hasVisibleDefinitionPath = [&](const std::string &candidate) {
-    return hasImportedDefinitionPath(candidate) ||
-           hasDeclaredDefinitionPath(candidate) ||
-           defMap_.count(candidate) > 0;
+    return hasImportedDefinitionPath(candidate) || hasDeclaredDefinitionPath(candidate) ||
+           state_.defMap.count(candidate) > 0;
   };
   std::string preferred = path;
   if (collection_helpers::isRootedArrayPath(preferred) && !hasVisibleDefinitionPath(preferred)) {
@@ -342,7 +339,7 @@ std::string SemanticsValidator::preferVectorStdlibHelperPath(const std::string &
   return preferred;
 }
 
-bool SemanticsValidator::tryRewriteBareKeyValueHelperCall(
+bool NameResolver::tryRewriteBareKeyValueHelperCall(
     const Expr &candidate,
     std::string_view helperName,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
@@ -386,7 +383,7 @@ bool SemanticsValidator::tryRewriteBareKeyValueHelperCall(
   return true;
 }
 
-bool SemanticsValidator::tryRewriteBareVectorHelperCall(
+bool NameResolver::tryRewriteBareVectorHelperCall(
     const Expr &candidate,
     std::string_view helperName,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
@@ -477,7 +474,7 @@ bool SemanticsValidator::tryRewriteBareVectorHelperCall(
         hasDeclaredDefinitionPath(experimentalHelperPath) ||
         (hasVisibleExperimentalVectorHelperBase &&
          experimentalHelperPath.find("__t") != std::string::npos &&
-         defMap_.count(experimentalHelperPath) > 0);
+         state_.defMap.count(experimentalHelperPath) > 0);
     if (!hasVisibleExperimentalVectorHelperPath) {
       rewrittenOut.name = preferredBareVectorHelperTarget(helperName);
     } else if (receiverIndex == 0 && !hasNamedArguments(candidate.argNames)) {
@@ -499,7 +496,7 @@ bool SemanticsValidator::tryRewriteBareVectorHelperCall(
   return true;
 }
 
-bool SemanticsValidator::tryRewriteCanonicalExperimentalVectorHelperCall(
+bool NameResolver::tryRewriteCanonicalExperimentalVectorHelperCall(
     const Expr &candidate,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     Expr &rewrittenOut) const {
@@ -588,12 +585,12 @@ bool SemanticsValidator::tryRewriteCanonicalExperimentalVectorHelperCall(
     if (hasImportedDefinitionPath(path)) {
       return true;
     }
-    if (defMap_.count(path) == 0) {
+    if (state_.defMap.count(path) == 0) {
       return false;
     }
     if (isStdNamespacedVectorCompatibilityHelperPath(path, helperName)) {
-      auto paramsIt = paramsByDef_.find(path);
-      if (paramsIt != paramsByDef_.end() && !paramsIt->second.empty()) {
+      auto paramsIt = state_.paramsByDef.find(path);
+      if (paramsIt != state_.paramsByDef.end() && !paramsIt->second.empty()) {
         std::string experimentalElemType;
         if (extractCollectionVectorElementType(paramsIt->second.front().binding, experimentalElemType)) {
           return false;
@@ -625,7 +622,7 @@ bool SemanticsValidator::tryRewriteCanonicalExperimentalVectorHelperCall(
   return true;
 }
 
-bool SemanticsValidator::tryRewriteCanonicalExperimentalKeyValueHelperCall(
+bool NameResolver::tryRewriteCanonicalExperimentalKeyValueHelperCall(
     const Expr &candidate,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     Expr &rewrittenOut) const {
@@ -806,7 +803,7 @@ bool SemanticsValidator::tryRewriteCanonicalExperimentalKeyValueHelperCall(
   return true;
 }
 
-bool SemanticsValidator::explicitCanonicalExperimentalKeyValueBorrowedHelperPath(
+bool NameResolver::explicitCanonicalExperimentalKeyValueBorrowedHelperPath(
     const Expr &candidate,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     std::string &resolvedPathOut) const {
@@ -866,11 +863,11 @@ bool SemanticsValidator::explicitCanonicalExperimentalKeyValueBorrowedHelperPath
          !dispatchResolvers.resolveDirectKeyValueTarget(candidate.args[receiverIndex], keyType, valueType);
 }
 
-bool SemanticsValidator::hasResolvableKeyValueHelperPath(const std::string &path) const {
+bool NameResolver::hasResolvableKeyValueHelperPath(const std::string &path) const {
   return hasDeclaredDefinitionPath(path) || hasImportedDefinitionPath(path);
 }
 
-bool SemanticsValidator::resolveKeyValueKeyType(
+bool NameResolver::resolveKeyValueKeyType(
     const Expr &target,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     std::string &keyTypeOut) const {
@@ -882,7 +879,7 @@ bool SemanticsValidator::resolveKeyValueKeyType(
   return dispatchResolvers.resolveMapTarget(target, keyTypeOut, valueType);
 }
 
-bool SemanticsValidator::resolveKeyValueValueType(
+bool NameResolver::resolveKeyValueValueType(
     const Expr &target,
     const BuiltinCollectionDispatchResolvers &dispatchResolvers,
     std::string &valueTypeOut) const {
@@ -894,10 +891,9 @@ bool SemanticsValidator::resolveKeyValueValueType(
   return dispatchResolvers.resolveMapTarget(target, keyType, valueTypeOut);
 }
 
-bool SemanticsValidator::deriveKeyValueTypesFromEntryPackCall(
-    const Expr &target,
-    std::string &keyTypeOut,
-    std::string &valueTypeOut) const {
+bool NameResolver::deriveKeyValueTypesFromEntryPackCall(const Expr &target,
+                                                        std::string &keyTypeOut,
+                                                        std::string &valueTypeOut) const {
   keyTypeOut.clear();
   valueTypeOut.clear();
   if (target.kind != Expr::Kind::Call || target.isMethodCall ||
@@ -943,9 +939,8 @@ bool SemanticsValidator::deriveKeyValueTypesFromEntryPackCall(
   // The specialized entry definition's parameter types are authoritative;
   // call-site template args can be rewritten to specialized struct paths
   // during monomorphization.
-  const auto entryParamsIt = paramsByDef_.find(firstEntryPath);
-  if (entryParamsIt != paramsByDef_.end() &&
-      entryParamsIt->second.size() == 2) {
+  const auto entryParamsIt = state_.paramsByDef.find(firstEntryPath);
+  if (entryParamsIt != state_.paramsByDef.end() && entryParamsIt->second.size() == 2) {
     keyTypeOut = bindingTypeText(entryParamsIt->second[0].binding);
     valueTypeOut = bindingTypeText(entryParamsIt->second[1].binding);
     if (!keyTypeOut.empty() && !valueTypeOut.empty()) {

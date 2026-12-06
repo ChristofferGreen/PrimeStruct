@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "primec/support/Hash.h"
 
 #include <cctype>
@@ -117,24 +119,6 @@ const SumVariant *unitVariantForConstructorArgument(const Definition &sumDef,
   return unitVariantForNameInitializer(sumDef, arg.bodyArguments.front());
 }
 
-std::string stripTemplateHashWhitespace(const std::string &text) {
-  std::string out;
-  out.reserve(text.size());
-  for (char c : text) {
-    if (!std::isspace(static_cast<unsigned char>(c))) {
-      out.push_back(c);
-    }
-  }
-  return out;
-}
-
-std::string templateSpecializationSuffixForSum(
-    const std::vector<std::string> &templateArgs) {
-  std::ostringstream out;
-  out << "__t" << std::hex << nameHash(stripTemplateHashWhitespace(joinTemplateArgs(templateArgs)));
-  return out.str();
-}
-
 std::string explicitSumConstructorTypeText(const Expr &expr) {
   if (expr.templateArgs.empty()) {
     return expr.name;
@@ -142,210 +126,16 @@ std::string explicitSumConstructorTypeText(const Expr &expr) {
   return expr.name + "<" + joinTemplateArgs(expr.templateArgs) + ">";
 }
 
-bool splitGenericSumInternalPath(const std::string &path,
-                                 std::string &familyPathOut,
-                                 size_t &arityOut,
-                                 bool &hasSpecializationOut) {
-  familyPathOut.clear();
-  arityOut = 0;
-  hasSpecializationOut = false;
-  const size_t arityMarker = path.rfind("__arity");
-  if (arityMarker == std::string::npos || arityMarker == 0) {
-    return false;
-  }
-  size_t cursor = arityMarker + std::string("__arity").size();
-  const size_t firstDigit = cursor;
-  while (cursor < path.size() &&
-         std::isdigit(static_cast<unsigned char>(path[cursor]))) {
-    arityOut = (arityOut * 10) + static_cast<size_t>(path[cursor] - '0');
-    ++cursor;
-  }
-  if (cursor == firstDigit) {
-    return false;
-  }
-  if (cursor == path.size()) {
-    familyPathOut = path.substr(0, arityMarker);
-    return true;
-  }
-  if (cursor + 3 >= path.size() || path.compare(cursor, 3, "__t") != 0) {
-    return false;
-  }
-  cursor += 3;
-  const size_t firstHexDigit = cursor;
-  while (cursor < path.size() &&
-         std::isxdigit(static_cast<unsigned char>(path[cursor]))) {
-    ++cursor;
-  }
-  if (cursor != path.size() || cursor == firstHexDigit) {
-    return false;
-  }
-  familyPathOut = path.substr(0, arityMarker);
-  hasSpecializationOut = true;
-  return true;
-}
-
 } // namespace
 
-bool SemanticsValidator::isSumDefinition(const Definition &def) const {
-  for (const auto &transform : def.transforms) {
-    if (transform.name == "sum") {
-      return true;
-    }
-  }
-  return false;
-}
-
-const Definition *SemanticsValidator::resolveSumDefinitionForTypeText(
-    const std::string &typeText,
-    const std::string &namespacePrefix) const {
-  if (typeText.empty()) {
-    return nullptr;
-  }
-  std::string normalized = normalizeBindingTypeName(typeText);
-  std::string base;
-  std::string argText;
-  std::vector<std::string> templateArgs;
-  if (splitTemplateTypeName(normalized, base, argText)) {
-    if (!splitTopLevelTemplateArgs(argText, templateArgs)) {
-      return nullptr;
-    }
-    normalized = normalizeBindingTypeName(base);
-  }
-
-  auto definitionForPath = [&](const std::string &path) -> const Definition * {
-    if (path.empty() || sumNames_.count(path) == 0) {
-      return nullptr;
-    }
-    auto it = defMap_.find(path);
-    if (it == defMap_.end() || it->second == nullptr ||
-        !isSumDefinition(*it->second)) {
-      return nullptr;
-    }
-    return it->second;
-  };
-
-  auto definitionForGenericFamilyPath =
-      [&](const std::string &path) -> const Definition * {
-    if (path.empty()) {
-      return nullptr;
-    }
-    if (templateArgs.empty()) {
-      return definitionForPath(path);
-    }
-
-    std::string familyPath = path;
-    size_t existingArity = 0;
-    bool hasExistingSpecialization = false;
-    if (splitGenericSumInternalPath(path, familyPath, existingArity,
-                                    hasExistingSpecialization)) {
-      if (hasExistingSpecialization) {
-        return existingArity == templateArgs.size() ? definitionForPath(path)
-                                                    : nullptr;
-      }
-      if (existingArity != templateArgs.size()) {
-        return nullptr;
-      }
-      const std::string specializedPath =
-          path + templateSpecializationSuffixForSum(templateArgs);
-      if (const Definition *specialized = definitionForPath(specializedPath)) {
-        return specialized;
-      }
-      return definitionForPath(path);
-    }
-
-    const std::string arityPath =
-        path + "__arity" + std::to_string(templateArgs.size());
-    const std::string specializedPath =
-        arityPath + templateSpecializationSuffixForSum(templateArgs);
-    if (const Definition *specialized = definitionForPath(specializedPath)) {
-      return specialized;
-    }
-    if (const Definition *arityDef = definitionForPath(arityPath)) {
-      return arityDef;
-    }
-    if (const Definition *directSpecialized = definitionForPath(
-            path + templateSpecializationSuffixForSum(templateArgs))) {
-      return directSpecialized;
-    }
-    return nullptr;
-  };
-
-  if (!normalized.empty() && normalized.front() == '/') {
-    return definitionForGenericFamilyPath(normalized);
-  }
-
-  auto importIt = importAliases_.find(normalized);
-  if (importIt != importAliases_.end()) {
-    if (const Definition *imported =
-            definitionForGenericFamilyPath(importIt->second)) {
-      return imported;
-    }
-  }
-
-  std::string current = namespacePrefix;
-  while (true) {
-    if (!current.empty()) {
-      const std::string direct = current + "/" + normalized;
-      if (const Definition *directDef =
-              definitionForGenericFamilyPath(direct)) {
-        return directDef;
-      }
-      if (current.size() > normalized.size()) {
-        const size_t start = current.size() - normalized.size();
-        if (start > 0 && current[start - 1] == '/' &&
-            current.compare(start, normalized.size(), normalized) == 0) {
-          if (const Definition *currentDef =
-                  definitionForGenericFamilyPath(current)) {
-            return currentDef;
-          }
-        }
-      }
-    } else {
-      if (const Definition *rootDef =
-              definitionForGenericFamilyPath("/" + normalized)) {
-        return rootDef;
-      }
-    }
-    if (current.empty()) {
-      break;
-    }
-    const size_t slash = current.find_last_of('/');
-    if (slash == std::string::npos || slash == 0) {
-      current.clear();
-    } else {
-      current.erase(slash);
-    }
-  }
-
-  const std::string suffix = "/" + normalized;
-  const Definition *uniqueMatch = nullptr;
-  for (const auto &path : sumNames_) {
-    if (path.size() < suffix.size() ||
-        path.compare(path.size() - suffix.size(), suffix.size(), suffix) != 0) {
-      continue;
-    }
-    const Definition *candidate = definitionForPath(path);
-    if (candidate == nullptr) {
-      continue;
-    }
-    if (uniqueMatch != nullptr && uniqueMatch != candidate) {
-      return nullptr;
-    }
-    uniqueMatch = candidate;
-  }
-  return uniqueMatch;
-}
-
-bool SemanticsValidator::inferExplicitSumConstructorBinding(
-    const Expr &initializer,
-    BindingInfo &bindingOut) const {
+bool TypeCheckerExprs::inferExplicitSumConstructorBinding(const Expr &initializer,
+                                                          BindingInfo &bindingOut) const {
   if (initializer.kind != Expr::Kind::Call || initializer.isMethodCall ||
       initializer.isFieldAccess || !initializer.isBraceConstructor) {
     return false;
   }
-  const Definition *sumDef =
-      resolveSumDefinitionForTypeText(explicitSumConstructorTypeText(initializer),
-                                      initializer.namespacePrefix);
+  const Definition *sumDef = nameResolver_.resolveSumDefinitionForTypeText(
+      explicitSumConstructorTypeText(initializer), initializer.namespacePrefix);
   if (sumDef == nullptr) {
     return false;
   }
@@ -391,15 +181,14 @@ bool SemanticsValidator::inferExplicitSumConstructorBinding(
   return false;
 }
 
-const Definition *SemanticsValidator::resolvePickSumDefinitionForExpr(
+const Definition *TypeCheckerExprs::resolvePickSumDefinitionForExpr(
     const Expr &expr,
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::string &namespacePrefix) {
-  auto resolveBinding = [&](const BindingInfo &binding,
-                            const std::string &bindingNamespace) {
-    return resolveSumDefinitionForTypeText(bindingTypeText(binding),
-                                           bindingNamespace);
+  auto resolveBinding = [&](const BindingInfo &binding, const std::string &bindingNamespace) {
+    return nameResolver_.resolveSumDefinitionForTypeText(bindingTypeText(binding),
+                                                         bindingNamespace);
   };
   if (expr.kind == Expr::Kind::Name) {
     if (const BindingInfo *paramBinding = findParamBinding(params, expr.name)) {
@@ -419,7 +208,7 @@ const Definition *SemanticsValidator::resolvePickSumDefinitionForExpr(
 
   BindingInfo inferredBinding;
   if (inferExplicitSumConstructorBinding(expr, inferredBinding) ||
-      inferBindingTypeFromInitializer(expr, params, locals, inferredBinding)) {
+      inference_.inferBindingTypeFromInitializer(expr, params, locals, inferredBinding)) {
     if (const Definition *sumDef =
             resolveBinding(inferredBinding, expr.namespacePrefix)) {
       return sumDef;
@@ -431,19 +220,18 @@ const Definition *SemanticsValidator::resolvePickSumDefinitionForExpr(
   }
 
   std::string inferredTypeText;
-  if (inferQueryExprTypeText(expr, params, locals, inferredTypeText) &&
+  if (inference_.inferQueryExprTypeText(expr, params, locals, inferredTypeText) &&
       !inferredTypeText.empty()) {
     if (const Definition *sumDef =
-            resolveSumDefinitionForTypeText(inferredTypeText,
-                                            expr.namespacePrefix)) {
+            nameResolver_.resolveSumDefinitionForTypeText(inferredTypeText, expr.namespacePrefix)) {
       return sumDef;
     }
-    return resolveSumDefinitionForTypeText(inferredTypeText, namespacePrefix);
+    return nameResolver_.resolveSumDefinitionForTypeText(inferredTypeText, namespacePrefix);
   }
   return nullptr;
 }
 
-bool SemanticsValidator::validateTargetTypedSumInitializer(
+bool TypeCheckerExprs::validateTargetTypedSumInitializer(
     const std::string &targetTypeText,
     const Expr &initializer,
     const std::vector<ParameterInfo> &params,
@@ -452,14 +240,14 @@ bool SemanticsValidator::validateTargetTypedSumInitializer(
     bool &handledOut) {
   handledOut = false;
   const Definition *sumDef =
-      resolveSumDefinitionForTypeText(targetTypeText, namespacePrefix);
+      nameResolver_.resolveSumDefinitionForTypeText(targetTypeText, namespacePrefix);
   if (sumDef == nullptr) {
     return true;
   }
   handledOut = true;
 
   auto failInferredSumDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(initializer, std::move(message));
+    return diagnostics_.failExprDiagnostic(initializer, std::move(message));
   };
 
   BindingInfo explicitSumBinding;
@@ -516,14 +304,14 @@ bool SemanticsValidator::validateTargetTypedSumInitializer(
       }
     }
     if (initializer.isMethodCall && initializer.name == "ok" &&
-        (resolveCalleePath(initializer) == "/result/ok" ||
-         resolveCalleePath(initializer) == "/Result/ok")) {
+        (nameResolver_.resolveCalleePath(initializer) == "/result/ok" ||
+         nameResolver_.resolveCalleePath(initializer) == "/Result/ok")) {
       return size_t{0};
     }
     if (!initializer.isMethodCall &&
         (isSimpleCallName(initializer, "Result.ok") ||
-         resolveCalleePath(initializer) == "/Result/ok" ||
-         resolveCalleePath(initializer) == "/result/ok")) {
+         nameResolver_.resolveCalleePath(initializer) == "/Result/ok" ||
+         nameResolver_.resolveCalleePath(initializer) == "/result/ok")) {
       return size_t{0};
     }
     return std::nullopt;
@@ -532,7 +320,7 @@ bool SemanticsValidator::validateTargetTypedSumInitializer(
   auto resolvesToTargetSum = [&](const std::string &typeText,
                                  const std::string &typeNamespace) -> bool {
     const Definition *actualSum =
-        resolveSumDefinitionForTypeText(typeText, typeNamespace);
+        nameResolver_.resolveSumDefinitionForTypeText(typeText, typeNamespace);
     return actualSum != nullptr && actualSum->fullPath == sumDef->fullPath;
   };
   auto resultTypeText = [](const ResultTypeInfo &resultInfo) {
@@ -550,29 +338,25 @@ bool SemanticsValidator::validateTargetTypedSumInitializer(
   BindingInfo directBinding;
   const std::optional<size_t> resultOkPayloadIndex = directResultOkPayloadIndex();
   const bool directResultOkInitializer = resultOkPayloadIndex.has_value();
-  if (!directResultOkInitializer && isPackedResultBridgeDefinitionPath(
-                                       currentValidationState_.context.definitionPath)) {
+  if (!directResultOkInitializer &&
+      isPackedResultBridgeDefinitionPath(state_.currentValidationState.context.definitionPath)) {
     return validateExpr(params, locals, initializer);
   }
   if (!directResultOkInitializer &&
-      inferBindingTypeFromInitializer(initializer,
-                                      params,
-                                      locals,
-                                      directBinding) &&
-      resolvesToTargetSum(bindingTypeText(directBinding),
-                          initializer.namespacePrefix)) {
+      inference_.inferBindingTypeFromInitializer(initializer, params, locals, directBinding) &&
+      resolvesToTargetSum(bindingTypeText(directBinding), initializer.namespacePrefix)) {
     return validateExpr(params, locals, initializer);
   }
   std::string directTypeText;
   if (!directResultOkInitializer &&
-      inferQueryExprTypeText(initializer, params, locals, directTypeText) &&
+      inference_.inferQueryExprTypeText(initializer, params, locals, directTypeText) &&
       resolvesToTargetSum(directTypeText, initializer.namespacePrefix)) {
     return validateExpr(params, locals, initializer);
   }
   ResultTypeInfo directResultType;
   const std::string directResultTypeText =
       !directResultOkInitializer &&
-              resolveResultTypeForExpr(initializer, params, locals, directResultType)
+              inference_.resolveResultTypeForExpr(initializer, params, locals, directResultType)
           ? resultTypeText(directResultType)
           : std::string{};
   if (!directResultTypeText.empty() &&
@@ -588,41 +372,34 @@ bool SemanticsValidator::validateTargetTypedSumInitializer(
     if (actualTypeText.empty()) {
       return false;
     }
-    if (errorTypesMatch(expectedTypeText, actualTypeText, expectedNamespace)) {
+    if (inference_.errorTypesMatch(expectedTypeText, actualTypeText, expectedNamespace)) {
       return true;
     }
     if (const Definition *expectedSum =
-            resolveSumDefinitionForTypeText(expectedTypeText,
-                                            expectedNamespace)) {
-      if (const Definition *actualSum =
-              resolveSumDefinitionForTypeText(actualTypeText,
-                                              initializer.namespacePrefix)) {
+            nameResolver_.resolveSumDefinitionForTypeText(expectedTypeText, expectedNamespace)) {
+      if (const Definition *actualSum = nameResolver_.resolveSumDefinitionForTypeText(
+              actualTypeText, initializer.namespacePrefix)) {
         return actualSum->fullPath == expectedSum->fullPath;
       }
       if (const Definition *actualSum =
-              resolveSumDefinitionForTypeText(actualTypeText,
-                                              expectedNamespace)) {
+              nameResolver_.resolveSumDefinitionForTypeText(actualTypeText, expectedNamespace)) {
         return actualSum->fullPath == expectedSum->fullPath;
       }
       return actualBinding.typeName == expectedSum->fullPath;
     }
 
     const std::string expectedStructPath =
-        resolveStructTypePath(expectedTypeText, expectedNamespace,
-                              structNames_);
+        resolveStructTypePath(expectedTypeText, expectedNamespace, state_.structNames);
     if (!expectedStructPath.empty()) {
       std::string actualStructPath =
-          resolveStructTypePath(actualTypeText, initializer.namespacePrefix,
-                                structNames_);
+          resolveStructTypePath(actualTypeText, initializer.namespacePrefix, state_.structNames);
       if (actualStructPath.empty()) {
-        actualStructPath = resolveStructTypePath(actualBinding.typeName,
-                                                initializer.namespacePrefix,
-                                                structNames_);
+        actualStructPath = resolveStructTypePath(
+            actualBinding.typeName, initializer.namespacePrefix, state_.structNames);
       }
       if (actualStructPath.empty()) {
-        actualStructPath = resolveStructTypePath(actualTypeText,
-                                                expectedNamespace,
-                                                structNames_);
+        actualStructPath =
+            resolveStructTypePath(actualTypeText, expectedNamespace, state_.structNames);
       }
       return actualStructPath == expectedStructPath;
     }
@@ -705,9 +482,8 @@ bool SemanticsValidator::validateTargetTypedSumInitializer(
 
     const BuiltinCollectionDispatchResolverAdapters dispatchResolverAdapters;
     const BuiltinCollectionDispatchResolvers dispatchResolvers =
-        makeBuiltinCollectionDispatchResolvers(params,
-                                               locals,
-                                               dispatchResolverAdapters);
+        nameResolver_.makeBuiltinCollectionDispatchResolvers(
+            params, locals, dispatchResolverAdapters);
     const std::string resolved = sumDef->fullPath;
     const std::string diagnosticResolved = sumDef->fullPath;
     Expr contextExpr = initializer;
@@ -733,7 +509,8 @@ bool SemanticsValidator::validateTargetTypedSumInitializer(
   // the named argument is that struct's own field and the initializer is a
   // payload value to match against the sum's variants below instead.
   const bool initializerNamesPayloadStruct =
-      !resolveStructTypePath(initializer.name, initializer.namespacePrefix, structNames_).empty();
+      !resolveStructTypePath(initializer.name, initializer.namespacePrefix, state_.structNames)
+           .empty();
   const bool initializerHasEmptyBraces =
       initializer.args.empty() ||
       (initializer.args.size() == 1 && initializer.argNames.size() == 1 &&
@@ -784,13 +561,10 @@ bool SemanticsValidator::validateTargetTypedSumInitializer(
       }
       if (okVariant->hasPayload && initializer.args.size() == *resultOkPayloadIndex + 1) {
         BindingInfo payloadBinding;
-        if (inferBindingTypeFromInitializer(initializer.args[*resultOkPayloadIndex],
-                                            params,
-                                            locals,
-                                            payloadBinding) &&
-            bindingMatchesExpected(payloadBinding,
-                                   payloadTypeText(*okVariant),
-                                   sumDef->namespacePrefix)) {
+        if (inference_.inferBindingTypeFromInitializer(
+                initializer.args[*resultOkPayloadIndex], params, locals, payloadBinding) &&
+            bindingMatchesExpected(
+                payloadBinding, payloadTypeText(*okVariant), sumDef->namespacePrefix)) {
           return validateExpr(params, locals, initializer);
         }
       }
@@ -804,10 +578,7 @@ bool SemanticsValidator::validateTargetTypedSumInitializer(
     const std::string expectedTypeText = payloadTypeText(variant);
     BindingInfo inferredBinding;
     if (inferExplicitSumConstructorBinding(initializer, inferredBinding) ||
-        inferBindingTypeFromInitializer(initializer,
-                                        params,
-                                        locals,
-                                        inferredBinding)) {
+        inference_.inferBindingTypeFromInitializer(initializer, params, locals, inferredBinding)) {
       if (bindingMatchesExpected(inferredBinding,
                                  expectedTypeText,
                                  sumDef->namespacePrefix)) {
@@ -816,21 +587,17 @@ bool SemanticsValidator::validateTargetTypedSumInitializer(
     }
 
     const std::string expectedStructPath =
-        resolveStructTypePath(expectedTypeText, sumDef->namespacePrefix,
-                              structNames_);
+        resolveStructTypePath(expectedTypeText, sumDef->namespacePrefix, state_.structNames);
     if (!expectedStructPath.empty()) {
       const std::string actualStructPath =
-          inferStructReturnPath(initializer, params, locals);
+          inference_.inferStructReturnPath(initializer, params, locals);
       if (!actualStructPath.empty()) {
         return actualStructPath == expectedStructPath;
       }
     }
 
     std::string inferredTypeText;
-    if (inferQueryExprTypeText(initializer,
-                               params,
-                               locals,
-                               inferredTypeText) &&
+    if (inference_.inferQueryExprTypeText(initializer, params, locals, inferredTypeText) &&
         !inferredTypeText.empty()) {
       BindingInfo inferredTypeBinding;
       std::string base;
@@ -853,9 +620,7 @@ bool SemanticsValidator::validateTargetTypedSumInitializer(
     if (expectedKind == ReturnKind::Unknown) {
       return false;
     }
-    const ReturnKind actualKind = inferExprReturnKind(initializer,
-                                                      params,
-                                                      locals);
+    const ReturnKind actualKind = inference_.inferExprReturnKind(initializer, params, locals);
     return actualKind == expectedKind;
   };
 
@@ -881,7 +646,7 @@ bool SemanticsValidator::validateTargetTypedSumInitializer(
   return validatePayloadAgainstVariant(initializer, selectedVariant);
 }
 
-bool SemanticsValidator::validateExplicitSumConstructorExpr(
+bool TypeCheckerExprs::validateExplicitSumConstructorExpr(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -890,15 +655,14 @@ bool SemanticsValidator::validateExplicitSumConstructorExpr(
   if (expr.kind != Expr::Kind::Call || expr.isMethodCall || expr.isFieldAccess) {
     return true;
   }
-  const Definition *sumDef =
-      resolveSumDefinitionForTypeText(explicitSumConstructorTypeText(expr),
-                                      expr.namespacePrefix);
+  const Definition *sumDef = nameResolver_.resolveSumDefinitionForTypeText(
+      explicitSumConstructorTypeText(expr), expr.namespacePrefix);
   if (sumDef == nullptr) {
     return true;
   }
   handledOut = true;
   auto failSumConstructorDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
   if (!expr.isBraceConstructor) {
     return failSumConstructorDiagnostic(
@@ -994,9 +758,8 @@ bool SemanticsValidator::validateExplicitSumConstructorExpr(
 
   const BuiltinCollectionDispatchResolverAdapters dispatchResolverAdapters;
   const BuiltinCollectionDispatchResolvers dispatchResolvers =
-      makeBuiltinCollectionDispatchResolvers(params,
-                                             locals,
-                                             dispatchResolverAdapters);
+      nameResolver_.makeBuiltinCollectionDispatchResolvers(
+          params, locals, dispatchResolverAdapters);
   const std::string resolved = sumDef->fullPath;
   const std::string diagnosticResolved = sumDef->fullPath;
   ExprArgumentValidationContext argumentContext;

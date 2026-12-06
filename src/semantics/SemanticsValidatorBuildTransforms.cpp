@@ -1,5 +1,6 @@
 #include "SemanticsSummaryTransform.h"
-#include "SemanticsValidator.h"
+#include "TypeChecker.h"
+#include "NameResolver.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 
 namespace primec::semantics {
@@ -78,7 +79,7 @@ bool isDirectRecursiveSumPayload(const Definition &def, const Transform &payload
 
 } // namespace
 
-bool SemanticsValidator::validateDefinitionBuildTransforms(
+bool TypeChecker::validateDefinitionBuildTransforms(
     const Definition &def,
     bool isStructHelper,
     bool isLifecycleHelper,
@@ -110,11 +111,11 @@ bool SemanticsValidator::validateDefinitionBuildTransforms(
   const Transform *firstSummary = nullptr;
   bool hasReturnTransform = false;
   const bool collectTransformDiagnostics =
-      transformDiagnosticRecords != nullptr && shouldCollectStructuredDiagnostics();
+      transformDiagnosticRecords != nullptr && diagnostics_.shouldCollectStructuredDiagnostics();
 
   auto addTransformDiagnostic = [&](const std::string &message) -> bool {
     if (!collectTransformDiagnostics) {
-      (void)failDefinitionDiagnostic(def, message);
+      (void)diagnostics_.failDefinitionDiagnostic(def, message);
       return true;
     }
     SemanticDiagnosticRecord record;
@@ -133,7 +134,7 @@ bool SemanticsValidator::validateDefinitionBuildTransforms(
     related.span.endColumn = def.sourceColumn;
     related.label = "definition: " + def.fullPath;
     record.relatedSpans.push_back(std::move(related));
-    rememberFirstCollectedDiagnosticMessage(message);
+    diagnostics_.rememberFirstCollectedDiagnosticMessage(message);
     transformDiagnosticRecords->push_back(std::move(record));
     definitionTransformError = true;
     return false;
@@ -431,8 +432,8 @@ bool SemanticsValidator::validateDefinitionBuildTransforms(
       }
       break;
     } else if (transform.name == "effects") {
-      if (!validateEffectsTransform(transform, def.fullPath, error_, true)) {
-        if (addTransformDiagnostic(error_)) {
+      if (!validateEffectsTransform(transform, def.fullPath, diagnostics_.error(), true)) {
+        if (addTransformDiagnostic(diagnostics_.error())) {
           return false;
         }
         break;
@@ -470,15 +471,15 @@ bool SemanticsValidator::validateDefinitionBuildTransforms(
         break;
       }
       sawCapabilities = true;
-      if (!validateCapabilitiesTransform(transform, def.fullPath, error_)) {
-        if (addTransformDiagnostic(error_)) {
+      if (!validateCapabilitiesTransform(transform, def.fullPath, diagnostics_.error())) {
+        if (addTransformDiagnostic(diagnostics_.error())) {
           return false;
         }
         break;
       }
     } else if (transform.name == "align_bytes" || transform.name == "align_kbytes") {
-      if (!validateAlignTransform(transform, def.fullPath, error_)) {
-        if (addTransformDiagnostic(error_)) {
+      if (!validateAlignTransform(transform, def.fullPath, diagnostics_.error())) {
+        if (addTransformDiagnostic(diagnostics_.error())) {
           return false;
         }
         break;
@@ -713,7 +714,7 @@ bool SemanticsValidator::validateDefinitionBuildTransforms(
       const Definition *payloadSum =
           isDirectRecursiveSumPayload(def, payload)
               ? &def
-              : resolveSumDefinitionForTypeText(payloadTypeText, def.namespacePrefix);
+              : nameResolver_.resolveSumDefinitionForTypeText(payloadTypeText, def.namespacePrefix);
       if (payloadSum != nullptr && payloadSum->fullPath == def.fullPath) {
         if (addTransformDiagnostic("recursive sum payload is unsupported on " +
                                    def.fullPath + "/" + stmt.name)) {
@@ -788,7 +789,7 @@ bool SemanticsValidator::validateDefinitionBuildTransforms(
     }
   }
   if (isStruct || isFieldOnlyStruct) {
-    structNames_.insert(def.fullPath);
+    state_.structNames.insert(def.fullPath);
   }
   if ((sawReflect || sawGenerate) && !isStruct && !isFieldOnlyStruct) {
     if (addTransformDiagnostic("reflection transforms are only valid on struct definitions: " + def.fullPath)) {
@@ -895,7 +896,7 @@ bool SemanticsValidator::validateDefinitionBuildTransforms(
     }
   }
   if (isPublic) {
-    publicDefinitions_.insert(def.fullPath);
+    state_.publicDefinitions.insert(def.fullPath);
   }
   return true;
 }

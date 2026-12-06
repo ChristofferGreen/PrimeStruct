@@ -1,4 +1,6 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerExprs.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionHelperNames.h"
 
@@ -8,7 +10,7 @@
 
 namespace primec::semantics {
 
-bool SemanticsValidator::validateExprCountCapacityBuiltins(
+bool TypeCheckerExprs::validateExprCountCapacityBuiltins(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
@@ -21,10 +23,10 @@ bool SemanticsValidator::validateExprCountCapacityBuiltins(
   if (dispatchResolvers == nullptr || context.resolveVectorTarget == nullptr) {
     return true;
   }
-  auto it = defMap_.find(resolved);
+  auto it = state_.defMap.find(resolved);
 
   auto failCountCapacityBuiltin = [&](std::string message) -> bool {
-    return failExprDiagnostic(expr, std::move(message));
+    return diagnostics_.failExprDiagnostic(expr, std::move(message));
   };
 
   const std::string canonicalVectorCountPath =
@@ -61,7 +63,7 @@ bool SemanticsValidator::validateExprCountCapacityBuiltins(
   auto inferDirectVectorElementType = [&](const Expr &target, std::string &elemTypeOut) {
     elemTypeOut.clear();
     std::string inferredTypeText;
-    if (inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
+    if (inference_.inferQueryExprTypeText(target, params, locals, inferredTypeText)) {
       BindingInfo inferredBinding;
       const std::string normalizedType = normalizeBindingTypeName(inferredTypeText);
       std::string base;
@@ -72,7 +74,7 @@ bool SemanticsValidator::validateExprCountCapacityBuiltins(
       } else {
         inferredBinding.typeName = normalizedType;
       }
-      if (extractCollectionVectorElementType(inferredBinding, elemTypeOut)) {
+      if (nameResolver_.extractCollectionVectorElementType(inferredBinding, elemTypeOut)) {
         return true;
       }
       const std::string normalizedBase = normalizeBindingTypeName(inferredBinding.typeName);
@@ -124,15 +126,15 @@ bool SemanticsValidator::validateExprCountCapacityBuiltins(
                                                " parameter values");
           }
           expectedElemType = expr.templateArgs.front();
-        } else if (it != defMap_.end() && it->second != nullptr &&
+        } else if (it != state_.defMap.end() && it->second != nullptr &&
                    !it->second->parameters.empty()) {
           BindingInfo paramBinding;
           std::optional<std::string> restrictType;
           std::string parseError;
           if (parseBindingInfo(it->second->parameters.front(),
                                it->second->namespacePrefix,
-                               structNames_,
-                               importAliases_,
+                               state_.structNames,
+                               nameResolver_.importAliases(),
                                paramBinding,
                                restrictType,
                                parseError)) {
@@ -140,7 +142,7 @@ bool SemanticsValidator::validateExprCountCapacityBuiltins(
                 !paramBinding.typeTemplateArg.empty()) {
               expectedElemType = paramBinding.typeTemplateArg;
             } else {
-              extractCollectionVectorElementType(paramBinding, expectedElemType);
+              nameResolver_.extractCollectionVectorElementType(paramBinding, expectedElemType);
             }
           }
         }
@@ -163,9 +165,9 @@ bool SemanticsValidator::validateExprCountCapacityBuiltins(
   }
   if (isImportedResolvedStdNamespacedVectorCompatibilityDirectCall(
           expr.isMethodCall,
-          resolveCalleePath(expr),
+          nameResolver_.resolveCalleePath(expr),
           "count",
-          hasImportedDefinitionPath(canonicalVectorCountPath),
+          nameResolver_.hasImportedDefinitionPath(canonicalVectorCountPath),
           resolvedMethod,
           expr.args.size(),
           resolved)) {
@@ -174,9 +176,9 @@ bool SemanticsValidator::validateExprCountCapacityBuiltins(
   }
   if (isImportedResolvedStdNamespacedVectorCompatibilityDirectCall(
           expr.isMethodCall,
-          resolveCalleePath(expr),
+          nameResolver_.resolveCalleePath(expr),
           "capacity",
-          hasImportedDefinitionPath(canonicalVectorCapacityPath),
+          nameResolver_.hasImportedDefinitionPath(canonicalVectorCapacityPath),
           resolvedMethod,
           expr.args.size(),
           resolved)) {
@@ -212,7 +214,7 @@ bool SemanticsValidator::validateExprCountCapacityBuiltins(
     }
     return validateExpr(params, locals, expr.args.front());
   }
-  if (it != defMap_.end() && !resolvedMethod) {
+  if (it != state_.defMap.end() && !resolvedMethod) {
     return true;
   }
 
@@ -257,7 +259,7 @@ bool SemanticsValidator::validateExprCountCapacityBuiltins(
     return validateVectorCountBuiltinCall();
   };
   const bool isArgsPackCountBuiltinCall = [&]() {
-    if (!isUnqualifiedCollectionBuiltinName(expr, "count") || expr.args.size() != 1 ||
+    if (!nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "count") || expr.args.size() != 1 ||
         (*dispatchResolvers).resolveArgsPackAccessTarget == nullptr) {
       return false;
     }
@@ -266,13 +268,12 @@ bool SemanticsValidator::validateExprCountCapacityBuiltins(
                                                            argsPackElemType);
   }();
   const bool shouldValidateVectorCountBuiltinFallback =
-      (!resolvedMethod || (isArgsPackCountBuiltinCall && it == defMap_.end())) &&
-      isUnqualifiedCollectionBuiltinName(expr, "count") &&
-      !isArrayNamespacedVectorCountCompatibilityCall(expr, *dispatchResolvers) &&
-      !isStdNamespacedVectorCompatibilityDirectCall(expr.isMethodCall,
-                                                    resolveCalleePath(expr),
-                                                    "count") &&
-      it == defMap_.end();
+      (!resolvedMethod || (isArgsPackCountBuiltinCall && it == state_.defMap.end())) &&
+      nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "count") &&
+      !nameResolver_.isArrayNamespacedVectorCountCompatibilityCall(expr, *dispatchResolvers) &&
+      !isStdNamespacedVectorCompatibilityDirectCall(
+          expr.isMethodCall, nameResolver_.resolveCalleePath(expr), "count") &&
+      it == state_.defMap.end();
   // A same-path user definition with a different signature only shadows the
   // builtin's single-argument arity check when the call spells out the
   // explicit canonical path (values./std/collections/vector/count(...));
@@ -283,10 +284,8 @@ bool SemanticsValidator::validateExprCountCapacityBuiltins(
   const bool countCallExplicitlyNamesCanonicalPath =
       expr.name == logicalResolvedMethod;
   const auto tryValidateVectorCountBuiltinPath = [&]() -> std::optional<bool> {
-    if (resolvedMethod &&
-        (it == defMap_.end() || !countCallExplicitlyNamesCanonicalPath) &&
-        isStdNamespacedVectorCompatibilityHelperPath(logicalResolvedMethod,
-                                                     "count")) {
+    if (resolvedMethod && (it == state_.defMap.end() || !countCallExplicitlyNamesCanonicalPath) &&
+        isStdNamespacedVectorCompatibilityHelperPath(logicalResolvedMethod, "count")) {
       return validateVectorCountBuiltinPath();
     }
     if (shouldValidateVectorCountBuiltinFallback) {
@@ -329,11 +328,11 @@ bool SemanticsValidator::validateExprCountCapacityBuiltins(
       const bool explicitOldSurfaceSoaCountCall =
           isExplicitOldSurfaceSoaCountCall();
       const bool hasVisibleSamePathSoaCountHelper =
-          hasVisibleDefinitionPathForCurrentImports(collection_helpers::kRootedSoaPrefix +
-                                                    soaCountHelperName);
+          nameResolver_.hasVisibleDefinitionPathForCurrentImports(
+              collection_helpers::kRootedSoaPrefix + soaCountHelperName);
       if (explicitOldSurfaceSoaCountCall &&
-          !hasVisibleDefinitionPathForCurrentImports(collection_helpers::kRootedSoaPrefix +
-                                                    soaCountHelperName)) {
+          !nameResolver_.hasVisibleDefinitionPathForCurrentImports(
+              collection_helpers::kRootedSoaPrefix + soaCountHelperName)) {
         return failCountCapacityBuiltin(
             soaUnavailableMethodDiagnostic(collection_helpers::kRootedSoaPrefix +
                                            soaCountHelperName));
@@ -354,7 +353,7 @@ bool SemanticsValidator::validateExprCountCapacityBuiltins(
                 logicalSoaCountCanonical,
                 soaCountHelperName);
         if ((explicitOldSurfaceSoaCountCall &&
-             hasVisibleSoaHelperTargetForCurrentImports(soaCountHelperName)) ||
+             nameResolver_.hasVisibleSoaHelperTargetForCurrentImports(soaCountHelperName)) ||
             (!explicitOldSurfaceSoaCountCall && oldSurfaceCallShape &&
              hasVisibleSamePathSoaCountHelper)) {
           handledOut = false;
@@ -404,17 +403,15 @@ bool SemanticsValidator::validateExprCountCapacityBuiltins(
   // explicit canonical-path spelling, not short-form method-call sugar.
   const bool capacityCallExplicitlyNamesCanonicalPath =
       expr.name == canonicalVectorCapacityPath;
-  if (resolvedMethod &&
-      (it == defMap_.end() || !capacityCallExplicitlyNamesCanonicalPath) &&
+  if (resolvedMethod && (it == state_.defMap.end() || !capacityCallExplicitlyNamesCanonicalPath) &&
       matchesResolvedPath(resolved, canonicalVectorCapacityPath)) {
     return validateVectorCapacityBuiltinCall();
   }
 
-  if (!resolvedMethod && isUnqualifiedCollectionBuiltinName(expr, "capacity") &&
-      !isStdNamespacedVectorCompatibilityDirectCall(expr.isMethodCall,
-                                                    resolveCalleePath(expr),
-                                                    "capacity") &&
-      it == defMap_.end()) {
+  if (!resolvedMethod && nameResolver_.isUnqualifiedCollectionBuiltinName(expr, "capacity") &&
+      !isStdNamespacedVectorCompatibilityDirectCall(
+          expr.isMethodCall, nameResolver_.resolveCalleePath(expr), "capacity") &&
+      it == state_.defMap.end()) {
     return validateVectorCapacityBuiltinCall();
   }
 

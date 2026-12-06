@@ -1,4 +1,7 @@
-#include "SemanticsValidator.h"
+#include "TypeCheckerStatements.h"
+#include "NameResolver.h"
+#include "TypeCheckerInference.h"
+#include "TypeCheckerExprs.h"
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "primec/support/CollectionSpellingClassifier.h"
@@ -64,25 +67,28 @@ std::string legacyKeyValueHelperAliasPath(std::string_view helperName) {
 
 } // namespace
 
-bool SemanticsValidator::validateStatementBodyArguments(const std::vector<ParameterInfo> &params,
-                                                        std::unordered_map<std::string, BindingInfo> &locals,
-                                                        const Expr &stmt,
-                                                        ReturnKind returnKind,
-                                                        const std::string &namespacePrefix,
-                                                        const std::vector<Expr> *enclosingStatements,
-                                                        size_t statementIndex,
-                                                        bool &handled) {
+bool TypeCheckerStatements::validateStatementBodyArguments(
+    const std::vector<ParameterInfo> &params,
+    std::unordered_map<std::string, BindingInfo> &locals,
+    const Expr &stmt,
+    ReturnKind returnKind,
+    const std::string &namespacePrefix,
+    const std::vector<Expr> *enclosingStatements,
+    size_t statementIndex,
+    bool &handled) {
   handled = false;
   auto failStatementDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(stmt, std::move(message));
+    return diagnostics_.failExprDiagnostic(stmt, std::move(message));
   };
-  if (!(stmt.hasBodyArguments || !stmt.bodyArguments.empty()) || isBuiltinBlockCall(stmt) || stmt.isLambda) {
+  if (!(stmt.hasBodyArguments || !stmt.bodyArguments.empty()) ||
+      nameResolver_.isBuiltinBlockCall(stmt) || stmt.isLambda) {
     return true;
   }
   handled = true;
 
   std::string collectionName;
-  if (defMap_.find(resolveCalleePath(stmt)) == defMap_.end() && getBuiltinCollectionName(stmt, collectionName)) {
+  if (state_.defMap.find(nameResolver_.resolveCalleePath(stmt)) == state_.defMap.end() &&
+      getBuiltinCollectionName(stmt, collectionName)) {
     const std::string diagnosticSubject =
         collectionName == "vector" ? "collection literal" : collectionName + " literal";
     return failStatementDiagnostic(diagnosticSubject + " does not accept block arguments");
@@ -115,7 +121,7 @@ bool SemanticsValidator::validateStatementBodyArguments(const std::vector<Parame
     if (shouldPreserveBodyArgumentTarget(path)) {
       return path;
     }
-    return preferVectorStdlibHelperPath(path);
+    return nameResolver_.preferVectorStdlibHelperPath(path);
   };
 
   auto preferredKeyValueBodyArgumentTarget = [&](const std::string &helperName) {
@@ -125,10 +131,10 @@ bool SemanticsValidator::validateStatementBodyArguments(const std::vector<Parame
     if (isRemovedKeyValueCompatibilityHelper(helperName)) {
       return canonical;
     }
-    if (defMap_.count(canonical) > 0) {
+    if (state_.defMap.count(canonical) > 0) {
       return canonical;
     }
-    if (defMap_.count(alias) > 0) {
+    if (state_.defMap.count(alias) > 0) {
       return alias;
     }
     return canonical;
@@ -155,8 +161,8 @@ bool SemanticsValidator::validateStatementBodyArguments(const std::vector<Parame
       return false;
     }
 
-    auto defIt = defMap_.find(resolveCalleePath(target));
-    if (defIt != defMap_.end() && defIt->second != nullptr) {
+    auto defIt = state_.defMap.find(nameResolver_.resolveCalleePath(target));
+    if (defIt != state_.defMap.end() && defIt->second != nullptr) {
       for (const auto &transform : defIt->second->transforms) {
         if (transform.name != "return" || transform.templateArgs.size() != 1) {
           continue;
@@ -191,7 +197,7 @@ bool SemanticsValidator::validateStatementBodyArguments(const std::vector<Parame
       } else if (normalized == "at_unsafe") {
         helperName = "at_unsafe";
       } else {
-        const std::string resolvedPath = resolveCalleePath(candidate);
+        const std::string resolvedPath = nameResolver_.resolveCalleePath(candidate);
         if (resolvedPath == "/count") {
           helperName = "count";
         } else if (resolvedPath == "/at") {
@@ -203,7 +209,7 @@ bool SemanticsValidator::validateStatementBodyArguments(const std::vector<Parame
         }
       }
 
-      if (defMap_.count("/" + helperName) > 0 || candidate.args.empty()) {
+      if (state_.defMap.count("/" + helperName) > 0 || candidate.args.empty()) {
         return false;
       }
 
@@ -243,12 +249,12 @@ bool SemanticsValidator::validateStatementBodyArguments(const std::vector<Parame
       if (resolveBareKeyValueCallBodyArgumentTarget(callExpr)) {
         return;
       }
-      resolvedOut = normalizeBodyArgumentTarget(resolveCalleePath(callExpr));
+      resolvedOut = normalizeBodyArgumentTarget(nameResolver_.resolveCalleePath(callExpr));
       return;
     }
 
     if (callExpr.args.empty()) {
-      resolvedOut = normalizeBodyArgumentTarget(resolveCalleePath(callExpr));
+      resolvedOut = normalizeBodyArgumentTarget(nameResolver_.resolveCalleePath(callExpr));
       return;
     }
 
@@ -267,16 +273,16 @@ bool SemanticsValidator::validateStatementBodyArguments(const std::vector<Parame
     }
 
     if (receiver.kind == Expr::Kind::Call && !receiver.isBinding) {
-      const std::string resolvedType = resolveCalleePath(receiver);
-      if (!resolvedType.empty() && structNames_.count(resolvedType) > 0) {
+      const std::string resolvedType = nameResolver_.resolveCalleePath(receiver);
+      if (!resolvedType.empty() && state_.structNames.count(resolvedType) > 0) {
         resolvedOut = normalizeBodyArgumentTarget(resolvedType + "/" + methodName);
         return;
       }
       if (!isExplicitMethodPath &&
           isRemovedKeyValueCompatibilityHelper(methodName) &&
           isKeyValueReceiverExpr(receiver)) {
-        resolvedOut =
-            preferredKeyValueMethodTargetForCall(params, locals, receiver, methodName);
+        resolvedOut = nameResolver_.preferredKeyValueMethodTargetForCall(
+            params, locals, receiver, methodName);
         if (resolvedOut.empty()) {
           resolvedOut = preferredKeyValueBodyArgumentTarget(methodName);
         }
@@ -297,14 +303,14 @@ bool SemanticsValidator::validateStatementBodyArguments(const std::vector<Parame
     }
 
     if (typeName.empty()) {
-      typeName = inferPointerLikeCallReturnType(receiver, params, locals);
+      typeName = nameResolver_.inferPointerLikeCallReturnType(receiver, params, locals);
     }
 
     if (typeName.empty()) {
-      ReturnKind inferredKind = inferExprReturnKind(receiver, params, locals);
+      ReturnKind inferredKind = inference_.inferExprReturnKind(receiver, params, locals);
       std::string inferredTypeName;
       if (inferredKind == ReturnKind::Array) {
-        inferredTypeName = inferStructReturnPath(receiver, params, locals);
+        inferredTypeName = inference_.inferStructReturnPath(receiver, params, locals);
         if (inferredTypeName.empty()) {
           inferredTypeName = typeNameForReturnKind(inferredKind);
         }
@@ -343,8 +349,8 @@ bool SemanticsValidator::validateStatementBodyArguments(const std::vector<Parame
       if (!isExplicitMethodPath &&
           isRemovedKeyValueCompatibilityHelper(methodName) &&
           isKeyValueReceiverExpr(receiver)) {
-        resolvedOut =
-            preferredKeyValueMethodTargetForCall(params, locals, receiver, methodName);
+        resolvedOut = nameResolver_.preferredKeyValueMethodTargetForCall(
+            params, locals, receiver, methodName);
         if (resolvedOut.empty()) {
           resolvedOut = preferredKeyValueBodyArgumentTarget(methodName);
         }
@@ -355,7 +361,7 @@ bool SemanticsValidator::validateStatementBodyArguments(const std::vector<Parame
     }
 
     if (typeName.empty()) {
-      resolvedOut = normalizeBodyArgumentTarget(resolveCalleePath(callExpr));
+      resolvedOut = normalizeBodyArgumentTarget(nameResolver_.resolveCalleePath(callExpr));
       return;
     }
 
@@ -365,16 +371,16 @@ bool SemanticsValidator::validateStatementBodyArguments(const std::vector<Parame
     }
 
     std::string resolvedType = resolveTypePath(typeName, receiver.namespacePrefix);
-    if (structNames_.count(resolvedType) == 0 && defMap_.count(resolvedType) == 0) {
-      auto importIt = importAliases_.find(typeName);
-      if (importIt != importAliases_.end()) {
+    if (state_.structNames.count(resolvedType) == 0 && state_.defMap.count(resolvedType) == 0) {
+      auto importIt = nameResolver_.importAliases().find(typeName);
+      if (importIt != nameResolver_.importAliases().end()) {
         resolvedType = importIt->second;
       }
     }
 
     if (shouldPreferCanonicalKeyValueBodyArgumentTarget(resolvedType.empty() ? typeName : resolvedType)) {
       resolvedOut =
-          preferredKeyValueMethodTargetForCall(params, locals, receiver, methodName);
+          nameResolver_.preferredKeyValueMethodTargetForCall(params, locals, receiver, methodName);
       if (resolvedOut.empty()) {
         resolvedOut = preferredKeyValueBodyArgumentTarget(methodName);
       }
@@ -386,27 +392,27 @@ bool SemanticsValidator::validateStatementBodyArguments(const std::vector<Parame
 
   std::string resolved;
   resolveBodyArgumentTarget(stmt, resolved);
-  if (defMap_.count(resolved) == 0) {
+  if (state_.defMap.count(resolved) == 0) {
     return failStatementDiagnostic("block arguments require a definition target: " + resolved);
   }
 
   Expr call = stmt;
   call.bodyArguments.clear();
   call.hasBodyArguments = false;
-  if (!validateExpr(params, locals, call)) {
+  if (!exprs_.validateExpr(params, locals, call)) {
     return false;
   }
 
-  LocalBindingScope blockScope(*this, locals);
+  LocalBindingScope blockScope(state_, locals);
   const std::vector<Expr> *postMergeStatements = enclosingStatements;
   const size_t postMergeStartIndex = enclosingStatements == nullptr
                                          ? 0
                                          : std::min(statementIndex + 1, enclosingStatements->size());
-  BorrowEndScope borrowScope(currentValidationState_.borrowState,
-                             currentValidationState_.borrowState.endedReferenceBorrows);
+  BorrowEndScope borrowScope(state_.currentValidationState.borrowState,
+                             state_.currentValidationState.borrowState.endedReferenceBorrows);
   for (size_t bodyIndex = 0; bodyIndex < stmt.bodyArguments.size(); ++bodyIndex) {
     const Expr &bodyExpr = stmt.bodyArguments[bodyIndex];
-    BorrowContinuationScope continuationScope(currentValidationState_.borrowState, &bodyExpr);
+    BorrowContinuationScope continuationScope(state_.currentValidationState.borrowState, &bodyExpr);
     continuationScope.push(&stmt.bodyArguments, bodyIndex + 1);
     continuationScope.push(postMergeStatements, postMergeStartIndex);
     if (!validateStatement(params,
@@ -424,8 +430,8 @@ bool SemanticsValidator::validateStatementBodyArguments(const std::vector<Parame
     borrowChecker_.expireReferenceBorrowsForRanges(
         params,
         locals,
-        currentValidationState_.borrowState.tailLivenessRanges,
-        currentValidationState_.borrowState);
+        state_.currentValidationState.borrowState.tailLivenessRanges,
+        state_.currentValidationState.borrowState);
   }
   return true;
 }
