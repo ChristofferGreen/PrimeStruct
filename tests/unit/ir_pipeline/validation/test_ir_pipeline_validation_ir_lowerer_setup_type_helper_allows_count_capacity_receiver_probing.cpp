@@ -1203,4 +1203,229 @@ TEST_CASE("ir lowerer setup type helper resolves struct receiver method definiti
   CHECK(error.empty());
 }
 
+TEST_CASE("ir lowerer resolveDefinitionFamilyByArity resolves deterministically by types and "
+          "rejects ambiguity") {
+  auto makeParam = [](const std::string &name,
+                      const std::string &typeName,
+                      std::vector<std::string> templateArgs = {}) {
+    primec::Expr param;
+    param.kind = primec::Expr::Kind::Call;
+    param.isBinding = true;
+    param.name = name;
+    primec::Transform transform;
+    transform.name = typeName;
+    transform.templateArgs = std::move(templateArgs);
+    param.transforms.push_back(std::move(transform));
+    return param;
+  };
+  auto makeVectorStruct = [&](const std::string &path, const std::string &elemType) {
+    primec::Definition def;
+    def.fullPath = path;
+    def.namespacePrefix = "/std/collections/vector";
+    primec::Transform structTransform;
+    structTransform.name = "struct";
+    def.transforms.push_back(structTransform);
+    def.statements.push_back(makeParam("data", "Pointer", {"uninitialized<" + elemType + ">"}));
+    return def;
+  };
+  auto makeMapStruct = [&](const std::string &path,
+                           const std::string &keysVecType,
+                           const std::string &payloadsVecType) {
+    primec::Definition def;
+    def.fullPath = path;
+    def.namespacePrefix = "/std/collections/map";
+    primec::Transform structTransform;
+    structTransform.name = "struct";
+    def.transforms.push_back(structTransform);
+    def.statements.push_back(makeParam("keys", keysVecType));
+    def.statements.push_back(makeParam("payloads", payloadsVecType));
+    return def;
+  };
+
+  const primec::Definition vecI32 = makeVectorStruct("/std/collections/vector/Vector__ti32", "i32");
+  const primec::Definition vecStr =
+      makeVectorStruct("/std/collections/vector/Vector__tstring", "string");
+  const primec::Definition vecI64 = makeVectorStruct("/std/collections/vector/Vector__ti64", "i64");
+  const primec::Definition mapInt =
+      makeMapStruct("/std/collections/map/MapValue__tint", vecI32.fullPath, vecI32.fullPath);
+  const primec::Definition mapStr =
+      makeMapStruct("/std/collections/map/MapValue__tstr", vecStr.fullPath, vecI64.fullPath);
+
+  primec::Definition countIntDef;
+  countIntDef.fullPath = "/std/collections/map/count__ta_int";
+  countIntDef.namespacePrefix = "/std/collections/map";
+  countIntDef.parameters = {makeParam("entries", mapInt.fullPath)};
+
+  primec::Definition countStrDef;
+  countStrDef.fullPath = "/std/collections/map/count__tz_str";
+  countStrDef.namespacePrefix = "/std/collections/map";
+  countStrDef.parameters = {makeParam("entries", mapStr.fullPath)};
+
+  primec::Definition atIntDef;
+  atIntDef.fullPath = "/std/collections/map/at__ov2_a";
+  atIntDef.namespacePrefix = "/std/collections/map";
+  atIntDef.parameters = {makeParam("entries", mapInt.fullPath), makeParam("key", "i32")};
+
+  primec::Definition atStrDef;
+  atStrDef.fullPath = "/std/collections/map/at__ov2_b";
+  atStrDef.namespacePrefix = "/std/collections/map";
+  atStrDef.parameters = {makeParam("entries", mapStr.fullPath), makeParam("key", "string")};
+
+  primec::Definition atWrongArityPrefixDef;
+  atWrongArityPrefixDef.fullPath = "/std/collections/map/at__ov20";
+  atWrongArityPrefixDef.namespacePrefix = "/std/collections/map";
+  atWrongArityPrefixDef.parameters = {makeParam("entries", mapStr.fullPath),
+                                      makeParam("key", "string")};
+
+  primec::Definition insertIntA;
+  insertIntA.fullPath = "/std/collections/map/insert__ov3_a";
+  insertIntA.namespacePrefix = "/std/collections/map";
+  insertIntA.parameters = {
+      makeParam("entries", mapInt.fullPath), makeParam("key", "i32"), makeParam("val", "i32")};
+
+  primec::Definition insertIntB;
+  insertIntB.fullPath = "/std/collections/map/insert__ov3_b";
+  insertIntB.namespacePrefix = "/std/collections/map";
+  insertIntB.parameters = {
+      makeParam("entries", mapInt.fullPath), makeParam("key", "i32"), makeParam("val", "i32")};
+
+  auto runWithInsertionOrder = [&](bool reverseOrder) {
+    std::unordered_map<std::string, const primec::Definition *> defMap;
+    std::vector<const primec::Definition *> defs = {
+        &vecI32,
+        &vecStr,
+        &vecI64,
+        &mapInt,
+        &mapStr,
+        &countIntDef,
+        &countStrDef,
+        &atIntDef,
+        &atStrDef,
+        &atWrongArityPrefixDef,
+        &insertIntA,
+        &insertIntB,
+    };
+    if (reverseOrder) {
+      std::reverse(defs.begin(), defs.end());
+    }
+    for (const primec::Definition *def : defs) {
+      defMap.emplace(def->fullPath, def);
+    }
+
+    primec::ir_lowerer::LocalMap locals;
+    primec::ir_lowerer::LocalInfo intMapLocal;
+    intMapLocal.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
+    intMapLocal.keyValueKeyKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
+    intMapLocal.keyValueValueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int32;
+    locals.emplace("intMap", intMapLocal);
+
+    primec::ir_lowerer::LocalInfo strMapLocal;
+    strMapLocal.kind = primec::ir_lowerer::LocalInfo::Kind::Value;
+    strMapLocal.keyValueKeyKind = primec::ir_lowerer::LocalInfo::ValueKind::String;
+    strMapLocal.keyValueValueKind = primec::ir_lowerer::LocalInfo::ValueKind::Int64;
+    locals.emplace("strMap", strMapLocal);
+
+    auto inferKind = [&](const primec::Expr &expr, const primec::ir_lowerer::LocalMap &) {
+      if (expr.kind == primec::Expr::Kind::Literal) {
+        return primec::ir_lowerer::LocalInfo::ValueKind::Int32;
+      }
+      if (expr.kind == primec::Expr::Kind::StringLiteral) {
+        return primec::ir_lowerer::LocalInfo::ValueKind::String;
+      }
+      return primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+    };
+
+    auto makeReceiver = [](const std::string &name) {
+      primec::Expr expr;
+      expr.kind = primec::Expr::Kind::Name;
+      expr.name = name;
+      return expr;
+    };
+
+    std::string error;
+    primec::Expr countStrCall;
+    countStrCall.kind = primec::Expr::Kind::Call;
+    countStrCall.name = "count";
+    countStrCall.isMethodCall = true;
+    countStrCall.args = {makeReceiver("strMap")};
+    CHECK(primec::ir_lowerer::resolveMethodCallDefinitionFromExpr(
+              countStrCall,
+              locals,
+              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+              {},
+              {mapInt.fullPath, mapStr.fullPath},
+              inferKind,
+              [](const primec::Expr &) { return std::string(); },
+              defMap,
+              error) == &countStrDef);
+    CHECK(error.empty());
+
+    primec::Expr countIntCall = countStrCall;
+    countIntCall.args = {makeReceiver("intMap")};
+    CHECK(primec::ir_lowerer::resolveMethodCallDefinitionFromExpr(
+              countIntCall,
+              locals,
+              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+              {},
+              {mapInt.fullPath, mapStr.fullPath},
+              inferKind,
+              [](const primec::Expr &) { return std::string(); },
+              defMap,
+              error) == &countIntDef);
+    CHECK(error.empty());
+
+    primec::Expr strKeyExpr;
+    strKeyExpr.kind = primec::Expr::Kind::StringLiteral;
+    strKeyExpr.stringValue = "\"hello\"";
+    primec::Expr atStrCall;
+    atStrCall.kind = primec::Expr::Kind::Call;
+    atStrCall.name = "at";
+    atStrCall.isMethodCall = true;
+    atStrCall.args = {makeReceiver("strMap"), strKeyExpr};
+    CHECK(primec::ir_lowerer::resolveMethodCallDefinitionFromExpr(
+              atStrCall,
+              locals,
+              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+              {},
+              {mapInt.fullPath, mapStr.fullPath},
+              inferKind,
+              [](const primec::Expr &) { return std::string(); },
+              defMap,
+              error) == &atStrDef);
+    CHECK(error.empty());
+
+    primec::Expr intLit;
+    intLit.kind = primec::Expr::Kind::Literal;
+    intLit.literalValue = 7;
+    intLit.intWidth = 32;
+    primec::Expr ambiguousInsertCall;
+    ambiguousInsertCall.kind = primec::Expr::Kind::Call;
+    ambiguousInsertCall.name = "insert";
+    ambiguousInsertCall.isMethodCall = true;
+    ambiguousInsertCall.args = {makeReceiver("intMap"), intLit, intLit};
+    CHECK(primec::ir_lowerer::resolveMethodCallDefinitionFromExpr(
+              ambiguousInsertCall,
+              locals,
+              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+              [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) { return false; },
+              {},
+              {mapInt.fullPath, mapStr.fullPath},
+              inferKind,
+              [](const primec::Expr &) { return std::string(); },
+              defMap,
+              error) == nullptr);
+    CHECK(error.find("ambiguous method overload") != std::string::npos);
+  };
+
+  runWithInsertionOrder(false);
+  runWithInsertionOrder(true);
+}
+
 TEST_SUITE_END();

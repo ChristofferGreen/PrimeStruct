@@ -126,8 +126,8 @@ addPrimeStructManagedDoctestSuite("primestruct.ir.pipeline.conversions"
   TIMEOUT 600
   SOURCE_FILE "*test_ir_pipeline_conversions_variadic_results.cpp"
   SHARD_PREFIX "variadic_results"
-  TOTAL_CASES 8
-  CASES_PER_SHARD 8
+  TOTAL_CASES 9
+  CASES_PER_SHARD 9
 )
 
 addPrimeStructManagedDoctestSuite("primestruct.ir.pipeline.conversions"
@@ -230,7 +230,7 @@ addPrimeStructManagedDoctestSuite("primestruct.ir.pipeline.validation"
   TARGET PrimeStruct_backend_ir_tests
   LABEL "parallel-safe"
   TIMEOUT 300
-  TOTAL_CASES 1310
+  TOTAL_CASES 1312
   CASES_PER_SHARD 10
 )
 

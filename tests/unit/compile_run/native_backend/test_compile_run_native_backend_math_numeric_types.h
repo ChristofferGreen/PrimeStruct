@@ -420,3 +420,30 @@ main() {
             "implicit matrix/quaternion family conversion requires explicit helper: expected /std/math/Quat got "
             "/std/math/Mat3") != std::string::npos);
 }
+
+TEST_CASE("native pow() on u8 operands wraps modulo 256") {
+  const std::string source = R"(
+import /std/math/*
+
+[return<int>]
+main() {
+  [u8] wrapped{pow(2u8, 8u8)}
+  [u8] high{pow(3u8, 6u8)}
+  return(convert<int>(wrapped) * 1000i32 + convert<int>(high))
+}
+)";
+  const std::string srcPath = writeTemp("compile_pow_u8_wrap.prime", source);
+  const std::string nativeExePath = (testScratchPath("") / "primec_pow_u8_native_exe").string();
+  const std::string cppExePath = (testScratchPath("") / "primec_pow_u8_cpp_exe").string();
+  const std::string optCppExePath = (testScratchPath("") / "primec_pow_u8_opt_exe").string();
+
+  CHECK(runCommand("./primec --emit=vm " + srcPath + " --entry /main") == 217);
+  CHECK(runCommand("./primec --emit=native " + srcPath + " -o " + nativeExePath +
+                   " --entry /main") == 0);
+  CHECK(runCommand(nativeExePath) == 217);
+  CHECK(runCommand("./primec --emit=exe " + srcPath + " -o " + cppExePath + " --entry /main") == 0);
+  CHECK(runCommand(cppExePath) == 217);
+  CHECK(runCommand("./primec --emit=optexe " + srcPath + " -o " + optCppExePath +
+                   " --entry /main") == 0);
+  CHECK(runCommand(optCppExePath) == 217);
+}

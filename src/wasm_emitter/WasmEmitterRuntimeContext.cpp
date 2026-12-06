@@ -1,5 +1,7 @@
 #include "WasmEmitterInternal.h"
 
+#include <string_view>
+
 #include "primec/ir/IrNativeTextHost.h"
 
 namespace primec {
@@ -286,7 +288,7 @@ bool buildWasiRuntimeContext(const IrModule &module,
   }
   appendDataSegmentAt(runtime.newlineAddr, std::vector<uint8_t>{'\n'}, runtime.dataSegments);
   if (runtime.hasDivisionFault) {
-    static const std::string DivisionMessage = "VM error: division by zero in IR\n";
+    constexpr std::string_view DivisionMessage = "VM error: division by zero in IR\n";
     runtime.divisionMessageAddr = stringBase + static_cast<uint32_t>(stringBlob.size());
     runtime.divisionMessageLength = static_cast<uint32_t>(DivisionMessage.size());
     appendDataSegmentAt(runtime.divisionMessageAddr,
@@ -296,7 +298,7 @@ bool buildWasiRuntimeContext(const IrModule &module,
   }
 
   if (runtime.hasStatFault) {
-    static const std::string StatMessage = "VM error: unknown string heap statistic: ";
+    constexpr std::string_view StatMessage = "VM error: unknown string heap statistic: ";
     runtime.statMessageAddr = stringBase + static_cast<uint32_t>(stringBlob.size());
     runtime.statMessageLength = static_cast<uint32_t>(StatMessage.size());
     appendDataSegmentAt(runtime.statMessageAddr,
@@ -306,7 +308,7 @@ bool buildWasiRuntimeContext(const IrModule &module,
   }
 
   if (runtime.hasArgvFault) {
-    static const std::string ArgvMessage = "VM error: invalid argv index in IR\n";
+    constexpr std::string_view ArgvMessage = "VM error: invalid argv index in IR\n";
     runtime.argvMessageAddr = stringBase + static_cast<uint32_t>(stringBlob.size());
     runtime.argvMessageLength = static_cast<uint32_t>(ArgvMessage.size());
     appendDataSegmentAt(runtime.argvMessageAddr,
@@ -316,7 +318,7 @@ bool buildWasiRuntimeContext(const IrModule &module,
   }
 
   if (runtime.hasStringByteFault) {
-    static const std::string StringByteMessage = "VM error: string index out of bounds in IR\n";
+    constexpr std::string_view StringByteMessage = "VM error: string index out of bounds in IR\n";
     runtime.stringByteMessageAddr = stringBase + static_cast<uint32_t>(stringBlob.size());
     runtime.stringByteMessageLength = static_cast<uint32_t>(StringByteMessage.size());
     appendDataSegmentAt(runtime.stringByteMessageAddr,
@@ -326,7 +328,7 @@ bool buildWasiRuntimeContext(const IrModule &module,
   }
 
   if (runtime.hasStringLength) {
-    static const std::string StringIndexMessage = "VM error: invalid string index in IR\n";
+    constexpr std::string_view StringIndexMessage = "VM error: invalid string index in IR\n";
     runtime.stringIndexMessageAddr = stringBase + static_cast<uint32_t>(stringBlob.size());
     runtime.stringIndexMessageLength = static_cast<uint32_t>(StringIndexMessage.size());
     appendDataSegmentAt(runtime.stringIndexMessageAddr,
@@ -347,10 +349,10 @@ bool buildWasiRuntimeContext(const IrModule &module,
   }
 
   if (runtime.hasMemoryFault) {
-    static const std::string UnalignedMessage = "VM error: unaligned indirect address in IR: ";
-    static const std::string InvalidMessage = "VM error: invalid indirect address in IR: ";
-    static const std::string StackOverflowMessage = "VM error: VM call stack overflow\n";
-    const auto appendMessage = [&](const std::string &message, uint32_t &addr, uint32_t &length) {
+    constexpr std::string_view UnalignedMessage = "VM error: unaligned indirect address in IR: ";
+    constexpr std::string_view InvalidMessage = "VM error: invalid indirect address in IR: ";
+    constexpr std::string_view StackOverflowMessage = "VM error: VM call stack overflow\n";
+    const auto appendMessage = [&](std::string_view message, uint32_t &addr, uint32_t &length) {
       addr = stringBase + static_cast<uint32_t>(stringBlob.size());
       length = static_cast<uint32_t>(message.size());
       appendDataSegmentAt(
@@ -358,20 +360,20 @@ bool buildWasiRuntimeContext(const IrModule &module,
       stringBlob.insert(stringBlob.end(), message.begin(), message.end());
     };
     if (runtime.hasHeap) {
-      static const std::string FreeMessage = "VM error: invalid heap free address in IR: ";
-      static const std::string ReallocMessage = "VM error: invalid heap realloc address in IR: ";
-      static const std::string OverflowMessage = "VM error: VM heap allocation overflow\n";
-      static const std::string ByteMessage = "VM error: invalid byte address in IR: ";
-      static const std::string SlotByteMessage = "VM error: slot access to a byte region in IR: ";
+      constexpr std::string_view FreeMessage = "VM error: invalid heap free address in IR: ";
+      constexpr std::string_view ReallocMessage = "VM error: invalid heap realloc address in IR: ";
+      constexpr std::string_view OverflowMessage = "VM error: VM heap allocation overflow\n";
+      constexpr std::string_view ByteMessage = "VM error: invalid byte address in IR: ";
+      constexpr std::string_view SlotByteMessage = "VM error: slot access to a byte region in IR: ";
       if (runtime.hasText) {
-        static const std::string TextFreeMessage = "VM error: invalid string heap free address: ";
-        static const std::string TextTwiceMessage = "VM error: string heap block freed twice: ";
-        static const std::string TextAddressMessage = "VM error: invalid string heap address: ";
-        static const std::string TextLimitMessage = "VM error: string memory limit exceeded\n";
-        static const std::string TextArenaMessage =
+        constexpr std::string_view TextFreeMessage = "VM error: invalid string heap free address: ";
+        constexpr std::string_view TextTwiceMessage = "VM error: string heap block freed twice: ";
+        constexpr std::string_view TextAddressMessage = "VM error: invalid string heap address: ";
+        constexpr std::string_view TextLimitMessage = "VM error: string memory limit exceeded\n";
+        constexpr std::string_view TextArenaMessage =
             "VM error: string arena ended without one being open\n";
-        static const std::string TextRangeMessage = "VM error: invalid text range: ";
-        static const std::string TextRangeMidMessage = " bytes at ";
+        constexpr std::string_view TextRangeMessage = "VM error: invalid text range: ";
+        constexpr std::string_view TextRangeMidMessage = " bytes at ";
         // the VM names the host function that was called with the bad index
         std::string literalImport = "std/text/__pstext_literal";
         for (size_t i = 0; i < module.hostImports.size(); ++i) {

@@ -149,3 +149,9 @@ main() {
   CHECK(result.ok);
   CHECK(result.exitCode == 144);
 }
+
+TEST_CASE("u8 pow wraps modulo 256") {
+  CHECK(runMain("  return(convert<i32>(pow(2u8, 8u8)))", nullptr, "import /std/math/*") == 0);
+  CHECK(runMain("  return(convert<i32>(pow(3u8, 6u8)))", nullptr, "import /std/math/*") == 217);
+  CHECK(runMain("  return(convert<i32>(pow(2u8, 0u8)))", nullptr, "import /std/math/*") == 1);
+}

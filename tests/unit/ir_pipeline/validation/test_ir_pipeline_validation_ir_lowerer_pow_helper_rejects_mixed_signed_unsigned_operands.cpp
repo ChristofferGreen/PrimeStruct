@@ -872,5 +872,53 @@ TEST_CASE("ir lowerer vector record materialization uses layout helpers") {
         std::string::npos);
 }
 
+TEST_CASE("ir lowerer pow helper emits ZextU8 for u8 operands") {
+  primec::Expr left;
+  left.kind = primec::Expr::Kind::Literal;
+  left.literalValue = 2;
+  left.intWidth = 8;
+  left.isUnsigned = true;
+  primec::Expr right;
+  right.kind = primec::Expr::Kind::Literal;
+  right.literalValue = 8;
+  right.intWidth = 8;
+  right.isUnsigned = true;
+  primec::Expr expr;
+  expr.kind = primec::Expr::Kind::Call;
+  expr.name = "pow";
+  expr.args = {left, right};
+
+  std::vector<primec::IrInstruction> instructions;
+  std::string error;
+  int32_t nextLocal = 0;
+  auto result = primec::ir_lowerer::emitPowAbsSignOperatorExpr(
+      expr,
+      {},
+      true,
+      [&](const primec::Expr &valueExpr, const primec::ir_lowerer::LocalMap &) {
+        instructions.push_back(
+            {primec::IrOpcode::PushI64, static_cast<uint64_t>(valueExpr.literalValue)});
+        return true;
+      },
+      [](const primec::Expr &, const primec::ir_lowerer::LocalMap &) {
+        return primec::ir_lowerer::LocalInfo::ValueKind::UInt8;
+      },
+      [](primec::ir_lowerer::LocalInfo::ValueKind leftKind,
+         primec::ir_lowerer::LocalInfo::ValueKind rightKind) {
+        return (leftKind == rightKind) ? leftKind
+                                       : primec::ir_lowerer::LocalInfo::ValueKind::Unknown;
+      },
+      [&]() { return nextLocal++; },
+      []() {},
+      instructions,
+      error);
+
+  CHECK(result == primec::ir_lowerer::OperatorPowAbsSignEmitResult::Handled);
+  CHECK(error.empty());
+  CHECK(
+      std::any_of(instructions.begin(), instructions.end(), [](const primec::IrInstruction &inst) {
+        return inst.op == primec::IrOpcode::ZextU8;
+      }));
+}
 
 TEST_SUITE_END();

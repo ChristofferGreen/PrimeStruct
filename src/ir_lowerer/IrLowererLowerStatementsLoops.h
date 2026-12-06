@@ -118,6 +118,9 @@
         error = "for requires init, condition, step, and body";
         return false;
       }
+      // Run `for`-init in its own cleanup frame so owning init locals are destroyed
+      // immediately on loop exit rather than leaking until enclosing scope exit.
+      pushFileScope();
       LocalMap loopLocals = localsIn;
       if (!emitStatement(stmt.args[0], loopLocals)) {
         return false;
@@ -266,6 +269,8 @@
       function.instructions.push_back({IrOpcode::Jump, static_cast<uint64_t>(checkIndex)});
       const size_t endIndex = function.instructions.size();
       function.instructions[jumpEndIndex].imm = static_cast<int32_t>(endIndex);
+      emitFileScopeCleanup(fileScopeStack.back());
+      popFileScope();
       return true;
     }
     if (isRepeatCall(stmt)) {

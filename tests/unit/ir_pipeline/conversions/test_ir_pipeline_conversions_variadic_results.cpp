@@ -600,3 +600,61 @@ main() {
   CHECK(error.empty());
   CHECK(result == 1094u);
 }
+
+TEST_CASE("ir lowerer destroys for-init owning locals immediately on loop exit") {
+  const std::string source = R"(
+[struct]
+Noisy() {
+  [i32 mut] id{0i32}
+
+  [public effects(io_out)]
+  Destroy() {
+    print_line(this.id)
+  }
+}
+
+[effects(io_out) return<int>]
+run_loop([i32] limit) {
+  [Noisy] outer{Noisy{9i32}}
+  [i32 mut] step{0i32}
+  for([Noisy] initGuard{Noisy{1i32}}, less_than(step, limit), increment(step)) {
+    [Noisy] iterGuard{Noisy{plus(10i32, step)}}
+    print_line(plus(20i32, step))
+  }
+  print_line(2i32)
+  return(0i32)
+}
+
+[effects(io_out) return<int>]
+main() {
+  run_loop(2i32)
+  print_line(99i32)
+  run_loop(0i32)
+  return(0i32)
+}
+)";
+  std::string error;
+  primec::IrModule module;
+  CAPTURE(error);
+  REQUIRE(parseValidateAndLower(source, module, error));
+  CHECK(error.empty());
+  REQUIRE(primec::validateIrModule(module, primec::IrValidationTarget::Vm, error));
+  REQUIRE(primec::validateIrModule(module, primec::IrValidationTarget::Native, error));
+
+  std::string captured;
+  primec::Vm vm;
+  vm.setOutputSink(primec::VmOutputSink{
+      .write =
+          [](int fd, std::string_view chunk, void *userData) {
+            if (fd == 1 && userData != nullptr) {
+              static_cast<std::string *>(userData)->append(chunk);
+            }
+          },
+      .userData = &captured,
+  });
+  uint64_t result = 1;
+  REQUIRE(vm.execute(module, result, error));
+  CHECK(error.empty());
+  CHECK(result == 0u);
+  CHECK(captured == "20\n10\n21\n11\n1\n2\n9\n99\n1\n2\n9\n");
+}

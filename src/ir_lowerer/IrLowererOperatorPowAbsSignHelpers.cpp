@@ -29,10 +29,6 @@ emitPowAbsSignOperatorExpr(const Expr &expr,
     }
     LocalInfo::ValueKind powKind = combineNumericKinds(inferExprKind(expr.args[0], localsIn),
                                                        inferExprKind(expr.args[1], localsIn));
-    if (powKind == LocalInfo::ValueKind::UInt8) {
-      error = powName + " does not support u8 operands; convert to u64 first";
-      return OperatorPowAbsSignEmitResult::Error;
-    }
     if (powKind == LocalInfo::ValueKind::Unknown || powKind == LocalInfo::ValueKind::Bool ||
         powKind == LocalInfo::ValueKind::String) {
       error = powName + " requires numeric arguments of the same type";
@@ -149,6 +145,8 @@ emitPowAbsSignOperatorExpr(const Expr &expr,
     fe.load(tempOut).load(tempBase).op(mulOp);
     if (mulOp == IrOpcode::MulI32) {
       instructions.push_back({IrOpcode::SextI32, 0}); // i32 wraps at 32 bits
+    } else if (powKind == LocalInfo::ValueKind::UInt8) {
+      instructions.push_back({IrOpcode::ZextU8, 0}); // u8 wraps at 8 bits
     }
     fe.store(tempOut);
 

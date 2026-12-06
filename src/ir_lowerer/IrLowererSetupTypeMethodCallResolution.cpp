@@ -14,6 +14,7 @@
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/ir_lowerer/IrLowererLegacyCollectionBranchCounters.h"
 #include "primec/support/CollectionHelperNames.h"
+#include "IrLowererMethodFamilyResolution.h"
 #include "IrLowererSetupTypeMethodCallResolutionFileLocal.h"
 
 namespace primec::ir_lowerer {
@@ -165,27 +166,27 @@ const Definition *resolveMethodCallDefinitionFromExpr(
     }
     return {};
   };
+  const MethodFamilyResolutionContext methodFamilyContext{
+      .args = callExpr.args,
+      .localsIn = localsIn,
+      .defMap = defMap,
+      .structNames = structNames,
+      .importAliases = semanticAwareImportAliases,
+      .inferExprKind = inferExprKind,
+      .resolveExprPath = resolveExprPath,
+      .semanticProgram = semanticProgram,
+      .semanticIndex = semanticIndexPtr,
+      .methodCallExpr = &callExpr,
+  };
   auto resolveDefinitionFamilyByArity = [&](const std::string &path,
-                                            size_t argCount) -> const Definition * {
-    auto defIt = defMap.find(path);
-    if (defIt != defMap.end() && defIt->second != nullptr &&
-        defIt->second->parameters.size() == argCount) {
-      return defIt->second;
-    }
-    const std::string overloadPrefix =
-        path + "__ov" + std::to_string(argCount);
-    const std::string specializedPrefix = path + "__t";
-    for (const auto &[candidatePath, candidateDef] : defMap) {
-      if (candidateDef == nullptr) {
-        continue;
-      }
-      if (candidatePath.rfind(overloadPrefix, 0) == 0 ||
-          (candidatePath.rfind(specializedPrefix, 0) == 0 &&
-           candidateDef->parameters.size() == argCount)) {
-        return candidateDef;
-      }
-    }
-    return nullptr;
+                                            size_t argCount,
+                                            std::string &familyErrorOut) -> const Definition * {
+    return resolveDefinitionFamilyByArityAndTypes(path,
+                                                  argCount,
+                                                  /*requireDeclaredArity=*/true,
+                                                  /*allowImplicitReceiver=*/false,
+                                                  methodFamilyContext,
+                                                  familyErrorOut);
   };
   if (!callExpr.args.empty()) {
     const std::string keyValueHelperName = sourceKeyValueMethodHelperName();
@@ -209,12 +210,15 @@ const Definition *resolveMethodCallDefinitionFromExpr(
                                       semanticIndexPtr);
     if (!keyValueHelperName.empty() &&
         (receiverHasKeyValueLocalInfo() || pairInfo.isKeyValueTarget)) {
-      const std::string canonicalKeyValueHelper =
-          canonicalKeyValueHelperPath(keyValueHelperName);
-      if (const Definition *canonicalDef =
-              resolveDefinitionFamilyByArity(canonicalKeyValueHelper,
-                                             callExpr.args.size())) {
+      const std::string canonicalKeyValueHelper = canonicalKeyValueHelperPath(keyValueHelperName);
+      std::string familyError;
+      if (const Definition *canonicalDef = resolveDefinitionFamilyByArity(
+              canonicalKeyValueHelper, callExpr.args.size(), familyError)) {
         return canonicalDef;
+      }
+      if (!familyError.empty()) {
+        errorOut = std::move(familyError);
+        return nullptr;
       }
       // TODO-5300: a monomorph-rewritten key/value constructor call
       // used directly as a receiver gets materialized into a synthetic
@@ -229,8 +233,7 @@ const Definition *resolveMethodCallDefinitionFromExpr(
       // named local of key/value type intentionally has no such
       // fallback (some call shapes on it are deliberately rejected by
       // specific backends).
-      constexpr std::string_view materializedCollectionReceiverPrefix =
-          "__collection_receiver_";
+      constexpr std::string_view materializedCollectionReceiverPrefix = "__collection_receiver_";
       const Expr &receiverExprForFallback = callExpr.args.front();
       const bool receiverIsMaterializedCollectionTemp =
           receiverExprForFallback.kind == Expr::Kind::Name &&
@@ -243,12 +246,10 @@ const Definition *resolveMethodCallDefinitionFromExpr(
             capitalizeNext = true;
             continue;
           }
-          memberMethodName +=
-              capitalizeNext ? static_cast<char>(std::toupper(nameChar)) : nameChar;
+          memberMethodName += capitalizeNext ? static_cast<char>(std::toupper(nameChar)) : nameChar;
           capitalizeNext = false;
         }
-        const std::string memberMethodPath =
-            pairInfo.structTypeName + "/" + memberMethodName;
+        const std::string memberMethodPath = pairInfo.structTypeName + "/" + memberMethodName;
         auto memberDefIt = defMap.find(memberMethodPath);
         if (memberDefIt != defMap.end() && memberDefIt->second != nullptr &&
             memberDefIt->second->parameters.size() + 1 == callExpr.args.size()) {
@@ -260,21 +261,22 @@ const Definition *resolveMethodCallDefinitionFromExpr(
   if (isExplicitKeyValueMethodAliasPath(explicitMethodPath)) {
     if (semanticProgram != nullptr && !callExpr.args.empty() &&
         callExpr.args.front().kind != Expr::Kind::Call) {
-      std::string resolvedPath =
-          findSemanticProductMethodCallTarget(semanticProgram, callExpr);
+      std::string resolvedPath = findSemanticProductMethodCallTarget(semanticProgram, callExpr);
       if (resolvedPath.empty()) {
-        resolvedPath = findSemanticProductDirectCallTarget(semanticProgram,
-                                                           callExpr);
+        resolvedPath = findSemanticProductDirectCallTarget(semanticProgram, callExpr);
       }
       if (resolvedPath.empty()) {
-        resolvedPath = findSemanticProductBridgePathChoice(semanticProgram,
-                                                           callExpr);
+        resolvedPath = findSemanticProductBridgePathChoice(semanticProgram, callExpr);
       }
       if (!resolvedPath.empty()) {
+        std::string familyError;
         if (const Definition *semanticTarget =
-                resolveDefinitionFamilyByArity(resolvedPath,
-                                               callExpr.args.size())) {
+                resolveDefinitionFamilyByArity(resolvedPath, callExpr.args.size(), familyError)) {
           return semanticTarget;
+        }
+        if (!familyError.empty()) {
+          errorOut = std::move(familyError);
+          return nullptr;
         }
       }
     }
@@ -283,25 +285,20 @@ const Definition *resolveMethodCallDefinitionFromExpr(
   }
 
   if (semanticProgram != nullptr) {
-    auto resolveLoweredDefinitionPath = [&](const std::string &targetPath)
-        -> const Definition * {
+    auto resolveLoweredDefinitionPath = [&](const std::string &targetPath) -> const Definition * {
       auto tryResolvedPath = [&](const std::string &path) -> const Definition * {
-        auto defIt = defMap.find(path);
-        if (defIt != defMap.end() && defIt->second != nullptr) {
-          return defIt->second;
+        std::string familyError;
+        const Definition *resolved =
+            resolveDefinitionFamilyByArityAndTypes(path,
+                                                   callExpr.args.size(),
+                                                   /*requireDeclaredArity=*/false,
+                                                   /*allowImplicitReceiver=*/true,
+                                                   methodFamilyContext,
+                                                   familyError);
+        if (resolved == nullptr && !familyError.empty() && errorOut.empty()) {
+          errorOut = std::move(familyError);
         }
-        const std::string overloadPrefix =
-            path + "__ov" + std::to_string(callExpr.args.size());
-        for (const auto &[candidatePath, candidateDef] : defMap) {
-          if (candidateDef == nullptr) {
-            continue;
-          }
-          if (candidatePath.rfind(overloadPrefix, 0) == 0 ||
-              matchesGeneratedDefinitionFamilyPath(candidatePath, path)) {
-            return candidateDef;
-          }
-        }
-        return nullptr;
+        return resolved;
       };
 
       if (allowsReceiverResolvedVectorMetadataFallback) {
@@ -820,8 +817,8 @@ const Definition *resolveMethodCallDefinitionFromExpr(
         },
         [&](const Expr &expr) { return inferStructExprPathForCall(expr, visitedDefs); });
   };
-  auto findDefinitionByReceiverPath = [&](const std::string &rawPath,
-                                          size_t argCount) -> const Definition * {
+  auto findDefinitionByReceiverPath = [&](const Expr &targetExpr,
+                                          const std::string &rawPath) -> const Definition * {
     if (rawPath.empty()) {
       return nullptr;
     }
@@ -844,24 +841,28 @@ const Definition *resolveMethodCallDefinitionFromExpr(
       appendCandidate("/" + rawPath);
     }
 
-    auto resolveCandidate = [&](const std::string &candidate) -> const Definition * {
-      auto defIt = defMap.find(candidate);
-      if (defIt != defMap.end()) {
-        return defIt->second;
-      }
+    const MethodFamilyResolutionContext receiverFamilyContext{
+        .args = targetExpr.args,
+        .localsIn = localsIn,
+        .defMap = defMap,
+        .structNames = structNames,
+        .importAliases = semanticAwareImportAliases,
+        .inferExprKind = inferExprKind,
+        .resolveExprPath = resolveExprPath,
+        .semanticProgram = semanticProgram,
+        .semanticIndex = semanticIndexPtr,
+        .methodCallExpr = targetExpr.isMethodCall ? &targetExpr : nullptr,
+    };
 
-      const std::string overloadPrefix =
-          candidate + "__ov" + std::to_string(argCount);
-      for (const auto &[candidatePath, candidateDef] : defMap) {
-        if (candidateDef == nullptr) {
-          continue;
-        }
-        if (candidatePath.rfind(overloadPrefix, 0) == 0 ||
-            matchesGeneratedDefinitionFamilyPath(candidatePath, candidate)) {
-          return candidateDef;
-        }
-      }
-      return nullptr;
+    auto resolveCandidate = [&](const std::string &candidate) -> const Definition * {
+      std::string familyError;
+      return resolveDefinitionFamilyByArityAndTypes(
+          candidate,
+          targetExpr.args.size(),
+          /*requireDeclaredArity=*/false,
+          /*allowImplicitReceiver=*/targetExpr.isMethodCall,
+          receiverFamilyContext,
+          familyError);
     };
 
     for (const auto &candidate : candidates) {
@@ -892,7 +893,7 @@ const Definition *resolveMethodCallDefinitionFromExpr(
         receiverPath.insert(receiverPath.begin(), '/');
       }
     }
-    receiverDef = findDefinitionByReceiverPath(receiverPath, receiver->args.size());
+    receiverDef = findDefinitionByReceiverPath(*receiver, receiverPath);
     if (receiverDef == nullptr && receiver->isMethodCall) {
       receiverDef = resolveMethodCallDefinitionFromExpr(*receiver,
                                                         localsIn,

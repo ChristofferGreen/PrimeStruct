@@ -672,6 +672,7 @@ set(PRIMESTRUCT_IR_SOURCES
   src/ir_lowerer/IrLowererSetupMathHelpers.cpp
   src/ir_lowerer/IrLowererSetupTypeDeclaredCollectionInference.cpp
   src/ir_lowerer/IrLowererSetupTypeCollectionHelpers.cpp
+  src/ir_lowerer/IrLowererMethodFamilyResolution.cpp
   src/ir_lowerer/IrLowererSetupTypeMethodCallResolution.cpp
   src/ir_lowerer/IrLowererSetupTypeMethodTargetHelpers.cpp
   src/ir_lowerer/IrLowererSetupTypeReceiverTargetHelpers.cpp
@@ -4397,7 +4398,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     addPrimeStructManagedDoctestSuite("primestruct.compile.run.native_backend.math_numeric"
                                       TIMEOUT 300
                                       SHARD_PREFIX "apple_math_numeric"
-                                      TOTAL_CASES 49
+                                      TOTAL_CASES 50
                                       CASES_PER_SHARD 10)
     # The one case in test_compile_run_native_backend_collections.cpp has its own
     # shard (array_slice) in PrimeStructManagedCompileRunNativeOtherSuites.cmake.
@@ -4694,7 +4695,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
                                  FIRST 23 LAST 34)
       addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "conversions_and_rejections"
                                  SOURCE_FILE "*test_compile_run_native_backend_math_numeric.cpp"
-                                 FIRST 35 LAST 44)
+                                 FIRST 35 LAST 45)
     elseif(suite STREQUAL "primestruct.compile.run.imports")
       addPrimeStructDoctestSuite("${suite}" TIMEOUT 900 SHARD_NAME "versioned_import_resolution"
                                  SOURCE_FILE "*test_compile_run_imports_versions.cpp")
