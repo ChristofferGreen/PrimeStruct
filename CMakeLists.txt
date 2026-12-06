@@ -942,11 +942,25 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
     set(CMAKE_OBJCXX_COMPILER "${CMAKE_CXX_COMPILER}")
   endif()
   enable_language(OBJCXX)
-  add_library(primec_ui_appkit_lib STATIC src/ui/appkit/NativeUiAppKit.mm src/ui/appkit/NativeUiAppKitFolderWatch.mm
-                                       src/ui/appkit/NativeUiAppKitTree.mm
-                                       src/ui/appkit/NativeUiAppKitMemoryReport.mm
-                                       src/ui/appkit/NativeUiAppKitPreviewPage.mm
-                                       src/ui/appkit/NativeUiAppKitDisplay.mm)
+  set(PRIMESTRUCT_UI_APPKIT_SOURCES
+      src/ui/appkit/NativeUiAppKit.mm
+      src/ui/appkit/NativeUiAppKitControls.mm
+      src/ui/appkit/NativeUiAppKitDialogs.mm
+      src/ui/appkit/NativeUiAppKitDisplay.mm
+      src/ui/appkit/NativeUiAppKitFolderWatch.mm
+      src/ui/appkit/NativeUiAppKitHost.mm
+      src/ui/appkit/NativeUiAppKitInput.mm
+      src/ui/appkit/NativeUiAppKitLists.mm
+      src/ui/appkit/NativeUiAppKitMemoryReport.mm
+      src/ui/appkit/NativeUiAppKitMenus.mm
+      src/ui/appkit/NativeUiAppKitPreview.mm
+      src/ui/appkit/NativeUiAppKitPreviewPage.mm
+      src/ui/appkit/NativeUiAppKitSnapshot.mm
+      src/ui/appkit/NativeUiAppKitText.mm
+      src/ui/appkit/NativeUiAppKitTextFields.mm
+      src/ui/appkit/NativeUiAppKitTree.mm
+      src/ui/appkit/NativeUiAppKitWindows.mm)
+  add_library(primec_ui_appkit_lib STATIC ${PRIMESTRUCT_UI_APPKIT_SOURCES})
   set_target_properties(primec_ui_appkit_lib PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON)
   target_compile_options(primec_ui_appkit_lib PRIVATE -fobjc-arc)
   target_include_directories(primec_ui_appkit_lib PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
@@ -955,11 +969,7 @@ if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
 
   # The same backend as a dynamic library, for programs compiled by `primec --emit=native` (which has no
   # linker): the executable loads it and binds its `ps_ui_*` host functions at launch.
-  add_library(primec_ui_appkit_dylib SHARED src/ui/appkit/NativeUiAppKit.mm src/ui/appkit/NativeUiAppKitFolderWatch.mm
-                                       src/ui/appkit/NativeUiAppKitTree.mm
-                                       src/ui/appkit/NativeUiAppKitMemoryReport.mm
-                                       src/ui/appkit/NativeUiAppKitPreviewPage.mm
-                                       src/ui/appkit/NativeUiAppKitDisplay.mm)
+  add_library(primec_ui_appkit_dylib SHARED ${PRIMESTRUCT_UI_APPKIT_SOURCES})
   set_target_properties(primec_ui_appkit_dylib PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON
                                                           OUTPUT_NAME ps_ui_appkit)
   target_compile_options(primec_ui_appkit_dylib PRIVATE -fobjc-arc)

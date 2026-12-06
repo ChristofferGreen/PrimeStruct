@@ -28,6 +28,8 @@ def main() -> int:
     big = module.MAX_LINES + 50
     expect(module.find_violations({"a.cpp": 10}, {}) == [], "small files pass")
     expect(module.find_violations({"a.cpp": big}, {}) != [], "an oversize file is reported")
+    expect(module.find_violations({"a.mm": big}, {}) != [], "an oversize .mm file is reported")
+    expect(module.find_violations({"a.m": big}, {}) != [], "an oversize .m file is reported")
     expect(module.find_violations({"a.cpp": big}, {"a.cpp": (big, "why")}) == [], "an allowlisted file at its limit passes")
     expect(module.find_violations({"a.cpp": big + 1}, {"a.cpp": (big, "why")}) != [], "growth past the limit is reported")
     expect(module.find_violations({"a.cpp": 10}, {"a.cpp": (big, "why")}) != [], "a stale entry is reported")
@@ -38,6 +40,19 @@ def main() -> int:
         failures.append("a malformed allowlist line must raise")
     except ValueError:
         pass
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        tmp_root = Path(tmp)
+        (tmp_root / "src" / "ui").mkdir(parents=True)
+        (tmp_root / "include").mkdir(parents=True)
+        (tmp_root / "src" / "a.cpp").write_text("x\n", encoding="utf-8")
+        (tmp_root / "include" / "b.h").write_text("x\ny\n", encoding="utf-8")
+        (tmp_root / "src" / "ui" / "c.mm").write_text("x\ny\nz\n", encoding="utf-8")
+        (tmp_root / "src" / "ui" / "d.m").write_text("x\n", encoding="utf-8")
+        (tmp_root / "src" / "ignored.txt").write_text("x\n", encoding="utf-8")
+        collected = module.collect_sizes(tmp_root)
+        expect(set(collected) == {"src/a.cpp", "include/b.h", "src/ui/c.mm", "src/ui/d.m"},
+               f"collect_sizes covers .cpp/.h/.mm/.m: {collected}")
     real = module.find_violations(
         module.collect_sizes(repo), module.parse_allowlist((repo / module.ALLOWLIST).read_text(encoding="utf-8"))
     )
