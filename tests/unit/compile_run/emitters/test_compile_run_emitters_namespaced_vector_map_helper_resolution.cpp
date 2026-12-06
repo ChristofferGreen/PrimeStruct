@@ -133,8 +133,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static int64_t ps_fn_0(") != std::string::npos);
-  CHECK(output.find("return ps_fn_0(stack, sp, heap, argc, argv);") != std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
+  CHECK(output.find("ps_f0(rt)") != std::string::npos);
 }
 
 TEST_CASE("C++ emitter compiles stdlib namespaced vector at map target without import") {

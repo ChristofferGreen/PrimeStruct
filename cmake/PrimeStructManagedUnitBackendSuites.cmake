@@ -214,7 +214,7 @@ addPrimeStructManagedDoctestSuite("primestruct.ir.pipeline.to_cpp"
   TARGET PrimeStruct_backend_runtime_tests
   LABEL "parallel-safe"
   TIMEOUT 300
-  TOTAL_CASES 37
+  TOTAL_CASES 39
   CASES_PER_SHARD 10
 )
 

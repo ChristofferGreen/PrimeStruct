@@ -215,7 +215,6 @@ of sync with them.
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | deferred | reuse-type-model |
 | TODO-5977 | Semantics diagnostics go through one builder | deferred | reuse-diagnostic-builder |
 | TODO-6854 | Replace pre-lexer raw-string `text_filter` with post-lexer `TokenTree` transforms and native `Span` propagation | ready | gemini-audit |
-| TODO-6855 | Delete legacy `IrToCppEmitter` (signed overflow UB and `AddI32` mismatch) and guard host-import C++/libc collisions | ready | gemini-audit |
 | TODO-6856 | Guard `CompileArena::systemAllocate` against `kHeaderSize + size` overflow and replace global `operator new` override with explicit arenas | ready | gemini-audit |
 | TODO-6857 | Shrink `Expr` god-struct with `std::variant` payloads and interned `SymbolId`/`TypeId` | ready | gemini-audit |
 | TODO-6858 | Define typed, resolved HIR (`HirModule`) and lower validated AST to HIR | blocked | gemini-audit |
@@ -272,7 +271,7 @@ of sync with them.
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
-- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs (TODO-6851..TODO-6853 landed), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6855 delete legacy `IrToCppEmitter`, TODO-6856 replace global `operator new` arena override, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6865 decompose `SemanticsValidator` and `NativeUiAppKit.mm`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6868..6869 modular `CMakeLists.txt` / repo hygiene / HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
+- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs (TODO-6851..TODO-6853 landed), C++ backend consolidation (TODO-6855 landed), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6856 replace global `operator new` arena override, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6865 decompose `SemanticsValidator` and `NativeUiAppKit.mm`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6868..6869 modular `CMakeLists.txt` / repo hygiene / HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
 - Repository architecture moonshot (`parallel_track: repo-architecture`, coordinates with `TODO-6868` and `TODO-6869`): Phase 0 hygiene (`TODO-6870` in Ready Now), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871`, `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` blocked on `TODO-6868`), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6868` and `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
 
 ### Execution Queue
@@ -1615,21 +1614,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `TrackedText` (`class Text : public std::string`) and the double-pass `TextFilterOffsetMap` are deleted
     - full release gate green
   - stop_rule: token-tree pipeline and built-in transforms only; user macro registration/execution syntax can follow in a dedicated leaf once the `TokenTree` ABI is in place.
-
-- [~] TODO-6855: Delete legacy `IrToCppEmitter` (signed overflow UB and `AddI32` mismatch) and guard host-import C++/libc collisions
-  - owner: ai
-  - status: ready
-  - claimed_by: gemini-audit (master), 2026-12-05
-  - created_at: 2026-12-05
-  - phase: Gemini independent audit — architectural consolidation (2026-12-05)
-  - parallel_track: gemini-audit
-  - scope: `src/backend/IrToCppEmitterInstructionEmitter.cpp:48-52, 297-341` emits signed `int32_t`/`int64_t` arithmetic and negation (C++ UB on overflow/`INT_MIN`) and truncates `AddI32`/`SubI32`/`MulI32` to 32 bits in violation of `IrPureSemantics.h:20-22`, while `IrToOptCppEmitter` already implements the clean wrapping semantics and shared `VmHeapArenas`. Route `--emit=cpp`/`--emit=exe` through `IrToOptCppEmitter` (or delete the legacy `switch (pc)` emitter if redundant), and harden `src/backend/IrToCppHostImports.cpp:12-22, 111-118` against C++ keywords and libc/POSIX symbol collisions (`class`, `new`, `open`, `read`, `write`, `close`, `exit`, `free`, `main`).
-  - acceptance:
-    - C++ emission uses wrapping semantics matching `IrPureSemantics.h` with zero signed-overflow UB on `INT32_MIN`/`INT64_MIN` negation and 64-bit `AddI32` slot arithmetic
-    - host-import names colliding with C++ keywords or libc symbols are rejected cleanly or mangled without C++ compile failures
-    - legacy duplicate emitter code is deleted (or reduced to a thin wrapper over `IrToOptCppEmitter`)
-    - full release gate green
-  - stop_rule: C++ backend consolidation and host-import collision guard only.
 
 - [~] TODO-6856: Guard `CompileArena::systemAllocate` against `kHeaderSize + size` overflow and replace global `operator new` override with explicit arenas
   - owner: ai

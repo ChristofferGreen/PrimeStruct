@@ -702,12 +702,8 @@ set(PRIMESTRUCT_IR_SOURCES
 set(PRIMESTRUCT_CODEGEN_SOURCES
   src/support/ExternalTooling.cpp
   src/support/CppPrecompiledHeader.cpp
-  src/backend/IrToCppEmitter.cpp
   src/backend/IrToOptCppEmitter.cpp
   src/backend/IrToCppHostImports.cpp
-  src/backend/IrToCppEmitterInstructionEmitter.cpp
-  src/backend/IrToCppEmitterIndirect.cpp
-  src/backend/IrToCppEmitterPrintAndFileEmitter.cpp
   src/backend/IrToGlslEmitter.cpp
   src/backend/IrToGlslEmitterFunctionEmitter.cpp
   src/native_emitter/NativeEmitterHelpers.cpp
@@ -1845,7 +1841,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
   # under a loaded gate: in one gate (load up to 40) host calls took 185 s for 20 cases, the VM string conformance
   # cases 419 s for 50, the optexe ones 458 s for 37 and the native UI cases 310 s for 9. TODO-6026: on a quiet machine
   # no shard takes more than about 8 s alone (host calls 2 cases, VM string conformance 3, optexe string conformance 2).
-  primestructAddDoctestShards(PrimeStruct_cpp_host_calls PrimeStruct_cpp_host_call_tests 25 2 600
+  primestructAddDoctestShards(PrimeStruct_cpp_host_calls PrimeStruct_cpp_host_call_tests 26 2 600
                               "--test-suite=primestruct.backend.cpp_host_calls,primestruct.backend.cpp_strings")
   # The String / StringView differential suite (tests/unit/backend_host/test_string_conformance.cpp). Most of its time is
   # the host C++ compiler building optexe programs, so the cases that go through optexe are entries of their own and

@@ -207,3 +207,24 @@ TEST_CASE("the native backend imports host functions by name on macOS/arm64 and 
   CHECK(compiled.diagnostics.find("host calls are only supported") != std::string::npos);
 #endif
 }
+
+TEST_CASE("host imports reject C++ keyword and libc collisions on C++ emitters") {
+  for (const char *name :
+       {"class", "new", "template", "open", "read", "write", "close", "exit", "free", "main"}) {
+    CAPTURE(name);
+    const std::string source = scratch(std::string("host_collision_") + name + ".prime");
+    writeFile(source,
+              std::string("[host return<i32>]\n") + name +
+                  "() {\n}\n\n[return<int>]\nmain() {\n  return(" + name + "())\n}\n");
+    for (const char *kind : {"cpp", "exe", "optcpp", "optexe"}) {
+      const CompileResult compiled =
+          compile(kind, source, scratch(std::string("host_collision_") + name + "_" + kind));
+      CHECK_MESSAGE(compiled.status != 0, kind << " for " << name);
+      CHECK_MESSAGE(compiled.diagnostics.find(name) != std::string::npos,
+                    kind << ": " << compiled.diagnostics);
+      CHECK_MESSAGE(compiled.diagnostics.find("Failed to compile output executable") ==
+                        std::string::npos,
+                    kind << ": " << compiled.diagnostics);
+    }
+  }
+}

@@ -14,10 +14,6 @@ import sys
 from pathlib import Path
 
 ALLOWLIST = {
-    "src/backend/IrToCppEmitter.cpp",
-    "src/backend/IrToCppEmitterIndirect.cpp",
-    "src/backend/IrToCppEmitterInstructionEmitter.cpp",
-    "src/backend/IrToCppEmitterPrintAndFileEmitter.cpp",
     "src/support/BenchmarkSink.cpp",
     "src/support/CompileArena.cpp",  # throws std::bad_alloc by design
 }

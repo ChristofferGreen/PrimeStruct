@@ -1,13 +1,12 @@
 #pragma once
 
-// Shared by the two C++ emitters: how a `[host]` import of an IR module becomes a
+// Shared by the C++ backend: how a `[host]` import of an IR module becomes a
 // direct call of an `extern "C"` function that the program's link step supplies
 // (docs/spec/host-and-core-library.md). The function carries the import's name; its
 // C signature follows the VM's host slot encoding: i32, i64, u64, f32, f64 and bool
 // pass as their C types, u8 as uint8_t, a static `string` or a `String` as a NUL-terminated
 // `const char *`, and the result is one of those, void, or text: a `const char *` the
-// program copies into its string heap (the optimized emitters; docs/spec/vm-design.md,
-// "Host text").
+// program copies into its string heap (docs/spec/vm-design.md, "Host text").
 
 #include "primec/ir/Ir.h"
 

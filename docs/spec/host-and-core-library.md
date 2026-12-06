@@ -39,15 +39,15 @@ Rules:
   `host calls are only supported by the vm target, the C++ targets and serialized bytecode`. The one exception is
   `__pstext_stat` (the string heap statistics, `heapLiveBlocks()`), which a Wasm module answers itself.
 - **C++ emitters.** Each host import that the program can reach becomes a plain function with C linkage whose name is
-  the import's name (it must be a C identifier), declared in the generated source and left to the link step:
+  the import's name (it must be a C identifier that does not collide with C++ keywords, `main`, or reserved
+  C/POSIX runtime symbols exposed by the generated runtime headers), declared in the generated source and left to the link step:
   `int32_t host_add(int32_t, int32_t);`, `void host_note(const char *, uint64_t);`, `bool host_flag(bool);`. The
   arguments use the VM slot encoding's C types (`i32`, `i64`, `u64`, `f32`, `f64`, `bool`; a static `string` is a
   NUL-terminated `const char *` from the module's string table), and the result is one of those scalars or `void`.
   `primec --emit=exe|optexe ... --link-arg <arg>` (repeatable) appends host libraries, search paths or sources to the
-  C++ compiler command that links the program. The optimized emitters (`optcpp`, `optexe`) also pass a `String`
-  parameter as a NUL-terminated `const char *` and take a `const char *` result as a new `String`; `u8` is
-  `uint8_t`. The simple emitters (`cpp`, `exe`) hand a program that uses `u8` or text host values to the optimized emitter, and a
-  host function that returns a `string` view is rejected by every C++ emitter.
+  C++ compiler command that links the program. All C++ emitters share one structured C++ backend (`IrToOptCppEmitter`),
+  passing a `String` parameter as a NUL-terminated `const char *` and taking a `const char *` result as a new
+  `String`; `u8` is `uint8_t`. A host function that returns a `string` view is rejected by every C++ emitter.
 - **Byte buffers (PSIR v32).** A `Pointer<u8>` parameter must be followed by a `u64` parameter holding its length
   (`[host return<i64>] host_recv([i32] fd, [Pointer<u8>] buffer, [u64] length)`); semantics rejects any other shape
   with `host definition Pointer<u8> parameter must be followed by its u64 length`. It lowers to the `bytes` host value
@@ -187,7 +187,7 @@ main() {
   complement, so `plus(2147483647i32, 1i32)` is `-2147483648i32` and compares less than zero) and `i64`/`u64` wrap
   modulo 2^64, identically on the VM, native, `optexe`, wasm, GLSL and `--emit=exe` (TODO-5477). Lowering implements the
   `i32` rule with the `SextI32` IR opcode after each `i32` operation. `i32` division of `-2147483648` by `-1` wraps to
-  `-2147483648` on the VM and native backends; `--emit=exe` inherits the C++ trap there. `increment`, `decrement`, `abs`
+  `-2147483648` on the VM, native, and C++ (`exe`, `optexe`) backends. `increment`, `decrement`, `abs`
   and `pow` wrap the same way, and `lerp`, `clamp`, `min`, `max` and `sign` agree at the `i32` limits on every backend
   (the arm64 emitter's `SextI32` is unverified: TODO-5483).
 - **`greater_than(left, right)`, `less_than(left, right)`, `greater_equal(left, right)`, `less_equal(left, right)`,

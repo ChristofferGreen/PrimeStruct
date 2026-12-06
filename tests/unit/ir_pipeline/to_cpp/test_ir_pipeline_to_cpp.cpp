@@ -1,9 +1,11 @@
+#include <cstdint>
+#include <limits>
 #include <string>
 
 #include "third_party/doctest.h"
 
+#include "primec/backend/IrToOptCppEmitter.h"
 #include "primec/ir/Ir.h"
-#include "primec/backend/IrToCppEmitter.h"
 
 TEST_SUITE_BEGIN("primestruct.ir.pipeline.to_cpp");
 
@@ -25,24 +27,24 @@ primec::IrModule makeSimpleI32AddModuleForCpp() {
 } // namespace
 
 TEST_CASE("ir to cpp emitter writes numeric stack program") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   const primec::IrModule module = makeSimpleI32AddModuleForCpp();
   std::string cpp;
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("static int64_t ps_entry_0(int argc, char **argv)") != std::string::npos);
-  CHECK(cpp.find("switch (pc)") != std::string::npos);
-  CHECK(cpp.find("case 0") != std::string::npos);
-  CHECK(cpp.find("stack[sp++] = 2;") != std::string::npos);
-  CHECK(cpp.find("stack[sp++] = 3;") != std::string::npos);
-  CHECK(cpp.find("stack[sp++] = left + right;") != std::string::npos);
-  CHECK(cpp.find("return static_cast<int64_t>(static_cast<int32_t>(stack[--sp]));") != std::string::npos);
+  CHECK(cpp.find("uint64_t ps_f0(Rt &rt) {") != std::string::npos);
+  CHECK(cpp.find("s0 = UINT64_C(0x2);") != std::string::npos);
+  CHECK(cpp.find("s1 = UINT64_C(0x3);") != std::string::npos);
+  CHECK(cpp.find("s0 = (s0 + s1);") != std::string::npos);
+  CHECK(cpp.find("return static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(s0)));") !=
+        std::string::npos);
   CHECK(cpp.find("int main(int argc, char **argv)") != std::string::npos);
+  CHECK(cpp.find("return static_cast<int>(static_cast<int32_t>(ps_f0(rt)));") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes i64 arithmetic and comparisons") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -59,16 +61,13 @@ TEST_CASE("ir to cpp emitter writes i64 arithmetic and comparisons") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("int64_t right = static_cast<int64_t>(stack[--sp]);") != std::string::npos);
-  CHECK(cpp.find("stack[sp++] = static_cast<uint64_t>(left - right);") != std::string::npos);
-  CHECK(cpp.find("stack[sp++] = (left == right) ? 1u : 0u;") != std::string::npos);
-  CHECK(cpp.find("if (!psI64Sub(stack, sp)) {") != std::string::npos);
-  CHECK(cpp.find("if (!psI64Eq(stack, sp)) {") != std::string::npos);
-  CHECK(cpp.find("return static_cast<int64_t>(stack[--sp]);") != std::string::npos);
+  CHECK(cpp.find("s0 = (s0 - s1);") != std::string::npos);
+  CHECK(cpp.find("s0 = static_cast<uint64_t>(s0 == s1);") != std::string::npos);
+  CHECK(cpp.find("return s0;") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes u64 comparisons with canonical bool literals") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -95,18 +94,14 @@ TEST_CASE("ir to cpp emitter writes u64 comparisons with canonical bool literals
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("uint64_t right = stack[--sp];") != std::string::npos);
-  CHECK(cpp.find("uint64_t left = stack[--sp];") != std::string::npos);
-  CHECK(cpp.find("stack[sp++] = (left < right) ? 1u : 0u;") != std::string::npos);
-  CHECK(cpp.find("stack[sp++] = (left <= right) ? 1u : 0u;") != std::string::npos);
-  CHECK(cpp.find("stack[sp++] = (left > right) ? 1u : 0u;") != std::string::npos);
-  CHECK(cpp.find("stack[sp++] = (left >= right) ? 1u : 0u;") != std::string::npos);
-  CHECK(cpp.find("if (!psU64Lt(stack, sp)) {") != std::string::npos);
-  CHECK(cpp.find("if (!psU64Ge(stack, sp)) {") != std::string::npos);
+  CHECK(cpp.find("s0 = static_cast<uint64_t>(s0 < s1);") != std::string::npos);
+  CHECK(cpp.find("s0 = static_cast<uint64_t>(s0 <= s1);") != std::string::npos);
+  CHECK(cpp.find("s0 = static_cast<uint64_t>(s0 > s1);") != std::string::npos);
+  CHECK(cpp.find("s0 = static_cast<uint64_t>(s0 >= s1);") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes f64 to i32 conversion") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -122,14 +117,17 @@ TEST_CASE("ir to cpp emitter writes f64 to i32 conversion") {
   CHECK(error.empty());
   CHECK(cpp.find("#include <cmath>") != std::string::npos);
   CHECK(cpp.find("#include <limits>") != std::string::npos);
-  CHECK(cpp.find("static int32_t psConvertF64ToI32(double value)") != std::string::npos);
-  CHECK(cpp.find("double value = psBitsToF64(stack[--sp]);") != std::string::npos);
-  CHECK(cpp.find("int32_t converted = psConvertF64ToI32(value);") != std::string::npos);
-  CHECK(cpp.find("stack[sp++] = static_cast<uint64_t>(static_cast<int64_t>(converted));") != std::string::npos);
+  CHECK(cpp.find(
+            "template <typename Int, typename Float>\ninline Int ps_float_to_int(Float value)") !=
+        std::string::npos);
+  CHECK(cpp.find(
+            "s0 = "
+            "static_cast<uint64_t>(static_cast<int64_t>(ps_float_to_int<int32_t>(ps_f64(s0))));") !=
+        std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes f32 to i32 conversion clamp helper") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -143,12 +141,11 @@ TEST_CASE("ir to cpp emitter writes f32 to i32 conversion clamp helper") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("static int32_t psConvertF32ToI32(float value)") != std::string::npos);
-  CHECK(cpp.find("int32_t converted = psConvertF32ToI32(value);") != std::string::npos);
+  CHECK(cpp.find("ps_float_to_int<int32_t>(ps_f32(s0))") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter omits i32 float conversion clamp helpers when unused") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -161,14 +158,13 @@ TEST_CASE("ir to cpp emitter omits i32 float conversion clamp helpers when unuse
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("#include <cmath>") == std::string::npos);
-  CHECK(cpp.find("#include <limits>") != std::string::npos);
-  CHECK(cpp.find("static int32_t psConvertF32ToI32(float value)") == std::string::npos);
-  CHECK(cpp.find("static int32_t psConvertF64ToI32(double value)") == std::string::npos);
+  const size_t bodyPos = cpp.find("uint64_t ps_f0(Rt &rt)");
+  REQUIRE(bodyPos != std::string::npos);
+  CHECK(cpp.find("ps_float_to_int<int32_t>", bodyPos) == std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes i64 float conversion clamp helpers") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -185,16 +181,14 @@ TEST_CASE("ir to cpp emitter writes i64 float conversion clamp helpers") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("#include <cmath>") != std::string::npos);
-  CHECK(cpp.find("#include <limits>") != std::string::npos);
-  CHECK(cpp.find("static int64_t psConvertF32ToI64(float value)") != std::string::npos);
-  CHECK(cpp.find("static int64_t psConvertF64ToI64(double value)") != std::string::npos);
-  CHECK(cpp.find("int64_t converted = psConvertF32ToI64(value);") != std::string::npos);
-  CHECK(cpp.find("int64_t converted = psConvertF64ToI64(value);") != std::string::npos);
+  CHECK(cpp.find("s0 = static_cast<uint64_t>(ps_float_to_int<int64_t>(ps_f32(s0)));") !=
+        std::string::npos);
+  CHECK(cpp.find("s0 = static_cast<uint64_t>(ps_float_to_int<int64_t>(ps_f64(s0)));") !=
+        std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter omits i64 float conversion clamp helpers when unused") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -207,12 +201,13 @@ TEST_CASE("ir to cpp emitter omits i64 float conversion clamp helpers when unuse
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("static int64_t psConvertF32ToI64(float value)") == std::string::npos);
-  CHECK(cpp.find("static int64_t psConvertF64ToI64(double value)") == std::string::npos);
+  const size_t bodyPos = cpp.find("uint64_t ps_f0(Rt &rt)");
+  REQUIRE(bodyPos != std::string::npos);
+  CHECK(cpp.find("ps_float_to_int<int64_t>", bodyPos) == std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes u64 float conversion clamp helpers") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -229,16 +224,14 @@ TEST_CASE("ir to cpp emitter writes u64 float conversion clamp helpers") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("static uint64_t psConvertF32ToU64(float value)") != std::string::npos);
-  CHECK(cpp.find("static uint64_t psConvertF64ToU64(double value)") != std::string::npos);
-  CHECK(cpp.find("uint64_t converted = psConvertF32ToU64(value);") != std::string::npos);
-  CHECK(cpp.find("uint64_t converted = psConvertF64ToU64(value);") != std::string::npos);
+  CHECK(cpp.find("s0 = ps_float_to_int<uint64_t>(ps_f32(s0));") != std::string::npos);
+  CHECK(cpp.find("s0 = ps_float_to_int<uint64_t>(ps_f64(s0));") != std::string::npos);
 }
 
 #include "test_ir_pipeline_to_cpp_file_io.h"
 
 TEST_CASE("ir to cpp emitter writes jump and conditional jump control flow") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -255,12 +248,12 @@ TEST_CASE("ir to cpp emitter writes jump and conditional jump control flow") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("pc = (cond == 0) ? 4 : 2;") != std::string::npos);
-  CHECK(cpp.find("pc = 5;") != std::string::npos);
+  CHECK(cpp.find("if (s0 == 0) goto L4;") != std::string::npos);
+  CHECK(cpp.find("goto L5;") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes call and callvoid dispatch") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
 
@@ -288,16 +281,14 @@ TEST_CASE("ir to cpp emitter writes call and callvoid dispatch") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("static int64_t ps_fn_0(PsStack &stack, std::size_t &sp, VmHeapCore &heap, int "
-                 "argc, char **argv);") != std::string::npos);
-  CHECK(cpp.find("ps_fn_1(stack, sp, heap, argc, argv);") != std::string::npos);
-  CHECK(cpp.find("int64_t callValue = ps_fn_2(stack, sp, heap, argc, argv);") != std::string::npos);
-  CHECK(cpp.find("stack[sp++] = static_cast<uint64_t>(callValue);") != std::string::npos);
-  CHECK(cpp.find("return ps_fn_0(stack, sp, heap, argc, argv);") != std::string::npos);
+  CHECK(cpp.find("uint64_t ps_f0(Rt &rt);") != std::string::npos);
+  CHECK(cpp.find("ps_f1(rt);") != std::string::npos);
+  CHECK(cpp.find("s0 = ps_f2(rt);") != std::string::npos);
+  CHECK(cpp.find("return static_cast<int>(static_cast<int32_t>(ps_f0(rt)));") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter rejects unsupported opcodes") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -313,7 +304,7 @@ TEST_CASE("ir to cpp emitter rejects unsupported opcodes") {
 }
 
 TEST_CASE("ir to cpp emitter rejects invalid entry index") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 1;
   module.functions.push_back({});
@@ -321,11 +312,11 @@ TEST_CASE("ir to cpp emitter rejects invalid entry index") {
   std::string cpp;
   std::string error;
   CHECK_FALSE(emitter.emitSource(module, cpp, error));
-  CHECK(error == "IrToCppEmitter invalid IR entry index");
+  CHECK(error == "invalid IR entry index");
 }
 
-TEST_CASE("ir to cpp emitter rejects empty non-entry function bodies") {
-  primec::IrToCppEmitter emitter;
+TEST_CASE("ir to cpp emitter traps on empty non-entry function bodies") {
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
 
@@ -340,12 +331,13 @@ TEST_CASE("ir to cpp emitter rejects empty non-entry function bodies") {
 
   std::string cpp;
   std::string error;
-  CHECK_FALSE(emitter.emitSource(module, cpp, error));
-  CHECK(error == "IrToCppEmitter function has no instructions at index 1");
+  REQUIRE(emitter.emitSource(module, cpp, error));
+  CHECK(error.empty());
+  CHECK(cpp.find("ps_fault(\"missing return in IR function /helper\")") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter supports large local indices") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -360,13 +352,13 @@ TEST_CASE("ir to cpp emitter supports large local indices") {
   std::string error;
   CHECK(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("PsLocals locals(stack, 2049ull);") != std::string::npos);
-  CHECK(cpp.find("locals[2048] = stack[--sp];") != std::string::npos);
-  CHECK(cpp.find("stack[sp++] = locals[2048];") != std::string::npos);
+  CHECK(cpp.find("l2048 = 0") != std::string::npos);
+  CHECK(cpp.find("l2048 = s0;") != std::string::npos);
+  CHECK(cpp.find("s0 = l2048;") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter supports large address-of-local index") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -379,15 +371,18 @@ TEST_CASE("ir to cpp emitter supports large address-of-local index") {
   std::string error;
   CHECK(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("PsLocals locals(stack, 4097ull);") != std::string::npos);
+  CHECK(cpp.find("uint64_t frame[4097] = {};") != std::string::npos);
+  CHECK(cpp.find("s0 = (psBase + UINT64_C(4097)) * PsSlotBytes;") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter supports large file-read local index") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
   fn.name = "/main";
+  fn.instructions.push_back({primec::IrOpcode::PushI32, 0});
+  fn.instructions.push_back({primec::IrOpcode::StoreLocal, 2048});
   fn.instructions.push_back({primec::IrOpcode::PushI32, 0});
   fn.instructions.push_back({primec::IrOpcode::FileReadByte, 2048});
   fn.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
@@ -397,12 +392,12 @@ TEST_CASE("ir to cpp emitter supports large file-read local index") {
   std::string error;
   CHECK(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("PsLocals locals(stack, 2049ull);") != std::string::npos);
-  CHECK(cpp.find("locals[2048] = static_cast<uint64_t>(fileReadByte);") != std::string::npos);
+  CHECK(cpp.find("l2048 = 0") != std::string::npos);
+  CHECK(cpp.find("s0 = ps_file_read_byte(s0, l2048);") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter rejects out-of-range call targets") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -414,11 +409,11 @@ TEST_CASE("ir to cpp emitter rejects out-of-range call targets") {
   std::string cpp;
   std::string error;
   CHECK_FALSE(emitter.emitSource(module, cpp, error));
-  CHECK(error.find("call target out of range") != std::string::npos);
+  CHECK(error.find("call target") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter rejects out-of-range jump targets") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -433,8 +428,8 @@ TEST_CASE("ir to cpp emitter rejects out-of-range jump targets") {
   CHECK(error.find("jump target out of range") != std::string::npos);
 }
 
-TEST_CASE("ir to cpp emitter rejects out-of-range string indices") {
-  primec::IrToCppEmitter emitter;
+TEST_CASE("ir to cpp emitter guards out-of-range print string indices at runtime") {
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -445,12 +440,13 @@ TEST_CASE("ir to cpp emitter rejects out-of-range string indices") {
 
   std::string cpp;
   std::string error;
-  CHECK_FALSE(emitter.emitSource(module, cpp, error));
-  CHECK(error.find("string index out of range") != std::string::npos);
+  REQUIRE(emitter.emitSource(module, cpp, error));
+  CHECK(error.empty());
+  CHECK(cpp.find("ps_fault(\"invalid string index in IR\")") != std::string::npos);
 }
 
-TEST_CASE("ir to cpp emitter rejects out-of-range string byte load indices") {
-  primec::IrToCppEmitter emitter;
+TEST_CASE("ir to cpp emitter guards out-of-range string byte load indices at runtime") {
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -462,12 +458,13 @@ TEST_CASE("ir to cpp emitter rejects out-of-range string byte load indices") {
 
   std::string cpp;
   std::string error;
-  CHECK_FALSE(emitter.emitSource(module, cpp, error));
-  CHECK(error.find("string index out of range") != std::string::npos);
+  REQUIRE(emitter.emitSource(module, cpp, error));
+  CHECK(error.empty());
+  CHECK(cpp.find("ps_string(ps_strings, PsStringCount, 2)") != std::string::npos);
 }
 
-TEST_CASE("ir to cpp emitter rejects out-of-range file write string indices") {
-  primec::IrToCppEmitter emitter;
+TEST_CASE("ir to cpp emitter guards out-of-range file write string indices at runtime") {
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   module.stringTable.push_back("/dev/null");
@@ -480,12 +477,13 @@ TEST_CASE("ir to cpp emitter rejects out-of-range file write string indices") {
 
   std::string cpp;
   std::string error;
-  CHECK_FALSE(emitter.emitSource(module, cpp, error));
-  CHECK(error.find("string index out of range") != std::string::npos);
+  REQUIRE(emitter.emitSource(module, cpp, error));
+  CHECK(error.empty());
+  CHECK(cpp.find("ps_string(ps_strings, PsStringCount, 5)") != std::string::npos);
 }
 
-TEST_CASE("ir to cpp emitter rejects out-of-range file open string indices") {
-  primec::IrToCppEmitter emitter;
+TEST_CASE("ir to cpp emitter guards out-of-range file open string indices at runtime") {
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -496,8 +494,74 @@ TEST_CASE("ir to cpp emitter rejects out-of-range file open string indices") {
 
   std::string cpp;
   std::string error;
-  CHECK_FALSE(emitter.emitSource(module, cpp, error));
-  CHECK(error.find("string index out of range") != std::string::npos);
+  REQUIRE(emitter.emitSource(module, cpp, error));
+  CHECK(error.empty());
+  CHECK(cpp.find("ps_string(ps_strings, PsStringCount, 5)") != std::string::npos);
+}
+
+TEST_CASE("ir to cpp emitter uses safe INT_MIN negation and wrapping ops") {
+  primec::IrToOptCppEmitter emitter;
+  primec::IrModule module;
+  module.entryIndex = 0;
+  primec::IrFunction fn;
+  fn.name = "/main";
+  fn.instructions.push_back(
+      {primec::IrOpcode::PushI32, static_cast<uint64_t>(std::numeric_limits<int32_t>::min())});
+  fn.instructions.push_back({primec::IrOpcode::NegI32, 0});
+  fn.instructions.push_back({primec::IrOpcode::SextI32, 0});
+  fn.instructions.push_back({primec::IrOpcode::Pop, 0});
+  fn.instructions.push_back(
+      {primec::IrOpcode::PushI64, static_cast<uint64_t>(std::numeric_limits<int64_t>::min())});
+  fn.instructions.push_back({primec::IrOpcode::NegI64, 0});
+  fn.instructions.push_back({primec::IrOpcode::PushI32, 1});
+  fn.instructions.push_back({primec::IrOpcode::AddI32, 0});
+  fn.instructions.push_back({primec::IrOpcode::ReturnI64, 0});
+  module.functions.push_back(fn);
+
+  std::string cpp;
+  std::string error;
+  REQUIRE(emitter.emitSource(module, cpp, error));
+  CHECK(error.empty());
+  const size_t bodyPos = cpp.find("uint64_t ps_f0(Rt &rt)");
+  REQUIRE(bodyPos != std::string::npos);
+  CHECK(cpp.find("s0 = (uint64_t{0} - s0);", bodyPos) != std::string::npos);
+  CHECK(cpp.find("s0 = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(s0)));",
+                 bodyPos) != std::string::npos);
+  CHECK(cpp.find("s0 = (s0 + s1);", bodyPos) != std::string::npos);
+  CHECK(cpp.find("-static_cast<int32_t>", bodyPos) == std::string::npos);
+  CHECK(cpp.find("-static_cast<int64_t>", bodyPos) == std::string::npos);
+}
+
+TEST_CASE("ir to cpp emitter rejects host C++ keyword and libc collisions") {
+  primec::IrToOptCppEmitter emitter;
+  for (const char *name : {"class",
+                           "new",
+                           "template",
+                           "operator",
+                           "open",
+                           "read",
+                           "write",
+                           "close",
+                           "exit",
+                           "free",
+                           "main",
+                           "errno",
+                           "stdout"}) {
+    CAPTURE(name);
+    primec::IrModule module;
+    module.entryIndex = 0;
+    module.hostImports.push_back({name, {}, primec::IrHostValueKind::I32});
+    primec::IrFunction fn;
+    fn.name = "/main";
+    fn.instructions.push_back({primec::IrOpcode::CallHost, 0});
+    fn.instructions.push_back({primec::IrOpcode::ReturnI32, 0});
+    module.functions.push_back(fn);
+
+    std::string cpp;
+    std::string error;
+    CHECK_FALSE(emitter.emitSource(module, cpp, error));
+    CHECK(error.find(name) != std::string::npos);
+  }
 }
 
 TEST_SUITE_END();

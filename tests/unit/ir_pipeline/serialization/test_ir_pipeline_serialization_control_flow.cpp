@@ -20,7 +20,6 @@
 #include "primec/backend/IrBackends.h"
 #include "primec/ir/IrPreparation.h"
 #include "primec/ir/IrSerializer.h"
-#include "primec/backend/IrToCppEmitter.h"
 #include "primec/backend/IrToGlslEmitter.h"
 #include "primec/ir/IrValidation.h"
 #include "primec/ir/IrVirtualRegisterAllocator.h"

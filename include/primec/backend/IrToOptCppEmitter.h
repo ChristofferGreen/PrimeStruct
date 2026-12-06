@@ -7,10 +7,9 @@
 
 namespace primec {
 
-// Emits structured C++ for an IR module, for the `optcpp` and `optexe` emit
-// kinds (docs/OptimizingBackendsPlan.md, section 9). Unlike IrToCppEmitter,
-// which re-implements the stack machine with a `switch (pc)` dispatch loop and
-// a heap-allocated operand stack, every function becomes ordinary C++:
+// Emits structured C++ for an IR module, used by the `cpp`, `exe`, `optcpp`, and
+// `optexe` emit kinds (and their `-ir` aliases; docs/OptimizingBackendsPlan.md,
+// section 9). Every function becomes ordinary C++:
 //   * each operand-stack depth is a plain variable (s0, s1, ...), so a stack
 //     operation is an assignment between variables;
 //   * each local is a variable (l0, l1, ...);

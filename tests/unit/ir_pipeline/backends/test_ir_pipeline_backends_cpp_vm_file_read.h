@@ -3,9 +3,9 @@
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("int fileStringFd = static_cast<int>(fileStringHandle & 0xffffffffu);") != std::string::npos);
-  CHECK(source.find("psWriteAll(fileStringFd, ps_string_table[1], 5ull)") != std::string::npos);
-}
+  CHECK(source.find("ps_string(ps_strings, PsStringCount, 1)") != std::string::npos);
+  CHECK(source.find("s1 = ps_write_all(s1, text.data, text.size);") != std::string::npos);
+  }
 
 TEST_CASE("cpp-ir backend writes file read path") {
   const primec::IrBackend *backend = primec::findIrBackend("cpp-ir");
@@ -39,9 +39,9 @@ TEST_CASE("cpp-ir backend writes file read path") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("int fileOpenFlags = O_RDONLY;") != std::string::npos);
-  CHECK(source.find("int fileFd = ::open(ps_string_table[0], fileOpenFlags, 0644);") != std::string::npos);
-  CHECK(source.find("int closeRc = ::close(closeFd);") != std::string::npos);
+  CHECK(source.find("ps_file_open(ps_string(ps_strings, PsStringCount, 0), 0)") !=
+        std::string::npos);
+  CHECK(source.find("ps_file_close(s0)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes file write path") {
@@ -76,9 +76,9 @@ TEST_CASE("cpp-ir backend writes file write path") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("int fileOpenFlags = O_WRONLY | O_CREAT | O_TRUNC;") != std::string::npos);
-  CHECK(source.find("int fileFd = ::open(ps_string_table[0], fileOpenFlags, 0644);") != std::string::npos);
-  CHECK(source.find("int closeRc = ::close(closeFd);") != std::string::npos);
+  CHECK(source.find("ps_file_open(ps_string(ps_strings, PsStringCount, 0), 1)") !=
+        std::string::npos);
+  CHECK(source.find("ps_file_close(s0)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes file append path") {
@@ -113,9 +113,9 @@ TEST_CASE("cpp-ir backend writes file append path") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("int fileOpenFlags = O_WRONLY | O_CREAT | O_APPEND;") != std::string::npos);
-  CHECK(source.find("int fileFd = ::open(ps_string_table[0], fileOpenFlags, 0644);") != std::string::npos);
-  CHECK(source.find("int closeRc = ::close(closeFd);") != std::string::npos);
+  CHECK(source.find("ps_file_open(ps_string(ps_strings, PsStringCount, 0), 2)") !=
+        std::string::npos);
+  CHECK(source.find("ps_file_close(s0)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend omits file io helpers when unused") {
@@ -148,11 +148,10 @@ TEST_CASE("cpp-ir backend omits file io helpers when unused") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("#include <cerrno>") == std::string::npos);
-  CHECK(source.find("#include <fcntl.h>") == std::string::npos);
-  CHECK(source.find("#include <unistd.h>") == std::string::npos);
-  CHECK(source.find("static uint32_t psWriteAll(int fd, const void *data, std::size_t size)") ==
-        std::string::npos);
+  const size_t bodyPos = source.find("uint64_t ps_f0(Rt &rt)");
+  REQUIRE(bodyPos != std::string::npos);
+  CHECK(source.find("ps_file_open(", bodyPos) == std::string::npos);
+  CHECK(source.find("ps_write_all(", bodyPos) == std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes f64 compare helpers") {
@@ -187,8 +186,7 @@ TEST_CASE("cpp-ir backend writes f64 compare helpers") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("static double psBitsToF64(uint64_t raw)") != std::string::npos);
-  CHECK(source.find("double right = psBitsToF64(stack[--sp]);") != std::string::npos);
+  CHECK(source.find("ps_f64(s0) > ps_f64(s1)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes f64 arithmetic helpers") {
@@ -223,8 +221,7 @@ TEST_CASE("cpp-ir backend writes f64 arithmetic helpers") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("static uint64_t psF64ToBits(double value)") != std::string::npos);
-  CHECK(source.find("stack[sp++] = psF64ToBits(left + right);") != std::string::npos);
+  CHECK(source.find("ps_slot_f64(ps_f64(s0) + ps_f64(s1))") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes f64 conversion helpers") {
@@ -263,11 +260,10 @@ TEST_CASE("cpp-ir backend writes f64 conversion helpers") {
   const std::string source = readTextFile(outputPath);
   CHECK(source.find("#include <cmath>") != std::string::npos);
   CHECK(source.find("#include <limits>") != std::string::npos);
-  CHECK(source.find("static int32_t psConvertF32ToI32(float value)") != std::string::npos);
-  CHECK(source.find("static int32_t psConvertF64ToI32(double value)") != std::string::npos);
-  CHECK(source.find("stack[sp++] = psF64ToBits(static_cast<double>(value));") != std::string::npos);
-  CHECK(source.find("stack[sp++] = psF32ToBits(static_cast<float>(value));") != std::string::npos);
-  CHECK(source.find("int32_t converted = psConvertF64ToI32(value);") != std::string::npos);
+  CHECK(source.find("ps_slot_f64(static_cast<double>(static_cast<int32_t>(s0)))") !=
+        std::string::npos);
+  CHECK(source.find("ps_slot_f32(static_cast<float>(ps_f64(s0)))") != std::string::npos);
+  CHECK(source.find("ps_float_to_int<int32_t>(ps_f64(s0))") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend omits i32 float conversion clamp helpers when unused") {
@@ -300,10 +296,9 @@ TEST_CASE("cpp-ir backend omits i32 float conversion clamp helpers when unused")
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("#include <cmath>") == std::string::npos);
-  CHECK(source.find("#include <limits>") != std::string::npos);
-  CHECK(source.find("static int32_t psConvertF32ToI32(float value)") == std::string::npos);
-  CHECK(source.find("static int32_t psConvertF64ToI32(double value)") == std::string::npos);
+  const size_t bodyPos = source.find("uint64_t ps_f0(Rt &rt)");
+  REQUIRE(bodyPos != std::string::npos);
+  CHECK(source.find("ps_float_to_int<int32_t>", bodyPos) == std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes u64 float conversion clamp helpers") {
@@ -340,12 +335,8 @@ TEST_CASE("cpp-ir backend writes u64 float conversion clamp helpers") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("#include <cmath>") != std::string::npos);
-  CHECK(source.find("#include <limits>") != std::string::npos);
-  CHECK(source.find("static uint64_t psConvertF32ToU64(float value)") != std::string::npos);
-  CHECK(source.find("static uint64_t psConvertF64ToU64(double value)") != std::string::npos);
-  CHECK(source.find("uint64_t converted = psConvertF32ToU64(value);") != std::string::npos);
-  CHECK(source.find("uint64_t converted = psConvertF64ToU64(value);") != std::string::npos);
+  CHECK(source.find("ps_float_to_int<uint64_t>(ps_f32(s0))") != std::string::npos);
+  CHECK(source.find("ps_float_to_int<uint64_t>(ps_f64(s0))") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend omits u64 float conversion clamp helpers when unused") {
@@ -378,10 +369,9 @@ TEST_CASE("cpp-ir backend omits u64 float conversion clamp helpers when unused")
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("#include <cmath>") == std::string::npos);
-  CHECK(source.find("#include <limits>") != std::string::npos);
-  CHECK(source.find("static uint64_t psConvertF32ToU64(float value)") == std::string::npos);
-  CHECK(source.find("static uint64_t psConvertF64ToU64(double value)") == std::string::npos);
+  const size_t bodyPos = source.find("uint64_t ps_f0(Rt &rt)");
+  REQUIRE(bodyPos != std::string::npos);
+  CHECK(source.find("ps_float_to_int<uint64_t>", bodyPos) == std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes i64 float conversion clamp helpers") {
@@ -418,12 +408,8 @@ TEST_CASE("cpp-ir backend writes i64 float conversion clamp helpers") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("#include <cmath>") != std::string::npos);
-  CHECK(source.find("#include <limits>") != std::string::npos);
-  CHECK(source.find("static int64_t psConvertF32ToI64(float value)") != std::string::npos);
-  CHECK(source.find("static int64_t psConvertF64ToI64(double value)") != std::string::npos);
-  CHECK(source.find("int64_t converted = psConvertF32ToI64(value);") != std::string::npos);
-  CHECK(source.find("int64_t converted = psConvertF64ToI64(value);") != std::string::npos);
+  CHECK(source.find("ps_float_to_int<int64_t>(ps_f32(s0))") != std::string::npos);
+  CHECK(source.find("ps_float_to_int<int64_t>(ps_f64(s0))") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend omits i64 float conversion clamp helpers when unused") {
@@ -456,9 +442,8 @@ TEST_CASE("cpp-ir backend omits i64 float conversion clamp helpers when unused")
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("#include <cmath>") == std::string::npos);
-  CHECK(source.find("#include <limits>") != std::string::npos);
-  CHECK(source.find("static int64_t psConvertF32ToI64(float value)") == std::string::npos);
-  CHECK(source.find("static int64_t psConvertF64ToI64(double value)") == std::string::npos);
+  const size_t bodyPos = source.find("uint64_t ps_f0(Rt &rt)");
+  REQUIRE(bodyPos != std::string::npos);
+  CHECK(source.find("ps_float_to_int<int64_t>", bodyPos) == std::string::npos);
 }
 

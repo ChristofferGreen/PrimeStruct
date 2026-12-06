@@ -1336,8 +1336,9 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("int64_t ps_entry_0(int argc, char **argv)") != std::string::npos);
-  CHECK(output.find("switch (pc)") != std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
+  CHECK(output.find("return static_cast<int>(static_cast<int32_t>(ps_f0(rt)));") !=
+        std::string::npos);
 }
 
 TEST_CASE("cpp-ir emitter writes string and argv print paths") {
@@ -1356,9 +1357,10 @@ main([array<string>] args) {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static const char *ps_string_table[]") != std::string::npos);
-  CHECK(output.find("stack[sp++] = static_cast<uint64_t>(argc);") != std::string::npos);
-  CHECK(output.find("argv[indexValue]") != std::string::npos);
+  CHECK(output.find("const PsString ps_strings[]") != std::string::npos);
+  CHECK(output.find("static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(rt.argc)))") !=
+        std::string::npos);
+  CHECK(output.find("ps_print_argv(") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir emitter writes dynamic string print path") {
@@ -1379,10 +1381,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("std::cout.write(ps_string_table[0], "
-                    "static_cast<std::streamsize>(ps_string_table_lengths[0]));") !=
-        std::string::npos);
-  CHECK(output.find("static constexpr std::size_t ps_string_table_count = 2u;") != std::string::npos);
+  CHECK(output.find("ps_emit(") != std::string::npos);
+  CHECK(output.find("constexpr size_t PsStringCount = 2;") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir emitter writes string indexing paths") {
@@ -1403,8 +1403,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("if (stringByteIndex >= 3ull)") != std::string::npos);
-  CHECK(output.find("ps_string_table[0][stringByteIndex]") != std::string::npos);
+  CHECK(output.find("ps_string(ps_strings, PsStringCount, 0)") != std::string::npos);
+  CHECK(output.find("if (s0 >= text.size)") != std::string::npos);
 }
 
 TEST_CASE("cpp emitter uses ir backend for string indexing") {
@@ -1426,8 +1426,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("ps_string_table[0][stringByteIndex]") != std::string::npos);
-  CHECK(output.find("ps_entry_0") != std::string::npos);
+  CHECK(output.find("ps_string(ps_strings, PsStringCount, 0)") != std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir emitter writes pointer indirect paths") {
@@ -1448,9 +1448,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("if (!psLoadIndirect(stack, sp, locals, heap))") != std::string::npos);
-  CHECK(output.find("if (!psStoreIndirect(stack, sp, locals, heap))") != std::string::npos);
-  CHECK(output.find("stack.frames[static_cast<std::size_t>(index)] = value;") != std::string::npos);
+  CHECK(output.find("*ps_resolve(rt, frame, psBase,") != std::string::npos);
+  CHECK(output.find("ps_resolve(") != std::string::npos);
 }
 
 TEST_CASE("cpp emitter uses ir backend for pointer indirect paths") {
@@ -1471,8 +1470,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("if (!psLoadIndirect(stack, sp, locals, heap))") != std::string::npos);
-  CHECK(output.find("ps_entry_0") != std::string::npos);
+  CHECK(output.find("ps_resolve(rt, frame, psBase,") != std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir emitter writes callable dispatch paths") {
@@ -1500,9 +1499,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static int64_t ps_fn_0(PsStack &stack, std::size_t &sp, VmHeapCore &heap, int "
-                    "argc, char **argv);") != std::string::npos);
-  CHECK(output.find("return ps_fn_0(stack, sp, heap, argc, argv);") != std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt);") != std::string::npos);
+  CHECK(output.find("ps_f0(rt)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir emitter writes file read paths") {
@@ -1525,8 +1523,9 @@ log_file_error([FileError] err) {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("int fileOpenFlags = O_RDONLY;") != std::string::npos);
-  CHECK(output.find("int closeRc = ::close(closeFd);") != std::string::npos);
+  CHECK(output.find("ps_file_open(ps_string(ps_strings, PsStringCount, 0), 0)") !=
+        std::string::npos);
+  CHECK(output.find("ps_file_close(") != std::string::npos);
 }
 
 TEST_SUITE_END();

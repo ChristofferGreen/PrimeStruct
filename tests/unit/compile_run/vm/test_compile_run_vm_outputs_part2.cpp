@@ -57,9 +57,10 @@ log_file_error([FileError] err) {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static uint32_t psWriteAll(int fd, const void *data, std::size_t size)") != std::string::npos);
-  CHECK(output.find("int fileFd = ::open(ps_string_table[0], fileOpenFlags, 0644);") != std::string::npos);
-  CHECK(output.find("int closeRc = ::close(closeFd);") != std::string::npos);
+  CHECK(output.find("ps_file_open(ps_string(ps_strings, PsStringCount, 0), 1)") !=
+        std::string::npos);
+  CHECK(output.find("ps_write_all(") != std::string::npos);
+  CHECK(output.find("ps_file_close(") != std::string::npos);
 }
 
 TEST_CASE("cpp emitter uses ir backend for file io subset") {
@@ -84,8 +85,9 @@ log_file_error([FileError] err) {
   const std::string compileCmd = "./primec --emit=cpp " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static uint32_t psWriteAll(int fd, const void *data, std::size_t size)") != std::string::npos);
-  CHECK(output.find("ps_entry_0") != std::string::npos);
+  CHECK(output.find("ps_file_open(ps_string(ps_strings, PsStringCount, 0), 1)") !=
+        std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir emitter writes f64 arithmetic paths") {
@@ -104,8 +106,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static uint64_t psF64ToBits(double value)") != std::string::npos);
-  CHECK(output.find("stack[sp++] = psF64ToBits(left + right);") != std::string::npos);
+  CHECK(output.find("ps_slot_f64(ps_f64(") != std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
 }
 
 TEST_CASE("cpp emitter uses ir backend for f64 arithmetic subset") {
@@ -124,8 +126,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("stack[sp++] = psF64ToBits(left + right);") != std::string::npos);
-  CHECK(output.find("ps_entry_0") != std::string::npos);
+  CHECK(output.find("ps_slot_f64(ps_f64(") != std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir emitter writes f64 conversion paths") {
@@ -147,10 +149,9 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("stack[sp++] = psF64ToBits(static_cast<double>(value));") != std::string::npos);
-  CHECK(output.find("stack[sp++] = psF32ToBits(static_cast<float>(value));") != std::string::npos);
-  CHECK(output.find("static int64_t psConvertF64ToI64(double value)") != std::string::npos);
-  CHECK(output.find("int64_t converted = psConvertF64ToI64(value);") != std::string::npos);
+  CHECK(output.find("ps_slot_f64(static_cast<double>(static_cast<int32_t>(") != std::string::npos);
+  CHECK(output.find("ps_slot_f32(static_cast<float>(ps_f64(") != std::string::npos);
+  CHECK(output.find("ps_float_to_int<int64_t>(ps_f64(") != std::string::npos);
 }
 
 TEST_CASE("cpp emitter uses ir backend for f64 conversion subset") {
@@ -171,10 +172,9 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("stack[sp++] = psF64ToBits(static_cast<double>(value));") != std::string::npos);
-  CHECK(output.find("static int64_t psConvertF64ToI64(double value)") != std::string::npos);
-  CHECK(output.find("int64_t converted = psConvertF64ToI64(value);") != std::string::npos);
-  CHECK(output.find("ps_entry_0") != std::string::npos);
+  CHECK(output.find("ps_slot_f64(static_cast<double>(static_cast<int32_t>(") != std::string::npos);
+  CHECK(output.find("ps_float_to_int<int64_t>(ps_f64(") != std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir emitter writes f64 to i32 conversion paths") {
@@ -192,8 +192,7 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static int32_t psConvertF64ToI32(double value)") != std::string::npos);
-  CHECK(output.find("int32_t converted = psConvertF64ToI32(value);") != std::string::npos);
+  CHECK(output.find("ps_float_to_int<int32_t>(ps_f64(") != std::string::npos);
 }
 
 TEST_CASE("cpp emitter uses ir backend for f64 to i32 conversion") {
@@ -211,9 +210,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static int32_t psConvertF64ToI32(double value)") != std::string::npos);
-  CHECK(output.find("int32_t converted = psConvertF64ToI32(value);") != std::string::npos);
-  CHECK(output.find("ps_entry_0") != std::string::npos);
+  CHECK(output.find("ps_float_to_int<int32_t>(ps_f64(") != std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir emitter writes f32 to i64 conversion paths") {
@@ -231,8 +229,7 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static int64_t psConvertF32ToI64(float value)") != std::string::npos);
-  CHECK(output.find("int64_t converted = psConvertF32ToI64(value);") != std::string::npos);
+  CHECK(output.find("ps_float_to_int<int64_t>(ps_f32(") != std::string::npos);
 }
 
 TEST_CASE("cpp emitter uses ir backend for f32 to i64 conversion") {
@@ -250,9 +247,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static int64_t psConvertF32ToI64(float value)") != std::string::npos);
-  CHECK(output.find("int64_t converted = psConvertF32ToI64(value);") != std::string::npos);
-  CHECK(output.find("ps_entry_0") != std::string::npos);
+  CHECK(output.find("ps_float_to_int<int64_t>(ps_f32(") != std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir emitter writes f64 to i64 conversion paths") {
@@ -270,8 +266,7 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static int64_t psConvertF64ToI64(double value)") != std::string::npos);
-  CHECK(output.find("int64_t converted = psConvertF64ToI64(value);") != std::string::npos);
+  CHECK(output.find("ps_float_to_int<int64_t>(ps_f64(") != std::string::npos);
 }
 
 TEST_CASE("cpp emitter uses ir backend for f64 to i64 conversion") {
@@ -289,9 +284,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static int64_t psConvertF64ToI64(double value)") != std::string::npos);
-  CHECK(output.find("int64_t converted = psConvertF64ToI64(value);") != std::string::npos);
-  CHECK(output.find("ps_entry_0") != std::string::npos);
+  CHECK(output.find("ps_float_to_int<int64_t>(ps_f64(") != std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir emitter writes f64 to u64 conversion paths") {
@@ -309,8 +303,7 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static uint64_t psConvertF64ToU64(double value)") != std::string::npos);
-  CHECK(output.find("uint64_t converted = psConvertF64ToU64(value);") != std::string::npos);
+  CHECK(output.find("ps_float_to_int<uint64_t>(ps_f64(") != std::string::npos);
 }
 
 TEST_CASE("cpp emitter uses ir backend for f64 to u64 conversion") {
@@ -328,9 +321,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static uint64_t psConvertF64ToU64(double value)") != std::string::npos);
-  CHECK(output.find("uint64_t converted = psConvertF64ToU64(value);") != std::string::npos);
-  CHECK(output.find("ps_entry_0") != std::string::npos);
+  CHECK(output.find("ps_float_to_int<uint64_t>(ps_f64(") != std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir emitter writes f64 comparison paths") {
@@ -347,8 +339,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static double psBitsToF64(uint64_t raw)") != std::string::npos);
-  CHECK(output.find("double right = psBitsToF64(stack[--sp]);") != std::string::npos);
+  CHECK(output.find("ps_f64(") != std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
 }
 
 TEST_CASE("cpp emitter uses ir backend for f64 comparison subset") {
@@ -365,8 +357,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static double psBitsToF64(uint64_t raw)") != std::string::npos);
-  CHECK(output.find("ps_entry_0") != std::string::npos);
+  CHECK(output.find("ps_f64(") != std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir emitter writes f32 arithmetic and comparison paths") {
@@ -385,9 +377,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp-ir " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static float psBitsToF32(uint64_t raw)") != std::string::npos);
-  CHECK(output.find("static uint64_t psF32ToBits(float value)") != std::string::npos);
-  CHECK(output.find("float right = psBitsToF32(stack[--sp]);") != std::string::npos);
+  CHECK(output.find("ps_f32(") != std::string::npos);
+  CHECK(output.find("ps_slot_f32(") != std::string::npos);
 }
 
 TEST_CASE("cpp emitter uses ir backend for f32 arithmetic subset") {
@@ -406,8 +397,8 @@ main() {
   const std::string compileCmd = "./primec --emit=cpp " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("static float psBitsToF32(uint64_t raw)") != std::string::npos);
-  CHECK(output.find("ps_entry_0") != std::string::npos);
+  CHECK(output.find("ps_f32(") != std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
 }
 
 TEST_CASE("defaults to psir extension for emit=ir") {
@@ -452,8 +443,9 @@ log_file_error([FileError] err) {
   const std::string compileCmd = "./primec --emit=cpp " + srcPath + " -o " + outPath + " --entry /main";
   CHECK(runCommand(compileCmd) == 0);
   const std::string output = readFile(outPath);
-  CHECK(output.find("ps_entry_0") != std::string::npos);
-  CHECK(output.find("int fileOpenFlags = O_RDONLY;") != std::string::npos);
+  CHECK(output.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
+  CHECK(output.find("ps_file_open(ps_string(ps_strings, PsStringCount, 0), 0)") !=
+        std::string::npos);
 }
 
 TEST_CASE("exe-ir emitter compiles and runs i32 subset") {
@@ -1567,6 +1559,42 @@ main() {
   CHECK(runCommand(vmCmd) == 3);
   CHECK(readFile(outPath).empty());
   CHECK(readFile(errPath) == "array index out of bounds\n");
+}
+
+TEST_CASE("exe emitter wraps i32/i64 INT_MIN negation and overflow matching VM") {
+  const std::string source = R"(
+[return<int> effects(io_out)]
+main() {
+  [i32 mut] i32Min{-2147483647i32}
+  assign(i32Min, minus(i32Min, 1i32))
+  [i32 mut] wrappedAdd{2147483647i32}
+  assign(wrappedAdd, plus(wrappedAdd, 1i32))
+  [i64 mut] i64Min{-9223372036854775807i64}
+  assign(i64Min, minus(i64Min, 1i64))
+  print_line(negate(i32Min))
+  print_line(wrappedAdd)
+  print_line(divide(i32Min, -1i32))
+  print_line(negate(i64Min))
+  print_line(divide(i64Min, -1i64))
+  return(0i32)
+}
+)";
+  const std::string srcPath = writeTemp("compile_exe_int_min_wrapping.prime", source);
+  const std::string exePath = (testScratchPath("") / "primec_exe_int_min_wrapping").string();
+  const std::string exeOutPath =
+      (testScratchPath("") / "primec_exe_int_min_wrapping_exe.out").string();
+  const std::string vmOutPath =
+      (testScratchPath("") / "primec_exe_int_min_wrapping_vm.out").string();
+
+  CHECK(runCommand("./primec --emit=exe " + quoteShellArg(srcPath) + " -o " +
+                   quoteShellArg(exePath) + " --entry /main") == 0);
+  CHECK(runCommand(quoteShellArg(exePath) + " > " + quoteShellArg(exeOutPath)) == 0);
+  CHECK(runCommand("./primec --emit=vm " + quoteShellArg(srcPath) + " --entry /main > " +
+                   quoteShellArg(vmOutPath)) == 0);
+  const std::string expected =
+      "-2147483648\n-2147483648\n-2147483648\n-9223372036854775808\n-9223372036854775808\n";
+  CHECK(readFile(exeOutPath) == expected);
+  CHECK(readFile(vmOutPath) == expected);
 }
 
 TEST_SUITE_END();

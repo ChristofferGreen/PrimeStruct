@@ -376,7 +376,7 @@ main() {
   CHECK(vmConformance.emitResult.exitCode == 7);
 
   const std::string cpp = readTextFile(cppConformance.outputPath);
-  CHECK(cpp.find("static int64_t ps_fn_0") != std::string::npos);
+  CHECK(cpp.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
 #if defined(__APPLE__) && (defined(__arm64__) || defined(__aarch64__))
   CHECK(nativeConformance.backendKind == "native");
   CHECK(nativeConformance.emitResult.exitCode == 0);

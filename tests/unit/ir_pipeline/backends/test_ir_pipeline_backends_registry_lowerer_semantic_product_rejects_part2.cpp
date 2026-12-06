@@ -1222,8 +1222,8 @@ TEST_CASE("cpp-ir backend accepts semantic-product prepared IR from compile pipe
   CHECK(conformance.emitResult.exitCode == 0);
 
   const std::string cpp = readTextFile(conformance.outputPath);
-  CHECK(cpp.find("static int64_t ps_fn_0") != std::string::npos);
-  CHECK(cpp.find("return static_cast<int>(ps_entry_0(argc, argv));") != std::string::npos);
+  CHECK(cpp.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
+  CHECK(cpp.find("return static_cast<int>(static_cast<int32_t>(ps_f0(rt)));") != std::string::npos);
 }
 
 TEST_SUITE_END();

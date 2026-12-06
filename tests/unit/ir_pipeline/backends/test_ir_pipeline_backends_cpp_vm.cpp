@@ -12,7 +12,6 @@
 #include "primec/support/ExternalTooling.h"
 #include "primec/backend/IrBackends.h"
 #include "primec/ir/IrPreparation.h"
-#include "primec/backend/IrToCppEmitter.h"
 #include "primec/backend/IrToGlslEmitter.h"
 #include "primec/ir/IrValidation.h"
 #include "primec/frontend/Lexer.h"

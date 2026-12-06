@@ -485,16 +485,17 @@ TEST_CASE("entry arguments read as String agree on the VM, optexe and the arm64 
   }
 }
 
-TEST_CASE("the simple C++ emitters hand byte programs to the optimized emitter") {
+TEST_CASE("the simple C++ emitters use the structured C++ emitter runtime") {
   const std::string source = programOf("  [String] s{/std/text/stringFrom(\"abc\")}\n  return(s.count())", "");
   const Compiled exe = compileWith("exe", "u8_simple", source);
   REQUIRE_MESSAGE(exe.status == 0, exe.diagnostics);
   CHECK(run(shellQuote(exe.program) + " > /dev/null 2>&1") == 3);
-  // --emit=cpp writes C++ with the optimized emitter's text runtime for a program that runs bytes or text.
   const Compiled simple = compileWith("cpp", "u8_simple", source);
   REQUIRE_MESSAGE(simple.status == 0, simple.diagnostics);
   CHECK(readFile(simple.program).find("ps_text_") != std::string::npos);
   const Compiled plain = compileWith("cpp", "u8_plain", programOf("  return(7i32)", ""));
   REQUIRE_MESSAGE(plain.status == 0, plain.diagnostics);
-  CHECK(readFile(plain.program).find("ps_text_") == std::string::npos);
+  const std::string plainText = readFile(plain.program);
+  CHECK(plainText.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
+  CHECK(plainText.find("ps_entry_0") == std::string::npos);
 }

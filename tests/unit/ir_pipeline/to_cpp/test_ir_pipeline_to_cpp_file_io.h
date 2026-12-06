@@ -1,5 +1,5 @@
 TEST_CASE("ir to cpp emitter writes print and argv opcodes") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   module.stringTable.push_back("hello");
@@ -20,21 +20,18 @@ TEST_CASE("ir to cpp emitter writes print and argv opcodes") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("std::cout << static_cast<int32_t>(stack[--sp]);") != std::string::npos);
-  CHECK(cpp.find("std::cout.write(ps_string_table[0], "
-                 "static_cast<std::streamsize>(ps_string_table_lengths[0]));") !=
+  CHECK(cpp.find("ps_emit(std::to_string(static_cast<int32_t>(s0)), 1);") != std::string::npos);
+  CHECK(cpp.find("ps_emit(\"hello\", 5, 0);") != std::string::npos);
+  CHECK(cpp.find("const PsString &text = ps_string(ps_strings, PsStringCount, s0);") !=
         std::string::npos);
-  CHECK(cpp.find("if (stringIndex >= ps_string_table_count)") != std::string::npos);
-  CHECK(cpp.find("std::cout.write(ps_string_table[stringIndex], "
-                 "static_cast<std::streamsize>(ps_string_table_lengths[stringIndex]));") !=
+  CHECK(cpp.find("ps_emit(text.data, text.size, 1);") != std::string::npos);
+  CHECK(cpp.find("static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(rt.argc)))") !=
         std::string::npos);
-  CHECK(cpp.find("stack[sp++] = static_cast<uint64_t>(argc);") != std::string::npos);
-  CHECK(cpp.find("argv[indexValue]") != std::string::npos);
-  CHECK(cpp.find("std::cerr << argv[indexValue];") != std::string::npos);
+  CHECK(cpp.find("ps_print_argv(rt, s1, 2, true);") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes string byte load opcode") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   module.stringTable.push_back("abc");
@@ -49,12 +46,15 @@ TEST_CASE("ir to cpp emitter writes string byte load opcode") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("if (stringByteIndex >= 3ull)") != std::string::npos);
-  CHECK(cpp.find("ps_string_table[0][stringByteIndex]") != std::string::npos);
+  CHECK(cpp.find("const PsString &text = ps_string(ps_strings, PsStringCount, 0);") !=
+        std::string::npos);
+  CHECK(cpp.find("if (s0 >= text.size) {") != std::string::npos);
+  CHECK(cpp.find("s0 = static_cast<uint64_t>(static_cast<uint8_t>(text.data[s0]));") !=
+        std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes indirect local pointer opcodes") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -73,17 +73,13 @@ TEST_CASE("ir to cpp emitter writes indirect local pointer opcodes") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("stack[sp++] = locals.addressOf(0ull);") != std::string::npos);
-  CHECK(cpp.find("if ((address % 16ull) != 0ull)") != std::string::npos);
-  CHECK(cpp.find("stack[sp++] = stack.frames[static_cast<std::size_t>(index)];") !=
-        std::string::npos);
-  CHECK(cpp.find("stack.frames[static_cast<std::size_t>(index)] = value;") != std::string::npos);
-  CHECK(cpp.find("if (!psLoadIndirect(stack, sp, locals, heap))") != std::string::npos);
-  CHECK(cpp.find("if (!psStoreIndirect(stack, sp, locals, heap))") != std::string::npos);
+  CHECK(cpp.find("s0 = (psBase + UINT64_C(1)) * PsSlotBytes;") != std::string::npos);
+  CHECK(cpp.find("*ps_resolve(rt, frame, psBase, 1, s0) = s1;") != std::string::npos);
+  CHECK(cpp.find("s1 = *ps_resolve(rt, frame, psBase, 1, s1);") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file io opcodes") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   module.stringTable.push_back("/tmp/ir_to_cpp_file_io.txt");
@@ -110,24 +106,21 @@ TEST_CASE("ir to cpp emitter writes file io opcodes") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("static uint32_t psWriteAll(int fd, const void *data, std::size_t size)") != std::string::npos);
-  CHECK(cpp.find("int fileFd = ::open(ps_string_table[0], fileOpenFlags, 0644);") != std::string::npos);
-  CHECK(cpp.find("if (fileStringDynamicIndex >= ps_string_table_count)") != std::string::npos);
-  CHECK(cpp.find("psWriteAll(fileStringDynamicFd, ps_string_table[fileStringDynamicIndex], "
-                 "std::char_traits<char>::length(ps_string_table[fileStringDynamicIndex]))") !=
-        std::string::npos);
-  CHECK(cpp.find("int flushRc = ::fsync(flushFd);") != std::string::npos);
-  CHECK(cpp.find("int closeRc = ::close(closeFd);") != std::string::npos);
+  CHECK(cpp.find("ps_file_open(ps_string(ps_strings, PsStringCount, 0), 1)") != std::string::npos);
+  CHECK(cpp.find("ps_write_all(s1, text.data, text.size)") != std::string::npos);
+  CHECK(cpp.find("ps_file_flush(s1)") != std::string::npos);
+  CHECK(cpp.find("ps_file_close(s0)") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file write u64 opcode") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   module.stringTable.push_back("/dev/null");
   primec::IrFunction fn;
   fn.name = "/main";
   fn.instructions.push_back({primec::IrOpcode::FileOpenWrite, 0});
+  fn.instructions.push_back({primec::IrOpcode::Dup, 0});
   fn.instructions.push_back({primec::IrOpcode::PushI64, static_cast<uint64_t>(42)});
   fn.instructions.push_back({primec::IrOpcode::FileWriteU64, 0});
   fn.instructions.push_back({primec::IrOpcode::Pop, 0});
@@ -139,21 +132,18 @@ TEST_CASE("ir to cpp emitter writes file write u64 opcode") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("uint64_t fileU64Value = stack[--sp];") != std::string::npos);
-  CHECK(cpp.find("int fileU64Fd = static_cast<int>(fileU64Handle & 0xffffffffu);") != std::string::npos);
-  CHECK(cpp.find("std::string fileU64Text = std::to_string(static_cast<unsigned long long>(fileU64Value));") !=
-        std::string::npos);
-  CHECK(cpp.find("psWriteAll(fileU64Fd, fileU64Text.data(), fileU64Text.size())") != std::string::npos);
+  CHECK(cpp.find("s1 = ps_file_write_text(s1, std::to_string(s2));") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file write i32 opcode") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   module.stringTable.push_back("/dev/null");
   primec::IrFunction fn;
   fn.name = "/main";
   fn.instructions.push_back({primec::IrOpcode::FileOpenWrite, 0});
+  fn.instructions.push_back({primec::IrOpcode::Dup, 0});
   fn.instructions.push_back({primec::IrOpcode::PushI32, static_cast<uint64_t>(-17)});
   fn.instructions.push_back({primec::IrOpcode::FileWriteI32, 0});
   fn.instructions.push_back({primec::IrOpcode::Pop, 0});
@@ -165,21 +155,19 @@ TEST_CASE("ir to cpp emitter writes file write i32 opcode") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("int64_t fileI32Value = static_cast<int64_t>(static_cast<int32_t>(stack[--sp]));") !=
+  CHECK(cpp.find("s1 = ps_file_write_text(s1, std::to_string(static_cast<int32_t>(s2)));") !=
         std::string::npos);
-  CHECK(cpp.find("int fileI32Fd = static_cast<int>(fileI32Handle & 0xffffffffu);") != std::string::npos);
-  CHECK(cpp.find("std::string fileI32Text = std::to_string(fileI32Value);") != std::string::npos);
-  CHECK(cpp.find("psWriteAll(fileI32Fd, fileI32Text.data(), fileI32Text.size())") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file write i64 opcode") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   module.stringTable.push_back("/dev/null");
   primec::IrFunction fn;
   fn.name = "/main";
   fn.instructions.push_back({primec::IrOpcode::FileOpenWrite, 0});
+  fn.instructions.push_back({primec::IrOpcode::Dup, 0});
   fn.instructions.push_back({primec::IrOpcode::PushI64, static_cast<uint64_t>(-19)});
   fn.instructions.push_back({primec::IrOpcode::FileWriteI64, 0});
   fn.instructions.push_back({primec::IrOpcode::Pop, 0});
@@ -191,20 +179,18 @@ TEST_CASE("ir to cpp emitter writes file write i64 opcode") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("int64_t fileI64Value = static_cast<int64_t>(stack[--sp]);") != std::string::npos);
-  CHECK(cpp.find("int fileI64Fd = static_cast<int>(fileI64Handle & 0xffffffffu);") != std::string::npos);
-  CHECK(cpp.find("std::string fileI64Text = std::to_string(fileI64Value);") != std::string::npos);
-  CHECK(cpp.find("psWriteAll(fileI64Fd, fileI64Text.data(), fileI64Text.size())") != std::string::npos);
+  CHECK(cpp.find("s1 = ps_file_write_text(s1, std::to_string(ps_s64(s2)));") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file write byte opcode") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   module.stringTable.push_back("/dev/null");
   primec::IrFunction fn;
   fn.name = "/main";
   fn.instructions.push_back({primec::IrOpcode::FileOpenWrite, 0});
+  fn.instructions.push_back({primec::IrOpcode::Dup, 0});
   fn.instructions.push_back({primec::IrOpcode::PushI32, static_cast<uint64_t>(0x41)});
   fn.instructions.push_back({primec::IrOpcode::FileWriteByte, 0});
   fn.instructions.push_back({primec::IrOpcode::Pop, 0});
@@ -216,19 +202,18 @@ TEST_CASE("ir to cpp emitter writes file write byte opcode") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("uint8_t fileByteValue = static_cast<uint8_t>(stack[--sp] & 0xffu);") != std::string::npos);
-  CHECK(cpp.find("int fileByteFd = static_cast<int>(fileByteHandle & 0xffffffffu);") != std::string::npos);
-  CHECK(cpp.find("psWriteAll(fileByteFd, &fileByteValue, 1)") != std::string::npos);
+  CHECK(cpp.find("s1 = ps_file_write_byte(s1, s2);") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file write newline opcode") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   module.stringTable.push_back("/dev/null");
   primec::IrFunction fn;
   fn.name = "/main";
   fn.instructions.push_back({primec::IrOpcode::FileOpenWrite, 0});
+  fn.instructions.push_back({primec::IrOpcode::Dup, 0});
   fn.instructions.push_back({primec::IrOpcode::FileWriteNewline, 0});
   fn.instructions.push_back({primec::IrOpcode::Pop, 0});
   fn.instructions.push_back({primec::IrOpcode::FileClose, 0});
@@ -239,13 +224,11 @@ TEST_CASE("ir to cpp emitter writes file write newline opcode") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("int fileLineFd = static_cast<int>(fileLineHandle & 0xffffffffu);") != std::string::npos);
-  CHECK(cpp.find("char fileLineValue = '\\n';") != std::string::npos);
-  CHECK(cpp.find("psWriteAll(fileLineFd, &fileLineValue, 1)") != std::string::npos);
+  CHECK(cpp.find("s1 = ps_file_write_newline(s1);") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file write string opcode") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   module.stringTable.push_back("/dev/null");
@@ -253,6 +236,7 @@ TEST_CASE("ir to cpp emitter writes file write string opcode") {
   primec::IrFunction fn;
   fn.name = "/main";
   fn.instructions.push_back({primec::IrOpcode::FileOpenWrite, 0});
+  fn.instructions.push_back({primec::IrOpcode::Dup, 0});
   fn.instructions.push_back({primec::IrOpcode::FileWriteString, 1});
   fn.instructions.push_back({primec::IrOpcode::Pop, 0});
   fn.instructions.push_back({primec::IrOpcode::FileClose, 0});
@@ -263,12 +247,12 @@ TEST_CASE("ir to cpp emitter writes file write string opcode") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("int fileStringFd = static_cast<int>(fileStringHandle & 0xffffffffu);") != std::string::npos);
-  CHECK(cpp.find("psWriteAll(fileStringFd, ps_string_table[1], 5ull)") != std::string::npos);
+  CHECK(cpp.find("ps_string(ps_strings, PsStringCount, 1)") != std::string::npos);
+  CHECK(cpp.find("s1 = ps_write_all(s1, text.data, text.size);") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file open read opcode") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   module.stringTable.push_back("/dev/null");
@@ -283,12 +267,11 @@ TEST_CASE("ir to cpp emitter writes file open read opcode") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("int fileOpenFlags = O_RDONLY;") != std::string::npos);
-  CHECK(cpp.find("int fileFd = ::open(ps_string_table[0], fileOpenFlags, 0644);") != std::string::npos);
+  CHECK(cpp.find("ps_file_open(ps_string(ps_strings, PsStringCount, 0), 0)") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file open write opcode") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   module.stringTable.push_back("/dev/null");
@@ -303,12 +286,11 @@ TEST_CASE("ir to cpp emitter writes file open write opcode") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("int fileOpenFlags = O_WRONLY | O_CREAT | O_TRUNC;") != std::string::npos);
-  CHECK(cpp.find("int fileFd = ::open(ps_string_table[0], fileOpenFlags, 0644);") != std::string::npos);
+  CHECK(cpp.find("ps_file_open(ps_string(ps_strings, PsStringCount, 0), 1)") != std::string::npos);
 }
 
 TEST_CASE("ir to cpp emitter writes file open append opcode") {
-  primec::IrToCppEmitter emitter;
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   module.stringTable.push_back("/dev/null");
@@ -323,12 +305,11 @@ TEST_CASE("ir to cpp emitter writes file open append opcode") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("int fileOpenFlags = O_WRONLY | O_CREAT | O_APPEND;") != std::string::npos);
-  CHECK(cpp.find("int fileFd = ::open(ps_string_table[0], fileOpenFlags, 0644);") != std::string::npos);
+  CHECK(cpp.find("ps_file_open(ps_string(ps_strings, PsStringCount, 0), 2)") != std::string::npos);
 }
 
-TEST_CASE("ir to cpp emitter omits file io helpers when unused") {
-  primec::IrToCppEmitter emitter;
+TEST_CASE("ir to cpp emitter omits file io calls when unused") {
+  primec::IrToOptCppEmitter emitter;
   primec::IrModule module;
   module.entryIndex = 0;
   primec::IrFunction fn;
@@ -341,8 +322,8 @@ TEST_CASE("ir to cpp emitter omits file io helpers when unused") {
   std::string error;
   REQUIRE(emitter.emitSource(module, cpp, error));
   CHECK(error.empty());
-  CHECK(cpp.find("#include <cerrno>") == std::string::npos);
-  CHECK(cpp.find("#include <fcntl.h>") == std::string::npos);
-  CHECK(cpp.find("#include <unistd.h>") == std::string::npos);
-  CHECK(cpp.find("static uint32_t psWriteAll(int fd, const void *data, std::size_t size)") == std::string::npos);
+  const size_t bodyPos = cpp.find("uint64_t ps_f0(Rt &rt)");
+  REQUIRE(bodyPos != std::string::npos);
+  CHECK(cpp.find("ps_file_open(", bodyPos) == std::string::npos);
+  CHECK(cpp.find("ps_write_all(", bodyPos) == std::string::npos);
 }

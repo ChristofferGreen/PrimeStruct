@@ -80,8 +80,9 @@ TEST_CASE("cpp-ir backend writes C++ source") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("static int64_t ps_fn_0") != std::string::npos);
-  CHECK(source.find("return static_cast<int>(ps_entry_0(argc, argv));") != std::string::npos);
+  CHECK(source.find("uint64_t ps_f0(Rt &rt)") != std::string::npos);
+  CHECK(source.find("return static_cast<int>(static_cast<int32_t>(ps_f0(rt)));") !=
+        std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes u64 compare source with canonical bool literals") {
@@ -116,12 +117,10 @@ TEST_CASE("cpp-ir backend writes u64 compare source with canonical bool literals
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("uint64_t right = stack[--sp];") != std::string::npos);
-  CHECK(source.find("uint64_t left = stack[--sp];") != std::string::npos);
-  CHECK(source.find("stack[sp++] = (left >= right) ? 1u : 0u;") != std::string::npos);
+  CHECK(source.find("s0 = static_cast<uint64_t>(s0 >= s1);") != std::string::npos);
 }
 
-TEST_CASE("cpp-ir backend rejects empty non-entry function bodies") {
+TEST_CASE("cpp-ir backend traps on empty non-entry function bodies") {
   const primec::IrBackend *backend = primec::findIrBackend("cpp-ir");
   REQUIRE(backend != nullptr);
   CHECK(backend->requiresOutputPath());
@@ -138,13 +137,17 @@ TEST_CASE("cpp-ir backend rejects empty non-entry function bodies") {
   helper.name = "/helper";
   module.functions.push_back(helper);
 
+  const std::filesystem::path outputPath =
+      std::filesystem::current_path() / "primec_tests" / "cpp_ir_empty_helper.cpp";
   primec::IrBackendEmitOptions options;
-  options.outputPath = (std::filesystem::current_path() / "primec_tests" / "unused_empty_helper.cpp").string();
+  options.outputPath = outputPath.string();
   options.inputPath = "cpp_ir_backend_empty_helper.prime";
   primec::IrBackendEmitResult result;
   std::string error;
-  CHECK_FALSE(backend->emit(module, options, result, error));
-  CHECK(error == "ir-to-cpp failed: IrToCppEmitter function has no instructions at index 1");
+  REQUIRE(backend->emit(module, options, result, error));
+  CHECK(error.empty());
+  CHECK(readTextFile(outputPath).find("ps_fault(\"missing return in IR function /helper\")") !=
+        std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend reports invalid entry index diagnostics") {
@@ -171,7 +174,7 @@ TEST_CASE("cpp-ir backend reports invalid entry index diagnostics") {
   CHECK(error.find("invalid IR entry index") != std::string::npos);
 }
 
-TEST_CASE("cpp-ir backend reports file write string index diagnostics") {
+TEST_CASE("cpp-ir backend guards file write string index at runtime") {
   const primec::IrBackend *backend = primec::findIrBackend("cpp-ir");
   REQUIRE(backend != nullptr);
   CHECK(backend->requiresOutputPath());
@@ -187,18 +190,19 @@ TEST_CASE("cpp-ir backend reports file write string index diagnostics") {
   module.functions.push_back(function);
 
   const std::filesystem::path outputPath =
-      std::filesystem::current_path() / "primec_tests" / "unused_file_write_string_index.cpp";
+      std::filesystem::current_path() / "primec_tests" / "guarded_file_write_string_index.cpp";
   primec::IrBackendEmitOptions options;
   options.outputPath = outputPath.string();
   options.inputPath = "cpp_ir_backend_file_write_string_index_error.prime";
   primec::IrBackendEmitResult result;
   std::string error;
-  CHECK_FALSE(backend->emit(module, options, result, error));
-  CHECK(error.find("ir-to-cpp failed:") != std::string::npos);
-  CHECK(error.find("string index out of range") != std::string::npos);
+  REQUIRE(backend->emit(module, options, result, error));
+  CHECK(error.empty());
+  CHECK(readTextFile(outputPath).find("ps_string(ps_strings, PsStringCount, 5)") !=
+        std::string::npos);
 }
 
-TEST_CASE("cpp-ir backend reports file open string index diagnostics") {
+TEST_CASE("cpp-ir backend guards file open string index at runtime") {
   const primec::IrBackend *backend = primec::findIrBackend("cpp-ir");
   REQUIRE(backend != nullptr);
   CHECK(backend->requiresOutputPath());
@@ -212,15 +216,16 @@ TEST_CASE("cpp-ir backend reports file open string index diagnostics") {
   module.functions.push_back(function);
 
   const std::filesystem::path outputPath =
-      std::filesystem::current_path() / "primec_tests" / "unused_file_open_string_index.cpp";
+      std::filesystem::current_path() / "primec_tests" / "guarded_file_open_string_index.cpp";
   primec::IrBackendEmitOptions options;
   options.outputPath = outputPath.string();
   options.inputPath = "cpp_ir_backend_file_open_string_index_error.prime";
   primec::IrBackendEmitResult result;
   std::string error;
-  CHECK_FALSE(backend->emit(module, options, result, error));
-  CHECK(error.find("ir-to-cpp failed:") != std::string::npos);
-  CHECK(error.find("string index out of range") != std::string::npos);
+  REQUIRE(backend->emit(module, options, result, error));
+  CHECK(error.empty());
+  CHECK(readTextFile(outputPath).find("ps_string(ps_strings, PsStringCount, 5)") !=
+        std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend reports call target range diagnostics") {
@@ -245,7 +250,7 @@ TEST_CASE("cpp-ir backend reports call target range diagnostics") {
   std::string error;
   CHECK_FALSE(backend->emit(module, options, result, error));
   CHECK(error.find("ir-to-cpp failed:") != std::string::npos);
-  CHECK(error.find("call target out of range") != std::string::npos);
+  CHECK(error.find("call target") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend reports jump target range diagnostics") {
@@ -324,7 +329,7 @@ TEST_CASE("cpp-ir backend reports unsupported opcode diagnostics") {
   CHECK(error.find("unsupported opcode") != std::string::npos);
 }
 
-TEST_CASE("cpp-ir backend reports print string index diagnostics") {
+TEST_CASE("cpp-ir backend guards print string index at runtime") {
   const primec::IrBackend *backend = primec::findIrBackend("cpp-ir");
   REQUIRE(backend != nullptr);
   CHECK(backend->requiresOutputPath());
@@ -339,18 +344,19 @@ TEST_CASE("cpp-ir backend reports print string index diagnostics") {
   module.functions.push_back(function);
 
   const std::filesystem::path outputPath =
-      std::filesystem::current_path() / "primec_tests" / "unused_print_string_index.cpp";
+      std::filesystem::current_path() / "primec_tests" / "guarded_print_string_index.cpp";
   primec::IrBackendEmitOptions options;
   options.outputPath = outputPath.string();
   options.inputPath = "cpp_ir_backend_print_string_index_error.prime";
   primec::IrBackendEmitResult result;
   std::string error;
-  CHECK_FALSE(backend->emit(module, options, result, error));
-  CHECK(error.find("ir-to-cpp failed:") != std::string::npos);
-  CHECK(error.find("string index out of range") != std::string::npos);
+  REQUIRE(backend->emit(module, options, result, error));
+  CHECK(error.empty());
+  CHECK(readTextFile(outputPath).find("ps_fault(\"invalid string index in IR\")") !=
+        std::string::npos);
 }
 
-TEST_CASE("cpp-ir backend reports string byte load index diagnostics") {
+TEST_CASE("cpp-ir backend guards string byte load index at runtime") {
   const primec::IrBackend *backend = primec::findIrBackend("cpp-ir");
   REQUIRE(backend != nullptr);
   CHECK(backend->requiresOutputPath());
@@ -365,15 +371,16 @@ TEST_CASE("cpp-ir backend reports string byte load index diagnostics") {
   module.functions.push_back(function);
 
   const std::filesystem::path outputPath =
-      std::filesystem::current_path() / "primec_tests" / "unused_string_byte_index.cpp";
+      std::filesystem::current_path() / "primec_tests" / "guarded_string_byte_index.cpp";
   primec::IrBackendEmitOptions options;
   options.outputPath = outputPath.string();
   options.inputPath = "cpp_ir_backend_string_byte_index_error.prime";
   primec::IrBackendEmitResult result;
   std::string error;
-  CHECK_FALSE(backend->emit(module, options, result, error));
-  CHECK(error.find("ir-to-cpp failed:") != std::string::npos);
-  CHECK(error.find("string index out of range") != std::string::npos);
+  REQUIRE(backend->emit(module, options, result, error));
+  CHECK(error.empty());
+  CHECK(readTextFile(outputPath).find("ps_string(ps_strings, PsStringCount, 3)") !=
+        std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes f32 opcode helpers") {
@@ -408,10 +415,8 @@ TEST_CASE("cpp-ir backend writes f32 opcode helpers") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("#include <cstring>") != std::string::npos);
-  CHECK(source.find("static float psBitsToF32(uint64_t raw)") != std::string::npos);
-  CHECK(source.find("static uint64_t psF32ToBits(float value)") != std::string::npos);
-  CHECK(source.find("float right = psBitsToF32(stack[--sp]);") != std::string::npos);
+  CHECK(source.find("ps_slot_f32") != std::string::npos);
+  CHECK(source.find("ps_f32(s0) + ps_f32(s1)") != std::string::npos);
 }
 
 TEST_CASE("cpp-ir backend writes string byte load paths") {
@@ -446,6 +451,7 @@ TEST_CASE("cpp-ir backend writes string byte load paths") {
   CHECK(result.exitCode == 0);
 
   const std::string source = readTextFile(outputPath);
-  CHECK(source.find("if (stringByteIndex >= 3ull)") != std::string::npos);
-  CHECK(source.find("ps_string_table[0][stringByteIndex]") != std::string::npos);
+  CHECK(source.find("ps_string(ps_strings, PsStringCount, 0)") != std::string::npos);
+  CHECK(source.find("if (s0 >= text.size)") != std::string::npos);
+  CHECK(source.find("text.data[s0]") != std::string::npos);
 }

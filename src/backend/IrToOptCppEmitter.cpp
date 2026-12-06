@@ -386,9 +386,17 @@ public:
     IrCfg cfg;
     IrCfgError cfgError;
     if (!buildIrCfg(function_, module_, cfg, cfgError)) {
-      error = "optexe cannot analyze " + function_.name + " at instruction " +
-              std::to_string(cfgError.instructionIndex) + " (" + opcodeName(cfgError.opcode) +
-              "): inconsistent or underflowing operand stack";
+      if (cfgError.kind == IrCfgErrorKind::InvalidJumpTarget) {
+        error = "optexe found jump target out of range in " + function_.name + " at instruction " +
+                std::to_string(cfgError.instructionIndex);
+      } else if (cfgError.kind == IrCfgErrorKind::UnsupportedOpcode) {
+        error = "optexe found unsupported opcode " + opcodeName(cfgError.opcode) + " in " +
+                function_.name + " at instruction " + std::to_string(cfgError.instructionIndex);
+      } else {
+        error = "optexe cannot analyze " + function_.name + " at instruction " +
+                std::to_string(cfgError.instructionIndex) + " (" + opcodeName(cfgError.opcode) +
+                "): inconsistent or underflowing operand stack";
+      }
       return false;
     }
 
@@ -763,7 +771,7 @@ private:
         }
         return true;
       }
-      std::string call = import.name + "(";
+      std::string call = "::" + import.name + "(";
       for (size_t i = 0; i < import.parameters.size(); ++i) {
         const std::string argSlot = slot(base + static_cast<int64_t>(i));
         std::string arg;

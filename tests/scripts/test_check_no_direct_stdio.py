@@ -23,10 +23,10 @@ def main() -> int:
     failures: list[str] = []
     with tempfile.TemporaryDirectory() as tmp:
         root = Path(tmp)
-        for sub in ("src/bin", "src/backend", "src/semantics", "include"):
+        for sub in ("src/bin", "src/support", "src/semantics", "include"):
             (root / sub).mkdir(parents=True)
         (root / "src/bin/main.cpp").write_text("std::cerr << 1;\n", encoding="utf-8")
-        (root / "src/backend/IrToCppEmitter.cpp").write_text('"std::cout"\n', encoding="utf-8")
+        (root / "src/support/BenchmarkSink.cpp").write_text('"std::cout"\n', encoding="utf-8")
         (root / "src/semantics/ok.cpp").write_text("int x;\n", encoding="utf-8")
         if module.find_violations(root):
             failures.append("bin, allowlisted and clean files pass")

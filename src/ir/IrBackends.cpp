@@ -4,7 +4,6 @@
 #include "primec/support/ExternalTooling.h"
 #include "primec/backend/IrBackendProfiles.h"
 #include "primec/ir/IrSerializer.h"
-#include "primec/backend/IrToCppEmitter.h"
 #include "primec/backend/IrToOptCppEmitter.h"
 #include "primec/backend/IrToGlslEmitter.h"
 #include "primec/backend/NativeEmitter.h"
@@ -448,38 +447,6 @@ public:
   }
 };
 
-// A module that runs bytes, text, atomics, mutexes or conditions (the u8 byte opcodes, u8 and text host values, the
-// atomic, mutex and condition opcodes) is emitted by the optimized C++ emitter even for the plain cpp and exe kinds:
-// only that emitter has the byte regions, the string heap, the atomic operations, the locks and the condition waits.
-bool moduleNeedsOptimizedCppEmitter(const IrModule &module) {
-  for (const IrHostImport &hostImport : module.hostImports) {
-    if (hostImport.returnKind == IrHostValueKind::U8 || hostImport.returnKind == IrHostValueKind::Text) {
-      return true;
-    }
-    for (const IrHostValueKind parameter : hostImport.parameters) {
-      if (parameter == IrHostValueKind::U8 || parameter == IrHostValueKind::Text ||
-          parameter == IrHostValueKind::BytePointer) {
-        return true;
-      }
-    }
-  }
-  for (const IrFunction &function : module.functions) {
-    for (const IrInstruction &instruction : function.instructions) {
-      if (instruction.op == IrOpcode::HeapAllocBytes || instruction.op == IrOpcode::LoadU8 ||
-          instruction.op == IrOpcode::StoreU8 || instruction.op == IrOpcode::ZextU8 ||
-          instruction.op == IrOpcode::AtomicLoad || instruction.op == IrOpcode::AtomicStore ||
-          instruction.op == IrOpcode::AtomicAdd || instruction.op == IrOpcode::AtomicExchange ||
-          instruction.op == IrOpcode::AtomicCompareExchange ||
-          instruction.op == IrOpcode::MutexLock || instruction.op == IrOpcode::MutexUnlock ||
-          instruction.op == IrOpcode::ConditionWait ||
-          instruction.op == IrOpcode::ConditionNotify) {
-        return true;
-      }
-    }
-  }
-  return false;
-}
-
 class CppIrBackend final : public IrBackend {
 public:
   std::string_view emitKind() const override {
@@ -516,24 +483,13 @@ public:
             std::string &error) const override {
     const IrModule prunedModule = pruneIrModuleToReachableFunctions(module);
     std::string cppSource;
-    if (moduleNeedsOptimizedCppEmitter(prunedModule)) {
-      IrToOptCppEmitter optimizedEmitter;
-      if (!optimizedEmitter.emitSource(prunedModule, cppSource, error)) {
-        if (error.empty()) {
-          error = "ir-to-optcpp failed without diagnostic";
-        }
-        error = "ir-to-optcpp failed: " + error;
-        return false;
+    IrToOptCppEmitter emitter;
+    if (!emitter.emitSource(prunedModule, cppSource, error)) {
+      if (error.empty()) {
+        error = "ir-to-cpp failed without diagnostic";
       }
-    } else {
-      IrToCppEmitter emitter;
-      if (!emitter.emitSource(prunedModule, cppSource, error)) {
-        if (error.empty()) {
-          error = "ir-to-cpp failed without diagnostic";
-        }
-        error = "ir-to-cpp failed: " + error;
-        return false;
-      }
+      error = "ir-to-cpp failed: " + error;
+      return false;
     }
     if (!writeTextFile(options.outputPath, cppSource)) {
       error = options.outputPath;
@@ -583,25 +539,13 @@ public:
     cppPath.replace_extension(".cpp");
 
     std::string cppSource;
-    const bool optimized = moduleNeedsOptimizedCppEmitter(prunedModule);
-    if (optimized) {
-      IrToOptCppEmitter optimizedEmitter;
-      if (!optimizedEmitter.emitSource(prunedModule, cppSource, error)) {
-        if (error.empty()) {
-          error = "ir-to-optcpp failed without diagnostic";
-        }
-        error = "ir-to-optcpp failed: " + error;
-        return false;
+    IrToOptCppEmitter emitter;
+    if (!emitter.emitSource(prunedModule, cppSource, error)) {
+      if (error.empty()) {
+        error = "ir-to-cpp failed without diagnostic";
       }
-    } else {
-      IrToCppEmitter emitter;
-      if (!emitter.emitSource(prunedModule, cppSource, error)) {
-        if (error.empty()) {
-          error = "ir-to-cpp failed without diagnostic";
-        }
-        error = "ir-to-cpp failed: " + error;
-        return false;
-      }
+      error = "ir-to-cpp failed: " + error;
+      return false;
     }
     if (!writeTextFile(cppPath.string(), cppSource)) {
       error = cppPath.string();
@@ -609,10 +553,8 @@ public:
     }
 
     const ProcessRunner &processRunner = systemProcessRunner();
-    const bool compiled = optimized ? compileCppExecutableOptimized(processRunner, cppPath, outputPath,
-                                                                    options.hostOptimizationLevel, options.linkArgs)
-                                    : compileCppExecutable(processRunner, cppPath, outputPath, options.linkArgs);
-    if (!compiled) {
+    if (!compileCppExecutableOptimized(
+            processRunner, cppPath, outputPath, options.optimizationLevel, options.linkArgs)) {
       error = "Failed to compile output executable";
       return false;
     }
