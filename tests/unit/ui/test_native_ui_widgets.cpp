@@ -254,4 +254,147 @@ main() {
   CHECK_FALSE(headless::progressAnimating(5));
 }
 
+TEST_CASE("headless layout containers, rich list, segmented bar, text area and control styling") {
+  headless::reset();
+  REQUIRE(ps_ui_init("LayoutWidgets"));
+  const uint64_t win = ps_ui_window_create("Workspace Manager", 1100, 720);
+  const uint64_t split = ps_ui_pane_split_create(win, true);
+  REQUIRE(split != 0);
+  const uint64_t sidebar = ps_ui_pane_split_add_pane(split, 180, 220, 260, true);
+  const uint64_t center = ps_ui_pane_split_add_pane(split, 320, 500, 250, false);
+  const uint64_t inspector = ps_ui_pane_split_add_pane(split, 240, 300, 260, false);
+  REQUIRE(sidebar != 0);
+  REQUIRE(center != 0);
+  REQUIRE(inspector != 0);
+
+  const uint64_t sideStack = ps_ui_vstack_create(sidebar, 8, 12);
+  const uint64_t sideHeader = ps_ui_hstack_create(sideStack, 6, 0);
+  const uint64_t title = ps_ui_label_create("Workspaces");
+  const uint64_t spacer = ps_ui_spacer_create(sideHeader);
+  const uint64_t addBtn = ps_ui_button_create("New");
+  const uint64_t div = ps_ui_divider_create(sideStack, false);
+  REQUIRE(ps_ui_container_add(sideHeader, title));
+  REQUIRE(ps_ui_container_add(sideHeader, addBtn));
+  REQUIRE(spacer != 0);
+  REQUIRE(div != 0);
+
+  CHECK(ps_ui_label_set_style(title, PS_UI_LABEL_SECTION_HEADER));
+  CHECK(ps_ui_label_set_color(title, "#94A3B8"));
+  CHECK(headless::labelStyle(title) == PS_UI_LABEL_SECTION_HEADER);
+  CHECK(headless::labelColor(title) == "#94A3B8");
+
+  CHECK(ps_ui_button_set_style(addBtn, PS_UI_BUTTON_PRIMARY_ACCENT));
+  CHECK(ps_ui_widget_set_tooltip(addBtn, "Create workspace"));
+  CHECK(ps_ui_widget_set_visible(addBtn, true));
+  CHECK(ps_ui_widget_set_enabled(addBtn, false));
+  CHECK(headless::buttonStyle(addBtn) == PS_UI_BUTTON_PRIMARY_ACCENT);
+  CHECK(headless::widgetTooltip(addBtn) == "Create workspace");
+  CHECK(headless::widgetVisible(addBtn));
+  CHECK_FALSE(headless::widgetEnabled(addBtn));
+
+  // RichList emits table selection, activation, and context menu events.
+  const uint64_t list = ps_ui_rich_list_create(center, PS_UI_RICH_LIST_WORKSPACE_2LINE);
+  REQUIRE(list != 0);
+  CHECK(ps_ui_rich_list_add_item(list, "ws-a", "bragi-work", "main", "/src/bragi", "2.4 GB", "#22D3EE"));
+  CHECK(ps_ui_rich_list_add_item(list, "ws-b", "aegir-dev", "dev", "/src/aegir", "5.1 GB", "#F59E0B"));
+  CHECK(headless::richListItemCount(list) == 2);
+  CHECK(ps_ui_rich_list_set_selected_id(list, "ws-a"));
+  CHECK(headless::richListSelectedId(list) == "ws-a");
+  CHECK(ps_ui_rich_list_set_context_menu(list, "open\tOpen Terminal\x1F" "del\tDelete"));
+
+  // SegmentedBar + ScrollView + TextArea in inspector
+  const uint64_t scroll = ps_ui_scroll_view_create(inspector);
+  const uint64_t sbar = ps_ui_segmented_bar_create(scroll, 10);
+  const uint64_t notes = ps_ui_text_area_create(scroll, "Workspace notes", "initial", 120);
+  REQUIRE(scroll != 0);
+  REQUIRE(sbar != 0);
+  REQUIRE(notes != 0);
+
+  CHECK(ps_ui_segmented_bar_set_segments(sbar, "2.4\t#22D3EE\tBragi\x1F" "5.1\t#F59E0B\tAegir"));
+  CHECK(headless::segmentedBarSegmentCount(sbar) == 2);
+  CHECK(headless::textAreaText(notes) == "initial");
+  CHECK(ps_ui_text_area_set_text(notes, "updated notes"));
+  CHECK(headless::textAreaText(notes) == "updated notes");
+
+  headless::pushTableSelectRow(list, "ws-b");
+  headless::pushTableActivateRow(list, "ws-b");
+  headless::pushTableContextMenu(list, "ws-b", "open");
+  headless::pushTextFieldChange(notes, "edited note");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TABLE_SELECTION_CHANGED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == list);
+  CHECK(std::string(ps_ui_event_text()) == "ws-b");
+  CHECK(std::string(ps_ui_rich_list_selected_id(list)) == "ws-b");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TABLE_ROW_ACTIVATED);
+  CHECK(ps_ui_event_widget() == list);
+  CHECK(std::string(ps_ui_event_text()) == "ws-b");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TABLE_CONTEXT_MENU);
+  CHECK(ps_ui_event_widget() == list);
+  CHECK(std::string(ps_ui_event_text()) == "ws-b\x1F" "open");
+
+  CHECK(ps_ui_wait_event() == PS_UI_EVENT_TEXT_FIELD_CHANGED);
+  CHECK(ps_ui_event_window() == win);
+  CHECK(ps_ui_event_widget() == notes);
+  CHECK(std::string(ps_ui_event_text()) == "edited note");
+  CHECK(std::string(ps_ui_text_area_get_text(notes)) == "edited note");
+
+  ps_ui_quit();
+}
+
+TEST_CASE("stdlib wrappers exercise layout containers, rich list, segmented bar and text area") {
+  ScriptEngine engine;
+  primec::ui::bindNativeUi(engine);
+  const Script script = engine.compileSource("/native_ui_layout_stdlib.prime", R"(
+import /std/text/*
+import /std/ui/native/*
+
+[return<int> effects(heap_alloc)]
+main() {
+  [App] app{start_app("StdlibLayout")}
+  [Window] win{app.window("Main", 1000i32, 640i32)}
+  [PaneSplit] split{app.paneSplit(win.handle, true)}
+  [Pane] left{split.addPane(180i32, 220i32, 260i32, true)}
+  [Pane] right{split.addPane(320i32, 500i32, 250i32, false)}
+  [VStack] v{app.vStack(left.handle, 8i32, 12i32)}
+  [HStack] h{app.hStack(v.handle, 6i32, 0i32)}
+  [Label] title{app.label("Projects")}
+  title.setStyle(2i32)
+  title.setColor(stringFrom("#22D3EE"))
+  h.add(title.widget())
+  [Spacer] sp{app.spacer(h.handle)}
+  [Button] btn{app.button("Add")}
+  btn.setStyle(1i32)
+  btn.widget().setTooltip(stringFrom("Add project"))
+  btn.widget().setVisible(true)
+  btn.widget().setEnabled(true)
+  h.add(btn.widget())
+  [Divider] d{app.divider(v.handle, false)}
+  [RichList] list{app.richList(v.handle, 1i32)}
+  list.addItem(stringFrom("p1"), stringFrom("Alpha"), stringFrom("main"), stringFrom("/a"), stringFrom("3"), stringFrom("#10B981"))
+  list.setSelectedId(stringFrom("p1"))
+  [ScrollView] sv{app.scrollView(right.handle)}
+  [SegmentedBar] bar{app.segmentedBar(sv.handle, 10i32)}
+  bar.setSegments(stringFrom("60\t#22D3EE\tUsed"))
+  [TextArea] area{app.textArea(sv.handle, stringFrom("Notes"), stringFrom("ok"), 80i32)}
+  [i32 mut] score{0i32}
+  if(list.selectedId().equalsText("p1")) {
+    score = score + 1i32
+  }
+  if(area.text().equalsText("ok")) {
+    score = score + 10i32
+  }
+  app.quit()
+  return(score)
+}
+)");
+  REQUIRE_MESSAGE(script.valid(), script.diagnostics());
+  headless::reset();
+  const auto result = script.run();
+  REQUIRE_MESSAGE(result.ok, result.diagnostics);
+  CHECK(result.exitCode == 11);
+}
+
 TEST_SUITE_END();

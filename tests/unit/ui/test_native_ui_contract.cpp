@@ -487,6 +487,85 @@ TEST_CASE("contract: text fields, tables, sheets and progress indicators reject 
   CHECK_FALSE(ps_ui_progress_set_value(0, 10.0));
   CHECK_FALSE(ps_ui_progress_start(0));
   CHECK_FALSE(ps_ui_progress_stop(0));
+
+  // Fluid Auto Layout containers
+  CHECK(ps_ui_pane_split_create(999999, true) == 0);
+  const uint64_t split = ps_ui_pane_split_create(window, true);
+  REQUIRE(split != 0);
+  CHECK(ps_ui_pane_split_add_pane(0, 180, 220, 260, true) == 0);
+  CHECK(ps_ui_pane_split_add_pane(split, -1, 220, 260, true) == 0);
+  const uint64_t leftPane = ps_ui_pane_split_add_pane(split, 180, 220, 260, true);
+  const uint64_t rightPane = ps_ui_pane_split_add_pane(split, 320, 480, 250, false);
+  REQUIRE(leftPane != 0);
+  REQUIRE(rightPane != 0);
+
+  CHECK(ps_ui_vstack_create(999999, 8, 12) == 0);
+  CHECK(ps_ui_vstack_create(leftPane, -1, 12) == 0);
+  const uint64_t vstack = ps_ui_vstack_create(leftPane, 8, 12);
+  const uint64_t hstack = ps_ui_hstack_create(vstack, 6, 0);
+  const uint64_t spacer = ps_ui_spacer_create(hstack);
+  const uint64_t divider = ps_ui_divider_create(vstack, false);
+  const uint64_t scroll = ps_ui_scroll_view_create(rightPane);
+  REQUIRE(vstack != 0);
+  REQUIRE(hstack != 0);
+  REQUIRE(spacer != 0);
+  REQUIRE(divider != 0);
+  REQUIRE(scroll != 0);
+
+  const uint64_t lbl = ps_ui_label_create("Workspaces");
+  const uint64_t btn = ps_ui_button_create("Create");
+  REQUIRE(lbl != 0);
+  REQUIRE(btn != 0);
+  CHECK(ps_ui_container_add(hstack, lbl));
+  CHECK(ps_ui_container_add(hstack, btn));
+  CHECK_FALSE(ps_ui_container_add(hstack, lbl)); // already parented
+  CHECK_FALSE(ps_ui_container_add(0, lbl));
+
+  // RichList
+  CHECK(ps_ui_rich_list_create(999999, 0) == 0);
+  CHECK(ps_ui_rich_list_create(vstack, -1) == 0);
+  CHECK(ps_ui_rich_list_create(vstack, 3) == 0);
+  const uint64_t rl = ps_ui_rich_list_create(vstack, PS_UI_RICH_LIST_WORKSPACE_2LINE);
+  REQUIRE(rl != 0);
+  CHECK(ps_ui_rich_list_add_item(rl, "ws-1", "pvs", "main", "/src/pvs", "4.2 GB", "#22D3EE"));
+  CHECK(ps_ui_rich_list_set_selected_id(rl, "ws-1"));
+  CHECK(std::string(ps_ui_rich_list_selected_id(rl)) == "ws-1");
+  CHECK_FALSE(ps_ui_rich_list_set_selected_id(rl, "missing"));
+  CHECK(ps_ui_rich_list_set_selected_id(rl, ""));
+  CHECK(std::string(ps_ui_rich_list_selected_id(rl)).empty());
+  CHECK(ps_ui_rich_list_set_context_menu(rl, "open\tOpen"));
+  CHECK(ps_ui_rich_list_clear(rl));
+  CHECK_FALSE(ps_ui_rich_list_clear(0));
+
+  // SegmentedBar
+  CHECK(ps_ui_segmented_bar_create(vstack, 0) == 0);
+  CHECK(ps_ui_segmented_bar_create(999999, 10) == 0);
+  const uint64_t sbar = ps_ui_segmented_bar_create(vstack, 10);
+  REQUIRE(sbar != 0);
+  CHECK(ps_ui_segmented_bar_set_segments(sbar, "42.5\t#22D3EE\tActive: 4.2 GB\x1F" "12.0\t#F59E0B\tCache"));
+  CHECK_FALSE(ps_ui_segmented_bar_set_segments(0, "1\t#FFFFFF\tA"));
+
+  // Control styling, visibility & TextArea
+  CHECK(ps_ui_label_set_style(lbl, PS_UI_LABEL_TITLE));
+  CHECK_FALSE(ps_ui_label_set_style(lbl, 99));
+  CHECK(ps_ui_label_set_color(lbl, "#22D3EE"));
+  CHECK(ps_ui_label_set_color(lbl, ""));
+  CHECK_FALSE(ps_ui_label_set_color(lbl, "not-a-hex"));
+  CHECK(ps_ui_button_set_style(btn, PS_UI_BUTTON_PRIMARY_ACCENT));
+  CHECK_FALSE(ps_ui_button_set_style(btn, 99));
+  CHECK(ps_ui_widget_set_tooltip(btn, "Create new workspace"));
+  CHECK(ps_ui_widget_set_visible(btn, false));
+  CHECK(ps_ui_widget_set_enabled(btn, false));
+  CHECK_FALSE(ps_ui_widget_set_visible(0, true));
+  CHECK_FALSE(ps_ui_widget_set_enabled(0, true));
+
+  CHECK(ps_ui_text_area_create(scroll, "Notes", "hello", 0) == 0);
+  const uint64_t area = ps_ui_text_area_create(scroll, "Notes", "hello", 100);
+  REQUIRE(area != 0);
+  CHECK(std::string(ps_ui_text_area_get_text(area)) == "hello");
+  CHECK(ps_ui_text_area_set_text(area, "line1\nline2"));
+  CHECK(std::string(ps_ui_text_area_get_text(area)) == "line1\nline2");
+  CHECK_FALSE(ps_ui_text_area_set_text(0, "x"));
 }
 
 TEST_SUITE_END();

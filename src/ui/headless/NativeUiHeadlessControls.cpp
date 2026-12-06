@@ -39,11 +39,21 @@ Control *controlOfKind(uint64_t handle, Control::Kind kind) {
   return c != nullptr && c->kind == kind ? c : nullptr;
 }
 
+bool isLayoutContainer(const Control *c) {
+  return c != nullptr &&
+         (c->kind == Control::Kind::Pane || c->kind == Control::Kind::VStack || c->kind == Control::Kind::HStack ||
+          c->kind == Control::Kind::ScrollView);
+}
+
 bool validWidgetParent(uint64_t parent) {
   if (parent == 0) {
     return true;
   }
-  return controlOfKind(parent, Control::Kind::Form) != nullptr || liveWindow(parent) != nullptr;
+  if (liveWindow(parent) != nullptr) {
+    return true;
+  }
+  const Control *c = control(parent);
+  return c != nullptr && (c->kind == Control::Kind::Form || isLayoutContainer(c));
 }
 
 void attachWidgetToParent(uint64_t handle, uint64_t parent) {
@@ -62,12 +72,36 @@ void attachWidgetToParent(uint64_t handle, uint64_t parent) {
     child->parent = parent;
     return;
   }
+  if (Control *container = control(parent); isLayoutContainer(container)) {
+    container->children.push_back(handle);
+    child->parent = parent;
+    return;
+  }
   if (Window *w = liveWindow(parent); w != nullptr) {
     child->ownerWindow = parent;
     if (w->state.content == 0) {
       w->state.content = handle;
     }
   }
+}
+
+bool validHexColor(const char *colorHex) {
+  if (colorHex == nullptr) {
+    return false;
+  }
+  const std::string s(colorHex);
+  if (s.empty()) {
+    return true;
+  }
+  if (s.front() != '#' || (s.size() != 7 && s.size() != 9)) {
+    return false;
+  }
+  for (size_t i = 1; i < s.size(); ++i) {
+    if (!std::isxdigit(static_cast<unsigned char>(s[i]))) {
+      return false;
+    }
+  }
+  return true;
 }
 
 std::vector<std::string> splitUs(const char *text) {
@@ -602,6 +636,383 @@ bool ps_ui_progress_stop(uint64_t progress) {
     c->progressAnimating = false;
   }
   return loggedFlag(call, c != nullptr);
+}
+
+// ---- fluid Auto Layout containers -------------------------------------------------------------------------
+
+uint64_t ps_ui_pane_split_create(uint64_t parent, bool vertical) {
+  const std::string call = "ps_ui_pane_split_create(" + std::to_string(parent) + ", " + flag(vertical) + ")";
+  if (!usable() || !validWidgetParent(parent)) {
+    return loggedHandle(call, 0);
+  }
+  State &s = state();
+  const uint64_t handle = s.nextHandle++;
+  Control &created = s.controls[handle];
+  created.kind = Control::Kind::PaneSplit;
+  created.vertical = vertical;
+  attachWidgetToParent(handle, parent);
+  return loggedHandle(call, handle);
+}
+
+uint64_t ps_ui_pane_split_add_pane(uint64_t split,
+                                   int32_t minSize,
+                                   int32_t idealSize,
+                                   int32_t holdingPriority,
+                                   bool vibrantSidebar) {
+  const std::string call = "ps_ui_pane_split_add_pane(" + std::to_string(split) + ", " + std::to_string(minSize) +
+                           ", " + std::to_string(idealSize) + ", " + std::to_string(holdingPriority) + ", " +
+                           flag(vibrantSidebar) + ")";
+  Control *parentSplit = controlOfKind(split, Control::Kind::PaneSplit);
+  if (parentSplit == nullptr || minSize < 0 || idealSize < 0) {
+    return loggedHandle(call, 0);
+  }
+  State &s = state();
+  const uint64_t handle = s.nextHandle++;
+  Control &pane = s.controls[handle];
+  pane.kind = Control::Kind::Pane;
+  pane.minSize = minSize;
+  pane.idealSize = idealSize;
+  pane.holdingPriority = holdingPriority;
+  pane.vibrantSidebar = vibrantSidebar;
+  pane.parent = split;
+  // Re-fetch after map insertion in case of reallocation (std::map does not invalidate, but keep clean).
+  s.controls[split].children.push_back(handle);
+  return loggedHandle(call, handle);
+}
+
+uint64_t ps_ui_vstack_create(uint64_t parent, int32_t spacing, int32_t padding) {
+  const std::string call =
+      "ps_ui_vstack_create(" + std::to_string(parent) + ", " + std::to_string(spacing) + ", " + std::to_string(padding) + ")";
+  if (!usable() || !validWidgetParent(parent) || spacing < 0 || padding < 0) {
+    return loggedHandle(call, 0);
+  }
+  State &s = state();
+  const uint64_t handle = s.nextHandle++;
+  Control &created = s.controls[handle];
+  created.kind = Control::Kind::VStack;
+  created.spacing = spacing;
+  created.padding = padding;
+  attachWidgetToParent(handle, parent);
+  return loggedHandle(call, handle);
+}
+
+uint64_t ps_ui_hstack_create(uint64_t parent, int32_t spacing, int32_t padding) {
+  const std::string call =
+      "ps_ui_hstack_create(" + std::to_string(parent) + ", " + std::to_string(spacing) + ", " + std::to_string(padding) + ")";
+  if (!usable() || !validWidgetParent(parent) || spacing < 0 || padding < 0) {
+    return loggedHandle(call, 0);
+  }
+  State &s = state();
+  const uint64_t handle = s.nextHandle++;
+  Control &created = s.controls[handle];
+  created.kind = Control::Kind::HStack;
+  created.spacing = spacing;
+  created.padding = padding;
+  attachWidgetToParent(handle, parent);
+  return loggedHandle(call, handle);
+}
+
+uint64_t ps_ui_spacer_create(uint64_t parent) {
+  const std::string call = "ps_ui_spacer_create(" + std::to_string(parent) + ")";
+  if (!usable() || !validWidgetParent(parent)) {
+    return loggedHandle(call, 0);
+  }
+  State &s = state();
+  const uint64_t handle = s.nextHandle++;
+  Control &created = s.controls[handle];
+  created.kind = Control::Kind::Spacer;
+  attachWidgetToParent(handle, parent);
+  return loggedHandle(call, handle);
+}
+
+uint64_t ps_ui_divider_create(uint64_t parent, bool vertical) {
+  const std::string call = "ps_ui_divider_create(" + std::to_string(parent) + ", " + flag(vertical) + ")";
+  if (!usable() || !validWidgetParent(parent)) {
+    return loggedHandle(call, 0);
+  }
+  State &s = state();
+  const uint64_t handle = s.nextHandle++;
+  Control &created = s.controls[handle];
+  created.kind = Control::Kind::Divider;
+  created.vertical = vertical;
+  attachWidgetToParent(handle, parent);
+  return loggedHandle(call, handle);
+}
+
+uint64_t ps_ui_scroll_view_create(uint64_t parent) {
+  const std::string call = "ps_ui_scroll_view_create(" + std::to_string(parent) + ")";
+  if (!usable() || !validWidgetParent(parent)) {
+    return loggedHandle(call, 0);
+  }
+  State &s = state();
+  const uint64_t handle = s.nextHandle++;
+  Control &created = s.controls[handle];
+  created.kind = Control::Kind::ScrollView;
+  attachWidgetToParent(handle, parent);
+  return loggedHandle(call, handle);
+}
+
+bool ps_ui_container_add(uint64_t container, uint64_t childHandle) {
+  const std::string call = "ps_ui_container_add(" + std::to_string(container) + ", " + std::to_string(childHandle) + ")";
+  if (!usable() || container == 0 || childHandle == 0 || container == childHandle) {
+    return loggedFlag(call, false);
+  }
+  Control *parent = control(container);
+  Control *child = freeControl(childHandle);
+  if (parent == nullptr || child == nullptr) {
+    return loggedFlag(call, false);
+  }
+  if (parent->kind == Control::Kind::Form) {
+    Control::Row row;
+    row.kind = Control::Row::Kind::Plain;
+    row.control = childHandle;
+    parent->rows.push_back(std::move(row));
+    child->parent = container;
+    return loggedFlag(call, true);
+  }
+  if (isLayoutContainer(parent)) {
+    parent->children.push_back(childHandle);
+    child->parent = container;
+    return loggedFlag(call, true);
+  }
+  return loggedFlag(call, false);
+}
+
+// ---- rich native list -------------------------------------------------------------------------------------
+
+uint64_t ps_ui_rich_list_create(uint64_t parent, int32_t style) {
+  const std::string call = "ps_ui_rich_list_create(" + std::to_string(parent) + ", " + std::to_string(style) + ")";
+  if (!usable() || !validWidgetParent(parent) || style < PS_UI_RICH_LIST_WORKSPACE_2LINE ||
+      style > PS_UI_RICH_LIST_REPO_COMPACT) {
+    return loggedHandle(call, 0);
+  }
+  State &s = state();
+  const uint64_t handle = s.nextHandle++;
+  Control &created = s.controls[handle];
+  created.kind = Control::Kind::RichList;
+  created.richListStyle = style;
+  attachWidgetToParent(handle, parent);
+  return loggedHandle(call, handle);
+}
+
+bool ps_ui_rich_list_clear(uint64_t list) {
+  const std::string call = "ps_ui_rich_list_clear(" + std::to_string(list) + ")";
+  Control *c = controlOfKind(list, Control::Kind::RichList);
+  if (c != nullptr) {
+    c->richListItems.clear();
+    c->selectedRowId.clear();
+  }
+  return loggedFlag(call, c != nullptr);
+}
+
+bool ps_ui_rich_list_add_item(uint64_t list,
+                              const char *itemId,
+                              const char *title,
+                              const char *subtitle,
+                              const char *meta,
+                              const char *badge,
+                              const char *colorHex) {
+  const std::string call = "ps_ui_rich_list_add_item(" + std::to_string(list) + ", " + quote(itemId) + ", " +
+                           quote(title) + ", " + quote(subtitle) + ", " + quote(meta) + ", " + quote(badge) + ", " +
+                           quote(colorHex) + ")";
+  Control *c = controlOfKind(list, Control::Kind::RichList);
+  const bool ok = c != nullptr && itemId != nullptr && title != nullptr;
+  if (ok) {
+    Control::RichListItem item;
+    item.id = itemId;
+    item.title = title;
+    item.subtitle = subtitle != nullptr ? subtitle : "";
+    item.meta = meta != nullptr ? meta : "";
+    item.badge = badge != nullptr ? badge : "";
+    item.colorHex = colorHex != nullptr ? colorHex : "";
+    c->richListItems.push_back(std::move(item));
+  }
+  return loggedFlag(call, ok);
+}
+
+const char *ps_ui_rich_list_selected_id(uint64_t list) {
+  State &s = state();
+  const Control *c = controlOfKind(list, Control::Kind::RichList);
+  s.returnedText = c != nullptr ? c->selectedRowId : "";
+  return logged("ps_ui_rich_list_selected_id(" + std::to_string(list) + ")", s.returnedText.c_str(),
+                quote(s.returnedText));
+}
+
+bool ps_ui_rich_list_set_selected_id(uint64_t list, const char *itemId) {
+  const std::string call = "ps_ui_rich_list_set_selected_id(" + std::to_string(list) + ", " + quote(itemId) + ")";
+  Control *c = controlOfKind(list, Control::Kind::RichList);
+  if (c == nullptr || itemId == nullptr) {
+    return loggedFlag(call, false);
+  }
+  if (*itemId == '\0') {
+    c->selectedRowId.clear();
+    return loggedFlag(call, true);
+  }
+  const auto found = std::find_if(c->richListItems.begin(), c->richListItems.end(),
+                                  [&](const Control::RichListItem &item) { return item.id == itemId; });
+  if (found == c->richListItems.end()) {
+    return loggedFlag(call, false);
+  }
+  c->selectedRowId = itemId;
+  return loggedFlag(call, true);
+}
+
+bool ps_ui_rich_list_set_context_menu(uint64_t list, const char *itemsUs) {
+  const std::string call = "ps_ui_rich_list_set_context_menu(" + std::to_string(list) + ", " + quote(itemsUs) + ")";
+  Control *c = controlOfKind(list, Control::Kind::RichList);
+  const bool ok = c != nullptr && itemsUs != nullptr;
+  if (ok) {
+    c->contextMenu.clear();
+    for (const std::string &entry : splitUs(itemsUs)) {
+      const size_t tab = entry.find('\t');
+      if (tab == std::string::npos || tab == 0 || tab + 1 >= entry.size()) {
+        continue;
+      }
+      c->contextMenu.push_back(Control::ContextMenuItem{entry.substr(0, tab), entry.substr(tab + 1)});
+    }
+  }
+  return loggedFlag(call, ok);
+}
+
+// ---- segmented storage bar --------------------------------------------------------------------------------
+
+uint64_t ps_ui_segmented_bar_create(uint64_t parent, int32_t height) {
+  const std::string call = "ps_ui_segmented_bar_create(" + std::to_string(parent) + ", " + std::to_string(height) + ")";
+  if (!usable() || !validWidgetParent(parent) || height <= 0) {
+    return loggedHandle(call, 0);
+  }
+  State &s = state();
+  const uint64_t handle = s.nextHandle++;
+  Control &created = s.controls[handle];
+  created.kind = Control::Kind::SegmentedBar;
+  created.height = height;
+  attachWidgetToParent(handle, parent);
+  return loggedHandle(call, handle);
+}
+
+bool ps_ui_segmented_bar_set_segments(uint64_t bar, const char *segmentsUs) {
+  const std::string call = "ps_ui_segmented_bar_set_segments(" + std::to_string(bar) + ", " + quote(segmentsUs) + ")";
+  Control *c = controlOfKind(bar, Control::Kind::SegmentedBar);
+  const bool ok = c != nullptr && segmentsUs != nullptr;
+  if (ok) {
+    c->segments.clear();
+    for (const std::string &entry : splitUs(segmentsUs)) {
+      const size_t t1 = entry.find('\t');
+      if (t1 == std::string::npos) {
+        continue;
+      }
+      const size_t t2 = entry.find('\t', t1 + 1);
+      const double weight = std::strtod(entry.substr(0, t1).c_str(), nullptr);
+      if (!std::isfinite(weight) || weight <= 0.0) {
+        continue;
+      }
+      Control::Segment seg;
+      seg.weight = weight;
+      if (t2 == std::string::npos) {
+        seg.colorHex = entry.substr(t1 + 1);
+      } else {
+        seg.colorHex = entry.substr(t1 + 1, t2 - t1 - 1);
+        seg.tooltip = entry.substr(t2 + 1);
+      }
+      c->segments.push_back(std::move(seg));
+    }
+  }
+  return loggedFlag(call, ok);
+}
+
+// ---- control styling, visibility & text areas -------------------------------------------------------------
+
+bool ps_ui_label_set_style(uint64_t label, int32_t style) {
+  const std::string call = "ps_ui_label_set_style(" + std::to_string(label) + ", " + std::to_string(style) + ")";
+  Control *c = controlOfKind(label, Control::Kind::Label);
+  const bool ok = c != nullptr && style >= PS_UI_LABEL_BODY && style <= PS_UI_LABEL_BADGE_PILL;
+  if (ok) {
+    c->labelStyle = style;
+  }
+  return loggedFlag(call, ok);
+}
+
+bool ps_ui_label_set_color(uint64_t label, const char *colorHex) {
+  const std::string call = "ps_ui_label_set_color(" + std::to_string(label) + ", " + quote(colorHex) + ")";
+  Control *c = controlOfKind(label, Control::Kind::Label);
+  const bool ok = c != nullptr && validHexColor(colorHex);
+  if (ok) {
+    c->labelColor = colorHex;
+  }
+  return loggedFlag(call, ok);
+}
+
+bool ps_ui_button_set_style(uint64_t button, int32_t style) {
+  const std::string call = "ps_ui_button_set_style(" + std::to_string(button) + ", " + std::to_string(style) + ")";
+  Control *c = controlOfKind(button, Control::Kind::Button);
+  const bool ok = c != nullptr && style >= PS_UI_BUTTON_STANDARD && style <= PS_UI_BUTTON_SUBTLE_BORDERLESS;
+  if (ok) {
+    c->buttonStyle = style;
+  }
+  return loggedFlag(call, ok);
+}
+
+bool ps_ui_widget_set_tooltip(uint64_t widget, const char *tooltip) {
+  const std::string call = "ps_ui_widget_set_tooltip(" + std::to_string(widget) + ", " + quote(tooltip) + ")";
+  Control *c = usable() ? control(widget) : nullptr;
+  const bool ok = c != nullptr && tooltip != nullptr;
+  if (ok) {
+    c->tooltip = tooltip;
+  }
+  return loggedFlag(call, ok);
+}
+
+bool ps_ui_widget_set_visible(uint64_t widget, bool visible) {
+  const std::string call = "ps_ui_widget_set_visible(" + std::to_string(widget) + ", " + flag(visible) + ")";
+  Control *c = usable() ? control(widget) : nullptr;
+  if (c != nullptr) {
+    c->visible = visible;
+  }
+  return loggedFlag(call, c != nullptr);
+}
+
+bool ps_ui_widget_set_enabled(uint64_t widget, bool enabled) {
+  const std::string call = "ps_ui_widget_set_enabled(" + std::to_string(widget) + ", " + flag(enabled) + ")";
+  Control *c = usable() ? control(widget) : nullptr;
+  if (c != nullptr) {
+    c->enabled = enabled;
+  }
+  return loggedFlag(call, c != nullptr);
+}
+
+uint64_t ps_ui_text_area_create(uint64_t parent, const char *placeholder, const char *initialText, int32_t height) {
+  const std::string call = "ps_ui_text_area_create(" + std::to_string(parent) + ", " + quote(placeholder) + ", " +
+                           quote(initialText) + ", " + std::to_string(height) + ")";
+  if (!usable() || !validWidgetParent(parent) || height <= 0) {
+    return loggedHandle(call, 0);
+  }
+  State &s = state();
+  const uint64_t handle = s.nextHandle++;
+  Control &created = s.controls[handle];
+  created.kind = Control::Kind::TextArea;
+  created.placeholder = placeholder != nullptr ? placeholder : "";
+  created.text = initialText != nullptr ? initialText : "";
+  created.height = height;
+  attachWidgetToParent(handle, parent);
+  return loggedHandle(call, handle);
+}
+
+const char *ps_ui_text_area_get_text(uint64_t area) {
+  State &s = state();
+  const Control *c = controlOfKind(area, Control::Kind::TextArea);
+  s.returnedText = c != nullptr ? c->text : "";
+  return logged("ps_ui_text_area_get_text(" + std::to_string(area) + ")", s.returnedText.c_str(),
+                quote(s.returnedText));
+}
+
+bool ps_ui_text_area_set_text(uint64_t area, const char *text) {
+  const std::string call = "ps_ui_text_area_set_text(" + std::to_string(area) + ", " + quote(text) + ")";
+  Control *c = controlOfKind(area, Control::Kind::TextArea);
+  const bool ok = c != nullptr && text != nullptr;
+  if (ok) {
+    c->text = text;
+  }
+  return loggedFlag(call, ok);
 }
 
 } // extern "C"

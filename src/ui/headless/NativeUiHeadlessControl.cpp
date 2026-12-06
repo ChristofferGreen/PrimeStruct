@@ -445,6 +445,17 @@ std::string leafOutline(const Control &c) {
   case Control::Kind::Progress:
     return "progress value=" + std::to_string(static_cast<int32_t>(c.progressValue)) +
            (c.progressIndeterminate ? " [indeterminate]" : "") + (c.progressAnimating ? " [running]" : "");
+  case Control::Kind::Spacer:
+    return "spacer";
+  case Control::Kind::Divider:
+    return c.vertical ? "divider [vertical]" : "divider [horizontal]";
+  case Control::Kind::RichList:
+    return "richlist style=" + std::to_string(c.richListStyle) + " items=" + std::to_string(c.richListItems.size()) +
+           " selected=" + quote(c.selectedRowId);
+  case Control::Kind::SegmentedBar:
+    return "segmentedbar height=" + std::to_string(c.height) + " segments=" + std::to_string(c.segments.size());
+  case Control::Kind::TextArea:
+    return "textarea " + quote(c.text) + " height=" + std::to_string(c.height);
   default:
     return "";
   }
@@ -475,6 +486,34 @@ void describeControl(uint64_t handle, const std::string &indent, const std::stri
     for (const Control::Page &page : c->pages) {
       out.push_back(indent + "  page " + quote(page.title) + ":");
       describeControl(page.content, indent + "    ", "", out);
+    }
+  } else if (c->kind == Control::Kind::PaneSplit) {
+    out.push_back(indent + prefix + (c->vertical ? "panesplit [vertical]" : "panesplit [horizontal]"));
+    for (uint64_t child : c->children) {
+      describeControl(child, indent + "  ", "", out);
+    }
+  } else if (c->kind == Control::Kind::Pane) {
+    out.push_back(indent + prefix + "pane min=" + std::to_string(c->minSize) +
+                  " ideal=" + std::to_string(c->idealSize) + (c->vibrantSidebar ? " [vibrant]" : ""));
+    for (uint64_t child : c->children) {
+      describeControl(child, indent + "  ", "", out);
+    }
+  } else if (c->kind == Control::Kind::VStack) {
+    out.push_back(indent + prefix + "vstack spacing=" + std::to_string(c->spacing) +
+                  " padding=" + std::to_string(c->padding));
+    for (uint64_t child : c->children) {
+      describeControl(child, indent + "  ", "", out);
+    }
+  } else if (c->kind == Control::Kind::HStack) {
+    out.push_back(indent + prefix + "hstack spacing=" + std::to_string(c->spacing) +
+                  " padding=" + std::to_string(c->padding));
+    for (uint64_t child : c->children) {
+      describeControl(child, indent + "  ", "", out);
+    }
+  } else if (c->kind == Control::Kind::ScrollView) {
+    out.push_back(indent + prefix + "scrollview");
+    for (uint64_t child : c->children) {
+      describeControl(child, indent + "  ", "", out);
     }
   } else {
     out.push_back(indent + prefix + leafOutline(*c));
@@ -579,6 +618,56 @@ bool progressIndeterminate(uint64_t progress) {
 bool progressAnimating(uint64_t progress) {
   const Control *c = control(progress);
   return c != nullptr && c->kind == Control::Kind::Progress && c->progressAnimating;
+}
+
+int32_t richListItemCount(uint64_t list) {
+  const Control *c = control(list);
+  return c != nullptr && c->kind == Control::Kind::RichList ? static_cast<int32_t>(c->richListItems.size()) : 0;
+}
+
+std::string richListSelectedId(uint64_t list) {
+  const Control *c = control(list);
+  return c != nullptr && c->kind == Control::Kind::RichList ? c->selectedRowId : std::string{};
+}
+
+int32_t segmentedBarSegmentCount(uint64_t bar) {
+  const Control *c = control(bar);
+  return c != nullptr && c->kind == Control::Kind::SegmentedBar ? static_cast<int32_t>(c->segments.size()) : 0;
+}
+
+int32_t labelStyle(uint64_t label) {
+  const Control *c = control(label);
+  return c != nullptr && c->kind == Control::Kind::Label ? c->labelStyle : 0;
+}
+
+std::string labelColor(uint64_t label) {
+  const Control *c = control(label);
+  return c != nullptr && c->kind == Control::Kind::Label ? c->labelColor : std::string{};
+}
+
+int32_t buttonStyle(uint64_t button) {
+  const Control *c = control(button);
+  return c != nullptr && c->kind == Control::Kind::Button ? c->buttonStyle : 0;
+}
+
+std::string widgetTooltip(uint64_t widget) {
+  const Control *c = control(widget);
+  return c != nullptr ? c->tooltip : std::string{};
+}
+
+bool widgetVisible(uint64_t widget) {
+  const Control *c = control(widget);
+  return c != nullptr ? c->visible : false;
+}
+
+bool widgetEnabled(uint64_t widget) {
+  const Control *c = control(widget);
+  return c != nullptr ? c->enabled : false;
+}
+
+std::string textAreaText(uint64_t area) {
+  const Control *c = control(area);
+  return c != nullptr && c->kind == Control::Kind::TextArea ? c->text : std::string{};
 }
 
 } // namespace primec::ui::headless

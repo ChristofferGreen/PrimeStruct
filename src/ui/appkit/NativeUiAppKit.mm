@@ -125,13 +125,37 @@ struct WatchInfo {
   id owner = nil;
 };
 
-// A control of a settings window (ps_ui_label_create and the others): its view, and the form or tabs that holds it.
+// A control of a settings window or layout container (ps_ui_label_create and the others).
 struct ControlInfo {
-  enum class Kind { Label, CheckBox, Popup, Form, Tabs, Button, List, TextField, SearchField, Table, Progress } kind = Kind::Label;
+  enum class Kind {
+    Label,
+    CheckBox,
+    Popup,
+    Form,
+    Tabs,
+    Button,
+    List,
+    TextField,
+    SearchField,
+    Table,
+    Progress,
+    PaneSplit,
+    Pane,
+    VStack,
+    HStack,
+    Spacer,
+    Divider,
+    ScrollView,
+    RichList,
+    SegmentedBar,
+    TextArea
+  } kind = Kind::Label;
   NSView *view = nil;
-  id model = nil; // a list's/table's model or a text field's delegate
+  id model = nil; // a list's/table's/rich-list's model, scroll view's document stack, or text delegate
   uint64_t parent = 0;
   uint64_t ownerWindow = 0;
+  bool vertical = false;
+  int32_t labelStyle = 0;
 };
 
 // A toolbar (ps_ui_toolbar_create): its items in order; each window it is set on gets an NSToolbar built from it.
@@ -488,17 +512,80 @@ NSView *windowContentFor(uint64_t handle) {
   if (info->kind == ControlInfo::Kind::Tabs) {
     return insetView(info->view, TabsMargin);
   }
-  if (info->kind == ControlInfo::Kind::Table) {
+  if (info->kind == ControlInfo::Kind::Table || info->kind == ControlInfo::Kind::PaneSplit ||
+      info->kind == ControlInfo::Kind::Pane || info->kind == ControlInfo::Kind::VStack ||
+      info->kind == ControlInfo::Kind::HStack || info->kind == ControlInfo::Kind::ScrollView ||
+      info->kind == ControlInfo::Kind::RichList) {
     return insetView(info->view, 0);
   }
   return paddedView(info->view, PageMargin);
+}
+
+bool isLayoutContainer(const ControlInfo *info) {
+  return info != nullptr &&
+         (info->kind == ControlInfo::Kind::Pane || info->kind == ControlInfo::Kind::VStack ||
+          info->kind == ControlInfo::Kind::HStack || info->kind == ControlInfo::Kind::ScrollView);
 }
 
 bool validWidgetParent(uint64_t parent) {
   if (parent == 0) {
     return true;
   }
-  return controlOfKind(parent, ControlInfo::Kind::Form) != nullptr || liveWindow(parent) != nil;
+  if (liveWindow(parent) != nil) {
+    return true;
+  }
+  const ControlInfo *info = controlInfo(parent);
+  return info != nullptr && (info->kind == ControlInfo::Kind::Form || isLayoutContainer(info));
+}
+
+bool shouldStretchWidthInVStack(const ControlInfo *child) {
+  switch (child->kind) {
+  case ControlInfo::Kind::RichList:
+  case ControlInfo::Kind::Table:
+  case ControlInfo::Kind::ScrollView:
+  case ControlInfo::Kind::SearchField:
+  case ControlInfo::Kind::TextField:
+  case ControlInfo::Kind::TextArea:
+  case ControlInfo::Kind::SegmentedBar:
+  case ControlInfo::Kind::Progress:
+  case ControlInfo::Kind::HStack:
+  case ControlInfo::Kind::VStack:
+  case ControlInfo::Kind::PaneSplit:
+    return true;
+  case ControlInfo::Kind::Divider:
+    return !child->vertical;
+  default:
+    return false;
+  }
+}
+
+void addChildToStack(NSStackView *stack, ControlInfo *child, bool isVerticalStack) {
+  NSView *view = child->view;
+  view.translatesAutoresizingMaskIntoConstraints = NO;
+  [stack addArrangedSubview:view];
+  if (isVerticalStack) {
+    if (shouldStretchWidthInVStack(child)) {
+      const CGFloat hInset = stack.edgeInsets.left + stack.edgeInsets.right;
+      NSLayoutConstraint *w = [view.widthAnchor constraintEqualToAnchor:stack.widthAnchor constant:-hInset];
+      w.priority = NSLayoutPriorityDefaultHigh + 50;
+      w.active = YES;
+    }
+    if (child->kind == ControlInfo::Kind::RichList || child->kind == ControlInfo::Kind::Table ||
+        child->kind == ControlInfo::Kind::ScrollView || child->kind == ControlInfo::Kind::PaneSplit ||
+        child->kind == ControlInfo::Kind::Spacer) {
+      [view setContentHuggingPriority:NSLayoutPriorityDefaultLow - 5
+                       forOrientation:NSLayoutConstraintOrientationVertical];
+    }
+  } else {
+    if (child->kind == ControlInfo::Kind::Divider && child->vertical) {
+      [view.heightAnchor constraintGreaterThanOrEqualToConstant:16].active = YES;
+    }
+    if (child->kind == ControlInfo::Kind::TextField || child->kind == ControlInfo::Kind::SearchField ||
+        child->kind == ControlInfo::Kind::SegmentedBar || child->kind == ControlInfo::Kind::Progress) {
+      [view setContentHuggingPriority:NSLayoutPriorityDefaultLow - 5
+                       forOrientation:NSLayoutConstraintOrientationHorizontal];
+    }
+  }
 }
 
 void attachWidgetToParent(uint64_t handle, uint64_t parent) {
@@ -514,6 +601,28 @@ void attachWidgetToParent(uint64_t handle, uint64_t parent) {
     child->parent = parent;
     return;
   }
+  if (ControlInfo *container = controlInfo(parent); isLayoutContainer(container)) {
+    if (container->kind == ControlInfo::Kind::VStack) {
+      addChildToStack((NSStackView *)container->view, child, true);
+    } else if (container->kind == ControlInfo::Kind::HStack) {
+      addChildToStack((NSStackView *)container->view, child, false);
+    } else if (container->kind == ControlInfo::Kind::ScrollView) {
+      addChildToStack((NSStackView *)container->model, child, true);
+    } else if (container->kind == ControlInfo::Kind::Pane) {
+      NSView *paneView = container->view;
+      NSView *view = child->view;
+      view.translatesAutoresizingMaskIntoConstraints = NO;
+      [paneView addSubview:view];
+      [NSLayoutConstraint activateConstraints:@[
+        [view.topAnchor constraintEqualToAnchor:paneView.topAnchor],
+        [view.bottomAnchor constraintEqualToAnchor:paneView.bottomAnchor],
+        [view.leadingAnchor constraintEqualToAnchor:paneView.leadingAnchor],
+        [view.trailingAnchor constraintEqualToAnchor:paneView.trailingAnchor],
+      ]];
+    }
+    child->parent = parent;
+    return;
+  }
   if (NSWindow *w = liveWindow(parent); w != nil) {
     child->ownerWindow = parent;
     if (state().windowContent.count(parent) == 0) {
@@ -523,6 +632,43 @@ void attachWidgetToParent(uint64_t handle, uint64_t parent) {
       [w.contentView addSubview:child->view];
     }
   }
+}
+
+bool parseHexColor(const char *colorHex, NSColor *__autoreleasing *outColor) {
+  if (colorHex == nullptr) {
+    return false;
+  }
+  const std::string s(colorHex);
+  if (s.empty()) {
+    if (outColor != nullptr) {
+      *outColor = nil;
+    }
+    return true;
+  }
+  if (s.front() != '#' || (s.size() != 7 && s.size() != 9)) {
+    return false;
+  }
+  for (size_t i = 1; i < s.size(); ++i) {
+    if (!std::isxdigit(static_cast<unsigned char>(s[i]))) {
+      return false;
+    }
+  }
+  const unsigned long value = std::strtoul(s.c_str() + 1, nullptr, 16);
+  CGFloat r = 0, g = 0, b = 0, a = 1.0;
+  if (s.size() == 7) {
+    r = ((value >> 16) & 0xFF) / 255.0;
+    g = ((value >> 8) & 0xFF) / 255.0;
+    b = (value & 0xFF) / 255.0;
+  } else {
+    r = ((value >> 24) & 0xFF) / 255.0;
+    g = ((value >> 16) & 0xFF) / 255.0;
+    b = ((value >> 8) & 0xFF) / 255.0;
+    a = (value & 0xFF) / 255.0;
+  }
+  if (outColor != nullptr) {
+    *outColor = [NSColor colorWithSRGBRed:r green:g blue:b alpha:a];
+  }
+  return true;
 }
 
 // A settings window is as large as its content needs, and stays centered.
@@ -2157,6 +2303,368 @@ PSController *controller();
   payload.push_back('\x1F');
   payload += (itemId.UTF8String != nullptr ? itemId.UTF8String : "");
   enqueue(PS_UI_EVENT_TABLE_CONTEXT_MENU, windowOfControl(self.handle), self.handle, 0, std::move(payload));
+}
+@end
+
+// Top-anchored flipped NSStackView used as the documentView of ps_ui_scroll_view_create.
+@interface PSFlippedStackView : NSStackView
+@end
+
+@implementation PSFlippedStackView
+- (BOOL)isFlipped {
+  return YES;
+}
+@end
+
+// Item entry for PSRichListModel.
+@interface PSRichListItemObj : NSObject
+@property(nonatomic, copy) NSString *itemId;
+@property(nonatomic, copy) NSString *title;
+@property(nonatomic, copy) NSString *subtitle;
+@property(nonatomic, copy) NSString *meta;
+@property(nonatomic, copy) NSString *badge;
+@property(nonatomic, copy) NSString *colorHex;
+@end
+
+@implementation PSRichListItemObj
+@end
+
+// View-based rich list model (styles: 0 = workspace_2line, 1 = sidebar_compact, 2 = repo_compact).
+@interface PSRichListModel : NSObject <NSTableViewDataSource, NSTableViewDelegate, NSMenuDelegate>
+@property(nonatomic, strong) NSMutableArray<PSRichListItemObj *> *items;
+@property(nonatomic, strong) NSMutableArray<NSArray<NSString *> *> *contextMenuItems;
+@property(nonatomic, weak) NSTableView *table;
+@property(nonatomic) uint64_t handle;
+@property(nonatomic) int32_t style;
+@property(nonatomic) NSInteger clickedRow;
+@property(nonatomic) BOOL quiet;
+- (void)rowDoubleClicked:(id)sender;
+- (void)contextMenuAction:(NSMenuItem *)sender;
+@end
+
+@implementation PSRichListModel
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)tableView {
+  return static_cast<NSInteger>(self.items.count);
+}
+
+- (CGFloat)tableView:(NSTableView *)tableView heightOfRow:(NSInteger)row {
+  if (self.style == PS_UI_RICH_LIST_SIDEBAR_COMPACT) {
+    return 28.0;
+  }
+  if (self.style == PS_UI_RICH_LIST_REPO_COMPACT) {
+    return 32.0;
+  }
+  return 56.0;
+}
+
+- (NSView *)tableView:(NSTableView *)tableView viewForTableColumn:(NSTableColumn *)tableColumn row:(NSInteger)row {
+  if (row < 0 || static_cast<NSUInteger>(row) >= self.items.count) {
+    return nil;
+  }
+  PSRichListItemObj *item = self.items[static_cast<NSUInteger>(row)];
+  NSTableCellView *cell = [[NSTableCellView alloc] initWithFrame:NSZeroRect];
+  cell.translatesAutoresizingMaskIntoConstraints = NO;
+
+  NSColor *dotColor = nil;
+  if (item.colorHex.length > 0 && parseHexColor(item.colorHex.UTF8String, &dotColor) && dotColor != nil) {
+    // parsed successfully
+  } else {
+    dotColor = NSColor.tertiaryLabelColor;
+  }
+
+  const CGFloat dotSize = (self.style == PS_UI_RICH_LIST_WORKSPACE_2LINE) ? 10.0 : 8.0;
+  NSView *dot = [[NSView alloc] initWithFrame:NSZeroRect];
+  dot.translatesAutoresizingMaskIntoConstraints = NO;
+  dot.wantsLayer = YES;
+  dot.layer.cornerRadius = dotSize / 2.0;
+  dot.layer.backgroundColor = dotColor.CGColor;
+  [cell addSubview:dot];
+
+  if (self.style == PS_UI_RICH_LIST_WORKSPACE_2LINE) {
+    NSTextField *titleLabel = [NSTextField labelWithString:item.title ?: @""];
+    titleLabel.font = [NSFont systemFontOfSize:13 weight:NSFontWeightSemibold];
+    titleLabel.textColor = NSColor.labelColor;
+    titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+    titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    [titleLabel setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow
+                                         forOrientation:NSLayoutConstraintOrientationHorizontal];
+
+    NSTextField *subtitleLabel = [NSTextField labelWithString:item.subtitle ?: @""];
+    subtitleLabel.font = [NSFont systemFontOfSize:12 weight:NSFontWeightRegular];
+    subtitleLabel.textColor = NSColor.secondaryLabelColor;
+    subtitleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+    subtitleLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    [subtitleLabel setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow - 5
+                                            forOrientation:NSLayoutConstraintOrientationHorizontal];
+
+    NSTextField *badgeLabel = [NSTextField labelWithString:item.badge ?: @""];
+    badgeLabel.font = [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightMedium];
+    badgeLabel.textColor = NSColor.secondaryLabelColor;
+    badgeLabel.alignment = NSTextAlignmentRight;
+    badgeLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    [badgeLabel setContentHuggingPriority:NSLayoutPriorityRequired
+                           forOrientation:NSLayoutConstraintOrientationHorizontal];
+    [badgeLabel setContentCompressionResistancePriority:NSLayoutPriorityRequired
+                                         forOrientation:NSLayoutConstraintOrientationHorizontal];
+
+    NSTextField *metaLabel = [NSTextField labelWithString:item.meta ?: @""];
+    metaLabel.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
+    metaLabel.textColor = NSColor.secondaryLabelColor;
+    metaLabel.lineBreakMode = NSLineBreakByTruncatingMiddle;
+    metaLabel.translatesAutoresizingMaskIntoConstraints = NO;
+
+    [cell addSubview:titleLabel];
+    [cell addSubview:subtitleLabel];
+    [cell addSubview:badgeLabel];
+    [cell addSubview:metaLabel];
+    cell.textField = titleLabel;
+
+    [NSLayoutConstraint activateConstraints:@[
+      [dot.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor constant:12],
+      [dot.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
+      [dot.widthAnchor constraintEqualToConstant:dotSize],
+      [dot.heightAnchor constraintEqualToConstant:dotSize],
+
+      [titleLabel.leadingAnchor constraintEqualToAnchor:dot.trailingAnchor constant:10],
+      [titleLabel.topAnchor constraintEqualToAnchor:cell.topAnchor constant:9],
+
+      [subtitleLabel.leadingAnchor constraintEqualToAnchor:titleLabel.trailingAnchor constant:8],
+      [subtitleLabel.firstBaselineAnchor constraintEqualToAnchor:titleLabel.firstBaselineAnchor],
+      [subtitleLabel.trailingAnchor constraintLessThanOrEqualToAnchor:badgeLabel.leadingAnchor constant:-8],
+
+      [badgeLabel.trailingAnchor constraintEqualToAnchor:cell.trailingAnchor constant:-12],
+      [badgeLabel.firstBaselineAnchor constraintEqualToAnchor:titleLabel.firstBaselineAnchor],
+
+      [metaLabel.leadingAnchor constraintEqualToAnchor:titleLabel.leadingAnchor],
+      [metaLabel.trailingAnchor constraintEqualToAnchor:cell.trailingAnchor constant:-12],
+      [metaLabel.topAnchor constraintEqualToAnchor:titleLabel.bottomAnchor constant:4],
+    ]];
+  } else if (self.style == PS_UI_RICH_LIST_SIDEBAR_COMPACT) {
+    NSTextField *titleLabel = [NSTextField labelWithString:item.title ?: @""];
+    titleLabel.font = [NSFont systemFontOfSize:13 weight:NSFontWeightRegular];
+    titleLabel.textColor = NSColor.labelColor;
+    titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+    titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    [titleLabel setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow
+                                         forOrientation:NSLayoutConstraintOrientationHorizontal];
+
+    NSTextField *badgeLabel = [NSTextField labelWithString:item.badge ?: @""];
+    badgeLabel.font = [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightSemibold];
+    badgeLabel.textColor = NSColor.secondaryLabelColor;
+    badgeLabel.alignment = NSTextAlignmentCenter;
+    badgeLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    [badgeLabel setContentHuggingPriority:NSLayoutPriorityRequired
+                           forOrientation:NSLayoutConstraintOrientationHorizontal];
+    [badgeLabel setContentCompressionResistancePriority:NSLayoutPriorityRequired
+                                         forOrientation:NSLayoutConstraintOrientationHorizontal];
+    if (item.badge.length > 0) {
+      badgeLabel.wantsLayer = YES;
+      badgeLabel.layer.cornerRadius = 7.0;
+      badgeLabel.layer.backgroundColor = [NSColor.labelColor colorWithAlphaComponent:0.08].CGColor;
+    }
+
+    [cell addSubview:titleLabel];
+    [cell addSubview:badgeLabel];
+    cell.textField = titleLabel;
+
+    [NSLayoutConstraint activateConstraints:@[
+      [dot.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor constant:10],
+      [dot.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
+      [dot.widthAnchor constraintEqualToConstant:dotSize],
+      [dot.heightAnchor constraintEqualToConstant:dotSize],
+
+      [titleLabel.leadingAnchor constraintEqualToAnchor:dot.trailingAnchor constant:8],
+      [titleLabel.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
+      [titleLabel.trailingAnchor constraintLessThanOrEqualToAnchor:badgeLabel.leadingAnchor constant:-8],
+
+      [badgeLabel.trailingAnchor constraintEqualToAnchor:cell.trailingAnchor constant:-10],
+      [badgeLabel.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
+      [badgeLabel.widthAnchor constraintGreaterThanOrEqualToConstant:item.badge.length > 0 ? 22.0 : 0.0],
+    ]];
+  } else {
+    // PS_UI_RICH_LIST_REPO_COMPACT (32pt)
+    NSTextField *titleLabel = [NSTextField labelWithString:item.title ?: @""];
+    titleLabel.font = [NSFont monospacedSystemFontOfSize:12 weight:NSFontWeightMedium];
+    titleLabel.textColor = NSColor.labelColor;
+    titleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+    titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    [titleLabel setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow
+                                         forOrientation:NSLayoutConstraintOrientationHorizontal];
+
+    NSTextField *subtitleLabel = [NSTextField labelWithString:item.subtitle ?: @""];
+    subtitleLabel.font = [NSFont systemFontOfSize:11 weight:NSFontWeightRegular];
+    subtitleLabel.textColor = NSColor.secondaryLabelColor;
+    subtitleLabel.lineBreakMode = NSLineBreakByTruncatingTail;
+    subtitleLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    [subtitleLabel setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow - 5
+                                            forOrientation:NSLayoutConstraintOrientationHorizontal];
+
+    NSTextField *badgeLabel = [NSTextField labelWithString:item.badge ?: @""];
+    badgeLabel.font = [NSFont monospacedDigitSystemFontOfSize:11 weight:NSFontWeightRegular];
+    badgeLabel.textColor = NSColor.secondaryLabelColor;
+    badgeLabel.alignment = NSTextAlignmentRight;
+    badgeLabel.translatesAutoresizingMaskIntoConstraints = NO;
+    [badgeLabel setContentHuggingPriority:NSLayoutPriorityRequired
+                           forOrientation:NSLayoutConstraintOrientationHorizontal];
+    [badgeLabel setContentCompressionResistancePriority:NSLayoutPriorityRequired
+                                         forOrientation:NSLayoutConstraintOrientationHorizontal];
+
+    [cell addSubview:titleLabel];
+    [cell addSubview:subtitleLabel];
+    [cell addSubview:badgeLabel];
+    cell.textField = titleLabel;
+
+    [NSLayoutConstraint activateConstraints:@[
+      [dot.leadingAnchor constraintEqualToAnchor:cell.leadingAnchor constant:10],
+      [dot.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
+      [dot.widthAnchor constraintEqualToConstant:dotSize],
+      [dot.heightAnchor constraintEqualToConstant:dotSize],
+
+      [titleLabel.leadingAnchor constraintEqualToAnchor:dot.trailingAnchor constant:8],
+      [titleLabel.centerYAnchor constraintEqualToAnchor:cell.centerYAnchor],
+
+      [subtitleLabel.leadingAnchor constraintEqualToAnchor:titleLabel.trailingAnchor constant:8],
+      [subtitleLabel.firstBaselineAnchor constraintEqualToAnchor:titleLabel.firstBaselineAnchor],
+      [subtitleLabel.trailingAnchor constraintLessThanOrEqualToAnchor:badgeLabel.leadingAnchor constant:-8],
+
+      [badgeLabel.trailingAnchor constraintEqualToAnchor:cell.trailingAnchor constant:-10],
+      [badgeLabel.firstBaselineAnchor constraintEqualToAnchor:titleLabel.firstBaselineAnchor],
+    ]];
+  }
+  return cell;
+}
+
+- (void)tableViewSelectionDidChange:(NSNotification *)notification {
+  if (self.quiet) {
+    return;
+  }
+  const NSInteger row = self.table.selectedRow;
+  std::string itemId;
+  if (row >= 0 && static_cast<NSUInteger>(row) < self.items.count) {
+    const char *utf8 = self.items[static_cast<NSUInteger>(row)].itemId.UTF8String;
+    if (utf8 != nullptr) {
+      itemId = utf8;
+    }
+  }
+  enqueue(PS_UI_EVENT_TABLE_SELECTION_CHANGED, windowOfControl(self.handle), self.handle, 0, std::move(itemId));
+}
+
+- (void)rowDoubleClicked:(id)sender {
+  NSInteger row = self.table.clickedRow;
+  if (row < 0) {
+    row = self.table.selectedRow;
+  }
+  if (row < 0 || static_cast<NSUInteger>(row) >= self.items.count) {
+    return;
+  }
+  const char *utf8 = self.items[static_cast<NSUInteger>(row)].itemId.UTF8String;
+  enqueue(PS_UI_EVENT_TABLE_ROW_ACTIVATED, windowOfControl(self.handle), self.handle, 0, utf8 != nullptr ? utf8 : "");
+}
+
+- (void)menuNeedsUpdate:(NSMenu *)menu {
+  [menu removeAllItems];
+  const NSInteger row = self.table.clickedRow;
+  self.clickedRow = row;
+  if (row < 0 || static_cast<NSUInteger>(row) >= self.items.count || self.contextMenuItems.count == 0) {
+    return;
+  }
+  for (NSArray<NSString *> *pair in self.contextMenuItems) {
+    if (pair.count < 2) {
+      continue;
+    }
+    NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:pair[1]
+                                                  action:@selector(contextMenuAction:)
+                                           keyEquivalent:@""];
+    item.target = self;
+    item.representedObject = pair[0];
+    [menu addItem:item];
+  }
+}
+
+- (void)contextMenuAction:(NSMenuItem *)sender {
+  if (self.clickedRow < 0 || static_cast<NSUInteger>(self.clickedRow) >= self.items.count) {
+    return;
+  }
+  NSString *rowId = self.items[static_cast<NSUInteger>(self.clickedRow)].itemId;
+  NSString *itemId = sender.representedObject;
+  std::string payload = (rowId.UTF8String != nullptr ? rowId.UTF8String : "");
+  payload.push_back('\x1F');
+  payload += (itemId.UTF8String != nullptr ? itemId.UTF8String : "");
+  enqueue(PS_UI_EVENT_TABLE_CONTEXT_MENU, windowOfControl(self.handle), self.handle, 0, std::move(payload));
+}
+@end
+
+// Segment entry and custom view for ps_ui_segmented_bar_create.
+@interface PSSegmentEntry : NSObject
+@property(nonatomic) double weight;
+@property(nonatomic, strong) NSColor *color;
+@property(nonatomic, copy) NSString *tooltip;
+@end
+
+@implementation PSSegmentEntry
+@end
+
+@interface PSSegmentedBarView : NSView
+@property(nonatomic, strong) NSMutableArray<PSSegmentEntry *> *segments;
+@end
+
+@implementation PSSegmentedBarView
+- (void)drawRect:(NSRect)dirtyRect {
+  [super drawRect:dirtyRect];
+  const NSRect bounds = self.bounds;
+  if (bounds.size.width <= 0 || bounds.size.height <= 0) {
+    return;
+  }
+  const CGFloat radius = bounds.size.height / 2.0;
+  NSBezierPath *track = [NSBezierPath bezierPathWithRoundedRect:bounds xRadius:radius yRadius:radius];
+  [NSGraphicsContext saveGraphicsState];
+  [track addClip];
+  [[NSColor.labelColor colorWithAlphaComponent:0.12] setFill];
+  [track fill];
+
+  double total = 0.0;
+  for (PSSegmentEntry *seg in self.segments) {
+    if (seg.weight > 0.0) {
+      total += seg.weight;
+    }
+  }
+  if (total > 0.0) {
+    const CGFloat gap = 1.5;
+    const NSUInteger count = self.segments.count;
+    const CGFloat usableWidth = MAX(0.0, bounds.size.width - gap * (count > 1 ? (count - 1) : 0));
+    CGFloat x = 0.0;
+    const CGFloat segRadius = MIN(3.0, radius);
+    for (NSUInteger i = 0; i < count; ++i) {
+      PSSegmentEntry *seg = self.segments[i];
+      const CGFloat w = (i + 1 == count) ? MAX(0.0, bounds.size.width - x)
+                                         : (usableWidth * (seg.weight / total));
+      if (w > 0.5) {
+        NSRect segRect = NSMakeRect(x, 0, w, bounds.size.height);
+        NSBezierPath *segPath = [NSBezierPath bezierPathWithRoundedRect:segRect xRadius:segRadius yRadius:segRadius];
+        [(seg.color ?: NSColor.controlAccentColor) setFill];
+        [segPath fill];
+      }
+      x += w + gap;
+    }
+  }
+  [NSGraphicsContext restoreGraphicsState];
+}
+@end
+
+// Delegate for scrollable multi-line NSTextView text areas.
+@interface PSTextAreaDelegate : NSObject <NSTextViewDelegate>
+@property(nonatomic) uint64_t handle;
+@property(nonatomic) BOOL quiet;
+@property(nonatomic, weak) NSTextView *textView;
+@end
+
+@implementation PSTextAreaDelegate
+- (void)textDidChange:(NSNotification *)notification {
+  if (self.quiet || self.textView == nil) {
+    return;
+  }
+  const char *utf8 = self.textView.string.UTF8String;
+  enqueue(PS_UI_EVENT_TEXT_FIELD_CHANGED, windowOfControl(self.handle), self.handle, 0, utf8 != nullptr ? utf8 : "");
 }
 @end
 
@@ -4083,6 +4591,17 @@ bool ps_ui_window_set_edited(uint64_t window, bool edited) {
 // be invisible; PRIMESTRUCT_UI_SHOW_WINDOWS=1 shows the windows on purpose.)
 static void presentWindow(NSWindow *w) {
   if (!state().snapshotPath.empty()) {
+    const char *snapWEnv = std::getenv("PRIMESTRUCT_UI_SNAPSHOT_WIDTH");
+    const char *snapHEnv = std::getenv("PRIMESTRUCT_UI_SNAPSHOT_HEIGHT");
+    const int snapW = (snapWEnv != nullptr && *snapWEnv != '\0') ? std::atoi(snapWEnv) : 0;
+    const int snapH = (snapHEnv != nullptr && *snapHEnv != '\0') ? std::atoi(snapHEnv) : 0;
+    if (snapW > 0 || snapH > 0) {
+      const NSRect contentRect = [w contentRectForFrameRect:w.frame];
+      const NSSize target = NSMakeSize(snapW > 0 ? snapW : contentRect.size.width,
+                                       snapH > 0 ? snapH : contentRect.size.height);
+      [w setContentSize:target];
+      [w layoutIfNeeded];
+    }
     prepareSnapshotWindow(w);
     if (state().snapshotMenu.empty()) {
       // Ordered in (so it lays out and draws) without becoming key: the user's keyboard stays where it is. The
@@ -4981,7 +5500,7 @@ bool ps_ui_window_set_toolbar(uint64_t window, uint64_t toolbar) {
     delegate.windowHandle = window;
     bar.delegate = delegate;
     objc_setAssociatedObject(bar, "ps.toolbar.delegate", delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    bar.displayMode = NSToolbarDisplayModeIconOnly;
+    bar.displayMode = NSToolbarDisplayModeIconAndLabel;
     bar.allowsUserCustomization = NO;
     w.toolbar = bar;
     s.windowToolbars[window] = bar;
@@ -6825,6 +7344,642 @@ bool ps_ui_progress_stop(uint64_t progress) {
     return false;
   }
   [(NSProgressIndicator *)info->view stopAnimation:nil];
+  return true;
+}
+
+// ---- fluid Auto Layout containers -------------------------------------------------------------------------
+
+uint64_t ps_ui_pane_split_create(uint64_t parent, bool vertical) {
+  requireOwnerThread("ps_ui_pane_split_create");
+  if (!usable() || !validWidgetParent(parent)) {
+    return 0;
+  }
+  NSSplitView *split = [[NSSplitView alloc] initWithFrame:NSZeroRect];
+  split.vertical = vertical ? YES : NO;
+  split.dividerStyle = NSSplitViewDividerStyleThin;
+  split.translatesAutoresizingMaskIntoConstraints = NO;
+  const uint64_t handle = createControl(ControlInfo::Kind::PaneSplit, split);
+  state().controls[handle].vertical = vertical;
+  attachWidgetToParent(handle, parent);
+  return handle;
+}
+
+uint64_t ps_ui_pane_split_add_pane(uint64_t split,
+                                   int32_t minSize,
+                                   int32_t idealSize,
+                                   int32_t holdingPriority,
+                                   bool vibrantSidebar) {
+  requireOwnerThread("ps_ui_pane_split_add_pane");
+  ControlInfo *splitInfo = controlOfKind(split, ControlInfo::Kind::PaneSplit);
+  if (splitInfo == nullptr || minSize < 0 || idealSize < 0) {
+    return 0;
+  }
+  NSSplitView *splitView = (NSSplitView *)splitInfo->view;
+  NSView *pane = nil;
+  if (vibrantSidebar) {
+    NSVisualEffectView *fx = [[NSVisualEffectView alloc] initWithFrame:NSZeroRect];
+    fx.material = NSVisualEffectMaterialSidebar;
+    fx.blendingMode = NSVisualEffectBlendingModeBehindWindow;
+    fx.state = NSVisualEffectStateFollowsWindowActiveState;
+    pane = fx;
+  } else {
+    pane = [[NSView alloc] initWithFrame:NSZeroRect];
+  }
+  pane.translatesAutoresizingMaskIntoConstraints = NO;
+  const NSInteger index = static_cast<NSInteger>(splitView.arrangedSubviews.count);
+  [splitView addArrangedSubview:pane];
+  const NSLayoutPriority clampedHold =
+      static_cast<NSLayoutPriority>(std::clamp<int32_t>(holdingPriority, 1, 1000));
+  [splitView setHoldingPriority:clampedHold forSubviewAtIndex:index];
+
+  if (splitInfo->vertical) {
+    if (minSize > 0) {
+      [pane.widthAnchor constraintGreaterThanOrEqualToConstant:minSize].active = YES;
+    }
+    if (idealSize > 0) {
+      NSLayoutConstraint *ideal = [pane.widthAnchor constraintEqualToConstant:idealSize];
+      ideal.priority = (holdingPriority > 250) ? 245.0f : 220.0f;
+      ideal.active = YES;
+    }
+  } else {
+    if (minSize > 0) {
+      [pane.heightAnchor constraintGreaterThanOrEqualToConstant:minSize].active = YES;
+    }
+    if (idealSize > 0) {
+      NSLayoutConstraint *ideal = [pane.heightAnchor constraintEqualToConstant:idealSize];
+      ideal.priority = (holdingPriority > 250) ? 245.0f : 220.0f;
+      ideal.active = YES;
+    }
+  }
+
+  const uint64_t handle = createControl(ControlInfo::Kind::Pane, pane);
+  state().controls[handle].parent = split;
+  return handle;
+}
+
+uint64_t ps_ui_vstack_create(uint64_t parent, int32_t spacing, int32_t padding) {
+  requireOwnerThread("ps_ui_vstack_create");
+  if (!usable() || !validWidgetParent(parent) || spacing < 0 || padding < 0) {
+    return 0;
+  }
+  NSStackView *stack = [[NSStackView alloc] initWithFrame:NSZeroRect];
+  stack.orientation = NSUserInterfaceLayoutOrientationVertical;
+  stack.alignment = NSLayoutAttributeLeading;
+  stack.spacing = spacing;
+  stack.edgeInsets = NSEdgeInsetsMake(padding, padding, padding, padding);
+  stack.detachesHiddenViews = YES;
+  stack.translatesAutoresizingMaskIntoConstraints = NO;
+  [stack setHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+  [stack setHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationVertical];
+  const uint64_t handle = createControl(ControlInfo::Kind::VStack, stack);
+  attachWidgetToParent(handle, parent);
+  return handle;
+}
+
+uint64_t ps_ui_hstack_create(uint64_t parent, int32_t spacing, int32_t padding) {
+  requireOwnerThread("ps_ui_hstack_create");
+  if (!usable() || !validWidgetParent(parent) || spacing < 0 || padding < 0) {
+    return 0;
+  }
+  NSStackView *stack = [[NSStackView alloc] initWithFrame:NSZeroRect];
+  stack.orientation = NSUserInterfaceLayoutOrientationHorizontal;
+  stack.alignment = NSLayoutAttributeCenterY;
+  stack.spacing = spacing;
+  stack.edgeInsets = NSEdgeInsetsMake(padding, padding, padding, padding);
+  stack.detachesHiddenViews = YES;
+  stack.translatesAutoresizingMaskIntoConstraints = NO;
+  [stack setHuggingPriority:NSLayoutPriorityDefaultLow forOrientation:NSLayoutConstraintOrientationHorizontal];
+  [stack setHuggingPriority:NSLayoutPriorityDefaultHigh forOrientation:NSLayoutConstraintOrientationVertical];
+  const uint64_t handle = createControl(ControlInfo::Kind::HStack, stack);
+  attachWidgetToParent(handle, parent);
+  return handle;
+}
+
+uint64_t ps_ui_spacer_create(uint64_t parent) {
+  requireOwnerThread("ps_ui_spacer_create");
+  if (!usable() || !validWidgetParent(parent)) {
+    return 0;
+  }
+  NSView *spacer = [[NSView alloc] initWithFrame:NSZeroRect];
+  spacer.translatesAutoresizingMaskIntoConstraints = NO;
+  [spacer setContentHuggingPriority:NSLayoutPriorityDefaultLow - 10
+                     forOrientation:NSLayoutConstraintOrientationHorizontal];
+  [spacer setContentHuggingPriority:NSLayoutPriorityDefaultLow - 10
+                     forOrientation:NSLayoutConstraintOrientationVertical];
+  [spacer setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow - 10
+                                   forOrientation:NSLayoutConstraintOrientationHorizontal];
+  [spacer setContentCompressionResistancePriority:NSLayoutPriorityDefaultLow - 10
+                                   forOrientation:NSLayoutConstraintOrientationVertical];
+  const uint64_t handle = createControl(ControlInfo::Kind::Spacer, spacer);
+  attachWidgetToParent(handle, parent);
+  return handle;
+}
+
+uint64_t ps_ui_divider_create(uint64_t parent, bool vertical) {
+  requireOwnerThread("ps_ui_divider_create");
+  if (!usable() || !validWidgetParent(parent)) {
+    return 0;
+  }
+  NSBox *box = [[NSBox alloc] initWithFrame:NSZeroRect];
+  box.boxType = NSBoxSeparator;
+  box.translatesAutoresizingMaskIntoConstraints = NO;
+  if (vertical) {
+    [box.widthAnchor constraintEqualToConstant:1.0].active = YES;
+  } else {
+    [box.heightAnchor constraintEqualToConstant:1.0].active = YES;
+  }
+  const uint64_t handle = createControl(ControlInfo::Kind::Divider, box);
+  state().controls[handle].vertical = vertical;
+  attachWidgetToParent(handle, parent);
+  return handle;
+}
+
+uint64_t ps_ui_scroll_view_create(uint64_t parent) {
+  requireOwnerThread("ps_ui_scroll_view_create");
+  if (!usable() || !validWidgetParent(parent)) {
+    return 0;
+  }
+  NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSZeroRect];
+  scroll.hasVerticalScroller = YES;
+  scroll.hasHorizontalScroller = NO;
+  scroll.autohidesScrollers = YES;
+  scroll.drawsBackground = NO;
+  scroll.borderType = NSNoBorder;
+  scroll.translatesAutoresizingMaskIntoConstraints = NO;
+
+  PSFlippedStackView *doc = [[PSFlippedStackView alloc] initWithFrame:NSZeroRect];
+  doc.orientation = NSUserInterfaceLayoutOrientationVertical;
+  doc.alignment = NSLayoutAttributeLeading;
+  doc.spacing = 0;
+  doc.detachesHiddenViews = YES;
+  doc.translatesAutoresizingMaskIntoConstraints = NO;
+  scroll.documentView = doc;
+
+  [NSLayoutConstraint activateConstraints:@[
+    [doc.topAnchor constraintEqualToAnchor:scroll.contentView.topAnchor],
+    [doc.leadingAnchor constraintEqualToAnchor:scroll.contentView.leadingAnchor],
+    [doc.trailingAnchor constraintEqualToAnchor:scroll.contentView.trailingAnchor],
+  ]];
+
+  const uint64_t handle = createControl(ControlInfo::Kind::ScrollView, scroll);
+  state().controls[handle].model = doc;
+  attachWidgetToParent(handle, parent);
+  return handle;
+}
+
+bool ps_ui_container_add(uint64_t container, uint64_t childHandle) {
+  requireOwnerThread("ps_ui_container_add");
+  if (!usable() || container == 0 || childHandle == 0 || container == childHandle) {
+    return false;
+  }
+  ControlInfo *parent = controlInfo(container);
+  ControlInfo *child = controlInfo(childHandle);
+  if (parent == nullptr || child == nullptr) {
+    return false;
+  }
+  if (child->parent != 0 || child->ownerWindow != 0 || windowOfControl(childHandle) != 0) {
+    return false;
+  }
+  if (parent->kind != ControlInfo::Kind::Form && !isLayoutContainer(parent)) {
+    return false;
+  }
+  attachWidgetToParent(childHandle, container);
+  return true;
+}
+
+// ---- rich native list -------------------------------------------------------------------------------------
+
+extern "C++" {
+namespace {
+PSRichListModel *richListModel(uint64_t list) {
+  ControlInfo *info = controlOfKind(list, ControlInfo::Kind::RichList);
+  return info != nullptr ? (PSRichListModel *)info->model : nil;
+}
+} // namespace
+}
+
+uint64_t ps_ui_rich_list_create(uint64_t parent, int32_t style) {
+  requireOwnerThread("ps_ui_rich_list_create");
+  if (!usable() || !validWidgetParent(parent) || style < PS_UI_RICH_LIST_WORKSPACE_2LINE ||
+      style > PS_UI_RICH_LIST_REPO_COMPACT) {
+    return 0;
+  }
+  PSRichListModel *model = [[PSRichListModel alloc] init];
+  model.items = [NSMutableArray array];
+  model.contextMenuItems = [NSMutableArray array];
+  model.style = style;
+  model.clickedRow = -1;
+
+  NSTableView *table = [[NSTableView alloc] initWithFrame:NSZeroRect];
+  NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:@"main"];
+  column.editable = NO;
+  column.resizingMask = NSTableColumnAutoresizingMask;
+  [table addTableColumn:column];
+  table.headerView = nil;
+  table.allowsMultipleSelection = NO;
+  table.allowsEmptySelection = YES;
+  table.columnAutoresizingStyle = NSTableViewUniformColumnAutoresizingStyle;
+  table.intercellSpacing = NSMakeSize(0, 0);
+  if (style == PS_UI_RICH_LIST_SIDEBAR_COMPACT) {
+    table.backgroundColor = NSColor.clearColor;
+    if (@available(macOS 11.0, *)) {
+      table.style = NSTableViewStyleSourceList;
+    }
+  } else {
+    table.usesAlternatingRowBackgroundColors = NO;
+    table.gridStyleMask = NSTableViewSolidHorizontalGridLineMask;
+    table.gridColor = [NSColor.separatorColor colorWithAlphaComponent:0.5];
+  }
+  table.dataSource = model;
+  table.delegate = model;
+  table.target = model;
+  table.doubleAction = @selector(rowDoubleClicked:);
+
+  NSMenu *contextMenu = [[NSMenu alloc] initWithTitle:@""];
+  contextMenu.delegate = model;
+  table.menu = contextMenu;
+  model.table = table;
+
+  NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSZeroRect];
+  scroll.documentView = table;
+  scroll.hasVerticalScroller = YES;
+  scroll.hasHorizontalScroller = NO;
+  scroll.autohidesScrollers = YES;
+  scroll.borderType = NSNoBorder;
+  scroll.drawsBackground = (style != PS_UI_RICH_LIST_SIDEBAR_COMPACT);
+  scroll.translatesAutoresizingMaskIntoConstraints = NO;
+
+  const uint64_t handle = createControl(ControlInfo::Kind::RichList, scroll);
+  model.handle = handle;
+  state().controls[handle].model = model;
+  attachWidgetToParent(handle, parent);
+  return handle;
+}
+
+bool ps_ui_rich_list_clear(uint64_t list) {
+  requireOwnerThread("ps_ui_rich_list_clear");
+  PSRichListModel *model = richListModel(list);
+  if (model == nil) {
+    return false;
+  }
+  model.quiet = YES;
+  [model.items removeAllObjects];
+  [model.table deselectAll:nil];
+  [model.table reloadData];
+  model.quiet = NO;
+  return true;
+}
+
+bool ps_ui_rich_list_add_item(uint64_t list,
+                              const char *itemId,
+                              const char *title,
+                              const char *subtitle,
+                              const char *meta,
+                              const char *badge,
+                              const char *colorHex) {
+  requireOwnerThread("ps_ui_rich_list_add_item");
+  PSRichListModel *model = richListModel(list);
+  if (model == nil || itemId == nullptr || title == nullptr) {
+    return false;
+  }
+  PSRichListItemObj *item = [[PSRichListItemObj alloc] init];
+  item.itemId = toNSString(itemId);
+  item.title = toNSString(title);
+  item.subtitle = toNSString(subtitle);
+  item.meta = toNSString(meta);
+  item.badge = toNSString(badge);
+  item.colorHex = toNSString(colorHex);
+  model.quiet = YES;
+  [model.items addObject:item];
+  [model.table reloadData];
+  model.quiet = NO;
+  return true;
+}
+
+const char *ps_ui_rich_list_selected_id(uint64_t list) {
+  requireOwnerThread("ps_ui_rich_list_selected_id");
+  State &s = state();
+  s.returnedText.clear();
+  PSRichListModel *model = richListModel(list);
+  if (model == nil) {
+    return s.returnedText.c_str();
+  }
+  const NSInteger row = model.table.selectedRow;
+  if (row >= 0 && static_cast<NSUInteger>(row) < model.items.count) {
+    const char *utf8 = model.items[static_cast<NSUInteger>(row)].itemId.UTF8String;
+    if (utf8 != nullptr) {
+      s.returnedText = utf8;
+    }
+  }
+  return s.returnedText.c_str();
+}
+
+bool ps_ui_rich_list_set_selected_id(uint64_t list, const char *itemId) {
+  requireOwnerThread("ps_ui_rich_list_set_selected_id");
+  PSRichListModel *model = richListModel(list);
+  if (model == nil || itemId == nullptr) {
+    return false;
+  }
+  if (*itemId == '\0') {
+    model.quiet = YES;
+    [model.table deselectAll:nil];
+    model.quiet = NO;
+    return true;
+  }
+  NSString *target = toNSString(itemId);
+  NSUInteger found = NSNotFound;
+  for (NSUInteger i = 0; i < model.items.count; ++i) {
+    if ([model.items[i].itemId isEqualToString:target]) {
+      found = i;
+      break;
+    }
+  }
+  if (found == NSNotFound) {
+    return false;
+  }
+  model.quiet = YES;
+  [model.table selectRowIndexes:[NSIndexSet indexSetWithIndex:found] byExtendingSelection:NO];
+  [model.table scrollRowToVisible:static_cast<NSInteger>(found)];
+  model.quiet = NO;
+  return true;
+}
+
+bool ps_ui_rich_list_set_context_menu(uint64_t list, const char *itemsUs) {
+  requireOwnerThread("ps_ui_rich_list_set_context_menu");
+  PSRichListModel *model = richListModel(list);
+  if (model == nil || itemsUs == nullptr) {
+    return false;
+  }
+  [model.contextMenuItems removeAllObjects];
+  for (const std::string &entry : splitUs(itemsUs)) {
+    const size_t tab = entry.find('\t');
+    if (tab == std::string::npos || tab == 0 || tab + 1 >= entry.size()) {
+      continue;
+    }
+    NSString *itemId = toNSString(entry.substr(0, tab).c_str());
+    NSString *label = toNSString(entry.substr(tab + 1).c_str());
+    [model.contextMenuItems addObject:@[ itemId, label ]];
+  }
+  return true;
+}
+
+// ---- segmented storage bar --------------------------------------------------------------------------------
+
+uint64_t ps_ui_segmented_bar_create(uint64_t parent, int32_t height) {
+  requireOwnerThread("ps_ui_segmented_bar_create");
+  if (!usable() || !validWidgetParent(parent) || height <= 0) {
+    return 0;
+  }
+  PSSegmentedBarView *bar = [[PSSegmentedBarView alloc] initWithFrame:NSZeroRect];
+  bar.segments = [NSMutableArray array];
+  bar.translatesAutoresizingMaskIntoConstraints = NO;
+  [bar.heightAnchor constraintEqualToConstant:height].active = YES;
+  const uint64_t handle = createControl(ControlInfo::Kind::SegmentedBar, bar);
+  attachWidgetToParent(handle, parent);
+  return handle;
+}
+
+bool ps_ui_segmented_bar_set_segments(uint64_t bar, const char *segmentsUs) {
+  requireOwnerThread("ps_ui_segmented_bar_set_segments");
+  ControlInfo *info = controlOfKind(bar, ControlInfo::Kind::SegmentedBar);
+  if (info == nullptr || segmentsUs == nullptr) {
+    return false;
+  }
+  PSSegmentedBarView *view = (PSSegmentedBarView *)info->view;
+  [view.segments removeAllObjects];
+  NSMutableArray<NSString *> *tips = [NSMutableArray array];
+  for (const std::string &entry : splitUs(segmentsUs)) {
+    const size_t t1 = entry.find('\t');
+    if (t1 == std::string::npos) {
+      continue;
+    }
+    const size_t t2 = entry.find('\t', t1 + 1);
+    const double weight = std::strtod(entry.substr(0, t1).c_str(), nullptr);
+    if (!std::isfinite(weight) || weight <= 0.0) {
+      continue;
+    }
+    const std::string colorStr =
+        (t2 == std::string::npos) ? entry.substr(t1 + 1) : entry.substr(t1 + 1, t2 - t1 - 1);
+    const std::string tipStr = (t2 == std::string::npos) ? std::string() : entry.substr(t2 + 1);
+    NSColor *parsed = nil;
+    parseHexColor(colorStr.c_str(), &parsed);
+    PSSegmentEntry *seg = [[PSSegmentEntry alloc] init];
+    seg.weight = weight;
+    seg.color = parsed ?: NSColor.controlAccentColor;
+    seg.tooltip = toNSString(tipStr.c_str());
+    [view.segments addObject:seg];
+    if (seg.tooltip.length > 0) {
+      [tips addObject:seg.tooltip];
+    }
+  }
+  view.toolTip = tips.count > 0 ? [tips componentsJoinedByString:@"  •  "] : nil;
+  [view setNeedsDisplay:YES];
+  return true;
+}
+
+// ---- control styling, visibility & text areas -------------------------------------------------------------
+
+bool ps_ui_label_set_style(uint64_t label, int32_t style) {
+  requireOwnerThread("ps_ui_label_set_style");
+  ControlInfo *info = controlOfKind(label, ControlInfo::Kind::Label);
+  if (info == nullptr || style < PS_UI_LABEL_BODY || style > PS_UI_LABEL_BADGE_PILL) {
+    return false;
+  }
+  NSTextField *field = (NSTextField *)info->view;
+  info->labelStyle = style;
+  field.alignment = NSTextAlignmentNatural;
+  field.drawsBackground = NO;
+  field.wantsLayer = NO;
+  switch (style) {
+  case PS_UI_LABEL_BODY:
+    field.font = [NSFont systemFontOfSize:13 weight:NSFontWeightRegular];
+    field.textColor = NSColor.labelColor;
+    break;
+  case PS_UI_LABEL_TITLE:
+    field.font = [NSFont systemFontOfSize:18 weight:NSFontWeightBold];
+    field.textColor = NSColor.labelColor;
+    break;
+  case PS_UI_LABEL_SECTION_HEADER:
+    field.font = [NSFont systemFontOfSize:11 weight:NSFontWeightSemibold];
+    field.textColor = NSColor.secondaryLabelColor;
+    field.stringValue = [field.stringValue uppercaseString];
+    break;
+  case PS_UI_LABEL_MUTED_CAPTION:
+    field.font = [NSFont systemFontOfSize:11 weight:NSFontWeightRegular];
+    field.textColor = NSColor.secondaryLabelColor;
+    break;
+  case PS_UI_LABEL_MONO_SMALL:
+    field.font = [NSFont monospacedSystemFontOfSize:11 weight:NSFontWeightRegular];
+    field.textColor = NSColor.secondaryLabelColor;
+    break;
+  case PS_UI_LABEL_BADGE_PILL:
+    field.font = [NSFont systemFontOfSize:11 weight:NSFontWeightSemibold];
+    field.textColor = NSColor.labelColor;
+    field.alignment = NSTextAlignmentCenter;
+    field.wantsLayer = YES;
+    field.layer.cornerRadius = 6.0;
+    field.layer.backgroundColor = [NSColor.controlAccentColor colorWithAlphaComponent:0.16].CGColor;
+    break;
+  default:
+    return false;
+  }
+  return true;
+}
+
+bool ps_ui_label_set_color(uint64_t label, const char *colorHex) {
+  requireOwnerThread("ps_ui_label_set_color");
+  ControlInfo *info = controlOfKind(label, ControlInfo::Kind::Label);
+  NSColor *parsed = nil;
+  if (info == nullptr || !parseHexColor(colorHex, &parsed)) {
+    return false;
+  }
+  NSTextField *field = (NSTextField *)info->view;
+  field.textColor = parsed != nil ? parsed : NSColor.labelColor;
+  return true;
+}
+
+bool ps_ui_button_set_style(uint64_t button, int32_t style) {
+  requireOwnerThread("ps_ui_button_set_style");
+  ControlInfo *info = controlOfKind(button, ControlInfo::Kind::Button);
+  if (info == nullptr || style < PS_UI_BUTTON_STANDARD || style > PS_UI_BUTTON_SUBTLE_BORDERLESS) {
+    return false;
+  }
+  NSButton *btn = (NSButton *)info->view;
+  switch (style) {
+  case PS_UI_BUTTON_STANDARD:
+    btn.bordered = YES;
+    btn.bezelStyle = NSBezelStyleRounded;
+    btn.bezelColor = nil;
+    btn.keyEquivalent = @"";
+    break;
+  case PS_UI_BUTTON_PRIMARY_ACCENT:
+    btn.bordered = YES;
+    btn.bezelStyle = NSBezelStyleRounded;
+    btn.bezelColor = NSColor.controlAccentColor;
+    btn.keyEquivalent = @"\r";
+    break;
+  case PS_UI_BUTTON_DESTRUCTIVE:
+    btn.bordered = YES;
+    btn.bezelStyle = NSBezelStyleRounded;
+    btn.bezelColor = NSColor.systemRedColor;
+    btn.keyEquivalent = @"";
+    break;
+  case PS_UI_BUTTON_SUBTLE_BORDERLESS:
+    btn.bordered = NO;
+    btn.bezelColor = nil;
+    btn.keyEquivalent = @"";
+    break;
+  default:
+    return false;
+  }
+  return true;
+}
+
+bool ps_ui_widget_set_tooltip(uint64_t widget, const char *tooltip) {
+  requireOwnerThread("ps_ui_widget_set_tooltip");
+  ControlInfo *info = usable() ? controlInfo(widget) : nullptr;
+  if (info == nullptr || tooltip == nullptr) {
+    return false;
+  }
+  NSString *tip = toNSString(tooltip);
+  info->view.toolTip = tip.length > 0 ? tip : nil;
+  return true;
+}
+
+bool ps_ui_widget_set_visible(uint64_t widget, bool visible) {
+  requireOwnerThread("ps_ui_widget_set_visible");
+  ControlInfo *info = usable() ? controlInfo(widget) : nullptr;
+  if (info == nullptr) {
+    return false;
+  }
+  info->view.hidden = visible ? NO : YES;
+  return true;
+}
+
+bool ps_ui_widget_set_enabled(uint64_t widget, bool enabled) {
+  requireOwnerThread("ps_ui_widget_set_enabled");
+  ControlInfo *info = usable() ? controlInfo(widget) : nullptr;
+  if (info == nullptr) {
+    return false;
+  }
+  if ([info->view isKindOfClass:[NSControl class]]) {
+    ((NSControl *)info->view).enabled = enabled ? YES : NO;
+  } else if (info->kind == ControlInfo::Kind::TextArea && info->model != nil) {
+    PSTextAreaDelegate *delegate = (PSTextAreaDelegate *)info->model;
+    delegate.textView.editable = enabled ? YES : NO;
+  }
+  return true;
+}
+
+uint64_t ps_ui_text_area_create(uint64_t parent, const char *placeholder, const char *initialText, int32_t height) {
+  requireOwnerThread("ps_ui_text_area_create");
+  if (!usable() || !validWidgetParent(parent) || height <= 0) {
+    return 0;
+  }
+  NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 0, 260, height)];
+  scroll.hasVerticalScroller = YES;
+  scroll.hasHorizontalScroller = NO;
+  scroll.autohidesScrollers = YES;
+  scroll.borderType = NSBezelBorder;
+  scroll.translatesAutoresizingMaskIntoConstraints = NO;
+  [scroll.heightAnchor constraintEqualToConstant:height].active = YES;
+
+  NSTextView *tv = [[NSTextView alloc] initWithFrame:NSMakeRect(0, 0, 260, height)];
+  tv.editable = YES;
+  tv.selectable = YES;
+  tv.richText = NO;
+  tv.automaticQuoteSubstitutionEnabled = NO;
+  tv.automaticDashSubstitutionEnabled = NO;
+  tv.font = [NSFont systemFontOfSize:13 weight:NSFontWeightRegular];
+  tv.textColor = NSColor.labelColor;
+  tv.minSize = NSMakeSize(0, height);
+  tv.maxSize = NSMakeSize(FLT_MAX, FLT_MAX);
+  tv.verticallyResizable = YES;
+  tv.horizontallyResizable = NO;
+  tv.autoresizingMask = NSViewWidthSizable;
+  tv.textContainer.widthTracksTextView = YES;
+  tv.textContainer.containerSize = NSMakeSize(260, FLT_MAX);
+  tv.string = toNSString(initialText);
+  if (placeholder != nullptr && *placeholder != '\0') {
+    scroll.toolTip = toNSString(placeholder);
+  }
+  scroll.documentView = tv;
+
+  PSTextAreaDelegate *delegate = [[PSTextAreaDelegate alloc] init];
+  delegate.textView = tv;
+  tv.delegate = delegate;
+
+  const uint64_t handle = createControl(ControlInfo::Kind::TextArea, scroll);
+  delegate.handle = handle;
+  state().controls[handle].model = delegate;
+  attachWidgetToParent(handle, parent);
+  return handle;
+}
+
+const char *ps_ui_text_area_get_text(uint64_t area) {
+  requireOwnerThread("ps_ui_text_area_get_text");
+  State &s = state();
+  ControlInfo *info = controlOfKind(area, ControlInfo::Kind::TextArea);
+  if (info == nullptr || info->model == nil) {
+    s.returnedText.clear();
+    return s.returnedText.c_str();
+  }
+  PSTextAreaDelegate *delegate = (PSTextAreaDelegate *)info->model;
+  const char *utf8 = delegate.textView.string.UTF8String;
+  s.returnedText = utf8 != nullptr ? utf8 : "";
+  return s.returnedText.c_str();
+}
+
+bool ps_ui_text_area_set_text(uint64_t area, const char *text) {
+  requireOwnerThread("ps_ui_text_area_set_text");
+  ControlInfo *info = controlOfKind(area, ControlInfo::Kind::TextArea);
+  if (info == nullptr || info->model == nil || text == nullptr) {
+    return false;
+  }
+  PSTextAreaDelegate *delegate = (PSTextAreaDelegate *)info->model;
+  delegate.quiet = YES;
+  delegate.textView.string = toNSString(text);
+  delegate.quiet = NO;
   return true;
 }
 

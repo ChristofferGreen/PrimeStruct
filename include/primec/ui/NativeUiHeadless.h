@@ -262,4 +262,16 @@ double progressValue(uint64_t progress);
 bool progressIndeterminate(uint64_t progress);
 bool progressAnimating(uint64_t progress);
 
+// Rich lists, segmented bars, text areas, and control styling/visibility inspection.
+int32_t richListItemCount(uint64_t list);
+std::string richListSelectedId(uint64_t list);
+int32_t segmentedBarSegmentCount(uint64_t bar);
+int32_t labelStyle(uint64_t label);
+std::string labelColor(uint64_t label);
+int32_t buttonStyle(uint64_t button);
+std::string widgetTooltip(uint64_t widget);
+bool widgetVisible(uint64_t widget);
+bool widgetEnabled(uint64_t widget);
+std::string textAreaText(uint64_t area);
+
 } // namespace primec::ui::headless

@@ -885,13 +885,105 @@ bool ps_ui_table_set_context_menu(uint64_t table, const char *itemsUs);
 
 /* Progress indicators ----------------------------------------------------- */
 
-/* A progress bar (`NSProgressIndicator`). `parent` is 0, a form, or a live window. */
+/* A progress bar (`NSProgressIndicator`). `parent` is 0, a form, a layout container, or a live window. */
 uint64_t ps_ui_progress_create(uint64_t parent, bool indeterminate);
 /* Sets the progress percentage in [0.0, 100.0] (clamped; false for NaN or bad handle). */
 bool ps_ui_progress_set_value(uint64_t progress, double percent);
 bool ps_ui_progress_set_indeterminate(uint64_t progress, bool indeterminate);
 bool ps_ui_progress_start(uint64_t progress);
 bool ps_ui_progress_stop(uint64_t progress);
+
+/* Fluid Auto Layout containers -------------------------------------------- */
+
+/* Multi-pane split view (`NSSplitView`). `vertical` true arranges panes side-by-side in columns. */
+uint64_t ps_ui_pane_split_create(uint64_t parent, bool vertical);
+/* Adds a pane to `split` and returns the pane widget handle. When `vibrantSidebar` is true, the pane
+ * uses a sidebar visual-effect material. `minSize` and `idealSize` are in points; `holdingPriority`
+ * controls resize resistance (higher holds its size while lower stretches). */
+uint64_t ps_ui_pane_split_add_pane(uint64_t split,
+                                   int32_t minSize,
+                                   int32_t idealSize,
+                                   int32_t holdingPriority,
+                                   bool vibrantSidebar);
+/* Vertical and horizontal Auto Layout stacks (`NSStackView`). */
+uint64_t ps_ui_vstack_create(uint64_t parent, int32_t spacing, int32_t padding);
+uint64_t ps_ui_hstack_create(uint64_t parent, int32_t spacing, int32_t padding);
+/* Flexible spacer view that expands to push siblings apart inside an HStack/VStack. */
+uint64_t ps_ui_spacer_create(uint64_t parent);
+/* Native separator line (`NSBoxSeparator`). `vertical` true draws a vertical divider. */
+uint64_t ps_ui_divider_create(uint64_t parent, bool vertical);
+/* Vertically scrolling container (`NSScrollView`) with a top-anchored width-matched vertical stack. */
+uint64_t ps_ui_scroll_view_create(uint64_t parent);
+/* Attaches an existing unparented widget (such as a label or button) to a VStack, HStack, ScrollView, Pane, or Form. */
+bool ps_ui_container_add(uint64_t container, uint64_t child);
+
+/* Rich native list -------------------------------------------------------- */
+
+/* Styles for ps_ui_rich_list_create. */
+enum {
+  PS_UI_RICH_LIST_WORKSPACE_2LINE = 0,
+  PS_UI_RICH_LIST_SIDEBAR_COMPACT = 1,
+  PS_UI_RICH_LIST_REPO_COMPACT = 2
+};
+
+/* View-based native list emitting PS_UI_EVENT_TABLE_SELECTION_CHANGED (22),
+ * PS_UI_EVENT_TABLE_ROW_ACTIVATED (23), and PS_UI_EVENT_TABLE_CONTEXT_MENU (24) with rowId = itemId. */
+uint64_t ps_ui_rich_list_create(uint64_t parent, int32_t style);
+bool ps_ui_rich_list_clear(uint64_t list);
+bool ps_ui_rich_list_add_item(uint64_t list,
+                              const char *itemId,
+                              const char *title,
+                              const char *subtitle,
+                              const char *meta,
+                              const char *badge,
+                              const char *colorHex);
+const char *ps_ui_rich_list_selected_id(uint64_t list);
+bool ps_ui_rich_list_set_selected_id(uint64_t list, const char *itemId);
+bool ps_ui_rich_list_set_context_menu(uint64_t list, const char *itemsUs);
+
+/* Segmented storage bar --------------------------------------------------- */
+
+/* Rounded-pill segmented bar of fixed `height` points. */
+uint64_t ps_ui_segmented_bar_create(uint64_t parent, int32_t height);
+/* `segmentsUs` is 0x1F-delimited `weight\tcolorHex\ttooltip` entries. */
+bool ps_ui_segmented_bar_set_segments(uint64_t bar, const char *segmentsUs);
+
+/* Control styling, visibility & text areas -------------------------------- */
+
+/* Styles for ps_ui_label_set_style. */
+enum {
+  PS_UI_LABEL_BODY = 0,
+  PS_UI_LABEL_TITLE = 1,
+  PS_UI_LABEL_SECTION_HEADER = 2,
+  PS_UI_LABEL_MUTED_CAPTION = 3,
+  PS_UI_LABEL_MONO_SMALL = 4,
+  PS_UI_LABEL_BADGE_PILL = 5
+};
+
+/* Styles for ps_ui_button_set_style. */
+enum {
+  PS_UI_BUTTON_STANDARD = 0,
+  PS_UI_BUTTON_PRIMARY_ACCENT = 1,
+  PS_UI_BUTTON_DESTRUCTIVE = 2,
+  PS_UI_BUTTON_SUBTLE_BORDERLESS = 3
+};
+
+bool ps_ui_label_set_style(uint64_t label, int32_t style);
+/* `#RRGGBB` (or `#RRGGBBAA`); empty string resets to default label color. */
+bool ps_ui_label_set_color(uint64_t label, const char *colorHex);
+bool ps_ui_button_set_style(uint64_t button, int32_t style);
+bool ps_ui_widget_set_tooltip(uint64_t widget, const char *tooltip);
+bool ps_ui_widget_set_visible(uint64_t widget, bool visible);
+bool ps_ui_widget_set_enabled(uint64_t widget, bool enabled);
+
+/* Bordered scrollable editable multi-line text area of fixed `height` points; edits emit
+ * PS_UI_EVENT_TEXT_FIELD_CHANGED. */
+uint64_t ps_ui_text_area_create(uint64_t parent,
+                                const char *placeholder,
+                                const char *initialText,
+                                int32_t height);
+const char *ps_ui_text_area_get_text(uint64_t area);
+bool ps_ui_text_area_set_text(uint64_t area, const char *text);
 
 #ifdef __cplusplus
 }

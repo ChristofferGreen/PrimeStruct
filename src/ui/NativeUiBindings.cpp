@@ -411,6 +411,80 @@ template <class Binder> void forEachBinding(Binder &&bindOne) {
   });
   bindOne("ps_ui_progress_start", [](uint64_t progress) { return ps_ui_progress_start(progress); });
   bindOne("ps_ui_progress_stop", [](uint64_t progress) { return ps_ui_progress_stop(progress); });
+
+  bindOne("ps_ui_pane_split_create",
+          [](uint64_t parent, bool vertical) { return ps_ui_pane_split_create(parent, vertical); });
+  bindOne("ps_ui_pane_split_add_pane",
+          [](uint64_t split, int32_t minSize, int32_t idealSize, int32_t holdingPriority, bool vibrantSidebar) {
+            return ps_ui_pane_split_add_pane(split, minSize, idealSize, holdingPriority, vibrantSidebar);
+          });
+  bindOne("ps_ui_vstack_create", [](uint64_t parent, int32_t spacing, int32_t padding) {
+    return ps_ui_vstack_create(parent, spacing, padding);
+  });
+  bindOne("ps_ui_hstack_create", [](uint64_t parent, int32_t spacing, int32_t padding) {
+    return ps_ui_hstack_create(parent, spacing, padding);
+  });
+  bindOne("ps_ui_spacer_create", [](uint64_t parent) { return ps_ui_spacer_create(parent); });
+  bindOne("ps_ui_divider_create", [](uint64_t parent, bool vertical) { return ps_ui_divider_create(parent, vertical); });
+  bindOne("ps_ui_scroll_view_create", [](uint64_t parent) { return ps_ui_scroll_view_create(parent); });
+  bindOne("ps_ui_container_add",
+          [](uint64_t container, uint64_t child) { return ps_ui_container_add(container, child); });
+
+  bindOne("ps_ui_rich_list_create", [](uint64_t parent, int32_t style) { return ps_ui_rich_list_create(parent, style); });
+  bindOne("ps_ui_rich_list_clear", [](uint64_t list) { return ps_ui_rich_list_clear(list); });
+  bindOne("ps_ui_rich_list_add_item",
+          [](uint64_t list,
+             embed::HostTextView itemId,
+             embed::HostTextView title,
+             embed::HostTextView subtitle,
+             embed::HostTextView meta,
+             embed::HostTextView badge,
+             embed::HostTextView colorHex) {
+            return ps_ui_rich_list_add_item(list,
+                                            text(itemId).c_str(),
+                                            text(title).c_str(),
+                                            text(subtitle).c_str(),
+                                            text(meta).c_str(),
+                                            text(badge).c_str(),
+                                            text(colorHex).c_str());
+          });
+  bindOne("ps_ui_rich_list_selected_id",
+          [](uint64_t list) { return embed::HostText(ps_ui_rich_list_selected_id(list)); });
+  bindOne("ps_ui_rich_list_set_selected_id", [](uint64_t list, embed::HostTextView itemId) {
+    return ps_ui_rich_list_set_selected_id(list, text(itemId).c_str());
+  });
+  bindOne("ps_ui_rich_list_set_context_menu", [](uint64_t list, embed::HostTextView itemsUs) {
+    return ps_ui_rich_list_set_context_menu(list, text(itemsUs).c_str());
+  });
+
+  bindOne("ps_ui_segmented_bar_create",
+          [](uint64_t parent, int32_t height) { return ps_ui_segmented_bar_create(parent, height); });
+  bindOne("ps_ui_segmented_bar_set_segments", [](uint64_t bar, embed::HostTextView segmentsUs) {
+    return ps_ui_segmented_bar_set_segments(bar, text(segmentsUs).c_str());
+  });
+
+  bindOne("ps_ui_label_set_style", [](uint64_t label, int32_t style) { return ps_ui_label_set_style(label, style); });
+  bindOne("ps_ui_label_set_color", [](uint64_t label, embed::HostTextView colorHex) {
+    return ps_ui_label_set_color(label, text(colorHex).c_str());
+  });
+  bindOne("ps_ui_button_set_style", [](uint64_t button, int32_t style) { return ps_ui_button_set_style(button, style); });
+  bindOne("ps_ui_widget_set_tooltip", [](uint64_t widget, embed::HostTextView tooltip) {
+    return ps_ui_widget_set_tooltip(widget, text(tooltip).c_str());
+  });
+  bindOne("ps_ui_widget_set_visible",
+          [](uint64_t widget, bool visible) { return ps_ui_widget_set_visible(widget, visible); });
+  bindOne("ps_ui_widget_set_enabled",
+          [](uint64_t widget, bool enabled) { return ps_ui_widget_set_enabled(widget, enabled); });
+
+  bindOne("ps_ui_text_area_create",
+          [](uint64_t parent, embed::HostTextView placeholder, embed::HostTextView initialText, int32_t height) {
+            return ps_ui_text_area_create(parent, text(placeholder).c_str(), text(initialText).c_str(), height);
+          });
+  bindOne("ps_ui_text_area_get_text",
+          [](uint64_t area) { return embed::HostText(ps_ui_text_area_get_text(area)); });
+  bindOne("ps_ui_text_area_set_text", [](uint64_t area, embed::HostTextView value) {
+    return ps_ui_text_area_set_text(area, text(value).c_str());
+  });
 }
 
 const char *typeName(embed::HostType type) {

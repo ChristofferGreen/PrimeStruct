@@ -162,7 +162,7 @@ main() {
 
 TEST_CASE("native ui bindings cover every ABI function once") {
   const auto signatures = primec::ui::nativeUiBindingSignatures();
-  CHECK(signatures.size() == 181);
+  CHECK(signatures.size() == 206);
   for (const char *expected :
        {"ps_ui_init(string) -> bool",
         "ps_ui_window_create(string, i32, i32) -> u64",
@@ -291,7 +291,32 @@ TEST_CASE("native ui bindings cover every ABI function once") {
         "ps_ui_progress_set_value(u64, f64) -> bool",
         "ps_ui_progress_set_indeterminate(u64, bool) -> bool",
         "ps_ui_progress_start(u64) -> bool",
-        "ps_ui_progress_stop(u64) -> bool"}) {
+        "ps_ui_progress_stop(u64) -> bool",
+        "ps_ui_pane_split_create(u64, bool) -> u64",
+        "ps_ui_pane_split_add_pane(u64, i32, i32, i32, bool) -> u64",
+        "ps_ui_vstack_create(u64, i32, i32) -> u64",
+        "ps_ui_hstack_create(u64, i32, i32) -> u64",
+        "ps_ui_spacer_create(u64) -> u64",
+        "ps_ui_divider_create(u64, bool) -> u64",
+        "ps_ui_scroll_view_create(u64) -> u64",
+        "ps_ui_container_add(u64, u64) -> bool",
+        "ps_ui_rich_list_create(u64, i32) -> u64",
+        "ps_ui_rich_list_clear(u64) -> bool",
+        "ps_ui_rich_list_add_item(u64, text, text, text, text, text, text) -> bool",
+        "ps_ui_rich_list_selected_id(u64) -> text",
+        "ps_ui_rich_list_set_selected_id(u64, text) -> bool",
+        "ps_ui_rich_list_set_context_menu(u64, text) -> bool",
+        "ps_ui_segmented_bar_create(u64, i32) -> u64",
+        "ps_ui_segmented_bar_set_segments(u64, text) -> bool",
+        "ps_ui_label_set_style(u64, i32) -> bool",
+        "ps_ui_label_set_color(u64, text) -> bool",
+        "ps_ui_button_set_style(u64, i32) -> bool",
+        "ps_ui_widget_set_tooltip(u64, text) -> bool",
+        "ps_ui_widget_set_visible(u64, bool) -> bool",
+        "ps_ui_widget_set_enabled(u64, bool) -> bool",
+        "ps_ui_text_area_create(u64, text, text, i32) -> u64",
+        "ps_ui_text_area_get_text(u64) -> text",
+        "ps_ui_text_area_set_text(u64, text) -> bool"}) {
     CHECK_MESSAGE(std::find(signatures.begin(), signatures.end(), expected) != signatures.end(),
                   expected);
   }

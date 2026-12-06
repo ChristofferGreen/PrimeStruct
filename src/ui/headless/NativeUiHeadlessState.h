@@ -45,10 +45,31 @@ struct Menu {
 
 // A label, check box, pop-up, form or tabs (the controls of a settings window).
 struct Control {
-  enum class Kind { Label, CheckBox, Popup, Form, Tabs, Button, List, TextField, SearchField, Table, Progress } kind =
-      Kind::Label;
-  std::string text;                // a label's text, a check box's title, a text/search field's value
-  std::string placeholder;         // a text/search field's placeholder
+  enum class Kind {
+    Label,
+    CheckBox,
+    Popup,
+    Form,
+    Tabs,
+    Button,
+    List,
+    TextField,
+    SearchField,
+    Table,
+    Progress,
+    PaneSplit,
+    Pane,
+    VStack,
+    HStack,
+    Spacer,
+    Divider,
+    ScrollView,
+    RichList,
+    SegmentedBar,
+    TextArea
+  } kind = Kind::Label;
+  std::string text;                // a label's text, a check box's title, a text/search field/area's value
+  std::string placeholder;         // a text/search field/area's placeholder
   bool checked = false;            // a check box
   std::vector<std::string> items;  // a pop-up's or a list's items
   std::set<int32_t> picked;        // a list's selected rows
@@ -72,6 +93,19 @@ struct Control {
     std::string id;
     std::string label;
   };
+  struct RichListItem {
+    std::string id;
+    std::string title;
+    std::string subtitle;
+    std::string meta;
+    std::string badge;
+    std::string colorHex;
+  };
+  struct Segment {
+    double weight = 0.0;
+    std::string colorHex;
+    std::string tooltip;
+  };
   std::vector<std::string> tableColumns;
   std::vector<TableRow> tableRows;
   std::string selectedRowId;
@@ -79,7 +113,25 @@ struct Control {
   double progressValue = 0.0;
   bool progressIndeterminate = false;
   bool progressAnimating = false;
-  uint64_t parent = 0;             // the form or tabs that holds it
+  bool vertical = false;
+  int32_t spacing = 0;
+  int32_t padding = 0;
+  int32_t minSize = 0;
+  int32_t idealSize = 0;
+  int32_t holdingPriority = 0;
+  bool vibrantSidebar = false;
+  int32_t height = 0;
+  std::vector<uint64_t> children;
+  int32_t richListStyle = 0;
+  std::vector<RichListItem> richListItems;
+  std::vector<Segment> segments;
+  int32_t labelStyle = 0;
+  std::string labelColor;
+  int32_t buttonStyle = 0;
+  std::string tooltip;
+  bool visible = true;
+  bool enabled = true;
+  uint64_t parent = 0;             // the form, tabs, or layout container that holds it
   uint64_t ownerWindow = 0;        // the window that owns it when created with parent = window
 };
 
@@ -800,8 +852,8 @@ inline bool deliverNextEvent() {
     }
     case Action::Kind::TextFieldChange: {
       Control *field = control(action.handle);
-      if (field != nullptr &&
-          (field->kind == Control::Kind::TextField || field->kind == Control::Kind::SearchField)) {
+      if (field != nullptr && (field->kind == Control::Kind::TextField || field->kind == Control::Kind::SearchField ||
+                               field->kind == Control::Kind::TextArea)) {
         field->text = action.text;
         setEvent(PS_UI_EVENT_TEXT_FIELD_CHANGED, windowOfControl(action.handle), action.handle, 0, field->text);
         return true;
@@ -819,15 +871,19 @@ inline bool deliverNextEvent() {
     }
     case Action::Kind::TableSelectRow: {
       Control *table = control(action.handle);
-      if (table != nullptr && table->kind == Control::Kind::Table) {
+      if (table != nullptr && (table->kind == Control::Kind::Table || table->kind == Control::Kind::RichList)) {
         if (action.text.empty()) {
           table->selectedRowId.clear();
           setEvent(PS_UI_EVENT_TABLE_SELECTION_CHANGED, windowOfControl(action.handle), action.handle, 0, "");
           return true;
         }
-        const auto found = std::find_if(table->tableRows.begin(), table->tableRows.end(),
-                                        [&](const Control::TableRow &r) { return r.id == action.text; });
-        if (found != table->tableRows.end()) {
+        const bool exists =
+            table->kind == Control::Kind::Table
+                ? std::any_of(table->tableRows.begin(), table->tableRows.end(),
+                              [&](const Control::TableRow &r) { return r.id == action.text; })
+                : std::any_of(table->richListItems.begin(), table->richListItems.end(),
+                              [&](const Control::RichListItem &r) { return r.id == action.text; });
+        if (exists) {
           table->selectedRowId = action.text;
           setEvent(PS_UI_EVENT_TABLE_SELECTION_CHANGED, windowOfControl(action.handle), action.handle, 0,
                    table->selectedRowId);
@@ -838,10 +894,14 @@ inline bool deliverNextEvent() {
     }
     case Action::Kind::TableActivateRow: {
       const Control *table = control(action.handle);
-      if (table != nullptr && table->kind == Control::Kind::Table) {
-        const auto found = std::find_if(table->tableRows.begin(), table->tableRows.end(),
-                                        [&](const Control::TableRow &r) { return r.id == action.text; });
-        if (found != table->tableRows.end()) {
+      if (table != nullptr && (table->kind == Control::Kind::Table || table->kind == Control::Kind::RichList)) {
+        const bool exists =
+            table->kind == Control::Kind::Table
+                ? std::any_of(table->tableRows.begin(), table->tableRows.end(),
+                              [&](const Control::TableRow &r) { return r.id == action.text; })
+                : std::any_of(table->richListItems.begin(), table->richListItems.end(),
+                              [&](const Control::RichListItem &r) { return r.id == action.text; });
+        if (exists) {
           setEvent(PS_UI_EVENT_TABLE_ROW_ACTIVATED, windowOfControl(action.handle), action.handle, 0, action.text);
           return true;
         }
@@ -850,12 +910,16 @@ inline bool deliverNextEvent() {
     }
     case Action::Kind::TableContextMenu: {
       const Control *table = control(action.handle);
-      if (table != nullptr && table->kind == Control::Kind::Table) {
-        const auto rowFound = std::find_if(table->tableRows.begin(), table->tableRows.end(),
-                                           [&](const Control::TableRow &r) { return r.id == action.text; });
+      if (table != nullptr && (table->kind == Control::Kind::Table || table->kind == Control::Kind::RichList)) {
+        const bool rowExists =
+            table->kind == Control::Kind::Table
+                ? std::any_of(table->tableRows.begin(), table->tableRows.end(),
+                              [&](const Control::TableRow &r) { return r.id == action.text; })
+                : std::any_of(table->richListItems.begin(), table->richListItems.end(),
+                              [&](const Control::RichListItem &r) { return r.id == action.text; });
         const auto itemFound = std::find_if(table->contextMenu.begin(), table->contextMenu.end(),
                                             [&](const Control::ContextMenuItem &item) { return item.id == action.second; });
-        if (rowFound != table->tableRows.end() && itemFound != table->contextMenu.end()) {
+        if (rowExists && itemFound != table->contextMenu.end()) {
           setEvent(PS_UI_EVENT_TABLE_CONTEXT_MENU, windowOfControl(action.handle), action.handle, 0,
                    action.text + "\x1F" + action.second);
           return true;

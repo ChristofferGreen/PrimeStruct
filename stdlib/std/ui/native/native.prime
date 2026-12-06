@@ -741,6 +741,106 @@ ps_ui_progress_start([u64] progress) {
 ps_ui_progress_stop([u64] progress) {
 }
 
+[host return<u64>]
+ps_ui_pane_split_create([u64] parent, [bool] vertical) {
+}
+
+[host return<u64>]
+ps_ui_pane_split_add_pane([u64] split, [i32] minSize, [i32] idealSize, [i32] holdingPriority, [bool] vibrantSidebar) {
+}
+
+[host return<u64>]
+ps_ui_vstack_create([u64] parent, [i32] spacing, [i32] padding) {
+}
+
+[host return<u64>]
+ps_ui_hstack_create([u64] parent, [i32] spacing, [i32] padding) {
+}
+
+[host return<u64>]
+ps_ui_spacer_create([u64] parent) {
+}
+
+[host return<u64>]
+ps_ui_divider_create([u64] parent, [bool] vertical) {
+}
+
+[host return<u64>]
+ps_ui_scroll_view_create([u64] parent) {
+}
+
+[host return<bool>]
+ps_ui_container_add([u64] container, [u64] child) {
+}
+
+[host return<u64>]
+ps_ui_rich_list_create([u64] parent, [i32] style) {
+}
+
+[host return<bool>]
+ps_ui_rich_list_clear([u64] list) {
+}
+
+[host return<bool>]
+ps_ui_rich_list_add_item([u64] list, [/std/text/String] itemId, [/std/text/String] title, [/std/text/String] subtitle, [/std/text/String] meta, [/std/text/String] badge, [/std/text/String] colorHex) {
+}
+
+[host return</std/text/String>]
+ps_ui_rich_list_selected_id([u64] list) {
+}
+
+[host return<bool>]
+ps_ui_rich_list_set_selected_id([u64] list, [/std/text/String] itemId) {
+}
+
+[host return<bool>]
+ps_ui_rich_list_set_context_menu([u64] list, [/std/text/String] itemsUs) {
+}
+
+[host return<u64>]
+ps_ui_segmented_bar_create([u64] parent, [i32] height) {
+}
+
+[host return<bool>]
+ps_ui_segmented_bar_set_segments([u64] bar, [/std/text/String] segmentsUs) {
+}
+
+[host return<bool>]
+ps_ui_label_set_style([u64] label, [i32] style) {
+}
+
+[host return<bool>]
+ps_ui_label_set_color([u64] label, [/std/text/String] colorHex) {
+}
+
+[host return<bool>]
+ps_ui_button_set_style([u64] button, [i32] style) {
+}
+
+[host return<bool>]
+ps_ui_widget_set_tooltip([u64] widget, [/std/text/String] tooltip) {
+}
+
+[host return<bool>]
+ps_ui_widget_set_visible([u64] widget, [bool] visible) {
+}
+
+[host return<bool>]
+ps_ui_widget_set_enabled([u64] widget, [bool] enabled) {
+}
+
+[host return<u64>]
+ps_ui_text_area_create([u64] parent, [/std/text/String] placeholder, [/std/text/String] initialText, [i32] height) {
+}
+
+[host return</std/text/String>]
+ps_ui_text_area_get_text([u64] area) {
+}
+
+[host return<bool>]
+ps_ui_text_area_set_text([u64] area, [/std/text/String] text) {
+}
+
 namespace std {
 namespace ui {
 namespace native {
@@ -1364,6 +1464,21 @@ Menu() {
 [public struct]
 Widget() {
   [public u64] handle{0u64}
+
+  [public return<bool> effects(none)]
+  setTooltip([/std/text/String] tooltip) {
+    return(ps_ui_widget_set_tooltip(this.handle, tooltip))
+  }
+
+  [public return<bool> effects(none)]
+  setVisible([bool] visible) {
+    return(ps_ui_widget_set_visible(this.handle, visible))
+  }
+
+  [public return<bool> effects(none)]
+  setEnabled([bool] enabled) {
+    return(ps_ui_widget_set_enabled(this.handle, enabled))
+  }
 }
 
 [public struct]
@@ -1379,6 +1494,16 @@ Label() {
   [public return<bool> effects(none)]
   setText([string] value) {
     return(ps_ui_label_set_text(this.handle, value))
+  }
+
+  [public return<bool> effects(none)]
+  setStyle([i32] style) {
+    return(ps_ui_label_set_style(this.handle, style))
+  }
+
+  [public return<bool> effects(none)]
+  setColor([/std/text/String] colorHex) {
+    return(ps_ui_label_set_color(this.handle, colorHex))
   }
 }
 
@@ -1446,6 +1571,11 @@ Button() {
   [public return<bool> effects(none)]
   setTitle([/std/text/String] title) {
     return(ps_ui_button_set_title(this.handle, title))
+  }
+
+  [public return<bool> effects(none)]
+  setStyle([i32] style) {
+    return(ps_ui_button_set_style(this.handle, style))
   }
 }
 
@@ -1597,6 +1727,192 @@ ProgressIndicator() {
   [public return<bool> effects(none)]
   stop() {
     return(ps_ui_progress_stop(this.handle))
+  }
+}
+
+// A pane inside a PaneSplit.
+[public struct]
+Pane() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  add([Widget] child) {
+    return(ps_ui_container_add(this.handle, child.handle))
+  }
+}
+
+// Multi-pane fluid Auto Layout split view.
+[public struct]
+PaneSplit() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<Pane> effects(none)]
+  addPane([i32] minSize, [i32] idealSize, [i32] holdingPriority, [bool] vibrantSidebar) {
+    [Pane] created{[handle] ps_ui_pane_split_add_pane(this.handle, minSize, idealSize, holdingPriority, vibrantSidebar)}
+    return(created)
+  }
+}
+
+// Vertical Auto Layout stack.
+[public struct]
+VStack() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  add([Widget] child) {
+    return(ps_ui_container_add(this.handle, child.handle))
+  }
+}
+
+// Horizontal Auto Layout stack.
+[public struct]
+HStack() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  add([Widget] child) {
+    return(ps_ui_container_add(this.handle, child.handle))
+  }
+}
+
+// Flexible spacer inside HStack/VStack.
+[public struct]
+Spacer() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+}
+
+// Native separator line.
+[public struct]
+Divider() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+}
+
+// Vertically scrolling width-matched stack container.
+[public struct]
+ScrollView() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  add([Widget] child) {
+    return(ps_ui_container_add(this.handle, child.handle))
+  }
+}
+
+// Rich native list emitting table selection, activation, and context menu events.
+[public struct]
+RichList() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  clear() {
+    return(ps_ui_rich_list_clear(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  addItem([/std/text/String] itemId, [/std/text/String] title, [/std/text/String] subtitle, [/std/text/String] meta, [/std/text/String] badge, [/std/text/String] colorHex) {
+    return(ps_ui_rich_list_add_item(this.handle, itemId, title, subtitle, meta, badge, colorHex))
+  }
+
+  [public return</std/text/String> effects(none)]
+  selectedId() {
+    return(ps_ui_rich_list_selected_id(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  setSelectedId([/std/text/String] itemId) {
+    return(ps_ui_rich_list_set_selected_id(this.handle, itemId))
+  }
+
+  [public return<bool> effects(none)]
+  setContextMenu([/std/text/String] itemsUs) {
+    return(ps_ui_rich_list_set_context_menu(this.handle, itemsUs))
+  }
+}
+
+// Rounded-pill segmented storage bar.
+[public struct]
+SegmentedBar() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return<bool> effects(none)]
+  setSegments([/std/text/String] segmentsUs) {
+    return(ps_ui_segmented_bar_set_segments(this.handle, segmentsUs))
+  }
+}
+
+// Multi-line editable text area; edits emit TextFieldEvent changes.
+[public struct]
+TextArea() {
+  [public u64] handle{0u64}
+
+  [public return<Widget> effects(none)]
+  widget() {
+    [Widget] generic{[handle] this.handle}
+    return(generic)
+  }
+
+  [public return</std/text/String> effects(none)]
+  text() {
+    return(ps_ui_text_area_get_text(this.handle))
+  }
+
+  [public return<bool> effects(none)]
+  setText([/std/text/String] value) {
+    return(ps_ui_text_area_set_text(this.handle, value))
   }
 }
 
@@ -2129,6 +2445,60 @@ App() {
   [public return<ProgressIndicator> effects(none)]
   progressIndicator([u64] parent, [bool] indeterminate) {
     [ProgressIndicator] created{[handle] ps_ui_progress_create(parent, indeterminate)}
+    return(created)
+  }
+
+  [public return<PaneSplit> effects(none)]
+  paneSplit([u64] parent, [bool] vertical) {
+    [PaneSplit] created{[handle] ps_ui_pane_split_create(parent, vertical)}
+    return(created)
+  }
+
+  [public return<VStack> effects(none)]
+  vStack([u64] parent, [i32] spacing, [i32] padding) {
+    [VStack] created{[handle] ps_ui_vstack_create(parent, spacing, padding)}
+    return(created)
+  }
+
+  [public return<HStack> effects(none)]
+  hStack([u64] parent, [i32] spacing, [i32] padding) {
+    [HStack] created{[handle] ps_ui_hstack_create(parent, spacing, padding)}
+    return(created)
+  }
+
+  [public return<Spacer> effects(none)]
+  spacer([u64] parent) {
+    [Spacer] created{[handle] ps_ui_spacer_create(parent)}
+    return(created)
+  }
+
+  [public return<Divider> effects(none)]
+  divider([u64] parent, [bool] vertical) {
+    [Divider] created{[handle] ps_ui_divider_create(parent, vertical)}
+    return(created)
+  }
+
+  [public return<ScrollView> effects(none)]
+  scrollView([u64] parent) {
+    [ScrollView] created{[handle] ps_ui_scroll_view_create(parent)}
+    return(created)
+  }
+
+  [public return<RichList> effects(none)]
+  richList([u64] parent, [i32] style) {
+    [RichList] created{[handle] ps_ui_rich_list_create(parent, style)}
+    return(created)
+  }
+
+  [public return<SegmentedBar> effects(none)]
+  segmentedBar([u64] parent, [i32] height) {
+    [SegmentedBar] created{[handle] ps_ui_segmented_bar_create(parent, height)}
+    return(created)
+  }
+
+  [public return<TextArea> effects(none)]
+  textArea([u64] parent, [/std/text/String] placeholder, [/std/text/String] initialText, [i32] height) {
+    [TextArea] created{[handle] ps_ui_text_area_create(parent, placeholder, initialText, height)}
     return(created)
   }
 
