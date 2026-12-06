@@ -46,8 +46,8 @@ valid_status([StringView] status) {
   return(text.equalsText("verified") || text.equalsText("unverified") || text.equalsText("outside"))
 }
 
-// The slot-grading categories a vocabulary entry may carry, separated by spaces (docs/Hsk1SentencePracticePlan.md
-// section 4). Keep scripts/check_hsk1_course.py CATEGORIES in step.
+// The slot-grading categories a vocabulary entry may carry, separated by spaces (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md
+// section 4). Keep examples/apps/hsk1_tutor/scripts/check_hsk1_course.py CATEGORIES in step.
 [return<string> effects(none)]
 vocabulary_categories() {
   return("person animal food drink place time number measure object action quality adverb modal pronoun particle question expression locative conjunction preposition abstract language media vehicle quantity")
@@ -66,7 +66,7 @@ valid_category([StringView] category) {
   return(false)
 }
 
-// The parts of speech an entry's `pos` may name, separated by spaces (TODO-6555). Keep scripts/check_hsk1_course.py
+// The parts of speech an entry's `pos` may name, separated by spaces (TODO-6555). Keep examples/apps/hsk1_tutor/scripts/check_hsk1_course.py
 // PART_OF_SPEECH in step. `question` is a question word, `quantity` a word such as 一点儿 or 一些, `affix` a prefix or
 // suffix (第, 们, 边) and `phrase` a fixed expression (你好, 再见).
 [return<string> effects(none)]

@@ -1,4 +1,4 @@
-// Tile input (TODO-6585, docs/Hsk1SentencePracticePlan.md section 5). A sentence question can be answered by typing the
+// Tile input (TODO-6585, examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 5). A sentence question can be answered by typing the
 // characters or by tapping word tiles. The tiles are the words of the item's first accepted answer, cut with the item's
 // `words` list (a word is never cut into characters) and shown in a shuffled order that depends on the item and the turn only,
 // so a reload shows the same tiles and the page and the grader agree on them without saving them.

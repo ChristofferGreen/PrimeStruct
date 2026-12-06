@@ -1,4 +1,4 @@
-// The sentence selector (TODO-6584, docs/Hsk1SentencePracticePlan.md sections 6 and 7): for a word and a learner it picks a
+// The sentence selector (TODO-6584, examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md sections 6 and 7): for a word and a learner it picks a
 // course sentence that fits what the learner knows. The sentences are the tagged ones in the course data: the items whose first
 // answer is a sentence (`Item.sentence`, role "check" only; withheld, placement and remediation items are never offered), the
 // sentences of every word group and its story lines (`GroupLine`). A sentence is offered for `word` only when

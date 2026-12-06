@@ -1,4 +1,4 @@
-// The story pages (TODO-6501, docs/Hsk1WordGroupsPlan.md section 4): /stories lists the word groups that have a story and
+// The story pages (TODO-6501, examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 4): /stories lists the word groups that have a story and
 // /story?group=ID shows one in characters only, every word a button, then the group's comprehension questions.
 //
 // A tap is a form post (`tap` is "line-position"; engine_story.prime scores it) and the route redirects back to the page, which

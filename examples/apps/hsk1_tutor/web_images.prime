@@ -1,4 +1,4 @@
-// The word pictures (docs/Hsk1WordGroupsPlan.md section 3): `GET /images/<file>.svg` answers the file of the same name in
+// The word pictures (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 3): `GET /images/<file>.svg` answers the file of the same name in
 // the course's images folder. The pictures are SVG drawn by hand, small text files without scripts or references, so they are
 // sent as `image/svg+xml` with a long cache lifetime. `image_answer` builds the response from the file's text (the checks run
 // it on the VM); `serve_image` reads the file first (the server only, it needs /std/os).

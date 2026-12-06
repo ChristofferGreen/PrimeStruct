@@ -1,4 +1,4 @@
-// The region gate screens (`GET /gate?region=ID`, TODO-6743, docs/Hsk1PathPlan.md): the page a gate on the map opens (what the
+// The region gate screens (`GET /gate?region=ID`, TODO-6743, examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md): the page a gate on the map opens (what the
 // check asks, the pass rule, the Skill Map), one question per page with no feedback and a result page that opens the next region
 // or says what to practise. Each function builds one page from the course and the learner; none changes the learner. The routes are
 // in main.prime and the state machine is engine_gates.prime.

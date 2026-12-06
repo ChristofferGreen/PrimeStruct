@@ -1,7 +1,7 @@
-// Rules for the usage notes (course/usage.json, docs/Hsk1WordPagePlan.md section 2): a note belongs to a vocabulary word and
+// Rules for the usage notes (course/usage.json, examples/apps/hsk1_tutor/docs/Hsk1WordPagePlan.md section 2): a note belongs to a vocabulary word and
 // says something, a pair of sentences has its words (spaces between them) that spell the text and are all vocabulary words,
 // and a comparison note names two or more vocabulary words. Each rule is one small function that reports into `Problems`;
-// `validate_usage` runs them. scripts/check_hsk1_course.py checks the same things (and that the Chinese in the prose uses
+// `validate_usage` runs them. examples/apps/hsk1_tutor/scripts/check_hsk1_course.py checks the same things (and that the Chinese in the prose uses
 // only course words).
 
 import<"./course_types.prime">

@@ -523,14 +523,14 @@ set_tests_properties(PrimeStruct_source_file_sizes_self_test PROPERTIES TIMEOUT 
 # the vocabulary names, and their contact sheet is current.
 add_test(
   NAME PrimeStruct_hsk1_images
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_hsk1_images.py
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/examples/apps/hsk1_tutor/scripts/check_hsk1_images.py
 )
 set_tests_properties(PrimeStruct_hsk1_images PROPERTIES TIMEOUT 60)
 # The StepByStep course data (examples/apps/hsk1_tutor/course/*.json): every file parses, ids are unique and references
 # resolve. It replaced the VM check programs on 2026-12-04 (owner's decision: fast JSON checks only).
 add_test(
   NAME PrimeStruct_hsk1_course
-  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/check_hsk1_course.py)
+  COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/examples/apps/hsk1_tutor/scripts/check_hsk1_course.py)
 set_tests_properties(PrimeStruct_hsk1_course PROPERTIES TIMEOUT 60)
 
 # TODO-5368: docs/PrimeStruct.md is an index of docs/spec/*.md parts.

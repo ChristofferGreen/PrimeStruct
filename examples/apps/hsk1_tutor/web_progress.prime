@@ -1,4 +1,4 @@
-// The Progress page (/progress, docs/Hsk1NavPlan.md): how am I doing? It gathers the Assessment entry with the last result,
+// The Progress page (/progress, examples/apps/hsk1_tutor/docs/Hsk1NavPlan.md): how am I doing? It gathers the Assessment entry with the last result,
 // the Skill Map (the target, the branches, the selected skill, the word groups and the coverage) and the practice history.
 // It builds from the course and the learner and changes neither. The route is in main.prime.
 

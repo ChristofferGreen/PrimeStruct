@@ -1,4 +1,4 @@
-// The stroke order of a character (TODO-6500, docs/Hsk1WordGroupsPlan.md section 2a): `GET /strokes/<character>` answers the
+// The stroke order of a character (TODO-6500, examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 2a): `GET /strokes/<character>` answers the
 // outlines and median lines of one character as JSON, and `/static/strokes.js` (loaded only by the word introduction page)
 // draws them and animates the order. The data is course/strokes.json (about 500 KB, one line per character); the app never
 // reads it at startup, only when a stroke request arrives, and then keeps just the one line it needs. The character is the

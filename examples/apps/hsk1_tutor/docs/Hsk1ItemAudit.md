@@ -1,7 +1,7 @@
 # HSK 1 Item Audit (TODO-6505)
 
 Every item of `examples/apps/hsk1_tutor/course/items_*.json` and `placement.json` was read against the checklist in
-`docs/Hsk1QuestionGuide.md` section 9, on 2026-12-03. The verdict is **keep**, **rewrite** (the same skill, item
+`examples/apps/hsk1_tutor/docs/Hsk1QuestionGuide.md` section 9, on 2026-12-03. The verdict is **keep**, **rewrite** (the same skill, item
 and id, new wording) or **delete**. For rewrite and delete the table gives the first failing checklist line (the
 number and a short reason); for rewrite it gives the new prompt. Items kept unchanged passed every line. An item
 that needs audio stays a listening item and is kept as such (line 10).
@@ -336,7 +336,7 @@ Counts by skill: C1 keep 1, rewrite 0, delete 0; G2 keep 1, rewrite 0, delete 0;
 
 ## Second review (TODO-6509, TODO-6510, TODO-6511)
 
-The independent review in `docs/Hsk1ItemReview.md` (2026-12-03) was fixed in three slices. This section records every
+The independent review in `examples/apps/hsk1_tutor/docs/Hsk1ItemReview.md` (2026-12-03) was fixed in three slices. This section records every
 change: the item or lesson, the finding (S1 to S5 are the systemic ones), and what it is now. A finding answered
 without a change gives its reason. The item count stays 249: nothing was deleted or added in the first slice.
 
@@ -521,7 +521,7 @@ audio has at least three checks that support level 4 (a typed, rubric or order i
 level 4 and a third, new one earns level 5. Reading skills got typed reading items (a cloze with one blank, a repair of
 a learner's wrong sentence, or a short text with a one-word or digit answer) because a choice item stops at level 3.
 `course_validate_levels.prime` now fails the course when a required modality that can be done now has fewer than three
-such checks. Section 9 of `docs/Hsk1QuestionGuide.md` was run on every item; each row records the result.
+such checks. Section 9 of `examples/apps/hsk1_tutor/docs/Hsk1QuestionGuide.md` was run on every item; each row records the result.
 
 Notes that apply to the whole batch:
 
@@ -636,7 +636,7 @@ Notes that apply to the whole batch:
 ## Explanation prompts (TODO-6449 review, 2026-12-04)
 
 The explanation prompt, rubric criteria and model answer that TODO-6449 added to `course/course.json` (one per skill) were
-read against `docs/Hsk1QuestionGuide.md`: a prompt must ask the learner to use Chinese (write or contrast real
+read against `examples/apps/hsk1_tutor/docs/Hsk1QuestionGuide.md`: a prompt must ask the learner to use Chinese (write or contrast real
 sentences or words), not recite terminology, and the model must be correct Chinese made of words the course teaches.
 Seventeen skills changed; all models were checked for correct Chinese and pinyin.
 

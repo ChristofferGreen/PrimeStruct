@@ -1,4 +1,4 @@
-// StepByStep: an HSK 1 Mandarin tutor in the browser (docs/Hsk1TutorPlan.md): Today, Skill Map, the Tutor and Find my level
+// StepByStep: an HSK 1 Mandarin tutor in the browser (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md): Today, Skill Map, the Tutor and Find my level
 // screens, the final Assessment and the coverage audit, on the engine (engine_*.prime) and the course data (course_*.prime).
 // Build and run:
 //   primec --emit=optexe examples/apps/hsk1_tutor/main.prime -o hsk1_tutor \

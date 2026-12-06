@@ -1,4 +1,4 @@
-// Sentence questions of the use track (TODO-6587, docs/Hsk1SentencePracticePlan.md sections 3 and 8): the learner uses a word in
+// Sentence questions of the use track (TODO-6587, examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md sections 3 and 8): the learner uses a word in
 // a sentence the selector picked (engine_sentences.prime).
 //
 //  * Frame A, the gap: the sentence with the word blanked and its English meaning. The word is chosen from four tiles, or typed.

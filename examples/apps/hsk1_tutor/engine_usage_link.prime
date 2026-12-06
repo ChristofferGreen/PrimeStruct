@@ -1,4 +1,4 @@
-// The "Why?" link of a wrong answer (TODO-6680, docs/Hsk1WordPagePlan.md section 6): when the answer is a wrong sentence
+// The "Why?" link of a wrong answer (TODO-6680, examples/apps/hsk1_tutor/docs/Hsk1WordPagePlan.md section 6): when the answer is a wrong sentence
 // of a usage note (course/usage.json), or the slot grader refused a pair that a note or comparison names, the feedback
 // links to that word's "How to use it" section. The page shows the link from the turn's `usageWord` and `usageHref`.
 

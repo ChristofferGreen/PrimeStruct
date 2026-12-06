@@ -1,4 +1,4 @@
-// Story lookups (TODO-6501, docs/Hsk1WordGroupsPlan.md section 4): a learner who taps a word of a group's story to see its
+// Story lookups (TODO-6501, examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 4): a learner who taps a word of a group's story to see its
 // pinyin and meaning has shown the word is not yet fluent in reading. The tap is scored on the word's recognition track only
 // (Hanzi to meaning; recall is another skill):
 //
@@ -120,7 +120,7 @@ story_question_pos([WordGroup] group, [StringView] id) {
 }
 
 // Whether `answer` is one of the accepted variants of the question: a whole-answer match after normalising (spaces,
-// punctuation, full-width forms and case), never "contains" (docs/Hsk1QuestionGuide.md section 5).
+// punctuation, full-width forms and case), never "contains" (examples/apps/hsk1_tutor/docs/Hsk1QuestionGuide.md section 5).
 [bool effects(heap_alloc)]
 story_answer_right([GroupQuestion] question, [StringView] answer) {
   [String] wanted{normalize_text(answer)}
@@ -159,7 +159,7 @@ story_answered_ever([Learner] learner, [StringView] group, [StringView] question
 }
 
 // Grades `answer` to the question at `questionPos` of `group` on `day`. A right answer is the positive evidence a story gives
-// (docs/Hsk1WordGroupsPlan.md section 4): it passes the recognition track of each vocabulary word the question lists (Good,
+// (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 4): it passes the recognition track of each vocabulary word the question lists (Good,
 // with delayed credit as usual), once per question per day. A wrong answer is about comprehension of the sentence, so it
 // changes no word track. Returns 0 for a wrong answer, 1 for a right one that counted and 2 for a right one already counted
 // today.

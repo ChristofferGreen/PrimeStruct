@@ -1,5 +1,5 @@
-// The landscape art of the learning path map (TODO-6746, TODO-6774, docs/Hsk1PathPlan.md): flat scenery ported from the
-// mockup's scenery functions (docs/mockups/gen_path_map.py: terrace, bamboo, tree, bush, rock, river, bridge, house, roof,
+// The landscape art of the learning path map (TODO-6746, TODO-6774, examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md): flat scenery ported from the
+// mockup's scenery functions (examples/apps/hsk1_tutor/docs/mockups/gen_path_map.py: terrace, bamboo, tree, bush, rock, river, bridge, house, roof,
 // stall, crate, pot, lantern, lantern_string, mountain, pagoda, pine, cloud, sun). Every part is drawn around (0, 0) as its
 // base line; the ones that take a size (`art_terrace`, `art_mountain`, `art_lantern_string`) are built at run time, the rest are
 // fixed strings put in place and scaled with `art_put`. web_path_scene.prime chooses and places the parts along the road.

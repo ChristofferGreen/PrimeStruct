@@ -1,4 +1,4 @@
-// Distractor tiles (TODO-6586, docs/Hsk1SentencePracticePlan.md section 5). A tile question that shows only the words of the
+// Distractor tiles (TODO-6586, examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 5). A tile question that shows only the words of the
 // answer tests order, not choice, so the tiles also hold words that tempt: a partner a learner mixes the word up with (不 and 没,
 // 吗 and 什么), a word that looks like it (it shares a character), or a word of the same category. They grow with the level:
 // none at first, then one, two and three.
@@ -157,7 +157,7 @@ item_distractors([Course] course, [vector<String>] taught, [Item] item, [i32] le
   return(chosen)
 }
 
-// The skill level from which a Tutor sentence question is typed only, with no tiles (docs/Hsk1SentencePracticePlan.md
+// The skill level from which a Tutor sentence question is typed only, with no tiles (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md
 // section 5): the learner has shown the skill and no longer needs the tiles.
 [i32 effects(none)]
 tiles_ceiling_level() {

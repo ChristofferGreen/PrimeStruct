@@ -1,4 +1,4 @@
-// The Tutor and Find my level screens (docs/hsk1_mockup Tutor, TutorMobile, Placement): one question per turn, with the
+// The Tutor and Find my level screens (examples/apps/hsk1_tutor/docs/hsk1_mockup Tutor, TutorMobile, Placement): one question per turn, with the
 // feedback and the explanation of the last answer before it. Each function builds one page into a String from the course and
 // the learner; none changes the learner or reads the clock. The routes are in main.prime.
 //

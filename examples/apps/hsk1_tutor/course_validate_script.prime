@@ -1,7 +1,7 @@
-// Rules for the script data (traditional.json, script_notes.json, taiwan.json and confusables.json, docs/Hsk1WordPagePlan.md sections 3
+// Rules for the script data (traditional.json, script_notes.json, taiwan.json and confusables.json, examples/apps/hsk1_tutor/docs/Hsk1WordPagePlan.md sections 3
 // and 5): a traditional form belongs to a vocabulary word or a course character, a note names only course characters and
 // has its text, and a group of confusable characters has two or more course characters and a line. Each rule is one small
-// function that reports into `Problems`; `validate_script_data` runs them. scripts/check_hsk1_course.py checks the same things.
+// function that reports into `Problems`; `validate_script_data` runs them. examples/apps/hsk1_tutor/scripts/check_hsk1_course.py checks the same things.
 
 import<"./course_types.prime">
 import<"./course_lookup.prime">

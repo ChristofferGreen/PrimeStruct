@@ -1,4 +1,4 @@
-// The HSK 1 tutor engine's data (docs/Hsk1TutorPlan.md, TODO-6402). The engine does no I/O: it is plain structs and
+// The HSK 1 tutor engine's data (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md, TODO-6402). The engine does no I/O: it is plain structs and
 // functions over them, so the VM runs its tests. Modalities are numbered 0 listening, 1 reading, 2 production, 3 speech.
 // Evidence outcomes: 0 correct, 1 wrong, 2 skipped (unavailable input), 3 inconclusive, 4 assisted, 5 partial.
 // Help (what the answer was given with): 0 independent, 1 scaffolded (a narrower question or a hint), 2 assisted
@@ -230,7 +230,7 @@ Learner() {
   [String mut] assessResults{String{}}
   [bool mut] assessUnlocked{false}
   [bool mut] assessPreview{false}
-  // The region gates (engine_gates.prime, docs/Hsk1PathPlan.md): `gatesPassed` are the ids of the regions whose gate check the learner
+  // The region gates (engine_gates.prime, examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md): `gatesPassed` are the ids of the regions whose gate check the learner
   // passed (space separated; it opens the next region). The check under way or last taken is `gateRegion` with its `gateStatus`
   // ("", "active", "passed" or "failed"), the question ids in `gateItems`, one "id=outcome" word per answered question in
   // `gateResults`, the number answered `gatePos` and `gateTurn`, which makes a repeated submit stale. `gateAttempts` counts checks.

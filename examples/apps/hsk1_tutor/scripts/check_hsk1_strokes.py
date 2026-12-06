@@ -9,7 +9,7 @@ import json
 import pathlib
 import sys
 
-course = pathlib.Path(__file__).resolve().parent.parent / "examples" / "apps" / "hsk1_tutor" / "course"
+course = pathlib.Path(__file__).resolve().parents[1] / "course"
 problems = []
 characters = json.loads((course / "characters.json").read_text(encoding="utf8"))
 strokes = json.loads((course / "strokes.json").read_text(encoding="utf8"))

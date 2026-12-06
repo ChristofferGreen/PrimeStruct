@@ -1,4 +1,4 @@
-// Rules for the content of a word group (docs/Hsk1WordGroupsPlan.md sections 1 and 4): every sentence, story line and
+// Rules for the content of a word group (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md sections 1 and 4): every sentence, story line and
 // question uses only words of its own group or of a group it requires, directly or through other groups, and a
 // segmented line joins back to its text. Each rule is one small function that reports into `Problems`.
 
@@ -133,7 +133,7 @@ line_core([vector<VocabEntry>] vocab, [GroupLine] line) {
 }
 
 // A question may not hand over its answer: a typed question's answer is not written in the story, and a choice question's
-// prompt does not quote a line of the story (docs/Hsk1QuestionGuide.md section 2).
+// prompt does not quote a line of the story (examples/apps/hsk1_tutor/docs/Hsk1QuestionGuide.md section 2).
 [effects(heap_alloc)]
 check_question_copies_story([vector<VocabEntry>] vocab, [WordGroup] group, [GroupQuestion] question,
                             [Reference<Problems>] problems) {

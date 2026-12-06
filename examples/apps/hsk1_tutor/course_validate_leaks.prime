@@ -1,4 +1,4 @@
-// Rules that keep a question from handing out its answer (docs/Hsk1QuestionGuide.md section 10, TODO-6510): a listening
+// Rules that keep a question from handing out its answer (examples/apps/hsk1_tutor/docs/Hsk1QuestionGuide.md section 10, TODO-6510): a listening
 // item's prompt never prints what is played, the quick lesson right before an item never contains its model answer, a
 // choice item's answer is not the one option every other option varies in a different place (a centroid), and a
 // pronunciation item asks only for words the learner has met.

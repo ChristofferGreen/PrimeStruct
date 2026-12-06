@@ -1,4 +1,4 @@
-// Word group batches (TODO-6500, docs/Hsk1WordGroupsPlan.md section 1; reshaped by TODO-6812: each word is practised right after
+// Word group batches (TODO-6500, examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 1; reshaped by TODO-6812: each word is practised right after
 // its card). A learner who enters a group works through its batches (the `|` separated parts of `WordGroup.batches`, 3 to 5
 // words each). A batch of `size` words is tracked by one number, `Learner.groupStep`, with five slots for each word (`word *
 // 5 + slot`):
@@ -115,7 +115,7 @@ group_done([Learner] learner, [Course] course, [i32] pos) {
 }
 
 // Whether the learner reached skill `id`: assessed at level 1 (Familiar) or more. Requirements of a group are reached this way
-// (docs/Hsk1WordGroupsPlan.md section 1).
+// (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 1).
 [bool effects(none)]
 skill_reached([Learner] learner, [StringView] id) {
   [i32] pos{skill_pos(learner, id)}

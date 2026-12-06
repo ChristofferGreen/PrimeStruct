@@ -1,4 +1,4 @@
-// Region gates (TODO-6743, docs/Hsk1PathPlan.md section 1): a short mixed check that closes each region of the learning path. A
+// Region gates (TODO-6743, examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md section 1): a short mixed check that closes each region of the learning path. A
 // gate has the skills `gates` of its region in course/path.json. The check asks one fresh withheld question for each of those
 // skills (a skill with no playable one is left out) and fills it up to eight questions with words of the region's groups, half
 // from Hanzi to meaning and half the other way, so it is 6 to 8 questions. Like the final assessment it shows nothing about right

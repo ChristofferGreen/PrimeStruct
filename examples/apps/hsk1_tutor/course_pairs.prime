@@ -1,4 +1,4 @@
-// The attested pairs of the course (docs/Hsk1SentencePracticePlan.md section 4): every two neighbouring words of a checked
+// The attested pairs of the course (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 4): every two neighbouring words of a checked
 // sentence, and every approved pair, are known to go together. The pairs are derived once when the course loads, as one
 // string `|left right|left right|` that engine_slots.prime searches. Nothing here is stored in a file.
 //

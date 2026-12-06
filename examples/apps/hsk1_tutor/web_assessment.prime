@@ -1,4 +1,4 @@
-// The Assessment screen (docs/hsk1_mockup Assessment, brief section 7): the overview with the unlock rules and a clearly
+// The Assessment screen (examples/apps/hsk1_tutor/docs/hsk1_mockup Assessment, brief section 7): the overview with the unlock rules and a clearly
 // labelled preview switch, one question per page with no feedback, and the result page that scores every skill and the
 // scenario, then shows the final map, the weakest areas and the maintenance review after a pass, or the skills to practise
 // after a failure. Each function builds one page from the course and the learner; none changes the learner or reads the

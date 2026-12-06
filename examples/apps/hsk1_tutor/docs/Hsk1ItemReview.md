@@ -1,9 +1,9 @@
 # HSK 1 Tutor: Independent Question Review (2026-12-03)
 
 This is a second review of every question in course/items_*.json, course/placement.json and the quick lessons
-before them, measured against docs/Hsk1QuestionGuide.md. It was done after the TODO-6505 audit
-(docs/Hsk1ItemAudit.md) and without reading it. Findings are fixed by TODO-6510 (must fix) and TODO-6511 (should
-fix and minor). The guide changes it asked for are in docs/Hsk1QuestionGuide.md.
+before them, measured against examples/apps/hsk1_tutor/docs/Hsk1QuestionGuide.md. It was done after the TODO-6505 audit
+(examples/apps/hsk1_tutor/docs/Hsk1ItemAudit.md) and without reading it. Findings are fixed by TODO-6510 (must fix) and TODO-6511 (should
+fix and minor). The guide changes it asked for are in examples/apps/hsk1_tutor/docs/Hsk1QuestionGuide.md.
 
 Each finding gives: item, the section 9 checklist line it fails (l1 to l10), the problem, and a suggested fix. A
 fixer may choose a different fix that meets the guide.

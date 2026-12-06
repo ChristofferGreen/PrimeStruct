@@ -1,8 +1,8 @@
 # StepByStep: content gaps (audit of 2026-12-04)
 
-What each course file holds against what the plans promise (docs/Hsk1TutorPlan.md, Hsk1WordGroupsPlan.md,
+What each course file holds against what the plans promise (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md, Hsk1WordGroupsPlan.md,
 Hsk1SentencePracticePlan.md, Hsk1WordPagePlan.md, Hsk1QuestionGuide.md, course/licenses/README.md). The numbers are the
-output of `python3 scripts/check_hsk1_course.py --gaps` (under half a second); rerun it for the current state. The plain
+output of `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --gaps` (under half a second); rerun it for the current state. The plain
 check still reports 0 problems: every gap below is missing content, not wrong content. Status: implementation note.
 
 ## 1. The numbers

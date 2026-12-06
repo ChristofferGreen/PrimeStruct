@@ -5,7 +5,7 @@ introduced on its own page (character, pinyin, meaning, illustration, how the ch
 and each group ends with a short story in characters only, where tapping a word for its translation counts against
 that word. Owner's direction, 2026-12-03. Leaves: TODO-6466 to TODO-6469 and TODO-6500 to TODO-6503.
 
-Today words are taught only inside skill lessons and graded items (docs/Hsk1TutorPlan.md); each word has a
+Today words are taught only inside skill lessons and graded items (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md); each word has a
 recognition and a recall review track scheduled with FSRS-6 (TODO-6447, TODO-6461). This plan adds the teaching
 side in front of those tracks; the tracks, the scheduler and the skills stay.
 
@@ -70,7 +70,7 @@ side in front of those tracks; the tracks, the scheduler and the skills stay.
   through link words (去 那个 店 买, 在 椅子 上 吃), so the verbs 买, 吃, 喝, 看, 做 and 要 refuse a place and a locative
   again (学校 买 and 桌子 上 吃 stay refused). 星期 has `phrase` unit: the number after it ends a time phrase, so 星期 一 我
   不 高兴 is judged as 星期 我 (三 我 and 老师 个 stay refused). No pair of the list is left refused. The frames that must
-  stay accepted or refused are SLOT_ACCEPT and SLOT_REFUSE in scripts/check_hsk1_course.py.
+  stay accepted or refused are SLOT_ACCEPT and SLOT_REFUSE in examples/apps/hsk1_tutor/scripts/check_hsk1_course.py.
 
 - 外 (TODO-6781): at this level 外 is never a word of its own. It stands only inside 外国 and 国外, which are not entries
   (the word list is the syllabus owner's), and inside 外边 and 外面 (words of group 23). Decision: keep the compound cut in
@@ -188,9 +188,9 @@ Public License. The owner accepted these terms for commercial use. Only the subs
 
 - `course/characters.json`: per character the kind (`pictograph`, `meaning_sound`, `idea_compound`, `origin_lost`),
   `parts` (`part:role`, role `meaning` or `sound`), a one-line English hint and the stroke count; read at startup and
-  validated when the course loads and by `scripts/check_hsk1_course.py` (a vocabulary character without a record fails both);
+  validated when the course loads and by `examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` (a vocabulary character without a record fails both);
 - `course/strokes.json`: outlines and medians for the stroke animation, about 500 KB, read only by the page that animates
-  (TODO-6500), never at startup; checked by `scripts/check_hsk1_strokes.py`;
+  (TODO-6500), never at startup; checked by `examples/apps/hsk1_tutor/scripts/check_hsk1_strokes.py`;
 - `course/licenses/`: `LGPL`, `APL-LICENSE`, `MAKEMEAHANZI-COPYING` and a README naming the sources and stating that the
   files are modified subsets; the container image ships them next to the data. The credits are on the app's `/about`
   page (footer link "About and credits").
@@ -236,7 +236,7 @@ files are the source).
 - Every picture is reviewed by eye before it is committed: it shows the word's meaning unambiguously (喝 is a person
   drinking from a cup, not a cup; 坐 is sitting, not a chair; 医院 is a building with a red cross), has no text, and matches
   the style. A rejected picture is redrawn. `course/images/contact_sheet.html` shows every picture at 120 px with its word,
-  pinyin, meaning and alt text, on a light and a dark half, for this review; `python3 scripts/check_hsk1_images.py --write`
+  pinyin, meaning and alt text, on a light and a dark half, for this review; `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_images.py --write`
   regenerates it and the check fails when it is stale.
 - Pictures are files under course/images/ (SVG), served by the app at /images/<file>.svg as `image/svg+xml` with
   `Cache-Control: public, max-age=2592000` (30 days), `X-Content-Type-Options: nosniff` and a content security policy that
@@ -244,7 +244,7 @@ files are the source).
 - Checks. The course validator (when the server loads the course) reads the vocabulary fields and fails a vocabulary entry with an unknown marking, an image
   without alt text or the reverse, a badly formed or repeated file name, or an alt text over the limit; and, for every group
   marked `"contentComplete": true` in groups.json, a word that is marked neither picture nor contrast and a picture word without
-  `image` or `imageAlt`. The VM cannot open a file by a computed name, so scripts/check_hsk1_images.py (a ctest) checks the files
+  `image` or `imageAlt`. The VM cannot open a file by a computed name, so examples/apps/hsk1_tutor/scripts/check_hsk1_images.py (a ctest) checks the files
   themselves: each named picture exists and is under 3 KB, is well-formed SVG with the viewBox above, and has no text, script,
   raster image or external reference; every file in the folder is named by an entry; the contact sheet is current.
 - The first five groups: me-and-you has 人; greetings has 你好, 好, 谢谢, 对不起, 再见, 高兴; people has 学生, 老师, 朋友, 医生,
@@ -291,7 +291,7 @@ level at which reading works rather than decoding.
 
 ## 5. Content quality
 
-Every question in a group (batch checks, story questions) follows docs/Hsk1QuestionGuide.md.
+Every question in a group (batch checks, story questions) follows examples/apps/hsk1_tutor/docs/Hsk1QuestionGuide.md.
 The checks can prove the vocabulary limits, segmentation, pictures and alt texts, but not that a sentence sounds
 natural. Every example sentence and story is written to read like real Mandarin within the limits, and a group's
 content is marked reviewed only after a native speaker has read it (the group record carries `reviewed_by` and the

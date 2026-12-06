@@ -1,4 +1,4 @@
-// The shapes of the HSK 1 tutor's course data (docs/Hsk1TutorPlan.md). The course is plain structs in vectors that
+// The shapes of the HSK 1 tutor's course data (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md). The course is plain structs in vectors that
 // course_load.prime reads from the JSON files in course/ at startup; nothing here does I/O. Lists inside a record
 // (prerequisites, words) are one `String` of items separated by single spaces, and the answer variants of an item are
 // separated by `|`, so a record reads on one line in the JSON; the validator splits them when it checks the course.
@@ -19,10 +19,10 @@ Syllabus() {
 
 // One vocabulary entry. `status` is "verified" (a Level 1 entry, compared with the syllabus text), "unverified" (listed
 // as a Level 1 entry, not yet checked) or "outside" (useful language the syllabus does not list; the app labels it). `topic` is the small usable set
-// the word is taught in. `illustration` (docs/Hsk1WordGroupsPlan.md section 3) is "picture" for a concrete word that gets a
+// the word is taught in. `illustration` (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 3) is "picture" for a concrete word that gets a
 // drawn picture, "contrast" for a word that gets a contrast pair on its page instead, or empty while unmarked. A picture
 // word has `image` (the file name under course/images/, served at /images/<file>) and `imageAlt` (its alt text) once it is
-// drawn. `categories` are the slot-grading categories (docs/Hsk1SentencePracticePlan.md section 4): one or more words
+// drawn. `categories` are the slot-grading categories (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 4): one or more words
 // separated by spaces, each one of `vocabulary_categories()` in course_validate_structure.prime; kept apart from the part of
 // speech. `pos` (TODO-6555) is the part of speech the word page shows under the meaning: one or two words separated by
 // spaces (a word with two uses, such as 下 or 病, names both), each one of `part_of_speech_tokens()` in
@@ -108,7 +108,7 @@ Item() {
   [String mut] tasks{String{}}
   [String mut] rationales{String{}}
   [String mut] script{String{}}
-  // The sentence tags of an item whose first answer is a sentence (docs/Hsk1SentencePracticePlan.md section 6), empty for
+  // The sentence tags of an item whose first answer is a sentence (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 6), empty for
   // any other item: `sentence` is that answer cut into words (the group `words` form), `targets` the content words a
   // learner can practise in it, `patterns` the grammar point ids it needs (points.json), `band` "short" (up to 5 words),
   // "medium" (6 to 9) or "long" (10 or more, or two clauses of 3 or more words), and `meaning` its English translation.
@@ -138,7 +138,7 @@ CoverageGap() {
   [String mut] id{String{}}
 }
 
-// One sentence or story line of a word group (docs/Hsk1WordGroupsPlan.md section 4). `text` is the line as written;
+// One sentence or story line of a word group (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 4). `text` is the line as written;
 // `words` is the same line cut into tokens separated by single spaces: a token is a vocabulary entry, a punctuation
 // mark, or a name written `~name:pinyin` (names need no entry; the pinyin is what the word page shows). Joining the tokens
 // without the `~` marks and the `:pinyin` parts gives `text` back. `meaning` is the English translation.
@@ -147,7 +147,7 @@ GroupLine() {
   [String mut] text{String{}}
   [String mut] words{String{}}
   [String mut] meaning{String{}}
-  // The sentence tags, as on an `Item` (docs/Hsk1SentencePracticePlan.md section 6): `targets` and `patterns` separated by
+  // The sentence tags, as on an `Item` (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 6): `targets` and `patterns` separated by
   // spaces, `band` "short", "medium" or "long", `difficulty` 1 to 3 (the band's number). The words are `words`.
   [String mut] targets{String{}}
   [String mut] patterns{String{}}
@@ -159,7 +159,7 @@ GroupLine() {
   [String mut] kind{String{}}
 }
 
-// A contrast pair of a word that cannot be drawn (TODO-6556, docs/Hsk1WordGroupsPlan.md section 2): two short lines of
+// A contrast pair of a word that cannot be drawn (TODO-6556, examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 2): two short lines of
 // the word's own group, `a` and `b`, that differ in what the word adds (我是学生 / 我也是学生), each segmented like a
 // sentence with its meaning. `word` is the vocabulary entry the pair belongs to; it is marked `contrast`, belongs to the
 // group that holds the pair, and appears in `a.text` or `b.text`.
@@ -173,7 +173,7 @@ GroupContrast() {
 // A comprehension question of a group. `kind` is "choice" (`options` separated by ` / `) or "typed"; `answers` are the
 // accepted variants separated by `|`. `words` lists the Chinese words the prompt, options and answers use, each once,
 // separated by spaces; a right answer passes their recognition tracks (engine_story.prime). `why` is the feedback: one or two
-// sentences on why the right answer is right (docs/Hsk1QuestionGuide.md section 7).
+// sentences on why the right answer is right (examples/apps/hsk1_tutor/docs/Hsk1QuestionGuide.md section 7).
 [struct]
 GroupQuestion() {
   [String mut] id{String{}}
@@ -210,7 +210,7 @@ WordGroup() {
   [vector<GroupContrast> mut] contrasts{vector<GroupContrast>()}
 }
 
-// How one character of the vocabulary is built (docs/Hsk1WordGroupsPlan.md section 2a), from characters.json. `kind` is
+// How one character of the vocabulary is built (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 2a), from characters.json. `kind` is
 // "pictograph", "meaning_sound" (a meaning part and a sound part), "idea_compound" (parts that together suggest the
 // meaning) or "origin_lost" (the source gives no origin, or the story is not reliable for the simplified form: the hint
 // says so and no story is told). `parts` are `part:role` pairs separated by spaces, the role being "meaning" or "sound";
@@ -226,7 +226,7 @@ CharacterEntry() {
   [i32 mut] strokes{0}
 }
 
-// A slot rule (docs/Hsk1SentencePracticePlan.md section 4, course/slots.json): what may stand right before and right after
+// A slot rule (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 4, course/slots.json): what may stand right before and right after
 // each of `words` (hanzi separated by spaces). `before`, `beforeNot`, `after` and `afterNot` are lists separated by spaces whose
 // pieces are categories (`vocabulary_categories()`) or vocabulary words. A neighbour is accepted when its word or one of its
 // categories is in the allowed list and its word is not in the refused list; it is refused when its word is in the refused
@@ -257,7 +257,7 @@ ApprovedPair() {
   [String mut] note{String{}}
 }
 
-// A sentence template (docs/Hsk1SentencePracticePlan.md section 7, course/templates.json). `frame` is words separated by spaces
+// A sentence template (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 7, course/templates.json). `frame` is words separated by spaces
 // where a slot is `[category]` (every vocabulary word with that category) or `[word/word/...]` (only those words); the
 // selector fills each slot with a word the learner knows that the slot rules allow. `english` is the English template with
 // `{1}`, `{2}` for the glosses of the slots in order. `excluded` lists words never used as a fill. `band` and `patterns`
@@ -299,7 +299,7 @@ TraditionalStrokes() {
   [i32 mut] strokes{0}
 }
 
-// One thing a learner meets in Taiwan about a course word (course/taiwan.json, docs/Hsk1WordPagePlan.md section 3): `kind` is
+// One thing a learner meets in Taiwan about a course word (course/taiwan.json, examples/apps/hsk1_tutor/docs/Hsk1WordPagePlan.md section 3): `kind` is
 // "word" (Taiwan says another word, `taiwan`, read `pinyin`), "reading" (Taiwan reads the word another way, `taiwan` is the
 // reading) or "friend" (a false friend: `taiwan` is what the word means or is called there). `note` is one plain line.
 [struct]
@@ -311,7 +311,7 @@ TaiwanNote() {
   [String mut] note{String{}}
 }
 
-// A hand-written note about scripts (course/script_notes.json, docs/Hsk1WordPagePlan.md section 3). `kind` is "pattern" (a
+// A hand-written note about scripts (course/script_notes.json, examples/apps/hsk1_tutor/docs/Hsk1WordPagePlan.md section 3). `kind` is "pattern" (a
 // simplification pattern shared by the characters in `chars`: the traditional part `traditional` is written `simplified`;
 // `id` names it), "merged" (the one course character in `chars` stands for several traditional characters) or "use" (one
 // line on where traditional characters are used). `note` is the plain English text.
@@ -325,7 +325,7 @@ ScriptNote() {
   [String mut] note{String{}}
 }
 
-// Course characters that are easy to confuse (course/confusables.json, docs/Hsk1WordPagePlan.md section 5): `kind` is "look"
+// Course characters that are easy to confuse (course/confusables.json, examples/apps/hsk1_tutor/docs/Hsk1WordPagePlan.md section 5): `kind` is "look"
 // (they look alike) or "sound" (they sound alike), `chars` the characters separated by spaces, `note` one plain line on
 // telling them apart.
 [struct]
@@ -335,7 +335,7 @@ Confusable() {
   [String mut] note{String{}}
 }
 
-// A region of the learning path (course/path.json, docs/Hsk1PathPlan.md section 2): a themed band of the road. `groups` are
+// A region of the learning path (course/path.json, examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md section 2): a themed band of the road. `groups` are
 // group ids separated by spaces, in walking order; `gates` are the skill ids its closing checkpoint tests, separated by
 // spaces; `landscape` names its fixed art. A region may have one optional side quest (the pinyin guide on the Hello region):
 // a small stop off the road at the group `sideAfter`, with its title, the characters on its tile and the page it opens
@@ -353,7 +353,7 @@ PathRegion() {
   [String mut] sideLink{String{}}
 }
 
-// A pair of sentences in a usage note (course/usage.json, docs/Hsk1WordPagePlan.md section 2): what learners often say
+// A pair of sentences in a usage note (course/usage.json, examples/apps/hsk1_tutor/docs/Hsk1WordPagePlan.md section 2): what learners often say
 // (`wrong`) and what to say (`right`), each as text and as its words separated by spaces (`wrongWords`, `rightWords`: every
 // word is a vocabulary word), with one plain reason in `why`.
 [struct]

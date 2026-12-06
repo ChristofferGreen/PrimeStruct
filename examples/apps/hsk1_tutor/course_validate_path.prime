@@ -1,8 +1,8 @@
-// Rules for the learning path (path.json, docs/Hsk1PathPlan.md section 2): a region has an id no other region has, a title,
+// Rules for the learning path (path.json, examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md section 2): a region has an id no other region has, a title,
 // a landscape and groups; its groups exist and its gate skills exist; every group is in exactly one region; the one side
 // quest (an optional pinyin-guide stop) is on the first region, has a title, an icon and a link, and hangs off its first group; and walking the regions in order, then each region's groups in order, never reaches a group before the groups it
 // requires. Each rule is one small function that reports into `Problems`; `validate_path` runs them.
-// scripts/check_hsk1_course.py checks the same things.
+// examples/apps/hsk1_tutor/scripts/check_hsk1_course.py checks the same things.
 
 import<"./course_types.prime">
 import<"./course_lookup.prime">

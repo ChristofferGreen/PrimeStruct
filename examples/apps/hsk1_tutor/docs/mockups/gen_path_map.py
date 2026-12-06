@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generates docs/mockups/path_map.html (StepByStep learning path mockup). Pure HTML + CSS + inline SVG."""
+"""Generates examples/apps/hsk1_tutor/docs/mockups/path_map.html (StepByStep learning path mockup). Pure HTML + CSS + inline SVG."""
 import math, random, sys
 
 ZH = "'PingFang SC','Hiragino Sans GB','Noto Sans SC','Microsoft YaHei',sans-serif"

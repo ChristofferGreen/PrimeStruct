@@ -1,4 +1,4 @@
-// The steps of a word group after its word batches (TODO-6774, docs/Hsk1PathPlan.md): its sentences, its story and its story
+// The steps of a word group after its word batches (TODO-6774, examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md): its sentences, its story and its story
 // questions. The learning path map shows one step dot for each of them that the group has (web_path.prime), so each is
 // recorded per group in `GroupProgress` (engine_types.prime), saved and exported with the rest of the state:
 //

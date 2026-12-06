@@ -1,4 +1,4 @@
-// The "How to use it" section of the word page (docs/Hsk1WordPagePlan.md section 2): the common mistakes of the word as
+// The "How to use it" section of the word page (examples/apps/hsk1_tutor/docs/Hsk1WordPagePlan.md section 2): the common mistakes of the word as
 // pairs of a wrong and a right sentence with a plain reason, the comparison notes that name the word (each linking to the
 // other words it names), how the word's sound changes, and how it is used politely. The data is course/usage.json
 // (course_types.prime); the course check validates it. The section is left out when the word has no note.

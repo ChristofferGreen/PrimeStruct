@@ -1,5 +1,5 @@
-// The wide layout of the learning path map (TODO-6773, docs/Hsk1PathPlan.md), shown above 720 px: the same course, 960 units
-// wide, as the mockup's desktop frame (docs/mockups/gen_path_map.py, `build("desk")`). The phone layout (web_path.prime) puts one
+// The wide layout of the learning path map (TODO-6773, examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md), shown above 720 px: the same course, 960 units
+// wide, as the mockup's desktop frame (examples/apps/hsk1_tutor/docs/mockups/gen_path_map.py, `build("desk")`). The phone layout (web_path.prime) puts one
 // stop on each row; this one puts two, so the road is a serpentine of long rows joined by the same half-circle turns, a fork
 // takes a row of its own (its loop hangs below the road), and a region still ends at a row's end, where the road goes down
 // through the garden wall's moon gate. Scenery stands in the two side columns and in the pocket the bend leaves free

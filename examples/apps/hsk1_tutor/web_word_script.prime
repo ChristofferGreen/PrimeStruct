@@ -1,4 +1,4 @@
-// The script parts of the word page's Advanced section (docs/Hsk1WordPagePlan.md sections 3 and 5): the traditional form of the
+// The script parts of the word page's Advanced section (examples/apps/hsk1_tutor/docs/Hsk1WordPagePlan.md sections 3 and 5): the traditional form of the
 // word with the notes on simplification patterns and merged characters, and the characters that are easy to confuse with the
 // word's own. The data is course/traditional.json, script_notes.json and confusables.json (course_types.prime); the course
 // check validates it. A part with nothing to say is left out.

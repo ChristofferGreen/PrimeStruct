@@ -1,4 +1,4 @@
-// Sentence templates (TODO-6593, docs/Hsk1SentencePracticePlan.md section 7): when a word has few written sentences the
+// Sentence templates (TODO-6593, examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 7): when a word has few written sentences the
 // selector (engine_sentences.prime) can fill a template of course/templates.json with words the learner knows. A template is a
 // frame such as `[person] 喝 [drink]`: a slot is `[category]` (every vocabulary word with that category) or `[word/word]` (only
 // those words); the other tokens are words of the sentence. The fills of a slot are
@@ -6,7 +6,7 @@
 //  * words the learner knows (`sentence_word_known`), the first `template_fill_limit()` of them in vocabulary order, never a
 //    word of the template's `excluded` list; the target word itself is used as the fill of the first slot it fits, known or not;
 //  * accepted by the slot rules: a filled sentence is offered only when `slots_verdict` (engine_slots.prime) says right, so a
-//    fill the rules refuse or do not cover (unsure) is never offered. scripts/check_hsk1_course.py enumerates every fill of
+//    fill the rules refuse or do not cover (unsure) is never offered. examples/apps/hsk1_tutor/scripts/check_hsk1_course.py enumerates every fill of
 //    every template with the same rules and fails the course when one would break a rule.
 //
 // A template is offered only when every pattern it carries is unlocked and its band is the one asked for. The generated

@@ -1,4 +1,4 @@
-// The Continue bar and the page of the learning path map (`GET /`, the home page since TODO-6745; `/path` redirects there, docs/Hsk1PathPlan.md). The bar says where
+// The Continue bar and the page of the learning path map (`GET /`, the home page since TODO-6745; `/path` redirects there, examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md). The bar says where
 // the learner is ("Hello · 3 of 5 stops" with one segment per stop of the region), what comes next in one line and has one
 // big Continue button. It sits under the header on a desktop and at the bottom of the screen on a phone.
 //

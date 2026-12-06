@@ -1,4 +1,4 @@
-// Answer and transform frames of the use track (TODO-6589, docs/Hsk1SentencePracticePlan.md section 3, frames F and G). Both
+// Answer and transform frames of the use track (TODO-6589, examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 3, frames F and G). Both
 // come after the slot frames and before the build, and both are derived from the word's slot frame `我 喝 _` and the met words,
 // so they need no sentence data and no saved state.
 //

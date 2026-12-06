@@ -79,7 +79,7 @@ This file is the live open-work queue for PrimeStruct.
 
 HSK 1 tutor (hsk1-tutor lane): the VM check programs (`course_check`, `load_check`, `engine_check`, `web_check`,
 `web_tutor_check`, `assessment_check`) were removed on 2026-12-04 by the owner's decision. An acceptance line that names
-one of them is met by `python3 scripts/check_hsk1_course.py` for data, `primec --emit=optcpp main.prime` for the code,
+one of them is met by `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` for data, `primec --emit=optcpp main.prime` for the code,
 and a check of the behaviour in the browser against the deployed app.
 
 ## Task Template
@@ -225,7 +225,6 @@ of sync with them.
 | TODO-6864 | Extract `NameResolver` and `TypeChecker` out of `SemanticsValidator` and delete `SemanticsValidatorPrivate*.h` fragments | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
-| TODO-6869 | Isolate or extract the HSK1 Mandarin tutor app and `docs/Hsk1*` docs out of the compiler repository | ready | gemini-audit |
 | TODO-6870 | Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and add `check_repo_hygiene.py` | ready | repo-architecture |
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-6872 | Reorganize flat `docs/` into Diátaxis categories (`spec/`, `guides/`, `architecture/`, `roadmap/`) | ready | repo-architecture |
@@ -268,8 +267,8 @@ of sync with them.
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
-- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs (TODO-6851..TODO-6853 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), and remaining architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6864 decompose `SemanticsValidator`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6869 HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
-- Repository architecture moonshot (`parallel_track: repo-architecture`, coordinates with `TODO-6869`): Phase 0 hygiene (`TODO-6870` in Ready Now), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871`, `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` ready outside Ready Now), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
+- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs (TODO-6851..TODO-6853 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), and remaining architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6864 decompose `SemanticsValidator`, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
+- Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` in Ready Now), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871`, `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` ready outside Ready Now), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
 
 ### Execution Queue
 
@@ -540,7 +539,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - owner: ai
   - status: deferred
   - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md)
+  - phase: HSK 1 tutor (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: hsk1-tutor
   - scope: audio was deferred (2026-12-03), so listening and speech modalities stay pending and a skill that needs them never reaches its target, which keeps the final assessment locked for real learners (only the labelled preview opens it). Add Mandarin audio (a configured source or recordings) and local microphone capture, so those modalities can earn levels and the assessment's audio questions can be answered.
   - acceptance:
@@ -568,7 +567,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - status: deferred
   - decision: 2026-12-03, the owner skips audio for now; keep this as the cheapest first audio slice for when it is picked up.
   - created_at: 2026-12-03
-  - phase: HSK 1 tutor (docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
+  - phase: HSK 1 tutor (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md; idea from an alternate single-file implementation the owner shared, 2026-12-03)
   - parallel_track: hsk1-tutor
   - scope: the brief (section 7) accepts browser Mandarin TTS "when it speaks the intended prompt accurately". The alternate app plays each listening prompt with `speechSynthesis` and a `zh-CN` voice at rate 0.86, requires one play before the answer is accepted, counts replays, and says "No Mandarin voice available: skip without penalty" when the browser has none. Do the same in web_script.prime for items with `modality: listening`: a Play and a Slower button, the transcript hidden until submission, and the item left pending (as today) when no Mandarin voice exists. Give each listening item an `audio` text (the sentence to speak) in course/*.json instead of the "Play ..." prompt text, and keep a list of high-risk readings (homographs, tone contrasts, 一/不 sandhi) checked by ear. This is the first slice of TODO-6438; the microphone stays there.
   - acceptance:
@@ -584,9 +583,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-04
   - phase: HSK 1 tutor word groups (found writing TODO-6502)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1WordGroupsPlan.md section 1 gives me-and-you and numbers no required group, and the building order lets a line use only a group's own words and its requirements, so the examples and the story of me-and-you are lists (我，你，他，她。) and those of numbers are counts (一百零五。): there is no verb, 是 or 吗 to build a sentence from. TODO-6502 shipped them as lists with questions about reading the words. Decide with the owner: let numbers require me-and-you and people (a numbers story still cannot say much before 个 and 有 in groups 9 and 10), or accept lists for groups 1 and 5 and keep the story as a read-aloud list; and whether a story of a group may be a list at all. If the requirement changes, edit course/groups.json, the plan table and the content.
+  - scope: examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 1 gives me-and-you and numbers no required group, and the building order lets a line use only a group's own words and its requirements, so the examples and the story of me-and-you are lists (我，你，他，她。) and those of numbers are counts (一百零五。): there is no verb, 是 or 吗 to build a sentence from. TODO-6502 shipped them as lists with questions about reading the words. Decide with the owner: let numbers require me-and-you and people (a numbers story still cannot say much before 个 and 有 in groups 9 and 10), or accept lists for groups 1 and 5 and keep the story as a read-aloud list; and whether a story of a group may be a list at all. If the requirement changes, edit course/groups.json, the plan table and the content.
   - acceptance:
-    - the owner's choice is recorded in docs/Hsk1WordGroupsPlan.md
+    - the owner's choice is recorded in examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md
     - groups 1 and 5 match it and the course check passes
   - stop_rule: the decision and, if it changes requirements, groups 1 and 5 only.
   - repro: open /story?group=me-and-you: eight lines of pronouns joined by commas.
@@ -596,7 +595,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - status: deferred
   - deferred_reason: needs a native speaker of Mandarin
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor word groups (docs/Hsk1WordGroupsPlan.md section 5)
+  - phase: HSK 1 tutor word groups (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 5)
   - parallel_track: hsk1-tutor
   - scope: course/groups.json groups me-and-you, greetings, people, very-also-all and numbers carry examples, a story and questions written without a native speaker. Spots to check first: 认识你们，高兴！ (a bare 高兴 without 很, which comes in group 4), 对不起，请问！, 我见他。, 我们再见他吧。, 你高兴一点儿。, 我好一点儿。 and 小朋友不是学生。 Set reviewedBy and reviewedOn on each group once read; correct whatever sounds wrong.
   - acceptance:
@@ -611,9 +610,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-04
   - phase: HSK 1 tutor content gaps (found by TODO-6709)
   - parallel_track: hsk1-tutor
-  - scope: The most natural ways to praise or describe class work and singing are 他写得很好, 你唱得很好听 and 他说得很慢, and a timetable says 两节课; contrast reads 我会读，可是不会写. None of 得 (complement), 节 and 可是 is one of the 309 words, so the groups 26 to 29 lines say 你写的字很好, 我们两点上课 and 这个字我会读，不会写 instead, which are natural but narrower, and 说得慢 cannot be taught. Decide with the syllabus owner whether the three belong to the word list (a word-list change) or to a later level, and write the decision in docs/Hsk1ContentGaps.md.
+  - scope: The most natural ways to praise or describe class work and singing are 他写得很好, 你唱得很好听 and 他说得很慢, and a timetable says 两节课; contrast reads 我会读，可是不会写. None of 得 (complement), 节 and 可是 is one of the 309 words, so the groups 26 to 29 lines say 你写的字很好, 我们两点上课 and 这个字我会读，不会写 instead, which are natural but narrower, and 说得慢 cannot be taught. Decide with the syllabus owner whether the three belong to the word list (a word-list change) or to a later level, and write the decision in examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md.
   - acceptance:
-    - the decision is written in docs/Hsk1ContentGaps.md, and if the words are added, each has a group, a slot rule and three sentences per band
+    - the decision is written in examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md, and if the words are added, each has a group, a slot rule and three sentences per band
   - stop_rule: these three words; no other word-list change.
   - repro: `grep -c "得" examples/apps/hsk1_tutor/course/vocabulary.json` finds no 得 entry; a line 他写得很好。 is refused as a word of no group.
 
@@ -624,7 +623,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-04
   - phase: HSK 1 tutor content gaps (found by TODO-6781)
   - parallel_track: hsk1-tutor
-  - scope: 外 never stands alone at this level: the group 22 lines cut 外国 and 国外 into the tokens 外 and 国, and the slot rule of 外 is narrowed to those two shapes (docs/Hsk1WordGroupsPlan.md). If 外国 and 国外 (and perhaps 外面) are entries, the lines can use them as words, the 是 外 and 去 外 entries of course/slots.json go, and 外 is taught inside them.
+  - scope: 外 never stands alone at this level: the group 22 lines cut 外国 and 国外 into the tokens 外 and 国, and the slot rule of 外 is narrowed to those two shapes (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md). If 外国 and 国外 (and perhaps 外面) are entries, the lines can use them as words, the 是 外 and 去 外 entries of course/slots.json go, and 外 is taught inside them.
   - acceptance:
     - the owner says yes or no in this block
     - on yes: entries with groups, pictures or contrast marks, slot rules and three sentences per band, and the cut lines use the new words
@@ -636,13 +635,13 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - status: deferred
   - deferred_reason: needs a native speaker of Mandarin; the groups' content is written (TODO-6561, TODO-6706 to TODO-6709)
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor content gaps (docs/Hsk1WordGroupsPlan.md section 5; follow-up of TODO-6563)
+  - phase: HSK 1 tutor content gaps (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 5; follow-up of TODO-6563)
   - parallel_track: hsk1-tutor
   - scope: TODO-6563 says later groups get their own review leaf. When groups 6 to 29 are written, a native speaker reads their sentences, stories and questions, the usage notes of TODO-6713 and TODO-6714 and the sentence tags (TODO-6612), corrects what sounds wrong and sets reviewedBy and reviewedOn on each group.
   - acceptance:
     - reviewedBy and reviewedOn are set for groups 6 to 29, or each correction is made
   - stop_rule: groups 6 to 29; do not start before their content is complete.
-  - repro: `python3 scripts/check_hsk1_course.py --gaps`: "groups read by a native speaker" is 0 of 29.
+  - repro: `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --gaps`: "groups read by a native speaker" is 0 of 29.
 
 - [ ] TODO-6615: The word buttons of an order question do nothing without the script
   - owner: ai
@@ -650,7 +649,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - created_at: 2026-12-04
   - phase: HSK 1 tutor sentence practice (found while doing TODO-6585)
   - parallel_track: hsk1-tutor
-  - scope: web_tutor.prime `write_answer_controls` writes the chips of an `order` item as `type="button"` buttons that only the script (web_script.prime) turns into appends to the answer field, although the file header, docs/Hsk1SentencePracticePlan.md section 5 and web_check say the field works alone without the script. Without the script a chip does nothing. Give the chips the same no-script path as the sentence tiles of TODO-6585 (submit buttons that post to /tutor/tile and show the question again with the word appended), or build the order question on the tiles themselves, and keep the script's append.
+  - scope: web_tutor.prime `write_answer_controls` writes the chips of an `order` item as `type="button"` buttons that only the script (web_script.prime) turns into appends to the answer field, although the file header, examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 5 and web_check say the field works alone without the script. Without the script a chip does nothing. Give the chips the same no-script path as the sentence tiles of TODO-6585 (submit buttons that post to /tutor/tile and show the question again with the word appended), or build the order question on the tiles themselves, and keep the script's append.
   - acceptance:
     - web_check: with the script off, tapping a chip of an order question adds its word to the answer, and Check grades it
     - a chip tap in a placement or assessment question does not reveal feedback
@@ -685,9 +684,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - phase: HSK 1 tutor sentence practice (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1SentencePracticePlan.md section 3, frame I: the word's picture with ＿＿ 喝 ＿＿; each picture lists the fillers that match it (a person drinking tea: 茶, 水). Only for words with a picture.
+  - scope: examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 3, frame I: the word's picture with ＿＿ 喝 ＿＿; each picture lists the fillers that match it (a person drinking tea: 茶, 水). Only for words with a picture.
   - acceptance:
     - web_tutor_check: a filler that matches the picture is right, one that fits the slot but not the picture is wrong
   - stop_rule: frame I.
@@ -697,10 +696,10 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - owner: ai
   - status: blocked
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - phase: HSK 1 tutor sentence practice (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
   - blocked_on: TODO-6571, TODO-6587
-  - scope: docs/Hsk1SentencePracticePlan.md section 2. Practise this word runs: introduction if new, recognize, recall (both skipped when not due and passed), gap, slot, build, transfer; it ends after two right sentence steps in a row; a miss inserts the next easier step (typed build, tiles, slot, gap) and grades the use track Again. Builds on TODO-6571's word run (Next stays on words).
+  - scope: examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 2. Practise this word runs: introduction if new, recognize, recall (both skipped when not due and passed), gap, slot, build, transfer; it ends after two right sentence steps in a row; a miss inserts the next easier step (typed build, tiles, slot, gap) and grades the use track Again. Builds on TODO-6571's word run (Next stays on words).
   - acceptance:
     - web_tutor_check: a run for a known word starts with sentences; a miss steps down; two rights end the run
   - stop_rule: the run's sequence.
@@ -722,9 +721,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
+  - phase: HSK 1 tutor sentence practice (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md; owner's direction, 2026-12-04)
   - parallel_track: hsk1-tutor
-  - scope: docs/Hsk1SentencePracticePlan.md section 3, frame J: at use mastery, an optional "Write a sentence with 喝". The tutor checks that the word is there and every word is taught, runs the slot grader on the neighbours of the word, and otherwise uses the unsure path with model sentences and the flag. It records no evidence.
+  - scope: examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 3, frame J: at use mastery, an optional "Write a sentence with 喝". The tutor checks that the word is there and every word is taught, runs the slot grader on the neighbours of the word, and otherwise uses the unsure path with model sentences and the flag. It records no evidence.
   - acceptance:
     - web_tutor_check: an own sentence with an untaught word is refused with a reason; one with only taught words is accepted or unsure; no track changes
   - stop_rule: frame J.
@@ -734,7 +733,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6588)
+  - phase: HSK 1 tutor sentence practice (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6588)
   - parallel_track: hsk1-tutor
   - scope: engine_slot_frames.prime offers B to E only to actions, modals, measure words, nouns and describing words. Time words get the sentence-initial slot of plan section 3 ("今天 ＿＿ 喝 ＿＿"), and particles stay with A, F and G. Time words need slot rules (course/slots.json) for the side after them first.
   - acceptance:
@@ -746,7 +745,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6588)
+  - phase: HSK 1 tutor sentence practice (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6588)
   - parallel_track: hsk1-tutor
   - scope: slot_frame_for_stage trial-fills up to four candidate kinds against the met words, and use_tile_count, the card, the tile route and the grader each call it again. Keep the pick and the tiles in the learner state for the turn (or memoise per request) so a turn costs one search, and measure a request on a learner who has met all 309 words.
   - acceptance:
@@ -1437,7 +1436,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - owner: ai
   - status: ready
   - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: web-handlers
   - scope: The lambdas given to `app.get` and `app.post` take the effects of the definition that contains them (`/prepare requires file_read effect in a lambda in /hsk_app`), so `hsk_app` lists `file_read, file_write` for all of its routes and a route that only needs `heap_alloc` cannot say so. A lambda should be able to write `[effects(heap_alloc, file_write)]` on itself, or the definition should infer the union of its lambdas' effects.
   - acceptance:
@@ -1450,7 +1449,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - owner: ai
   - status: ready
   - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: html-writer
   - scope: `Writer.beginPage(title)` writes `<html><head><meta charset>` only. An accessible, mobile-ready page needs `<html lang="en">` and `<meta name="viewport" content="width=device-width,initial-scale=1">`; the HSK 1 tutor injects the viewport with `raw` and cannot set `lang` at all.
   - acceptance:
@@ -1464,7 +1463,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - owner: ai
   - status: ready
   - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: json-writer
   - scope: A number is written with `rawValue(text)` after building its text by hand (`write_number` in engine_state.prime) and read with `asI64Or` plus `convert<i32>`. `intValue(i64)` and `f64Value`, and `asI32Or`, would remove that glue.
   - acceptance:
@@ -1479,7 +1478,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - owner: ai
   - status: ready
   - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: embed-assets
   - scope: The stylesheet of a deployed app has to ship inside the one binary (the container holds nothing else), so web_style.prime builds it from about 45 `css(out, "...")` calls instead of keeping a `style.css` that designers can edit and tools can lint. A compile-time `embed("style.css")` that yields a `string` constant (path relative to the source file) would let the file stay a plain file.
   - acceptance:
@@ -1494,7 +1493,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - owner: ai
   - status: ready
   - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: integer-ops
   - scope: Flag bits and masks are done with division and subtraction (`(mask / bit) - ((mask / bit) / 2) * 2 == 1` in engine_types.prime and engine_evidence.prime; stdlib/std/http/sessions.prime says the same in a comment). `&`, `|`, `^`, `~`, `<<`, `>>` on integers would make flag fields and hashing readable and cheaper.
   - acceptance:
@@ -1508,7 +1507,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - owner: ai
   - status: ready
   - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: emit-size
   - scope: the HSK 1 tutor's course (about 140 items, 120 words, 18 lessons built by `push(Item{...})` calls) makes `primec --emit=optcpp` write a 13 MB `app.cpp`, and `primec --emit=optexe` (emit plus the C++ compile) takes about six minutes on the development machine, which also makes the deploy build (g++ 14 -O2 -static) slow. Find why a struct literal in a vector push costs so many lines (inlining of the constructor helpers, one temporary per field) and emit data-shaped initialisation compactly, or give programs a constant-table form; TODO-6412 moved the content to JSON, and the output did not shrink: it grew from 13.4 MB (571,503 lines, `--emit=optexe` about 3 minutes) to 16.2 MB (692,702 lines, about 4 minutes), because the course structs now hold `String` values and each copy of an `Item` (16 strings) inlines a field-wise copy; TODO-6435 (no way to borrow a vector element) is the cause the app can name.
   - acceptance:
@@ -1523,7 +1522,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - owner: ai
   - status: ready
   - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: file-surface
   - scope: `File<Read>(path)` takes a `[string]`, which is a literal's handle, so a program cannot open a file named at run time (an environment variable, a folder argument), and there is no read-everything helper: `read_literal_file` in examples/apps/hsk1_tutor/check_support.prime loops `read_byte` until the first error. The server therefore uses `/std/os` `readFile` (a `String` path), which the VM does not have (TODO-6434), and the course loader has two readers feeding one parser. Add `File<Read>` from a `String` path and `readAll` (or `/std/file` `readText`) that returns the bytes, with the error for a missing file.
   - acceptance:
@@ -1537,7 +1536,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - owner: ai
   - status: ready
   - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: vm-host-os
   - scope: a program that calls `readFile`, `fileSize`, `envOr`, `writeFileAtomic` or `makeDirectories` fails on the VM with `VM error: unbound host function: ps_os_write_file_atomic (text, bytes, u64, i32) -> i32`; only the optimized C++ emitters implement `ps_os_*` (stdlib/std/os/os_posix.cpp). The HSK 1 tutor's file reading and its start-up code cannot be checked on the VM, so its loader is split into a pure parser (`course_load.prime`) and an OS reader (`course_read_os.prime`) that no VM check exercises.
   - acceptance:
@@ -1551,7 +1550,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - owner: ai
   - status: ready
   - created_at: 2026-12-03
-  - phase: HSK 1 tutor findings (docs/Hsk1TutorPlan.md)
+  - phase: HSK 1 tutor findings (examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md)
   - parallel_track: element-references
   - scope: `[Item] item{course.items[n]}` copies the element, and an `Item` with 16 `String` fields makes every such copy a field-wise copy in the generated C++ (the tutor's `--emit=optcpp` output went from 13.4 MB to 16.2 MB when its course structs changed from `string` to `String`). `[Reference<Item>] item{location(course.items[n])}` is refused with `location requires a local binding`, and `[Reference<Item>] item{course.items[n]}` with `Reference bindings require location(...)`. Allow a reference binding to a vector element (or a function that returns a reference to an element) so read-only walks need no copy.
   - acceptance:
@@ -1565,7 +1564,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - owner: ai
   - status: ready
   - created_at: 2026-12-04
-  - phase: HSK 1 tutor sentence practice (docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6589)
+  - phase: HSK 1 tutor sentence practice (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md; follow-up of TODO-6589)
   - parallel_track: hsk1-tutor
   - scope: engine_use_transform.prime gives the answer frame F and the transform frame G only to verbs with an after rule (answer_frame). Plan section 3 also wants F for the word as the answer (你喝什么？ answered with 茶 when the target word is 茶): a noun, person or place word gets a question built from a met verb that accepts it (after_side), with the word itself graded exactly, and G stays verb-only. Particles keep A, F and G with a contrast (TODO-6556).
   - acceptance:
@@ -1756,20 +1755,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - native threading, heap, and benchmark suites pass with no regression beyond budget
     - full release gate green
   - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
-
-- [~] TODO-6869: Isolate or extract the HSK1 Mandarin tutor app and `docs/Hsk1*` docs out of the compiler repository
-  - owner: ai
-  - status: ready
-  - claimed_by: gemini-audit (master), 2026-12-06
-  - created_at: 2026-12-06
-  - phase: Gemini independent audit — repo hygiene (2026-12-06)
-  - parallel_track: gemini-audit
-  - scope: The compiler repository currently mixes ~10 `docs/Hsk1*` Mandarin tutor design/audit docs, `docs/hsk1_mockup/`, `docs/hsk1_tutor_brief.md`, 6 `scripts/*hsk1*` scripts, and `examples/apps/hsk1_tutor/` directly into the compiler's top-level `docs/` and `scripts/` directories. Either move the HSK1 tutor app, its docs, and its scripts into a separate repository (keeping only minimal compiler regression fixtures in PrimeStruct) or isolate all HSK1 docs/scripts under `examples/apps/hsk1_tutor/` so top-level `docs/` and `scripts/` remain compiler-focused.
-  - acceptance:
-    - no `Hsk1*` / `hsk1_*` docs or scripts remain in top-level `docs/` or `scripts/`
-    - any remaining compiler regression coverage for features exercised by the tutor stays in `tests/`
-    - `scripts/check_spec_docs.py` and full release gate green
-  - stop_rule: relocating/isolating HSK1 app docs and scripts only; no changes to tutor functionality.
 
 - [ ] TODO-6870: Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and add `check_repo_hygiene.py`
   - owner: ai

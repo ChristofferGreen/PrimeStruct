@@ -1,4 +1,4 @@
-// The review camp on the learning path map (TODO-6744, docs/Hsk1PathPlan.md): a small tea house on the free side of the road
+// The review camp on the learning path map (TODO-6744, examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md): a small tea house on the free side of the road
 // below the "here" stop, a dotted footpath to it and a badge that says how many reviews are due. It is one link to the review
 // session (`/tutor`, the same target the Continue bar and Today use), it stands beside the road and never on it, and it is
 // drawn only when something is due.

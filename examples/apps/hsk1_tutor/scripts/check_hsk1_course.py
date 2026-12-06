@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fast checks of the StepByStep (HSK 1 tutor) course data in examples/apps/hsk1_tutor/course/*.json.
 
-    python3 scripts/check_hsk1_course.py
+    python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py
 
 Checks that every file parses, ids are unique, and references resolve: skills to branches and prerequisites, lessons and
 items to skills, item and sentence words to the vocabulary, groups to their words, groups and skills, every vocabulary
@@ -15,19 +15,19 @@ example, centroid, pronunciation words), _levels (three level-4 checks per asked
 lesson while the app has no audio), _images (picture fields and complete-group pictures), the pinyin-option rule of _options
 (its syllable table is read from course_syllables.prime) and the item rules of _items (tags, vocabulary, annotation, points,
 items per skill) and _forms (assessment forms A, B and C per skill, the two scenarios). The app still refuses to start on anything the script misses: check_hsk1_startup.py runs the app itself.
-What stays app-only: the picture files (scripts/check_hsk1_images.py) and the other validate files not listed here.
+What stays app-only: the picture files (examples/apps/hsk1_tutor/scripts/check_hsk1_images.py) and the other validate files not listed here.
 
-Sentence tags (TODO-6584, docs/Hsk1SentencePracticePlan.md section 6): every item whose first answer is a sentence and every
+Sentence tags (TODO-6584, examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 6): every item whose first answer is a sentence and every
 group sentence and story line must carry targets, patterns, a length band and, for an item, a meaning; the check refuses a
 missing tag, a band that does not match the words, a target that is not in the sentence and a pattern that is not a grammar
 point of points.json with a `skill` (the skill whose level 2 unlocks it, one of the skills of the lessons that name it).
 
-    python3 scripts/check_hsk1_course.py --sentences
+    python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --sentences
 
 adds a report: for every word that is a target somewhere, how many sentences each length band has (the sentences the
 selector can offer: items with role check, group sentences and story lines).
 
-Sentence templates (TODO-6593, docs/Hsk1SentencePracticePlan.md section 7, templates.json): a template is a frame whose slots
+Sentence templates (TODO-6593, examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 7, templates.json): a template is a frame whose slots
 are `[category]` or `[word/word]`. The check enumerates every fill the slots allow (minus the template's excluded words) and
 mirrors the grader of engine_slots.prime without attested pairs: it fails a template when some fill has a pair a slot rule
 refuses or a broken pattern (two actions, 吗 not last, a measure word its noun refuses), and when fewer than three fills are
@@ -37,9 +37,9 @@ The English of a template (TODO-6660) is built from `{...}` markers by engine_te
 mirrors it, and the check fails a fill whose English keeps a marker, a "(s)" or "/" alternative, a bracket, a comma or a
 double space. `--sentences` prints the English of one fill per template.
 
-    python3 scripts/check_hsk1_course.py --gaps
+    python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --gaps
 
-adds the content-gap tables (docs/Hsk1ContentGaps.md): what each file holds against what the plans promise (pictures,
+adds the content-gap tables (examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md): what each file holds against what the plans promise (pictures,
 character origins, groups, sentence bands, slot rules, usage notes, items per skill, templates, traditional and Taiwan data).
 The plain check is unchanged; the tables only measure.
 """
@@ -51,14 +51,14 @@ import pathlib
 import re
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parents[4]
 # COURSE_DIR checks another folder (a scratch copy of the course), as for the app.
 COURSE = pathlib.Path(os.environ.get("COURSE_DIR") or ROOT / "examples" / "apps" / "hsk1_tutor" / "course")
 ITEM_FILES = ["items_location.json", "items_reading.json", "items_sentence.json", "items_sound.json", "placement.json"]
 ITEM_FIELDS = ["id", "skill", "role", "lesson", "modality", "format", "difficulty", "scoring", "prompt", "answers", "words"]
 SCORINGS = {"choice", "typed", "rubric", "order", "pinyin"}
 ROLES = {"check", "withheld", "remediation", "placement"}
-# Slot-grading categories (docs/Hsk1SentencePracticePlan.md section 4); keep in step with vocabulary_categories() in
+# Slot-grading categories (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 4); keep in step with vocabulary_categories() in
 # course_validate_structure.prime.
 CATEGORIES = set(
     "person animal food drink place time number measure object action quality adverb modal pronoun particle question "
@@ -94,7 +94,7 @@ SENTENCE_CARRIERS = {"action", "quality", "expression"}
 # (多 and 少 are qualities and 病 and 下 actions in vocabulary.json since TODO-6786, so they need no entry here.)
 SENTENCE_CARRIER_WORDS = {"怎么样", "想", "要", "不要", "可以"}
 # Words the sentence-count check leaves out: the grammar particles are practised as contrasts (TODO-6556), not by counting
-# sentences (docs/Hsk1SentencePracticePlan.md section 7).
+# sentences (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 7).
 PARTICLES = set("的 了 吗 呢 吧 们".split())
 # How many sentences of each length band a content word of a complete group needs (TODO-6611, plan section 7).
 MIN_PER_BAND = 3
@@ -142,7 +142,7 @@ EXEMPT = {
     },
 }
 
-# Words that usually carry a pitfall a learner meets (docs/Hsk1WordPagePlan.md section 2); the gap report counts the ones
+# Words that usually carry a pitfall a learner meets (examples/apps/hsk1_tutor/docs/Hsk1WordPagePlan.md section 2); the gap report counts the ones
 # with no usage note. Categories whose words are small grammar words, plus the plan's named cases.
 PITFALL_CATEGORIES = {"measure", "modal", "particle", "adverb", "question", "preposition", "conjunction", "locative", "pronoun"}
 PITFALL_NAMED = set(
@@ -355,10 +355,10 @@ def check_band_coverage(groups, counts):
                 if reason is None:
                     problem("groups.json", f"{word} has {have} {name} sentences, {MIN_PER_BAND} are needed (TODO-6611)")
             elif reason is not None:
-                problem("scripts/check_hsk1_course.py", f"EXEMPT lists {word} {name}, but it has {have} sentences: remove the exemption")
+                problem("examples/apps/hsk1_tutor/scripts/check_hsk1_course.py", f"EXEMPT lists {word} {name}, but it has {have} sentences: remove the exemption")
     for word, bands in EXEMPT.items():
         if word not in words:
-            problem("scripts/check_hsk1_course.py", f"EXEMPT lists {word}, which is in no group with contentComplete")
+            problem("examples/apps/hsk1_tutor/scripts/check_hsk1_course.py", f"EXEMPT lists {word}, which is in no group with contentComplete")
     return shortfalls
 
 
@@ -1231,7 +1231,7 @@ def check_answer_positions(items, skills):
 
 
 def check_path(regions, groups, skills):
-    """path.json: the learning path (docs/Hsk1PathPlan.md section 2): regions in order, each with its groups and gate skills."""
+    """path.json: the learning path (examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md section 2): regions in order, each with its groups and gate skills."""
     if not isinstance(regions, list):
         problem("path.json", "must be a JSON array")
         return
@@ -1321,7 +1321,7 @@ def check_usage_sentence(where, text, words, vocab):
 
 
 def check_usage(usage, vocab):
-    """usage.json (docs/Hsk1WordPagePlan.md section 2): notes per word (mistakes, sound, register) and comparison notes
+    """usage.json (examples/apps/hsk1_tutor/docs/Hsk1WordPagePlan.md section 2): notes per word (mistakes, sound, register) and comparison notes
     naming words. Every word exists and every Chinese sentence or run uses only course words."""
     if not isinstance(usage, dict) or not isinstance(usage.get("notes"), list) or not isinstance(usage.get("compare"), list):
         problem("usage.json", 'must be an object with "compare" and "notes" arrays')
@@ -1427,7 +1427,7 @@ def gap_script(d, t, pictures):
 
 
 def print_gaps(d):
-    """Measures what is filled against what the plans promise (docs/Hsk1ContentGaps.md); one table per file family."""
+    """Measures what is filled against what the plans promise (examples/apps/hsk1_tutor/docs/Hsk1ContentGaps.md); one table per file family."""
     vocab, counts = d["vocabulary"], d["counts"]
     total = len(vocab)
     words_of = {g["id"]: [w for b in g.get("batches", "").split("|") for w in b.split()] for g in d["groups"]}
@@ -1468,9 +1468,9 @@ def print_gaps(d):
 
 # ---- Mirror of the startup validator rules (TODO-6799): course_validate_leaks, _levels, _wording, _images, the pinyin
 # option rule of _options and the item rules of _items. The messages follow the .prime ones; each function reads the same
-# JSON key the app reads. The app stays the authority (scripts/check_hsk1_startup.py).
+# JSON key the app reads. The app stays the authority (examples/apps/hsk1_tutor/scripts/check_hsk1_startup.py).
 # check_pinyin_options reads the syllable table out of course_syllables.prime (so the two cannot drift); the picture files
-# themselves are checked by scripts/check_hsk1_images.py, as in the app.
+# themselves are checked by examples/apps/hsk1_tutor/scripts/check_hsk1_images.py, as in the app.
 
 SYLLABLE_SOURCE = ROOT / "examples" / "apps" / "hsk1_tutor" / "course_syllables.prime"
 GUIDE_WORDS = "妈 三 十 人 我 好 是 四 吗 的".split()

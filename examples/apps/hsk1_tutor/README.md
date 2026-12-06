@@ -2,7 +2,7 @@
 
 A server-rendered web app in PrimeStruct (`/std/web`), compiled to one optimized native binary. No accounts, no model,
 no database: the course is JSON files, the learner's state is one JSON file per visitor. The plan and the rules are in
-`docs/Hsk1TutorPlan.md`; the requirements are in `docs/hsk1_tutor_brief.md`.
+`examples/apps/hsk1_tutor/docs/Hsk1TutorPlan.md`; the requirements are in `examples/apps/hsk1_tutor/docs/hsk1_tutor_brief.md`.
 
 ## Build and run
 
@@ -86,12 +86,12 @@ unlock rules, does not ask the questions that need audio, and its result says "n
 The VM check programs were removed on 2026-12-04 (owner's decision: they were too slow). From the repository root:
 
 ```bash
-python3 scripts/check_hsk1_course.py
+python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py
 ```
 
 checks that every course file parses, ids are unique and references resolve, and that every sentence carries its tags
-(targets, patterns, length band; docs/Hsk1SentencePracticePlan.md section 6; ctest `PrimeStruct_hsk1_course`, under a
-second). `python3 scripts/check_hsk1_course.py --sentences` also prints how many sentences each word has per length band; `scripts/check_hsk1_images.py` and `scripts/check_hsk1_strokes.py` check the pictures and the stroke data. The
+(targets, patterns, length band; examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 6; ctest `PrimeStruct_hsk1_course`, under a
+second). `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py --sentences` also prints how many sentences each word has per length band; `examples/apps/hsk1_tutor/scripts/check_hsk1_images.py` and `examples/apps/hsk1_tutor/scripts/check_hsk1_strokes.py` check the pictures and the stroke data. The
 full course rules (`course_validate_*.prime`) run when the server loads the course: a course that breaks one stops the
 server before it listens. The code is checked by compiling it: `primec --emit=optcpp main.prime` from this folder.
 

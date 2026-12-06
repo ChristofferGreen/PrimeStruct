@@ -1,4 +1,4 @@
-// Structural rules for the word groups (docs/Hsk1WordGroupsPlan.md section 1): records, batches, membership of the
+// Structural rules for the word groups (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 1): records, batches, membership of the
 // vocabulary and the requirement graph. The rules about content are in course_validate_group_content.prime. While
 // groups.json is marked incomplete a word may be in at most one group; once it is marked complete every vocabulary
 // entry is in exactly one group and a group has 8 to 14 words.

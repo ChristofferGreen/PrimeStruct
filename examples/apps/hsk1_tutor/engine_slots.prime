@@ -1,4 +1,4 @@
-// Slot grading (TODO-6583, docs/Hsk1SentencePracticePlan.md sections 3 and 4): the learner is given a frame, a sentence with
+// Slot grading (TODO-6583, examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md sections 3 and 4): the learner is given a frame, a sentence with
 // open slots (`_ 喝 _`, `_ 在 _ 喝 _`), and fills each slot with one word. `grade_slots` says whether the filled sentence is
 //
 //  * right: every word is in the course (and taught, when asked), every neighbouring pair that has a filler fits a slot rule

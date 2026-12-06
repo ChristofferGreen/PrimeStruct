@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
 """Write examples/apps/hsk1_tutor/course/traditional.json from OpenCC's dictionaries (Apache 2.0, TODO-6673).
 
-Usage: python3 -I scripts/extract_hsk1_traditional.py <dir with OpenCC data/dictionary/*.txt>
+Usage: python3 -I examples/apps/hsk1_tutor/scripts/extract_hsk1_traditional.py <dir with OpenCC data/dictionary/*.txt>
 
 The traditional form is Taiwan's standard (OpenCC s2twp: STPhrases, then STCharacters, then TWVariants), the form a learner
 meets in Taiwan; OpenCC's plain s2t gives older forms (喫, 牀, 麪). A word whose form is the same in both scripts is left out.
 `taiwanWord` is set when Taiwan uses another word (TWPhrases: 出租车 -> 計程車). Per character, `others` lists the other
 traditional characters OpenCC maps it to (后 -> 後 and 后): candidates for the merged-characters note, curated by hand.
-The file has no stroke counts: run scripts/add_hsk1_traditional_strokes.py afterwards (TODO-6685).
+The file has no stroke counts: run examples/apps/hsk1_tutor/scripts/add_hsk1_traditional_strokes.py afterwards (TODO-6685).
 """
 import json
 import pathlib
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parents[4]
 COURSE = ROOT / "examples/apps/hsk1_tutor/course"
 
 

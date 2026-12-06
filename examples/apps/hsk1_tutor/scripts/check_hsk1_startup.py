@@ -4,7 +4,7 @@
 check_hsk1_course.py mirrors the course rules of the app (course_validate_*.prime), but the app itself is the authority:
 it refuses to start on any problem. Run this after examples/apps/hsk1_tutor/deploy/prepare.sh and before every deploy.
 
-  scripts/check_hsk1_startup.py [--course DIR] [--app-dir DIR] [--build-dir DIR] [--timeout SECONDS]
+  examples/apps/hsk1_tutor/scripts/check_hsk1_startup.py [--course DIR] [--app-dir DIR] [--build-dir DIR] [--timeout SECONDS]
 
 It compiles <app-dir>/app.cpp (default: deploy/src) with clang++ -O0 into the build dir (default: a scratch folder that is
 removed afterwards; a given build dir keeps the binary and reuses it while app.cpp is unchanged), runs it with
@@ -22,7 +22,7 @@ import tempfile
 import time
 
 HERE = pathlib.Path(__file__).resolve().parent
-DEPLOY = HERE.parent / "examples" / "apps" / "hsk1_tutor" / "deploy"
+DEPLOY = HERE.parent / "deploy"
 
 
 def build(src, binary):

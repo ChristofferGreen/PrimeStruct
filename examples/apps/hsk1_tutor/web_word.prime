@@ -1,4 +1,4 @@
-// The word introduction page (TODO-6500, docs/Hsk1WordGroupsPlan.md section 2) and the word groups list.
+// The word introduction page (TODO-6500, examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 2) and the word groups list.
 //
 // `GET /word?w=N` shows one word, `GET /group?id=ID` the short card of the learner's place in a batch (TODO-6812: Got it goes to
 // the word's exercises, which are word reviews in the Tutor, then to the next word's card, and after the last word to the mixed check). A page has the word in
@@ -577,7 +577,7 @@ write_goes_line([/std/html/Writer mut] page, [Course] course, [StringView] label
   page.endElement("li")
 }
 
-// The "Goes with" section (docs/Hsk1WordPagePlan.md section 4), generated from the slot rules and the attested pairs: the
+// The "Goes with" section (examples/apps/hsk1_tutor/docs/Hsk1WordPagePlan.md section 4), generated from the slot rules and the attested pairs: the
 // course words that commonly stand before and after the word, its measure word, and the course words with each of its
 // characters. Every word links to its page; a line with no words is left out, and so is the section.
 [effects(heap_alloc)]
@@ -618,7 +618,7 @@ write_goes_with_section([/std/html/Writer mut] page, [Course] course, [VocabEntr
   page.endElement("section")
 }
 
-// The "How to use it" section (docs/Hsk1WordPagePlan.md section 2), written by web_word_usage.prime; a word with no note gets
+// The "How to use it" section (examples/apps/hsk1_tutor/docs/Hsk1WordPagePlan.md section 2), written by web_word_usage.prime; a word with no note gets
 // no heading.
 [effects(heap_alloc)]
 write_usage_section([/std/html/Writer mut] page, [Course] course, [VocabEntry] entry) {
@@ -626,7 +626,7 @@ write_usage_section([/std/html/Writer mut] page, [Course] course, [VocabEntry] e
 }
 
 // Whether the Advanced section has anything to show for `entry`. Each later leaf adds its own check here (traditional forms,
-// Taiwan differences, easy to confuse: docs/Hsk1WordPagePlan.md sections 3 and 5).
+// Taiwan differences, easy to confuse: examples/apps/hsk1_tutor/docs/Hsk1WordPagePlan.md sections 3 and 5).
 [bool effects(heap_alloc)]
 advanced_has_content([Course] course, [VocabEntry] entry) {
   return(has_traditional_part(course, entry) || has_taiwan_note(course, entry.hanzi.view()) || has_confusable_part(course, entry))

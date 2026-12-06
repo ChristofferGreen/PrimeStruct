@@ -1,8 +1,8 @@
-// Rules for the contrast pairs of the words that cannot be drawn (TODO-6556, docs/Hsk1WordGroupsPlan.md section 2): a pair
+// Rules for the contrast pairs of the words that cannot be drawn (TODO-6556, examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 2): a pair
 // belongs to a word that is marked `contrast` and is of its own group (or of an earlier one), both lines use only the words the group may use (the same
 // rule as a sentence: the group's words and the words of the groups it requires), each line joins back to its text, the two
 // lines differ, and the word is in at least one of them. Each rule is one small function that reports into `Problems`.
-// scripts/check_hsk1_course.py checks the same rules.
+// examples/apps/hsk1_tutor/scripts/check_hsk1_course.py checks the same rules.
 
 import<"./course_types.prime">
 import<"./course_lookup.prime">

@@ -303,7 +303,7 @@ read_items([String] text, [string] name, [Reference<vector<Item>> mut] items, [R
     read_text(doc, entry, "tasks", file, n, items[at].tasks, error)
     read_text(doc, entry, "rationales", file, n, items[at].rationales, error)
     read_optional_text(doc, entry, "script", items[at].script)
-    // The sentence tags of an item that has a sentence answer (docs/Hsk1SentencePracticePlan.md section 6).
+    // The sentence tags of an item that has a sentence answer (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 6).
     read_optional_text(doc, entry, "sentence", items[at].sentence)
     read_optional_text(doc, entry, "targets", items[at].targets)
     read_optional_text(doc, entry, "patterns", items[at].patterns)

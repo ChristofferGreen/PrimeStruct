@@ -1,6 +1,6 @@
-// Rules for the slot data (course/slots.json and course/approved_pairs.json, docs/Hsk1SentencePracticePlan.md section 4):
+// Rules for the slot data (course/slots.json and course/approved_pairs.json, examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 4):
 // a rule names vocabulary words, and the lists of what may stand before and after them name vocabulary words or categories
-// (`vocabulary_categories()`); an approved pair is two vocabulary words. scripts/check_hsk1_course.py checks the same things.
+// (`vocabulary_categories()`); an approved pair is two vocabulary words. examples/apps/hsk1_tutor/scripts/check_hsk1_course.py checks the same things.
 
 import<"./course_types.prime">
 import<"./course_lookup.prime">

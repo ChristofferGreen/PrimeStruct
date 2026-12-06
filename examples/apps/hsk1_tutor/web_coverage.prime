@@ -208,7 +208,7 @@ write_inventory([/std/html/Writer mut] page, [Course] course, [Learner] learner,
   page.endElement("section")
 }
 
-// The word groups whose content is complete but that no native speaker has read yet (docs/Hsk1WordGroupsPlan.md section 5):
+// The word groups whose content is complete but that no native speaker has read yet (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 5):
 // one line per group with what there is to read. They ship unreviewed, so the page says which ones need a reader.
 [effects(heap_alloc)]
 write_review_list([/std/html/Writer mut] page, [Course] course) {
@@ -241,7 +241,7 @@ write_review_list([/std/html/Writer mut] page, [Course] course) {
   page.endElement("section")
 }
 
-// The sentence templates (docs/Hsk1SentencePracticePlan.md section 7): the selector fills them with words the learner knows
+// The sentence templates (examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md section 7): the selector fills them with words the learner knows
 // and the slot rules allow, and marks the sentences it makes as generated. A native speaker reads each template once, not each
 // sentence it makes, so the page lists every template with its frame, English and what to look for.
 [effects(heap_alloc)]

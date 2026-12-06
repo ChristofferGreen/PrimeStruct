@@ -1,7 +1,7 @@
-// Rules for the word illustrations (docs/Hsk1WordGroupsPlan.md section 3): the fields of a vocabulary entry that name its
+// Rules for the word illustrations (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 3): the fields of a vocabulary entry that name its
 // picture, and the requirement that every picture word of a content-complete group has a picture and alt text. The VM cannot
 // open a file by a computed name, so what is in the picture files (they exist, are small, carry no text, no script and no
-// external reference) is checked by scripts/check_hsk1_images.py. Each rule is one small function that reports into `Problems`.
+// external reference) is checked by examples/apps/hsk1_tutor/scripts/check_hsk1_images.py. Each rule is one small function that reports into `Problems`.
 
 import<"./course_types.prime">
 import<"./course_lookup.prime">

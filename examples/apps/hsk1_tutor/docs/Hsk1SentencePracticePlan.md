@@ -2,8 +2,8 @@
 
 The owner asked that practising a word means more than writing the word: the learner should also write sentences
 with it, at a level that fits what they know, and choose between typing and tapping word tiles. This plan describes
-the whole flow. It builds on the word groups plan (docs/Hsk1WordGroupsPlan.md), the question guide
-(docs/Hsk1QuestionGuide.md) and the FSRS word tracks (engine_fsrs.prime, engine_words.prime). The leaves are listed in
+the whole flow. It builds on the word groups plan (examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md), the question guide
+(examples/apps/hsk1_tutor/docs/Hsk1QuestionGuide.md) and the FSRS word tracks (engine_fsrs.prime, engine_words.prime). The leaves are listed in
 section 10 and filed in docs/todo.md.
 
 ## 1. Three stages of knowing a word
@@ -79,7 +79,7 @@ A slot answer is right, wrong or unsure.
 Data:
 - Category tags on vocabulary entries: the `categories` field of course/vocabulary.json, one or more words separated by
   spaces (TODO-6582; TODO-6555 adds the part of speech beside them as a separate field). Every entry has at least one,
-  and course_check (course_validate_structure.prime, scripts/check_hsk1_course.py) refuses an unknown tag. The list, with
+  and course_check (course_validate_structure.prime, examples/apps/hsk1_tutor/scripts/check_hsk1_course.py) refuses an unknown tag. The list, with
   what each must mean for slot grading (entry counts in parentheses):
   - person (35): can be a subject or an object of a person verb (老师, 朋友, 妈妈, 医生); the pronouns 我 你 他 她 are
     pronoun and person.
@@ -116,7 +116,7 @@ Data:
   allowed list and its word is not in the refused list, refused when its word is in the refused list or (not allowed)
   one of its categories is, and otherwise not covered, which is what makes an answer unsure. The hints say in plain words
   what is wrong ("喝 needs something to drink after it"). `phrase` marks 在, 去, 来 and 回, whose word after it (the place, also through link words like 那个 or 的) is not judged
-  against the next word; `phrase` "unit" marks 星期, whose number after it ends a time phrase (星期 一 我 is judged as 星期 我). A word has at most one rule for each side. `scripts/check_hsk1_course.py` checks the file against
+  against the next word; `phrase` "unit" marks 星期, whose number after it ends a time phrase (星期 一 我 is judged as 星期 我). A word has at most one rule for each side. `examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` checks the file against
   the vocabulary and the categories and fails when a rule refuses a pair the course's own sentences use. The grader is
   `grade_slots` in `engine_slots.prime`: frames are words separated by spaces with `_` for a slot.
 - Attested pairs: every pair of neighbouring words in the course's checked sentences (items, group examples, stories)
@@ -187,7 +187,7 @@ Implementation (TODO-6584, engine_sentences.prime):
 - Known words: a recognition answer or a taught lesson. At most one unknown word per sentence, returned as `newWord` for the
   gloss. Rotation: the last 3 sentence ids per word are kept in `Learner.sentenceRecent` (saved as `sentences`; an old
   save imports with none); when every fitting sentence is recent, the one asked longest ago comes back with `repeated`.
-- `python3 scripts/check_hsk1_course.py` refuses an untagged sentence, a band that does not match, a target that is not in
+- `python3 examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` refuses an untagged sentence, a band that does not match, a target that is not in
   the sentence and an unknown pattern; `--sentences` prints how many sentences each word has per band.
 
 ## 7. Where the sentences come from
@@ -202,7 +202,7 @@ Implementation (TODO-6584, engine_sentences.prime):
   A frame slot is `[category]` or `[word/word]`; the English template has `{1}`, `{2}` for the glosses of the fills. The
   selector (`template_fill` in `engine_templates.prime`) is used by `pick_sentence` only when no written sentence of the band
   is fresh. A fill is a known word that `slots_verdict` calls right; the result carries `SentenceChoice.generated`. The
-  coverage page lists every template for review. `scripts/check_hsk1_course.py` enumerates every fill of every template
+  coverage page lists every template for review. `examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` enumerates every fill of every template
   (minus `excluded`) with the grader's rules and fails the course when one fill has a refused pair, two actions, a
   misplaced 吗 or a measure word its noun refuses, and when fewer than three fills are right; a fill the rules do not
   cover is only unsure at run time and never offered.
@@ -213,10 +213,10 @@ Implementation (TODO-6584, engine_sentences.prime):
 Line kinds (TODO-6610). Every line of a group (sentence or story line) has a `kind`: `sentence` (a complete utterance,
 also a greeting such as 谢谢！), `phrase` (a fragment such as the number 十一) or `list` (an enumeration such as
 我，你，他，她。). `pick_sentence` offers only `sentence` lines; lists and phrases stay on the group page and the story
-page and count for reading. `scripts/check_hsk1_course.py` refuses a line without a kind, an unknown kind, and a
+page and count for reading. `examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` refuses a line without a kind, an unknown kind, and a
 `sentence` that has no action, quality or expression word.
 
-Coverage check (TODO-6611, `check_band_coverage` in `scripts/check_hsk1_course.py`). Counted are distinct selectable
+Coverage check (TODO-6611, `check_band_coverage` in `examples/apps/hsk1_tutor/scripts/check_hsk1_course.py`). Counted are distinct selectable
 sentences (items with role check, group sentences and story lines of kind `sentence`) per target word and band. Every
 content word of a group with `contentComplete` needs three in each band it supports:
 - A content word is every vocabulary word of the group except the particles 的 了 吗 呢 吧 们. Particles are

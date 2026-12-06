@@ -1,5 +1,5 @@
-// The first screen of the wide layout of the learning path map (TODO-6773, docs/Hsk1PathPlan.md): the mockup's desktop sun,
-// clouds, terrace, welcome arch and river (docs/mockups/gen_path_map.py, `build("desk")`), drawn with the parts of
+// The first screen of the wide layout of the learning path map (TODO-6773, examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md): the mockup's desktop sun,
+// clouds, terrace, welcome arch and river (examples/apps/hsk1_tutor/docs/mockups/gen_path_map.py, `build("desk")`), drawn with the parts of
 // web_path_art.prime in the 960 unit wide map. The phone's first screen is `art_header` and `art_landmarks` there.
 
 import<"./web_path_art.prime">

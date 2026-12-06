@@ -1,5 +1,5 @@
-// The scenery of the learning path map (TODO-6774, docs/Hsk1PathPlan.md): which parts of web_path_art.prime stand where, as
-// the mockup (docs/mockups/gen_path_map.py) has them. The road leaves one free margin between two rows, on the side its next
+// The scenery of the learning path map (TODO-6774, examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md): which parts of web_path_art.prime stand where, as
+// the mockup (examples/apps/hsk1_tutor/docs/mockups/gen_path_map.py) has them. The road leaves one free margin between two rows, on the side its next
 // bend does not use; the stops' labels sit on the other side, so the margin is about 110 units wide and, between the road's
 // edges, 96 high (its parts stand on a base line at most 130 below the row above, so the next row never hides them). Every
 // part list below is written for the left margin and `flip` mirrors it to the right one (the positions, not the shapes).

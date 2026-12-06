@@ -48,7 +48,7 @@ character the other traditional characters it maps to.
 
 - The word in traditional characters, each character next to its simplified form, both with stroke counts (the traditional
   counts are the `strokes` list of `traditional.json`, from Make Me a Hanzi's `graphics.txt` by
-  `scripts/add_hsk1_traditional_strokes.py`; TODO-6685).
+  `examples/apps/hsk1_tutor/scripts/add_hsk1_traditional_strokes.py`; TODO-6685).
 - **Simplification patterns**, one shared note each, linked from every character that shows it: 言→讠 (谢 话 认 识 说
   请), 金→钅 (钱), 食→饣 (饭), 貝→贝 (贵), 門→门 (们 问 开), 車→车, 見→见.
 - **Merged characters**, curated by hand from the `others` list, only where it matters to a reader: 后 (後/后), 发

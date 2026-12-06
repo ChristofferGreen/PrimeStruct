@@ -1,7 +1,7 @@
 # StepByStep: the learning path
 
 Status: plan (owner's direction, 2026-12-04). Leaves TODO-6740 to TODO-6746. The look comes from the mockup in
-`docs/mockups/path_map.html` (made with Fable 5.2 at the owner's request: fun, bright and Nintendo-like in spirit, with
+`examples/apps/hsk1_tutor/docs/mockups/path_map.html` (made with Fable 5.2 at the owner's request: fun, bright and Nintendo-like in spirit, with
 only original art).
 
 The course becomes one road. The home page is a map of that road, and the app is, in essence, walking it: the next step

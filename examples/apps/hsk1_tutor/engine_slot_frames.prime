@@ -1,4 +1,4 @@
-// Slot frames of the use track (TODO-6588, docs/Hsk1SentencePracticePlan.md sections 3 and 4): the word is given and the learner
+// Slot frames of the use track (TODO-6588, examples/apps/hsk1_tutor/docs/Hsk1SentencePracticePlan.md sections 3 and 4): the word is given and the learner
 // fills the words around it.
 //
 //  * B, slot after:  我 喝 ＿＿        * C, slot before:  ＿＿ 喝 茶        * D, both sides:  ＿＿ 喝 ＿＿

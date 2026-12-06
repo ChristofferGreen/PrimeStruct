@@ -1,5 +1,5 @@
-// The garden wall and its moon gate at a region border of the learning path map (TODO-6772, docs/Hsk1PathPlan.md), ported
-// from the mockup's `wall_band` and `gate` (docs/mockups/gen_path_map.py): a tiled wall across the map with a round gate
+// The garden wall and its moon gate at a region border of the learning path map (TODO-6772, examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md), ported
+// from the mockup's `wall_band` and `gate` (examples/apps/hsk1_tutor/docs/mockups/gen_path_map.py): a tiled wall across the map with a round gate
 // where the road crosses it, and a plaque on the wall with the skill chips of the region it closes. The gate shows the
 // state of the region's gate check (open once the learner passed it, TODO-6743, engine_gates.prime) and is a link to that check; the
 // chips show which of the skills are met.

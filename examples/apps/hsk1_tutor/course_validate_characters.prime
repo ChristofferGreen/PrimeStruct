@@ -1,4 +1,4 @@
-// Rules for the character data (characters.json, docs/Hsk1WordGroupsPlan.md section 2a): every character a vocabulary entry
+// Rules for the character data (characters.json, examples/apps/hsk1_tutor/docs/Hsk1WordGroupsPlan.md section 2a): every character a vocabulary entry
 // uses has one record, the record is well formed, and nothing else is listed. Each rule is one small function that reports
 // into `Problems`; `validate_characters` runs them.
 

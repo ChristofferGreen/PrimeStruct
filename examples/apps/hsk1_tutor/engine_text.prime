@@ -89,7 +89,7 @@ lower_cp([i32] cp) {
   return(cp)
 }
 
-// `text` with the standard equivalents of Mandarin written as one form (docs/Hsk1QuestionGuide.md section 5): 哪里 and
+// `text` with the standard equivalents of Mandarin written as one form (examples/apps/hsk1_tutor/docs/Hsk1QuestionGuide.md section 5): 哪里 and
 // 哪儿, 这里 and 这儿, 那里 and 那儿, 上面 and 上, 下面 and 下, 里面 and 里, 上边 and 上, 下边 and 下, 里边 and 里, 外边
 // and 外面. The place words with 里 come after the 哪里 family, so 哪里 is never read as 哪 plus 里. Words of another
 // meaning are not equivalents (想 and 要 stay different).

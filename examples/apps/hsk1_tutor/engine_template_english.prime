@@ -14,7 +14,7 @@
 //                turns the y into "ies" (study, studies), as "carries" and "tries" do (TODO-6811)
 //   {do} {have} {be}   do/does, have/has and am/are/is for that subject
 //
-// The first letter of the sentence is made a capital. scripts/check_hsk1_course.py mirrors every rule here and checks the
+// The first letter of the sentence is made a capital. examples/apps/hsk1_tutor/scripts/check_hsk1_course.py mirrors every rule here and checks the
 // English of every fill of every template.
 
 import /std/collections/*

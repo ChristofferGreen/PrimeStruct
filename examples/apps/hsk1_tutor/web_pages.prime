@@ -1,4 +1,4 @@
-// The StepByStep pages (docs/hsk1_mockup): Today, Skill Map, the text map, the save and restore page and the placeholders
+// The StepByStep pages (examples/apps/hsk1_tutor/docs/hsk1_mockup): Today, Skill Map, the text map, the save and restore page and the placeholders
 // for the Tutor, the Assessment and the coverage audit. Each function builds one page into a String from the course and
 // the learner; none changes the learner, and only the session header reads the clock (the day number is otherwise passed in).
 //
@@ -59,7 +59,7 @@ choice_form([/std/html/Writer mut] page, [StringView] action, [StringView] field
   page.endForm()
 }
 
-// The places a page can belong to; the header menu lights the item of the page's place (docs/Hsk1NavPlan.md).
+// The places a page can belong to; the header menu lights the item of the page's place (examples/apps/hsk1_tutor/docs/Hsk1NavPlan.md).
 [enum generate(Equal, NotEqual)]
 Place() {
   none

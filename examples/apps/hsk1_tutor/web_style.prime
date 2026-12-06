@@ -1,6 +1,6 @@
 // The StepByStep stylesheet. The app serves it as the static file /static/style.css (it is compiled into the program, so
 // the deployed binary needs no files beside it). Palette: ink #16181D, paper #F1EFEA, border #D3D0C8, accent #B42318.
-// Layout follows docs/hsk1_mockup; every control is at least 44 px high, focus is always visible, and the pages reflow
+// Layout follows examples/apps/hsk1_tutor/docs/hsk1_mockup; every control is at least 44 px high, focus is always visible, and the pages reflow
 // to a single column from 720 px down to 390 px and below.
 
 import /std/collections/*

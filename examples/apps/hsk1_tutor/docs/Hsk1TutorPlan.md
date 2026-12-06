@@ -2,8 +2,8 @@
 
 Classification: **design direction**. The open work is the `hsk1-tutor` lane in `docs/todo.md`.
 
-Inputs: the full brief in `docs/hsk1_tutor_brief.md` (requirements, mastery rules, acceptance checks) and the UI mockup
-in `docs/hsk1_mockup/*.dc.html` (published at claude.ai/artifact/GjgnTnESET9yYQDtEGbnw6; open the files in a browser
+Inputs: the full brief in `examples/apps/hsk1_tutor/docs/hsk1_tutor_brief.md` (requirements, mastery rules, acceptance checks) and the UI mockup
+in `examples/apps/hsk1_tutor/docs/hsk1_mockup/*.dc.html` (published at claude.ai/artifact/GjgnTnESET9yYQDtEGbnw6; open the files in a browser
 or read the markup for layout, copy and colors: Today, Skill Map, Tutor, Tutor on phone, Find my level, Final
 assessment; palette ink `#16181D`, paper `#F1EFEA`, border `#D3D0C8`, accent `#B42318`).
 
@@ -58,8 +58,8 @@ before its lesson introduces it (a placement item may `probe` words, an item may
 answer belongs to a token, the skill graph is acyclic, and every skill has two checks, a remediation item and two withheld
 items. `course_coverage.prime` reports which entries are taught and practised and lists the gaps. The validator runs when the
 server loads the course. The VM check programs (`*_check.prime`, ctest `PrimeStruct_hsk1_course_vm`) were removed on
-2026-12-04 by the owner's decision; `scripts/check_hsk1_course.py` (ctest `PrimeStruct_hsk1_course`) checks the files.
-The script mirrors only part of the validator (the group question and choice-option rules, TODO-6798), so the step before every deploy is `scripts/check_hsk1_startup.py`: it starts the built app once on the course and passes only on "listening on" (see `examples/apps/hsk1_tutor/deploy/README.md`).
+2026-12-04 by the owner's decision; `examples/apps/hsk1_tutor/scripts/check_hsk1_course.py` (ctest `PrimeStruct_hsk1_course`) checks the files.
+The script mirrors only part of the validator (the group question and choice-option rules, TODO-6798), so the step before every deploy is `examples/apps/hsk1_tutor/scripts/check_hsk1_startup.py`: it starts the built app once on the course and passes only on "listening on" (see `examples/apps/hsk1_tutor/deploy/README.md`).
 Every entry was compared with the official syllabus text by TODO-6407 (2026-12-03, H_DG_1110, published 2025-11) and is `verified`, or `outside` when the syllabus does not list it. Content
 authoring (TODO-6407 to TODO-6410) is editing these files.
 

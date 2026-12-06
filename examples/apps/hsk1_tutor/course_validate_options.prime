@@ -1,4 +1,4 @@
-// Rules that keep a question's options and typed prompt from giving the answer away (docs/Hsk1QuestionGuide.md section 10,
+// Rules that keep a question's options and typed prompt from giving the answer away (examples/apps/hsk1_tutor/docs/Hsk1QuestionGuide.md section 10,
 // TODO-6505). Each rule reads one thing a learner could use without knowing the skill: an option that is the only one of
 // its script, tone marking, punctuation or length, an option that is no real word or syllable, a duplicate option, or a
 // typed prompt that already contains its answer.

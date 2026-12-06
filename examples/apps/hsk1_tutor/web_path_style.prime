@@ -1,5 +1,5 @@
-// The style of the learning path map (web_path.prime, docs/Hsk1PathPlan.md): the mockup's palette as `--m-*` custom
-// properties (docs/mockups/path_map.html), light and dark, and the rules for the road, the stops and the list version.
+// The style of the learning path map (web_path.prime, examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md): the mockup's palette as `--m-*` custom
+// properties (examples/apps/hsk1_tutor/docs/mockups/path_map.html), light and dark, and the rules for the road, the stops and the list version.
 // `stylesheet_text` (web_style.prime) calls `path_css` once.
 
 import<"./web_path_art.prime">

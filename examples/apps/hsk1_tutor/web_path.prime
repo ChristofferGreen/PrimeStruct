@@ -1,4 +1,4 @@
-// The learning path map (`GET /path`, TODO-6741, docs/Hsk1PathPlan.md): the course as one serpentine road, a server-rendered
+// The learning path map (`GET /path`, TODO-6741, examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md): the course as one serpentine road, a server-rendered
 // SVG with no script. One stop per word group in course/path.json order, starting at "Me and you". Each stop is a link, shows the group's first word as its big character, a number and a short title,
 // and one of five states worked out from the learner's progress:
 //

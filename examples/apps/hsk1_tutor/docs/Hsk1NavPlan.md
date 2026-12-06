@@ -1,7 +1,7 @@
 # StepByStep: the top menu after the learning path
 
 Status: plan (2026-12-04, at the owner's request after the path map was chosen). Leaves TODO-6753 to TODO-6756.
-Companion to `docs/Hsk1PathPlan.md`.
+Companion to `examples/apps/hsk1_tutor/docs/Hsk1PathPlan.md`.
 
 ## Why it changes
 

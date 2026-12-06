@@ -1,20 +1,20 @@
 #!/usr/bin/env python3
 """Add the stroke count of each traditional character to examples/apps/hsk1_tutor/course/traditional.json (TODO-6685).
 
-Usage: python3 -I scripts/add_hsk1_traditional_strokes.py <dir with Make Me a Hanzi graphics.txt>
+Usage: python3 -I examples/apps/hsk1_tutor/scripts/add_hsk1_traditional_strokes.py <dir with Make Me a Hanzi graphics.txt>
 
 Writes the top-level list `strokes` of {traditional, strokes}: one row for every traditional character the word page can
 show, that is every character form in `characters` and every character of a traditional word that differs from the
 simplified one (面 is 麵 in 面包 but 面 alone). The count is the number of strokes Make Me a Hanzi
 (https://github.com/skishore/makemeahanzi, graphics.txt, from the Arphic fonts, Arphic Public License; see
-course/licenses/README.md) draws for the character. Run it after scripts/extract_hsk1_traditional.py, which rewrites the
+course/licenses/README.md) draws for the character. Run it after examples/apps/hsk1_tutor/scripts/extract_hsk1_traditional.py, which rewrites the
 file without the counts. A character missing from graphics.txt is an error: the count is never typed from memory.
 """
 import json
 import pathlib
 import sys
 
-ROOT = pathlib.Path(__file__).resolve().parent.parent
+ROOT = pathlib.Path(__file__).resolve().parents[4]
 TRADITIONAL = ROOT / "examples/apps/hsk1_tutor/course/traditional.json"
 
 
