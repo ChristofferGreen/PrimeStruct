@@ -105,6 +105,7 @@ set(PrimeStructSemanticsTestSuites
   primestruct.semantics.definition_prepass
   primestruct.semantics.symbol_interner
   primestruct.semantics.type_table
+  primestruct.semantics.hir
   primestruct.semantics.type_packs
   primestruct.semantics.type_resolution_return_solver
   primestruct.semantics.builtin_array_access_name_classifier

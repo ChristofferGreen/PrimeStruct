@@ -214,8 +214,7 @@ of sync with them.
 | TODO-5973 | SoA rewrite passes share one context and one walker | ready | reuse-soa-rewrites |
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | deferred | reuse-type-model |
 | TODO-5977 | Semantics diagnostics go through one builder | deferred | reuse-diagnostic-builder |
-| TODO-6858 | Define typed, resolved HIR (`HirModule`) and lower validated AST to HIR | ready | gemini-audit |
-| TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | blocked | gemini-audit |
+| TODO-6859 | Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers | ready | gemini-audit |
 | TODO-6860 | Define typed SSA/CFG IR (`SsaModule`, blocks/phis, explicit value types) and verifier | ready | gemini-audit |
 | TODO-6861 | Port IR optimizer passes onto typed SSA IR and delete on-demand `IrCfg` stack-depth reconstruction | blocked | gemini-audit |
 | TODO-6862 | Lower typed SSA IR directly to VM, `optcpp`, Wasm, and native regalloc (retiring `IrVirtualRegister` and wrap opcodes) | blocked | gemini-audit |
@@ -263,7 +262,7 @@ of sync with them.
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
-- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), and remaining architectural consolidation (TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
+- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs and TokenTree pipeline (TODO-6851..TODO-6854 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), HSK1 doc/script isolation (`TODO-6869` landed), compact `Expr` + `SymbolId`/`TypeId` (`TODO-6857` landed), typed HIR boundary (`TODO-6858` landed, `TODO-6859` ready next), and remaining architectural consolidation (TODO-6860..6862 typed SSA/CFG IR, TODO-6863..TODO-6864 landed, TODO-6866..6867 unified backend semantics and shared native runtime ABI). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
 - Repository architecture moonshot (`parallel_track: repo-architecture`): Phase 0 hygiene (`TODO-6870` in Ready Now), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871`, `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` ready outside Ready Now), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
 
 ### Execution Queue
@@ -1592,24 +1591,9 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the deploy README and the container configuration.
   - repro: start the container on a course with a problem and read `docker ps` after a minute.
 
-- [~] TODO-6858: Define typed, resolved HIR (`HirModule`) and lower validated AST to HIR
-  - owner: ai
-  - status: ready
-  - claimed_by: gemini-audit (master), 2026-12-06
-  - created_at: 2026-12-06
-  - phase: Gemini independent audit — typed HIR boundary (2026-12-06)
-  - parallel_track: gemini-audit
-  - scope: Replace the side-table `SemanticProgram` + in-place AST-mutation handoff with a real, immutable, typed HIR (`HirModule`, `HirFunction`, `HirStruct`, `HirStmt`, `HirExpr`) where every expression, binding, call target, method receiver, and struct layout carries resolved `TypeId`/`SymbolId`/`DefId` directly. Add an AST-to-HIR lowering pass at the end of semantics plus an HIR verifier and `--dump-stage=hir` printer.
-  - acceptance:
-    - validated programs lower to `HirModule` with zero unresolved names, zero template strings, and every `HirExpr` carrying a valid `TypeId`
-    - HIR verifier passes across the test suite and `--dump-stage=hir` produces deterministic output
-    - full release gate green
-  - stop_rule: HIR data structures, AST-to-HIR builder, verifier, and dump stage only; migrating `IrLowerer` to consume HIR is `TODO-6859`.
-
 - [~] TODO-6859: Switch `IrLowerer` to consume `HirModule` and delete duplicated AST type/method/template re-inference helpers
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6858
+  - status: ready
   - claimed_by: gemini-audit (master), 2026-12-06
   - created_at: 2026-12-06
   - phase: Gemini independent audit — typed HIR boundary (2026-12-06)

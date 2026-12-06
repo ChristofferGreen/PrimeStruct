@@ -71,7 +71,7 @@ add_library(primec_ir_lib ${PRIMESTRUCT_IR_SOURCES})
 target_include_directories(primec_ir_lib PUBLIC
   $<BUILD_INTERFACE:${CMAKE_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>)
-target_link_libraries(primec_ir_lib PUBLIC primec_ir_core_lib primec_frontend_lib primec_support_lib)
+target_link_libraries(primec_ir_lib PUBLIC primec_ir_core_lib primec_hir_lib primec_frontend_lib primec_support_lib)
 primestructEnableWarnings(primec_ir_lib)
 
 

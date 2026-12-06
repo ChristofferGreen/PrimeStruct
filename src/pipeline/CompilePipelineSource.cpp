@@ -70,6 +70,9 @@ DumpStage parseDumpStage(const std::string &dumpStage) {
   if (dumpStage == "semantic_product" || dumpStage == "semantic-product") {
     return DumpStage::SemanticProduct;
   }
+  if (dumpStage == "hir") {
+    return DumpStage::Hir;
+  }
   if (dumpStage == "type_graph" || dumpStage == "type-graph") {
     return DumpStage::TypeGraph;
   }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "primec/ast/Ast.h"
+#include "primec/hir/Hir.h"
 #include "primec/support/Diagnostics.h"
 #include "primec/frontend/ExpandedSource.h"
 #include "primec/support/Options.h"
@@ -69,6 +70,8 @@ struct CompilePipelineOutput {
   std::vector<Definition> parsedDefinitions;
   SemanticProgram semanticProgram;
   bool hasSemanticProgram = false;
+  HirModule hirModule;
+  bool hasHirModule = false;
   CompilePipelineSemanticProductDecision semanticProductDecision =
       CompilePipelineSemanticProductDecision::RequireForConsumingPath;
   bool semanticProductRequested = false;
@@ -95,6 +98,8 @@ struct CompilePipelineFailureResult {
   Program program;
   SemanticProgram semanticProgram;
   bool hasSemanticProgram = false;
+  HirModule hirModule;
+  bool hasHirModule = false;
   CompilePipelineSemanticProductDecision semanticProductDecision =
       CompilePipelineSemanticProductDecision::RequireForConsumingPath;
   bool semanticProductRequested = false;

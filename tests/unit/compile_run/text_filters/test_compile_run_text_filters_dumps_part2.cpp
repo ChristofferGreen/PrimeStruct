@@ -1335,4 +1335,115 @@ main() {
   CHECK(ir.rfind("PushI64 -1", open) != std::string::npos);
 }
 
+TEST_CASE("primec and primevm dump hir match") {
+  const std::string source = R"(
+import /std/collections/*
+
+[return<T>]
+id<T>([T] value) {
+  return(value)
+}
+
+[return<int>]
+main() {
+  [vector<i32>] values{vector<i32>()}
+  return(id(values.count()))
+}
+)";
+  const std::string srcPath = writeTemp("compile_dump_shared_hir.prime", source);
+  const std::string primecOut = (testScratchPath("") / "primec_dump_shared_hir.txt").string();
+  const std::string primevmOut = (testScratchPath("") / "primevm_dump_shared_hir.txt").string();
+  const std::string primecErrPath =
+      (testScratchPath("") / "primec_dump_shared_hir_err.txt").string();
+  const std::string primevmErrPath =
+      (testScratchPath("") / "primevm_dump_shared_hir_err.txt").string();
+
+  const std::string primecCmd = "./primec " + quoteShellArg(srcPath) + " --dump-stage hir > " +
+                                quoteShellArg(primecOut) + " 2> " + quoteShellArg(primecErrPath);
+  const std::string primevmCmd = "./primevm " + quoteShellArg(srcPath) + " --dump-stage hir > " +
+                                 quoteShellArg(primevmOut) + " 2> " + quoteShellArg(primevmErrPath);
+  CHECK(runCommand(primecCmd) == 0);
+  CHECK(runCommand(primevmCmd) == 0);
+  const std::string hirText = readFile(primecOut);
+  CHECK(hirText.find("hir_module {") != std::string::npos);
+  CHECK(hirText.find("fn @") != std::string::npos);
+  CHECK(stripDumpTimings(hirText) == stripDumpTimings(readFile(primevmOut)));
+}
+
+TEST_CASE("dump hir reports semantic errors") {
+  const std::string source = R"(
+[i32]
+main() {
+  return(missing_call(1))
+}
+)";
+  const std::string srcPath = writeTemp("compile_dump_hir_semantic_err.prime", source);
+  const std::string errPath = (testScratchPath("") / "primec_dump_hir_semantic_err.txt").string();
+
+  const std::string dumpCmd =
+      "./primec " + quoteShellArg(srcPath) + " --dump-stage hir 2> " + quoteShellArg(errPath);
+  CHECK(runCommand(dumpCmd) == 2);
+  CHECK(readFile(errPath).find("Semantic error: unknown call target: missing_call") !=
+        std::string::npos);
+}
+
+TEST_CASE("dump hir covers structs sums generics closures collections and control flow") {
+  const std::string source = R"(
+import /std/collections/*
+
+[sum]
+Item {
+  empty
+  [i32] value
+}
+
+[struct]
+Box {
+  [i32] count{1}
+}
+
+[effects(none), return<T>]
+pass<T>([T] x) {
+  return(x)
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [i32] k{2}
+  adder{[k]([i32] v) { return(v + k) }}
+  [vector<i32> mut] vec{vector<i32>(1, 2)}
+  vec.push(adder(3))
+  [Item] item{[value] pass(vec.count())}
+  [i32] fromPick{pick(item) {
+    empty { 0 }
+    value(v) { v }
+  }}
+  [Box] b{Box{fromPick}}
+  [i32 mut] acc{b.count}
+  while(acc < 10, do() {
+    assign(acc, acc + 1)
+  })
+  return(if(acc >= 10, then() { acc }, else() { 0 }))
+}
+)";
+  const std::string srcPath = writeTemp("compile_dump_hir_representative.prime", source);
+  const std::string outPathA = (testScratchPath("") / "primec_dump_hir_rep_a.txt").string();
+  const std::string outPathB = (testScratchPath("") / "primec_dump_hir_rep_b.txt").string();
+  const std::string cmdA =
+      "./primec " + quoteShellArg(srcPath) + " --dump-stage hir > " + quoteShellArg(outPathA);
+  const std::string cmdB =
+      "./primec " + quoteShellArg(srcPath) + " --dump-stage hir > " + quoteShellArg(outPathB);
+  CHECK(runCommand(cmdA) == 0);
+  CHECK(runCommand(cmdB) == 0);
+
+  const std::string dumpA = readFile(outPathA);
+  const std::string dumpB = readFile(outPathB);
+  CHECK(stripDumpTimings(dumpA) == stripDumpTimings(dumpB));
+  CHECK(dumpA.find("sum @") != std::string::npos);
+  CHECK(dumpA.find("struct @") != std::string::npos);
+  CHECK(dumpA.find("pick @") != std::string::npos);
+  CHECK(dumpA.find("while ") != std::string::npos);
+  CHECK(dumpA.find("builtin.collection") != std::string::npos);
+}
+
 TEST_SUITE_END();

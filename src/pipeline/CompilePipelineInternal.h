@@ -8,6 +8,9 @@
 #include "primec/ast/AstMemory.h"
 #include "primec/ast/AstPrinter.h"
 #include "primec/frontend/ImportResolver.h"
+#include "primec/hir/HirLowerer.h"
+#include "primec/hir/HirPrinter.h"
+#include "primec/hir/HirVerifier.h"
 #include "primec/backend/IrBackendProfiles.h"
 #include "primec/ir/IrPrinter.h"
 #include "primec/frontend/Lexer.h"
@@ -53,6 +56,7 @@ enum class DumpStage {
   InlineReport,
   AstSemantic,
   SemanticProduct,
+  Hir,
   TypeGraph,
   Unsupported,
 };

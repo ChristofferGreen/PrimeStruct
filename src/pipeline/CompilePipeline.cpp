@@ -370,9 +370,9 @@ static bool runCompilePipelineRound(const Options &options,
   // ir-lowered, ir-optimized and inline-report dump the lowered IrModule, which needs the full
   // pipeline; the CLI prints it after IR preparation.
   if (dumpStage != DumpStage::None && dumpStage != DumpStage::AstSemantic &&
-      dumpStage != DumpStage::SemanticProduct && dumpStage != DumpStage::TypeGraph &&
-      dumpStage != DumpStage::IrLowered && dumpStage != DumpStage::IrOptimized &&
-      dumpStage != DumpStage::InlineReport) {
+      dumpStage != DumpStage::SemanticProduct && dumpStage != DumpStage::Hir &&
+      dumpStage != DumpStage::TypeGraph && dumpStage != DumpStage::IrLowered &&
+      dumpStage != DumpStage::IrOptimized && dumpStage != DumpStage::InlineReport) {
     if (dumpStage == DumpStage::Ast) {
       AstPrinter printer;
       output.dumpOutput = printer.print(output.program);
@@ -626,6 +626,23 @@ static bool runCompilePipelineRound(const Options &options,
     return true;
   }
 
+  if (dumpStage == DumpStage::Hir) {
+    if (!output.hasSemanticProgram) {
+      error = "hir dump requested without semantic product";
+      diagnosticSink.setSummary(error);
+      return failPipeline(CompilePipelineErrorStage::Semantic, error, capturedDiagnosticInfo);
+    }
+    if (!lowerAstToHir(output.program, output.semanticProgram, output.hirModule, error) ||
+        !verifyHirModule(output.hirModule, error)) {
+      diagnosticSink.setSummary(error);
+      return failPipeline(CompilePipelineErrorStage::Semantic, error, capturedDiagnosticInfo);
+    }
+    output.hasHirModule = true;
+    output.dumpOutput = formatHirModule(output.hirModule);
+    output.hasDumpOutput = true;
+    return true;
+  }
+
   // `--emit=lib` goes on to the library build of the driver (src/pipeline/LibraryBuild.cpp).
   if (interfaceEmit && options.emitKind == "outline") {
     if (!output.hasSemanticProgram) {
@@ -673,6 +690,16 @@ static bool runCompilePipelineRound(const Options &options,
                                                       : std::move(moduleInterface.text);
     output.hasDumpOutput = true;
     return true;
+  }
+
+  if (output.hasSemanticProgram && semanticProductBuildConfigPtr == nullptr &&
+      !output.hasHirModule) {
+    if (!lowerAstToHir(output.program, output.semanticProgram, output.hirModule, error) ||
+        !verifyHirModule(output.hirModule, error)) {
+      diagnosticSink.setSummary(error);
+      return failPipeline(CompilePipelineErrorStage::Semantic, error, capturedDiagnosticInfo);
+    }
+    output.hasHirModule = true;
   }
 
   return true;

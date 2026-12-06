@@ -703,6 +703,7 @@ add_executable(PrimeStruct_semantics_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_borrow_checker.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_name_resolver.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_type_checker.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/hir/test_hir_lowering_and_verifier.cpp
 )
 target_include_directories(PrimeStruct_semantics_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
 target_link_libraries(PrimeStruct_semantics_tests PRIVATE primec_ir_lib)

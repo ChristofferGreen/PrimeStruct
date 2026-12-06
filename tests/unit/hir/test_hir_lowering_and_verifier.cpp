@@ -1,0 +1,555 @@
+#include "third_party/doctest.h"
+
+#include "primec/hir/Hir.h"
+#include "primec/hir/HirLowerer.h"
+#include "primec/hir/HirPrinter.h"
+#include "primec/hir/HirVerifier.h"
+#include "primec/pipeline/CompilePipeline.h"
+#include "../semantics/test_semantics_helpers.h"
+
+#include <filesystem>
+#include <fstream>
+#include <string>
+
+namespace {
+
+bool compileToVerifiedHir(const std::string &source,
+                          primec::HirModule &hirOut,
+                          std::string &errorOut) {
+  const std::filesystem::path tempPath = makeTempSemanticSourcePath();
+  {
+    std::ofstream file(tempPath);
+    if (!file) {
+      errorOut = "failed to open temp source for HIR test";
+      return false;
+    }
+    file << source;
+  }
+
+  primec::Options options;
+  options.inputPath = tempPath.string();
+  options.entryPath = "/main";
+  primec::addDefaultStdlibInclude(options.inputPath, options.importPaths);
+
+  primec::CompilePipelineOutput output;
+  primec::CompilePipelineErrorStage errorStage = primec::CompilePipelineErrorStage::None;
+  const bool ok = primec::runCompilePipeline(options, output, errorStage, errorOut);
+  std::error_code ec;
+  std::filesystem::remove(tempPath, ec);
+  if (!ok || !output.hasHirModule) {
+    if (errorOut.empty()) {
+      errorOut = "compile pipeline did not produce an HIR module";
+    }
+    return false;
+  }
+  hirOut = std::move(output.hirModule);
+  return primec::verifyHirModule(hirOut, errorOut);
+}
+
+const primec::HirFunction *findHirFunctionByPath(const primec::HirModule &module,
+                                                 std::string_view fullPath) {
+  const auto idIt = module.symbols.lookup(fullPath);
+  if (!idIt.has_value()) {
+    return nullptr;
+  }
+  const auto defIt = module.defByPath.find(*idIt);
+  if (defIt == module.defByPath.end()) {
+    return nullptr;
+  }
+  return module.findFunction(defIt->second);
+}
+
+const primec::HirStruct *findHirStructByPath(const primec::HirModule &module,
+                                             std::string_view fullPath) {
+  const auto idIt = module.symbols.lookup(fullPath);
+  if (!idIt.has_value()) {
+    return nullptr;
+  }
+  const auto defIt = module.defByPath.find(*idIt);
+  if (defIt == module.defByPath.end()) {
+    return nullptr;
+  }
+  return module.findStruct(defIt->second);
+}
+
+} // namespace
+
+TEST_SUITE_BEGIN("primestruct.semantics.hir");
+
+TEST_CASE("hir lowers structs enums sums fields and execution entries with valid type ids") {
+  const std::string source = R"(
+[enum]
+Mode() {
+  assign(Fast, 1)
+  Safe
+}
+
+[sum]
+Outcome {
+  empty
+  [i32] value
+}
+
+[struct]
+Pair {
+  [i32] left{1}
+  [i32] right{2}
+}
+
+[i32]
+score([Outcome] value, [Pair] pair) {
+  [auto] base{pair.left + pair.right}
+  return(pick(value) {
+    empty { base + Mode.Fast.value }
+    value(v) { base + v }
+  })
+}
+
+[i32]
+main() {
+  [Pair] pair{Pair{3, 4}}
+  [Outcome] out{[value] 5}
+  return(score(out, pair))
+}
+)";
+  primec::HirModule hir;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, hir, error));
+  CHECK(error.empty());
+  CHECK(hir.entryDefId != primec::InvalidDefId);
+  CHECK(hir.resolveSymbol(hir.entryPathId) == "/main");
+
+  const primec::HirStruct *pairStruct = findHirStructByPath(hir, "/Pair");
+  REQUIRE(pairStruct != nullptr);
+  CHECK(pairStruct->category == primec::HirStructCategory::Struct);
+  REQUIRE(pairStruct->fields.size() == 2);
+  CHECK(hir.typeText(pairStruct->fields[0].typeId) == "i32");
+  CHECK(hir.typeText(pairStruct->fields[1].typeId) == "i32");
+
+  const primec::HirStruct *modeEnum = findHirStructByPath(hir, "/Mode");
+  REQUIRE(modeEnum != nullptr);
+  CHECK(modeEnum->fields.size() >= 1);
+
+  const primec::HirStruct *outcomeSum = findHirStructByPath(hir, "/Outcome");
+  REQUIRE(outcomeSum != nullptr);
+  CHECK(outcomeSum->category == primec::HirStructCategory::Sum);
+  REQUIRE(outcomeSum->sumVariants.size() == 2);
+  CHECK_FALSE(outcomeSum->sumVariants[0].hasPayload);
+  CHECK(outcomeSum->sumVariants[1].hasPayload);
+  CHECK(hir.typeText(outcomeSum->sumVariants[1].payloadTypeId) == "i32");
+
+  const primec::HirFunction *scoreFn = findHirFunctionByPath(hir, "/score");
+  REQUIRE(scoreFn != nullptr);
+  CHECK(hir.typeText(scoreFn->returnTypeId) == "i32");
+  CHECK(scoreFn->paramLocalIds.size() == 2);
+
+  for (const primec::HirExpr &expr : hir.exprs) {
+    CHECK(expr.typeId != primec::InvalidTypeId);
+    CHECK(hir.resolveType(expr.typeId) != nullptr);
+  }
+}
+
+TEST_CASE("hir lowers specialized generics and disambiguates overloaded instantiations") {
+  const std::string source = R"(
+[T]
+identity<T>([T] value) {
+  return(value)
+}
+
+[i32]
+main() {
+  [i32] a{identity(10)}
+  [i64] b{identity(20i64)}
+  return(a + convert<i32>(b))
+}
+)";
+  primec::HirModule hir;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, hir, error));
+  CHECK(error.empty());
+
+  int specializedCount = 0;
+  for (const primec::HirFunction &fn : hir.functions) {
+    if (hir.resolveSymbol(fn.templateOriginPathId) == "/identity") {
+      ++specializedCount;
+      CHECK(fn.specializationTypeArgs.size() == 1);
+    }
+  }
+  CHECK(specializedCount == 2);
+
+  const primec::HirFunction *mainFn = findHirFunctionByPath(hir, "/main");
+  REQUIRE(mainFn != nullptr);
+  std::vector<primec::DefId> calledDefs;
+  for (const primec::HirExpr &expr : hir.exprs) {
+    if (const auto *call = std::get_if<primec::HirCallExpr>(&expr.payload)) {
+      calledDefs.push_back(call->calleeDefId);
+    }
+  }
+  REQUIRE(calledDefs.size() >= 2);
+  CHECK(calledDefs[0] != calledDefs[1]);
+}
+
+TEST_CASE("hir lowers closures collections and control flow into deterministic dumps") {
+  const std::string source = R"(
+import /std/collections/*
+
+[effects(heap_alloc), i32]
+main() {
+  [i32] offset{5}
+  addOffset{[offset]([i32] x) { return(x + offset) }}
+  [vector<i32> mut] values{vector<i32>(1, 2, 3)}
+  values.push(addOffset(4))
+
+  [i32 mut] total{0}
+  for([i32 mut] idx{0}, idx < values.count(), increment(idx), do() {
+    assign(total, total + values[idx])
+  })
+
+  [i32 mut] bonus{0}
+  [i32] step{2}
+  repeat(step) {
+    assign(bonus, bonus + 1)
+  }
+
+  [i32] picked{if(total > 0, then() { total + bonus }, else() { 0 })}
+  [i32] matched{match(picked, case(0) { -1 }, else() { picked })}
+  return(matched)
+}
+)";
+  primec::HirModule hirA;
+  primec::HirModule hirB;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, hirA, error));
+  CHECK(error.empty());
+  REQUIRE(compileToVerifiedHir(source, hirB, error));
+  CHECK(error.empty());
+
+  const std::string dumpA = primec::formatHirModule(hirA);
+  const std::string dumpB = primec::formatHirModule(hirB);
+  CHECK(dumpA == dumpB);
+  CHECK(dumpA.find("hir_module {") != std::string::npos);
+  CHECK(dumpA.find("for ") != std::string::npos);
+  CHECK(dumpA.find("repeat ") != std::string::npos);
+  CHECK(dumpA.find("if ") != std::string::npos);
+  CHECK(dumpA.find("match ") != std::string::npos);
+  CHECK(dumpA.find("builtin.collection") != std::string::npos);
+}
+
+TEST_CASE("hir lowers result helpers try and on_error handlers") {
+  const std::string source = R"(
+import /std/file/*
+
+[effects(io_out)]
+handle_file_err([FileError] err) {
+  print_line(err.status())
+}
+
+[i32, effects(io_out, file_read), on_error<FileError, /handle_file_err>]
+read_status() {
+  [File<Read>] handle{File<Read>("missing_hir_test_file.txt")?}
+  return(1)
+}
+
+[i32, effects(io_out, file_read)]
+main() {
+  [Result<FileError>] okVal{Result.ok()}
+  if(Result.error(okVal), then() {
+    print_line(Result.why(okVal))
+  }, else() { })
+  return(read_status())
+}
+)";
+  primec::HirModule hir;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, hir, error));
+  CHECK(error.empty());
+
+  const primec::HirFunction *readFn = findHirFunctionByPath(hir, "/read_status");
+  REQUIRE(readFn != nullptr);
+  CHECK(readFn->onError.present);
+  CHECK(hir.resolveSymbol(readFn->onError.handlerPathId) == "/handle_file_err");
+  CHECK(readFn->onError.handlerDefId != primec::InvalidDefId);
+}
+
+TEST_CASE("hir verifier rejects missing TypeId in HirExpr") {
+  const std::string source = R"(
+[i32]
+main() {
+  return(7)
+}
+)";
+  primec::HirModule hir;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, hir, error));
+
+  REQUIRE_FALSE(hir.exprs.empty());
+  hir.exprs.front().typeId = primec::InvalidTypeId;
+  CHECK_FALSE(primec::verifyHirModule(hir, error));
+  CHECK(error.find("invalid TypeId") != std::string::npos);
+}
+
+TEST_CASE("hir verifier rejects unresolved callee DefId and LocalId") {
+  const std::string source = R"(
+[i32]
+helper([i32] x) {
+  return(x + 1)
+}
+
+[i32]
+main() {
+  return(helper(4))
+}
+)";
+  primec::HirModule hirCall;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, hirCall, error));
+
+  bool corruptedCall = false;
+  for (primec::HirExpr &expr : hirCall.exprs) {
+    if (auto *call = std::get_if<primec::HirCallExpr>(&expr.payload)) {
+      call->calleeDefId = 999999;
+      corruptedCall = true;
+      break;
+    }
+  }
+  REQUIRE(corruptedCall);
+  CHECK_FALSE(primec::verifyHirModule(hirCall, error));
+  CHECK(error.find("invalid calleeDefId") != std::string::npos);
+
+  primec::HirModule hirLocal;
+  REQUIRE(compileToVerifiedHir(source, hirLocal, error));
+  bool corruptedLocal = false;
+  for (primec::HirExpr &expr : hirLocal.exprs) {
+    if (auto *loc = std::get_if<primec::HirLocalRefExpr>(&expr.payload)) {
+      loc->localId = 999999;
+      corruptedLocal = true;
+      break;
+    }
+  }
+  REQUIRE(corruptedLocal);
+  CHECK_FALSE(primec::verifyHirModule(hirLocal, error));
+  CHECK(error.find("unresolved LocalId") != std::string::npos);
+}
+
+TEST_CASE("hir verifier rejects out-of-range struct field and cycle graphs") {
+  const std::string source = R"(
+[struct]
+Box {
+  [i32] value{3}
+}
+
+[i32]
+main() {
+  [Box] b{Box{9}}
+  return(b.value)
+}
+)";
+  primec::HirModule hirField;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, hirField, error));
+
+  bool corruptedField = false;
+  for (primec::HirExpr &expr : hirField.exprs) {
+    if (auto *access = std::get_if<primec::HirFieldAccessExpr>(&expr.payload)) {
+      access->fieldIndex = 42;
+      corruptedField = true;
+      break;
+    }
+  }
+  REQUIRE(corruptedField);
+  CHECK_FALSE(primec::verifyHirModule(hirField, error));
+  CHECK(error.find("invalid struct/field reference") != std::string::npos);
+
+  primec::HirModule hirCycle;
+  REQUIRE(compileToVerifiedHir(source, hirCycle, error));
+  bool createdCycle = false;
+  for (size_t i = 0; i < hirCycle.exprs.size(); ++i) {
+    if (auto *access = std::get_if<primec::HirFieldAccessExpr>(&hirCycle.exprs[i].payload)) {
+      access->receiver = static_cast<primec::HirExprId>(i + 1);
+      createdCycle = true;
+      break;
+    }
+  }
+  REQUIRE(createdCycle);
+  CHECK_FALSE(primec::verifyHirModule(hirCycle, error));
+  CHECK(error.find("cycle in HirExpr") != std::string::npos);
+}
+
+TEST_CASE("hir lowerer rejects unmonomorphized template definitions") {
+  primec::Program program;
+  primec::Definition def;
+  def.name = "bad";
+  def.fullPath = "/bad";
+  def.templateArgs = {"T"};
+  program.definitions.push_back(std::move(def));
+
+  primec::SemanticProgram semanticProgram;
+  semanticProgram.entryPath = "/bad";
+  primec::HirModule hir;
+  std::string error;
+  CHECK_FALSE(primec::lowerAstToHir(program, semanticProgram, hir, error));
+  CHECK(error.find("unmonomorphized template definition") != std::string::npos);
+}
+
+TEST_CASE("hir lowers out of order struct static fields sum unit constructors and match arms") {
+  const std::string source = R"(
+import /std/maybe/*
+import /std/ui/events/*
+
+[struct]
+Filter() {
+  [Key] wanted{Key.escape}
+  [Maybe<i32>] cached{none}
+}
+
+[sum]
+Shape {
+  empty
+  [i32] circle
+}
+
+[return<Shape>]
+make_shape([i32] kind) {
+  if(kind == 0i32) {
+    return(Shape{empty})
+  }
+  return(Shape{[circle] kind})
+}
+
+[return<i32>]
+eval_match([i32] x) {
+  return(match(x, case(1i32) { 10i32 }, else() { 20i32 }))
+}
+
+[return<int>]
+main() {
+  [Filter] filter{Filter{}}
+  [Shape mut] s{empty}
+  s = make_shape(0i32)
+  [i32] picked{pick(s) {
+    empty { 1i32 }
+    circle(r) { r }
+  }}
+  [Maybe<i32>] m{Maybe<i32>{none}}
+  [i32] mv{pick(m) {
+    none { 0i32 }
+    some(v) { v }
+  }}
+  return(picked + mv + eval_match(1i32) + filter.wanted.code)
+}
+)";
+  primec::HirModule hir;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, hir, error));
+  CHECK(error.empty());
+
+  int sumConstructWithVariant = 0;
+  for (const primec::HirExpr &expr : hir.exprs) {
+    if (const auto *ctor = std::get_if<primec::HirConstructExpr>(&expr.payload)) {
+      if (ctor->sumVariantIndex.has_value()) {
+        ++sumConstructWithVariant;
+      }
+    }
+  }
+  CHECK(sumConstructWithVariant >= 3);
+
+  const std::string dumped = primec::formatHirModule(hir);
+  CHECK(dumped.find("variant#0 empty") != std::string::npos);
+  CHECK(dumped.find("builtin.intrinsic /case") == std::string::npos);
+  CHECK(dumped.find("builtin.intrinsic /circle") == std::string::npos);
+}
+
+TEST_CASE("hir lowers Result.map and_then and map2 inline lambdas") {
+  const std::string source = R"(
+import /std/result/*
+
+[effects(io_err)]
+log_err([FileError] err) {
+}
+
+[return<int> effects(io_out, io_err) on_error<FileError, /log_err>]
+main() {
+  [i32] limit{5i32}
+  [auto] m1{Result.map(Result.ok(7i32), [limit]([i32] value) {
+    if(value > limit) {
+      return(100i32)
+    }
+    return(value)
+  })}
+  [auto] m2{Result.and_then(m1, [](v) {
+    return(Result.ok(v + 1i32))
+  })}
+  [auto] m3{Result.map2(m1, m2, [](a, b) {
+    return(a + b)
+  })}
+  return(try(m3))
+}
+)";
+  primec::HirModule hir;
+  std::string error;
+  REQUIRE(compileToVerifiedHir(source, hir, error));
+  CHECK(error.empty());
+
+  int lambdaCount = 0;
+  for (const primec::HirExpr &expr : hir.exprs) {
+    if (const auto *lam = std::get_if<primec::HirLambdaExpr>(&expr.payload)) {
+      ++lambdaCount;
+      CHECK_FALSE(lam->paramLocalIds.empty());
+      CHECK(lam->resultTypeId != primec::InvalidTypeId);
+    }
+  }
+  CHECK(lambdaCount >= 3);
+}
+
+TEST_CASE("hir verifier rejects bad sum variant index and lambda metadata") {
+  const std::string source = R"(
+import /std/result/*
+
+[sum]
+Shape {
+  empty
+  [i32] circle
+}
+
+[return<int>]
+main() {
+  [Shape] s{Shape{empty}}
+  [auto] mapped{Result.map(Result.ok(2i32), []([i32] v) { return(v + 1i32) })}
+  return(0i32)
+}
+)";
+  primec::HirModule hirVariant;
+  std::string error;
+  CAPTURE(error);
+  REQUIRE(compileToVerifiedHir(source, hirVariant, error));
+  bool corruptedVariant = false;
+  for (primec::HirExpr &expr : hirVariant.exprs) {
+    if (auto *ctor = std::get_if<primec::HirConstructExpr>(&expr.payload)) {
+      if (ctor->sumVariantIndex.has_value()) {
+        ctor->sumVariantIndex = 999u;
+        corruptedVariant = true;
+        break;
+      }
+    }
+  }
+  REQUIRE(corruptedVariant);
+  CHECK_FALSE(primec::verifyHirModule(hirVariant, error));
+  CHECK(error.find("sumVariantIndex out of range") != std::string::npos);
+
+  primec::HirModule hirLambda;
+  REQUIRE(compileToVerifiedHir(source, hirLambda, error));
+  bool corruptedLambda = false;
+  for (primec::HirExpr &expr : hirLambda.exprs) {
+    if (auto *lam = std::get_if<primec::HirLambdaExpr>(&expr.payload)) {
+      REQUIRE_FALSE(lam->paramLocalIds.empty());
+      lam->paramLocalIds.front() = 999999;
+      corruptedLambda = true;
+      break;
+    }
+  }
+  REQUIRE(corruptedLambda);
+  CHECK_FALSE(primec::verifyHirModule(hirLambda, error));
+  CHECK(error.find("unresolved paramLocalId in HirLambdaExpr") != std::string::npos);
+}
+
+TEST_SUITE_END();

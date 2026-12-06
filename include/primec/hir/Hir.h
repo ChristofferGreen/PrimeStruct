@@ -1,0 +1,538 @@
+#pragma once
+
+#include <cstddef>
+#include <cstdint>
+#include <optional>
+#include <string_view>
+#include <unordered_map>
+#include <variant>
+#include <vector>
+
+#include "primec/frontend/SymbolInterner.h"
+#include "primec/frontend/TypeTable.h"
+#include "primec/support/StdlibSurfaceRegistry.h"
+
+namespace primec {
+
+using DefId = uint32_t;
+inline constexpr DefId InvalidDefId = 0;
+
+using LocalId = uint32_t;
+inline constexpr LocalId InvalidLocalId = 0;
+
+using HirExprId = uint32_t;
+inline constexpr HirExprId InvalidHirExprId = 0;
+
+using HirStmtId = uint32_t;
+inline constexpr HirStmtId InvalidHirStmtId = 0;
+
+struct HirSourceSpan {
+  int32_t line = 0;
+  int32_t column = 0;
+};
+
+enum class HirStructCategory : uint8_t {
+  Struct,
+  Pod,
+  Handle,
+  GpuLane,
+  Enum,
+  Sum,
+};
+
+struct HirStructField {
+  SymbolId nameId = InvalidSymbolId;
+  uint32_t fieldIndex = 0;
+  TypeId typeId = InvalidTypeId;
+  std::vector<HirExprId> defaultInitArgs;
+  std::vector<SymbolId> defaultInitArgNames;
+  std::vector<HirStmtId> defaultInitBodyStmts;
+  bool hasDefaultBodyArguments = false;
+  bool isMutable = false;
+  bool isStatic = false;
+  bool isPublic = false;
+  bool isPrivate = false;
+  bool isCtorOnly = false;
+  uint32_t alignBytes = 0;
+  HirSourceSpan span;
+  uint64_t semanticNodeId = 0;
+};
+
+struct HirEnumEntry {
+  SymbolId nameId = InvalidSymbolId;
+  int64_t signedValue = 0;
+  uint64_t unsignedValue = 0;
+  uint8_t width = 32;
+  bool isUnsigned = false;
+  uint32_t index = 0;
+  HirSourceSpan span;
+  uint64_t semanticNodeId = 0;
+};
+
+struct HirSumVariant {
+  SymbolId nameId = InvalidSymbolId;
+  uint32_t variantIndex = 0;
+  uint32_t tagValue = 0;
+  bool hasPayload = false;
+  TypeId payloadTypeId = InvalidTypeId;
+  HirSourceSpan span;
+  uint64_t semanticNodeId = 0;
+};
+
+struct HirLocalDecl {
+  LocalId localId = InvalidLocalId;
+  SymbolId nameId = InvalidSymbolId;
+  TypeId typeId = InvalidTypeId;
+  SymbolId scopePathId = InvalidSymbolId;
+  bool isParam = false;
+  bool isImplicitThis = false;
+  bool isMutable = false;
+  bool isCopy = false;
+  bool isMove = false;
+  bool isRestrict = false;
+  bool isPublic = false;
+  bool isPrivate = false;
+  bool isEntryArgString = false;
+  bool isUnsafeReference = false;
+  SymbolId referenceRootId = InvalidSymbolId;
+  uint32_t alignBytes = 0;
+  HirSourceSpan span;
+  uint64_t semanticNodeId = 0;
+};
+
+struct HirStruct {
+  DefId id = InvalidDefId;
+  SymbolId nameId = InvalidSymbolId;
+  SymbolId fullPathId = InvalidSymbolId;
+  SymbolId namespacePrefixId = InvalidSymbolId;
+  TypeId selfTypeId = InvalidTypeId;
+  HirStructCategory category = HirStructCategory::Struct;
+  bool isPublic = false;
+  bool hasNoPadding = false;
+  bool hasPlatformIndependentPadding = false;
+  bool hasExplicitAlignment = false;
+  uint32_t explicitAlignmentBytes = 0;
+  TypeId sumActiveTagTypeId = InvalidTypeId;
+  SymbolId sumPayloadStorageId = InvalidSymbolId;
+  std::vector<HirStructField> fields;
+  std::vector<HirLocalDecl> fieldInitLocals;
+  std::vector<HirEnumEntry> enumEntries;
+  std::vector<HirSumVariant> sumVariants;
+  SymbolId templateOriginPathId = InvalidSymbolId;
+  std::vector<TypeId> specializationTypeArgs;
+  HirSourceSpan span;
+  uint64_t semanticNodeId = 0;
+};
+
+struct HirOnErrorInfo {
+  bool present = false;
+  DefId handlerDefId = InvalidDefId;
+  SymbolId handlerPathId = InvalidSymbolId;
+  TypeId errorTypeId = InvalidTypeId;
+  std::vector<SymbolId> boundArgSymbolIds;
+};
+
+struct HirFunction {
+  DefId id = InvalidDefId;
+  SymbolId nameId = InvalidSymbolId;
+  SymbolId fullPathId = InvalidSymbolId;
+  SymbolId namespacePrefixId = InvalidSymbolId;
+  TypeId returnTypeId = InvalidTypeId;
+  DefId ownerStructDefId = InvalidDefId;
+  bool isPublic = false;
+  bool isCompute = false;
+  bool isUnsafe = false;
+  bool isImported = false;
+  SymbolId importedLibraryId = InvalidSymbolId;
+  bool isGeneratedLambdaClosure = false;
+  bool isGeneratedFunctionCall = false;
+  bool isGeneratedFunctionForwarder = false;
+  bool isGeneratedFunctionBox = false;
+  bool hasReturnStatement = false;
+  bool hasResultType = false;
+  bool resultTypeHasValue = false;
+  TypeId resultValueTypeId = InvalidTypeId;
+  TypeId resultErrorTypeId = InvalidTypeId;
+  HirOnErrorInfo onError;
+  std::vector<SymbolId> activeEffectIds;
+  std::vector<SymbolId> activeCapabilityIds;
+  std::vector<LocalId> paramLocalIds;
+  std::vector<HirLocalDecl> locals;
+  std::vector<HirStmtId> bodyStmts;
+  HirExprId returnExpr = InvalidHirExprId;
+  SymbolId templateOriginPathId = InvalidSymbolId;
+  std::vector<TypeId> specializationTypeArgs;
+  HirSourceSpan span;
+  uint64_t semanticNodeId = 0;
+
+  const HirLocalDecl *findLocal(LocalId id) const noexcept {
+    if (id == InvalidLocalId || static_cast<size_t>(id) > locals.size()) {
+      return nullptr;
+    }
+    return &locals[static_cast<size_t>(id) - 1];
+  }
+};
+
+struct HirExecution {
+  DefId id = InvalidDefId;
+  SymbolId nameId = InvalidSymbolId;
+  SymbolId fullPathId = InvalidSymbolId;
+  SymbolId namespacePrefixId = InvalidSymbolId;
+  DefId targetDefId = InvalidDefId;
+  SymbolId targetPathId = InvalidSymbolId;
+  std::vector<HirExprId> arguments;
+  std::vector<SymbolId> argumentNames;
+  std::vector<HirLocalDecl> locals;
+  std::vector<HirStmtId> bodyStmts;
+  bool hasBodyArguments = false;
+  std::vector<TypeId> specializationTypeArgs;
+  std::vector<SymbolId> activeEffectIds;
+  std::vector<SymbolId> activeCapabilityIds;
+  HirSourceSpan span;
+  uint64_t semanticNodeId = 0;
+
+  const HirLocalDecl *findLocal(LocalId id) const noexcept {
+    if (id == InvalidLocalId || static_cast<size_t>(id) > locals.size()) {
+      return nullptr;
+    }
+    return &locals[static_cast<size_t>(id) - 1];
+  }
+};
+
+enum class HirBuiltinCategory : uint8_t {
+  Arithmetic,
+  Comparison,
+  Logical,
+  Conversion,
+  Memory,
+  Collection,
+  ControlSupport,
+  FileIo,
+  Result,
+  Concurrency,
+  Math,
+  Gpu,
+  Reflection,
+  Intrinsic,
+};
+
+struct HirIntLiteralExpr {
+  uint64_t value = 0;
+  uint8_t width = 32;
+  bool isUnsigned = false;
+  bool hasImplicitSuffix = false;
+};
+
+struct HirBoolLiteralExpr {
+  bool value = false;
+};
+
+struct HirFloatLiteralExpr {
+  SymbolId textId = InvalidSymbolId;
+  uint8_t width = 32;
+};
+
+struct HirStringLiteralExpr {
+  SymbolId textId = InvalidSymbolId;
+};
+
+struct HirLocalRefExpr {
+  LocalId localId = InvalidLocalId;
+  SymbolId nameId = InvalidSymbolId;
+};
+
+struct HirDefRefExpr {
+  DefId defId = InvalidDefId;
+  SymbolId pathId = InvalidSymbolId;
+};
+
+struct HirTypeRefExpr {
+  TypeId referencedTypeId = InvalidTypeId;
+  DefId structDefId = InvalidDefId;
+  SymbolId pathId = InvalidSymbolId;
+};
+
+struct HirFieldAccessExpr {
+  HirExprId receiver = InvalidHirExprId;
+  DefId ownerStructDefId = InvalidDefId;
+  uint32_t fieldIndex = 0;
+  SymbolId fieldNameId = InvalidSymbolId;
+  bool isStatic = false;
+};
+
+struct HirConstructExpr {
+  DefId structDefId = InvalidDefId;
+  SymbolId structPathId = InvalidSymbolId;
+  std::optional<uint32_t> sumVariantIndex = std::nullopt;
+  std::vector<HirExprId> args;
+  std::vector<SymbolId> argNames;
+  std::vector<HirStmtId> bodyStmts;
+  bool hasBodyArguments = false;
+};
+
+struct HirLambdaExpr {
+  std::vector<LocalId> paramLocalIds;
+  std::vector<SymbolId> captureNames;
+  std::vector<HirStmtId> initCaptureStmts;
+  std::vector<HirStmtId> bodyStmts;
+  HirExprId valueExpr = InvalidHirExprId;
+  TypeId resultTypeId = InvalidTypeId;
+  bool hasBodyArguments = false;
+};
+
+struct HirCallExpr {
+  DefId calleeDefId = InvalidDefId;
+  SymbolId calleePathId = InvalidSymbolId;
+  std::vector<TypeId> explicitTypeArgs;
+  std::vector<HirExprId> args;
+  std::vector<SymbolId> argNames;
+  std::vector<HirStmtId> bodyStmts;
+  bool hasBodyArguments = false;
+  bool isMethodCall = false;
+  bool isSpread = false;
+  std::optional<StdlibSurfaceId> stdlibSurfaceId = std::nullopt;
+};
+
+struct HirBuiltinCallExpr {
+  HirBuiltinCategory category = HirBuiltinCategory::Intrinsic;
+  SymbolId builtinNameId = InvalidSymbolId;
+  std::vector<TypeId> explicitTypeArgs;
+  std::vector<HirExprId> args;
+  std::vector<SymbolId> argNames;
+  std::vector<HirStmtId> bodyStmts;
+  bool hasBodyArguments = false;
+  bool isMethodCall = false;
+  bool isSpread = false;
+  std::optional<StdlibSurfaceId> stdlibSurfaceId = std::nullopt;
+};
+
+struct HirBlockExpr {
+  std::vector<HirStmtId> stmts;
+  HirExprId valueExpr = InvalidHirExprId;
+};
+
+struct HirIfExpr {
+  HirExprId condition = InvalidHirExprId;
+  HirExprId thenExpr = InvalidHirExprId;
+  HirExprId elseExpr = InvalidHirExprId;
+};
+
+struct HirMatchCase {
+  HirExprId pattern = InvalidHirExprId;
+  HirExprId body = InvalidHirExprId;
+  bool isElse = false;
+};
+
+struct HirMatchExpr {
+  HirExprId scrutinee = InvalidHirExprId;
+  std::vector<HirMatchCase> cases;
+};
+
+struct HirPickArm {
+  uint32_t variantIndex = 0;
+  SymbolId variantNameId = InvalidSymbolId;
+  LocalId payloadLocalId = InvalidLocalId;
+  HirExprId body = InvalidHirExprId;
+};
+
+struct HirPickExpr {
+  HirExprId scrutinee = InvalidHirExprId;
+  DefId sumDefId = InvalidDefId;
+  std::vector<HirPickArm> arms;
+};
+
+struct HirExpr {
+  using Payload = std::variant<HirIntLiteralExpr,
+                               HirBoolLiteralExpr,
+                               HirFloatLiteralExpr,
+                               HirStringLiteralExpr,
+                               HirLocalRefExpr,
+                               HirDefRefExpr,
+                               HirTypeRefExpr,
+                               HirFieldAccessExpr,
+                               HirConstructExpr,
+                               HirCallExpr,
+                               HirBuiltinCallExpr,
+                               HirBlockExpr,
+                               HirIfExpr,
+                               HirMatchExpr,
+                               HirPickExpr,
+                               HirLambdaExpr>;
+
+  TypeId typeId = InvalidTypeId;
+  HirSourceSpan span;
+  uint64_t semanticNodeId = 0;
+  Payload payload = HirIntLiteralExpr{};
+};
+
+struct HirBindingStmt {
+  LocalId localId = InvalidLocalId;
+  std::vector<HirExprId> initArgs;
+  std::vector<SymbolId> initArgNames;
+  std::vector<HirStmtId> initBodyStmts;
+  bool hasInitBodyArguments = false;
+};
+
+struct HirExprStmt {
+  HirExprId expr = InvalidHirExprId;
+};
+
+struct HirReturnStmt {
+  HirExprId value = InvalidHirExprId;
+};
+
+struct HirBlockStmt {
+  std::vector<HirStmtId> stmts;
+};
+
+struct HirIfStmt {
+  HirExprId condition = InvalidHirExprId;
+  std::vector<HirStmtId> thenStmts;
+  std::vector<HirStmtId> elseStmts;
+};
+
+enum class HirLoopKind : uint8_t {
+  Loop,
+  While,
+  For,
+  Repeat,
+};
+
+struct HirLoopStmt {
+  HirLoopKind kind = HirLoopKind::Loop;
+  HirStmtId initStmt = InvalidHirStmtId;
+  HirStmtId conditionBindingStmt = InvalidHirStmtId;
+  HirExprId conditionOrCount = InvalidHirExprId;
+  HirStmtId stepStmt = InvalidHirStmtId;
+  std::vector<HirStmtId> bodyStmts;
+};
+
+struct HirMatchStmt {
+  HirExprId scrutinee = InvalidHirExprId;
+  std::vector<HirMatchCase> cases;
+};
+
+struct HirPickStmt {
+  HirExprId scrutinee = InvalidHirExprId;
+  DefId sumDefId = InvalidDefId;
+  std::vector<HirPickArm> arms;
+};
+
+struct HirStmt {
+  using Payload = std::variant<HirBindingStmt,
+                               HirExprStmt,
+                               HirReturnStmt,
+                               HirBlockStmt,
+                               HirIfStmt,
+                               HirLoopStmt,
+                               HirMatchStmt,
+                               HirPickStmt>;
+
+  HirSourceSpan span;
+  uint64_t semanticNodeId = 0;
+  Payload payload = HirBlockStmt{};
+};
+
+enum class HirDefKind : uint8_t {
+  Struct,
+  Function,
+  Execution,
+};
+
+struct HirDefRef {
+  HirDefKind kind = HirDefKind::Function;
+  uint32_t index = 0;
+};
+
+struct HirModule {
+  SymbolInterner symbols;
+  TypeTable types;
+
+  SymbolId entryPathId = InvalidSymbolId;
+  DefId entryDefId = InvalidDefId;
+
+  std::vector<SymbolId> sourceImports;
+  std::vector<SymbolId> imports;
+  std::vector<SymbolId> operatorRewriteDemand;
+
+  std::vector<HirStruct> structs;
+  std::vector<HirFunction> functions;
+  std::vector<HirExecution> executions;
+
+  std::vector<HirStmt> stmts;
+  std::vector<HirExpr> exprs;
+
+  std::vector<HirDefRef> defTable;
+  std::unordered_map<SymbolId, DefId> defByPath;
+
+  const HirExpr *findExpr(HirExprId id) const noexcept {
+    if (id == InvalidHirExprId || static_cast<size_t>(id) > exprs.size()) {
+      return nullptr;
+    }
+    return &exprs[static_cast<size_t>(id) - 1];
+  }
+
+  const HirStmt *findStmt(HirStmtId id) const noexcept {
+    if (id == InvalidHirStmtId || static_cast<size_t>(id) > stmts.size()) {
+      return nullptr;
+    }
+    return &stmts[static_cast<size_t>(id) - 1];
+  }
+
+  const HirDefRef *findDefRef(DefId id) const noexcept {
+    if (id == InvalidDefId || static_cast<size_t>(id) > defTable.size()) {
+      return nullptr;
+    }
+    return &defTable[static_cast<size_t>(id) - 1];
+  }
+
+  const HirStruct *findStruct(DefId id) const noexcept {
+    const HirDefRef *ref = findDefRef(id);
+    if (ref == nullptr || ref->kind != HirDefKind::Struct ||
+        static_cast<size_t>(ref->index) >= structs.size()) {
+      return nullptr;
+    }
+    return &structs[ref->index];
+  }
+
+  const HirFunction *findFunction(DefId id) const noexcept {
+    const HirDefRef *ref = findDefRef(id);
+    if (ref == nullptr || ref->kind != HirDefKind::Function ||
+        static_cast<size_t>(ref->index) >= functions.size()) {
+      return nullptr;
+    }
+    return &functions[ref->index];
+  }
+
+  const HirExecution *findExecution(DefId id) const noexcept {
+    const HirDefRef *ref = findDefRef(id);
+    if (ref == nullptr || ref->kind != HirDefKind::Execution ||
+        static_cast<size_t>(ref->index) >= executions.size()) {
+      return nullptr;
+    }
+    return &executions[ref->index];
+  }
+
+  DefId lookupDef(std::string_view fullPath) const noexcept {
+    const auto sym = symbols.lookup(fullPath);
+    if (!sym.has_value()) {
+      return InvalidDefId;
+    }
+    const auto it = defByPath.find(*sym);
+    return it == defByPath.end() ? InvalidDefId : it->second;
+  }
+
+  std::string_view resolveSymbol(SymbolId id) const noexcept {
+    return symbols.resolve(id);
+  }
+
+  const CanonicalType *resolveType(TypeId id) const noexcept {
+    return types.resolve(id);
+  }
+
+  std::string_view typeText(TypeId id) const noexcept {
+    return types.canonicalText(id);
+  }
+};
+
+} // namespace primec
