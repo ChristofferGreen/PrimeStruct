@@ -18,11 +18,11 @@ TEST_CASE("main routes glsl and spirv through ir backends without legacy fallbac
 
 TEST_CASE("stdlib surface registry stays source locked") {
   const std::filesystem::path cwd = std::filesystem::current_path();
-  std::filesystem::path cmakePath = cwd / "CMakeLists.txt";
+  std::filesystem::path cmakePath = cwd / "src" / "support" / "CMakeLists.txt";
   std::filesystem::path headerPath = cwd / "include" / "primec" / "support" / "StdlibSurfaceRegistry.h";
   std::filesystem::path sourcePath = cwd / "src" / "support" / "StdlibSurfaceRegistry.cpp";
   if (!std::filesystem::exists(cmakePath)) {
-    cmakePath = cwd.parent_path() / "CMakeLists.txt";
+    cmakePath = cwd.parent_path() / "src" / "support" / "CMakeLists.txt";
   }
   if (!std::filesystem::exists(headerPath)) {
     headerPath = cwd.parent_path() / "include" / "primec" / "support" / "StdlibSurfaceRegistry.h";
@@ -41,7 +41,7 @@ TEST_CASE("stdlib surface registry stays source locked") {
                              readTextFile(sourcePath.parent_path() / "StdlibSurfaceTables.h") +
                              readTextFile(sourcePath.parent_path() / "StdlibSurfaceScan.cpp");
 
-  CHECK(cmake.find("src/support/StdlibSurfaceRegistry.cpp") != std::string::npos);
+  CHECK(cmake.find("StdlibSurfaceRegistry.cpp") != std::string::npos);
 
   CHECK(header.find("enum class StdlibSurfaceDomain") != std::string::npos);
   CHECK(header.find("enum class StdlibSurfaceShape") != std::string::npos);

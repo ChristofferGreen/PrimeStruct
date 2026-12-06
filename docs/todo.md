@@ -225,13 +225,12 @@ of sync with them.
 | TODO-6864 | Extract `NameResolver` and `TypeChecker` out of `SemanticsValidator` and delete `SemanticsValidatorPrivate*.h` fragments | blocked | gemini-audit |
 | TODO-6866 | Unify backend numeric semantics across VM fast kernel, `optcpp`, ARM64, x86_64, and Wasm and retire redundant native stack-template paths | ready | gemini-audit |
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
-| TODO-6868 | Modularize 5,275-line `CMakeLists.txt` into per-subsystem files, remove tracked root `.psir` scratch files, and prune redundant scripts | ready | gemini-audit |
 | TODO-6869 | Isolate or extract the HSK1 Mandarin tutor app and `docs/Hsk1*` docs out of the compiler repository | ready | gemini-audit |
 | TODO-6870 | Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and add `check_repo_hygiene.py` | ready | repo-architecture |
 | TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
 | TODO-6872 | Reorganize flat `docs/` into Diátaxis categories (`spec/`, `guides/`, `architecture/`, `roadmap/`) | ready | repo-architecture |
 | TODO-6873 | Categorize `scripts/` into `dev/`, `checks/`, `packaging/`, `demos/`, and `codegen/` with root compatibility entrypoints | ready | repo-architecture |
-| TODO-6874 | Replace hand-maintained `PrimeStructManaged*Suites.cmake` shard ranges with automated test-shard generation | blocked | repo-architecture |
+| TODO-6874 | Replace hand-maintained `PrimeStructManaged*Suites.cmake` shard ranges with automated test-shard generation | ready | repo-architecture |
 | TODO-6875 | Firewall public vs. private headers by moving 78 internal `include/primec/ir_lowerer/` headers into `src/ir_lowerer/` and `include/primec/testing/` into `tests/support/` | ready | repo-architecture |
 | TODO-6876 | Unify top-level `compiler/` and `runtime/` component topology (`compiler/{support,syntax,sema,ir,backends,driver,bin}` and `runtime/{vm,embed,ui}`) | blocked | repo-architecture |
 | TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | blocked | repo-architecture |
@@ -269,8 +268,8 @@ of sync with them.
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
-- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs (TODO-6851..TODO-6853 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6864 decompose `SemanticsValidator`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6868..6869 modular `CMakeLists.txt` / repo hygiene / HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
-- Repository architecture moonshot (`parallel_track: repo-architecture`, coordinates with `TODO-6868` and `TODO-6869`): Phase 0 hygiene (`TODO-6870` in Ready Now), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871`, `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` blocked on `TODO-6868`), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6868` and `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
+- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs (TODO-6851..TODO-6853 landed), C++ backend consolidation and explicit arena cleanup (TODO-6855, TODO-6856 landed), AppKit unit split (`TODO-6865` landed), CMake modularization and scratch cleanup (`TODO-6868` landed), and remaining architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6864 decompose `SemanticsValidator`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6869 HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
+- Repository architecture moonshot (`parallel_track: repo-architecture`, coordinates with `TODO-6869`): Phase 0 hygiene (`TODO-6870` in Ready Now), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871`, `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` ready outside Ready Now), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
 
 ### Execution Queue
 
@@ -1758,20 +1757,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - full release gate green
   - stop_rule: shared C-ABI runtime extraction and ARM64 native cutover only.
 
-- [~] TODO-6868: Modularize 5,275-line `CMakeLists.txt` into per-subsystem files, remove tracked root `.psir` scratch files, and prune redundant scripts
-  - owner: ai
-  - status: ready
-  - claimed_by: gemini-audit (master), 2026-12-06
-  - created_at: 2026-12-06
-  - phase: Gemini independent audit — repo hygiene (2026-12-06)
-  - parallel_track: gemini-audit
-  - scope: Root `CMakeLists.txt` is 5,275 lines (312 KB), root tracks stale scratch artifacts (`debug_vector.psir`, `test_custom.psir`, `test_vector.psir`, `test_vector_scoped.psir`, `v1.psir`), and `scripts/` has 95 scripts. Split `CMakeLists.txt` via `add_subdirectory()` into per-subsystem `CMakeLists.txt` files (`src/support`, `src/frontend`, `src/semantics`, `src/ir`, `src/ir_lowerer`, `src/backend`, `src/runtime`, `src/ui`, `tests/`), delete the tracked scratch `.psir` files (adding `/*.psir` to `.gitignore` if needed), and audit/remove obsolete one-off migration scripts from `scripts/`.
-  - acceptance:
-    - root `CMakeLists.txt` is under 400 lines with subsystem targets defined in their own `CMakeLists.txt` files
-    - stale root `.psir` scratch files are removed from git tracking
-    - `scripts/check_test_registration.py`, `scripts/check_include_layers.py`, and full release gate pass cleanly
-  - stop_rule: CMake modularization, root scratch `.psir` cleanup, and obsolete script pruning only; no compiler behavior changes.
-
 - [~] TODO-6869: Isolate or extract the HSK1 Mandarin tutor app and `docs/Hsk1*` docs out of the compiler repository
   - owner: ai
   - status: ready
@@ -1841,8 +1826,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 
 - [ ] TODO-6874: Replace hand-maintained `PrimeStructManaged*Suites.cmake` shard ranges with automated test-shard generation
   - owner: ai
-  - status: blocked
-  - blocked_on: TODO-6868
+  - status: ready
   - created_at: 2026-12-06
   - phase: Repo architecture moonshot — Phase 2 (build & test ergonomics)
   - parallel_track: repo-architecture
@@ -1869,7 +1853,7 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
 - [ ] TODO-6876: Unify top-level `compiler/` and `runtime/` component topology (`compiler/{support,syntax,sema,ir,backends,driver,bin}` and `runtime/{vm,embed,ui}`)
   - owner: ai
   - status: blocked
-  - blocked_on: TODO-6868, TODO-6875
+  - blocked_on: TODO-6875
   - created_at: 2026-12-06
   - phase: Repo architecture moonshot — Phase 3 (component monorepo)
   - parallel_track: repo-architecture

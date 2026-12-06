@@ -94,6 +94,16 @@ def check(root: Path, list_text: str, cmake_text: str) -> list[str]:
     return problems
 
 
+def read_cmake_text(root: Path) -> str:
+    cmake_files = [
+        root / "CMakeLists.txt",
+        root / "tests" / "CMakeLists.txt",
+        *sorted((root / "tests").glob("*.cmake")),
+    ]
+    parts = [path.read_text(encoding="utf-8", errors="replace") for path in cmake_files if path.is_file()]
+    return "\n".join(parts)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
@@ -101,7 +111,7 @@ def main() -> int:
     args = parser.parse_args()
     root = args.root.resolve()
     list_path = args.list or root / "tests" / "vm_threads_corpus.txt"
-    problems = check(root, list_path.read_text(), (root / "CMakeLists.txt").read_text())
+    problems = check(root, list_path.read_text(), read_cmake_text(root))
     for problem in problems:
         print(f"vm threads corpus: {problem}", file=sys.stderr)
     if problems:

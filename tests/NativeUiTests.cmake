@@ -1,0 +1,393 @@
+# Native UI C ABI on the headless backend, and its ScriptEngine bindings.
+add_executable(PrimeStruct_native_ui_tests
+  ${CMAKE_SOURCE_DIR}/tests/unit/test_main.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_headless.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_contract.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_shortcut.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_bindings.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_stdlib.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_acceptance.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_folder.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_outline.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_boxview.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_display.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_process.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_widgets.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_process_host.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_reload.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_native_ui_editor_highlight.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_markdown.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/ui/test_markdown_edit.cpp
+)
+target_include_directories(PrimeStruct_native_ui_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
+target_compile_definitions(PrimeStruct_native_ui_tests PRIVATE
+  PRIMESTRUCT_SOURCE_DIR="${CMAKE_SOURCE_DIR}")
+target_link_libraries(PrimeStruct_native_ui_tests PRIVATE primec_ui_lib primec_embed_lib)
+if(APPLE AND PRIMESTRUCT_BUILD_NATIVE_UI)
+  add_dependencies(PrimeStruct_native_ui_tests primestruct_app)
+endif()
+# The editor compiled with optexe against the headless backend: the editor scenarios run on it
+# as well as on the VM and must leave the same call logs (tests/unit/ui/CompiledEditorMirror.h).
+file(GLOB_RECURSE PRIMESTRUCT_STDLIB_PRIME_FILES CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/stdlib/*.prime)
+set(PRIMESTRUCT_COMPILED_EDITOR ${CMAKE_BINARY_DIR}/native_ui_compiled/editor_headless)
+add_custom_command(
+  OUTPUT ${PRIMESTRUCT_COMPILED_EDITOR}
+  COMMAND bash ${CMAKE_SOURCE_DIR}/scripts/build_native_app.sh
+          ${CMAKE_SOURCE_DIR}/examples/apps/text_editor/main.prime ${PRIMESTRUCT_COMPILED_EDITOR}
+          --backend headless --build-dir ${CMAKE_BINARY_DIR}
+          --link-arg ${CMAKE_SOURCE_DIR}/tests/fixtures/host_calls/headless_log_dump.cpp
+  DEPENDS primec primec_ui_headless_lib primec_ui_highlight_lib
+          ${CMAKE_SOURCE_DIR}/scripts/build_native_app.sh
+          ${CMAKE_SOURCE_DIR}/examples/apps/text_editor/main.prime
+          ${PRIMESTRUCT_STDLIB_PRIME_FILES}
+          ${CMAKE_SOURCE_DIR}/tests/fixtures/host_calls/headless_log_dump.cpp
+          ${CMAKE_SOURCE_DIR}/tests/fixtures/host_calls/scenario.h
+  VERBATIM
+)
+add_custom_target(native_ui_compiled_editor_headless DEPENDS ${PRIMESTRUCT_COMPILED_EDITOR})
+add_dependencies(PrimeStruct_native_ui_tests native_ui_compiled_editor_headless)
+target_compile_definitions(PrimeStruct_native_ui_tests PRIVATE
+  PRIMESTRUCT_COMPILED_EDITOR="${PRIMESTRUCT_COMPILED_EDITOR}")
+# On macOS/arm64 the editor is also compiled by primec's own native backend (no C++ compiler) against the
+# headless backend and the scenario/log fixture built as a dylib, and must leave the same logs.
+if(APPLE AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(arm64|aarch64)$")
+  add_library(primec_ui_headless_dylib SHARED ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadless.cpp
+                                              ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessControl.cpp
+                                              ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessControls.cpp
+                                              ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessToolbar.cpp
+                                              ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessScript.cpp
+                                              ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessTree.cpp
+                                ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessDisplay.cpp
+                                              ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessProcess.cpp
+                                              ${CMAKE_SOURCE_DIR}/src/ui/headless/NativeUiHeadlessInput.cpp
+                                              ${CMAKE_SOURCE_DIR}/tests/fixtures/host_calls/headless_log_dump.cpp)
+  set_target_properties(primec_ui_headless_dylib PROPERTIES OUTPUT_NAME ps_ui_headless)
+  target_include_directories(primec_ui_headless_dylib PRIVATE ${CMAKE_SOURCE_DIR}/include
+                                                              ${CMAKE_SOURCE_DIR}/tests/fixtures/host_calls)
+  target_link_libraries(primec_ui_headless_dylib PRIVATE primec_ui_highlight_lib)
+  set(PRIMESTRUCT_COMPILED_EDITOR_NATIVE ${CMAKE_BINARY_DIR}/native_ui_compiled/editor_headless_native)
+  add_custom_command(
+    OUTPUT ${PRIMESTRUCT_COMPILED_EDITOR_NATIVE}
+    COMMAND $<TARGET_FILE:primec> --emit=native ${CMAKE_SOURCE_DIR}/examples/apps/text_editor/main.prime
+            -o ${PRIMESTRUCT_COMPILED_EDITOR_NATIVE} --link-arg $<TARGET_FILE:primec_ui_headless_dylib>
+    DEPENDS primec primec_ui_headless_dylib
+            ${CMAKE_SOURCE_DIR}/examples/apps/text_editor/main.prime
+            ${PRIMESTRUCT_STDLIB_PRIME_FILES}
+    VERBATIM
+  )
+  add_custom_target(native_ui_compiled_editor_native DEPENDS ${PRIMESTRUCT_COMPILED_EDITOR_NATIVE})
+  add_dependencies(PrimeStruct_native_ui_tests native_ui_compiled_editor_native)
+  target_compile_definitions(PrimeStruct_native_ui_tests PRIVATE
+    PRIMESTRUCT_COMPILED_EDITOR_NATIVE="${PRIMESTRUCT_COMPILED_EDITOR_NATIVE}")
+endif()
+primestructEnableWarnings(PrimeStruct_native_ui_tests)
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.headless"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_headless
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_headless
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# The one shortcut parser the backends map from (include/primec/ui/NativeUiShortcut.h).
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.shortcut"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_shortcut
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_shortcut
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# The backend contract of the native UI ABI, written against the C calls only (docs/NativeUiPlan.md section 9).
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.contract"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_contract
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_contract
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+primestructWatchedCommand(testCommand 1500 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.markdown"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_markdown
+  COMMAND ${testCommand})
+primestructWatchedCommand(testCommand 1500 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.markdown_edit"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_markdown_edit
+  COMMAND ${testCommand})
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.bindings"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_bindings
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_bindings
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.stdlib"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_stdlib
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_stdlib
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# The editor scenarios and the editor acceptance suite (TODO-5552..5554); `ctest -R native_ui_editor` runs both.
+# Each case used to compile the editor again (739 s of a loaded gate for the scenarios, and the acceptance entry ran
+# them a second time); now each process compiles it once and the two suites take 11 s and 8 s alone.
+# 79 cases, 10.5 s alone as one entry: two shards (each compiles the editor, 2.3 s, once).
+primestructAddDoctestShards(PrimeStruct_native_ui_editor PrimeStruct_native_ui_tests 79 40 300
+                            "--test-suite=primestruct.ui.editor")
+# File > Open Folder... (TODO-6341): the folder tree beside the tabs, watched; 18 cases, each also run by the compiled editors.
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.editor_folder"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_editor_folder
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_editor_folder
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# The outline of an opened project rebuilt in a background process (TODO-6382); 10 cases, each also run by the compiled editors.
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.editor_outline"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_editor_outline
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_editor_outline
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# The box view of development mode (TODO-6337): the outline drawn with native display components, a click entering a box or
+# opening a leaf's source at its line, a new outline replacing the view; each case also run by the compiled editors.
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.editor_boxview"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_editor_boxview
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_editor_boxview
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# The display calls of the UI ABI (boxes, labels, badges, the click event, go to line) on the headless backend.
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.display"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_display
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_display
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# The process calls of the UI ABI on the headless backend and the stdlib's BackgroundRun.
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.process"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_process
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_process
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+# The real child processes of the UI backends (ProcessHost), against /bin/sh and a few POSIX tools.
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.process_host"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_process_host
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_process_host
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+if(APPLE AND NOT CMAKE_SYSTEM_NAME STREQUAL "iOS")
+  add_executable(PrimeStruct_os_macos_tests
+    ${CMAKE_SOURCE_DIR}/tests/unit/test_main.cpp
+    ${CMAKE_SOURCE_DIR}/tests/unit/os/test_os_macos_shims.cpp
+    ${CMAKE_SOURCE_DIR}/stdlib/std/os/os_posix.cpp
+    ${CMAKE_SOURCE_DIR}/stdlib/std/os/os_macos.mm
+  )
+  set_target_properties(PrimeStruct_os_macos_tests PROPERTIES OBJCXX_STANDARD 20 OBJCXX_STANDARD_REQUIRED ON)
+  target_include_directories(PrimeStruct_os_macos_tests PRIVATE ${CMAKE_SOURCE_DIR}/include ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
+  target_link_libraries(PrimeStruct_os_macos_tests PRIVATE "-framework Foundation")
+  primestructEnableWarnings(PrimeStruct_os_macos_tests)
+  primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_os_macos_tests>
+            "--test-suite=primestruct.os.macos_shims"
+            "--order-by=file")
+  add_test(
+    NAME PrimeStruct_os_macos_shims
+    COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_os_macos_shims
+                       PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+endif()
+# File > Reload: the current tab reads its file again, and opening a file already in a tab checks it; 11 cases, each also run by the compiled editors.
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.editor_reload"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_editor_reload
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_editor_reload
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+primestructWatchedCommand(testCommand 300 $<TARGET_FILE:PrimeStruct_native_ui_tests>
+          "--test-suite=primestruct.ui.editor_acceptance"
+          "--order-by=file")
+add_test(
+  NAME PrimeStruct_native_ui_editor_acceptance
+  COMMAND ${testCommand})
+set_tests_properties(PrimeStruct_native_ui_editor_acceptance
+                     PROPERTIES TIMEOUT 300 LABELS "parallel-safe")
+if(PRIMESTRUCT_BUILD_NATIVE_UI AND APPLE)
+  # Bundles an example, runs it against AppKit in snapshot mode and checks the
+  # PNG of the laid-out window (needs a window-server session). The windows are invisible and never take the
+  # keyboard focus; set
+  # PRIMESTRUCT_SKIP_UI_WINDOWS=1 to skip these drivers, PRIMESTRUCT_TEST_UI_INTRUSIVE=1 to also run the
+  # open-menu steps (cmake/NativeUiTestGuards.cmake).
+  # One entry per part of the driver (a handful of snapshot runs each), so each stays well inside its limit
+  # on a loaded machine.
+  # The editor is compiled and bundled once for the parts and scroll entries that run it (a CTest fixture), and
+  # unregistered from Launch Services and deleted after them.
+  set(appkitEditorDir ${CMAKE_BINARY_DIR}/native_ui_appkit_smoke/editor_bundle)
+  foreach(bundleStep editor_bundle editor_bundle_cleanup)
+    add_test(
+      NAME PrimeStruct_native_ui_appkit_${bundleStep}
+      COMMAND ${CMAKE_COMMAND}
+              -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
+              -DBUILD_DIR=${CMAKE_BINARY_DIR}
+              -DWORK_DIR=${CMAKE_BINARY_DIR}/native_ui_appkit_smoke/${bundleStep}_work
+              -DEDITOR_DIR=${appkitEditorDir}
+              -DPART=${bundleStep}
+              -P ${CMAKE_SOURCE_DIR}/cmake/NativeUiAppKitSmokeTest.cmake
+    )
+    set_tests_properties(PrimeStruct_native_ui_appkit_${bundleStep}
+                         PROPERTIES TIMEOUT 300 SKIP_REGULAR_EXPRESSION "PRIMESTRUCT_UI_SKIPPED")
+  endforeach()
+  set_tests_properties(PrimeStruct_native_ui_appkit_editor_bundle
+                       PROPERTIES FIXTURES_SETUP native_ui_appkit_editor)
+  set_tests_properties(PrimeStruct_native_ui_appkit_editor_bundle_cleanup
+                       PROPERTIES FIXTURES_CLEANUP native_ui_appkit_editor)
+  foreach(smokePart hello orphan editor_views editor_scroll editor_scroll_uneven run files open settings file_types toolbar
+                      toolbar_table)
+    add_test(
+      NAME PrimeStruct_native_ui_appkit_smoke_${smokePart}
+      COMMAND ${CMAKE_COMMAND}
+              -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
+              -DBUILD_DIR=${CMAKE_BINARY_DIR}
+              -DWORK_DIR=${CMAKE_BINARY_DIR}/native_ui_appkit_smoke/${smokePart}
+              -DEDITOR_DIR=${appkitEditorDir}
+              -DPART=${smokePart}
+              -P ${CMAKE_SOURCE_DIR}/cmake/NativeUiAppKitSmokeTest.cmake
+    )
+    set_tests_properties(PrimeStruct_native_ui_appkit_smoke_${smokePart}
+                         PROPERTIES TIMEOUT 300 RESOURCE_LOCK native_ui_appkit
+                         SKIP_REGULAR_EXPRESSION "PRIMESTRUCT_UI_SKIPPED")
+    if(smokePart MATCHES "^(editor_views|editor_scroll|editor_scroll_uneven|files|open)$")
+      set_tests_properties(PrimeStruct_native_ui_appkit_smoke_${smokePart}
+                           PROPERTIES FIXTURES_REQUIRED native_ui_appkit_editor)
+    endif()
+  endforeach()
+  # The folder watch on the real FSEvents, with no window: the probe starts the app in snapshot mode (never active,
+  # nothing on screen), watches a scratch folder inside the build directory and waits for each event it causes. A
+  # probe that stops getting events is ended by the watchdog's silence limit (docs/TestWatchdog.md).
+  primestructWatchedCommand(testCommand 120 $<TARGET_FILE:native_ui_folder_watch_probe>)
+  add_test(NAME PrimeStruct_native_ui_appkit_folder_watch COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_native_ui_appkit_folder_watch
+                       PROPERTIES TIMEOUT 120 RESOURCE_LOCK native_ui_appkit
+                       ENVIRONMENT "PRIMESTRUCT_UI_SNAPSHOT=${CMAKE_BINARY_DIR}/native_ui_folder_watch/unused.png;PRIMESTRUCT_FOLDER_WATCH_PROBE_DIR=${CMAKE_BINARY_DIR}/native_ui_folder_watch/scratch")
+  # The child processes on the real backend, with no window: the probe starts /bin/sh, /bin/cat and /bin/sleep and waits for
+  # each event; one that stops getting events is ended by the watchdog's silence limit.
+  primestructWatchedCommand(testCommand 120 $<TARGET_FILE:native_ui_process_probe>)
+  add_test(NAME PrimeStruct_native_ui_appkit_process COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_native_ui_appkit_process
+                       PROPERTIES TIMEOUT 120 RESOURCE_LOCK native_ui_appkit
+                       ENVIRONMENT "PRIMESTRUCT_UI_SNAPSHOT=${CMAKE_BINARY_DIR}/native_ui_process/unused.png")
+  # The folder tree on the real NSOutlineView, with no window on screen: the probe makes a window it never shows,
+  # reads the rows (and the icon each shows), opens folders, chooses files and waits for the events.
+  primestructWatchedCommand(testCommand 120 $<TARGET_FILE:native_ui_tree_probe>)
+  add_test(NAME PrimeStruct_native_ui_appkit_tree COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_native_ui_appkit_tree
+                       PROPERTIES TIMEOUT 120 RESOURCE_LOCK native_ui_appkit
+                       ENVIRONMENT "PRIMESTRUCT_UI_SNAPSHOT=${CMAKE_BINARY_DIR}/native_ui_tree/unused.png;PRIMESTRUCT_TREE_PROBE_DIR=${CMAKE_BINARY_DIR}/native_ui_tree/scratch")
+  # The first visible line of the text view on the real NSTextView, with no window on screen: scroll a long text, read
+  # the line at the top, read a file again and set the line back, load a shorter file.
+  primestructWatchedCommand(testCommand 120 $<TARGET_FILE:native_ui_text_scroll_probe>)
+  add_test(NAME PrimeStruct_native_ui_appkit_text_scroll COMMAND ${testCommand})
+  set_tests_properties(PrimeStruct_native_ui_appkit_text_scroll
+                       PROPERTIES TIMEOUT 120 RESOURCE_LOCK native_ui_appkit
+                       ENVIRONMENT "PRIMESTRUCT_UI_SNAPSHOT=${CMAKE_BINARY_DIR}/native_ui_text_scroll/unused.png;PRIMESTRUCT_TEXT_SCROLL_PROBE_DIR=${CMAKE_BINARY_DIR}/native_ui_text_scroll/scratch")
+  # The preview's scroll modes (independent, linear, by block, with the cursor): scroll a view, move the
+  # cursor, type, and assert where both views end up (docs/PreviewScrollTests.md). One entry per mode.
+  foreach(scrollMode independent linear blocks_follow blocks_ends cursor_moves cursor_edits memory)
+    add_test(
+      NAME PrimeStruct_native_ui_appkit_scroll_${scrollMode}
+      COMMAND ${CMAKE_COMMAND}
+              -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
+              -DBUILD_DIR=${CMAKE_BINARY_DIR}
+              -DWORK_DIR=${CMAKE_BINARY_DIR}/native_ui_appkit_scroll/${scrollMode}
+              -DEDITOR_DIR=${appkitEditorDir}
+              -DPART=${scrollMode}
+              -P ${CMAKE_SOURCE_DIR}/cmake/NativeUiAppKitScrollTest.cmake
+    )
+    set_tests_properties(PrimeStruct_native_ui_appkit_scroll_${scrollMode}
+                         PROPERTIES TIMEOUT 300 RESOURCE_LOCK native_ui_appkit
+                         FIXTURES_REQUIRED native_ui_appkit_editor
+                         SKIP_REGULAR_EXPRESSION "PRIMESTRUCT_UI_SKIPPED")
+  endforeach()
+  # The same programs compiled to native executables (no VM, no bytecode). One entry per part (TODO-6026): together
+  # they took 32 s alone and were killed after 531 s in a loaded gate (the compiled editor is built in only one).
+  foreach(compiledAppPart hello handlers preview_pane editor_build editor editor_session bundle)
+    # The three editor parts share a directory: editor_build compiles into it, the others run what it built.
+    set(compiledAppDir ${compiledAppPart})
+    if(compiledAppPart MATCHES "^editor")
+      set(compiledAppDir editor)
+    endif()
+    add_test(
+      NAME PrimeStruct_native_ui_compiled_app_${compiledAppPart}
+      COMMAND ${CMAKE_COMMAND}
+              -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
+              -DBUILD_DIR=${CMAKE_BINARY_DIR}
+              -DWORK_DIR=${CMAKE_BINARY_DIR}/native_ui_compiled_app/${compiledAppDir}
+              -DPART=${compiledAppPart}
+              -P ${CMAKE_SOURCE_DIR}/cmake/NativeUiCompiledAppTest.cmake
+    )
+    set_tests_properties(PrimeStruct_native_ui_compiled_app_${compiledAppPart}
+                         PROPERTIES TIMEOUT 300 RESOURCE_LOCK native_ui_appkit
+                         SKIP_REGULAR_EXPRESSION "PRIMESTRUCT_UI_SKIPPED")
+    if(compiledAppPart STREQUAL "editor_build")
+      set_tests_properties(PrimeStruct_native_ui_compiled_app_editor_build
+                           PROPERTIES FIXTURES_SETUP native_ui_compiled_editor)
+    elseif(compiledAppPart MATCHES "^(editor|editor_session)$")
+      set_tests_properties(PrimeStruct_native_ui_compiled_app_${compiledAppPart}
+                           PROPERTIES FIXTURES_REQUIRED native_ui_compiled_editor)
+    endif()
+  endforeach()
+endif()
+# The launch guard (TODO-5603): hello_window and PrimeScroll, built natively, may load only a few images more than
+# a plain AppKit program (cmake/NativeUiStartupGuardTest.cmake). Snapshot mode: nothing shows on screen.
+foreach(guardApp hello editor)
+  add_test(
+    NAME PrimeStruct_native_ui_startup_guard_${guardApp}
+    COMMAND ${CMAKE_COMMAND}
+            -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
+            -DBUILD_DIR=${CMAKE_BINARY_DIR}
+            -DWORK_DIR=${CMAKE_BINARY_DIR}/native_ui_startup_guard/${guardApp}
+            -DAPP=${guardApp}
+            -DGUARD_ENABLED=$<AND:$<BOOL:${PRIMESTRUCT_BUILD_NATIVE_UI}>,$<BOOL:${APPLE}>>
+            -P ${CMAKE_SOURCE_DIR}/cmake/NativeUiStartupGuardTest.cmake
+  )
+  set_tests_properties(PrimeStruct_native_ui_startup_guard_${guardApp}
+                       PROPERTIES TIMEOUT 600 RESOURCE_LOCK native_ui_appkit
+                       SKIP_REGULAR_EXPRESSION "PRIMESTRUCT_UI_SKIPPED")
+endforeach()
+
+# The reference editor of the launch-time harness: builds with clang++ and writes its phase marks in
+# snapshot mode (cmake/LaunchBenchReferenceEditorTest.cmake). Nothing shows on screen; times are not checked.
+add_test(
+  NAME PrimeStruct_launch_bench_reference_editor
+  COMMAND ${CMAKE_COMMAND}
+          -DSOURCE_DIR=${CMAKE_SOURCE_DIR}
+          -DWORK_DIR=${CMAKE_BINARY_DIR}/launch_bench_reference_editor
+          -DGUARD_ENABLED=$<AND:$<BOOL:${PRIMESTRUCT_BUILD_NATIVE_UI}>,$<BOOL:${APPLE}>>
+          -P ${CMAKE_SOURCE_DIR}/cmake/LaunchBenchReferenceEditorTest.cmake
+)
+set_tests_properties(PrimeStruct_launch_bench_reference_editor
+                     PROPERTIES TIMEOUT 300 RESOURCE_LOCK native_ui_appkit
+                     SKIP_REGULAR_EXPRESSION "PRIMESTRUCT_UI_SKIPPED")
+

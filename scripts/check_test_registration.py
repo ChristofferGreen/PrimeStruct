@@ -225,7 +225,12 @@ def reachable_files(translation_units: list[Path], include_dirs: list[Path]) -> 
 def cmake_mentioned_files(root: Path) -> set[Path]:
     """Test sources named in CMake (including option-gated targets such as the TSAN smokes)."""
     mentioned: set[Path] = set()
-    cmake_files = [root / "CMakeLists.txt", *sorted((root / "cmake").glob("*.cmake"))]
+    cmake_files = [
+        root / "CMakeLists.txt",
+        *sorted((root / "cmake").glob("*.cmake")),
+        root / "tests" / "CMakeLists.txt",
+        *sorted((root / "tests").glob("*.cmake")),
+    ]
     for cmake_file in cmake_files:
         if not cmake_file.is_file():
             continue

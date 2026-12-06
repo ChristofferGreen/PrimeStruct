@@ -70,7 +70,7 @@ def main() -> int:
         expect(corpus.check(root, excluded, CMAKE) == [], "an exclusion with a reason passes")
 
     live = corpus.check(repo_root, (repo_root / "tests" / "vm_threads_corpus.txt").read_text(),
-                        (repo_root / "CMakeLists.txt").read_text())
+                        corpus.read_cmake_text(repo_root))
     expect(live == [], f"the checked-in list is complete: {live}")
 
     for failure in failures:

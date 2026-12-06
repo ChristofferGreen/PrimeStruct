@@ -1235,9 +1235,11 @@ TEST_CASE("semantic benchmark plumbing keeps production validate surface narrow"
 TEST_CASE("tsan semantics smoke is gated behind optional-ci wiring") {
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
   const std::filesystem::path cmakePath = repoRoot / "CMakeLists.txt";
+  const std::filesystem::path unitTargetsPath = repoRoot / "tests" / "UnitTargets.cmake";
   const std::filesystem::path scriptPath = repoRoot / "scripts" / "run_semantics_tsan_smoke.sh";
 
-  const std::string cmakeText = readFile(cmakePath.string());
+  const std::string cmakeText =
+      readFile(cmakePath.string()) + "\n" + readFile(unitTargetsPath.string());
   CHECK(cmakeText.find("option(PRIMESTRUCT_ENABLE_TSAN_SEMANTICS_SMOKE") != std::string::npos);
   CHECK(cmakeText.find("add_executable(PrimeStruct_semantics_tsan_smoke") != std::string::npos);
   CHECK(cmakeText.find("LABELS \"optional-ci;tsan\"") != std::string::npos);

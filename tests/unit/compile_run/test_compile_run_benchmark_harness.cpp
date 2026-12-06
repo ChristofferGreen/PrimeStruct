@@ -276,7 +276,7 @@ TEST_CASE("semantic memory ctest targets keep dependency ordering and serializat
   }
 
   const std::filesystem::path repoRoot = std::filesystem::current_path().parent_path();
-  const std::filesystem::path cmakePath = repoRoot / "CMakeLists.txt";
+  const std::filesystem::path cmakePath = repoRoot / "tests" / "RepoPolicyChecks.cmake";
   const std::filesystem::path baselinePath = repoRoot / "benchmarks" / "semantic_memory_baseline_report.json";
   REQUIRE(std::filesystem::exists(cmakePath));
   REQUIRE(std::filesystem::exists(baselinePath));

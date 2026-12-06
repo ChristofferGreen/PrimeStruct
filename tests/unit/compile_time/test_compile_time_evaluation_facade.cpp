@@ -529,17 +529,19 @@ TEST_CASE("compile-time VM facade stays source locked to compiler-host boundary"
         std::string::npos);
   CHECK(kernelBoundaryHeader.find("primec/runtime/Vm.h") == std::string::npos);
 
-  const std::string cmake = readSourceFile(repoRoot / "CMakeLists.txt");
-  CHECK(cmake.find("src/runtime/VmKernelBoundary.cpp") != std::string::npos);
-  CHECK(cmake.find("src/frontend/CompileTimeEvaluation.cpp") != std::string::npos);
-  CHECK(cmake.find("src/frontend/CompileTimeCallable.cpp") != std::string::npos);
-  CHECK(cmake.find("target_link_libraries(PrimeStruct_compile_time_tests "
-                   "PRIVATE primec_frontend_lib)") != std::string::npos);
-  CHECK(cmake.find("target_link_libraries(PrimeStruct_compile_time_tests "
-                   "PRIVATE primec_runtime_lib)") == std::string::npos);
-  CHECK(cmake.find("target_link_libraries(PrimeStruct_compile_time_tests "
-                   "PRIVATE primec_backend_emitters_lib)") ==
-        std::string::npos);
+  const std::string supportCmake = readSourceFile(repoRoot / "src" / "support" / "CMakeLists.txt");
+  const std::string frontendCmake =
+      readSourceFile(repoRoot / "src" / "frontend" / "CMakeLists.txt");
+  const std::string unitTargetsCmake = readSourceFile(repoRoot / "tests" / "UnitTargets.cmake");
+  CHECK(supportCmake.find("src/runtime/VmKernelBoundary.cpp") != std::string::npos);
+  CHECK(frontendCmake.find("CompileTimeEvaluation.cpp") != std::string::npos);
+  CHECK(frontendCmake.find("CompileTimeCallable.cpp") != std::string::npos);
+  CHECK(unitTargetsCmake.find("target_link_libraries(PrimeStruct_compile_time_tests "
+                              "PRIVATE primec_frontend_lib)") != std::string::npos);
+  CHECK(unitTargetsCmake.find("target_link_libraries(PrimeStruct_compile_time_tests "
+                              "PRIVATE primec_runtime_lib)") == std::string::npos);
+  CHECK(unitTargetsCmake.find("target_link_libraries(PrimeStruct_compile_time_tests "
+                              "PRIVATE primec_backend_emitters_lib)") == std::string::npos);
 }
 
 TEST_CASE("semantic CT host gates effects on phase-qualified metadata") {
