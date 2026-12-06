@@ -958,12 +958,16 @@ bool SemanticsValidator::validatePickStatement(
                                           payloadArm ? arm.args.front().name : std::string(),
                                           payloadOwner == PickPayloadOwner::Lent);
 
-    std::vector<BorrowLivenessRange> livenessRanges;
-    livenessRanges.reserve(2);
     BorrowEndScope borrowScope(*this, currentValidationState_.endedReferenceBorrows);
     const std::vector<const Expr *> bodyExprs = pickArmBodyExprs(arm);
+    const std::vector<Expr> *bodyRange = pickArmBodyRange(arm);
     for (size_t bodyIndex = 0; bodyIndex < bodyExprs.size(); ++bodyIndex) {
       const Expr &bodyExpr = *bodyExprs[bodyIndex];
+      BorrowContinuationScope continuationScope(currentValidationState_, &bodyExpr);
+      if (bodyRange != nullptr) {
+        continuationScope.push(bodyRange, bodyIndex + 1);
+      }
+      continuationScope.push(postMergeStatements, postMergeStartIndex);
       if (!validateStatement(params,
                              branchLocals,
                              bodyExpr,
@@ -976,17 +980,8 @@ bool SemanticsValidator::validatePickStatement(
                              bodyIndex)) {
         return false;
       }
-      livenessRanges.clear();
-      if (const std::vector<Expr> *bodyRange = pickArmBodyRange(arm)) {
-        livenessRanges.push_back(BorrowLivenessRange{bodyRange,
-                                                     bodyIndex + 1});
-      }
-      if (postMergeStatements != nullptr &&
-          postMergeStartIndex < postMergeStatements->size()) {
-        livenessRanges.push_back(BorrowLivenessRange{postMergeStatements,
-                                                     postMergeStartIndex});
-      }
-      expireReferenceBorrowsForRanges(params, branchLocals, livenessRanges);
+      expireReferenceBorrowsForRanges(
+          params, branchLocals, currentValidationState_.tailLivenessRanges);
     }
     if (payloadArm) {
       // Moving the payload out leaves the sum that owned it without a value.

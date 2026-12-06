@@ -402,12 +402,12 @@ bool SemanticsValidator::validateStatementBodyArguments(const std::vector<Parame
   const size_t postMergeStartIndex = enclosingStatements == nullptr
                                          ? 0
                                          : std::min(statementIndex + 1, enclosingStatements->size());
-  std::vector<BorrowLivenessRange> livenessRanges;
-  livenessRanges.reserve(2);
-
   BorrowEndScope borrowScope(*this, currentValidationState_.endedReferenceBorrows);
   for (size_t bodyIndex = 0; bodyIndex < stmt.bodyArguments.size(); ++bodyIndex) {
     const Expr &bodyExpr = stmt.bodyArguments[bodyIndex];
+    BorrowContinuationScope continuationScope(currentValidationState_, &bodyExpr);
+    continuationScope.push(&stmt.bodyArguments, bodyIndex + 1);
+    continuationScope.push(postMergeStatements, postMergeStartIndex);
     if (!validateStatement(params,
                            locals,
                            bodyExpr,
@@ -420,12 +420,7 @@ bool SemanticsValidator::validateStatementBodyArguments(const std::vector<Parame
                            bodyIndex)) {
       return false;
     }
-    livenessRanges.clear();
-    livenessRanges.push_back(BorrowLivenessRange{&stmt.bodyArguments, bodyIndex + 1});
-    if (postMergeStatements != nullptr && postMergeStartIndex < postMergeStatements->size()) {
-      livenessRanges.push_back(BorrowLivenessRange{postMergeStatements, postMergeStartIndex});
-    }
-    expireReferenceBorrowsForRanges(params, locals, livenessRanges);
+    expireReferenceBorrowsForRanges(params, locals, currentValidationState_.tailLivenessRanges);
   }
   return true;
 }

@@ -445,6 +445,8 @@ bool SemanticsValidator::validateDefinitionsFromStableIndexResolver(
       if (isReturnCall(stmt)) {
         taskHandlesBeforeReturn = currentValidationState_.taskHandles;
       }
+      BorrowContinuationScope continuationScope(currentValidationState_, &stmt);
+      continuationScope.push(&def.statements, stmtIndex + 1);
       if (!validateStatement(defParams,
                              definitionContext.locals,
                              stmt,
@@ -457,18 +459,14 @@ bool SemanticsValidator::validateDefinitionsFromStableIndexResolver(
                              stmtIndex,
                              true)) {
         if (error_.empty()) {
-          return failPassesDefinitionsDiagnostic(
-              &stmt,
-              "statement validation failed on " + def.fullPath);
+          return failPassesDefinitionsDiagnostic(&stmt,
+                                                 "statement validation failed on " + def.fullPath);
         }
         return false;
       }
       observeLocalMapSize(definitionContext.locals.size());
-      expireReferenceBorrowsForRemainder(
-          defParams,
-          definitionContext.locals,
-          def.statements,
-          stmtIndex + 1);
+      expireReferenceBorrowsForRanges(
+          defParams, definitionContext.locals, currentValidationState_.tailLivenessRanges);
     }
     if (def.returnExpr.has_value()) {
       bool handledTargetTypedSumReturn = false;
@@ -487,6 +485,7 @@ bool SemanticsValidator::validateDefinitionsFromStableIndexResolver(
         taskHandlesAfterReturn = std::move(currentValidationState_.taskHandles);
         currentValidationState_.taskHandles = std::move(*taskHandlesBeforeReturn);
       }
+      BorrowContinuationScope returnContinuationScope(currentValidationState_, &*def.returnExpr);
       const bool returnExprValid =
           handledTargetTypedSumReturn ||
           validateExpr(defParams, definitionContext.locals, *def.returnExpr);
@@ -496,8 +495,7 @@ bool SemanticsValidator::validateDefinitionsFromStableIndexResolver(
       if (!returnExprValid) {
         if (error_.empty()) {
           return failPassesDefinitionsDiagnostic(
-              &*def.returnExpr,
-              "return expression validation failed on " + def.fullPath);
+              &*def.returnExpr, "return expression validation failed on " + def.fullPath);
         }
         return false;
       }

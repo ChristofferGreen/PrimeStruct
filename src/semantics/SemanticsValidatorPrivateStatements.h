@@ -96,6 +96,12 @@
                                           const std::unordered_map<std::string, BindingInfo> &locals,
                                           const std::vector<Expr> &statements,
                                           size_t nextIndex);
+  bool hasActiveBorrowAfterCurrentPointerWrite(
+      const std::vector<ParameterInfo> &params,
+      const std::unordered_map<std::string, BindingInfo> &locals,
+      const Expr &writeExpr,
+      const std::string &rootName,
+      const std::string &ignoreBorrowName) const;
 
   struct OnErrorHandler {
     std::string errorType;
@@ -130,6 +136,8 @@
     // parameter, a field, an element): they cannot be moved out or returned.
     std::unordered_set<std::string> lentPickPayloadBinders;
     std::unordered_set<std::string> endedReferenceBorrows;
+    std::vector<BorrowLivenessRange> tailLivenessRanges;
+    const Expr *currentBorrowStatement = nullptr;
     std::unordered_map<std::string, std::string> compileTimeTypeLocals;
     struct TaskHandleState {
       std::string resultType;
@@ -139,6 +147,26 @@
       int waitColumn = 0;
     };
     std::unordered_map<std::string, TaskHandleState> taskHandles;
+  };
+
+  struct BorrowContinuationScope {
+    ValidationState &state;
+    size_t previousRangeCount = 0;
+    const Expr *previousStatement = nullptr;
+    BorrowContinuationScope(ValidationState &stateIn, const Expr *statementIn)
+        : state(stateIn), previousRangeCount(stateIn.tailLivenessRanges.size()),
+          previousStatement(stateIn.currentBorrowStatement) {
+      state.currentBorrowStatement = statementIn;
+    }
+    void push(const std::vector<Expr> *statements, size_t startIndex) {
+      if (statements != nullptr && startIndex < statements->size()) {
+        state.tailLivenessRanges.push_back(BorrowLivenessRange{statements, startIndex});
+      }
+    }
+    ~BorrowContinuationScope() {
+      state.tailLivenessRanges.resize(previousRangeCount);
+      state.currentBorrowStatement = previousStatement;
+    }
   };
 
   bool exprHasExecutionTransform(const Expr &expr, std::string_view name) const;

@@ -330,4 +330,176 @@ main() {
   CHECK(error.empty());
 }
 
+TEST_CASE("borrow checker rejects loop-body assign before post-loop pointer alias use") {
+  SUBCASE("single-iteration repeat") {
+    const std::string source = R"(
+[return<i32>]
+main() {
+  [i32 mut] value{1i32}
+  [Reference<i32>] ref{location(value)}
+  [Pointer<i32>] ptr{location(ref)}
+  repeat(1i32) {
+    [i32] observed{dereference(ptr)}
+    assign(value, 2i32)
+  }
+  return(dereference(ptr))
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK_MESSAGE(error.find("borrowed binding: value") != std::string::npos, error);
+  }
+
+  SUBCASE("single-iteration loop") {
+    const std::string source = R"(
+[return<i32>]
+main() {
+  [i32 mut] value{1i32}
+  [Reference<i32>] ref{location(value)}
+  [Pointer<i32>] ptr{location(ref)}
+  loop(1i32, body(){
+    [i32] observed{dereference(ptr)}
+    assign(value, 2i32)
+  })
+  return(dereference(ptr))
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK_MESSAGE(error.find("borrowed binding: value") != std::string::npos, error);
+  }
+
+  SUBCASE("while false") {
+    const std::string source = R"(
+[return<i32>]
+main() {
+  [i32 mut] value{1i32}
+  [Reference<i32>] ref{location(value)}
+  [Pointer<i32>] ptr{location(ref)}
+  while(false, body(){
+    [i32] observed{dereference(ptr)}
+    assign(value, 2i32)
+  })
+  return(dereference(ptr))
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK_MESSAGE(error.find("borrowed binding: value") != std::string::npos, error);
+  }
+
+  SUBCASE("for false") {
+    const std::string source = R"(
+[return<i32>]
+main() {
+  [i32 mut] value{1i32}
+  [Reference<i32>] ref{location(value)}
+  [Pointer<i32>] ptr{location(ref)}
+  [i32 mut] i{0i32}
+  for(assign(i, 0i32), false, assign(i, plus(i, 1i32)), body(){
+    [i32] observed{dereference(ptr)}
+    assign(value, 2i32)
+  })
+  return(dereference(ptr))
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK_MESSAGE(error.find("borrowed binding: value") != std::string::npos, error);
+  }
+}
+
+TEST_CASE("borrow checker keeps pointer borrow live across dereference write target") {
+  const std::string source = R"(
+[return<void>]
+main() {
+  [i32 mut] value{1i32}
+  [Reference<i32> mut] ref{location(value)}
+  [Pointer<i32> mut] ptr{location(ref)}
+  assign(value, 2i32)
+  assign(dereference(ptr), 42i32)
+  return()
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  CHECK_MESSAGE(error.find("borrowed binding: value") != std::string::npos, error);
+}
+
+TEST_CASE("borrow checker keeps pointer borrow live across indexed write target") {
+  const std::string source = R"(
+[return<void>]
+main() {
+  [array<i32> mut] arr{array<i32>(1i32, 2i32)}
+  [i32 mut] index{0i32}
+  [Reference<i32>] indexRef{location(index)}
+  [Pointer<i32>] indexPtr{location(indexRef)}
+  assign(index, 1i32)
+  assign(at(arr, dereference(indexPtr)), 42i32)
+  return()
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  CHECK_MESSAGE(error.find("borrowed binding: index") != std::string::npos, error);
+}
+
+TEST_CASE("borrow checker keeps pointer borrow live across field write through pointer") {
+  const std::string source = R"(
+[struct]
+Box() {
+  [i32 mut] x{0i32}
+}
+
+[return<void>]
+main() {
+  [Box mut] box{Box{}}
+  [Reference<Box> mut] boxRef{location(box)}
+  [Pointer<Box>] boxPtr{location(boxRef)}
+  assign(box, Box{9i32})
+  assign(boxPtr.x, 42i32)
+  return()
+}
+)";
+  std::string error;
+  CHECK_FALSE(validateProgram(source, "/main", error));
+  CHECK_MESSAGE(error.find("borrowed binding: box") != std::string::npos, error);
+}
+
+TEST_CASE("borrow checker expires pointer borrow before overwriting pointer variable") {
+  const std::string source = R"(
+[return<i32>]
+main() {
+  [i32 mut] value{1i32}
+  [i32 mut] other{5i32}
+  [Reference<i32>] ref{location(value)}
+  [Reference<i32>] otherRef{location(other)}
+  [Pointer<i32> mut] ptr{location(ref)}
+  assign(value, 2i32)
+  assign(ptr, location(otherRef))
+  return(dereference(otherRef))
+}
+)";
+  std::string error;
+  CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+  CHECK(error.empty());
+}
+
+TEST_CASE("borrow checker expires pointer borrow immediately after dereference write target") {
+  const std::string source = R"(
+[return<void>]
+main() {
+  [i32 mut] value{1i32}
+  [Reference<i32> mut] ref{location(value)}
+  [Pointer<i32> mut] ptr{location(ref)}
+  assign(dereference(ptr), 42i32)
+  assign(value, 2i32)
+  return()
+}
+)";
+  std::string error;
+  CHECK_MESSAGE(validateProgram(source, "/main", error), error);
+  CHECK(error.empty());
+}
+
 TEST_SUITE_END();

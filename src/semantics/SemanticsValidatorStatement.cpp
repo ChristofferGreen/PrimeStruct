@@ -405,6 +405,8 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
     BorrowEndScope borrowScope(*this, currentValidationState_.endedReferenceBorrows);
     for (size_t bodyIndex = 0; bodyIndex < stmt.bodyArguments.size(); ++bodyIndex) {
       const Expr &bodyExpr = stmt.bodyArguments[bodyIndex];
+      BorrowContinuationScope continuationScope(currentValidationState_, &bodyExpr);
+      continuationScope.push(&stmt.bodyArguments, bodyIndex + 1);
       if (!validateStatement(params,
                              locals,
                              bodyExpr,
@@ -417,7 +419,7 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
                              bodyIndex)) {
         return false;
       }
-      expireReferenceBorrowsForRemainder(params, locals, stmt.bodyArguments, bodyIndex + 1);
+      expireReferenceBorrowsForRanges(params, locals, currentValidationState_.tailLivenessRanges);
     }
     auto isSoaOwnerBinding = [&](const BindingInfo &binding) -> bool {
       if (binding.typeName == "soa") {

@@ -123,6 +123,8 @@ bool SemanticsValidator::validateExecutions() {
     observeLocalMapSize(execLocals.size());
     for (size_t bodyIndex = 0; bodyIndex < exec.bodyArguments.size(); ++bodyIndex) {
       const Expr &arg = exec.bodyArguments[bodyIndex];
+      BorrowContinuationScope continuationScope(currentValidationState_, &arg);
+      continuationScope.push(&exec.bodyArguments, bodyIndex + 1);
       if (!validateStatement({},
                              execLocals,
                              arg,
@@ -136,13 +138,12 @@ bool SemanticsValidator::validateExecutions() {
         return false;
       }
       observeLocalMapSize(execLocals.size());
-      expireReferenceBorrowsForRemainder({}, execLocals, exec.bodyArguments, bodyIndex + 1);
+      expireReferenceBorrowsForRanges({}, execLocals, currentValidationState_.tailLivenessRanges);
     }
     return true;
   };
 
-  for (const auto &executionDeclaration :
-       validationPlan_->executionSlice.executionsInStableOrder) {
+  for (const auto &executionDeclaration : validationPlan_->executionSlice.executionsInStableOrder) {
     const Execution &exec = program_.executions[executionDeclaration.stableIndex];
     clearStructuredDiagnosticContext();
     if (collectDiagnostics) {

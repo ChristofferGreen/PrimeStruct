@@ -134,11 +134,12 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
         return failStatementDiagnostic("if branches require block envelopes");
       }
       LocalBindingScope branchScope(*this, locals);
-      std::vector<BorrowLivenessRange> livenessRanges;
-      livenessRanges.reserve(2);
       BorrowEndScope borrowScope(*this, currentValidationState_.endedReferenceBorrows);
       for (size_t bodyIndex = 0; bodyIndex < branch.bodyArguments.size(); ++bodyIndex) {
         const Expr &bodyExpr = branch.bodyArguments[bodyIndex];
+        BorrowContinuationScope continuationScope(currentValidationState_, &bodyExpr);
+        continuationScope.push(&branch.bodyArguments, bodyIndex + 1);
+        continuationScope.push(postMergeStatements, postMergeStartIndex);
         if (!validateStatement(params,
                                locals,
                                bodyExpr,
@@ -151,12 +152,7 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
                                bodyIndex)) {
           return false;
         }
-        livenessRanges.clear();
-        livenessRanges.push_back(BorrowLivenessRange{&branch.bodyArguments, bodyIndex + 1});
-        if (postMergeStatements != nullptr && postMergeStartIndex < postMergeStatements->size()) {
-          livenessRanges.push_back(BorrowLivenessRange{postMergeStatements, postMergeStartIndex});
-        }
-        expireReferenceBorrowsForRanges(params, locals, livenessRanges);
+        expireReferenceBorrowsForRanges(params, locals, currentValidationState_.tailLivenessRanges);
       }
       return true;
     };
@@ -197,11 +193,20 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
       outerBindings.insert(entry.first);
     }
     LocalBindingScope bodyScope(*this, activeLocals);
-    std::vector<BorrowLivenessRange> livenessRanges;
-    livenessRanges.reserve(includeNextIterationBody ? 3 : 2);
+    const std::vector<Expr> *postLoopStatements = enclosingStatements;
+    const size_t postLoopStartIndex =
+        enclosingStatements == nullptr ? 0
+                                       : std::min(statementIndex + 1, enclosingStatements->size());
     BorrowEndScope borrowScope(*this, currentValidationState_.endedReferenceBorrows);
     for (size_t bodyIndex = 0; bodyIndex < body.bodyArguments.size(); ++bodyIndex) {
       const Expr &bodyExpr = body.bodyArguments[bodyIndex];
+      BorrowContinuationScope continuationScope(currentValidationState_, &bodyExpr);
+      continuationScope.push(&body.bodyArguments, bodyIndex + 1);
+      continuationScope.push(&boundaryStatements, 0);
+      continuationScope.push(postLoopStatements, postLoopStartIndex);
+      if (includeNextIterationBody) {
+        continuationScope.push(&body.bodyArguments, 0);
+      }
       if (!validateStatement(params,
                              activeLocals,
                              bodyExpr,
@@ -214,15 +219,8 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
                              bodyIndex)) {
         return false;
       }
-      livenessRanges.clear();
-      livenessRanges.push_back(BorrowLivenessRange{&body.bodyArguments, bodyIndex + 1});
-      if (!boundaryStatements.empty()) {
-        livenessRanges.push_back(BorrowLivenessRange{&boundaryStatements, 0});
-      }
-      if (includeNextIterationBody) {
-        livenessRanges.push_back(BorrowLivenessRange{&body.bodyArguments, 0});
-      }
-      expireReferenceBorrowsForRanges(params, activeLocals, livenessRanges);
+      expireReferenceBorrowsForRanges(
+          params, activeLocals, currentValidationState_.tailLivenessRanges);
     }
     // A binding from outside the loop that the body moves and does not reassign would be used
     // after the move on the next iteration.

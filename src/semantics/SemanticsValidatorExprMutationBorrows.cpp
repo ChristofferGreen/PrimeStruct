@@ -928,7 +928,9 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
               "assign target must be a mutable pointer binding");
         }
         if (!pointerBorrowRoot.empty() &&
-            hasActiveBorrowForBinding(pointerBorrowRoot, ignoreBorrowName)) {
+            hasActiveBorrowForBinding(pointerBorrowRoot, ignoreBorrowName) &&
+            hasActiveBorrowAfterCurrentPointerWrite(
+                params, locals, expr, pointerBorrowRoot, ignoreBorrowName)) {
           const std::string borrowSink =
               !ignoreBorrowName.empty() ? ignoreBorrowName : pointerBorrowRoot;
           return failBorrowedBindingDiagnostic(pointerBorrowRoot, borrowSink);
@@ -1165,7 +1167,9 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
             mutateName + " target must be a mutable pointer binding");
       }
       if (!pointerBorrowRoot.empty() &&
-          hasActiveBorrowForBinding(pointerBorrowRoot, ignoreBorrowName)) {
+          hasActiveBorrowForBinding(pointerBorrowRoot, ignoreBorrowName) &&
+          hasActiveBorrowAfterCurrentPointerWrite(
+              params, locals, expr, pointerBorrowRoot, ignoreBorrowName)) {
         const std::string borrowSink =
             !ignoreBorrowName.empty() ? ignoreBorrowName : pointerBorrowRoot;
         return failBorrowedBindingDiagnostic(pointerBorrowRoot, borrowSink);
