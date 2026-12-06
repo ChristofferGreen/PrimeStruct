@@ -241,6 +241,16 @@ of sync with them.
 | TODO-6867 | Replace ARM64 hand-assembled Darwin-hardcoded pooled allocator with a shared C/C++ runtime ABI | ready | gemini-audit |
 | TODO-6868 | Modularize 5,275-line `CMakeLists.txt` into per-subsystem files, remove tracked root `.psir` scratch files, and prune redundant scripts | ready | gemini-audit |
 | TODO-6869 | Isolate or extract the HSK1 Mandarin tutor app and `docs/Hsk1*` docs out of the compiler repository | ready | gemini-audit |
+| TODO-6870 | Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and add `check_repo_hygiene.py` | ready | repo-architecture |
+| TODO-6871 | Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/` | ready | repo-architecture |
+| TODO-6872 | Reorganize flat `docs/` into Diátaxis categories (`spec/`, `guides/`, `architecture/`, `roadmap/`) | ready | repo-architecture |
+| TODO-6873 | Categorize `scripts/` into `dev/`, `checks/`, `packaging/`, `demos/`, and `codegen/` with root compatibility entrypoints | ready | repo-architecture |
+| TODO-6874 | Replace hand-maintained `PrimeStructManaged*Suites.cmake` shard ranges with automated test-shard generation | blocked | repo-architecture |
+| TODO-6875 | Firewall public vs. private headers by moving 78 internal `include/primec/ir_lowerer/` headers into `src/ir_lowerer/` and `include/primec/testing/` into `tests/support/` | ready | repo-architecture |
+| TODO-6876 | Unify top-level `compiler/` and `runtime/` component topology (`compiler/{support,syntax,sema,ir,backends,driver,bin}` and `runtime/{vm,embed,ui}`) | blocked | repo-architecture |
+| TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | blocked | repo-architecture |
+| TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
+| TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 
 ### Ready Now
 
@@ -249,6 +259,7 @@ of sync with them.
 - TODO-6844 (gemini-audit): Slice loan checker is bypassed by labeled args, method calls, and `__t` mutators; task handles are flow-insensitive across `if`/`else`
 - TODO-6846 (gemini-audit): `IrInliner` omits `FileReadByte` local-slot shifting and strips mid-function `Return*` with trailing code
 - TODO-6851 (gemini-audit): Lexer eats `foo//comment` as one identifier, mis-lexes number suffixes, and parser leaks `namespaceStack_` / misses transform separators
+- TODO-6870 (repo-architecture): Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and add `check_repo_hygiene.py`
 
 ### Immediate Next 10
 
@@ -257,6 +268,7 @@ of sync with them.
 3. TODO-6844
 4. TODO-6846
 5. TODO-6851
+6. TODO-6870
 
 ### Priority Lanes
 
@@ -279,6 +291,7 @@ of sync with them.
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
 - Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6842 landed; TODO-6843, TODO-6844, TODO-6845), IR/optimizer/native correctness (TODO-6846, TODO-6847, TODO-6848, TODO-6849, TODO-6850), frontend/lexer/import/text-filter bugs (TODO-6851, TODO-6852, TODO-6853), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6855 delete legacy `IrToCppEmitter`, TODO-6856 replace global `operator new` arena override, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6865 decompose `SemanticsValidator` and `NativeUiAppKit.mm`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6868..6869 modular `CMakeLists.txt` / repo hygiene / HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
+- Repository architecture moonshot (`parallel_track: repo-architecture`, coordinates with `TODO-6868` and `TODO-6869`): Phase 0 hygiene (`TODO-6870` in Ready Now), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871`, `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` blocked on `TODO-6868`), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6868` and `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
 
 ### Execution Queue
 
@@ -1988,4 +2001,140 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - any remaining compiler regression coverage for features exercised by the tutor stays in `tests/`
     - `scripts/check_spec_docs.py` and full release gate green
   - stop_rule: relocating/isolating HSK1 app docs and scripts only; no changes to tutor functionality.
+
+- [ ] TODO-6870: Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and add `check_repo_hygiene.py`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-06
+  - phase: Repo architecture moonshot — Phase 0 (hygiene)
+  - parallel_track: repo-architecture
+  - scope: Repo root currently tracks 67 generated `.cpp`/`.glsl` files under `primec_tests/` (because tests in `tests/unit/ir_pipeline/backends/` write to `std::filesystem::current_path() / "primec_tests"`) plus orphan `src/loc.sh` (duplicated by `scripts/lines_of_code.sh`). Redirect all tests using `current_path() / "primec_tests"` to the existing build-local scratch helper, remove tracked `primec_tests/` and `src/loc.sh`, tighten `.gitignore` for local scratch dirs (`.claude-run/`, `primec_tests/`), and add a CTest-registered `scripts/check_repo_hygiene.py` gate that fails on tracked scratch artifacts (`*.psir`, `.DS_Store`, `primec_tests/`). Coordinates with `TODO-6868` for root `*.psir` removal.
+  - acceptance:
+    - zero tracked files remain under `primec_tests/` and `src/loc.sh` is removed
+    - `rg "primec_tests" tests/` returns no writes to repo-root `primec_tests`
+    - `scripts/check_repo_hygiene.py` passes and is registered in CTest
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: repo-root scratch cleanup, test scratch-path redirect, and hygiene check only; no compiler behavior changes.
+
+- [ ] TODO-6871: Promote showcase apps from `examples/apps/` to top-level `apps/` and move `examples/borrow_checker_negative/` into `tests/`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-06
+  - phase: Repo architecture moonshot — Phase 1 (domain decoupling)
+  - parallel_track: repo-architecture
+  - scope: `examples/` currently mixes small runnable language samples with full standalone applications (`examples/apps/{text_editor,hsk1_tutor,todo_web,hello_button,http_hello,web_app}`) and 63 negative compiler test cases (`examples/borrow_checker_negative/`). Move `examples/apps/*` to self-contained top-level `apps/*` via `git mv` (coordinating with `TODO-6869` so each app owns its own `docs/`, `scripts/`, and `assets/`), and move `examples/borrow_checker_negative/` under `tests/fixtures/borrow_checker_negative/` (or `tests/negative/`), updating all CMake/test/script/doc path references.
+  - acceptance:
+    - showcase apps live under top-level `apps/` with no stale `examples/apps/` references in build, tests, or scripts
+    - `examples/borrow_checker_negative/` lives under `tests/` and all borrow-checker negative tests still execute and pass
+    - `scripts/check_spec_docs.py` and `./scripts/compile.sh --release` pass cleanly
+  - stop_rule: directory relocation and path updates only; no app or compiler behavior changes.
+
+- [ ] TODO-6872: Reorganize flat `docs/` into Diátaxis categories (`spec/`, `guides/`, `architecture/`, `roadmap/`)
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-06
+  - phase: Repo architecture moonshot — Phase 1 (docs organization)
+  - parallel_track: repo-architecture
+  - scope: `docs/` currently contains 61 flat markdown/TSV files mixing normative specs, contributor guides, design plans, historical inventories, and task tracking. Organize `docs/` into `docs/spec/` (existing normative spec), `docs/guides/` (`CodeExamples.md`, `Embedding.md`, `Coding_Guidelines.md`, `TestWatchdog.md`, etc.), `docs/architecture/` (ADRs and active design plans), and `docs/roadmap/` (`todo.md`, `todo_finished.md`, `todo_archive/`, `todo_log.md`, `failing_tests.md`, inventories/TSVs), keeping `docs/PrimeStruct.md` as the top-level doc index. Update `scripts/check_spec_docs.py`, `scripts/check_todo_references.py`, `scripts/archive_todo_finished.py`, `scripts/check_failing_tests_doc.py`, `AGENTS.md`, and cross-doc links. Coordinates with `TODO-6869` for `Hsk1*` docs.
+  - acceptance:
+    - top-level `docs/` contains only the index (`PrimeStruct.md`) and the four category directories (`spec/`, `guides/`, `architecture/`, `roadmap/`)
+    - `scripts/check_spec_docs.py`, `scripts/check_todo_references.py`, `scripts/check_failing_tests_doc.py`, and `scripts/archive_todo_finished.py` pass with updated paths
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: documentation reorganization and link/tooling path updates only; no semantic spec edits.
+
+- [ ] TODO-6873: Categorize `scripts/` into `dev/`, `checks/`, `packaging/`, `demos/`, and `codegen/` with root compatibility entrypoints
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-06
+  - phase: Repo architecture moonshot — Phase 1 (scripts organization)
+  - parallel_track: repo-architecture
+  - scope: `scripts/` currently has 94 flat files mixing human dev entrypoints, 30+ CI architecture checks, app bundlers, demo runners, and code generators. Group scripts into `scripts/dev/` (`benchmark.sh`, `code_coverage.sh`, `lines_of_code.sh`, `test_count.sh`, etc.), `scripts/checks/` (all `check_*.py` and their allowlists/waivers), `scripts/packaging/` (`bundle_macos_app.sh`, `build_ios_embed.sh`, `make_app_icon.py`, etc.), `scripts/demos/` (`run_*_spinning_cube*.sh`, `run_canonical_*.sh`), and `scripts/codegen/` (`generate_*.py`). Keep `./scripts/compile.sh` at its existing path and contract per `AGENTS.md`, and update all CMake, CTest, `tests/scripts/`, CI, and doc references. Coordinates with `TODO-6868` and `TODO-6869`.
+  - acceptance:
+    - `scripts/` is organized into `dev/`, `checks/`, `packaging/`, `demos/`, `codegen/`, and `refactor/` with `./scripts/compile.sh` preserved unchanged in contract
+    - all script self-tests under `tests/scripts/` and all CTest script checks pass
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: script categorization and caller path updates only; no changes to check thresholds or build behavior.
+
+- [ ] TODO-6874: Replace hand-maintained `PrimeStructManaged*Suites.cmake` shard ranges with automated test-shard generation
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6868
+  - created_at: 2026-12-06
+  - phase: Repo architecture moonshot — Phase 2 (build & test ergonomics)
+  - parallel_track: repo-architecture
+  - scope: Nine `cmake/PrimeStructManaged*Suites.cmake` files manually track `TOTAL_CASES` and `RANGE_LAST` shard bounds, causing registration churn every time a test case is added or removed. Replace manual shard range math with a deterministic shard generator (or CMake-time/script-synced manifest driven by doctest `--list-test-cases`) so adding or removing a `TEST_CASE` no longer requires hand-editing shard tables, while preserving parallel CTest balance and `check_test_registration.py` guarantees.
+  - acceptance:
+    - manual `TOTAL_CASES`/`RANGE_LAST` edits are no longer required across `cmake/PrimeStructManaged*Suites.cmake`
+    - `scripts/check_test_registration.py` and `PrimeStruct_test_inventory` pass with zero dropped or duplicated cases
+    - `./scripts/compile.sh --release` passes with no wall-time regression
+  - stop_rule: test-shard registration automation only; no changes to test assertions.
+
+- [ ] TODO-6875: Firewall public vs. private headers by moving 78 internal `include/primec/ir_lowerer/` headers into `src/ir_lowerer/` and `include/primec/testing/` into `tests/support/`
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-06
+  - phase: Repo architecture moonshot — Phase 3 (header firewall)
+  - parallel_track: repo-architecture
+  - scope: `include/primec/ir_lowerer/` currently exposes 78 private lowering headers in the public include root, and `include/primec/testing/` exposes 17 test-only headers alongside production APIs. Move internal lowering headers beside their `.cpp` files under `src/ir_lowerer/` (keeping only genuine cross-component entrypoints like `IrLowerer.h` public), move `include/primec/testing/` into `tests/support/`, and enforce `PRIVATE` include directories in CMake so downstream libraries cannot include private headers.
+  - acceptance:
+    - `include/primec/ir_lowerer/` contains only public lowerer entrypoints (or `IrLowerer.h` lives under `include/primec/ir/`) and `include/primec/testing/` is relocated to `tests/support/`
+    - `scripts/check_include_layers.py` passes with a smaller or empty allowlist
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: header relocation and CMake `PUBLIC`/`PRIVATE` include-dir tightening only; no functional compiler changes.
+
+- [ ] TODO-6876: Unify top-level `compiler/` and `runtime/` component topology (`compiler/{support,syntax,sema,ir,backends,driver,bin}` and `runtime/{vm,embed,ui}`)
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6868, TODO-6875
+  - created_at: 2026-12-06
+  - phase: Repo architecture moonshot — Phase 3 (component monorepo)
+  - parallel_track: repo-architecture
+  - scope: Consolidate scattered sibling directories into self-contained component directories, each owning its own `CMakeLists.txt`, `include/` (public API), and `src/` (implementation + private headers): group `text_filter`, `parser`, `ast`, and `frontend` under `compiler/syntax/`; group `backend`, `native_emitter`, and `wasm_emitter` under `compiler/backends/{registry,cpp,opt_cpp,glsl,native,wasm}/`; group `support`, `semantics`, `ir` + `ir_lowerer`, `pipeline`, and `bin/main.cpp` under `compiler/`; and group `runtime` (+ `primevm_main.cpp`), `embed`, and `ui` (+ `native_ui_headless_runner`) under `runtime/{vm,embed,ui}/`. Shrink root `CMakeLists.txt` to top-level options and `add_subdirectory()` orchestration. Preserve history with `git mv`.
+  - acceptance:
+    - all compiler and runtime targets build from their self-contained `compiler/*` and `runtime/*` subdirectories
+    - root `CMakeLists.txt` is <= 200 lines
+    - all existing library/executable target names and install exports remain intact; `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: directory and CMake component reorganization via `git mv` only; no semantic or codegen changes.
+
+- [ ] TODO-6877: Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`)
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6876
+  - created_at: 2026-12-06
+  - phase: Repo architecture moonshot — Phase 3 (architecture-as-code)
+  - parallel_track: repo-architecture
+  - scope: `scripts/check_include_layers.py` currently checks only a narrow subset of boundaries (`include -> src`, `src -> tests`, `ir_lowerer -> semantics`, `tests -> src`). Define the complete component dependency DAG (`support -> syntax -> sema -> ir -> backends -> driver`, `ir -> runtime/vm`, etc.) in a single declarative `architecture.toml` manifest and upgrade `check_include_layers.py` to validate both `#include` edges and CMake `target_link_libraries` edges against it, with unit tests under `tests/scripts/`.
+  - acceptance:
+    - `architecture.toml` declares every `compiler/*` and `runtime/*` component and its allowed upstream dependencies
+    - `check_include_layers.py` validates both `#include` and CMake link edges against `architecture.toml` and fails on any undeclared reverse or cross-layer dependency
+    - script self-tests and `./scripts/compile.sh --release` pass cleanly
+  - stop_rule: manifest and layer-checker enforcement only; no new compiler features.
+
+- [ ] TODO-6878: Decompose the 394-file `sema` megadir into cohesive domain subdirectories
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6876
+  - created_at: 2026-12-06
+  - phase: Repo architecture moonshot — Phase 4 (megadir decomposition)
+  - parallel_track: repo-architecture
+  - scope: `src/semantics/` (relocated to `compiler/sema/src/` by `TODO-6876`) holds 394 flat files with zero subdirectories, relying on long filename prefixes for grouping. Subdivide it via `git mv` into cohesive domain directories (`core/`, `expr/`, `inference/`, `statements/`, `monomorph/`, `reflection/`, `effects/`, `product/`), updating `compiler/sema/CMakeLists.txt`, internal includes, and `check_source_file_sizes.py` / `check_include_layers.py` paths.
+  - acceptance:
+    - zero flat `.cpp` sprawl remains at the root of `compiler/sema/src/`; every file belongs to a named domain subdirectory
+    - `git log --follow` preserves history via `git mv`
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: directory subdivision via `git mv` and build/include path updates only; no validator logic changes.
+
+- [ ] TODO-6879: Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories
+  - owner: ai
+  - status: blocked
+  - blocked_on: TODO-6876
+  - created_at: 2026-12-06
+  - phase: Repo architecture moonshot — Phase 4 (megadir decomposition)
+  - parallel_track: repo-architecture
+  - scope: `src/ir_lowerer/` (relocated to `compiler/ir/lowerer/` by `TODO-6876`) holds 222 flat files with zero subdirectories. Subdivide it via `git mv` into cohesive domain directories (`core/`, `expr/`, `calls/`, `types/`, `flow/`), updating `compiler/ir/CMakeLists.txt`, internal includes, and guardrail paths.
+  - acceptance:
+    - zero flat `.cpp` sprawl remains at the root of `compiler/ir/lowerer/`; every file belongs to a named domain subdirectory
+    - `git log --follow` preserves history via `git mv`
+    - `./scripts/compile.sh --release` passes cleanly
+  - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
 
