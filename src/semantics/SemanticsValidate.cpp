@@ -1,5 +1,4 @@
 #include <cstdio>
-#include "primec/support/CompileArena.h"
 #include "primec/support/Hash.h"
 #include "primec/semantics/Semantics.h"
 #include "primec/semantics/SemanticsBenchmark.h"

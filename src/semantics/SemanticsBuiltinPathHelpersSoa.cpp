@@ -4,7 +4,6 @@
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/BuiltinArrayAccessNameClassifier.h"
 #include "primec/support/CollectionSpellingClassifier.h"
-#include "primec/support/CompileArena.h"
 #include "primec/ir/SoaPathHelpers.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
@@ -267,10 +266,7 @@ bool getBuiltinArrayAccessName(const Expr &expr, std::string &out) {
   }
   std::string resultName;
   const bool result = getBuiltinArrayAccessNameUncached(expr, resultName);
-  {
-    primec::SystemHeapScope systemHeapGuard;
-    cache.emplace(key, std::pair<bool, std::string>(result, result ? resultName : std::string()));
-  }
+  cache.emplace(key, std::pair<bool, std::string>(result, result ? resultName : std::string()));
   if (result) {
     out = std::move(resultName);
   }

@@ -15,7 +15,6 @@
 #include <utility>
 #include <vector>
 #include "primec/ir/StdlibCollectionPaths.h"
-#include "primec/support/CompileArena.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec {
@@ -271,15 +270,16 @@ void rewriteExperimentalSoaFieldViewIndexExpr(
   getCall.sourceLine = expr.sourceLine;
   getCall.sourceColumn = expr.sourceColumn;
 
-  expr = {};
-  expr.kind = Expr::Kind::Call;
-  expr.name = fieldViewExpr.name;
-  expr.isMethodCall = true;
-  expr.isFieldAccess = true;
-  expr.args.push_back(std::move(getCall));
-  expr.argNames.push_back(std::nullopt);
-  expr.sourceLine = fieldViewExpr.sourceLine;
-  expr.sourceColumn = fieldViewExpr.sourceColumn;
+  Expr fieldAccess;
+  fieldAccess.kind = Expr::Kind::Call;
+  fieldAccess.name = fieldViewExpr.name;
+  fieldAccess.isMethodCall = true;
+  fieldAccess.isFieldAccess = true;
+  fieldAccess.args.push_back(std::move(getCall));
+  fieldAccess.argNames.push_back(std::nullopt);
+  fieldAccess.sourceLine = fieldViewExpr.sourceLine;
+  fieldAccess.sourceColumn = fieldViewExpr.sourceColumn;
+  expr = std::move(fieldAccess);
 }
 
 bool rewriteExperimentalSoaFieldViewIndexes(Program &program, std::string &error) {

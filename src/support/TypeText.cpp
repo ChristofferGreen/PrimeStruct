@@ -4,16 +4,13 @@
 #include <tuple>
 #include <utility>
 
-#include "primec/support/CompileArena.h"
 #include "primec/support/CompileContext.h"
 
 namespace primec {
 
 namespace {
 
-// The memo tables live in the compile context. Every insert runs under a SystemHeapScope so entries are never
-// compile-arena memory: clear() keeps a table's bucket array, and a later insert can reallocate it (TODO-5235 in
-// docs/CompilerArenaAllocator.md).
+// The memo tables live in the compile context.
 CompileContext::TypeNameCaches &typeNameCaches() {
   return CompileContext::current().typeNames;
 }
@@ -114,10 +111,7 @@ bool splitTopLevelTemplateArgs(std::string_view text, std::vector<std::string> &
     return it->second.first;
   }
   const bool ok = splitTopLevelTemplateArgsUncached(text, out);
-  {
-    SystemHeapScope systemHeapGuard;
-    cache.emplace(key, std::make_pair(ok, out));
-  }
+  cache.emplace(key, std::make_pair(ok, out));
   return ok;
 }
 
@@ -130,10 +124,7 @@ bool splitTemplateTypeName(const std::string &text, std::string &base, std::stri
     return std::get<0>(it->second);
   }
   const bool ok = splitTemplateTypeNameUncached(text, base, arg);
-  {
-    SystemHeapScope systemHeapGuard;
-    cache.emplace(text, std::make_tuple(ok, base, arg));
-  }
+  cache.emplace(text, std::make_tuple(ok, base, arg));
   return ok;
 }
 

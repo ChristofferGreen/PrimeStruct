@@ -1,7 +1,5 @@
 #include "primec/support/SourceLocationMapper.h"
 
-#include "primec/support/CompileArena.h"
-
 #include <algorithm>
 #include <cstdint>
 #include <limits>
@@ -307,8 +305,6 @@ void SourceLocationMapper::unfilterPosition(int &line, int &column) const {
   }
   if (!filterMapBuilt_) {
     filterMapBuilt_ = true;
-    // The map outlives the compile scope the first diagnostic is made in (see cachedMapperFor).
-    SystemHeapScope systemHeapGuard;
     filterMap_ = std::make_unique<TextFilterOffsetMap>();
     if (!filterMap_->build(source_.text, *source_.textFilterOptions)) {
       filterMap_.reset();
@@ -461,10 +457,6 @@ const SourceLocationMapper &cachedMapperFor(const ExpandedSource &source) {
   SourceLocationMapperCache &cache = source.mapperCache;
   if (cache.mapper == nullptr || cache.unitCount != source.units.size() ||
       cache.segmentCount != source.segments.size()) {
-    // The mapper's own buffers must never be compile-arena memory: the cache
-    // can outlive the compile scope it was built in (see
-    // docs/CompilerArenaAllocator.md).
-    SystemHeapScope systemHeapGuard;
     cache.mapper = std::make_unique<SourceLocationMapper>(source);
     cache.unitCount = source.units.size();
     cache.segmentCount = source.segments.size();

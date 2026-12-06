@@ -22,32 +22,9 @@ endif()
 option(PRIMESTRUCT_ENABLE_TSAN_SEMANTICS_SMOKE
        "Enable ThreadSanitizer instrumentation and semantics smoke target"
        OFF)
-# TODO-5235: one-time diagnostic exhaustiveness audit for the arena
-# magic-static/reset hazard - see docs/CompilerArenaAllocator.md's
-# "TODO-5235" section and src/support/CompileArena.cpp's reset(). NEVER
-# enable this for a shipped/committed build; it is only for a manual,
-# throwaway investigation run. Forces AddressSanitizer for the whole build
-# (needed for the manual poisoning API CompileArena.cpp uses under this
-# flag) and deliberately makes CompileArena::reset() abandon+poison memory
-# instead of reusing it, so it also defeats the arena's whole performance
-# purpose - do not combine with Release perf measurement.
 option(PRIMESTRUCT_SEMANTICS_PCH
        "Precompile SemanticsValidator.h for the semantics translation units that include it (faster rebuilds)"
        ON)
-option(PRIMESTRUCT_ARENA_POISON_AUDIT
-       "TODO-5235 diagnostic only: ASan-poison arena memory on reset instead of reusing it, to audit for magic-static/reset corruption. Never enable for a shipped build."
-       OFF)
-# TODO-5235: experimental only - wires tests/unit/test_main.cpp's
-# per-TEST_CASE ScopedCompileArena listener into the semantics/ir_pipeline/
-# etc. doctest binaries, re-enabling TODO-5234's original reset-per-scope
-# design in those binaries. Off by default (matches the shipped, safe,
-# never-reset-in-tests state); PRIMESTRUCT_ARENA_POISON_AUDIT forces this on
-# regardless, since resets-never-happening makes the audit a no-op. Only
-# turn this on standalone (without the audit) once a poison-audit run has
-# already passed clean for the exact revision being built.
-option(PRIMESTRUCT_TEST_ARENA_RESET_PER_CASE
-       "TODO-5235 experimental only: reset the compile arena once per doctest TEST_CASE in test binaries. Verify with PRIMESTRUCT_ARENA_POISON_AUDIT first."
-       OFF)
 # TODO-5237: fast general-purpose allocator for the primec/primevm CLI
 # binaries only (see docs/TestRuntimeOptimization.md's TODO-5237 entry and
 # docs/CompilerArenaAllocator.md's "TODO-5237" section for the full
@@ -56,11 +33,9 @@ option(PRIMESTRUCT_TEST_ARENA_RESET_PER_CASE
 # (system allocator, unchanged behavior) with only a STATUS message on an
 # environment that doesn't have mimalloc's CMake config package installed,
 # so this default is safe even on machines that never installed
-# libmimalloc-dev. Deliberately does not touch the test binaries - unlike
-# src/support/CompileArena.cpp's arena, mimalloc has no long-lived-process reset
-# hazard (it still honors real free()), so linking it into the test
-# binaries too is a plausible, lower-risk future follow-up, just not one
-# this leaf verified.
+# libmimalloc-dev. Deliberately does not touch the test binaries (it still
+# honors real free()), so linking it into the test binaries too is a plausible,
+# lower-risk future follow-up, just not one this leaf verified.
 option(PRIMESTRUCT_USE_MIMALLOC
        "Link primec/primevm against mimalloc (via find_package(mimalloc)) if available"
        ON)
@@ -96,21 +71,6 @@ if(PRIMESTRUCT_ENABLE_TSAN_SEMANTICS_SMOKE)
   endif()
   add_compile_options(-fsanitize=thread -fno-omit-frame-pointer)
   add_link_options(-fsanitize=thread)
-endif()
-
-if(PRIMESTRUCT_ARENA_POISON_AUDIT)
-  if(PRIMESTRUCT_ENABLE_TSAN_SEMANTICS_SMOKE)
-    message(FATAL_ERROR
-            "PRIMESTRUCT_ARENA_POISON_AUDIT and PRIMESTRUCT_ENABLE_TSAN_SEMANTICS_SMOKE cannot both be on (ASan and TSan cannot be combined)")
-  endif()
-  add_compile_options(-fsanitize=address -fno-omit-frame-pointer)
-  add_link_options(-fsanitize=address)
-  add_compile_definitions(PRIMEC_ARENA_POISON_AUDIT)
-  set(PRIMESTRUCT_TEST_ARENA_RESET_PER_CASE ON CACHE BOOL "" FORCE)
-endif()
-
-if(PRIMESTRUCT_TEST_ARENA_RESET_PER_CASE)
-  add_compile_definitions(PRIMEC_TEST_ARENA_RESET_PER_CASE)
 endif()
 
 # TODO-5237: resolve mimalloc once, up front, so both primec's and
@@ -1265,6 +1225,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     tests/unit/misc/test_dump_normalization.cpp
     tests/unit/misc/test_options_optimization.cpp
     tests/unit/misc/test_support_stdlib_collection_struct_annotation_detection.cpp
+    tests/unit/support/test_compile_arena.cpp
   )
   target_include_directories(PrimeStruct_misc_tests PRIVATE third_party ${CMAKE_SOURCE_DIR})
   target_link_libraries(PrimeStruct_misc_tests PRIVATE primec_ir_lib)
@@ -3244,17 +3205,6 @@ if(PRIMESTRUCT_BUILD_TESTS)
     target_link_libraries(${backendTestTarget} PRIVATE primec_backend_registry_lib primec_ir_lib)
     primestructEnableWarnings(${backendTestTarget})
   endforeach()
-  # TODO-5235: reset-per-TEST_CASE ships by default for this binary only.
-  # PrimeStruct_backend_ir_tests is one of the two long-lived test binaries
-  # this task's scope named (the other is PrimeStruct_semantics_tests below)
-  # and is the only one that has passed two independent, full
-  # PRIMESTRUCT_ARENA_POISON_AUDIT sweeps with zero hazards - see the
-  # "2026-09-22" section of docs/CompilerArenaAllocator.md. Do not extend
-  # PRIMEC_TEST_ARENA_RESET_PER_CASE to PrimeStruct_backend_runtime_tests,
-  # PrimeStruct_compile_run_tests, or any other test binary without first
-  # running the same sharded poison-audit sweep (scripts/run_arena_poison_audit.sh)
-  # against it - none of the others have ever been audited.
-  target_compile_definitions(PrimeStruct_backend_ir_tests PRIVATE PRIMEC_TEST_ARENA_RESET_PER_CASE)
 
   add_executable(PrimeStruct_semantics_tests
     tests/unit/test_main.cpp
@@ -3387,11 +3337,6 @@ if(PRIMESTRUCT_BUILD_TESTS)
   target_include_directories(PrimeStruct_semantics_tests PRIVATE third_party ${CMAKE_SOURCE_DIR})
   target_link_libraries(PrimeStruct_semantics_tests PRIVATE primec_ir_lib)
   primestructEnableWarnings(PrimeStruct_semantics_tests)
-  # TODO-5235: reset-per-TEST_CASE ships by default for this binary too -
-  # see the matching comment above PrimeStruct_backend_ir_tests's own
-  # target_compile_definitions call. Do not extend this to any other test
-  # binary without an independent poison-audit sweep first.
-  target_compile_definitions(PrimeStruct_semantics_tests PRIVATE PRIMEC_TEST_ARENA_RESET_PER_CASE)
 
   add_executable(PrimeStruct_text_filter_tests
     tests/unit/test_main.cpp
@@ -3491,6 +3436,7 @@ if(PRIMESTRUCT_BUILD_TESTS)
     primestruct.options.optimization
     primestruct.stdlib.collection_struct_annotation_detection
     primestruct.stdlib.collection_registry_dynamic_discovery
+    primestruct.support.compile_arena
   )
 
   set(PrimeStructBackendIrTestSuites

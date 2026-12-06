@@ -34,7 +34,6 @@
 #include "primec/support/CollectionSpellingClassifier.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include <sstream>
-#include "primec/support/CompileArena.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "TemplateMonomorphExpressionRewriteContext.h"
 

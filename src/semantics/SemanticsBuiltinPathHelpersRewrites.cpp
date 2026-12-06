@@ -4,7 +4,6 @@
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/BuiltinArrayAccessNameClassifier.h"
 #include "primec/support/CollectionSpellingClassifier.h"
-#include "primec/support/CompileArena.h"
 #include "primec/ir/SoaPathHelpers.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
@@ -304,12 +303,8 @@ bool isCanonicalStdlibSoaHelperPath(std::string_view path, std::string_view help
   // candidate considered, including for compiles with zero SoA usage
   // where the answer is always false - profiling showed these two
   // rebuilt via string concatenation on every call. Precompute once.
-  // TODO-5235: built via systemHeapValue() so these magic statics' backing
-  // memory is never arena-allocated - see docs/CompilerArenaAllocator.md.
-  static const std::string compatibilityPrefix = primec::systemHeapValue(
-      [] { return compatibilitySoaHelperTargetPath("") + "/"; });
-  static const std::string publicPrefix =
-      primec::systemHeapValue([] { return publicSoaHelperTargetPath("") + "/"; });
+  static const std::string compatibilityPrefix = compatibilitySoaHelperTargetPath("") + "/";
+  static const std::string publicPrefix = publicSoaHelperTargetPath("") + "/";
   return (canonicalPath.rfind(compatibilityPrefix, 0) == 0 ||
           canonicalPath.rfind(publicPrefix, 0) == 0) &&
          isLegacyOrCanonicalSoaHelperPath(canonicalPath, helperName);

@@ -3,8 +3,6 @@
 #include <cstdint>
 #include <vector>
 
-#include "primec/support/CompileArena.h"
-
 namespace primec {
 
 namespace {
@@ -69,7 +67,6 @@ constexpr size_t WasiErrnoCount = 77;
 
 const std::vector<uint8_t> &wasiErrnoTable() {
   static const std::vector<uint8_t> table = [] {
-    primec::SystemHeapScope systemHeapGuard;
     std::vector<uint8_t> entries(WasiErrnoCount);
     for (size_t i = 0; i < WasiErrnoCount; ++i) {
       entries[i] = static_cast<uint8_t>(i);

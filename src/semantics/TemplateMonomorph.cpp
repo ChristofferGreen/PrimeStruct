@@ -30,7 +30,6 @@
 #include "TemplateMonomorphExpressionRewrite.h"
 #include "TemplateMonomorphFinalOrchestration.h"
 #include "primec/support/CollectionSpellingClassifier.h"
-#include "primec/support/CompileArena.h"
 #include "RequirementPredicateFacts.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"

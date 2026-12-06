@@ -1,6 +1,5 @@
 #include "primec/backend/IrBackends.h"
 
-#include "primec/support/CompileArena.h"
 #include "primec/support/ExternalTooling.h"
 #include "primec/backend/IrBackendProfiles.h"
 #include "primec/ir/IrSerializer.h"
@@ -678,12 +677,6 @@ public:
 };
 
 const std::array<const IrBackend *, 10> &registeredBackends() {
-  // TODO-5235: SystemHeapScope active for the whole block, since several
-  // static locals below are constructed together (only on the first call -
-  // a plain, non-static guard so it doesn't itself become a magic static)
-  // and their addresses are taken into the Backends array - see
-  // docs/CompilerArenaAllocator.md.
-  const primec::SystemHeapScope systemHeapGuardForBackendStatics;
   static const VmIrBackend VmBackend;
   static const NativeIrBackend NativeBackend;
   static const SerializeIrBackend IrBackendImpl;

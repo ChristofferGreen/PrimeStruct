@@ -12,7 +12,6 @@
 #include <utility>
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
-#include "primec/support/CompileArena.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"

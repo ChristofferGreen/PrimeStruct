@@ -279,12 +279,11 @@ toolchain errors.
 
 ## Lifetime and threading
 
-- The embed API does not use the CLI's `ScopedCompileArena`: compiling and running
-  use the system allocator, so compiled `Script`s own ordinary heap memory and can
-  outlive the engine that produced them (or be copied, moved, and run on another
-  thread). Repeated compiles, failed compiles, `run`, and `call` do not grow
-  memory (`primestruct.embed.lifetime` checks resident-set growth over thousands
-  of iterations).
+- The embed API compiles and runs using the system allocator, so compiled `Script`s own
+  ordinary heap memory and can outlive the engine that produced them (or be copied,
+  moved, and run on another thread). Repeated compiles, failed compiles, `run`, and `call`
+  do not grow memory (`primestruct.embed.lifetime` checks resident-set growth over
+  thousands of iterations).
 - A compiled `Script` shares its immutable modules between copies. `run`,
   `call`, `requiredHostFunctions`, `checkHostBindings`, and `saveBytecode` are
   safe to call concurrently on one `Script`. `bind` mutates that `Script`'s own

@@ -15,7 +15,6 @@
 #include <utility>
 #include <vector>
 #include "primec/ir/StdlibCollectionPaths.h"
-#include "primec/support/CompileArena.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec {

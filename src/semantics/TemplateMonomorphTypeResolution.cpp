@@ -35,7 +35,6 @@
 
 #include <sstream>
 
-#include "primec/support/CompileArena.h"
 
 namespace primec {
 

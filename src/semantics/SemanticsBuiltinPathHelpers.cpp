@@ -6,7 +6,6 @@
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/BuiltinArrayAccessNameClassifier.h"
 #include "primec/support/CollectionSpellingClassifier.h"
-#include "primec/support/CompileArena.h"
 #include "primec/ir/SoaPathHelpers.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
@@ -173,15 +172,13 @@ std::string experimentalSoaStorageTypePath(bool leadingSlash) {
   // per-expression-node monomorphization recursion, so memoize both
   // outcomes instead of rebuilding the string via concatenation on every
   // call.
-  // TODO-5235: built via systemHeapValue() so these magic statics' backing
-  // memory is never arena-allocated - see docs/CompilerArenaAllocator.md.
-  static const std::string unrooted = primec::systemHeapValue([] {
+  static const std::string unrooted = [] {
     std::string path = experimentalCollectionMemberRootLocal(
         internalSoaCollectionTypeName());
     path += experimentalSoaStorageTypeName();
     return path;
-  });
-  static const std::string rooted = primec::systemHeapValue([] { return "/" + unrooted; });
+  }();
+  static const std::string rooted = "/" + unrooted;
   return leadingSlash ? rooted : unrooted;
 }
 
@@ -318,10 +315,7 @@ bool isRootBuiltinName(const std::string &name) {
     return it->second;
   }
   const bool result = isRootBuiltinNameUncached(name);
-  {
-    primec::SystemHeapScope systemHeapGuard;
-    cache.emplace(name, result);
-  }
+  cache.emplace(name, result);
   return result;
 }
 

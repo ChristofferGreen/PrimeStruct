@@ -2,7 +2,6 @@
 #include "primec/support/CallNames.h"
 
 #include "StdlibCollectionSurfaceHelpers.h"
-#include "primec/support/CompileArena.h"
 #include "primec/support/CompileContext.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
@@ -28,9 +27,7 @@ namespace {
 // instances concurrently on joined worker threads (see
 // SemanticsValidatorPassesDefinitions.cpp), and a worker thread without an
 // installed context uses its own per-thread default context, so no cache is
-// shared between threads and no locking is needed. Every insert runs under a
-// SystemHeapScope, so entries are never compile-arena memory and need no
-// reset callback.
+// shared between threads and no locking is needed.
 CompileContext::TypeNameCaches &typeNameCaches() {
   return CompileContext::current().typeNames;
 }
@@ -270,18 +267,7 @@ std::string normalizeBindingTypeName(const std::string &name) {
     return it->second;
   }
   std::string result = normalizeBindingTypeNameUncached(name);
-  {
-    // TODO-5235: SystemHeapScope here, not just at the cache's declaration -
-    // .clear() destroys elements but NOT the unordered_map's own
-    // bucket-array buffer, and a subsequent insert can trigger a rehash
-    // that reallocates that buffer at any time, not just on first use.
-    // Every mutation of a cache that outlives a single compile scope must
-    // be wrapped, or its bucket array (and the strings stored in it) can
-    // still end up in arena memory that a later reset reclaims out from
-    // under it. See docs/CompilerArenaAllocator.md.
-    primec::SystemHeapScope systemHeapGuard;
-    normalizeBindingTypeNameCache.emplace(name, result);
-  }
+  normalizeBindingTypeNameCache.emplace(name, result);
   return result;
 }
 

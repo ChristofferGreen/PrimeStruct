@@ -8,7 +8,6 @@
 #include <sstream>
 
 #include "SemanticsHelpers.h"
-#include "primec/support/CompileArena.h"
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 #include "primec/support/CollectionHelperNames.h"
@@ -75,18 +74,14 @@ std::string templateMonomorphPublicSoaHelperPrefix(bool leadingSlash) {
 
 
 std::string templateMonomorphExperimentalSoaHelperPrefix() {
-  // Zero-argument pure function - memoize instead of recomputing on every
-  // call (this is on the hot per-expression-node monomorphization path).
-  // TODO-5235: built via systemHeapValue() so this magic static's backing
-  // memory is never arena-allocated - see docs/CompilerArenaAllocator.md.
-  static const std::string prefix = primec::systemHeapValue([] {
+  static const std::string prefix = [] {
     std::string result = semantics::experimentalSoaStorageTypePath(true);
     const size_t lastSlash = result.find_last_of('/');
     if (lastSlash != std::string::npos) {
       result.erase(lastSlash + 1);
     }
     return result;
-  });
+  }();
   return prefix;
 }
 

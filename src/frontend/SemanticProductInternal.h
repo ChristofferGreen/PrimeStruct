@@ -3,7 +3,6 @@
 // Helpers shared by the SemanticProduct*.cpp units (split out of
 // SemanticProduct.cpp without changes, ticket).
 #include "primec/frontend/SemanticProduct.h"
-#include "primec/support/CompileArena.h"
 #include <algorithm>
 #include <limits>
 #include <sstream>

@@ -1,6 +1,5 @@
 // Key/value insert method rewrites, split out of SemanticsValidate.cpp (TODO-5384).
 #include <cstdio>
-#include "primec/support/CompileArena.h"
 #include "primec/semantics/Semantics.h"
 #include "primec/semantics/SemanticsBenchmark.h"
 #include "primec/semantics/SemanticValidationPlan.h"

@@ -1,8 +1,6 @@
 # Compiler Arena Allocator
 
-Status: implemented (TODO-5233 design, TODO-5234 implementation). Ships a
-narrower variant than originally proposed - see "Why the design changed"
-below; this is the authoritative record of what actually shipped and why.
+Status: historical design note — global `operator new`/`delete` override and `SystemHeapScope`/`ScopedCompileArena` removed in TODO-6856 (see `## TODO-6856` at bottom); `CompileArena` remains an explicit chunk arena and `PRIMESTRUCT_USE_MIMALLOC` remains active for CLI binaries.
 
 ## Background
 
@@ -1195,3 +1193,17 @@ a failed assertion that logged an `INFO` context. The audit build (`PRIMESTRUCT_
 case and freed it in the next, after the reset. `third_party/doctest.h` now gives both the vector and the stream
 buffer of `g_oss` the system-heap allocator; two consecutive cases in
 `tests/unit/semantics/test_semantics_definition_partitioner.cpp` cover it.
+
+## TODO-6856 (2026-12-06): Global `operator new`/`delete` override removed
+
+`src/support/CompileArena.cpp`'s process-wide `operator new` / `operator new[]` / `operator delete` / `operator delete[]`
+overrides, `ScopedCompileArena`, `SystemHeapScope`, `systemHeapValue`, the `PRIMESTRUCT_ARENA_POISON_AUDIT` /
+`PRIMESTRUCT_TEST_ARENA_RESET_PER_CASE` CMake scaffolding (`scripts/run_arena_poison_audit.sh`), and the local
+`third_party/doctest.h` `PrimeStructSystemHeapAllocator` patch have been removed:
+
+- `primec::CompileArena` is now an explicit, non-global arena class with chunk cleanup on destruction and an explicit
+  `size > std::numeric_limits<std::size_t>::max() - CompileArena::HeaderSize` overflow guard in `systemAllocate` (throwing
+  `std::bad_alloc` cleanly before addition).
+- CLI binaries (`primec` / `primevm`) continue to preserve optional `PRIMESTRUCT_USE_MIMALLOC` linkage when `mimalloc` is
+  available, while compiler internals use the standard allocator and localized `std::pmr` arenas (e.g.
+  `SemanticsValidator` scratch resources).

@@ -1,7 +1,6 @@
 #include "primec/ir/IrPreparation.h"
 
 #include "primec/ast/AstMemory.h"
-#include "primec/support/CompileArena.h"
 #include "primec/support/InternalError.h"
 #include "primec/backend/IrBackendProfiles.h"
 #include "primec/ir/IrIndirectCallExpansion.h"
@@ -66,84 +65,79 @@ bool validateRuntimeReflectionBackendSupport(const SemanticProgram &semanticProg
 } // namespace
 
 const std::vector<IrPreparationPhaseManifestEntry> &irPreparationPhaseManifest() {
-  // TODO-5235: built via systemHeapValue() so this magic static's backing
-  // memory is never arena-allocated - see docs/CompilerArenaAllocator.md.
-  static const std::vector<IrPreparationPhaseManifestEntry> Manifest =
-      primec::systemHeapValue([]() -> std::vector<IrPreparationPhaseManifestEntry> {
-        return {
-            {"semantic-product-preflight",
-             IrPreparationPhaseOwnership::CompilePipelineAstAndSemanticProduct,
-             IrPreparationPhaseOwnership::CompilePipelineAstAndSemanticProduct,
-             IrPreparationPhaseAction::ValidatesOnly,
-             false,
-             "program AST, semantic product pointer, options, backend capability profile, and "
-             "validation target",
-             "a missing semantic product or unsupported runtime-reflection capability invalidates "
-             "IR preparation before lowering; no IR module is owned",
-             "prepareIrModule callers and lowerer preflight"},
-            {"lower-semantic-product-to-ir",
-             IrPreparationPhaseOwnership::CompilePipelineAstAndSemanticProduct,
-             IrPreparationPhaseOwnership::IrPreparationLoweredIr,
-             IrPreparationPhaseAction::CreatesOutput,
-             false,
-             "semantic canonical AST bodies, semantic-product facts, entry effects, and validation "
-             "target",
-             "missing or stale semantic-product facts invalidate lowering and report a Lowering "
-             "failure",
-             "IR validation, optional inlining, and backend emitters"},
-            {"validate-lowered-ir",
-             IrPreparationPhaseOwnership::IrPreparationLoweredIr,
-             IrPreparationPhaseOwnership::IrPreparationValidatedIr,
-             IrPreparationPhaseAction::ValidatesOnly,
-             false,
-             "lowered IR module and selected IR validation target",
-             "validation failure invalidates backend consumers and the optional inline phase",
-             "backend emitters and inline-ir-calls when enabled"},
-            {"inline-ir-calls",
-             IrPreparationPhaseOwnership::IrPreparationValidatedIr,
-             IrPreparationPhaseOwnership::IrPreparationInlinedIr,
-             IrPreparationPhaseAction::MutatesOutput,
-             true,
-             "validated IR module and Options::inlineIrCalls",
-             "inlining mutates the IR module and invalidates the prior validation result",
-             "validate-inlined-ir"},
-            {"validate-inlined-ir",
-             IrPreparationPhaseOwnership::IrPreparationInlinedIr,
-             IrPreparationPhaseOwnership::IrPreparationValidatedIr,
-             IrPreparationPhaseAction::ValidatesOnly,
-             true,
-             "inlined IR module and selected IR validation target",
-             "failure keeps inlined IR from reaching backend consumers",
-             "backend emitters after inline-ir-calls"},
-            {"optimize-ir",
-             IrPreparationPhaseOwnership::IrPreparationValidatedIr,
-             IrPreparationPhaseOwnership::IrPreparationOptimizedIr,
-             IrPreparationPhaseAction::MutatesOutput,
-             true,
-             "validated IR module, Options::optimization (level and pass lists), and the "
-             "validation target",
-             "optimization mutates the IR module and invalidates the prior validation result; "
-             "unknown pass names fail this phase",
-             "validate-optimized-ir"},
-            {"validate-optimized-ir",
-             IrPreparationPhaseOwnership::IrPreparationOptimizedIr,
-             IrPreparationPhaseOwnership::IrPreparationValidatedIr,
-             IrPreparationPhaseAction::ValidatesOnly,
-             true,
-             "optimized IR module and selected IR validation target",
-             "failure keeps optimized IR from reaching backend consumers",
-             "backend emitters after optimize-ir"},
-            {"release-lowered-ast-bodies",
-             IrPreparationPhaseOwnership::CompilerAstStorage,
-             IrPreparationPhaseOwnership::IrPreparationValidatedIr,
-             IrPreparationPhaseAction::ReleasesInputStorage,
-             false,
-             "validated IR module and lowered AST body storage",
-             "releases lowered AST bodies after IR preparation; downstream consumers must use IR, "
-             "semantic product facts, and source maps",
-             "heap benchmarking, CLI/backend output, and VM/native/IR emit paths"},
-        };
-      });
+  static const std::vector<IrPreparationPhaseManifestEntry> Manifest = {
+      {"semantic-product-preflight",
+       IrPreparationPhaseOwnership::CompilePipelineAstAndSemanticProduct,
+       IrPreparationPhaseOwnership::CompilePipelineAstAndSemanticProduct,
+       IrPreparationPhaseAction::ValidatesOnly,
+       false,
+       "program AST, semantic product pointer, options, backend capability profile, and "
+       "validation target",
+       "a missing semantic product or unsupported runtime-reflection capability invalidates "
+       "IR preparation before lowering; no IR module is owned",
+       "prepareIrModule callers and lowerer preflight"},
+      {"lower-semantic-product-to-ir",
+       IrPreparationPhaseOwnership::CompilePipelineAstAndSemanticProduct,
+       IrPreparationPhaseOwnership::IrPreparationLoweredIr,
+       IrPreparationPhaseAction::CreatesOutput,
+       false,
+       "semantic canonical AST bodies, semantic-product facts, entry effects, and validation "
+       "target",
+       "missing or stale semantic-product facts invalidate lowering and report a Lowering "
+       "failure",
+       "IR validation, optional inlining, and backend emitters"},
+      {"validate-lowered-ir",
+       IrPreparationPhaseOwnership::IrPreparationLoweredIr,
+       IrPreparationPhaseOwnership::IrPreparationValidatedIr,
+       IrPreparationPhaseAction::ValidatesOnly,
+       false,
+       "lowered IR module and selected IR validation target",
+       "validation failure invalidates backend consumers and the optional inline phase",
+       "backend emitters and inline-ir-calls when enabled"},
+      {"inline-ir-calls",
+       IrPreparationPhaseOwnership::IrPreparationValidatedIr,
+       IrPreparationPhaseOwnership::IrPreparationInlinedIr,
+       IrPreparationPhaseAction::MutatesOutput,
+       true,
+       "validated IR module and Options::inlineIrCalls",
+       "inlining mutates the IR module and invalidates the prior validation result",
+       "validate-inlined-ir"},
+      {"validate-inlined-ir",
+       IrPreparationPhaseOwnership::IrPreparationInlinedIr,
+       IrPreparationPhaseOwnership::IrPreparationValidatedIr,
+       IrPreparationPhaseAction::ValidatesOnly,
+       true,
+       "inlined IR module and selected IR validation target",
+       "failure keeps inlined IR from reaching backend consumers",
+       "backend emitters after inline-ir-calls"},
+      {"optimize-ir",
+       IrPreparationPhaseOwnership::IrPreparationValidatedIr,
+       IrPreparationPhaseOwnership::IrPreparationOptimizedIr,
+       IrPreparationPhaseAction::MutatesOutput,
+       true,
+       "validated IR module, Options::optimization (level and pass lists), and the "
+       "validation target",
+       "optimization mutates the IR module and invalidates the prior validation result; "
+       "unknown pass names fail this phase",
+       "validate-optimized-ir"},
+      {"validate-optimized-ir",
+       IrPreparationPhaseOwnership::IrPreparationOptimizedIr,
+       IrPreparationPhaseOwnership::IrPreparationValidatedIr,
+       IrPreparationPhaseAction::ValidatesOnly,
+       true,
+       "optimized IR module and selected IR validation target",
+       "failure keeps optimized IR from reaching backend consumers",
+       "backend emitters after optimize-ir"},
+      {"release-lowered-ast-bodies",
+       IrPreparationPhaseOwnership::CompilerAstStorage,
+       IrPreparationPhaseOwnership::IrPreparationValidatedIr,
+       IrPreparationPhaseAction::ReleasesInputStorage,
+       false,
+       "validated IR module and lowered AST body storage",
+       "releases lowered AST bodies after IR preparation; downstream consumers must use IR, "
+       "semantic product facts, and source maps",
+       "heap benchmarking, CLI/backend output, and VM/native/IR emit paths"},
+  };
   return Manifest;
 }
 

@@ -1,7 +1,5 @@
 #include "primec/frontend/SemanticProduct.h"
 
-#include "primec/support/CompileArena.h"
-
 #include <algorithm>
 #include <limits>
 #include <sstream>
@@ -25,11 +23,7 @@ bool semanticProgramPublishedStorageFrozen(const SemanticProgram &semanticProgra
 }
 
 const std::vector<SemanticProgramFactFamilyInfo> &semanticProgramFactFamilyInfos() {
-  // TODO-5235: built via systemHeapValue() so this magic static's backing
-  // memory is never arena-allocated - see docs/CompilerArenaAllocator.md.
-  static const std::vector<SemanticProgramFactFamilyInfo> Families =
-      primec::systemHeapValue([]() -> std::vector<SemanticProgramFactFamilyInfo> {
-      return {
+  static const std::vector<SemanticProgramFactFamilyInfo> Families = {
       {"sourceImports",
        SemanticProgramFactOwnership::AstProvenance,
        "syntax-owned import spelling retained for provenance"},
@@ -66,9 +60,7 @@ const std::vector<SemanticProgramFactFamilyInfo> &semanticProgramFactFamilyInfos
       {"callableSummaries",
        SemanticProgramFactOwnership::SemanticProduct,
        "callable return, effect, capability, and result summaries"},
-      {"typeMetadata",
-       SemanticProgramFactOwnership::SemanticProduct,
-       "published type metadata"},
+      {"typeMetadata", SemanticProgramFactOwnership::SemanticProduct, "published type metadata"},
       {"structFieldMetadata",
        SemanticProgramFactOwnership::SemanticProduct,
        "published struct-field metadata"},
@@ -84,29 +76,18 @@ const std::vector<SemanticProgramFactFamilyInfo> &semanticProgramFactFamilyInfos
       {"arrayExtentFacts",
        SemanticProgramFactOwnership::SemanticProduct,
        "published array extent facts"},
-      {"bindingFacts",
-       SemanticProgramFactOwnership::SemanticProduct,
-       "published binding facts"},
-      {"returnFacts",
-       SemanticProgramFactOwnership::SemanticProduct,
-       "published return facts"},
+      {"bindingFacts", SemanticProgramFactOwnership::SemanticProduct, "published binding facts"},
+      {"returnFacts", SemanticProgramFactOwnership::SemanticProduct, "published return facts"},
       {"localAutoFacts",
        SemanticProgramFactOwnership::SemanticProduct,
        "published local-auto inference facts"},
-      {"queryFacts",
-       SemanticProgramFactOwnership::SemanticProduct,
-       "published query call facts"},
-      {"tryFacts",
-       SemanticProgramFactOwnership::SemanticProduct,
-       "published try expression facts"},
+      {"queryFacts", SemanticProgramFactOwnership::SemanticProduct, "published query call facts"},
+      {"tryFacts", SemanticProgramFactOwnership::SemanticProduct, "published try expression facts"},
       {"requirementPredicateFacts",
        SemanticProgramFactOwnership::SemanticProduct,
        "published requirement predicate facts"},
-      {"onErrorFacts",
-       SemanticProgramFactOwnership::SemanticProduct,
-       "published on_error facts"},
-      };
-      });
+      {"onErrorFacts", SemanticProgramFactOwnership::SemanticProduct, "published on_error facts"},
+  };
   return Families;
 }
 

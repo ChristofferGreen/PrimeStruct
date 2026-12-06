@@ -1,7 +1,6 @@
 #include "primec/support/CallNames.h"
 #include "primec/support/CompileContext.h"
 #include "primec/support/Hash.h"
-#include "primec/support/CompileArena.h"
 #include "primec/ir_lowerer/IrLowererHelpers.h"
 
 #include <cctype>

@@ -1,6 +1,5 @@
 #include "primec/support/CompileContext.h"
 #include "primec/support/CallNames.h"
-#include "primec/support/CompileArena.h"
 #include "SemanticsHelpers.h"
 #include "StdlibCollectionSurfaceHelpers.h"
 

@@ -1,6 +1,5 @@
 #include "primec/pipeline/CliDriver.h"
 #include "primec/support/Json.h"
-#include "primec/support/CompileArena.h"
 #include "primec/pipeline/CompilePipeline.h"
 #include "primec/support/Diagnostics.h"
 #include "primec/backend/IrBackendProfiles.h"
@@ -732,11 +731,6 @@ int main(int argc, char **argv) {
     primec::addDefaultStdlibInclude(options.inputPath, options.importPaths);
   }
 
-  // TODO-5233/TODO-5234: see the matching comment in src/bin/main.cpp. primevm
-  // is a one-shot compile-then-run process, so a single scope spanning the
-  // compile plus the VM execution that follows is sufficient - no repeat
-  // loop to reset between iterations of here.
-  primec::ScopedCompileArena compileArenaScope;
   primec::IrModule ir;
   if (serializedProgram) {
     // A serialized module runs as it is; nothing is compiled.

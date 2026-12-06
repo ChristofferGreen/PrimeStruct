@@ -149,7 +149,7 @@ TEST_CASE("semantic-product consumer coverage matrix stays source locked") {
       semanticProductSource.find("static const std::vector<SemanticProgramFactFamilyInfo> Families =");
   REQUIRE(familiesStart != std::string::npos);
   const std::size_t familiesEnd =
-      semanticProductSource.find("      };\n      });\n  return Families;", familiesStart);
+      semanticProductSource.find("  };\n  return Families;", familiesStart);
   REQUIRE(familiesEnd != std::string::npos);
   const std::string familiesBlock =
       semanticProductSource.substr(familiesStart, familiesEnd - familiesStart);

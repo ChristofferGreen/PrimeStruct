@@ -13,7 +13,6 @@
 #include <utility>
 
 #include "SemanticsValidatorInferCollectionCompatibilityInternal.h"
-#include "primec/support/CompileArena.h"
 #include "primec/support/StdlibSurfaceRegistry.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/support/CollectionHelperNames.h"
@@ -279,10 +278,7 @@ std::string SemanticsValidator::preferredCanonicalExperimentalVectorHelperTarget
 }
 
 std::string_view SemanticsValidator::rootedVectorHelperPrefix() const {
-  // TODO-5235: built via systemHeapValue() so this magic static's backing
-  // memory is never arena-allocated - see docs/CompilerArenaAllocator.md.
-  static const std::string Prefix =
-      primec::systemHeapValue([] { return "/" + std::string("vector") + "/"; });
+  static const std::string Prefix = "/" + std::string("vector") + "/";
   return Prefix;
 }
 

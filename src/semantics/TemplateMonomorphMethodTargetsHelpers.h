@@ -40,7 +40,6 @@
 #include <cassert>
 #include <iostream>
 #include <sstream>
-#include "primec/support/CompileArena.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec {

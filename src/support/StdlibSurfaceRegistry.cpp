@@ -2,7 +2,6 @@
 #include "primec/support/Ascii.h"
 #include "primec/support/CompileContext.h"
 
-#include "primec/support/CompileArena.h"
 #include "StdlibSurfaceScan.h"
 #include "StdlibSurfaceTables.h"
 
@@ -477,8 +476,7 @@ struct RegistryBuild {
 };
 
 const RegistryBuild &registryBuild() {
-  // TODO-5235: first call can happen inside a compile scope, so build on the system heap.
-  static const RegistryBuild build = systemHeapValue([] {
+  static const RegistryBuild build = [] {
     const std::vector<StdlibSurfaceMetadata> collectionsEntries =
         buildCollectionsSurfaceMetadata(CollectionsSurfaceData);
     RegistryBuild result;
@@ -493,7 +491,7 @@ const RegistryBuild &registryBuild() {
     built.push_back(GfxBufferHelpersSurface);
     built.push_back(GfxErrorHelpersSurface);
     return result;
-  });
+  }();
   return build;
 }
 
@@ -523,8 +521,7 @@ bool matchesAny(std::span<const std::string_view> spellings, std::string_view sp
 // registry entry, matching stdlibSurfaceMatchesSpelling()'s behavior
 // exactly for every input, not just typical ones.
 const std::unordered_map<std::string_view, const StdlibSurfaceMetadata *> &stdlibSurfaceSpellingIndex() {
-  // TODO-5235: magic static - see registry()'s comment above.
-  static const std::unordered_map<std::string_view, const StdlibSurfaceMetadata *> index = systemHeapValue([] {
+  static const std::unordered_map<std::string_view, const StdlibSurfaceMetadata *> index = [] {
     std::unordered_map<std::string_view, const StdlibSurfaceMetadata *> built;
     auto insertAll = [&](std::span<const std::string_view> spellings, const StdlibSurfaceMetadata *metadata) {
       for (const std::string_view spelling : spellings) {
@@ -538,7 +535,7 @@ const std::unordered_map<std::string_view, const StdlibSurfaceMetadata *> &stdli
       insertAll(metadata.loweringSpellings, &metadata);
     }
     return built;
-  });
+  }();
   return index;
 }
 
@@ -555,16 +552,18 @@ const std::unordered_map<std::string_view, const StdlibSurfaceMetadata *> &stdli
 // built exactly once and never resized afterward, so addresses into it
 // remain stable for the process lifetime.
 const std::unordered_set<std::string_view> &stdlibSurfaceMemberNameSet(const StdlibSurfaceMetadata &metadata) {
-  // TODO-5235: magic static - see registry()'s comment above.
-  static const std::unordered_map<const StdlibSurfaceMetadata *, std::unordered_set<std::string_view>> cache =
-      systemHeapValue([] {
-        std::unordered_map<const StdlibSurfaceMetadata *, std::unordered_set<std::string_view>> built;
+  static const std::unordered_map<const StdlibSurfaceMetadata *,
+                                  std::unordered_set<std::string_view>>
+      cache = [] {
+        std::unordered_map<const StdlibSurfaceMetadata *, std::unordered_set<std::string_view>>
+            built;
         for (const StdlibSurfaceMetadata &entry : registry()) {
           built.emplace(&entry,
-                        std::unordered_set<std::string_view>(entry.memberNames.begin(), entry.memberNames.end()));
+                        std::unordered_set<std::string_view>(entry.memberNames.begin(),
+                                                             entry.memberNames.end()));
         }
         return built;
-      });
+      }();
   return cache.at(&metadata);
 }
 
@@ -1064,9 +1063,6 @@ const StdlibSurfaceMetadata *findStdlibSurfaceMetadataByResolvedPathUncached(std
 }  // namespace
 
 const StdlibSurfaceMetadata *findStdlibSurfaceMetadataByResolvedPath(std::string_view path) {
-  // Memoized in the current compilation context; entries point into
-  // the process-wide registry and are inserted under a SystemHeapScope, so no
-  // reset callback is needed.
   std::unordered_map<std::string, const StdlibSurfaceMetadata *> &cache =
       CompileContext::current().resolvedStdlibSurfacePaths;
   const std::string key(path);
@@ -1074,14 +1070,7 @@ const StdlibSurfaceMetadata *findStdlibSurfaceMetadataByResolvedPath(std::string
     return it->second;
   }
   const StdlibSurfaceMetadata *result = findStdlibSurfaceMetadataByResolvedPathUncached(path);
-  {
-    // TODO-5235: SystemHeapScope on every mutation, not just at
-    // declaration - .clear() destroys elements but not the unordered_map's
-    // own bucket-array buffer, which a later insert-triggered rehash can
-    // reallocate at any time. See docs/CompilerArenaAllocator.md.
-    SystemHeapScope systemHeapGuard;
-    cache.emplace(key, result);
-  }
+  cache.emplace(key, result);
   return result;
 }
 

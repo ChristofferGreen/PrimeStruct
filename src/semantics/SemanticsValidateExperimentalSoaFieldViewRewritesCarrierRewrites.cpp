@@ -15,7 +15,6 @@
 #include <utility>
 #include <vector>
 #include "primec/ir/StdlibCollectionPaths.h"
-#include "primec/support/CompileArena.h"
 #include "primec/support/CollectionHelperNames.h"
 
 namespace primec {
@@ -216,11 +215,8 @@ void rewriteExperimentalSoaFieldViewAssignTargetsExpr(Expr &expr) {
 
   Expr &target = expr.args.front();
   if (target.kind == Expr::Kind::Call && !target.isBinding) {
-    // TODO-5235: built via systemHeapValue() so this magic static's backing
-    // memory is never arena-allocated - see docs/CompilerArenaAllocator.md.
-    static const std::string fieldRefPrefix = primec::systemHeapValue([] {
-      return collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "soaFieldViewRef");
-    });
+    static const std::string fieldRefPrefix = collection_paths::memberPath(
+        collection_paths::kInternalSoaStorageFolder, "soaFieldViewRef");
     if (semantics::isExperimentalSoaFieldViewReadHelperPath(target.name) &&
         target.args.size() == 2 && !target.templateArgs.empty()) {
       Expr refCall;
@@ -257,20 +253,14 @@ void rewriteExperimentalSoaFieldViewAssignTargetsExpr(Expr &expr) {
     return;
   }
 
-  // TODO-5235: built via systemHeapValue() so these magic statics' backing
-  // memory is never arena-allocated - see docs/CompilerArenaAllocator.md.
-  static const std::string getPrefix = primec::systemHeapValue([] {
-    return collection_paths::memberPath(collection_paths::kExperimentalSoaVectorFolder, "soaVectorGet");
-  });
-  static const std::string refPrefix = primec::systemHeapValue([] {
-    return collection_paths::memberPath(collection_paths::kExperimentalSoaVectorFolder, "soaVectorRef");
-  });
-  static const std::string fieldReadPrefix = primec::systemHeapValue([] {
-    return collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "soaFieldViewRead");
-  });
-  static const std::string fieldRefPrefix = primec::systemHeapValue([] {
-    return collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "soaFieldViewRef");
-  });
+  static const std::string getPrefix =
+      collection_paths::memberPath(collection_paths::kExperimentalSoaVectorFolder, "soaVectorGet");
+  static const std::string refPrefix =
+      collection_paths::memberPath(collection_paths::kExperimentalSoaVectorFolder, "soaVectorRef");
+  static const std::string fieldReadPrefix =
+      collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "soaFieldViewRead");
+  static const std::string fieldRefPrefix =
+      collection_paths::memberPath(collection_paths::kInternalSoaStorageFolder, "soaFieldViewRef");
   auto rewriteSamePathSoaGetCarrierToRef = [](std::string &path) -> bool {
     const size_t specializationSuffix = path.find("__t");
     const std::string specializationText =

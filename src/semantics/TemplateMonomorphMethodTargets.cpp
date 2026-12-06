@@ -38,7 +38,6 @@
 #include <iostream>
 #include <sstream>
 
-#include "primec/support/CompileArena.h"
 #include "primec/support/CollectionHelperNames.h"
 #include "TemplateMonomorphMethodTargetsHelpers.h"
 

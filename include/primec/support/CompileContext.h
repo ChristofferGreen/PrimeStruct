@@ -11,7 +11,6 @@
 #include <vector>
 
 #include "primec/support/CallNames.h"
-#include "primec/support/CompileArena.h"
 
 namespace primec {
 
@@ -42,9 +41,6 @@ using SimpleCallResolutionMemo =
 class CompileContext {
 public:
   // Memoized pure functions of their string argument (binding type names).
-  // Entries are always allocated from the system heap (see the insert helpers in
-  // SemanticsBindingTypeHelpers.cpp) so they never point into compile-arena
-  // memory.
   struct TypeNameCaches {
     std::unordered_map<std::string, std::string> normalizeBindingTypeName;
     std::unordered_map<std::string, std::tuple<bool, std::string, std::string>> splitTemplateTypeName;
@@ -55,8 +51,7 @@ public:
 
   // Memos of pure name classifiers that run once per expression in the front end
   // (isSimpleCallName in semantics and lowering, isRootBuiltinName,
-  // getBuiltinArrayAccessName). Keys join every input with NUL separators; inserts
-  // run under a SystemHeapScope like the other caches.
+  // getBuiltinArrayAccessName). Keys join every input with NUL separators.
   struct NameClassifierCaches {
     SimpleCallResolutionMemo simpleCallNames;
     std::unordered_map<std::string, bool> rootBuiltinNames;
@@ -65,8 +60,7 @@ public:
 
   NameClassifierCaches nameClassifiers;
 
-  // Looks up `parts` joined by NUL in the memo without allocating (the key is built in a stack buffer when it fits);
-  // on a miss stores `compute()` under a SystemHeapScope so no entry points into compile-arena memory.
+  // Looks up `parts` joined by NUL in the memo without allocating (the key is built in a stack buffer when it fits).
   template <typename Compute>
   static const SimpleCallResolution &
   memoizedSimpleCall(SimpleCallResolutionMemo &memo,
@@ -74,8 +68,7 @@ public:
                      Compute &&compute);
 
   // Memo of findStdlibSurfaceMetadataByResolvedPath: resolved path -> metadata of
-  // the (process-wide, immutable) stdlib surface registry. Inserted under a
-  // SystemHeapScope.
+  // the (process-wide, immutable) stdlib surface registry.
   std::unordered_map<std::string, const StdlibSurfaceMetadata *> resolvedStdlibSurfacePaths;
 
   // Benchmark option: skip allocator pressure relief between semantic phases
@@ -133,7 +126,6 @@ CompileContext::memoizedSimpleCall(SimpleCallResolutionMemo &memo,
     return it->second;
   }
   SimpleCallResolution resolution = compute();
-  SystemHeapScope systemHeapGuard;
   SimpleCallResolution stored{resolution.hasSimpleName, std::string(resolution.simpleName)};
   return memo.emplace(std::string(key), std::move(stored)).first->second;
 }

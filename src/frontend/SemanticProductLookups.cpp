@@ -1,6 +1,5 @@
 #include "primec/frontend/SemanticProduct.h"
 
-#include "primec/support/CompileArena.h"
 
 #include <algorithm>
 #include <limits>
