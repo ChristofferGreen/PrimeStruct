@@ -281,6 +281,62 @@ void SemanticsValidator::invalidatePilotRoutingSemanticCollectors() {
   callTargetResolutionScratch_.resetArena();
 }
 
+void SemanticsValidator::invalidatePostMutationAstCaches() {
+  for (const Definition &def : program_.definitions) {
+    auto paramsIt = paramsByDef_.find(def.fullPath);
+    if (paramsIt == paramsByDef_.end()) {
+      continue;
+    }
+    const std::vector<ParameterInfo> &oldParams = paramsIt->second;
+    std::vector<ParameterInfo> rebuilt;
+    rebuilt.reserve(def.parameters.size() + 1);
+    const bool hasExplicitThisParam =
+        std::any_of(def.parameters.begin(), def.parameters.end(), [](const Expr &param) {
+          return param.name == "this";
+        });
+    if (!hasExplicitThisParam && !oldParams.empty() && oldParams.front().name == "this") {
+      rebuilt.push_back(oldParams.front());
+      rebuilt.back().defaultExpr = nullptr;
+    }
+    for (const Expr &param : def.parameters) {
+      const auto matchIt =
+          std::find_if(oldParams.begin(), oldParams.end(), [&](const ParameterInfo &info) {
+            return info.name == param.name;
+          });
+      if (matchIt != oldParams.end()) {
+        ParameterInfo info = *matchIt;
+        info.defaultExpr = param.args.size() == 1 ? &param.args.front() : nullptr;
+        rebuilt.push_back(std::move(info));
+      } else {
+        ParameterInfo info;
+        info.name = param.name;
+        info.defaultExpr = param.args.size() == 1 ? &param.args.front() : nullptr;
+        rebuilt.push_back(std::move(info));
+      }
+    }
+    paramsIt->second = std::move(rebuilt);
+  }
+
+  releaseTransientSnapshotCaches();
+  returnBindingMemo_.clear();
+  returnBindingMemo_.rehash(0);
+  queryTextMemo_.clear();
+  queryTextMemo_.rehash(0);
+  callSnapshotMemo_.clear();
+  callSnapshotMemo_.rehash(0);
+  queryTypeInferenceExprStack_.clear();
+  queryTypeInferenceDefinitionStack_.clear();
+  onErrorSnapshotFactCacheValid_ = false;
+  onErrorSnapshotCache_.clear();
+  currentExprContext_ = nullptr;
+  currentDefinitionContext_ = nullptr;
+  currentExecutionContext_ = nullptr;
+  currentValidationState_.currentBorrowStatement = nullptr;
+  currentValidationState_.moveArgumentSites.clear();
+  currentValidationState_.tailLivenessRanges.clear();
+  invalidatePilotRoutingSemanticCollectors();
+}
+
 bool SemanticsValidator::run() {
   const bool benchmarkDumpValidatorState =
       std::getenv("PRIMEC_BENCHMARK_SEMANTIC_VALIDATOR_STATE") != nullptr;

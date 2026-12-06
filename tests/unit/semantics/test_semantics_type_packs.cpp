@@ -141,4 +141,97 @@ main() {
   }
 }
 
+TEST_CASE("template instantiation depth cap rejects infinite growing recursion") {
+  SUBCASE("direct growing recursive function template") {
+    const std::string source = R"(
+[return<i32> effects(none)]
+grow<T>() {
+  return(grow<array<T>>())
+}
+
+[return<i32>]
+main() {
+  return(grow<i32>())
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("template instantiation depth exceeds limit (64)") != std::string::npos);
+  }
+
+  SUBCASE("mutually recursive growing function templates") {
+    const std::string source = R"(
+[return<i32> effects(none)]
+ping<T>() {
+  return(pong<array<T>>())
+}
+
+[return<i32> effects(none)]
+pong<U>() {
+  return(ping<U>())
+}
+
+[return<i32>]
+main() {
+  return(ping<i32>())
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("template instantiation depth exceeds limit (64)") != std::string::npos);
+  }
+
+  SUBCASE("growing recursive struct template") {
+    const std::string source = R"(
+[struct]
+Wrap<T>() {
+  [Wrap<array<T>>] next
+}
+
+[return<i32>]
+main() {
+  [Wrap<i32>] head{}
+  return(0i32)
+}
+)";
+    std::string error;
+    CHECK_FALSE(validateProgram(source, "/main", error));
+    CHECK(error.find("template instantiation depth exceeds limit (64)") != std::string::npos);
+  }
+}
+
+TEST_CASE("non-growing recursive and bounded templates succeed under depth cap") {
+  const std::string source = R"(
+[return<i32> effects(none)]
+countdown<T>([T] value) {
+  if(less_equal(value, 0i32),
+     then() { return(0i32) },
+     else() { return(plus(1i32, countdown<T>(minus(value, 1i32)))) })
+}
+
+[return<i32> effects(none)]
+wrap_depth<T>() {
+  return(0i32)
+}
+
+[return<i32> effects(none)]
+step_two<T>() {
+  return(wrap_depth<array<T>>())
+}
+
+[return<i32> effects(none)]
+step_one<T>() {
+  return(step_two<array<T>>())
+}
+
+[return<i32>]
+main() {
+  return(plus(countdown<i32>(3i32), step_one<i32>()))
+}
+)";
+  std::string error;
+  INFO(error);
+  CHECK(validateProgram(source, "/main", error));
+}
+
 TEST_SUITE_END();

@@ -101,6 +101,7 @@ public:
   SemanticPublicationSurface takeSemanticPublicationSurfaceForSemanticProduct(
       const SemanticProductBuildConfig *buildConfig = nullptr);
   void invalidatePilotRoutingSemanticCollectors();
+  void invalidatePostMutationAstCaches();
   // The stdlib `Vector` element reads that validation found a write going through.
   const VectorElementPlaceSites &vectorElementPlaceSites() const {
     return vectorElementPlaceSites_;

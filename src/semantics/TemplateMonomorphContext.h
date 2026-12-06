@@ -56,6 +56,8 @@ struct ImplicitTemplateArgInferenceFact {
 };
 
 struct Context {
+  static constexpr size_t MaxTemplateInstantiationDepth = 64;
+
   explicit Context(Program &inputProgram)
       : program(inputProgram) {}
 
@@ -63,6 +65,7 @@ struct Context {
   // its primary span.
   int errorSourceLine = 0;
   int errorSourceColumn = 0;
+  size_t templateInstantiationDepth = 0;
 
   Program &program;
   std::unordered_map<std::string, Definition> sourceDefs;

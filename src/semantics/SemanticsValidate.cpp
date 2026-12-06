@@ -324,6 +324,7 @@ bool runSemanticValidationManifestValidatorPass(
   }
   state.validationCounters = state.validator->validationCounters();
   eraseCompileTimeTypeBindings(state.program);
+  state.validator->invalidatePostMutationAstCaches();
   if (!semantics::validateSliceLoans(
           state.program, state.error, &state.validator->importAliases())) {
     return false;
@@ -448,20 +449,27 @@ bool runSemanticValidationManifestPass(
     case PassId::ValidatorPasses:
       return runSemanticValidationManifestValidatorPass(state);
     case PassId::OmittedStructInitializers:
-      if (!state.validatorPassCompleted) {
+      if (!state.validatorPassCompleted || state.validator == nullptr) {
         state.error =
             "semantic validation manifest reached omitted initializer rewrite before validator";
         return false;
       }
-      return rewriteOmittedStructInitializers(state.program, state.error);
+      if (!rewriteOmittedStructInitializers(state.program, state.error)) {
+        return false;
+      }
+      state.validator->invalidatePostMutationAstCaches();
+      return true;
     case PassId::VectorElementPlaces:
       if (!state.validatorPassCompleted || state.validator == nullptr) {
         state.error =
             "semantic validation manifest reached vector element places without validator state";
         return false;
       }
-      semantics::rewriteVectorElementPlaces(state.program,
-                                            state.validator->vectorElementPlaceSites());
+      if (!state.validator->vectorElementPlaceSites().empty()) {
+        semantics::rewriteVectorElementPlaces(state.program,
+                                              state.validator->vectorElementPlaceSites());
+        state.validator->invalidatePostMutationAstCaches();
+      }
       return true;
     case PassId::SemanticNodeIdAssignment:
       if (!state.validatorPassCompleted || state.validator == nullptr) {

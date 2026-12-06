@@ -1,13 +1,18 @@
 #include "third_party/doctest.h"
 
 #include "primec/semantics/SemanticValidationPlan.h"
+#include "primec/semantics/SemanticsBenchmark.h"
 #include "primec/semantics/SemanticsDefinitionPartitioner.h"
 #include "primec/semantics/SemanticsDefinitionPrepass.h"
 #include "primec/frontend/SemanticProduct.h"
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
+#include <sstream>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <utility>
 #include <vector>
 
@@ -480,6 +485,185 @@ epsilon() {}
 
   CHECK(partitionedPaths ==
         std::vector<std::string>{"/alpha", "/beta", "/gamma", "/delta", "/epsilon"});
+}
+
+TEST_CASE("post-validation ast mutations keep semantic publication consistent") {
+  const std::string source = R"(
+[struct]
+Holder() {
+  [type] FieldT { i32 }
+  [FieldT] seed{3i32}
+
+  [return<i32> effects(none)]
+  bump([i32] delta{4i32}) {
+    return(plus(this.seed, delta))
+  }
+}
+
+[return<i32> effects(none)]
+add_scaled([i32] base, [i32] scale{2i32}, [i32] offset{1i32}) {
+  return(plus(multiply(base, scale), offset))
+}
+
+[return<i32> effects(none)]
+main() {
+  [type] LocalT { i32 }
+  [Holder] omitted
+  [LocalT] viaDefault{add_scaled(omitted.bump())}
+  return(viaDefault)
+}
+)";
+
+  primec::Program program = parseProgram(source);
+  primec::Semantics semantics;
+  std::string error;
+  const std::vector<std::string> defaults = {"io_out", "io_err"};
+  primec::SemanticProgram semanticProgram;
+  INFO(error);
+  REQUIRE(semantics.validate(
+      program, "/main", error, defaults, defaults, {}, nullptr, false, &semanticProgram));
+  CHECK(error.empty());
+
+  const auto mainIt =
+      std::find_if(program.definitions.begin(),
+                   program.definitions.end(),
+                   [](const primec::Definition &def) { return def.fullPath == "/main"; });
+  REQUIRE(mainIt != program.definitions.end());
+  CHECK(std::none_of(
+      mainIt->statements.begin(), mainIt->statements.end(), [](const primec::Expr &stmt) {
+        return stmt.isBinding && stmt.name == "LocalT";
+      }));
+  const auto omittedStmtIt = std::find_if(
+      mainIt->statements.begin(), mainIt->statements.end(), [](const primec::Expr &stmt) {
+        return stmt.isBinding && stmt.name == "omitted";
+      });
+  REQUIRE(omittedStmtIt != mainIt->statements.end());
+  REQUIRE(omittedStmtIt->args.size() == 1);
+  CHECK(omittedStmtIt->args.front().kind == primec::Expr::Kind::Call);
+  CHECK(omittedStmtIt->args.front().name == "/Holder");
+  CHECK(omittedStmtIt->args.front().semanticNodeId != 0);
+
+  auto resolveText = [&](primec::SymbolId id, const std::string &fallback) {
+    if (id == primec::InvalidSymbolId) {
+      return fallback;
+    }
+    return std::string(primec::semanticProgramResolveCallTargetString(semanticProgram, id));
+  };
+
+  CHECK(std::none_of(semanticProgram.bindingFacts.begin(),
+                     semanticProgram.bindingFacts.end(),
+                     [&](const primec::SemanticProgramBindingFact &fact) {
+                       const std::string name = resolveText(fact.nameId, fact.name);
+                       return name == "LocalT" || name == "FieldT";
+                     }));
+  const bool sawViaDefault =
+      std::any_of(semanticProgram.bindingFacts.begin(),
+                  semanticProgram.bindingFacts.end(),
+                  [&](const primec::SemanticProgramBindingFact &fact) {
+                    return resolveText(fact.scopePathId, fact.scopePath) == "/main" &&
+                           resolveText(fact.siteKindId, fact.siteKind) == "local" &&
+                           resolveText(fact.nameId, fact.name) == "viaDefault" &&
+                           fact.semanticNodeId != 0;
+                  });
+  CHECK(sawViaDefault);
+  const bool sawAddScaledDefaultParam =
+      std::any_of(semanticProgram.bindingFacts.begin(),
+                  semanticProgram.bindingFacts.end(),
+                  [&](const primec::SemanticProgramBindingFact &fact) {
+                    return resolveText(fact.scopePathId, fact.scopePath) == "/add_scaled" &&
+                           resolveText(fact.siteKindId, fact.siteKind) == "parameter" &&
+                           resolveText(fact.nameId, fact.name) == "scale" &&
+                           resolveText(fact.bindingTypeTextId, fact.bindingTypeText) == "i32" &&
+                           fact.semanticNodeId != 0;
+                  });
+  CHECK(sawAddScaledDefaultParam);
+}
+
+TEST_CASE("post-validation ast mutations publish identical semantic products across workers") {
+  const std::string source = R"(
+import /std/collections/*
+
+[struct]
+Holder() {
+  [type] FieldT { i32 }
+  [FieldT] seed{3i32}
+
+  [return<i32> effects(none)]
+  bump([i32] delta{4i32}) {
+    return(plus(this.seed, delta))
+  }
+}
+
+[return<i32> effects(none)]
+helper([i32] a{2i32}, [i32] b{5i32}) {
+  return(plus(a, b))
+}
+
+[effects(heap_alloc), return<int>]
+main() {
+  [type] LocalT { i32 }
+  [Holder] omitted
+  [vector<i32> mut] values{vector<i32>(1i32, 2i32)}
+  [i32] index{0i32}
+  assign(values[index], plus(omitted.bump(), helper()))
+  return(values[0i32])
+}
+)";
+
+  const std::filesystem::path sourcePath = makeTempSemanticSourcePath();
+  {
+    std::ofstream file(sourcePath);
+    REQUIRE(file);
+    file << source;
+  }
+
+  const std::vector<std::string> defaults = {"io_out", "io_err"};
+  const std::vector<uint32_t> workerCounts = {1u, 2u};
+  std::vector<std::string> formattedProducts(workerCounts.size());
+  for (std::size_t i = 0; i < workerCounts.size(); ++i) {
+    CAPTURE(workerCounts[i]);
+    primec::Options options;
+    options.inputPath = sourcePath.string();
+    options.entryPath = "/main";
+    options.emitKind = "vm";
+    options.defaultEffects = defaults;
+    options.entryDefaultEffects = defaults;
+    options.benchmarkSemanticDefinitionValidationWorkerCount = workerCounts[i];
+    primec::addDefaultStdlibInclude(options.inputPath, options.importPaths);
+
+    primec::CompilePipelineOutput output;
+    primec::CompilePipelineErrorStage errorStage = primec::CompilePipelineErrorStage::None;
+    std::string error;
+    INFO(error);
+    REQUIRE(primec::runCompilePipeline(options, output, errorStage, error, nullptr));
+    CHECK(error.empty());
+    REQUIRE(output.hasSemanticProgram);
+
+    std::istringstream lines(primec::formatSemanticProgram(output.semanticProgram));
+    std::vector<std::string> normalizedLines;
+    for (std::string line; std::getline(lines, line);) {
+      std::size_t nameEnd = line.find_first_not_of(' ');
+      while (nameEnd != std::string::npos && nameEnd < line.size() &&
+             (line[nameEnd] == '_' || (line[nameEnd] >= 'a' && line[nameEnd] <= 'z'))) {
+        ++nameEnd;
+      }
+      const std::size_t indexEnd =
+          nameEnd == std::string::npos ? std::string::npos : line.find(']', nameEnd);
+      if (indexEnd != std::string::npos && nameEnd < line.size() && line[nameEnd] == '[' &&
+          line.find_first_not_of("0123456789", nameEnd + 1) == indexEnd) {
+        line.erase(nameEnd, indexEnd + 1 - nameEnd);
+      }
+      normalizedLines.push_back(std::move(line));
+    }
+    std::sort(normalizedLines.begin(), normalizedLines.end());
+    CHECK(!normalizedLines.empty());
+    for (const std::string &line : normalizedLines) {
+      formattedProducts[i] += line + "\n";
+    }
+  }
+  std::error_code removeError;
+  std::filesystem::remove(sourcePath, removeError);
+  CHECK(formattedProducts[1] == formattedProducts[0]);
 }
 
 TEST_SUITE_END();

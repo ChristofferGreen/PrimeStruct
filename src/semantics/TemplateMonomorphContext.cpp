@@ -133,6 +133,25 @@ bool instantiateTemplate(const std::string &basePath,
     error = "template specialization conflicts with existing definition: " + specializedBasePath;
     return false;
   }
+  if (ctx.templateInstantiationDepth >= Context::MaxTemplateInstantiationDepth) {
+    error = "template instantiation depth exceeds limit (" +
+            std::to_string(Context::MaxTemplateInstantiationDepth) +
+            "): " + helperOverloadDisplayPath(basePath, ctx);
+    if (ctx.errorSourceLine == 0 && ctx.currentRewriteDefinition != nullptr) {
+      ctx.errorSourceLine = ctx.currentRewriteDefinition->sourceLine;
+      ctx.errorSourceColumn = ctx.currentRewriteDefinition->sourceColumn;
+    }
+    return false;
+  }
+  struct InstantiationDepthGuard {
+    size_t &depth;
+    explicit InstantiationDepthGuard(size_t &depthIn) : depth(depthIn) {
+      ++depth;
+    }
+    ~InstantiationDepthGuard() {
+      --depth;
+    }
+  } depthGuard(ctx.templateInstantiationDepth);
   ctx.specializationCache.emplace(key, specializedBasePath);
   if (!specializeTemplateDefinitionFamily(
           basePath, templateBinding, specializedBasePath, specializedName, key, resolvedArgs, ctx, error)) {
