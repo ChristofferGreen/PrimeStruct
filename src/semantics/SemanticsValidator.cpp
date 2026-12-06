@@ -83,27 +83,24 @@ uint64_t captureCurrentAllocatedBytes() {
 
 } // namespace
 
-SemanticsValidator::SemanticsValidator(const Program &program,
-                                       const std::string &entryPath,
-                                       std::string &error,
-                                       const std::vector<std::string> &defaultEffects,
-                                       const std::vector<std::string> &entryDefaultEffects,
-                                       SemanticDiagnosticInfo *diagnosticInfo,
-                                       bool collectDiagnostics,
-                                       uint32_t benchmarkSemanticDefinitionValidationWorkerCount,
-                                       bool benchmarkSemanticPhaseCountersEnabled,
-                                       bool benchmarkSemanticDisableMethodTargetMemoization,
-                                       bool benchmarkSemanticGraphLocalAutoLegacyKeyShadow,
-                                       bool benchmarkSemanticGraphLocalAutoLegacySideChannelShadow,
-                                       bool benchmarkSemanticDisableGraphLocalAutoDependencyScratchPmr,
-                                       std::shared_ptr<const SemanticValidationPlan> validationPlan,
-                                       const std::unordered_set<std::string> *lazyStdlibModuleKeys)
-    : program_(program),
-      entryPath_(entryPath),
-      error_(error),
-      defaultEffects_(defaultEffects),
-      entryDefaultEffects_(entryDefaultEffects),
-      validationPlan_(std::move(validationPlan)),
+SemanticsValidator::SemanticsValidator(
+    const Program &program,
+    const std::string &entryPath,
+    std::string &error,
+    const std::vector<std::string> &defaultEffects,
+    const std::vector<std::string> &entryDefaultEffects,
+    SemanticDiagnosticInfo *diagnosticInfo,
+    bool collectDiagnostics,
+    uint32_t benchmarkSemanticDefinitionValidationWorkerCount,
+    bool benchmarkSemanticPhaseCountersEnabled,
+    bool benchmarkSemanticDisableMethodTargetMemoization,
+    bool benchmarkSemanticGraphLocalAutoLegacyKeyShadow,
+    bool benchmarkSemanticGraphLocalAutoLegacySideChannelShadow,
+    bool benchmarkSemanticDisableGraphLocalAutoDependencyScratchPmr,
+    std::shared_ptr<const SemanticValidationPlan> validationPlan,
+    const std::unordered_set<std::string> *lazyStdlibModuleKeys)
+    : program_(program), entryPath_(entryPath), error_(error), defaultEffects_(defaultEffects),
+      entryDefaultEffects_(entryDefaultEffects), validationPlan_(std::move(validationPlan)),
       resultSink_(error, diagnosticInfo, collectDiagnostics),
       benchmarkSemanticDefinitionValidationWorkerCount_(
           benchmarkSemanticDefinitionValidationWorkerCount),
@@ -111,7 +108,156 @@ SemanticsValidator::SemanticsValidator(const Program &program,
       methodTargetMemoizationEnabled_(!benchmarkSemanticDisableMethodTargetMemoization),
       benchmarkGraphLocalAutoDependencyScratchPmrEnabled_(
           !benchmarkSemanticDisableGraphLocalAutoDependencyScratchPmr),
-      lazyStdlibModuleKeys_(lazyStdlibModuleKeys) {
+      lazyStdlibModuleKeys_(lazyStdlibModuleKeys),
+      effectChecker_(EffectCheckerHost{
+          program_,
+          defMap_,
+          paramsByDef_,
+          structNames_,
+          [this](const Expr &expr) { return resolveCalleePath(expr); },
+          [this](const Expr &expr, std::string message) {
+            return failExprDiagnostic(expr, std::move(message));
+          },
+          [this](const Definition &def, std::string message) {
+            return failDefinitionDiagnostic(def, std::move(message));
+          },
+          [this](const Execution &exec, std::string message) {
+            return failExecutionDiagnostic(exec, std::move(message));
+          },
+          [this](std::string message) {
+            return failUncontextualizedDiagnostic(std::move(message));
+          },
+      }),
+      borrowChecker_(BorrowCheckerHost{
+          defMap_,
+          paramsByDef_,
+          structNames_,
+          sumNames_,
+          importAliases_,
+          [this](const Expr &expr) { return resolveCalleePath(expr); },
+          [this](const std::vector<ParameterInfo> &params,
+                 const std::unordered_map<std::string, BindingInfo> &locals,
+                 const Expr &expr,
+                 const std::string &candidatePath) {
+            return resolveExprConcreteCallPath(params, locals, expr, candidatePath);
+          },
+          [this](const std::vector<ParameterInfo> &params,
+                 const std::unordered_map<std::string, BindingInfo> &locals,
+                 const std::string &callNamespacePrefix,
+                 const Expr &receiver,
+                 const std::string &methodName,
+                 std::string &resolvedOut,
+                 bool &isBuiltinOut) {
+            return resolveMethodTarget(params,
+                                       locals,
+                                       callNamespacePrefix,
+                                       receiver,
+                                       methodName,
+                                       resolvedOut,
+                                       isBuiltinOut);
+          },
+          [this](std::string_view path) { return hasDefinitionFamilyPath(path); },
+          [this](const Definition &structDef, const Expr &fieldStmt, BindingInfo &bindingOut) {
+            return resolveStructFieldBinding(structDef, fieldStmt, bindingOut);
+          },
+          [this](const std::vector<ParameterInfo> &params,
+                 const std::unordered_map<std::string, BindingInfo> &locals,
+                 const Expr &receiver,
+                 const std::string &fieldName,
+                 BindingInfo &bindingOut) {
+            return resolveStructFieldBinding(params, locals, receiver, fieldName, bindingOut);
+          },
+          [this](const std::string &typeText, const std::string &namespacePrefix) {
+            return resolveSumDefinitionForTypeText(typeText, namespacePrefix);
+          },
+          [this](const Expr &expr,
+                 const std::vector<ParameterInfo> &params,
+                 const std::unordered_map<std::string, BindingInfo> &locals) {
+            return inferStructReturnPath(expr, params, locals);
+          },
+          [this](const Expr &expr,
+                 const std::vector<ParameterInfo> &params,
+                 const std::unordered_map<std::string, BindingInfo> &locals,
+                 std::string &typeTextOut) {
+            return inferQueryExprTypeText(expr, params, locals, typeTextOut);
+          },
+          [this](const Expr &initializer,
+                 const std::vector<ParameterInfo> &params,
+                 const std::unordered_map<std::string, BindingInfo> &locals,
+                 BindingInfo &bindingOut) {
+            return inferCallInitializerBinding(initializer, params, locals, bindingOut);
+          },
+          [this](const Definition &def, BindingInfo &bindingOut) {
+            return inferDefinitionReturnBinding(def, bindingOut);
+          },
+          [this](const Expr &expr,
+                 const std::vector<ParameterInfo> &params,
+                 const std::unordered_map<std::string, BindingInfo> &locals) {
+            return inferExprReturnKind(expr, params, locals);
+          },
+          [this](ReturnKind kind) { return typeNameForReturnKind(kind); },
+          [this](const BindingInfo &binding) { return expectedBindingTypeText(binding); },
+          [this](const std::vector<ParameterInfo> &params,
+                 const std::unordered_map<std::string, BindingInfo> &locals,
+                 const Expr &value,
+                 const std::string &expectedTypeText) {
+            return valueTypeMismatch(params, locals, value, expectedTypeText);
+          },
+          [this](const std::string &typePath) { return normalizeCollectionTypePath(typePath); },
+          [this](const std::string &left,
+                 const std::string &right,
+                 const std::string &namespacePrefix) {
+            return errorTypesMatch(left, right, namespacePrefix);
+          },
+          [this](const std::vector<ParameterInfo> &params,
+                 const std::unordered_map<std::string, BindingInfo> &locals,
+                 const Expr &expr,
+                 const std::vector<Expr> *enclosingStatements,
+                 size_t statementIndex) {
+            return validateExpr(params, locals, expr, enclosingStatements, statementIndex);
+          },
+          [this](const Expr &candidate, std::string &nameOut) {
+            return getVectorMutatorHelperName(candidate, nameOut);
+          },
+          [this](const Expr &expr, bool allowAnyName) {
+            return getEnvelopeValueExpr(expr, allowAnyName);
+          },
+          [this](const Expr &expr) { return getIfBlockEnvelopeValueExpr(expr); },
+          [this](const std::unordered_map<std::string, BindingInfo> &locals,
+                 const std::string &name) {
+            size_t depth = 0;
+            size_t declaredDepth = 0;
+            for (const LocalBindingScope *scope : activeLocalBindingScopes_) {
+              if (&scope->locals != &locals) {
+                continue;
+              }
+              ++depth;
+              for (const std::string &inserted : scope->insertedNames) {
+                if (inserted == name) {
+                  declaredDepth = depth;
+                }
+              }
+            }
+            return declaredDepth;
+          },
+          [this](const std::function<bool()> &fn) { return runWithPreservedDiagnostic(fn); },
+          [this](const std::string &effect) {
+            return effectChecker_.requireEffect(effect, effectCallerContext());
+          },
+          [this](std::string_view definitionPath, const Expr &expr, bool isWrite) {
+            noteVectorElementPlaces(
+                std::string(definitionPath), expr, isWrite, vectorElementPlaceSites_);
+          },
+          [this](const Expr &expr, std::string message) {
+            return failExprDiagnostic(expr, std::move(message));
+          },
+          [this](const Definition &def, std::string message) {
+            return failDefinitionDiagnostic(def, std::move(message));
+          },
+          [this](std::string message) {
+            return failUncontextualizedDiagnostic(std::move(message));
+          },
+      }) {
   if (!validationPlan_) {
     validationPlan_ =
         std::make_shared<SemanticValidationPlan>(
@@ -148,6 +294,10 @@ SemanticsValidator::SemanticsValidator(const Program &program,
   }
 }
 
+InferredEffects SemanticsValidator::inferredEffects() const {
+  return effectChecker_.inferredEffects();
+}
+
 void SemanticsValidator::observeCallVisited() {
   if (!benchmarkSemanticPhaseCountersEnabled_) {
     return;
@@ -173,8 +323,8 @@ void SemanticsValidator::insertLocalBinding(
     return;
   }
   bumpLocalBindingMemoRevision(&locals);
-  if (currentValidationState_.taskHandleRecordingSuppressionDepth == 0) {
-    recordTaskHandleBinding(name, it->second);
+  if (currentValidationState_.borrowState.taskHandleRecordingSuppressionDepth == 0) {
+    borrowChecker_.recordTaskHandleBinding(name, it->second, currentValidationState_.borrowState);
   }
   if (activeLocalBindingScopes_.empty()) {
     return;
@@ -331,9 +481,7 @@ void SemanticsValidator::invalidatePostMutationAstCaches() {
   currentExprContext_ = nullptr;
   currentDefinitionContext_ = nullptr;
   currentExecutionContext_ = nullptr;
-  currentValidationState_.currentBorrowStatement = nullptr;
-  currentValidationState_.moveArgumentSites.clear();
-  currentValidationState_.tailLivenessRanges.clear();
+  BorrowChecker::resetTransientState(currentValidationState_.borrowState);
   invalidatePilotRoutingSemanticCollectors();
 }
 
@@ -370,95 +518,107 @@ bool SemanticsValidator::run() {
       parameterCount += entry.second.size();
     }
     std::ostringstream line;
-    line << "[benchmark-semantic-validator-state] {\"stage\":\""
-              << stageName
-              << "\",\"definitions\":" << defMap_.size()
-              << ",\"definition_buckets\":" << defMap_.bucket_count()
-              << ",\"structs\":" << structNames_.size()
-              << ",\"struct_buckets\":" << structNames_.bucket_count()
-              << ",\"params_by_def\":" << paramsByDef_.size()
-              << ",\"params_by_def_buckets\":" << paramsByDef_.bucket_count()
-              << ",\"params_total\":" << parameterCount
-              << ",\"return_kinds\":" << returnKinds_.size()
-              << ",\"return_kind_buckets\":" << returnKinds_.bucket_count()
-              << ",\"return_structs\":" << returnStructs_.size()
-              << ",\"return_struct_buckets\":" << returnStructs_.bucket_count()
-              << ",\"return_bindings\":" << returnBindings_.size()
-              << ",\"return_binding_buckets\":" << returnBindings_.bucket_count()
-              << ",\"graph_local_auto_scope_paths\":" << graphLocalAutoScopePathInterner_.size()
-              << ",\"graph_local_auto_facts\":" << graphLocalAutoFacts_.size()
-              << ",\"graph_local_auto_fact_buckets\":" << graphLocalAutoFacts_.bucket_count()
-              << ",\"graph_local_auto_legacy_binding\":" << legacyBindingCount
-              << ",\"graph_local_auto_legacy_binding_buckets\":" << legacyBindingBucketCount
-              << ",\"graph_local_auto_legacy_query\":" << legacyQueryCount
-              << ",\"graph_local_auto_legacy_query_buckets\":" << legacyQueryBucketCount
-              << ",\"graph_local_auto_legacy_try\":" << legacyTryCount
-              << ",\"graph_local_auto_legacy_try_buckets\":" << legacyTryBucketCount
-              << ",\"query_fact_snapshot_cache\":" << queryFactSnapshotCache_.size()
-              << ",\"try_value_snapshot_cache\":" << tryValueSnapshotCache_.size()
-              << ",\"call_binding_snapshot_cache\":" << callBindingSnapshotCache_.size()
-              << ",\"pilot_routing_direct_call_collectors\":" << collectedDirectCallTargets_.size()
-              << ",\"pilot_routing_method_call_collectors\":" << collectedMethodCallTargets_.size()
-              << ",\"pilot_routing_bridge_collectors\":" << collectedBridgePathChoices_.size()
-              << ",\"pilot_routing_callable_collectors\":" << collectedCallableSummaries_.size()
-              << ",\"on_error_snapshot_cache\":" << onErrorSnapshotCache_.size()
-              << ",\"effect_free_def_cache\":" << effectFreeDefCache_.size()
-              << ",\"effect_free_def_cache_buckets\":" << effectFreeDefCache_.bucket_count()
-              << ",\"effect_free_struct_cache\":" << effectFreeStructCache_.size()
-              << ",\"effect_free_struct_cache_buckets\":" << effectFreeStructCache_.bucket_count()
-              << ",\"import_aliases\":" << importAliases_.size()
-              << ",\"import_alias_buckets\":" << importAliases_.bucket_count()
-              << ",\"overload_family_paths\":" << overloadFamilyBasePaths_.size()
-              << ",\"overload_family_path_buckets\":" << overloadFamilyBasePaths_.bucket_count()
-              << ",\"unique_specialization_paths\":" << uniqueSpecializationPathByBase_.size()
-              << ",\"unique_specialization_path_buckets\":"
-              << uniqueSpecializationPathByBase_.bucket_count()
-              << ",\"ambiguous_specialization_paths\":" << ambiguousSpecializationBasePaths_.size()
-              << ",\"ambiguous_specialization_path_buckets\":"
-              << ambiguousSpecializationBasePaths_.bucket_count()
-              << ",\"default_effects\":" << defaultEffectSet_.size()
-              << ",\"default_effect_buckets\":" << defaultEffectSet_.bucket_count()
-              << ",\"entry_default_effects\":" << entryDefaultEffectSet_.size()
-              << ",\"entry_default_effect_buckets\":" << entryDefaultEffectSet_.bucket_count()
-              << ",\"active_effects\":" << currentValidationState_.context.activeEffects.size()
-              << ",\"active_effect_buckets\":"
-              << currentValidationState_.context.activeEffects.bucket_count()
-              << ",\"moved_bindings\":" << currentValidationState_.movedBindings.size()
-              << ",\"moved_binding_buckets\":"
-              << currentValidationState_.movedBindings.bucket_count()
-              << ",\"ended_reference_borrows\":" << currentValidationState_.endedReferenceBorrows.size()
-              << ",\"ended_reference_borrow_buckets\":"
-              << currentValidationState_.endedReferenceBorrows.bucket_count()
-              << ",\"inference_stack\":" << inferenceStack_.size()
-              << ",\"return_binding_inference_stack\":" << returnBindingInferenceStack_.size()
-              << ",\"query_type_inference_definition_stack\":" << queryTypeInferenceDefinitionStack_.size()
-              << ",\"query_type_inference_expr_stack\":" << queryTypeInferenceExprStack_.size()
-              << ",\"active_local_scopes\":" << activeLocalBindingScopes_.size()
-              << ",\"local_binding_memo_revisions\":" << localBindingMemoRevisionByIdentity_.size()
-              << ",\"local_binding_memo_revision_buckets\":"
-              << localBindingMemoRevisionByIdentity_.bucket_count()
-              << ",\"expr_return_memo\":" << inferExprReturnKindMemo_.size()
-              << ",\"expr_return_memo_buckets\":" << inferExprReturnKindMemo_.bucket_count()
-              << ",\"struct_return_memo\":" << inferStructReturnMemo_.size()
-              << ",\"struct_return_memo_buckets\":" << inferStructReturnMemo_.bucket_count()
-              << ",\"call_cache_key_interner\":" << callTargetResolutionScratch_.keyInterner.size()
-              << ",\"call_cache_definition_family\":" << callTargetResolutionScratch_.definitionFamilyPathCache.size()
-              << ",\"call_cache_overload_family\":" << callTargetResolutionScratch_.overloadFamilyPathCache.size()
-              << ",\"call_cache_overload_prefix\":" << callTargetResolutionScratch_.overloadFamilyPrefixCache.size()
-              << ",\"call_cache_specialization_prefix\":" << callTargetResolutionScratch_.specializationPrefixCache.size()
-              << ",\"call_cache_overload_candidate\":" << callTargetResolutionScratch_.overloadCandidatePathCache.size()
-              << ",\"call_cache_rooted\":" << callTargetResolutionScratch_.rootedCallNamePathCache.size()
-              << ",\"call_cache_namespace\":" << callTargetResolutionScratch_.normalizedNamespacePrefixCache.size()
-              << ",\"call_cache_joined\":" << callTargetResolutionScratch_.joinedCallPathCache.size()
-              << ",\"call_cache_normalized_method\":" << callTargetResolutionScratch_.normalizedMethodNameCache.size()
-              << ",\"call_cache_explicit_removed\":" << callTargetResolutionScratch_.explicitRemovedMethodPathCache.size()
-              << ",\"call_cache_method_memo\":" << callTargetResolutionScratch_.methodTargetMemoCache.size()
-              << ",\"call_cache_concrete_candidates\":" << callTargetResolutionScratch_.concreteCallBaseCandidates.size()
-              << ",\"call_cache_method_receiver_candidates\":" << callTargetResolutionScratch_.methodReceiverResolutionCandidates.size()
-              << ",\"call_cache_receiver_alias\":" << callTargetResolutionScratch_.canonicalReceiverAliasPathCache.size()
-              << ",\"allocated_bytes\":" << captureCurrentAllocatedBytes()
-              << ",\"rss_bytes\":" << captureCurrentResidentBytes()
-              << "}";
+    line << "[benchmark-semantic-validator-state] {\"stage\":\"" << stageName
+         << "\",\"definitions\":" << defMap_.size()
+         << ",\"definition_buckets\":" << defMap_.bucket_count()
+         << ",\"structs\":" << structNames_.size()
+         << ",\"struct_buckets\":" << structNames_.bucket_count()
+         << ",\"params_by_def\":" << paramsByDef_.size()
+         << ",\"params_by_def_buckets\":" << paramsByDef_.bucket_count()
+         << ",\"params_total\":" << parameterCount << ",\"return_kinds\":" << returnKinds_.size()
+         << ",\"return_kind_buckets\":" << returnKinds_.bucket_count()
+         << ",\"return_structs\":" << returnStructs_.size()
+         << ",\"return_struct_buckets\":" << returnStructs_.bucket_count()
+         << ",\"return_bindings\":" << returnBindings_.size()
+         << ",\"return_binding_buckets\":" << returnBindings_.bucket_count()
+         << ",\"graph_local_auto_scope_paths\":" << graphLocalAutoScopePathInterner_.size()
+         << ",\"graph_local_auto_facts\":" << graphLocalAutoFacts_.size()
+         << ",\"graph_local_auto_fact_buckets\":" << graphLocalAutoFacts_.bucket_count()
+         << ",\"graph_local_auto_legacy_binding\":" << legacyBindingCount
+         << ",\"graph_local_auto_legacy_binding_buckets\":" << legacyBindingBucketCount
+         << ",\"graph_local_auto_legacy_query\":" << legacyQueryCount
+         << ",\"graph_local_auto_legacy_query_buckets\":" << legacyQueryBucketCount
+         << ",\"graph_local_auto_legacy_try\":" << legacyTryCount
+         << ",\"graph_local_auto_legacy_try_buckets\":" << legacyTryBucketCount
+         << ",\"query_fact_snapshot_cache\":" << queryFactSnapshotCache_.size()
+         << ",\"try_value_snapshot_cache\":" << tryValueSnapshotCache_.size()
+         << ",\"call_binding_snapshot_cache\":" << callBindingSnapshotCache_.size()
+         << ",\"pilot_routing_direct_call_collectors\":" << collectedDirectCallTargets_.size()
+         << ",\"pilot_routing_method_call_collectors\":" << collectedMethodCallTargets_.size()
+         << ",\"pilot_routing_bridge_collectors\":" << collectedBridgePathChoices_.size()
+         << ",\"pilot_routing_callable_collectors\":" << collectedCallableSummaries_.size()
+         << ",\"on_error_snapshot_cache\":" << onErrorSnapshotCache_.size()
+         << ",\"effect_free_def_cache\":" << effectFreeDefCache_.size()
+         << ",\"effect_free_def_cache_buckets\":" << effectFreeDefCache_.bucket_count()
+         << ",\"effect_free_struct_cache\":" << effectFreeStructCache_.size()
+         << ",\"effect_free_struct_cache_buckets\":" << effectFreeStructCache_.bucket_count()
+         << ",\"import_aliases\":" << importAliases_.size()
+         << ",\"import_alias_buckets\":" << importAliases_.bucket_count()
+         << ",\"overload_family_paths\":" << overloadFamilyBasePaths_.size()
+         << ",\"overload_family_path_buckets\":" << overloadFamilyBasePaths_.bucket_count()
+         << ",\"unique_specialization_paths\":" << uniqueSpecializationPathByBase_.size()
+         << ",\"unique_specialization_path_buckets\":"
+         << uniqueSpecializationPathByBase_.bucket_count()
+         << ",\"ambiguous_specialization_paths\":" << ambiguousSpecializationBasePaths_.size()
+         << ",\"ambiguous_specialization_path_buckets\":"
+         << ambiguousSpecializationBasePaths_.bucket_count()
+         << ",\"default_effects\":" << effectChecker_.defaultEffectSet().size()
+         << ",\"default_effect_buckets\":" << effectChecker_.defaultEffectSet().bucket_count()
+         << ",\"entry_default_effects\":" << effectChecker_.entryDefaultEffectSet().size()
+         << ",\"entry_default_effect_buckets\":"
+         << effectChecker_.entryDefaultEffectSet().bucket_count()
+         << ",\"active_effects\":" << currentValidationState_.context.activeEffects.size()
+         << ",\"active_effect_buckets\":"
+         << currentValidationState_.context.activeEffects.bucket_count()
+         << ",\"moved_bindings\":" << currentValidationState_.borrowState.movedBindings.size()
+         << ",\"moved_binding_buckets\":"
+         << currentValidationState_.borrowState.movedBindings.bucket_count()
+         << ",\"ended_reference_borrows\":"
+         << currentValidationState_.borrowState.endedReferenceBorrows.size()
+         << ",\"ended_reference_borrow_buckets\":"
+         << currentValidationState_.borrowState.endedReferenceBorrows.bucket_count()
+         << ",\"inference_stack\":" << inferenceStack_.size()
+         << ",\"return_binding_inference_stack\":" << returnBindingInferenceStack_.size()
+         << ",\"query_type_inference_definition_stack\":"
+         << queryTypeInferenceDefinitionStack_.size()
+         << ",\"query_type_inference_expr_stack\":" << queryTypeInferenceExprStack_.size()
+         << ",\"active_local_scopes\":" << activeLocalBindingScopes_.size()
+         << ",\"local_binding_memo_revisions\":" << localBindingMemoRevisionByIdentity_.size()
+         << ",\"local_binding_memo_revision_buckets\":"
+         << localBindingMemoRevisionByIdentity_.bucket_count()
+         << ",\"expr_return_memo\":" << inferExprReturnKindMemo_.size()
+         << ",\"expr_return_memo_buckets\":" << inferExprReturnKindMemo_.bucket_count()
+         << ",\"struct_return_memo\":" << inferStructReturnMemo_.size()
+         << ",\"struct_return_memo_buckets\":" << inferStructReturnMemo_.bucket_count()
+         << ",\"call_cache_key_interner\":" << callTargetResolutionScratch_.keyInterner.size()
+         << ",\"call_cache_definition_family\":"
+         << callTargetResolutionScratch_.definitionFamilyPathCache.size()
+         << ",\"call_cache_overload_family\":"
+         << callTargetResolutionScratch_.overloadFamilyPathCache.size()
+         << ",\"call_cache_overload_prefix\":"
+         << callTargetResolutionScratch_.overloadFamilyPrefixCache.size()
+         << ",\"call_cache_specialization_prefix\":"
+         << callTargetResolutionScratch_.specializationPrefixCache.size()
+         << ",\"call_cache_overload_candidate\":"
+         << callTargetResolutionScratch_.overloadCandidatePathCache.size()
+         << ",\"call_cache_rooted\":" << callTargetResolutionScratch_.rootedCallNamePathCache.size()
+         << ",\"call_cache_namespace\":"
+         << callTargetResolutionScratch_.normalizedNamespacePrefixCache.size()
+         << ",\"call_cache_joined\":" << callTargetResolutionScratch_.joinedCallPathCache.size()
+         << ",\"call_cache_normalized_method\":"
+         << callTargetResolutionScratch_.normalizedMethodNameCache.size()
+         << ",\"call_cache_explicit_removed\":"
+         << callTargetResolutionScratch_.explicitRemovedMethodPathCache.size()
+         << ",\"call_cache_method_memo\":"
+         << callTargetResolutionScratch_.methodTargetMemoCache.size()
+         << ",\"call_cache_concrete_candidates\":"
+         << callTargetResolutionScratch_.concreteCallBaseCandidates.size()
+         << ",\"call_cache_method_receiver_candidates\":"
+         << callTargetResolutionScratch_.methodReceiverResolutionCandidates.size()
+         << ",\"call_cache_receiver_alias\":"
+         << callTargetResolutionScratch_.canonicalReceiverAliasPathCache.size()
+         << ",\"allocated_bytes\":" << captureCurrentAllocatedBytes()
+         << ",\"rss_bytes\":" << captureCurrentResidentBytes() << "}";
     primec::support::emitBenchmarkLine(line.str());
   };
   auto runStage = [&](const char *stageName, auto &&fn) {

@@ -507,7 +507,7 @@ PhaseStatus SemanticsValidator::validateResolvedCall(ExprCallContext &cc) {
       return cc.done(failExprRootDiagnostic(std::move(privateViolation)));
     }
   }
-  if (!validateCalleeEffects(expr, *resolvedDefinition)) {
+  if (!effectChecker_.validateCalleeEffects(expr, *resolvedDefinition, effectCallerContext())) {
     return cc.done(false);
   }
   const auto &calleeParams = calleeParamsIt->second;

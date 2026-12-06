@@ -145,24 +145,26 @@ PhaseStatus SemanticsValidator::checkCallFormAndTasks(ExprCallContext &cc) {
   if (auto noImportSoaDiagnostic = noImportSoaHelperCallDiagnostic(expr, params, locals)) {
     return cc.done(failExprRootDiagnostic(std::move(*noImportSoaDiagnostic)));
   }
-  if (isTaskTypeCarrierExpr(expr)) {
-    return cc.done(
-        validateTaskTypeCarrierExpr(params, locals, expr, enclosingStatements, statementIndex));
+  if (borrowChecker_.isTaskTypeCarrierExpr(expr)) {
+    return cc.done(borrowChecker_.validateTaskTypeCarrierExpr(
+        params, locals, expr, enclosingStatements, statementIndex));
   }
-  if (isTaskSpawnExpr(expr)) {
-    return cc.done(
-        validateTaskSpawnExpr(params, locals, expr, enclosingStatements, statementIndex));
+  if (borrowChecker_.isTaskSpawnExpr(expr)) {
+    return cc.done(borrowChecker_.validateTaskSpawnExpr(
+        params, locals, expr, enclosingStatements, statementIndex));
   }
-  if (isTaskWaitExpr(expr)) {
-    return cc.done(validateTaskWaitExpr(params, locals, expr));
+  if (borrowChecker_.isTaskWaitExpr(expr)) {
+    return cc.done(borrowChecker_.validateTaskWaitExpr(
+        params, locals, expr, currentValidationState_.borrowState));
   }
-  if (!validateTaskHandleArgumentEscapes(params, locals, expr)) {
+  if (!borrowChecker_.validateTaskHandleArgumentEscapes(
+          params, locals, expr, currentValidationState_.borrowState)) {
     return cc.done(false);
   }
-  if (!validateFunctionBoxSendable(expr)) {
+  if (!borrowChecker_.validateFunctionBoxSendable(expr)) {
     return cc.done(false);
   }
-  if (!validateFunctionBoxEffects(expr)) {
+  if (!effectChecker_.validateFunctionBoxEffects(expr, &expr, effectCallerContext())) {
     return cc.done(false);
   }
   if (isSimpleCallName(expr, "move")) {
@@ -347,10 +349,11 @@ PhaseStatus SemanticsValidator::checkNamedArgumentsAndControlFlow(ExprCallContex
   }
   if (!expr.transforms.empty()) {
     std::unordered_set<std::string> executionEffects;
-    if (!resolveExecutionEffects(expr, executionEffects)) {
+    if (!effectChecker_.resolveExecutionEffects(
+            expr, currentValidationState_.context.activeEffects, executionEffects)) {
       return cc.done(false);
     }
-    effectScope.emplace(*this, std::move(executionEffects));
+    effectScope.emplace(currentValidationState_.context.activeEffects, std::move(executionEffects));
   }
   if (isMatchCall(expr)) {
     Expr expanded;

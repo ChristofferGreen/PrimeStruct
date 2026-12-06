@@ -72,7 +72,8 @@ bool SemanticsValidator::validateExecutions() {
         return failPassesExecutionsDiagnostic("struct transforms are not allowed on executions: " + exec.fullPath);
       }
     }
-    if (!validateCapabilitiesSubset(exec.transforms, exec.fullPath)) {
+    if (!effectChecker_.validateCapabilitiesSubset(
+            exec.transforms, exec.fullPath, effectCallerContext())) {
       return false;
     }
     Expr execTarget;
@@ -88,7 +89,7 @@ bool SemanticsValidator::validateExecutions() {
       return failPassesExecutionsDiagnostic("unknown execution target: " + resolvedPath);
     }
     const std::unordered_set<std::string> targetEffects =
-        resolveEffects(it->second->transforms, it->second->fullPath == entryPath_);
+        effectChecker_.resolveEffects(it->second->transforms, it->second->fullPath == entryPath_);
     for (const auto &effect : currentValidationState_.context.activeEffects) {
       if (targetEffects.count(effect) == 0) {
         return failPassesExecutionsDiagnostic("execution effects must be a subset of enclosing effects on " +
@@ -123,7 +124,7 @@ bool SemanticsValidator::validateExecutions() {
     observeLocalMapSize(execLocals.size());
     for (size_t bodyIndex = 0; bodyIndex < exec.bodyArguments.size(); ++bodyIndex) {
       const Expr &arg = exec.bodyArguments[bodyIndex];
-      BorrowContinuationScope continuationScope(currentValidationState_, &arg);
+      BorrowContinuationScope continuationScope(currentValidationState_.borrowState, &arg);
       continuationScope.push(&exec.bodyArguments, bodyIndex + 1);
       if (!validateStatement({},
                              execLocals,
@@ -138,7 +139,11 @@ bool SemanticsValidator::validateExecutions() {
         return false;
       }
       observeLocalMapSize(execLocals.size());
-      expireReferenceBorrowsForRanges({}, execLocals, currentValidationState_.tailLivenessRanges);
+      borrowChecker_.expireReferenceBorrowsForRanges(
+          {},
+          execLocals,
+          currentValidationState_.borrowState.tailLivenessRanges,
+          currentValidationState_.borrowState);
     }
     return true;
   };

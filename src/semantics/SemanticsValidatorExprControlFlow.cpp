@@ -71,8 +71,8 @@ bool SemanticsValidator::validateIfExpr(const std::vector<ParameterInfo> &params
   }
 
   std::unordered_map<std::string, BindingInfo> branchLocals = locals;
-  const auto taskHandlesBefore = currentValidationState_.taskHandles;
-  using TaskHandleMap = std::unordered_map<std::string, ValidationState::TaskHandleState>;
+  const auto taskHandlesBefore = currentValidationState_.borrowState.taskHandles;
+  using TaskHandleMap = std::unordered_map<std::string, TaskHandleState>;
   auto validateBranchValueKind = [&](const Expr &branch,
                                      const char *label,
                                      ReturnKind &kindOut,
@@ -88,7 +88,7 @@ bool SemanticsValidator::validateIfExpr(const std::vector<ParameterInfo> &params
                               std::string(label) + " block must produce a value");
     }
 
-    currentValidationState_.taskHandles = taskHandlesBefore;
+    currentValidationState_.borrowState.taskHandles = taskHandlesBefore;
     LocalBindingScope branchScope(*this, branchLocals);
     const Expr *valueExpr = nullptr;
     bool sawReturn = false;
@@ -233,11 +233,11 @@ bool SemanticsValidator::validateIfExpr(const std::vector<ParameterInfo> &params
         return failIfDiagnostic(*valueExpr, "if branches must produce a value");
       }
     }
-    if (!checkBranchLocalTaskHandles(
-            taskHandlesBefore, currentValidationState_.taskHandles, branch)) {
+    if (!borrowChecker_.checkBranchLocalTaskHandles(
+            taskHandlesBefore, currentValidationState_.borrowState.taskHandles, branch)) {
       return false;
     }
-    taskHandlesOut = std::move(currentValidationState_.taskHandles);
+    taskHandlesOut = std::move(currentValidationState_.borrowState.taskHandles);
     return true;
   };
 
@@ -253,7 +253,12 @@ bool SemanticsValidator::validateIfExpr(const std::vector<ParameterInfo> &params
   if (!validateBranchValueKind(elseArg, "else", elseKind, elseIsString, elseTaskHandles)) {
     return false;
   }
-  mergeIfTaskHandles(taskHandlesBefore, thenTaskHandles, false, elseTaskHandles, false);
+  borrowChecker_.mergeIfTaskHandles(taskHandlesBefore,
+                                    thenTaskHandles,
+                                    false,
+                                    elseTaskHandles,
+                                    false,
+                                    currentValidationState_.borrowState);
   if (thenIsString != elseIsString) {
     return failIfDiagnostic(expr, "if branches must return compatible types");
   }

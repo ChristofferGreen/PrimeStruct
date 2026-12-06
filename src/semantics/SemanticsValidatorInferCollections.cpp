@@ -168,7 +168,8 @@ SemanticsValidator::BuiltinCollectionDispatchResolvers SemanticsValidator::makeB
     return extractKeyValueCollectionTypes(binding, keyTypeOut, valueTypeOut) ||
            extractExperimentalKeyValueFieldTypes(binding, keyTypeOut, valueTypeOut);
   };
-  auto resolveBindingTarget = [=, &params, &locals, this](const Expr &target, BindingInfo &bindingOut) -> bool {
+  auto resolveBindingTarget = [=, &params, &locals](const Expr &target,
+                                                    BindingInfo &bindingOut) -> bool {
     if (target.kind == Expr::Kind::Name) {
       if (const BindingInfo *paramBinding = findParamBinding(params, target.name)) {
         bindingOut = *paramBinding;
@@ -334,7 +335,8 @@ SemanticsValidator::BuiltinCollectionDispatchResolvers SemanticsValidator::makeB
   auto state = std::make_shared<BuiltinCollectionDispatchResolvers>();
   const std::weak_ptr<BuiltinCollectionDispatchResolvers> weakState = state;
 
-  state->resolveArgsPackAccessTarget = [=, &params, &locals, this](const Expr &target, std::string &elemType) -> bool {
+  state->resolveArgsPackAccessTarget = [=, &params, &locals](const Expr &target,
+                                                             std::string &elemType) -> bool {
     elemType.clear();
     auto resolveBinding = [&](const BindingInfo &binding) { return getArgsPackElementType(binding, elemType); };
     if (target.kind == Expr::Kind::Name) {

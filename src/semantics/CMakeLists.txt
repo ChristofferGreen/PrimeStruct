@@ -71,6 +71,7 @@ set(_primestruct_semantics_sources
   SemanticsValidationBenchmarkOrchestration.cpp
   SemanticsValidationPublicationOrchestration.cpp
   EffectCeiling.cpp
+  EffectChecker.cpp
   EffectInference.cpp
   SemanticsValidate.cpp
   SemanticsValidateKeyValueRewrites.cpp
@@ -123,8 +124,9 @@ set(_primestruct_semantics_sources
   SemanticsValidatorSnapshotLocals.cpp
   SemanticsValidatorValidationContext.cpp
   SemanticsValidatorDiagnostics.cpp
-  SemanticsValidatorActiveBorrows.cpp
-  SemanticsValidatorBorrowExpiry.cpp
+  BorrowChecker.cpp
+  BorrowCheckerEscapes.cpp
+  BorrowCheckerTaskHandles.cpp
   SemanticsValidatorResultHelpers.cpp
   SemanticsValidatorBuild.cpp
   SemanticsValidatorBuildTransforms.cpp
@@ -190,9 +192,7 @@ set(_primestruct_semantics_sources
   AssignScalarTypeCheck.cpp
   SemanticsValidatorExprMutationBorrows.cpp
   SemanticsValidatorExprPointerLike.cpp
-  SemanticsValidatorExprReferenceEscapes.cpp
   ReferenceParameterEffects.cpp
-  SemanticsValidatorMoveOnly.cpp
   SemanticsValidatorValueTypeMismatch.cpp
   SemanticsValidatorExprReceiverPaths.cpp
   SemanticsValidatorCollectionHelperRewrites.cpp
@@ -239,7 +239,6 @@ set(_primestruct_semantics_sources
   SemanticsValidatorInferUtility.cpp
   SemanticsValidatorInferStructReturn.cpp
   SemanticsValidatorInfer.cpp
-  SemanticsValidatorPassesEffects.cpp
   SemanticsValidatorPassesDiagnostics.cpp
   SemanticsValidatorPassesDefinitions.cpp
   SemanticsFunctionAddressDeclarations.cpp
@@ -266,7 +265,6 @@ set(_primestruct_semantics_sources
   SemanticsValidatorStatementReturns.cpp
   SemanticsValidatorStatementReturnsAlways.cpp
   SemanticsValidatorStatement.cpp
-  SemanticsValidatorTaskHandles.cpp
   SemanticsValidatorTraits.cpp
   RequirementPredicateFacts.cpp
   RequirementPredicateFactsCore.cpp

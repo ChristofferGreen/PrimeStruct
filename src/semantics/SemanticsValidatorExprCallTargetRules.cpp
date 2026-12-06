@@ -179,48 +179,6 @@ PhaseStatus SemanticsValidator::resolveCollectionMethodTargets(ExprCallContext &
       }
       return false;
     };
-    auto isSoaFieldViewBindingType = [&](const BindingInfo &binding) -> bool {
-      return isSoaFieldViewTypePath(binding.typeName);
-    };
-    auto referenceRootForBorrowBinding = [&](const std::string &bindingName,
-                                             const BindingInfo &binding) -> std::string {
-      if (binding.typeName != "Reference" && !isSoaFieldViewBindingType(binding) &&
-          !(binding.typeName == "auto" && !binding.referenceRoot.empty()) &&
-          !binding.isContainerView) {
-        return "";
-      }
-      if (!binding.referenceRoot.empty()) {
-        return binding.referenceRoot;
-      }
-      return bindingName;
-    };
-    auto hasActiveBorrowForRoot = [&](const std::string &borrowRoot,
-                                      const std::string &ignoreBorrowName = std::string()) -> bool {
-      if (borrowRoot.empty() || currentValidationState_.context.definitionIsUnsafe) {
-        return false;
-      }
-      auto hasBorrowFrom = [&](const std::string &bindingName, const BindingInfo &binding) -> bool {
-        if (!ignoreBorrowName.empty() && bindingName == ignoreBorrowName) {
-          return false;
-        }
-        if (currentValidationState_.endedReferenceBorrows.count(bindingName) > 0) {
-          return false;
-        }
-        const std::string root = referenceRootForBorrowBinding(bindingName, binding);
-        return !root.empty() && root == borrowRoot;
-      };
-      for (const auto &param : params) {
-        if (hasBorrowFrom(param.name, param.binding)) {
-          return true;
-        }
-      }
-      for (const auto &entry : locals) {
-        if (hasBorrowFrom(entry.first, entry.second)) {
-          return true;
-        }
-      }
-      return false;
-    };
     auto resolveStandaloneSoaBorrowRoot = [&](const Expr &receiverExpr,
                                               std::string &borrowRootOut,
                                               std::string &ignoreBorrowNameOut) -> bool {
@@ -285,7 +243,8 @@ PhaseStatus SemanticsValidator::resolveCollectionMethodTargets(ExprCallContext &
       std::string borrowRoot;
       std::string ignoreBorrowName;
       if (resolveStandaloneSoaBorrowRoot(*receiverExpr, borrowRoot, ignoreBorrowName) &&
-          hasActiveBorrowForRoot(borrowRoot, ignoreBorrowName)) {
+          borrowChecker_.hasActiveBorrowForRoot(
+              params, locals, borrowRoot, ignoreBorrowName, borrowReadContext())) {
         const std::string borrowSink = !ignoreBorrowName.empty() ? ignoreBorrowName : borrowRoot;
         return cc.done(failExprRootDiagnostic("borrowed binding: " + borrowRoot + " (root: " +
                                               borrowRoot + ", sink: " + borrowSink + ")"));
@@ -385,7 +344,7 @@ PhaseStatus SemanticsValidator::resolveCollectionTargets(ExprCallContext &cc) {
         ((receiver.isFieldAccess && receiver.args.size() == 1) ||
          (!receiver.isFieldAccess && receiver.args.size() == 2 &&
           (isSimpleCallName(receiver, "at") || isSimpleCallName(receiver, "at_unsafe"))))) {
-      const Expr *root = containerPlaceRoot(receiver);
+      const Expr *root = BorrowChecker::containerPlaceRoot(receiver);
       const BindingInfo *rootBinding =
           root->kind == Expr::Kind::Name ? findParamBinding(params, root->name) : nullptr;
       if (rootBinding == nullptr && root->kind == Expr::Kind::Name) {

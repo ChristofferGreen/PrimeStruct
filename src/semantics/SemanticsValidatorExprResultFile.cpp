@@ -128,7 +128,7 @@ bool SemanticsValidator::validateExprResultFileBuiltins(
     }
     const bool requiresWrite = mode == "Write" || mode == "Append";
     const char *requiredEffect = requiresWrite ? "file_write" : "file_read";
-    if (!requireEffect(requiredEffect)) {
+    if (!effectChecker_.requireEffect(requiredEffect, effectCallerContext())) {
       return failResultFileDiagnostic(std::string("File requires ") + requiredEffect + " effect");
     }
     if (!validateExpr(params, locals, expr.args.front())) {
@@ -324,7 +324,7 @@ bool SemanticsValidator::validateExprResultFileBuiltins(
     }
     const bool requiresRead = fileHelperName == "read_byte" || fileHelperName == "close";
     const char *requiredEffect = requiresRead ? "file_read" : "file_write";
-    if (!requireEffect(requiredEffect)) {
+    if (!effectChecker_.requireEffect(requiredEffect, effectCallerContext())) {
       return failResultFileDiagnostic(std::string("file operations require ") + requiredEffect +
                                       " effect");
     }

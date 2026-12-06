@@ -15,8 +15,6 @@ bool SemanticsValidator::buildDefinitionMaps() {
     }
     return failUncontextualizedDiagnostic(std::move(message));
   };
-  defaultEffectSet_.clear();
-  entryDefaultEffectSet_.clear();
   defMap_.clear();
   returnKinds_.clear();
   returnStructs_.clear();
@@ -52,19 +50,8 @@ bool SemanticsValidator::buildDefinitionMaps() {
   currentValidationState_ = {};
   sumNames_.clear();
 
-  for (const auto &effect : defaultEffects_) {
-    if (!isEffectName(effect)) {
-      return failBuildDefinitionMapDiagnostic("invalid default effect: " +
-                                              effect);
-    }
-    defaultEffectSet_.insert(effect);
-  }
-  for (const auto &effect : entryDefaultEffects_) {
-    if (!isEffectName(effect)) {
-      return failBuildDefinitionMapDiagnostic(
-          "invalid entry default effect: " + effect);
-    }
-    entryDefaultEffectSet_.insert(effect);
+  if (!effectChecker_.initializeDefaultEffects(defaultEffects_, entryDefaultEffects_)) {
+    return false;
   }
   std::unordered_set<std::string> explicitStructs;
   struct HelperSuffixInfo {

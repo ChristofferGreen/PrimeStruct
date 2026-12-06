@@ -92,17 +92,19 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
     return false;
   }
   if (handledBindingStatement) {
-    markContainerViewBinding(params, locals, stmt);
+    borrowChecker_.markContainerViewBinding(
+        params, locals, stmt, currentValidationState_.context.definitionPath);
     observeLocalMapSize(locals.size());
     return true;
   }
   std::optional<EffectScope> effectScope;
   if (stmt.kind == Expr::Kind::Call && !stmt.isBinding && !stmt.transforms.empty() && !isBuiltinBlockCall(stmt)) {
     std::unordered_set<std::string> executionEffects;
-    if (!resolveExecutionEffects(stmt, executionEffects)) {
+    if (!effectChecker_.resolveExecutionEffects(
+            stmt, currentValidationState_.context.activeEffects, executionEffects)) {
       return false;
     }
-    effectScope.emplace(*this, std::move(executionEffects));
+    effectScope.emplace(currentValidationState_.context.activeEffects, std::move(executionEffects));
   }
   if (stmt.kind == Expr::Kind::Call && !stmt.isBinding && !stmt.isMethodCall &&
       (isSimpleCallName(stmt, "init") || isSimpleCallName(stmt, "drop"))) {
@@ -402,10 +404,11 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
     OnErrorScope onErrorScope(*this,
                               blockOnError.has_value() ? std::move(blockOnError)
                                                        : currentValidationState_.context.onError);
-    BorrowEndScope borrowScope(*this, currentValidationState_.endedReferenceBorrows);
+    BorrowEndScope borrowScope(currentValidationState_.borrowState,
+                               currentValidationState_.borrowState.endedReferenceBorrows);
     for (size_t bodyIndex = 0; bodyIndex < stmt.bodyArguments.size(); ++bodyIndex) {
       const Expr &bodyExpr = stmt.bodyArguments[bodyIndex];
-      BorrowContinuationScope continuationScope(currentValidationState_, &bodyExpr);
+      BorrowContinuationScope continuationScope(currentValidationState_.borrowState, &bodyExpr);
       continuationScope.push(&stmt.bodyArguments, bodyIndex + 1);
       if (!validateStatement(params,
                              locals,
@@ -419,7 +422,11 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
                              bodyIndex)) {
         return false;
       }
-      expireReferenceBorrowsForRanges(params, locals, currentValidationState_.tailLivenessRanges);
+      borrowChecker_.expireReferenceBorrowsForRanges(
+          params,
+          locals,
+          currentValidationState_.borrowState.tailLivenessRanges,
+          currentValidationState_.borrowState);
     }
     auto isSoaOwnerBinding = [&](const BindingInfo &binding) -> bool {
       if (binding.typeName == "soa") {
@@ -427,58 +434,6 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
       }
       std::string elemType;
       return extractExperimentalSoaVectorElementType(binding, elemType);
-    };
-    auto referenceRootForBorrowBinding =
-        [&](const std::string &bindingName,
-            const BindingInfo &binding) -> std::string {
-      std::string normalized = normalizeBindingTypeName(binding.typeName);
-      if (normalized.empty()) {
-        return "";
-      }
-      std::string base;
-      std::string arg;
-      if (splitTemplateTypeName(normalized, base, arg)) {
-        normalized = normalizeBindingTypeName(base);
-      }
-      const bool isSoaFieldView = isSoaFieldViewTypePath(normalized);
-      if (binding.typeName != "Reference" && !isSoaFieldView &&
-          !(binding.typeName == "auto" && !binding.referenceRoot.empty()) &&
-          !binding.isContainerView) {
-        return "";
-      }
-      if (!binding.referenceRoot.empty()) {
-        return binding.referenceRoot;
-      }
-      return bindingName;
-    };
-    auto hasActiveBorrowForRoot =
-        [&](const std::string &borrowRoot) -> bool {
-      if (borrowRoot.empty() ||
-          currentValidationState_.context.definitionIsUnsafe) {
-        return false;
-      }
-      auto hasBorrowFrom =
-          [&](const std::string &bindingName,
-              const BindingInfo &binding) -> bool {
-        if (currentValidationState_.endedReferenceBorrows.count(bindingName) >
-            0) {
-          return false;
-        }
-        const std::string root =
-            referenceRootForBorrowBinding(bindingName, binding);
-        return !root.empty() && root == borrowRoot;
-      };
-      for (const auto &param : params) {
-        if (hasBorrowFrom(param.name, param.binding)) {
-          return true;
-        }
-      }
-      for (const auto &entry : locals) {
-        if (hasBorrowFrom(entry.first, entry.second)) {
-          return true;
-        }
-      }
-      return false;
     };
     for (const auto &name : blockLocalScope.insertedNames) {
       auto entryIt = locals.find(name);
@@ -489,7 +444,7 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
       if (!isSoaOwnerBinding(binding)) {
         continue;
       }
-      if (hasActiveBorrowForRoot(name)) {
+      if (borrowChecker_.hasActiveBorrowForRoot(params, locals, name, "", borrowReadContext())) {
         return failStatementDiagnostic(
             "borrowed binding: " + name + " (root: " + name +
             ", sink: " + name + ")");
@@ -509,7 +464,7 @@ bool SemanticsValidator::validateStatement(const std::vector<ParameterInfo> &par
       return failStatementDiagnostic(printBuiltin.name + " requires exactly one argument");
     }
     const std::string effectName = (printBuiltin.target == PrintTarget::Err) ? "io_err" : "io_out";
-    if (!requireEffect(effectName)) {
+    if (!effectChecker_.requireEffect(effectName, effectCallerContext())) {
       return failStatementDiagnostic(printBuiltin.name + " requires " + effectName + " effect");
     }
     {

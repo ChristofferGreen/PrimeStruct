@@ -142,7 +142,6 @@
   std::string formatUnknownCallTarget(const Expr &expr) const;
   std::string diagnosticCallTargetPath(const std::string &path) const;
   bool isParam(const std::vector<ParameterInfo> &params, const std::string &name) const;
-  const BindingInfo *findParamBinding(const std::vector<ParameterInfo> &params, const std::string &name) const;
   std::string typeNameForReturnKind(ReturnKind kind) const;
   std::string inferStructReturnPath(const Expr &expr,
                                     const std::vector<ParameterInfo> &params,
@@ -321,74 +320,6 @@
                                                const std::string &namespacePrefix,
                                                const std::vector<std::string> *definitionTemplateArgs,
                                                std::unordered_set<std::string> &visitingStructs);
-  // `expr` names a parameter that borrows its argument (no `copy`/`move`) and whose type owns
-  // resources (a container, a type with `Destroy`, or one holding either), so handing it out (return, assignment) would alias the
-  // caller's value (docs/spec/value-lifecycle.md, Parameter Passing). False in `[unsafe]` bodies.
-  bool isOwningBorrowedParameter(const std::vector<ParameterInfo> &params,
-                                 const Expr &expr,
-                                 const std::string &namespacePrefix);
-  // Who owns what a `pick` arm's payload binding stands for (docs/spec/value-lifecycle.md): nobody that
-  // semantics tracks (the payload owns nothing, it is a builtin vector the binding only views, the subject is
-  // a fresh value the `pick` owns, or the body is `[unsafe]`), a local or `copy`/`move` parameter that is
-  // moved-from once the payload is moved out, or a place that only lends it.
-  enum class PickPayloadOwner { Untracked, Binding, Lent };
-  PickPayloadOwner pickPayloadOwner(const std::vector<ParameterInfo> &params,
-                                    const std::unordered_map<std::string, BindingInfo> &locals,
-                                    const Expr &subject,
-                                    const BindingInfo &payloadBinding,
-                                    const std::string &namespacePrefix);
-  // Records a non-`mut` collection binding initialized from an existing place as a view of (a
-  // borrow from) that place's root binding.
-  void markContainerViewBinding(const std::vector<ParameterInfo> &params,
-                                std::unordered_map<std::string, BindingInfo> &locals,
-                                const Expr &bindingStmt);
-  // The name of a container view of `rootName` that is still used later, or empty.
-  std::string liveContainerViewOf(const std::vector<ParameterInfo> &params,
-                                  const std::unordered_map<std::string, BindingInfo> &locals,
-                                  const std::string &rootName);
-  // The name of a borrow of the binding `name` that is still used later (a `Reference`, a view or an SoA field view;
-  // with `includePointers` also a `Pointer` rooted at it), or empty. The smallest such name, so a diagnostic is stable.
-  // `ignoreBorrowName` is a borrow that does not count (the one the current expression is made from).
-  std::string activeBorrowSinkOf(const std::vector<ParameterInfo> &params,
-                                 const std::unordered_map<std::string, BindingInfo> &locals,
-                                 const std::string &name,
-                                 const std::string &ignoreBorrowName,
-                                 bool includePointers);
-  // Whether values of `binding`'s type own resources: a container, a type that defines `Destroy`,
-  // or one holding either. Such values are moved, not copied, when passed to a `move` parameter.
-  bool bindingOwnsResources(const BindingInfo &binding, const std::string &namespacePrefix);
-  // Whether the field reached through `fields` from a struct of type `structTypeText` has a type that owns
-  // resources (see bindingOwnsResources): assigning it destroys the old value.
-  bool fieldChainOwnsContainer(const std::string &structTypeText,
-                               const std::string &namespacePrefix,
-                               const std::vector<std::string> &fields);
-  // The struct path of a move-only type (it defines `Destroy` and no `Copy`) when `value` is a place of that type (a
-  // binding, parameter, field or element, not a `Reference`), so using it as a value would copy it; else empty.
-  // Reports the copy of a move-only place as a diagnostic on `diagnosticExpr`; true when it did.
-  bool failIfMoveOnlyCopy(const Expr &diagnosticExpr,
-                          const Expr &value,
-                          const std::vector<ParameterInfo> &params,
-                          const std::unordered_map<std::string, BindingInfo> &locals);
-  std::string moveOnlyPlaceType(const Expr &value,
-                                const std::vector<ParameterInfo> &params,
-                                const std::unordered_map<std::string, BindingInfo> &locals);
-  // The `use-after-move` message for a use of the moved-from binding `name`: where it was moved and
-  // what to write instead (assign it again, or keep a copy before the move when the type can copy).
-  std::string useAfterMoveMessage(const std::string &name,
-                                  const std::vector<ParameterInfo> &params,
-                                  const std::unordered_map<std::string, BindingInfo> &locals);
-  // Records `name` as moved by the argument `site` (a `move(x)` or a `move` parameter argument);
-  // validating the same argument again does not count as a use. False after a diagnostic.
-  bool recordMovedBinding(const Expr &site, const std::string &name);
-  // Whether `name` is moved-from by an argument other than `site`; the same argument validated
-  // again (return inference revalidates calls) is not a second move.
-  bool movedAtOtherSite(const std::string &name, const Expr &site) const;
-  // After a builtin `vector<T>` mutator (`push`, `pop`, `clear`, `reserve`, `remove_*`) validates:
-  // the receiver's root must have no live container view, and `push` stores its argument like a
-  // `[T move]` parameter, so a named owning binding (not a view or a borrowed parameter) is
-  // moved-from afterwards. False after a diagnostic.
-  // The element type `T` of the specialization of the stdlib vector struct at `vectorStructPath`, or empty.
-  std::string stdlibVectorElementTypeText(const std::string &vectorStructPath);
   // The type text of `value` when it is not a value of type `expectedTypeText` (a scalar of another kind, a
   // `string` for another type, a struct for another struct); empty when it is, or when that is not known.
   std::string valueTypeMismatch(const std::vector<ParameterInfo> &params,
@@ -408,12 +339,6 @@
                                    ReturnKind referenceFieldKind,
                                    const Expr *soaFieldViewReceiver = nullptr,
                                    const std::string &soaFieldViewName = {});
-  bool checkBuiltinVectorMutation(const std::vector<ParameterInfo> &params,
-                                  const std::unordered_map<std::string, BindingInfo> &locals,
-                                  const Expr &expr);
-  // The binding a place is rooted at: field accesses and element accesses (`at`, `at_unsafe`)
-  // stripped (`g.rows[i]` -> `g`); the place itself when it has no such root.
-  static const Expr *containerPlaceRoot(const Expr &place);
   bool validateVectorIndexedRemovalHelperElementType(const BindingInfo &binding,
                                                      const std::string &helperName,
                                                      const std::string &namespacePrefix,

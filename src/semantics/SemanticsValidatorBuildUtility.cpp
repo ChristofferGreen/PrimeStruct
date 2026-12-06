@@ -83,16 +83,6 @@ bool SemanticsValidator::isParam(const std::vector<ParameterInfo> &params, const
   return false;
 }
 
-const BindingInfo *SemanticsValidator::findParamBinding(const std::vector<ParameterInfo> &params,
-                                                        const std::string &name) const {
-  for (const auto &param : params) {
-    if (param.name == name) {
-      return &param.binding;
-    }
-  }
-  return nullptr;
-}
-
 std::string SemanticsValidator::typeNameForReturnKind(ReturnKind kind) const {
   switch (kind) {
     case ReturnKind::Int:

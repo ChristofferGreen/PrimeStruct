@@ -77,7 +77,8 @@ bool SemanticsValidator::validateReturnStatement(const std::vector<ParameterInfo
         return false;
       }
     }
-    if (!validateNoLiveTaskHandlesAtReturn(stmt)) {
+    if (!borrowChecker_.validateNoLiveTaskHandlesAtReturn(stmt,
+                                                          currentValidationState_.borrowState)) {
       return false;
     }
   } else {
@@ -92,10 +93,11 @@ bool SemanticsValidator::validateReturnStatement(const std::vector<ParameterInfo
       }
       return false;
     }
-    if (!validateTaskHandleReturnEscape(params, locals, stmt.args.front(), stmt)) {
+    if (!borrowChecker_.validateTaskHandleReturnEscape(params, locals, stmt.args.front(), stmt)) {
       return false;
     }
-    if (!validateNoLiveTaskHandlesAtReturn(stmt)) {
+    if (!borrowChecker_.validateNoLiveTaskHandlesAtReturn(stmt,
+                                                          currentValidationState_.borrowState)) {
       return false;
     }
     auto bindingTypeText = [](const BindingInfo &binding) {
@@ -443,7 +445,8 @@ bool SemanticsValidator::validateReturnStatement(const std::vector<ParameterInfo
     // A pointer to one of this definition's locals dangles once it returns.
     if (!currentValidationState_.context.definitionIsUnsafe) {
       std::string localPointerRoot;
-      if (resolveEscapingLocalPointerRoot(params, locals, returnExpr, localPointerRoot)) {
+      if (borrowChecker_.resolveEscapingLocalPointerRoot(
+              params, locals, returnExpr, localPointerRoot)) {
         return failReturnEscapeDiagnostic("pointer escapes via return (root: " + localPointerRoot +
                                           ")");
       }
@@ -452,7 +455,8 @@ bool SemanticsValidator::validateReturnStatement(const std::vector<ParameterInfo
     // Parameter Passing); returning it would hand out the caller's storage. Values that copy
     // trivially (scalars, strings, pointers, plain structs) are returned by copy.
     if (!expectedReferenceReturnTarget.has_value() &&
-        isOwningBorrowedParameter(params, returnExpr, namespacePrefix)) {
+        borrowChecker_.isOwningBorrowedParameter(
+            params, returnExpr, namespacePrefix, borrowReadContext())) {
       return failReturnEscapeDiagnostic(borrowedParameterEscapeMessage("return", returnExpr.name));
     }
     // A closure's `Reference<T>` parameter is valid only inside the call (a `locked` body); returning it by
@@ -468,7 +472,7 @@ bool SemanticsValidator::validateReturnStatement(const std::vector<ParameterInfo
     }
     // The payload binding of a `pick` on a sum somebody else owns stands for their storage too.
     if (!expectedReferenceReturnTarget.has_value() && returnExpr.kind == Expr::Kind::Name &&
-        currentValidationState_.lentPickPayloadBinders.count(returnExpr.name) > 0) {
+        currentValidationState_.borrowState.lentPickPayloadBinders.count(returnExpr.name) > 0) {
       return failReturnEscapeDiagnostic("borrowed pick payload escapes via return: " +
                                         returnExpr.name);
     }

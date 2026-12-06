@@ -47,10 +47,11 @@ bool SemanticsValidator::validateExpr(const std::vector<ParameterInfo> &params,
   std::optional<EffectScope> effectScope;
   if (expr.kind == Expr::Kind::Call && !expr.isBinding && !expr.transforms.empty()) {
     std::unordered_set<std::string> executionEffects;
-    if (!resolveExecutionEffects(expr, executionEffects)) {
+    if (!effectChecker_.resolveExecutionEffects(
+            expr, currentValidationState_.context.activeEffects, executionEffects)) {
       return false;
     }
-    effectScope.emplace(*this, std::move(executionEffects));
+    effectScope.emplace(currentValidationState_.context.activeEffects, std::move(executionEffects));
   }
   if (expr.kind == Expr::Kind::Literal) {
     if (expr.wideLiteral != Expr::WideLiteral::None) {
@@ -76,13 +77,9 @@ bool SemanticsValidator::validateExpr(const std::vector<ParameterInfo> &params,
   }
   if (expr.kind == Expr::Kind::Name) {
     if (isParam(params, expr.name) || locals.count(expr.name) > 0) {
-      if (currentValidationState_.movedBindings.count(expr.name) > 0) {
-        // The argument that moved the binding into a `move` parameter, validated again.
-        const auto site = currentValidationState_.moveArgumentSites.find(expr.name);
-        if (site == currentValidationState_.moveArgumentSites.end() ||
-            !site->second.matches(expr)) {
-          return failExprRootDiagnostic(useAfterMoveMessage(expr.name, params, locals));
-        }
+      if (borrowChecker_.movedAtOtherSite(expr.name, expr, currentValidationState_.borrowState)) {
+        return failExprRootDiagnostic(
+            borrowChecker_.useAfterMoveMessage(expr.name, params, locals, borrowReadContext()));
       }
       return true;
     }
@@ -116,7 +113,8 @@ bool SemanticsValidator::validateExpr(const std::vector<ParameterInfo> &params,
                                      &SemanticsValidator::validateResolvedCall};
     for (const Rule rule : Rules) {
       if ((this->*rule)(cc) == PhaseStatus::Done) {
-        return cc.result && checkBuiltinVectorMutation(params, locals, expr);
+        return cc.result &&
+               borrowChecker_.checkBuiltinVectorMutation(params, locals, expr, borrowContext());
       }
     }
   }

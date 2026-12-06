@@ -120,12 +120,12 @@ bool SemanticsValidator::validateExprBodyArguments(
   const size_t postMergeStartIndex = enclosingStatements == nullptr
                                          ? 0
                                          : std::min(statementIndex + 1, enclosingStatements->size());
-  BorrowEndScope borrowScope(*this,
-                             currentValidationState_.endedReferenceBorrows);
+  BorrowEndScope borrowScope(currentValidationState_.borrowState,
+                             currentValidationState_.borrowState.endedReferenceBorrows);
   for (size_t bodyIndex = 0; bodyIndex < expr.bodyArguments.size();
        ++bodyIndex) {
     const Expr &bodyExpr = expr.bodyArguments[bodyIndex];
-    BorrowContinuationScope continuationScope(currentValidationState_, &bodyExpr);
+    BorrowContinuationScope continuationScope(currentValidationState_.borrowState, &bodyExpr);
     continuationScope.push(&expr.bodyArguments, bodyIndex + 1);
     continuationScope.push(postMergeStatements, postMergeStartIndex);
     if (!validateStatement(params,
@@ -140,8 +140,11 @@ bool SemanticsValidator::validateExprBodyArguments(
                            bodyIndex)) {
       return false;
     }
-    expireReferenceBorrowsForRanges(
-        params, blockLocals, currentValidationState_.tailLivenessRanges);
+    borrowChecker_.expireReferenceBorrowsForRanges(
+        params,
+        blockLocals,
+        currentValidationState_.borrowState.tailLivenessRanges,
+        currentValidationState_.borrowState);
   }
   return true;
 }

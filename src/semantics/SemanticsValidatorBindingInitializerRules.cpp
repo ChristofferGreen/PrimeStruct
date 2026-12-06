@@ -56,11 +56,11 @@ PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) 
                                  !initializer.isMethodCall && !initializer.isFieldAccess &&
                                  isSimpleCallName(initializer, "move");
   if (initializer.kind == Expr::Kind::Call && isIfCall(initializer)) {
-    const auto taskHandlesBeforeIfPrecheck = currentValidationState_.taskHandles;
+    const auto taskHandlesBeforeIfPrecheck = currentValidationState_.borrowState.taskHandles;
     if (!validateIfExpr(params, locals, initializer)) {
       return ctx.done(false);
     }
-    currentValidationState_.taskHandles = taskHandlesBeforeIfPrecheck;
+    currentValidationState_.borrowState.taskHandles = taskHandlesBeforeIfPrecheck;
   }
   BindingInfo prevalidatedComparableInfo = info;
   if (!hasExplicitType || explicitAutoType) {
@@ -279,7 +279,8 @@ PhaseStatus SemanticsValidator::validateBindingInitializer(BindingContext &ctx) 
     }
     if (expectedType == "Task" && !info.typeTemplateArg.empty()) {
       BindingInfo initializerBindingInfo;
-      if (!inferTaskSpawnBinding(initializer, params, locals, initializerBindingInfo) ||
+      if (!borrowChecker_.inferTaskSpawnBinding(
+              initializer, params, locals, initializerBindingInfo) ||
           !errorTypesMatch(
               info.typeTemplateArg, initializerBindingInfo.typeTemplateArg, namespacePrefix)) {
         return ctx.done(failBindingDiagnostic(ctx, "binding initializer type mismatch"));

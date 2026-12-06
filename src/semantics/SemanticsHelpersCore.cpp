@@ -10,6 +10,16 @@ namespace primec::semantics {
 
 bool validateAlignTransform(const Transform &transform, const std::string &context, std::string &error);
 
+const BindingInfo *findParamBinding(const std::vector<ParameterInfo> &params,
+                                    const std::string &name) {
+  for (const auto &param : params) {
+    if (param.name == name) {
+      return &param.binding;
+    }
+  }
+  return nullptr;
+}
+
 const BindingInfo *findBinding(const std::vector<ParameterInfo> &params,
                                const std::unordered_map<std::string, BindingInfo> &locals,
                                const std::string &name) {
@@ -17,12 +27,7 @@ const BindingInfo *findBinding(const std::vector<ParameterInfo> &params,
   if (it != locals.end()) {
     return &it->second;
   }
-  for (const auto &param : params) {
-    if (param.name == name) {
-      return &param.binding;
-    }
-  }
-  return nullptr;
+  return findParamBinding(params, name);
 }
 
 bool isPointerExpr(const Expr &expr,

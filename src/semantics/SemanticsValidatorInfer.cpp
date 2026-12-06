@@ -50,7 +50,7 @@ ReturnKind SemanticsValidator::inferExprReturnKind(const Expr &expr,
     return memoIt->second.kind;
   }
   const ReturnKind inferred = [&]() {
-    SuppressTaskHandleRecordingScope suppressTasks(currentValidationState_);
+    SuppressTaskHandleRecordingScope suppressTasks(currentValidationState_.borrowState);
     return inferExprReturnKindImpl(expr, params, locals);
   }();
   inferExprReturnKindMemo_[memoKey] = ExprReturnKindMemoValue{inferred, localsRevision, fingerprint};
@@ -139,9 +139,9 @@ ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
     return ReturnKind::Float64;
   }
   if (expr.kind == Expr::Kind::Call) {
-    if (isTaskWaitExpr(expr)) {
+    if (borrowChecker_.isTaskWaitExpr(expr)) {
       BindingInfo waitBinding;
-      if (!inferTaskWaitBinding(expr, params, locals, waitBinding)) {
+      if (!borrowChecker_.inferTaskWaitBinding(expr, params, locals, waitBinding)) {
         return ReturnKind::Unknown;
       }
       const std::string waitTypeText = bindingTypeText(waitBinding);
@@ -149,7 +149,7 @@ ReturnKind SemanticsValidator::inferExprReturnKindImpl(const Expr &expr,
       if (kind != ReturnKind::Unknown) {
         return kind;
       }
-      return taskResultReturnKind(waitTypeText, expr.namespacePrefix);
+      return borrowChecker_.taskResultReturnKind(waitTypeText, expr.namespacePrefix);
     }
     if (expr.isFieldAccess) {
       auto resolveStructFieldKind = [&](const Expr &receiver, const std::string &fieldName) -> ReturnKind {

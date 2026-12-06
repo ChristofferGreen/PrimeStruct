@@ -21,7 +21,7 @@ struct ExprCallContext {
     result = value;
     return PhaseStatus::Done;
   }
-  std::optional<SemanticsValidator::EffectScope> effectScope{};
+  std::optional<EffectScope> effectScope{};
   bool hasVectorHelperCallResolution{};
   std::string vectorHelperCallResolvedPath{};
   size_t vectorHelperCallReceiverIndex{};

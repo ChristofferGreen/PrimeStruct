@@ -33,7 +33,9 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
       };
   // The binding a live view or reference holds on `root`, named as the sink so the user can find what to end.
   auto failBorrowedByLiveSink = [&](const std::string &root) -> bool {
-    return failBorrowedBindingDiagnostic(root, activeBorrowSinkOf(params, locals, root, "", false));
+    return failBorrowedBindingDiagnostic(
+        root,
+        borrowChecker_.activeBorrowSinkOf(params, locals, root, "", false, borrowReadContext()));
   };
   auto isMutableBinding = [&](const std::string &name) -> bool {
     if (const BindingInfo *paramBinding = findParamBinding(params, name)) {
@@ -106,7 +108,10 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
 
   auto hasActiveBorrowForBinding =
       [&](const std::string &name, const std::string &ignoreBorrowName = std::string()) -> bool {
-    return !activeBorrowSinkOf(params, locals, name, ignoreBorrowName, false).empty();
+    return !borrowChecker_
+                .activeBorrowSinkOf(
+                    params, locals, name, ignoreBorrowName, false, borrowReadContext())
+                .empty();
   };
   auto findNamedBinding = [&](const std::string &name) -> const BindingInfo * {
     if (const BindingInfo *paramBinding = findParamBinding(params, name)) {
@@ -489,17 +494,20 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
       return failBorrowedByLiveSink(target.name);
     }
     // A pointer to the binding that is used later would dangle once the value is moved away.
-    if (const std::string pointerSink = activeBorrowSinkOf(params, locals, target.name, "", true);
+    if (const std::string pointerSink = borrowChecker_.activeBorrowSinkOf(
+            params, locals, target.name, "", true, borrowReadContext());
         !pointerSink.empty()) {
       return failBorrowedBindingDiagnostic(target.name, pointerSink);
     }
-    if (currentValidationState_.lentPickPayloadBinders.count(target.name) > 0) {
+    if (currentValidationState_.borrowState.lentPickPayloadBinders.count(target.name) > 0) {
       return failMutationBorrowDiagnostic("borrowed pick payload cannot be moved: " + target.name);
     }
-    if (movedAtOtherSite(target.name, target)) {
-      return failMutationBorrowDiagnostic(useAfterMoveMessage(target.name, params, locals));
+    if (borrowChecker_.movedAtOtherSite(target.name, target, currentValidationState_.borrowState)) {
+      return failMutationBorrowDiagnostic(
+          borrowChecker_.useAfterMoveMessage(target.name, params, locals, borrowReadContext()));
     }
-    return recordMovedBinding(target, target.name);
+    return borrowChecker_.recordMovedBinding(
+        target, target.name, currentValidationState_.borrowState);
   }
 
   if (isAssignCall(expr)) {
@@ -929,25 +937,32 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
         }
         if (!pointerBorrowRoot.empty() &&
             hasActiveBorrowForBinding(pointerBorrowRoot, ignoreBorrowName) &&
-            hasActiveBorrowAfterCurrentPointerWrite(
-                params, locals, expr, pointerBorrowRoot, ignoreBorrowName)) {
+            borrowChecker_.hasActiveBorrowAfterCurrentPointerWrite(
+                params, locals, expr, pointerBorrowRoot, ignoreBorrowName, borrowReadContext())) {
           const std::string borrowSink =
               !ignoreBorrowName.empty() ? ignoreBorrowName : pointerBorrowRoot;
           return failBorrowedBindingDiagnostic(pointerBorrowRoot, borrowSink);
         }
+        auto checkReferenceEscape = [&](const std::string &sinkName) {
+          if (currentValidationState_.context.definitionIsUnsafe) {
+            return borrowChecker_.isUnsafeReferenceExpr(params, locals, expr.args[1]) &&
+                   borrowChecker_.reportReferenceAssignmentEscape(
+                       params, locals, sinkName, expr.args[1], true);
+          }
+          return borrowChecker_.reportReferenceAssignmentEscape(
+              params, locals, sinkName, expr.args[1], false);
+        };
         std::string escapeSink;
         bool hasEscapeSink = false;
         if (pointerExpr.kind == Expr::Kind::Name) {
-          hasEscapeSink =
-              resolveReferenceEscapeSink(params, locals, pointerExpr.name,
-                                         escapeSink);
+          hasEscapeSink = borrowChecker_.resolveReferenceEscapeSink(
+              params, locals, pointerExpr.name, escapeSink);
         }
         if (!hasEscapeSink) {
           std::string locationRootName;
           if (resolveLocationRootBindingName(pointerExpr, locationRootName)) {
-            hasEscapeSink =
-                resolveReferenceEscapeSink(params, locals, locationRootName,
-                                           escapeSink);
+            hasEscapeSink = borrowChecker_.resolveReferenceEscapeSink(
+                params, locals, locationRootName, escapeSink);
           }
         }
         if (!hasEscapeSink && !pointerBorrowRoot.empty()) {
@@ -958,16 +973,7 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
             escapeSink = pointerBorrowRoot;
           }
         }
-        if (currentValidationState_.context.definitionIsUnsafe) {
-          if (isUnsafeReferenceExpr(params, locals, expr.args[1]) &&
-              hasEscapeSink &&
-              reportReferenceAssignmentEscape(params, locals, escapeSink,
-                                              expr.args[1])) {
-            return false;
-          }
-        } else if (hasEscapeSink &&
-                   reportReferenceAssignmentEscape(params, locals, escapeSink,
-                                                   expr.args[1])) {
+        if (hasEscapeSink && checkReferenceEscape(escapeSink)) {
           return false;
         }
         if (!validateExpr(params, locals, pointerExpr)) {
@@ -980,23 +986,22 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
     }
     if (targetIsName) {
       std::string escapeSink;
-      if (resolveReferenceEscapeSink(params, locals, target.name, escapeSink)) {
-        if (currentValidationState_.context.definitionIsUnsafe) {
-          if (isUnsafeReferenceExpr(params, locals, expr.args[1]) &&
-              reportReferenceAssignmentEscape(params, locals, escapeSink,
-                                              expr.args[1])) {
-            return false;
-          }
-        } else if (reportReferenceAssignmentEscape(params, locals, escapeSink,
-                                                   expr.args[1])) {
+      if (borrowChecker_.resolveReferenceEscapeSink(params, locals, target.name, escapeSink)) {
+        const bool isUnsafe = currentValidationState_.context.definitionIsUnsafe;
+        if ((!isUnsafe || borrowChecker_.isUnsafeReferenceExpr(params, locals, expr.args[1])) &&
+            borrowChecker_.reportReferenceAssignmentEscape(
+                params, locals, escapeSink, expr.args[1], isUnsafe)) {
           return false;
         }
       }
     }
-    if (reportAssignmentValueEscape(params, locals, expr)) {
+    if (borrowChecker_.reportAssignmentValueEscape(params, locals, expr, borrowReadContext())) {
       return false;
     }
-    if (failIfMoveOnlyCopy(expr, expr.args[1], params, locals)) { return false; }
+    if (borrowChecker_.failIfMoveOnlyCopy(
+            expr, expr.args[1], params, locals, borrowReadContext())) {
+      return false;
+    }
     auto validateAssignedMapConstructorValue = [&]() -> bool {
       if (!targetIsName || expr.args[1].kind != Expr::Kind::Call ||
           expr.args[1].args.empty() || expr.args[1].args.size() % 2 != 0) {
@@ -1118,7 +1123,7 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
       return false;
     }
     if (targetIsName) {
-      currentValidationState_.movedBindings.erase(target.name);
+      currentValidationState_.borrowState.movedBindings.erase(target.name);
     }
     return true;
   }
@@ -1168,8 +1173,8 @@ bool SemanticsValidator::validateExprMutationBorrowBuiltins(
       }
       if (!pointerBorrowRoot.empty() &&
           hasActiveBorrowForBinding(pointerBorrowRoot, ignoreBorrowName) &&
-          hasActiveBorrowAfterCurrentPointerWrite(
-              params, locals, expr, pointerBorrowRoot, ignoreBorrowName)) {
+          borrowChecker_.hasActiveBorrowAfterCurrentPointerWrite(
+              params, locals, expr, pointerBorrowRoot, ignoreBorrowName, borrowReadContext())) {
         const std::string borrowSink =
             !ignoreBorrowName.empty() ? ignoreBorrowName : pointerBorrowRoot;
         return failBorrowedBindingDiagnostic(pointerBorrowRoot, borrowSink);

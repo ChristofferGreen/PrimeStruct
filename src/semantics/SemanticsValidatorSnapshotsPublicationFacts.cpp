@@ -279,7 +279,7 @@ void SemanticsValidator::collectPilotRoutingSemanticProductFacts() {
   collectDirectCallExpr = [&](const std::string &scopePath, const Expr &expr) {
     if (expr.kind == Expr::Kind::Call && !expr.isMethodCall) {
       std::string resolvedPath;
-      if (isTaskWaitExpr(expr)) {
+      if (borrowChecker_.isTaskWaitExpr(expr)) {
         resolvedPath = "/task/wait";
       } else {
         resolvedPath = preferredCollectionHelperResolvedPath(expr);

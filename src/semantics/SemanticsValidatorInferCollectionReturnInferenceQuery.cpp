@@ -267,9 +267,9 @@ bool SemanticsValidator::inferQueryExprTypeText(const Expr &expr,
     if (isSimpleCallName(candidate, "move") && candidate.args.size() == 1) {
       return inferExprTypeText(candidate.args.front(), currentTypeTextOut);
     }
-    if (isTaskWaitExpr(candidate)) {
+    if (borrowChecker_.isTaskWaitExpr(candidate)) {
       BindingInfo waitBinding;
-      if (!inferTaskWaitBinding(candidate, params, locals, waitBinding)) {
+      if (!borrowChecker_.inferTaskWaitBinding(candidate, params, locals, waitBinding)) {
         return false;
       }
       currentTypeTextOut = bindingTypeText(waitBinding);

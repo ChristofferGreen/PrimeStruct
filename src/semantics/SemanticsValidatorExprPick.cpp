@@ -394,12 +394,13 @@ bool SemanticsValidator::validatePickExpr(
   bool sawNonString = false;
   // Moves are tracked per arm: each arm starts from the state before the `pick`, a payload binding's move
   // state ends with its arm, and after the `pick` a binding is moved when an arm moved it.
-  const std::unordered_set<std::string> movedBefore = currentValidationState_.movedBindings;
+  const std::unordered_set<std::string> movedBefore =
+      currentValidationState_.borrowState.movedBindings;
   std::unordered_set<std::string> movedAfter;
   for (const PickArm &arm : arms) {
-    currentValidationState_.movedBindings = movedBefore;
+    currentValidationState_.borrowState.movedBindings = movedBefore;
     if (arm.hasPayloadBinder) {
-      currentValidationState_.movedBindings.erase(arm.binderName);
+      currentValidationState_.borrowState.movedBindings.erase(arm.binderName);
     }
     std::unordered_map<std::string, BindingInfo> branchLocals = locals;
     if (arm.hasPayloadBinder &&
@@ -413,12 +414,14 @@ bool SemanticsValidator::validatePickExpr(
     PickPayloadOwner payloadOwner = PickPayloadOwner::Untracked;
     if (arm.hasPayloadBinder) {
       const BindingInfo payloadBinding = payloadBindingForVariant(*arm.variant, targetIsMutable);
-      payloadOwner = pickPayloadOwner(params, locals, target, payloadBinding, expr.namespacePrefix);
+      payloadOwner = borrowChecker_.pickPayloadOwner(
+          params, locals, target, payloadBinding, expr.namespacePrefix, borrowReadContext());
       insertLocalBinding(branchLocals, arm.binderName, payloadBinding);
     }
-    LentPickPayloadScope lentPayloadScope(currentValidationState_.lentPickPayloadBinders,
-                                          arm.binderName,
-                                          payloadOwner == PickPayloadOwner::Lent);
+    LentPickPayloadScope lentPayloadScope(
+        currentValidationState_.borrowState.lentPickPayloadBinders,
+        arm.binderName,
+        payloadOwner == PickPayloadOwner::Lent);
 
     const Expr *valueExpr = nullptr;
     bool sawReturn = false;
@@ -477,13 +480,13 @@ bool SemanticsValidator::validatePickExpr(
     if (arm.hasPayloadBinder) {
       // Moving the payload out leaves the sum that owned it without a value.
       if (payloadOwner == PickPayloadOwner::Binding &&
-          currentValidationState_.movedBindings.count(arm.binderName) > 0) {
-        recordMovedBinding(target, target.name);
+          currentValidationState_.borrowState.movedBindings.count(arm.binderName) > 0) {
+        borrowChecker_.recordMovedBinding(target, target.name, currentValidationState_.borrowState);
       }
-      currentValidationState_.movedBindings.erase(arm.binderName);
+      currentValidationState_.borrowState.movedBindings.erase(arm.binderName);
     }
-    movedAfter.insert(currentValidationState_.movedBindings.begin(),
-                      currentValidationState_.movedBindings.end());
+    movedAfter.insert(currentValidationState_.borrowState.movedBindings.begin(),
+                      currentValidationState_.borrowState.movedBindings.end());
     ReturnKind armKind = inferExprReturnKind(*valueExpr, params, branchLocals);
     // A field or an element that holds a vector or a struct is an aggregate like the constructor, call or
     // local of another arm.
@@ -933,7 +936,8 @@ bool SemanticsValidator::validatePickStatement(
           : std::min(statementIndex + 1, enclosingStatements->size());
   // Moves are tracked per arm: each arm starts from the state before the `pick`, a payload binding's move
   // state ends with its arm, and after the `pick` a binding is moved when an arm that falls through moved it.
-  const std::unordered_set<std::string> movedBefore = currentValidationState_.movedBindings;
+  const std::unordered_set<std::string> movedBefore =
+      currentValidationState_.borrowState.movedBindings;
   std::unordered_set<std::string> movedAfter;
   bool anyArmFallsThrough = false;
   for (const Expr &arm : stmt.bodyArguments) {
@@ -942,28 +946,30 @@ bool SemanticsValidator::validatePickStatement(
     if (variant == nullptr || (variant->hasPayload && !payloadArm)) {
       continue;
     }
-    currentValidationState_.movedBindings = movedBefore;
+    currentValidationState_.borrowState.movedBindings = movedBefore;
     if (payloadArm) {
-      currentValidationState_.movedBindings.erase(arm.args.front().name);
+      currentValidationState_.borrowState.movedBindings.erase(arm.args.front().name);
     }
     std::unordered_map<std::string, BindingInfo> branchLocals = locals;
     PickPayloadOwner payloadOwner = PickPayloadOwner::Untracked;
     if (payloadArm) {
       const BindingInfo payloadBinding = payloadBindingForVariant(*variant, targetIsMutable);
-      payloadOwner =
-          pickPayloadOwner(params, locals, stmt.args.front(), payloadBinding, namespacePrefix);
+      payloadOwner = borrowChecker_.pickPayloadOwner(
+          params, locals, stmt.args.front(), payloadBinding, namespacePrefix, borrowReadContext());
       insertLocalBinding(branchLocals, arm.args.front().name, payloadBinding);
     }
-    LentPickPayloadScope lentPayloadScope(currentValidationState_.lentPickPayloadBinders,
-                                          payloadArm ? arm.args.front().name : std::string(),
-                                          payloadOwner == PickPayloadOwner::Lent);
+    LentPickPayloadScope lentPayloadScope(
+        currentValidationState_.borrowState.lentPickPayloadBinders,
+        payloadArm ? arm.args.front().name : std::string(),
+        payloadOwner == PickPayloadOwner::Lent);
 
-    BorrowEndScope borrowScope(*this, currentValidationState_.endedReferenceBorrows);
+    BorrowEndScope borrowScope(currentValidationState_.borrowState,
+                               currentValidationState_.borrowState.endedReferenceBorrows);
     const std::vector<const Expr *> bodyExprs = pickArmBodyExprs(arm);
     const std::vector<Expr> *bodyRange = pickArmBodyRange(arm);
     for (size_t bodyIndex = 0; bodyIndex < bodyExprs.size(); ++bodyIndex) {
       const Expr &bodyExpr = *bodyExprs[bodyIndex];
-      BorrowContinuationScope continuationScope(currentValidationState_, &bodyExpr);
+      BorrowContinuationScope continuationScope(currentValidationState_.borrowState, &bodyExpr);
       if (bodyRange != nullptr) {
         continuationScope.push(bodyRange, bodyIndex + 1);
       }
@@ -980,26 +986,31 @@ bool SemanticsValidator::validatePickStatement(
                              bodyIndex)) {
         return false;
       }
-      expireReferenceBorrowsForRanges(
-          params, branchLocals, currentValidationState_.tailLivenessRanges);
+      borrowChecker_.expireReferenceBorrowsForRanges(
+          params,
+          branchLocals,
+          currentValidationState_.borrowState.tailLivenessRanges,
+          currentValidationState_.borrowState);
     }
     if (payloadArm) {
       // Moving the payload out leaves the sum that owned it without a value.
       if (payloadOwner == PickPayloadOwner::Binding &&
-          currentValidationState_.movedBindings.count(arm.args.front().name) > 0) {
-        recordMovedBinding(stmt.args.front(), stmt.args.front().name);
+          currentValidationState_.borrowState.movedBindings.count(arm.args.front().name) > 0) {
+        borrowChecker_.recordMovedBinding(
+            stmt.args.front(), stmt.args.front().name, currentValidationState_.borrowState);
       }
-      currentValidationState_.movedBindings.erase(arm.args.front().name);
+      currentValidationState_.borrowState.movedBindings.erase(arm.args.front().name);
     }
     const bool endsWithReturn = !bodyExprs.empty() && bodyExprs.back()->kind == Expr::Kind::Call &&
                                 !bodyExprs.back()->isBinding && bodyExprs.back()->name == "return";
     if (!endsWithReturn) {
       anyArmFallsThrough = true;
-      movedAfter.insert(currentValidationState_.movedBindings.begin(),
-                        currentValidationState_.movedBindings.end());
+      movedAfter.insert(currentValidationState_.borrowState.movedBindings.begin(),
+                        currentValidationState_.borrowState.movedBindings.end());
     }
   }
-  currentValidationState_.movedBindings = anyArmFallsThrough ? std::move(movedAfter) : movedBefore;
+  currentValidationState_.borrowState.movedBindings =
+      anyArmFallsThrough ? std::move(movedAfter) : movedBefore;
   return true;
 }
 

@@ -16,6 +16,8 @@
 #include <utility>
 #include <vector>
 
+#include "BorrowChecker.h"
+#include "EffectChecker.h"
 #include "primec/testing/EffectInference.h"
 #include "ReferenceParameterEffects.h"
 #include "SemanticPublicationSurface.h"
@@ -85,7 +87,7 @@ public:
   // The demands and call edges seen while validating (merged from the definition workers), and the effect set
   // inferred from them for every definition (see EffectInference.h).
   const EffectDemandGraph &effectDemands() const {
-    return effectDemands_;
+    return effectChecker_.effectDemands();
   }
   InferredEffects inferredEffects() const;
   const std::set<std::string> &operatorRewriteDemand() const {
@@ -128,17 +130,6 @@ private:
   #include "SemanticsValidatorPrivateExprInference.h"
   #include "SemanticsValidatorPrivateStatements.h"
 
-  struct EffectScope {
-    SemanticsValidator &validator;
-    std::unordered_set<std::string> previous;
-    EffectScope(SemanticsValidator &validatorIn, std::unordered_set<std::string> nextIn)
-        : validator(validatorIn), previous(std::move(validatorIn.currentValidationState_.context.activeEffects)) {
-      validator.currentValidationState_.context.activeEffects = std::move(nextIn);
-    }
-    ~EffectScope() {
-      validator.currentValidationState_.context.activeEffects = std::move(previous);
-    }
-  };
   struct ValidationStateScope {
     SemanticsValidator &validator;
     ValidationState previous;
@@ -205,28 +196,6 @@ private:
       validator.currentValidationState_.context.onError = std::move(previous);
     }
   };
-  struct MovedScope {
-    SemanticsValidator &validator;
-    std::unordered_set<std::string> previous;
-    MovedScope(SemanticsValidator &validatorIn, std::unordered_set<std::string> nextIn)
-        : validator(validatorIn), previous(std::move(validatorIn.currentValidationState_.movedBindings)) {
-      validator.currentValidationState_.movedBindings = std::move(nextIn);
-    }
-    ~MovedScope() {
-      validator.currentValidationState_.movedBindings = std::move(previous);
-    }
-  };
-  struct BorrowEndScope {
-    SemanticsValidator &validator;
-    std::unordered_set<std::string> previous;
-    BorrowEndScope(SemanticsValidator &validatorIn, std::unordered_set<std::string> nextIn)
-        : validator(validatorIn), previous(std::move(validatorIn.currentValidationState_.endedReferenceBorrows)) {
-      validator.currentValidationState_.endedReferenceBorrows = std::move(nextIn);
-    }
-    ~BorrowEndScope() {
-      validator.currentValidationState_.endedReferenceBorrows = std::move(previous);
-    }
-  };
   struct LocalBindingScope {
     SemanticsValidator &validator;
     std::unordered_map<std::string, BindingInfo> &locals;
@@ -242,8 +211,7 @@ private:
         erasedAny = locals.erase(*it) > 0 || erasedAny;
         // A binding that goes out of scope takes its moved state with it: a later binding of the same name in a
         // sibling scope is a new local, not the one that was moved.
-        validator.currentValidationState_.movedBindings.erase(*it);
-        validator.currentValidationState_.moveArgumentSites.erase(*it);
+        BorrowChecker::forgetMovedBinding(*it, validator.currentValidationState_.borrowState);
       }
       if (erasedAny) {
         validator.bumpLocalBindingMemoRevision(&locals);
@@ -532,8 +500,6 @@ private:
   bool allowRecursiveReturnInference_ = true;
   bool deferUnknownReturnInferenceErrors_ = false;
 
-  std::unordered_set<std::string> defaultEffectSet_;
-  std::unordered_set<std::string> entryDefaultEffectSet_;
   std::unordered_map<std::string, const Definition *> defMap_;
   mutable std::vector<std::pair<std::string, size_t>> definitionPathIndex_;
   mutable size_t definitionPathIndexSize_ = static_cast<size_t>(-1);
@@ -554,7 +520,11 @@ private:
       [this](const std::string &structTypeText,
              const std::string &namespacePrefix,
              const std::vector<std::string> &fields) {
-        return fieldChainOwnsContainer(structTypeText, namespacePrefix, fields);
+        return borrowChecker_.fieldChainOwnsContainer(
+            structTypeText,
+            namespacePrefix,
+            fields,
+            currentValidationState_.context.definitionPath);
       }};
   // Lazily-built, sorted union of paramsByDef_ keys and program_.definitions
   // fullPaths, used by hasDefinitionFamilyPath() to answer prefix-existence
@@ -591,7 +561,6 @@ private:
   std::unordered_set<std::string> ambiguousSpecializationBasePaths_;
   ValidationState currentValidationState_;
   VectorElementPlaceSites vectorElementPlaceSites_;
-  std::unordered_set<std::string> everyEffectName_;
   std::unordered_set<std::string> inferenceStack_;
   std::unordered_set<std::string> returnBindingInferenceStack_;
   // inside a CallSnapshotMemoScope (AST stable) the result of
@@ -675,7 +644,6 @@ private:
   // and the check behaves exactly as before.
   const std::unordered_set<std::string> *lazyStdlibModuleKeys_ = nullptr;
   std::set<std::string> operatorRewriteDemand_;
-  EffectDemandGraph effectDemands_;
   std::string entryArgsName_;
   bool allowEntryArgStringUse_ = false;
   const Expr *currentExprContext_ = nullptr;
@@ -690,6 +658,33 @@ private:
   std::unordered_map<StructFieldReturnKindMemoKey, ReturnKind, StructFieldReturnKindMemoKeyHash>
       structFieldReturnKindMemo_;
   mutable CallTargetResolutionScratch callTargetResolutionScratch_;
+  EffectChecker effectChecker_;
+  BorrowChecker borrowChecker_;
+
+  EffectCallerContext effectCallerContext() const {
+    return EffectCallerContext{
+        currentValidationState_.context.activeEffects,
+        currentValidationState_.context.definitionPath,
+        currentDefinitionContext_,
+        currentExecutionContext_,
+    };
+  }
+  BorrowContext borrowContext() {
+    return BorrowContext{
+        currentValidationState_.borrowState,
+        currentValidationState_.context.definitionPath,
+        currentValidationState_.context.definitionIsUnsafe,
+        currentDefinitionContext_,
+    };
+  }
+  BorrowReadContext borrowReadContext() const {
+    return BorrowReadContext{
+        currentValidationState_.borrowState,
+        currentValidationState_.context.definitionPath,
+        currentValidationState_.context.definitionIsUnsafe,
+        currentDefinitionContext_,
+    };
+  }
 
   // TODO-5382: memo for inferCallSnapshotData during semantic-product
   // publication. The AST is stable in that phase, so the answer is a pure

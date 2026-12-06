@@ -413,7 +413,7 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
     if (paramIndex == packedParamIndex || arg == nullptr || arg == param.defaultExpr || !param.binding.isCopy) {
       continue;
     }
-    if (failIfMoveOnlyCopy(*arg, *arg, params, locals)) {
+    if (borrowChecker_.failIfMoveOnlyCopy(*arg, *arg, params, locals, borrowReadContext())) {
       return false;
     }
   }
@@ -427,19 +427,23 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
         currentValidationState_.context.definitionIsUnsafe) {
       continue;
     }
-    if (isOwningBorrowedParameter(params, *arg, expr.namespacePrefix)) {
+    if (borrowChecker_.isOwningBorrowedParameter(
+            params, *arg, expr.namespacePrefix, borrowReadContext())) {
       return failResolvedCallArgumentDiagnostic("borrowed parameter cannot be moved: " + arg->name);
     }
-    if (currentValidationState_.lentPickPayloadBinders.count(arg->name) > 0) {
+    if (currentValidationState_.borrowState.lentPickPayloadBinders.count(arg->name) > 0) {
       return failResolvedCallArgumentDiagnostic("borrowed pick payload cannot be moved: " +
                                                 arg->name);
     }
     const BindingInfo *binding = bindingForName(arg->name);
-    if (binding == nullptr || !bindingOwnsResources(*binding, expr.namespacePrefix)) {
+    if (binding == nullptr ||
+        !borrowChecker_.bindingOwnsResources(
+            *binding, expr.namespacePrefix, currentValidationState_.context.definitionPath)) {
       continue;
     }
     // A reference, view or pointer to the argument that is used after the call would dangle once the callee owns it.
-    if (const std::string sink = activeBorrowSinkOf(params, locals, arg->name, "", true);
+    if (const std::string sink = borrowChecker_.activeBorrowSinkOf(
+            params, locals, arg->name, "", true, borrowReadContext());
         !sink.empty()) {
       return failResolvedCallArgumentDiagnostic("borrowed binding: " + arg->name +
                                                 " (root: " + arg->name + ", sink: " + sink + ")");
@@ -452,15 +456,16 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
                                                   arg->name + ", sink: " + param.name + ")");
       }
     }
-    auto &moveSites = currentValidationState_.moveArgumentSites;
-    if (currentValidationState_.movedBindings.count(arg->name) > 0) {
+    auto &moveSites = currentValidationState_.borrowState.moveArgumentSites;
+    if (currentValidationState_.borrowState.movedBindings.count(arg->name) > 0) {
       const auto site = moveSites.find(arg->name);
       if (site != moveSites.end() && site->second.matches(*arg)) {
         continue;
       }
-      return failResolvedCallArgumentDiagnostic(useAfterMoveMessage(arg->name, params, locals));
+      return failResolvedCallArgumentDiagnostic(
+          borrowChecker_.useAfterMoveMessage(arg->name, params, locals, borrowReadContext()));
     }
-    recordMovedBinding(*arg, arg->name);
+    borrowChecker_.recordMovedBinding(*arg, arg->name, currentValidationState_.borrowState);
   }
 
   // A pointer to a local handed to a `move`/`copy` parameter can be stored into a place the same
@@ -472,7 +477,7 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
       std::string localPointerRoot;
       if (paramIndex == packedParamIndex || arg == nullptr || arg == param.defaultExpr ||
           (!param.binding.isMove && !param.binding.isCopy) ||
-          !resolveEscapingLocalPointerRoot(params, locals, *arg, localPointerRoot)) {
+          !borrowChecker_.resolveEscapingLocalPointerRoot(params, locals, *arg, localPointerRoot)) {
         continue;
       }
       for (size_t sinkIndex = 0; sinkIndex < calleeParams.size(); ++sinkIndex) {
@@ -483,7 +488,8 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
         const bool sinkWritable = isMutableBorrowParam(sinkParam) || sinkParam.name == "this";
         if (sinkIndex == paramIndex || sinkIndex == packedParamIndex || sinkArg == nullptr ||
             !sinkWritable ||
-            !resolveOutlivingLocalSink(params, locals, *sinkArg, localPointerRoot, true, sink)) {
+            !borrowChecker_.resolveOutlivingLocalSink(
+                params, locals, *sinkArg, localPointerRoot, true, sink)) {
           continue;
         }
         std::string callee = *context.diagnosticResolved;
@@ -624,7 +630,8 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
         rootName = aliasBinding->referenceRoot;
       }
     }
-    const std::string view = liveContainerViewOf(params, locals, rootName);
+    const std::string view =
+        borrowChecker_.liveContainerViewOf(params, locals, rootName, borrowReadContext());
     if (!view.empty()) {
       return failResolvedCallArgumentDiagnostic("borrowed binding: " + rootName +
                                                 " (root: " + rootName + ", sink: " + view + ")");
@@ -665,7 +672,7 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
           continue;
         }
         for (const Expr *arg : packedArgs) {
-          if (!arg || !isUnsafeReferenceExpr(params, locals, *arg)) {
+          if (!arg || !borrowChecker_.isUnsafeReferenceExpr(params, locals, *arg)) {
             continue;
           }
           return failResolvedCallArgumentDiagnostic(
@@ -686,7 +693,7 @@ bool SemanticsValidator::validateExprResolvedCallArguments(
       if (!isReferenceTypeText(param.binding.typeName, expectedTypeText)) {
         continue;
       }
-      if (!isUnsafeReferenceExpr(params, locals, *arg)) {
+      if (!borrowChecker_.isUnsafeReferenceExpr(params, locals, *arg)) {
         continue;
       }
       return failResolvedCallArgumentDiagnostic(

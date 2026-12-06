@@ -230,6 +230,8 @@ bool isSoaVectorStructElementType(const std::string &typeArg,
                                   const std::unordered_set<std::string> &structTypes,
                                   const std::unordered_map<std::string, std::string> &importAliases);
 bool isAssignCall(const Expr &expr);
+const BindingInfo *findParamBinding(const std::vector<ParameterInfo> &params,
+                                    const std::string &name);
 const BindingInfo *findBinding(const std::vector<ParameterInfo> &params,
                                const std::unordered_map<std::string, BindingInfo> &locals,
                                const std::string &name);

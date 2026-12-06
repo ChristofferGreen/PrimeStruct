@@ -53,7 +53,8 @@ PhaseStatus SemanticsValidator::classifyReferenceInitializer(BindingReferenceCon
       return ctx.done(st.done(failBindingDiagnostic(st, "Reference binding requires borrow root")));
     }
     if (resolvedStandaloneRoot && !borrowRoot.empty()) {
-      if (hasBorrowConflictForRoot(ctx, borrowRoot, info.isMutable)) {
+      if (borrowChecker_.hasBorrowConflictForRoot(
+              ctx.params, locals, borrowRoot, info.isMutable, borrowReadContext())) {
         return ctx.done(st.done(failBindingDiagnostic(st,
                                                       "borrow conflict: " + borrowRoot +
                                                           " (root: " + borrowRoot +
@@ -111,30 +112,8 @@ PhaseStatus SemanticsValidator::bindReferenceRoot(BindingReferenceContext &ctx) 
   if (!resolveBorrowRootExpr(ctx, target, borrowRoot) || borrowRoot.empty()) {
     return ctx.done(st.done(failBindingDiagnostic(st, "Reference bindings require location(...)")));
   }
-  bool sawMutableBorrow = false;
-  bool sawImmutableBorrow = false;
-  auto observeBorrow = [&](const std::string &bindingName, const BindingInfo &binding) {
-    if (currentValidationState_.endedReferenceBorrows.count(bindingName) > 0) {
-      return;
-    }
-    const std::string root = referenceRootForBorrowBinding(bindingName, binding);
-    if (root.empty() || root != borrowRoot) {
-      return;
-    }
-    if (binding.isMutable) {
-      sawMutableBorrow = true;
-    } else {
-      sawImmutableBorrow = true;
-    }
-  };
-  for (const auto &param : params) {
-    observeBorrow(param.name, param.binding);
-  }
-  for (const auto &entry : locals) {
-    observeBorrow(entry.first, entry.second);
-  }
-  const bool conflict =
-      info.isMutable ? (sawMutableBorrow || sawImmutableBorrow) : sawMutableBorrow;
+  const bool conflict = borrowChecker_.hasBorrowConflictForRoot(
+      params, locals, borrowRoot, info.isMutable, borrowReadContext());
   if (conflict && !currentValidationState_.context.definitionIsUnsafe) {
     return ctx.done(st.done(failBindingDiagnostic(st,
                                                   "borrow conflict: " + borrowRoot + " (root: " +

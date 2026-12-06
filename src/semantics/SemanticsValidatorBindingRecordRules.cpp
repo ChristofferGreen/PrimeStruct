@@ -32,35 +32,6 @@ PhaseStatus SemanticsValidator::recordSoaFieldViewBinding(BindingContext &ctx) {
     }
   }
   if (isSoaFieldViewBindingType(fieldViewBinding) || isStandaloneSoaFieldViewInitializer(ctx)) {
-    auto hasBorrowConflictForRoot = [&](const std::string &borrowRoot,
-                                        bool requestMutable) -> bool {
-      if (borrowRoot.empty() || currentValidationState_.context.definitionIsUnsafe) {
-        return false;
-      }
-      bool sawMutableBorrow = false;
-      bool sawImmutableBorrow = false;
-      auto observeBorrow = [&](const std::string &bindingName, const BindingInfo &binding) {
-        if (currentValidationState_.endedReferenceBorrows.count(bindingName) > 0) {
-          return;
-        }
-        const std::string root = referenceRootForBorrowBinding(bindingName, binding);
-        if (root.empty() || root != borrowRoot) {
-          return;
-        }
-        if (binding.isMutable) {
-          sawMutableBorrow = true;
-        } else {
-          sawImmutableBorrow = true;
-        }
-      };
-      for (const auto &param : params) {
-        observeBorrow(param.name, param.binding);
-      }
-      for (const auto &entry : locals) {
-        observeBorrow(entry.first, entry.second);
-      }
-      return requestMutable ? (sawMutableBorrow || sawImmutableBorrow) : sawMutableBorrow;
-    };
     auto isMutableRootBinding = [&](const std::string &borrowRoot) -> bool {
       if (borrowRoot.empty()) {
         return false;
@@ -272,7 +243,8 @@ PhaseStatus SemanticsValidator::recordSoaFieldViewBinding(BindingContext &ctx) {
         borrowRoot.empty()) {
       return ctx.done(failBindingDiagnostic(ctx, "field-view binding requires borrow root"));
     }
-    if (hasBorrowConflictForRoot(borrowRoot, info.isMutable)) {
+    if (borrowChecker_.hasBorrowConflictForRoot(
+            params, locals, borrowRoot, info.isMutable, borrowReadContext())) {
       return ctx.done(failBindingDiagnostic(ctx,
                                             "borrow conflict: " + borrowRoot + " (root: " +
                                                 borrowRoot + ", sink: " + stmt.name + ")"));

@@ -521,50 +521,6 @@ bool SemanticsValidator::isStandaloneRefCall(BindingReferenceContext &ctx, const
   return isSimpleCallName(expr, "ref") || resolvedCanonicalRefLike || resolvedExperimentalRefLike;
 }
 
-bool SemanticsValidator::hasBorrowConflictForRoot(BindingReferenceContext &ctx,
-                                                  const std::string &borrowRoot,
-                                                  bool requestMutable) {
-  const std::vector<ParameterInfo> &params = ctx.params;
-  std::unordered_map<std::string, BindingInfo> &locals = ctx.locals;
-
-  if (borrowRoot.empty() || currentValidationState_.context.definitionIsUnsafe) {
-    return false;
-  }
-  bool sawMutableBorrow = false;
-  bool sawImmutableBorrow = false;
-  auto referenceRootForBorrowBinding = [&](const std::string &bindingName,
-                                           const BindingInfo &binding) -> std::string {
-    if (!isBorrowTrackedBindingType(binding)) {
-      return "";
-    }
-    if (!binding.referenceRoot.empty()) {
-      return binding.referenceRoot;
-    }
-    return bindingName;
-  };
-  auto observeBorrow = [&](const std::string &bindingName, const BindingInfo &binding) {
-    if (currentValidationState_.endedReferenceBorrows.count(bindingName) > 0) {
-      return;
-    }
-    const std::string root = referenceRootForBorrowBinding(bindingName, binding);
-    if (root.empty() || root != borrowRoot) {
-      return;
-    }
-    if (binding.isMutable) {
-      sawMutableBorrow = true;
-    } else {
-      sawImmutableBorrow = true;
-    }
-  };
-  for (const auto &param : params) {
-    observeBorrow(param.name, param.binding);
-  }
-  for (const auto &entry : locals) {
-    observeBorrow(entry.first, entry.second);
-  }
-  return requestMutable ? (sawMutableBorrow || sawImmutableBorrow) : sawMutableBorrow;
-}
-
 bool SemanticsValidator::isMutableRootBinding(BindingReferenceContext &ctx,
                                               const std::string &borrowRoot) {
   const std::vector<ParameterInfo> &params = ctx.params;

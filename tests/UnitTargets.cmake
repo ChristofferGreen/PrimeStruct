@@ -698,6 +698,8 @@ add_executable(PrimeStruct_semantics_tests
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_receiver_element_family_classifier.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_builtin_array_access_name_classifier.cpp
   ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_trait_wrapper_helpers.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_effect_checker.cpp
+  ${CMAKE_SOURCE_DIR}/tests/unit/semantics/test_semantics_borrow_checker.cpp
 )
 target_include_directories(PrimeStruct_semantics_tests PRIVATE ${CMAKE_SOURCE_DIR}/third_party ${CMAKE_SOURCE_DIR})
 target_link_libraries(PrimeStruct_semantics_tests PRIVATE primec_ir_lib)

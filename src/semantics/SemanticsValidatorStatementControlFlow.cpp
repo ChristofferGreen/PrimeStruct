@@ -142,10 +142,11 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
         return failStatementDiagnostic("if branches require block envelopes");
       }
       LocalBindingScope branchScope(*this, locals);
-      BorrowEndScope borrowScope(*this, currentValidationState_.endedReferenceBorrows);
+      BorrowEndScope borrowScope(currentValidationState_.borrowState,
+                                 currentValidationState_.borrowState.endedReferenceBorrows);
       for (size_t bodyIndex = 0; bodyIndex < branch.bodyArguments.size(); ++bodyIndex) {
         const Expr &bodyExpr = branch.bodyArguments[bodyIndex];
-        BorrowContinuationScope continuationScope(currentValidationState_, &bodyExpr);
+        BorrowContinuationScope continuationScope(currentValidationState_.borrowState, &bodyExpr);
         continuationScope.push(&branch.bodyArguments, bodyIndex + 1);
         continuationScope.push(postMergeStatements, postMergeStartIndex);
         if (!validateStatement(params,
@@ -160,47 +161,58 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
                                bodyIndex)) {
           return false;
         }
-        expireReferenceBorrowsForRanges(params, locals, currentValidationState_.tailLivenessRanges);
+        borrowChecker_.expireReferenceBorrowsForRanges(
+            params,
+            locals,
+            currentValidationState_.borrowState.tailLivenessRanges,
+            currentValidationState_.borrowState);
       }
       return true;
     };
     // Moves and task-handle waits are tracked per path: each branch starts from the state before
     // the `if`, checks any branch-local handles on fallthrough, and merges surviving handles.
-    const std::unordered_set<std::string> movedBefore = currentValidationState_.movedBindings;
-    const auto taskHandlesBefore = currentValidationState_.taskHandles;
+    const std::unordered_set<std::string> movedBefore =
+        currentValidationState_.borrowState.movedBindings;
+    const auto taskHandlesBefore = currentValidationState_.borrowState.taskHandles;
     if (!validateBranch(thenArg)) {
       return false;
     }
     const bool thenReturns = branchEndsWithReturn(thenArg);
-    if (!thenReturns && !checkBranchLocalTaskHandles(
-                            taskHandlesBefore, currentValidationState_.taskHandles, thenArg)) {
+    if (!thenReturns &&
+        !borrowChecker_.checkBranchLocalTaskHandles(
+            taskHandlesBefore, currentValidationState_.borrowState.taskHandles, thenArg)) {
       return false;
     }
-    const auto taskHandlesAfterThen = currentValidationState_.taskHandles;
+    const auto taskHandlesAfterThen = currentValidationState_.borrowState.taskHandles;
     std::unordered_set<std::string> movedAfter;
     if (!thenReturns) {
-      movedAfter = currentValidationState_.movedBindings;
+      movedAfter = currentValidationState_.borrowState.movedBindings;
     }
-    currentValidationState_.movedBindings = movedBefore;
-    currentValidationState_.taskHandles = taskHandlesBefore;
+    currentValidationState_.borrowState.movedBindings = movedBefore;
+    currentValidationState_.borrowState.taskHandles = taskHandlesBefore;
     if (!validateBranch(elseArg)) {
       return false;
     }
     const bool elseReturns = branchEndsWithReturn(elseArg);
-    if (!elseReturns && !checkBranchLocalTaskHandles(
-                            taskHandlesBefore, currentValidationState_.taskHandles, elseArg)) {
+    if (!elseReturns &&
+        !borrowChecker_.checkBranchLocalTaskHandles(
+            taskHandlesBefore, currentValidationState_.borrowState.taskHandles, elseArg)) {
       return false;
     }
-    const auto taskHandlesAfterElse = currentValidationState_.taskHandles;
+    const auto taskHandlesAfterElse = currentValidationState_.borrowState.taskHandles;
     if (!elseReturns) {
-      movedAfter.insert(currentValidationState_.movedBindings.begin(),
-                        currentValidationState_.movedBindings.end());
+      movedAfter.insert(currentValidationState_.borrowState.movedBindings.begin(),
+                        currentValidationState_.borrowState.movedBindings.end());
     } else if (thenReturns) {
       movedAfter = movedBefore;
     }
-    currentValidationState_.movedBindings = std::move(movedAfter);
-    mergeIfTaskHandles(
-        taskHandlesBefore, taskHandlesAfterThen, thenReturns, taskHandlesAfterElse, elseReturns);
+    currentValidationState_.borrowState.movedBindings = std::move(movedAfter);
+    borrowChecker_.mergeIfTaskHandles(taskHandlesBefore,
+                                      taskHandlesAfterThen,
+                                      thenReturns,
+                                      taskHandlesAfterElse,
+                                      elseReturns,
+                                      currentValidationState_.borrowState);
     return true;
   }
 
@@ -211,7 +223,8 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
     if (!isLoopBlockEnvelope(body)) {
       return failStatementDiagnostic("loop body requires a block envelope");
     }
-    const std::unordered_set<std::string> movedBefore = currentValidationState_.movedBindings;
+    const std::unordered_set<std::string> movedBefore =
+        currentValidationState_.borrowState.movedBindings;
     std::unordered_set<std::string> outerBindings;
     for (const auto &entry : activeLocals) {
       outerBindings.insert(entry.first);
@@ -221,10 +234,11 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
     const size_t postLoopStartIndex =
         enclosingStatements == nullptr ? 0
                                        : std::min(statementIndex + 1, enclosingStatements->size());
-    BorrowEndScope borrowScope(*this, currentValidationState_.endedReferenceBorrows);
+    BorrowEndScope borrowScope(currentValidationState_.borrowState,
+                               currentValidationState_.borrowState.endedReferenceBorrows);
     for (size_t bodyIndex = 0; bodyIndex < body.bodyArguments.size(); ++bodyIndex) {
       const Expr &bodyExpr = body.bodyArguments[bodyIndex];
-      BorrowContinuationScope continuationScope(currentValidationState_, &bodyExpr);
+      BorrowContinuationScope continuationScope(currentValidationState_.borrowState, &bodyExpr);
       continuationScope.push(&body.bodyArguments, bodyIndex + 1);
       continuationScope.push(&boundaryStatements, 0);
       continuationScope.push(postLoopStatements, postLoopStartIndex);
@@ -243,18 +257,22 @@ bool SemanticsValidator::validateControlFlowStatement(const std::vector<Paramete
                              bodyIndex)) {
         return false;
       }
-      expireReferenceBorrowsForRanges(
-          params, activeLocals, currentValidationState_.tailLivenessRanges);
+      borrowChecker_.expireReferenceBorrowsForRanges(
+          params,
+          activeLocals,
+          currentValidationState_.borrowState.tailLivenessRanges,
+          currentValidationState_.borrowState);
     }
     // A binding from outside the loop that the body moves and does not reassign would be used
     // after the move on the next iteration.
     if (!branchEndsWithReturn(body)) {
-      for (const std::string &name : currentValidationState_.movedBindings) {
+      for (const std::string &name : currentValidationState_.borrowState.movedBindings) {
         if (movedBefore.count(name) == 0 &&
             (outerBindings.count(name) > 0 || findParamBinding(params, name) != nullptr)) {
           std::string message = "use-after-move: " + name + " (moved in an earlier loop iteration)";
-          if (const auto site = currentValidationState_.moveArgumentSites.find(name);
-              site != currentValidationState_.moveArgumentSites.end() && site->second.line > 0) {
+          if (const auto site = currentValidationState_.borrowState.moveArgumentSites.find(name);
+              site != currentValidationState_.borrowState.moveArgumentSites.end() &&
+              site->second.line > 0) {
             message += " at " + std::to_string(site->second.line) + ":" +
                        std::to_string(site->second.column);
           }

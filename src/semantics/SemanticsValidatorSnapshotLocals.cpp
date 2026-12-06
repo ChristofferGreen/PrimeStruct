@@ -171,17 +171,17 @@ bool SemanticsValidator::inferCallSnapshotDataUncached(const std::vector<Paramet
     return runWithPreservedDiagnostic(fn);
   };
 
-  if (isTaskWaitExpr(expr)) {
+  if (borrowChecker_.isTaskWaitExpr(expr)) {
     BindingInfo waitBinding;
-    if (inferTaskWaitBinding(expr, defParams, activeLocals, waitBinding)) {
+    if (borrowChecker_.inferTaskWaitBinding(expr, defParams, activeLocals, waitBinding)) {
       out.resolvedPath = "/task/wait";
       out.binding = std::move(waitBinding);
       return true;
     }
   }
-  if (isTaskSpawnExpr(expr)) {
+  if (borrowChecker_.isTaskSpawnExpr(expr)) {
     BindingInfo taskBinding;
-    if (inferTaskSpawnBinding(expr, defParams, activeLocals, taskBinding)) {
+    if (borrowChecker_.inferTaskSpawnBinding(expr, defParams, activeLocals, taskBinding)) {
       out.resolvedPath = "/task/spawn";
       out.binding = std::move(taskBinding);
       return true;

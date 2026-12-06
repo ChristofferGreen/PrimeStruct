@@ -19,7 +19,7 @@ bool SemanticsValidator::makeDefinitionValidationContext(const Definition &def, 
       }
     }
   }
-  out.activeEffects = resolveEffects(def.transforms, def.fullPath == entryPath_);
+  out.activeEffects = effectChecker_.resolveEffects(def.transforms, def.fullPath == entryPath_);
   std::optional<OnErrorHandler> onErrorHandler;
   if (!parseOnErrorTransform(def.transforms, def.namespacePrefix, def.fullPath, onErrorHandler)) {
     return false;
@@ -34,7 +34,7 @@ SemanticsValidator::makeExecutionValidationContext(const Execution &exec) const 
   context.definitionPath.clear();
   context.definitionIsCompute = false;
   context.definitionIsUnsafe = false;
-  context.activeEffects = resolveEffects(exec.transforms, false);
+  context.activeEffects = effectChecker_.resolveEffects(exec.transforms, false);
   return context;
 }
 

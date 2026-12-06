@@ -24,8 +24,9 @@ bool SemanticsValidator::validateLambdaExpr(const std::vector<ParameterInfo> &pa
     if (lambdaLocals.count(name) > 0) {
       return failLambdaDiagnostic(expr, "duplicate lambda capture: " + name);
     }
-    if (currentValidationState_.movedBindings.count(name) > 0) {
-      return failLambdaDiagnostic(expr, useAfterMoveMessage(name, params, locals));
+    if (currentValidationState_.borrowState.movedBindings.count(name) > 0) {
+      return failLambdaDiagnostic(
+          expr, borrowChecker_.useAfterMoveMessage(name, params, locals, borrowReadContext()));
     }
     if (const BindingInfo *paramBinding = findParamBinding(params, name)) {
       BindingInfo captured = *paramBinding;
@@ -121,8 +122,8 @@ bool SemanticsValidator::validateLambdaExpr(const std::vector<ParameterInfo> &pa
     }
   }
 
-  MovedScope movedScope(*this, {});
-  BorrowEndScope borrowScope(*this, {});
+  MovedScope movedScope(currentValidationState_.borrowState, {});
+  BorrowEndScope borrowScope(currentValidationState_.borrowState, {});
   std::unordered_set<std::string> seen;
   std::vector<ParameterInfo> lambdaParams;
   auto defaultResolvesToDefinition = [&](const Expr &candidate) -> bool {
@@ -200,7 +201,7 @@ bool SemanticsValidator::validateLambdaExpr(const std::vector<ParameterInfo> &pa
   bool sawReturn = false;
   for (size_t stmtIndex = 0; stmtIndex < expr.bodyArguments.size(); ++stmtIndex) {
     const Expr &stmt = expr.bodyArguments[stmtIndex];
-    BorrowContinuationScope continuationScope(currentValidationState_, &stmt);
+    BorrowContinuationScope continuationScope(currentValidationState_.borrowState, &stmt);
     continuationScope.push(&expr.bodyArguments, stmtIndex + 1);
     continuationScope.push(postMergeStatements, postMergeStartIndex);
     if (!validateStatement(lambdaParams,
@@ -215,8 +216,11 @@ bool SemanticsValidator::validateLambdaExpr(const std::vector<ParameterInfo> &pa
                            stmtIndex)) {
       return false;
     }
-    expireReferenceBorrowsForRanges(
-        lambdaParams, lambdaLocals, currentValidationState_.tailLivenessRanges);
+    borrowChecker_.expireReferenceBorrowsForRanges(
+        lambdaParams,
+        lambdaLocals,
+        currentValidationState_.borrowState.tailLivenessRanges,
+        currentValidationState_.borrowState);
   }
   return true;
 }

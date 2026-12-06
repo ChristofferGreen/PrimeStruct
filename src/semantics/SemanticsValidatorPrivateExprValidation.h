@@ -117,52 +117,6 @@
                                  const BuiltinCollectionDispatchResolverAdapters &builtinCollectionDispatchResolverAdapters,
                                  const std::vector<Expr> *enclosingStatements,
                                  size_t statementIndex);
-  bool isUnsafeReferenceExpr(const std::vector<ParameterInfo> &params,
-                             const std::unordered_map<std::string, BindingInfo> &locals,
-                             const Expr &expr);
-  bool resolveEscapingReferenceRoot(const std::vector<ParameterInfo> &params,
-                                    const std::unordered_map<std::string, BindingInfo> &locals,
-                                    const Expr &expr,
-                                    std::string &rootOut);
-  // A pointer rooted at a local of this definition (`location(x)`, a Pointer alias of it, or
-  // arithmetic on one); `rootOut` names the local.
-  bool resolveEscapingLocalPointerRoot(const std::vector<ParameterInfo> &params,
-                                       const std::unordered_map<std::string, BindingInfo> &locals,
-                                       const Expr &expr,
-                                       std::string &rootOut);
-  // The parameter an assignment target writes through (the parameter itself, one of its
-  // fields, or what a parameter pointer points at), which outlives this definition's locals.
-  bool
-  resolveParameterRootedAssignmentSink(const std::vector<ParameterInfo> &params,
-                                       const std::unordered_map<std::string, BindingInfo> &locals,
-                                       const Expr &target,
-                                       std::string &sinkOut);
-  // How deeply nested the block declaring local `name` is among the active scopes of `locals`
-  // (0: the definition body, or a scope this map was copied from); a deeper local dies first.
-  size_t localDeclarationDepth(const std::unordered_map<std::string, BindingInfo> &locals,
-                               const std::string &name) const;
-  // A place outliving local `localRoot` that `target` writes into: a local declared in an
-  // enclosing block, or (with `includeParameters`) a parameter whose writes reach the caller.
-  bool resolveOutlivingLocalSink(const std::vector<ParameterInfo> &params,
-                                 const std::unordered_map<std::string, BindingInfo> &locals,
-                                 const Expr &target,
-                                 const std::string &localRoot,
-                                 bool includeParameters,
-                                 std::string &sinkOut);
-  // Reports (and returns true for) a vector mutator (`push`, `insert`, ...) storing a pointer to
-  // a local into a receiver that outlives it.
-  bool reportVectorMutatorPointerEscape(const std::vector<ParameterInfo> &params,
-                                        const std::unordered_map<std::string, BindingInfo> &locals,
-                                        const Expr &expr);
-  // Reports (and returns true for) an `assign(target, value)` whose value outlives what it
-  // points at or borrows: a local pointer stored through a parameter, or a borrowed parameter.
-  bool reportAssignmentValueEscape(const std::vector<ParameterInfo> &params,
-                                   const std::unordered_map<std::string, BindingInfo> &locals,
-                                   const Expr &assignExpr);
-  bool reportReferenceAssignmentEscape(const std::vector<ParameterInfo> &params,
-                                       const std::unordered_map<std::string, BindingInfo> &locals,
-                                       const std::string &sinkName,
-                                       const Expr &rhsExpr);
   struct ExprResultFileBuiltinContext {
     std::function<bool(const Expr &)> isNamedArgsPackWrappedFileBuiltinAccessCall;
     std::function<bool(const Expr &)> isStringExpr;
@@ -460,10 +414,6 @@
   bool hasImportedDefinitionPath(const std::string &path) const;
   bool isStaticHelperDefinition(const Definition &def) const;
   bool hasDeclaredDefinitionPath(const std::string &path) const;
-  bool resolveReferenceEscapeSink(const std::vector<ParameterInfo> &params,
-                                  const std::unordered_map<std::string, BindingInfo> &locals,
-                                  const std::string &targetName,
-                                  std::string &sinkOut);
   bool resolveMethodTarget(const std::vector<ParameterInfo> &params,
                            const std::unordered_map<std::string, BindingInfo> &locals,
                            const std::string &callNamespacePrefix,

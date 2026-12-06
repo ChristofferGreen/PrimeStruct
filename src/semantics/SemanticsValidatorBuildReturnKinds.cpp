@@ -326,9 +326,10 @@ bool SemanticsValidator::buildDefinitionReturnKinds(const std::unordered_set<std
       if (const auto aliasIt = importAliases_.find(element); aliasIt != importAliases_.end()) {
         element = aliasIt->second;
       }
-      std::string violation = sendableViolation(element, def.namespacePrefix, sendableTypeLookup());
+      std::string violation =
+          sendableViolation(element, def.namespacePrefix, borrowChecker_.sendableTypeLookup());
       if (!violation.empty()) {
-        const std::string elementText = diagnosticTypeText(element);
+        const std::string elementText = borrowChecker_.diagnosticTypeText(element);
         std::string message = std::string(channelInstance ? "Channel" : "Mutex") + " element " +
                               elementText + " is not sendable";
         if (violation.rfind("it is ", 0) != 0) {

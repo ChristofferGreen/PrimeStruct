@@ -213,7 +213,8 @@ bool SemanticsValidator::validateDefinitionsFromStableIndexResolver(
       return false;
     }
     WorkerLocalDefinitionValidationScope definitionScope(*this, definitionContext);
-    if (!validateCapabilitiesSubset(def.transforms, def.fullPath)) {
+    if (!effectChecker_.validateCapabilitiesSubset(
+            def.transforms, def.fullPath, effectCallerContext())) {
       if (error_.empty()) {
         return failPassesDefinitionsDiagnostic(
             nullptr,
@@ -439,13 +440,14 @@ bool SemanticsValidator::validateDefinitionsFromStableIndexResolver(
     // The parser keeps the last top-level `return(value)` both as a statement and as `returnExpr`, and both are
     // validated. The task handles as they were before that statement let the second visit see the same handles, so a
     // `wait` in the return value consumes its handle once.
-    std::optional<decltype(currentValidationState_.taskHandles)> taskHandlesBeforeReturn;
+    BorrowCheckerState &borrowState = currentValidationState_.borrowState;
+    std::optional<decltype(borrowState.taskHandles)> taskHandlesBeforeReturn;
     for (size_t stmtIndex = 0; stmtIndex < def.statements.size(); ++stmtIndex) {
       const Expr &stmt = def.statements[stmtIndex];
       if (isReturnCall(stmt)) {
-        taskHandlesBeforeReturn = currentValidationState_.taskHandles;
+        taskHandlesBeforeReturn = borrowState.taskHandles;
       }
-      BorrowContinuationScope continuationScope(currentValidationState_, &stmt);
+      BorrowContinuationScope continuationScope(borrowState, &stmt);
       continuationScope.push(&def.statements, stmtIndex + 1);
       if (!validateStatement(defParams,
                              definitionContext.locals,
@@ -465,8 +467,8 @@ bool SemanticsValidator::validateDefinitionsFromStableIndexResolver(
         return false;
       }
       observeLocalMapSize(definitionContext.locals.size());
-      expireReferenceBorrowsForRanges(
-          defParams, definitionContext.locals, currentValidationState_.tailLivenessRanges);
+      borrowChecker_.expireReferenceBorrowsForRanges(
+          defParams, definitionContext.locals, borrowState.tailLivenessRanges, borrowState);
     }
     if (def.returnExpr.has_value()) {
       bool handledTargetTypedSumReturn = false;
@@ -480,17 +482,17 @@ bool SemanticsValidator::validateDefinitionsFromStableIndexResolver(
                                              handledTargetTypedSumReturn)) {
         return false;
       }
-      std::optional<decltype(currentValidationState_.taskHandles)> taskHandlesAfterReturn;
+      std::optional<decltype(borrowState.taskHandles)> taskHandlesAfterReturn;
       if (taskHandlesBeforeReturn.has_value()) {
-        taskHandlesAfterReturn = std::move(currentValidationState_.taskHandles);
-        currentValidationState_.taskHandles = std::move(*taskHandlesBeforeReturn);
+        taskHandlesAfterReturn = std::move(borrowState.taskHandles);
+        borrowState.taskHandles = std::move(*taskHandlesBeforeReturn);
       }
-      BorrowContinuationScope returnContinuationScope(currentValidationState_, &*def.returnExpr);
+      BorrowContinuationScope returnContinuationScope(borrowState, &*def.returnExpr);
       const bool returnExprValid =
           handledTargetTypedSumReturn ||
           validateExpr(defParams, definitionContext.locals, *def.returnExpr);
       if (taskHandlesAfterReturn.has_value()) {
-        currentValidationState_.taskHandles = std::move(*taskHandlesAfterReturn);
+        borrowState.taskHandles = std::move(*taskHandlesAfterReturn);
       }
       if (!returnExprValid) {
         if (error_.empty()) {
@@ -532,7 +534,7 @@ bool SemanticsValidator::validateDefinitionsFromStableIndexResolver(
                                               *std::move(uninitError));
       }
     }
-    if (!validateNoLiveTaskHandlesAtDefinitionEnd()) {
+    if (!borrowChecker_.validateNoLiveTaskHandlesAtDefinitionEnd(borrowReadContext())) {
       return false;
     }
     return true;
@@ -829,7 +831,7 @@ bool SemanticsValidator::validateDefinitions() {
     // Sorted sets: the merge does not depend on which worker finished first.
     operatorRewriteDemand_.insert(result.operatorRewriteDemand.begin(),
                                   result.operatorRewriteDemand.end());
-    effectDemands_.merge(result.effectDemands);
+    effectChecker_.mergeDemands(result.effectDemands);
   }
   if (benchmarkSemanticPhaseCountersEnabled_) {
     for (const SemanticDefinitionWorkerResultBundle &result : workerResults) {

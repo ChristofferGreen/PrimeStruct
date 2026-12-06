@@ -250,7 +250,8 @@ PhaseStatus SemanticsValidator::resolveVectorHelperCalls(ExprCallContext &cc) {
                                    vectorHelperCallReceiverIndex)) {
     return cc.done(false);
   }
-  if (reportVectorMutatorPointerEscape(params, locals, expr)) {
+  if (borrowChecker_.reportVectorMutatorPointerEscape(
+          params, locals, expr, currentValidationState_.context.definitionIsUnsafe)) {
     return cc.done(false);
   }
   std::string statementOnlyVectorMutatorName;

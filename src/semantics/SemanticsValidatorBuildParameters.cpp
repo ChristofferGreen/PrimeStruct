@@ -117,7 +117,8 @@ bool SemanticsValidator::buildParameters() {
         }
       }
     }
-    definitionValidationState.context.activeEffects = resolveEffects(def.transforms, def.fullPath == entryPath_);
+    definitionValidationState.context.activeEffects =
+        effectChecker_.resolveEffects(def.transforms, def.fullPath == entryPath_);
     ValidationStateScope validationContextScope(*this, std::move(definitionValidationState));
     std::unordered_set<std::string> seen;
     std::vector<ParameterInfo> params;

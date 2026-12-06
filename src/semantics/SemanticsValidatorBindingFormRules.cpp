@@ -257,11 +257,11 @@ PhaseStatus SemanticsValidator::checkBindingForm(BindingContext &ctx) {
     }
     if (stmt.args.size() == 1 && stmt.args.front().kind == Expr::Kind::Call &&
         isIfCall(stmt.args.front())) {
-      const auto taskHandlesBeforeIfPrecheck = currentValidationState_.taskHandles;
+      const auto taskHandlesBeforeIfPrecheck = currentValidationState_.borrowState.taskHandles;
       if (!validateIfExpr(params, locals, stmt.args.front())) {
         return ctx.done(false);
       }
-      currentValidationState_.taskHandles = taskHandlesBeforeIfPrecheck;
+      currentValidationState_.borrowState.taskHandles = taskHandlesBeforeIfPrecheck;
     }
     if (!validateBuiltinComparableKeyType(info, definitionTemplateArgs, error_)) {
       return ctx.done(false);
@@ -274,7 +274,8 @@ PhaseStatus SemanticsValidator::checkBindingForm(BindingContext &ctx) {
     if (stmt.args.size() == 1 && stmt.args.front().kind == Expr::Kind::Call &&
         !stmt.args.front().isLambda && !isSimpleCallName(stmt.args.front(), "block")) {
       const Expr &initializer = stmt.args.front();
-      EffectScope initializerEffects(*this, everyEffectName());
+      EffectScope initializerEffects(currentValidationState_.context.activeEffects,
+                                     effectChecker_.everyEffectName());
       if (!validateExpr(params, locals, initializer)) {
         return ctx.done(false);
       }
@@ -476,7 +477,7 @@ PhaseStatus SemanticsValidator::parseBindingTypeAndInitializer(BindingContext &c
   if (normalizedBindingType == "vector" && isUnsupportedRootSoaToAosBindingInitializer()) {
     return ctx.done(failBindingDiagnostic(ctx, "binding initializer type mismatch"));
   }
-  if (failIfMoveOnlyCopy(stmt, initializer, params, locals)) {
+  if (borrowChecker_.failIfMoveOnlyCopy(stmt, initializer, params, locals, borrowReadContext())) {
     return ctx.done(false);
   }
   ctx.entryArgInit = isEntryArgsAccess(initializer);

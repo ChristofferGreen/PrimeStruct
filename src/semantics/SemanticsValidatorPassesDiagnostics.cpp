@@ -496,7 +496,8 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
       std::optional<EffectScope> effectScope;
       if (!expr.isBinding && !expr.transforms.empty()) {
         std::unordered_set<std::string> executionEffects;
-        if (!resolveExecutionEffects(expr, executionEffects)) {
+        if (!effectChecker_.resolveExecutionEffects(
+                expr, currentValidationState_.context.activeEffects, executionEffects)) {
           const std::string effectError = error_;
           error_.clear();
           if (isFlowEffectDiagnosticMessage(effectError)) {
@@ -504,7 +505,8 @@ void SemanticsValidator::collectIntraBodyCallDiagnostics(
           }
           return;
         }
-        effectScope.emplace(*this, std::move(executionEffects));
+        effectScope.emplace(currentValidationState_.context.activeEffects,
+                            std::move(executionEffects));
       }
       if (!expr.isBinding && !expr.isLambda && !expr.name.empty() && !expr.isMethodCall && !expr.isFieldAccess &&
           !isBuiltinCall(expr)) {

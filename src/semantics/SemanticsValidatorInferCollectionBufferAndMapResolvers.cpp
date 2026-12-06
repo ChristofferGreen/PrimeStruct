@@ -99,7 +99,8 @@ void SemanticsValidator::populateBuiltinCollectionDispatchBufferAndMapResolvers(
     }
     return true;
   };
-  state->resolveBufferTarget = [=, &params, &locals, this](const Expr &target, std::string &elemType) -> bool {
+  state->resolveBufferTarget = [=, &params, &locals](const Expr &target,
+                                                     std::string &elemType) -> bool {
     const std::shared_ptr<BuiltinCollectionDispatchResolvers> lockedState = weakState.lock();
     if (!lockedState) {
       return false;

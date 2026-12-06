@@ -110,6 +110,8 @@ set(PrimeStructSemanticsTestSuites
   primestruct.semantics.collection_spelling_classifier
   primestruct.semantics.receiver_element_family_classifier
   primestruct.semantics.trait_wrapper_helpers
+  primestruct.semantics.effect_checker
+  primestruct.semantics.borrow_checker
 )
 
 set(PrimeStructTextFilterTestSuites

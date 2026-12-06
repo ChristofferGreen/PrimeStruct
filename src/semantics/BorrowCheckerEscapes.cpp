@@ -1,24 +1,20 @@
-#include "SemanticsValidator.h"
+#include "BorrowChecker.h"
 
 #include "SemanticsBorrowedParameterMessages.h"
-
-#include <string>
-#include <vector>
+#include "SemanticsHelpers.h"
 
 namespace primec::semantics {
 
-bool SemanticsValidator::isUnsafeReferenceExpr(
+bool BorrowChecker::isUnsafeReferenceExpr(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
-    const Expr &expr) {
+    const Expr &expr) const {
   if (expr.kind == Expr::Kind::Name) {
     if (const BindingInfo *paramBinding = findParamBinding(params, expr.name)) {
-      return paramBinding->typeName == "Reference" &&
-             paramBinding->isUnsafeReference;
+      return paramBinding->typeName == "Reference" && paramBinding->isUnsafeReference;
     }
     auto itLocal = locals.find(expr.name);
-    return itLocal != locals.end() &&
-           itLocal->second.typeName == "Reference" &&
+    return itLocal != locals.end() && itLocal->second.typeName == "Reference" &&
            itLocal->second.isUnsafeReference;
   }
   if (expr.kind != Expr::Kind::Call || expr.isBinding) {
@@ -39,17 +35,17 @@ bool SemanticsValidator::isUnsafeReferenceExpr(
     return false;
   };
   if (isIfCall(expr) || isMatchCall(expr) || isPickCall(expr) || isBlockCall(expr) ||
-      isReturnCall(expr) || isSimpleCallName(expr, "then") ||
-      isSimpleCallName(expr, "else") || isSimpleCallName(expr, "case")) {
+      isReturnCall(expr) || isSimpleCallName(expr, "then") || isSimpleCallName(expr, "else") ||
+      isSimpleCallName(expr, "case")) {
     return hasUnsafeChildExpr(expr);
   }
 
-  const std::string nestedResolved = resolveCalleePath(expr);
+  const std::string nestedResolved = host_.resolveCalleePath(expr);
   if (nestedResolved.empty()) {
     return false;
   }
-  auto nestedIt = defMap_.find(nestedResolved);
-  if (nestedIt == defMap_.end() || nestedIt->second == nullptr) {
+  auto nestedIt = host_.defMap.find(nestedResolved);
+  if (nestedIt == host_.defMap.end() || nestedIt->second == nullptr) {
     return false;
   }
 
@@ -60,8 +56,7 @@ bool SemanticsValidator::isUnsafeReferenceExpr(
     }
     std::string base;
     std::string arg;
-    if (splitTemplateTypeName(transform.templateArgs.front(), base, arg) &&
-        base == "Reference") {
+    if (splitTemplateTypeName(transform.templateArgs.front(), base, arg) && base == "Reference") {
       returnsReference = true;
       break;
     }
@@ -70,27 +65,25 @@ bool SemanticsValidator::isUnsafeReferenceExpr(
     return false;
   }
 
-  const auto &nestedParams = paramsByDef_[nestedResolved];
-  if (nestedParams.empty()) {
+  const auto paramsIt = host_.paramsByDef.find(nestedResolved);
+  if (paramsIt == host_.paramsByDef.end() || paramsIt->second.empty()) {
     return false;
   }
+  const auto &nestedParams = paramsIt->second;
   std::string nestedArgError;
-  if (!validateNamedArgumentsAgainstParams(nestedParams, expr.argNames,
-                                           nestedArgError)) {
+  if (!validateNamedArgumentsAgainstParams(nestedParams, expr.argNames, nestedArgError)) {
     return false;
   }
   std::vector<const Expr *> nestedOrderedArgs;
-  if (!buildOrderedArguments(nestedParams, expr.args, expr.argNames,
-                             nestedOrderedArgs, nestedArgError)) {
+  if (!buildOrderedArguments(
+          nestedParams, expr.args, expr.argNames, nestedOrderedArgs, nestedArgError)) {
     return false;
   }
   for (size_t nestedIndex = 0;
-       nestedIndex < nestedOrderedArgs.size() &&
-       nestedIndex < nestedParams.size();
+       nestedIndex < nestedOrderedArgs.size() && nestedIndex < nestedParams.size();
        ++nestedIndex) {
     const Expr *nestedArg = nestedOrderedArgs[nestedIndex];
-    if (nestedArg == nullptr ||
-        nestedParams[nestedIndex].binding.typeName != "Reference") {
+    if (nestedArg == nullptr || nestedParams[nestedIndex].binding.typeName != "Reference") {
       continue;
     }
     if (isUnsafeReferenceExpr(params, locals, *nestedArg)) {
@@ -100,11 +93,11 @@ bool SemanticsValidator::isUnsafeReferenceExpr(
   return false;
 }
 
-bool SemanticsValidator::resolveEscapingReferenceRoot(
+bool BorrowChecker::resolveEscapingReferenceRoot(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
-    std::string &rootOut) {
+    std::string &rootOut) const {
   rootOut.clear();
   if (expr.kind == Expr::Kind::Name) {
     if (findParamBinding(params, expr.name) != nullptr) {
@@ -114,9 +107,8 @@ bool SemanticsValidator::resolveEscapingReferenceRoot(
     if (itLocal == locals.end() || itLocal->second.typeName != "Reference") {
       return false;
     }
-    std::string sourceRoot = itLocal->second.referenceRoot.empty()
-                                 ? expr.name
-                                 : itLocal->second.referenceRoot;
+    std::string sourceRoot =
+        itLocal->second.referenceRoot.empty() ? expr.name : itLocal->second.referenceRoot;
     if (const BindingInfo *rootParam = findParamBinding(params, sourceRoot)) {
       if (rootParam->typeName == "Reference") {
         return false;
@@ -143,17 +135,17 @@ bool SemanticsValidator::resolveEscapingReferenceRoot(
     return false;
   };
   if (isIfCall(expr) || isMatchCall(expr) || isPickCall(expr) || isBlockCall(expr) ||
-      isReturnCall(expr) || isSimpleCallName(expr, "then") ||
-      isSimpleCallName(expr, "else") || isSimpleCallName(expr, "case")) {
+      isReturnCall(expr) || isSimpleCallName(expr, "then") || isSimpleCallName(expr, "else") ||
+      isSimpleCallName(expr, "case")) {
     return resolveChildRoot(expr);
   }
 
-  const std::string nestedResolved = resolveCalleePath(expr);
+  const std::string nestedResolved = host_.resolveCalleePath(expr);
   if (nestedResolved.empty()) {
     return false;
   }
-  auto nestedIt = defMap_.find(nestedResolved);
-  if (nestedIt == defMap_.end() || nestedIt->second == nullptr) {
+  auto nestedIt = host_.defMap.find(nestedResolved);
+  if (nestedIt == host_.defMap.end() || nestedIt->second == nullptr) {
     return false;
   }
 
@@ -164,8 +156,7 @@ bool SemanticsValidator::resolveEscapingReferenceRoot(
     }
     std::string base;
     std::string arg;
-    if (splitTemplateTypeName(transform.templateArgs.front(), base, arg) &&
-        base == "Reference") {
+    if (splitTemplateTypeName(transform.templateArgs.front(), base, arg) && base == "Reference") {
       returnsReference = true;
       break;
     }
@@ -174,27 +165,25 @@ bool SemanticsValidator::resolveEscapingReferenceRoot(
     return false;
   }
 
-  const auto &nestedParams = paramsByDef_[nestedResolved];
-  if (nestedParams.empty()) {
+  const auto paramsIt = host_.paramsByDef.find(nestedResolved);
+  if (paramsIt == host_.paramsByDef.end() || paramsIt->second.empty()) {
     return false;
   }
+  const auto &nestedParams = paramsIt->second;
   std::string nestedArgError;
-  if (!validateNamedArgumentsAgainstParams(nestedParams, expr.argNames,
-                                           nestedArgError)) {
+  if (!validateNamedArgumentsAgainstParams(nestedParams, expr.argNames, nestedArgError)) {
     return false;
   }
   std::vector<const Expr *> nestedOrderedArgs;
-  if (!buildOrderedArguments(nestedParams, expr.args, expr.argNames,
-                             nestedOrderedArgs, nestedArgError)) {
+  if (!buildOrderedArguments(
+          nestedParams, expr.args, expr.argNames, nestedOrderedArgs, nestedArgError)) {
     return false;
   }
   for (size_t nestedIndex = 0;
-       nestedIndex < nestedOrderedArgs.size() &&
-       nestedIndex < nestedParams.size();
+       nestedIndex < nestedOrderedArgs.size() && nestedIndex < nestedParams.size();
        ++nestedIndex) {
     const Expr *nestedArg = nestedOrderedArgs[nestedIndex];
-    if (nestedArg == nullptr ||
-        nestedParams[nestedIndex].binding.typeName != "Reference") {
+    if (nestedArg == nullptr || nestedParams[nestedIndex].binding.typeName != "Reference") {
       continue;
     }
     if (resolveEscapingReferenceRoot(params, locals, *nestedArg, rootOut)) {
@@ -204,13 +193,14 @@ bool SemanticsValidator::resolveEscapingReferenceRoot(
   return false;
 }
 
-bool SemanticsValidator::reportReferenceAssignmentEscape(
+bool BorrowChecker::reportReferenceAssignmentEscape(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::string &sinkName,
-    const Expr &rhsExpr) {
+    const Expr &rhsExpr,
+    bool definitionIsUnsafe) const {
   auto failReferenceEscapeDiagnostic = [&](std::string message) -> bool {
-    return failExprDiagnostic(rhsExpr, std::move(message));
+    return host_.failExprDiagnostic(rhsExpr, std::move(message));
   };
   std::string sourceRoot;
   if (!resolveEscapingReferenceRoot(params, locals, rhsExpr, sourceRoot)) {
@@ -220,8 +210,7 @@ bool SemanticsValidator::reportReferenceAssignmentEscape(
     sourceRoot = "<unknown>";
   }
   const std::string sink = sinkName.empty() ? "<unknown>" : sinkName;
-  if (currentValidationState_.context.definitionIsUnsafe &&
-      isUnsafeReferenceExpr(params, locals, rhsExpr)) {
+  if (definitionIsUnsafe && isUnsafeReferenceExpr(params, locals, rhsExpr)) {
     failReferenceEscapeDiagnostic("unsafe reference escapes via assignment to " + sink +
                                   " (root: " + sourceRoot + ", sink: " + sink + ")");
     return true;
@@ -231,11 +220,11 @@ bool SemanticsValidator::reportReferenceAssignmentEscape(
   return true;
 }
 
-bool SemanticsValidator::resolveEscapingLocalPointerRoot(
+bool BorrowChecker::resolveEscapingLocalPointerRoot(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &expr,
-    std::string &rootOut) {
+    std::string &rootOut) const {
   rootOut.clear();
   auto acceptLocalRoot = [&](const std::string &root) -> bool {
     const std::string base = root.substr(0, root.find('.'));
@@ -282,7 +271,7 @@ bool SemanticsValidator::resolveEscapingLocalPointerRoot(
   }
   // A struct built around such a pointer carries it along.
   if (!expr.isFieldAccess && !expr.isMethodCall &&
-      structNames_.count(resolveCalleePath(expr)) > 0) {
+      host_.structNames.count(host_.resolveCalleePath(expr)) > 0) {
     for (const Expr &arg : expr.args) {
       if (resolveEscapingLocalPointerRoot(params, locals, arg, rootOut)) {
         return true;
@@ -292,11 +281,11 @@ bool SemanticsValidator::resolveEscapingLocalPointerRoot(
   return false;
 }
 
-bool SemanticsValidator::resolveParameterRootedAssignmentSink(
+bool BorrowChecker::resolveParameterRootedAssignmentSink(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &target,
-    std::string &sinkOut) {
+    std::string &sinkOut) const {
   sinkOut.clear();
   const Expr *base = &target;
   while (base->kind == Expr::Kind::Call && base->isFieldAccess && base->args.size() == 1) {
@@ -339,31 +328,13 @@ bool SemanticsValidator::resolveParameterRootedAssignmentSink(
   return true;
 }
 
-size_t SemanticsValidator::localDeclarationDepth(
-    const std::unordered_map<std::string, BindingInfo> &locals, const std::string &name) const {
-  size_t depth = 0;
-  size_t declaredDepth = 0;
-  for (const LocalBindingScope *scope : activeLocalBindingScopes_) {
-    if (&scope->locals != &locals) {
-      continue;
-    }
-    ++depth;
-    for (const std::string &inserted : scope->insertedNames) {
-      if (inserted == name) {
-        declaredDepth = depth;
-      }
-    }
-  }
-  return declaredDepth;
-}
-
-bool SemanticsValidator::resolveOutlivingLocalSink(
+bool BorrowChecker::resolveOutlivingLocalSink(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const Expr &target,
     const std::string &localRoot,
     bool includeParameters,
-    std::string &sinkOut) {
+    std::string &sinkOut) const {
   sinkOut.clear();
   const Expr *base = &target;
   while (base->kind == Expr::Kind::Call && base->isFieldAccess && base->args.size() == 1) {
@@ -411,21 +382,22 @@ bool SemanticsValidator::resolveOutlivingLocalSink(
       return false;
     }
   }
-  if (sinkLocal == localRoot ||
-      localDeclarationDepth(locals, sinkLocal) >= localDeclarationDepth(locals, localRoot)) {
+  if (sinkLocal == localRoot || host_.localDeclarationDepth(locals, sinkLocal) >=
+                                    host_.localDeclarationDepth(locals, localRoot)) {
     return false;
   }
   sinkOut = sinkLocal;
   return true;
 }
 
-bool SemanticsValidator::reportVectorMutatorPointerEscape(
+bool BorrowChecker::reportVectorMutatorPointerEscape(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
-    const Expr &expr) {
+    const Expr &expr,
+    bool definitionIsUnsafe) const {
   std::string helperName;
-  if (currentValidationState_.context.definitionIsUnsafe || expr.args.size() < 2 ||
-      !getVectorMutatorHelperName(expr, helperName)) {
+  if (definitionIsUnsafe || expr.args.size() < 2 ||
+      !host_.getVectorMutatorHelperName(expr, helperName)) {
     return false;
   }
   for (size_t argIndex = 1; argIndex < expr.args.size(); ++argIndex) {
@@ -434,52 +406,53 @@ bool SemanticsValidator::reportVectorMutatorPointerEscape(
     if (resolveEscapingLocalPointerRoot(params, locals, expr.args[argIndex], localPointerRoot) &&
         resolveOutlivingLocalSink(
             params, locals, expr.args.front(), localPointerRoot, true, sink)) {
-      failExprDiagnostic(expr,
-                         "pointer escapes via argument to " + helperName +
-                             " (root: " + localPointerRoot + ")");
+      host_.failExprDiagnostic(expr,
+                               "pointer escapes via argument to " + helperName +
+                                   " (root: " + localPointerRoot + ")");
       return true;
     }
   }
   return false;
 }
 
-bool SemanticsValidator::reportAssignmentValueEscape(
+bool BorrowChecker::reportAssignmentValueEscape(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
-    const Expr &assignExpr) {
+    const Expr &assignExpr,
+    const BorrowReadContext &ctx) const {
   const Expr &value = assignExpr.args[1];
-  if (!currentValidationState_.context.definitionIsUnsafe) {
+  if (!ctx.definitionIsUnsafe) {
     std::string pointerSink;
     std::string localPointerRoot;
     if (resolveParameterRootedAssignmentSink(
             params, locals, assignExpr.args.front(), pointerSink) &&
         resolveEscapingLocalPointerRoot(params, locals, value, localPointerRoot)) {
-      failExprDiagnostic(assignExpr,
-                         "pointer escapes via assignment to " + pointerSink +
-                             " (root: " + localPointerRoot + ")");
+      host_.failExprDiagnostic(assignExpr,
+                               "pointer escapes via assignment to " + pointerSink +
+                                   " (root: " + localPointerRoot + ")");
       return true;
     }
     if (resolveEscapingLocalPointerRoot(params, locals, value, localPointerRoot) &&
         resolveOutlivingLocalSink(
             params, locals, assignExpr.args.front(), localPointerRoot, false, pointerSink)) {
-      failExprDiagnostic(assignExpr,
-                         "pointer escapes via assignment to " + pointerSink +
-                             " (root: " + localPointerRoot + ")");
+      host_.failExprDiagnostic(assignExpr,
+                               "pointer escapes via assignment to " + pointerSink +
+                                   " (root: " + localPointerRoot + ")");
       return true;
     }
   }
-  if (isOwningBorrowedParameter(params, value, assignExpr.namespacePrefix)) {
-    failExprDiagnostic(assignExpr, borrowedParameterEscapeMessage("assignment", value.name));
+  if (isOwningBorrowedParameter(params, value, assignExpr.namespacePrefix, ctx)) {
+    host_.failExprDiagnostic(assignExpr, borrowedParameterEscapeMessage("assignment", value.name));
     return true;
   }
   return false;
 }
 
-bool SemanticsValidator::resolveReferenceEscapeSink(
+bool BorrowChecker::resolveReferenceEscapeSink(
     const std::vector<ParameterInfo> &params,
     const std::unordered_map<std::string, BindingInfo> &locals,
     const std::string &targetName,
-    std::string &sinkOut) {
+    std::string &sinkOut) const {
   sinkOut.clear();
   if (const BindingInfo *targetParam = findParamBinding(params, targetName)) {
     if (targetParam->typeName == "Reference") {
@@ -493,8 +466,7 @@ bool SemanticsValidator::resolveReferenceEscapeSink(
       targetIt->second.referenceRoot.empty()) {
     return false;
   }
-  if (const BindingInfo *rootParam =
-          findParamBinding(params, targetIt->second.referenceRoot)) {
+  if (const BindingInfo *rootParam = findParamBinding(params, targetIt->second.referenceRoot)) {
     if (rootParam->typeName == "Reference") {
       sinkOut = targetIt->second.referenceRoot;
       return true;

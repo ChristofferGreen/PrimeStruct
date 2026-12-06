@@ -160,7 +160,8 @@ bool SemanticsValidator::validateExprResolvedStructConstructorCall(
 
   // An `array<T>` field owns a heap buffer the constructed struct copies the array into.
   for (const ParameterInfo &fieldParam : fieldParams) {
-    if (fieldParam.binding.typeName == "array" && !requireEffect("heap_alloc")) {
+    if (fieldParam.binding.typeName == "array" &&
+        !effectChecker_.requireEffect("heap_alloc", effectCallerContext())) {
       return failStructConstructorDiagnostic("constructing " + resolved +
                                              " copies its array field " + fieldParam.name +
                                              " into a heap buffer and requires heap_alloc effect");
@@ -232,7 +233,7 @@ bool SemanticsValidator::validateExprResolvedStructConstructorCall(
       continue;
     }
     if (explicitArgs.count(arg) == 0) {
-      if (!validateExprTreeFunctionBoxEffects(*arg, expr)) {
+      if (!effectChecker_.validateExprTreeFunctionBoxEffects(*arg, expr, effectCallerContext())) {
         return false;
       }
       continue;
