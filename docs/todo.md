@@ -214,7 +214,6 @@ of sync with them.
 | TODO-5973 | SoA rewrite passes share one context and one walker | ready | reuse-soa-rewrites |
 | TODO-5976 | The semantic product publishes parsed types, and the lowerer stops re-parsing type text | deferred | reuse-type-model |
 | TODO-5977 | Semantics diagnostics go through one builder | deferred | reuse-diagnostic-builder |
-| TODO-6853 | `text_filter` treats `import /std/x/*` as `/*`, mis-rewrites `(a + b).x + 1`, swallows binary-op errors, and diverges on single-quote escapes | ready | gemini-audit |
 | TODO-6854 | Replace pre-lexer raw-string `text_filter` with post-lexer `TokenTree` transforms and native `Span` propagation | ready | gemini-audit |
 | TODO-6855 | Delete legacy `IrToCppEmitter` (signed overflow UB and `AddI32` mismatch) and guard host-import C++/libc collisions | ready | gemini-audit |
 | TODO-6856 | Guard `CompileArena::systemAllocate` against `kHeaderSize + size` overflow and replace global `operator new` override with explicit arenas | ready | gemini-audit |
@@ -241,18 +240,17 @@ of sync with them.
 | TODO-6877 | Upgrade `check_include_layers.py` into a manifest-driven full-DAG architectural firewall (`architecture.toml`) | blocked | repo-architecture |
 | TODO-6878 | Decompose the 394-file `sema` megadir into cohesive domain subdirectories | blocked | repo-architecture |
 | TODO-6879 | Decompose the 222-file `ir_lowerer` megadir into cohesive domain subdirectories | blocked | repo-architecture |
+| TODO-6880 | Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`) | ready | vm-structs |
 
 ### Ready Now
 
 - TODO-5603 (startup): the real-launch baseline, measured by a person
-- TODO-6853 (gemini-audit): `text_filter` treats `import /std/x/*` as `/*`, mis-rewrites `(a + b).x + 1`, swallows binary-op errors, and diverges on single-quote escapes
 - TODO-6870 (repo-architecture): Eliminate tracked `primec_tests/` outputs and orphan `src/loc.sh`, route test outputs to build scratch, and add `check_repo_hygiene.py`
 
 ### Immediate Next 10
 
 1. TODO-5603
-2. TODO-6853
-3. TODO-6870
+2. TODO-6870
 
 ### Priority Lanes
 
@@ -274,7 +272,7 @@ of sync with them.
 - Code reuse (docs/CodeReusePlan.md; two at a time under rule 18): TODO-5973; deferred TODO-5976, TODO-5977
 - Lifecycle slots (outside Ready Now): the slots of `map` and `soa` values (`Mutex<map<K, V>>`) landed; found with them and ready: TODO-6349 (a `soa<T>` local leaks its column), TODO-6350 (`count` of a `Reference<soa<T>>`), TODO-6351 (a `Reference<soa<T>>` parameter's identity), TODO-6352 (`.at` on a borrowed map), TODO-6353 (`contains` in a condition), TODO-6354 (`.at` on a taken map)
 - Result and control flow (outside Ready Now): TODO-6357 (a user method named `ok` is read as `Result.ok`), TODO-6358 (a local named `run` makes the `primec build` entry ambiguous)
-- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs (TODO-6851, TODO-6852 landed; TODO-6853), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6855 delete legacy `IrToCppEmitter`, TODO-6856 replace global `operator new` arena override, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6865 decompose `SemanticsValidator` and `NativeUiAppKit.mm`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6868..6869 modular `CMakeLists.txt` / repo hygiene / HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
+- Gemini independent audit (`parallel_track: gemini-audit`, claimed by `gemini-audit`): memory safety/UB (TODO-6836..TODO-6839 landed), semantics/effects/borrow soundness (TODO-6840..TODO-6845 landed), IR/optimizer/native correctness (TODO-6846..TODO-6850 landed), frontend/lexer/import/text-filter bugs (TODO-6851..TODO-6853 landed), and architectural consolidation (TODO-6854 TokenTree transforms for user `[text(...)]` macros, TODO-6855 delete legacy `IrToCppEmitter`, TODO-6856 replace global `operator new` arena override, TODO-6857 compact `Expr` + `SymbolId`/`TypeId`, TODO-6858..6859 typed HIR boundary, TODO-6860..6862 typed SSA/CFG IR, TODO-6863..6865 decompose `SemanticsValidator` and `NativeUiAppKit.mm`, TODO-6866..6867 unified backend semantics and shared native runtime ABI, TODO-6868..6869 modular `CMakeLists.txt` / repo hygiene / HSK1 isolation). Overlapping pre-existing items remain on their original tracks: TODO-6411, TODO-6051, TODO-6059, TODO-5976, TODO-5987.
 - Repository architecture moonshot (`parallel_track: repo-architecture`, coordinates with `TODO-6868` and `TODO-6869`): Phase 0 hygiene (`TODO-6870` in Ready Now), Phase 1 domain decoupling and docs/scripts organization (`TODO-6871`, `TODO-6872`, `TODO-6873` ready outside Ready Now), Phase 2 automated test-shard registration (`TODO-6874` blocked on `TODO-6868`), Phase 3 public/private header firewall and unified `compiler/` + `runtime/` topology (`TODO-6875` ready outside Ready Now, `TODO-6876` blocked on `TODO-6868` and `TODO-6875`, `TODO-6877` full-DAG `architecture.toml` firewall blocked on `TODO-6876`), and Phase 4 megadir decomposition (`TODO-6878` `sema` and `TODO-6879` `ir_lowerer`, both blocked on `TODO-6876`).
 
 ### Execution Queue
@@ -1603,19 +1601,6 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
   - stop_rule: the deploy README and the container configuration.
   - repro: start the container on a course with a problem and read `docker ps` after a minute.
 
-- [~] TODO-6853: `text_filter` treats `import /std/x/*` as `/*`, mis-rewrites `(a + b).x + 1`, swallows binary-op errors, and diverges on single-quote escapes
-  - owner: ai
-  - status: ready
-  - claimed_by: gemini-audit (master), 2026-12-05
-  - created_at: 2026-12-05
-  - phase: Gemini independent audit (2026-12-05)
-  - parallel_track: gemini-audit
-  - scope: Immediate correctness fixes for the current `text_filter` before `TODO-6854` replaces it: (1) `src/text_filter/TextFilterPipelineScan.cpp:415` and `TextFilterPipelineEnvelopeHelpers.cpp:460` treat `/*` in `import /std/math/*` as a block comment start; (2) `src/text_filter/TextFilterPipelineOperatorRewrite.cpp:97-114` skips postfix chaining after `(...)`, mis-rewriting `(a + b).x + 1` as `(plus(a, b)).plus(x, 1)`; (3) `TextFilterPipelineOperatorRewrite.cpp:440-448` swallows `error` from `parseExpressionWithPrecedence` and continues with corrupted output; (4) `src/text_filter/TextFilterPipelinePass.cpp:288-407` processes `\` escapes in single-quoted strings (diverging from `Lexer`) and has unreachable unterminated-block-comment error code.
-  - acceptance:
-    - unit tests cover `import /std/math/*` followed by `[operators]`, `(a + b).x + 1`, unterminated binary-op error reporting, and `'C:\'` single-quoted strings
-    - full release gate green
-  - stop_rule: targeted `text_filter` bug fixes only; full token-tree replacement is `TODO-6854`.
-
 - [~] TODO-6854: Replace pre-lexer raw-string `text_filter` with post-lexer `TokenTree` transforms and native `Span` propagation
   - owner: ai
   - status: ready
@@ -1982,4 +1967,16 @@ Code reuse (docs/CodeReusePlan.md, section 17 for how to work it): these leaves 
     - `git log --follow` preserves history via `git mv`
     - `./scripts/compile.sh --release` passes cleanly
   - stop_rule: directory subdivision via `git mv` and build/include path updates only; no lowering logic changes.
+
+- [ ] TODO-6880: Reassigning a `vector<Struct>` field inside a struct method corrupts element addresses on subsequent indexing (`invalid indirect address in IR`)
+  - owner: ai
+  - status: ready
+  - created_at: 2026-12-06
+  - parallel_track: vm-structs
+  - scope: Assigning a returned `vector<T>` (where `T` is a struct containing owning `String` / nested `vector<...>` fields, such as `ws-manager`'s `Manifest`) into a `mut` field of another struct inside a `[mut]` method (`this.items = loaded`) succeeds for `.count()` but faults with `VM error: invalid indirect address in IR` (and invalid heap free on exit in `--emit=optexe`) when subsequently indexing `this.items[i].field`. The identical assignment to a local `[vector<T> mut]` variable and passing it to free functions succeeds cleanly.
+  - implementation_notes: Reproducer: define `[struct] Holder() { [vector<Item> mut] items{vector<Item>{}}; [mut] load() { pick(loadItems()) { ok(loaded) { this.items = loaded } ... }; logLine(this.items[0i32].name) } }` where `Item` contains `String` and nested `vector<...>` fields. Check struct-field assignment lowering for `vector<Struct>` (slot offset / shallow copy vs move / premature destruction of the `pick` payload buffer) in `src/ir_lowerer/` and `src/backend/` (`optcpp`).
+  - acceptance:
+    - minimal unit test reproducing `this.items = loaded` + `this.items[i].field` inside a `[mut]` struct method passes with 0 leaks on both `--emit=vm` and `--emit=optexe`
+    - repeated reassignment (`this.items = loaded1; this.items = loaded2`) destroys the previous buffer cleanly without double-free or dangling element pointers
+  - stop_rule: fix struct-field `vector<Struct>` reassignment ownership/lowering and add regression tests; do not refactor unrelated struct or array lowering paths.
 

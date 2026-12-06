@@ -579,4 +579,21 @@ TEST_CASE("does not rewrite operators before block comments") {
   CHECK(output == source);
 }
 
+TEST_CASE("implicit utf8 treats single-quoted backslash as literal character") {
+  const std::string source = "main(){ return('C:\\') }\n";
+  primec::TextFilterPipeline pipeline;
+  std::string output;
+  std::string error;
+  REQUIRE(pipeline.apply(source, output, error));
+  CHECK(error.empty());
+  CHECK(output == "main(){ return('C:\\'utf8) }\n");
+
+  const std::string exprSource = "main(){ return('a\\' + 'b') }\n";
+  std::string exprOutput;
+  std::string exprError;
+  REQUIRE(pipeline.apply(exprSource, exprOutput, exprError));
+  CHECK(exprError.empty());
+  CHECK(exprOutput.find("plus('a\\'utf8, 'b'utf8)") != std::string::npos);
+}
+
 TEST_SUITE_END();

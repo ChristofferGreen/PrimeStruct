@@ -86,33 +86,58 @@ bool matchBinaryOperator(const std::string &input, size_t pos, BinaryOperatorInf
   return false;
 }
 
-bool parseExpressionWithPrecedence(
-    const Text &input, size_t &pos, int minPrec, Text &out, std::string &error);
+bool isAllowedUnclosedOffset(const std::vector<size_t> *allowedOffsets, size_t offset) {
+  if (allowedOffsets == nullptr) {
+    return false;
+  }
+  for (size_t allowed : *allowedOffsets) {
+    if (allowed == offset) {
+      return true;
+    }
+  }
+  return false;
+}
 
-bool parsePrimaryExpression(const Text &input, size_t &pos, Text &out, std::string &error) {
+bool parseExpressionWithPrecedence(const Text &input,
+                                   size_t &pos,
+                                   int minPrec,
+                                   Text &out,
+                                   std::string &error,
+                                   const std::vector<size_t> *allowedUnclosedOffsets,
+                                   bool allowTopLevelUnclosed);
+
+bool parsePrimaryExpression(const Text &input,
+                            size_t &pos,
+                            Text &out,
+                            std::string &error,
+                            const std::vector<size_t> *allowedUnclosedOffsets,
+                            bool allowTopLevelUnclosed) {
   size_t start = pos;
   if (start >= input.size()) {
     return false;
   }
+  Text token;
+  bool fromParen = false;
   if (input[start] == '(') {
     size_t close = findMatchingClose(input, start, '(', ')');
     if (close == std::string::npos) {
+      if (allowTopLevelUnclosed || isAllowedUnclosedOffset(allowedUnclosedOffsets, start)) {
+        return false;
+      }
       error = "unterminated parenthesis";
       return false;
     }
     const Text inner = input.substr(start + 1, close - (start + 1));
     Text rewritten;
-    if (!rewriteBinaryOperatorsWithPrecedence(inner, rewritten, error)) {
+    if (!rewriteBinaryOperatorsWithPrecedence(inner, rewritten, error, nullptr, true)) {
       return false;
     }
-    out.clear();
-    out.pushCopy(input, start);
-    out.append(rewritten);
-    out.pushCopy(input, close);
+    token.pushCopy(input, start);
+    token.append(rewritten);
+    token.pushCopy(input, close);
     pos = close + 1;
-    return true;
-  }
-  if (input[start] == '"' || input[start] == '\'') {
+    fromParen = true;
+  } else if (input[start] == '"' || input[start] == '\'') {
     size_t end = skipQuotedForward(input, start);
     if (end == std::string::npos) {
       error = "unterminated string literal";
@@ -130,8 +155,8 @@ bool parsePrimaryExpression(const Text &input, size_t &pos, Text &out, std::stri
     out = input.substr(start, end - start);
     pos = end;
     return true;
-  }
-  if (input[start] == 'R' && start + 2 < input.size() && input[start + 1] == '"' && input[start + 2] == '(') {
+  } else if (input[start] == 'R' && start + 2 < input.size() && input[start + 1] == '"' &&
+             input[start + 2] == '(') {
     size_t close = input.find(")\"", start + 3);
     if (close == std::string::npos) {
       error = "unterminated raw string literal";
@@ -149,8 +174,8 @@ bool parsePrimaryExpression(const Text &input, size_t &pos, Text &out, std::stri
     out = input.substr(start, end - start);
     pos = end;
     return true;
-  }
-  if (isDigitChar(input[start]) || (input[start] == '-' && start + 1 < input.size() && isDigitChar(input[start + 1]))) {
+  } else if (isDigitChar(input[start]) ||
+             (input[start] == '-' && start + 1 < input.size() && isDigitChar(input[start + 1]))) {
     size_t numberStart = start;
     size_t end = start;
     if (input[start] == '-') {
@@ -164,9 +189,7 @@ bool parsePrimaryExpression(const Text &input, size_t &pos, Text &out, std::stri
     out = input.substr(numberStart, end - numberStart);
     pos = end;
     return true;
-  }
-  Text token;
-  if (input[start] == '/' && !isCommentStart(input, start)) {
+  } else if (input[start] == '/' && !isCommentStart(input, start)) {
     if (start == 0 || isSeparator(input[start - 1]) || input[start - 1] == '.') {
       size_t end = start + 1;
       while (end < input.size() && !isSeparator(input[end])) {
@@ -177,7 +200,7 @@ bool parsePrimaryExpression(const Text &input, size_t &pos, Text &out, std::stri
     } else {
       return false;
     }
-  } else {
+  } else if (!fromParen) {
     if (!isIdentifierStartChar(input[start])) {
       return false;
     }
@@ -194,7 +217,7 @@ bool parsePrimaryExpression(const Text &input, size_t &pos, Text &out, std::stri
   // Set after a `.name` member that follows a call or an index, so a further `.name` continues the chain
   // (`v[i].field.method()`).
   bool afterMember = false;
-  const bool pickHead = token == "pick";
+  const bool pickHead = !fromParen && token == "pick";
   bool tookPickArms = false;
   while (true) {
     size_t scan = pos;
@@ -209,7 +232,8 @@ bool parsePrimaryExpression(const Text &input, size_t &pos, Text &out, std::stri
     if (sawLineBreak && scan < input.size() && input[scan] == '[') {
       break;
     }
-    if (scan < input.size() && input[scan] == '<' && looksLikeTemplateList(input, scan)) {
+    if (!fromParen && scan < input.size() && input[scan] == '<' &&
+        looksLikeTemplateList(input, scan)) {
       size_t close = findMatchingClose(input, scan, '<', '>');
       if (close == std::string::npos) {
         error = "unterminated template list";
@@ -219,17 +243,21 @@ bool parsePrimaryExpression(const Text &input, size_t &pos, Text &out, std::stri
       pos = close + 1;
       continue;
     }
-    // `Type{...}` brace construction: the braces follow the type with no space (a block body
-    // such as `then() {` is separated by one).
-    if (scan == pos && scan < input.size() && input[scan] == '{') {
+    // `Type{...}` brace construction: the braces follow the type name or template list with no space
+    // (a block body such as `then() {` is separated by one, and `main(){` / `if(c){` end in `)`).
+    if (!fromParen && !token.empty() && token.back() != ')' && token.back() != ']' && scan == pos &&
+        scan < input.size() && input[scan] == '{') {
       size_t close = findMatchingClose(input, scan, '{', '}');
       if (close == std::string::npos) {
+        if (allowTopLevelUnclosed || isAllowedUnclosedOffset(allowedUnclosedOffsets, scan)) {
+          return false;
+        }
         error = "unterminated brace construction";
         return false;
       }
       const Text inner = input.substr(scan + 1, close - (scan + 1));
       Text rewritten;
-      if (!rewriteBinaryOperatorsWithPrecedence(inner, rewritten, error)) {
+      if (!rewriteBinaryOperatorsWithPrecedence(inner, rewritten, error, nullptr, true)) {
         return false;
       }
       token.pushCopy(input, scan);
@@ -243,10 +271,11 @@ bool parsePrimaryExpression(const Text &input, size_t &pos, Text &out, std::stri
     if (scan == pos && scan < input.size() && input[scan] == '?') {
       token.pushCopy(input, scan);
       pos = scan + 1;
+      fromParen = false;
       continue;
     }
-    // `.name` after a call, an index or such a member (`a.f().g(y)`, `v[i].name.count()`): the member name is
-    // part of the same operand.
+    // `.name` after a call, an index or such a member (`a.f().g(y)`, `v[i].name.count()`, `(a + b).x`):
+    // the member name is part of the same operand.
     if (scan == pos && scan + 1 < input.size() && input[scan] == '.' &&
         isIdentifierStartChar(input[scan + 1]) && !token.empty() &&
         (token.back() == ')' || token.back() == ']' || token.back() == '?' || afterMember)) {
@@ -257,26 +286,32 @@ bool parsePrimaryExpression(const Text &input, size_t &pos, Text &out, std::stri
       token.append(input.substr(scan, end - scan));
       pos = end;
       afterMember = true;
+      fromParen = false;
       continue;
     }
     afterMember = false;
-    if (scan < input.size() && (input[scan] == '(' || input[scan] == '[')) {
+    if (scan < input.size() && ((!fromParen && input[scan] == '(') ||
+                                (input[scan] == '[' && (!fromParen || scan == pos)))) {
       char openChar = input[scan];
       char closeChar = openChar == '(' ? ')' : ']';
       size_t close = findMatchingClose(input, scan, openChar, closeChar);
       if (close == std::string::npos) {
+        if (allowTopLevelUnclosed || isAllowedUnclosedOffset(allowedUnclosedOffsets, scan)) {
+          return false;
+        }
         error = openChar == '(' ? "unterminated call arguments" : "unterminated index expression";
         return false;
       }
       const Text inner = input.substr(scan + 1, close - (scan + 1));
       Text rewritten;
-      if (!rewriteBinaryOperatorsWithPrecedence(inner, rewritten, error)) {
+      if (!rewriteBinaryOperatorsWithPrecedence(inner, rewritten, error, nullptr, true)) {
         return false;
       }
       token.pushCopy(input, scan);
       token.append(rewritten);
       token.pushCopy(input, close);
       pos = close + 1;
+      fromParen = false;
       // `pick(subject) { arms }`: the arms block is part of the operand, also when its brace opens on a later
       // line, so the whole `pick` is the right side of `name = pick(...) { ... }`.
       if (pickHead && openChar == '(' && !tookPickArms) {
@@ -289,12 +324,20 @@ bool parsePrimaryExpression(const Text &input, size_t &pos, Text &out, std::stri
         if (armsStart < input.size() && input[armsStart] == '{') {
           const size_t armsClose = findMatchingClose(input, armsStart, '{', '}');
           if (armsClose == std::string::npos) {
+            if (allowTopLevelUnclosed ||
+                isAllowedUnclosedOffset(allowedUnclosedOffsets, armsStart)) {
+              return false;
+            }
             error = "unterminated pick arms";
             return false;
           }
           Text arms;
           if (!rewriteBinaryOperatorsWithPrecedence(
-                  input.substr(armsStart + 1, armsClose - (armsStart + 1)), arms, error)) {
+                  input.substr(armsStart + 1, armsClose - (armsStart + 1)),
+                  arms,
+                  error,
+                  nullptr,
+                  true)) {
             return false;
           }
           token.append(input.substr(pos, armsStart - pos));
@@ -313,8 +356,13 @@ bool parsePrimaryExpression(const Text &input, size_t &pos, Text &out, std::stri
   return true;
 }
 
-bool parseExpressionWithPrecedence(
-    const Text &input, size_t &pos, int minPrec, Text &out, std::string &error) {
+bool parseExpressionWithPrecedence(const Text &input,
+                                   size_t &pos,
+                                   int minPrec,
+                                   Text &out,
+                                   std::string &error,
+                                   const std::vector<size_t> *allowedUnclosedOffsets,
+                                   bool allowTopLevelUnclosed) {
   size_t startPos = pos;
   while (pos < input.size() && std::isspace(static_cast<unsigned char>(input[pos]))) {
     ++pos;
@@ -323,7 +371,8 @@ bool parseExpressionWithPrecedence(
     return false;
   }
   Text left;
-  if (!parsePrimaryExpression(input, pos, left, error)) {
+  if (!parsePrimaryExpression(
+          input, pos, left, error, allowedUnclosedOffsets, allowTopLevelUnclosed)) {
     return false;
   }
   while (pos <= input.size()) {
@@ -365,7 +414,8 @@ bool parseExpressionWithPrecedence(
     }
     Text right;
     int nextMin = op.precedence + (op.rightAssociative ? 0 : 1);
-    if (!parseExpressionWithPrecedence(input, pos, nextMin, right, error)) {
+    if (!parseExpressionWithPrecedence(
+            input, pos, nextMin, right, error, allowedUnclosedOffsets, false)) {
       return false;
     }
     const Text leftValue = stripOuterParens(left);
@@ -388,7 +438,43 @@ bool parseExpressionWithPrecedence(
 
 } // namespace
 
-bool rewriteBinaryOperatorsWithPrecedence(const Text &input, Text &output, std::string &error) {
+bool rewriteBinaryOperatorsWithPrecedence(const Text &input,
+                                          Text &output,
+                                          std::string &error,
+                                          const std::vector<UnmatchedDelimiter> *chunkOpeners,
+                                          bool isNested) {
+  std::vector<size_t> allowedUnclosedOffsets;
+  if (chunkOpeners != nullptr) {
+    bool hasBoundaryClosure = false;
+    for (const auto &opener : *chunkOpeners) {
+      if (opener.closesLater) {
+        hasBoundaryClosure = true;
+        break;
+      }
+    }
+    if (hasBoundaryClosure) {
+      const std::vector<UnmatchedDelimiter> localOpeners =
+          scanUnmatchedDelimiters(input, 0, input.size());
+      if (localOpeners.size() == chunkOpeners->size()) {
+        bool charsMatch = true;
+        for (size_t i = 0; i < localOpeners.size(); ++i) {
+          if (localOpeners[i].openChar != (*chunkOpeners)[i].openChar) {
+            charsMatch = false;
+            break;
+          }
+        }
+        if (charsMatch) {
+          for (size_t i = 0; i < localOpeners.size(); ++i) {
+            if ((*chunkOpeners)[i].closesLater) {
+              allowedUnclosedOffsets.push_back(localOpeners[i].offset);
+            }
+          }
+        }
+      }
+    }
+  }
+  const std::vector<size_t> *allowedPtr =
+      allowedUnclosedOffsets.empty() ? nullptr : &allowedUnclosedOffsets;
   output.clear();
   size_t pos = 0;
   while (pos < input.size()) {
@@ -420,7 +506,7 @@ bool rewriteBinaryOperatorsWithPrecedence(const Text &input, Text &output, std::
         pos = end;
         continue;
       }
-      if (input[pos + 1] == '*') {
+      if (input[pos + 1] == '*' && !isImportWildcardSlashStar(input, pos)) {
         size_t end = input.find("*/", pos + 2);
         if (end == std::string::npos) {
           error = "unterminated block comment";
@@ -439,10 +525,13 @@ bool rewriteBinaryOperatorsWithPrecedence(const Text &input, Text &output, std::
     }
     size_t exprPos = pos;
     Text rewritten;
-    if (parseExpressionWithPrecedence(input, exprPos, 1, rewritten, error)) {
+    if (parseExpressionWithPrecedence(input, exprPos, 1, rewritten, error, allowedPtr, !isNested)) {
       output.append(rewritten);
       pos = exprPos;
       continue;
+    }
+    if (!error.empty()) {
+      return false;
     }
     output.pushCopy(input, pos);
     ++pos;

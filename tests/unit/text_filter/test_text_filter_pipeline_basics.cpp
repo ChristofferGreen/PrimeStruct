@@ -261,4 +261,41 @@ main() {
   CHECK(output.find("[i32] y{plus(x, 1i32)}") != std::string::npos);
 }
 
+TEST_CASE("import wildcard slash star does not swallow following transform envelopes") {
+  const std::string source = "import /std/math/*\n\n"
+                             "[operators]\n"
+                             "main() {\n"
+                             "  return(1 + 2)\n"
+                             "}\n";
+  primec::TextFilterPipeline pipeline;
+  primec::TextFilterOptions options;
+  options.enabledFilters = {};
+  std::string output;
+  std::string error;
+  REQUIRE(pipeline.apply(source, output, error, options));
+  CHECK(error.empty());
+  CHECK(output.find("plus(1, 2)") != std::string::npos);
+
+  const std::string appendSource = "import /std/math/*\n"
+                                   "/* real block comment */\n"
+                                   "[append_operators return<int>]\n"
+                                   "main() { return(1i32 + 2i32) }\n";
+  primec::TextFilterOptions appendOptions;
+  appendOptions.enabledFilters = {"append_operators"};
+  std::string appendOutput;
+  std::string appendError;
+  REQUIRE(pipeline.apply(appendSource, appendOutput, appendError, appendOptions));
+  CHECK(appendError.empty());
+  CHECK(appendOutput.find("[append_operators return<int> operators]") != std::string::npos);
+}
+
+TEST_CASE("pipeline fails cleanly on unterminated block comment") {
+  const std::string source = "main() { /* unterminated\n  return(1i32)\n}\n";
+  primec::TextFilterPipeline pipeline;
+  std::string output;
+  std::string error;
+  CHECK_FALSE(pipeline.apply(source, output, error));
+  CHECK(error.find("unterminated block comment") != std::string::npos);
+}
+
 TEST_SUITE_END();

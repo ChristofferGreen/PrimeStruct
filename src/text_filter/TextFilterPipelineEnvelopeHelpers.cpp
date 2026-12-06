@@ -300,7 +300,7 @@ void advanceNamespaceScan(const std::string &input,
         }
         continue;
       }
-      if (input[scanPos + 1] == '*') {
+      if (input[scanPos + 1] == '*' && !isImportWildcardSlashStar(input, scanPos)) {
         size_t end = input.find("*/", scanPos + 2);
         if (end == std::string::npos) {
           scanPos = targetPos;
@@ -359,7 +359,7 @@ void advanceDefinitionScan(const std::string &input,
         }
         continue;
       }
-      if (input[scanPos + 1] == '*') {
+      if (input[scanPos + 1] == '*' && !isImportWildcardSlashStar(input, scanPos)) {
         size_t end = input.find("*/", scanPos + 2);
         if (end == std::string::npos) {
           scanPos = targetPos;
@@ -457,7 +457,7 @@ size_t findNextEnvelopeStart(const std::string &input,
         }
         continue;
       }
-      if (input[pos + 1] == '*') {
+      if (input[pos + 1] == '*' && !isImportWildcardSlashStar(input, pos)) {
         size_t end = input.find("*/", pos + 2);
         if (end == std::string::npos) {
           return std::string::npos;

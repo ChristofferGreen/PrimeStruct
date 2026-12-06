@@ -74,11 +74,12 @@ bool aliasPackedByteArrays(const Text &input, Text &aliased) {
 bool applyPass(const Text &input,
                Text &output,
                std::string &error,
-               const primec::TextFilterOptions &options) {
+               const primec::TextFilterOptions &options,
+               const std::vector<UnmatchedDelimiter> *chunkOpeners) {
   if (options.hasFilter("collections")) {
     Text aliased;
     if (aliasPackedByteArrays(input, aliased)) {
-      return applyPass(aliased, output, error, options);
+      return applyPass(aliased, output, error, options, chunkOpeners);
     }
   }
   output.clear();
@@ -285,26 +286,35 @@ bool applyPass(const Text &input,
     if (trySkipImportDirective(i)) {
       continue;
     }
-    if (input[i] == '/' && i + 1 < input.size() && input[i + 1] == '/') {
-      size_t end = i + 2;
-      while (end < input.size() && input[end] != '\n') {
-        ++end;
+    if (input[i] == '/' && i + 1 < input.size()) {
+      if (input[i + 1] == '/') {
+        size_t end = i + 2;
+        while (end < input.size() && input[end] != '\n') {
+          ++end;
+        }
+        output.append(input.substr(i, end - i));
+        i = end > 0 ? end - 1 : i;
+        continue;
       }
-      output.append(input.substr(i, end - i));
-      i = end > 0 ? end - 1 : i;
-      continue;
-    }
-
-    if (input[i] == '/' && i + 1 < input.size() && input[i + 1] == '*') {
-      size_t end = input.find("*/", i + 2);
-      if (end == std::string::npos) {
-        output.append(input.substr(i));
-        break;
+      if (input[i + 1] == '*' && !isImportWildcardSlashStar(input, i)) {
+        size_t end = i + 2;
+        bool closed = false;
+        while (end + 1 < input.size()) {
+          if (input[end] == '*' && input[end + 1] == '/') {
+            end += 2;
+            closed = true;
+            break;
+          }
+          ++end;
+        }
+        if (!closed) {
+          error = "unterminated block comment";
+          return false;
+        }
+        output.append(input.substr(i, end - i));
+        i = end > 0 ? end - 1 : i;
+        continue;
       }
-      end += 2;
-      output.append(input.substr(i, end - i));
-      i = end > 0 ? end - 1 : i;
-      continue;
     }
 
     if (input[i] == 'R' && i + 2 < input.size() && input[i + 1] == '"' && input[i + 2] == '(') {
@@ -345,7 +355,7 @@ bool applyPass(const Text &input,
       size_t end = i + 1;
       bool foundTerminator = false;
       while (end < input.size()) {
-        if (input[end] == '\\' && end + 1 < input.size()) {
+        if (quote == '"' && input[end] == '\\' && end + 1 < input.size()) {
           end += 2;
           continue;
         }
@@ -373,37 +383,6 @@ bool applyPass(const Text &input,
       }
       i = end > 0 ? end - 1 : i;
       continue;
-    }
-
-    if (input[i] == '/' && i + 1 < input.size()) {
-      if (input[i + 1] == '/') {
-        size_t end = i + 2;
-        while (end < input.size() && input[end] != '\n') {
-          ++end;
-        }
-        output.append(input.substr(i, end - i));
-        i = end > 0 ? end - 1 : i;
-        continue;
-      }
-      if (input[i + 1] == '*') {
-        size_t end = i + 2;
-        bool closed = false;
-        while (end + 1 < input.size()) {
-          if (input[end] == '*' && input[end + 1] == '/') {
-            end += 2;
-            closed = true;
-            break;
-          }
-          ++end;
-        }
-        if (!closed) {
-          error = "unterminated block comment";
-          return false;
-        }
-        output.append(input.substr(i, end - i));
-        i = end > 0 ? end - 1 : i;
-        continue;
-      }
     }
 
     if (rewriteCollectionLiteral(i)) {
@@ -598,7 +577,7 @@ bool applyPass(const Text &input,
   }
   if (enableOperators) {
     Text stage1 = std::move(output);
-    if (!rewriteBinaryOperatorsWithPrecedence(stage1, output, error)) {
+    if (!rewriteBinaryOperatorsWithPrecedence(stage1, output, error, chunkOpeners)) {
       return false;
     }
   }

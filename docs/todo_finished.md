@@ -2992,6 +2992,7 @@ are left unarchived.
 | TODO-6850 | `IrPassLocalSroa` has signed overflow UB and a `StoreIndirect` forged-address hole; `IrValidation` and `IrP... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6851 | Lexer eats `foo//comment` as one identifier, mis-lexes number suffixes, and parser leaks `namespaceStack_`... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6852 | `isPrivatePath` rejects checkouts under `_`-prefixed directories and primary-file self-import duplicates de... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
+| TODO-6853 | `text_filter` treats `import /std/x/*` as `/*`, mis-rewrites `(a + b).x + 1`, swallows binary-op errors, an... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 
 <!-- INDEX-END -->
 

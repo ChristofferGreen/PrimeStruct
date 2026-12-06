@@ -18,12 +18,24 @@ struct TransformListScan {
   std::vector<std::string> textTransforms;
 };
 
+struct UnmatchedDelimiter {
+  char openChar = '\0';
+  size_t offset = 0;
+  bool closesLater = false;
+};
+
 bool applyPass(const Text &input,
                Text &output,
                std::string &error,
-               const TextFilterOptions &options);
+               const TextFilterOptions &options,
+               const std::vector<UnmatchedDelimiter> *chunkOpeners = nullptr);
 
-bool rewriteBinaryOperatorsWithPrecedence(const Text &input, Text &output, std::string &error);
+bool rewriteBinaryOperatorsWithPrecedence(
+    const Text &input,
+    Text &output,
+    std::string &error,
+    const std::vector<UnmatchedDelimiter> *chunkOpeners = nullptr,
+    bool isNested = false);
 
 bool applyPerEnvelope(const Text &input,
                       Text &output,
@@ -37,6 +49,9 @@ bool applyPerEnvelope(const Text &input,
 
 bool isIdentifierStart(char c);
 bool isIdentifierBody(char c);
+bool isImportWildcardSlashStar(const std::string &input, size_t slashPos);
+std::vector<UnmatchedDelimiter>
+scanUnmatchedDelimiters(const std::string &input, size_t rangeStart, size_t rangeEnd);
 bool isTransformListBoundary(const std::string &input, size_t index);
 void skipWhitespaceAndComments(const std::string &input, size_t &pos);
 size_t findMatchingCloseWithComments(const std::string &input, size_t openIndex, char openChar, char closeChar);

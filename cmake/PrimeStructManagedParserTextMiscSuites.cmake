@@ -103,21 +103,21 @@ addPrimeStructManagedDoctestSuite("primestruct.text_filters.pipeline.basics"
   TARGET PrimeStruct_text_filter_tests
   TIMEOUT 300
   LABEL "parallel-safe"
-  TOTAL_CASES 19
+  TOTAL_CASES 21
   CASES_PER_SHARD 10
 )
 addPrimeStructManagedDoctestSuite("primestruct.text_filters.pipeline.rewrites"
   TARGET PrimeStruct_text_filter_tests
   TIMEOUT 300
   LABEL "parallel-safe"
-  TOTAL_CASES 54
+  TOTAL_CASES 57
   CASES_PER_SHARD 10
 )
 addPrimeStructManagedDoctestSuite("primestruct.text_filters.pipeline.implicit_utf8"
   TARGET PrimeStruct_text_filter_tests
   TIMEOUT 300
   LABEL "parallel-safe"
-  TOTAL_CASES 55
+  TOTAL_CASES 56
   CASES_PER_SHARD 10
 )
 addPrimeStructManagedDoctestSuite("primestruct.text_filters.pipeline.implicit_i32"

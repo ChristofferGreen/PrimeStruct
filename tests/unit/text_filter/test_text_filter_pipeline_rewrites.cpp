@@ -641,4 +641,85 @@ TEST_CASE("prefix operators without an operand are left for the parser") {
   CHECK(output.find("g(-)") != std::string::npos);
 }
 
+TEST_CASE("rewrites postfix member and index chains after parenthesized expressions") {
+  std::string error;
+  const std::string memberOut = rewriteOperators("main(){ return((a + b).x + 1i32) }\n", error);
+  CHECK(error.empty());
+  CHECK(memberOut.find("plus((plus(a, b)).x, 1i32)") != std::string::npos);
+  CHECK(memberOut.find(".plus(x") == std::string::npos);
+
+  const std::string methodOut = rewriteOperators("main(){ return((a + b).f(y) + 1i32) }\n", error);
+  CHECK(error.empty());
+  CHECK(methodOut.find("plus((plus(a, b)).f(y), 1i32)") != std::string::npos);
+
+  const std::string indexOut =
+      rewriteOperators("main(){ return((a + b)[0i32].x + 1i32) }\n", error);
+  CHECK(error.empty());
+  CHECK(indexOut.find("plus((plus(a, b))[0i32].x, 1i32)") != std::string::npos);
+
+  const std::string tryOut = rewriteOperators("main(){ return((a + b)? + 1i32) }\n", error);
+  CHECK(error.empty());
+  CHECK(tryOut.find("plus((plus(a, b))?, 1i32)") != std::string::npos);
+}
+
+TEST_CASE("reports error from unterminated subexpression instead of swallowing it") {
+  primec::TextFilterPipeline pipeline;
+  std::string output;
+  std::string error;
+  CHECK_FALSE(pipeline.apply("main(){ a + (b }\n", output, error));
+  CHECK(error.find("unterminated parenthesis") != std::string::npos);
+
+  error.clear();
+  CHECK_FALSE(pipeline.apply("main(){ x = (a + b }\n", output, error));
+  CHECK(error.find("unterminated parenthesis") != std::string::npos);
+
+  error.clear();
+  CHECK_FALSE(pipeline.apply("main(){ x = foo(a, b }\n", output, error));
+  CHECK(error.find("unterminated call arguments") != std::string::npos);
+
+  error.clear();
+  CHECK_FALSE(pipeline.apply("main(){ x = arr[0i32 }\n", output, error));
+  CHECK(error.find("unterminated index expression") != std::string::npos);
+
+  error.clear();
+  CHECK_FALSE(pipeline.apply("main(){ x = Box{1i32\n", output, error));
+  CHECK(error.find("unterminated brace construction") != std::string::npos);
+}
+
+TEST_CASE("pipeline keeps operators around embedded lambda and rejects unclosed outer calls") {
+  primec::TextFilterPipeline pipeline;
+  primec::TextFilterOptions options;
+  options.enabledFilters.clear();
+  std::string output;
+  std::string error;
+
+  const std::string validSource = R"(
+[operators]
+main() {
+  a = apply(1i32 + 2i32, []([i32] value){ return(value+3i32) }, 4i32 + 5i32)
+}
+)";
+  CHECK(pipeline.apply(validSource, output, error, options));
+  CHECK(error.empty());
+  CHECK(output.find("plus(1i32, 2i32)") != std::string::npos);
+  CHECK(output.find("value+3i32") != std::string::npos);
+  CHECK(output.find("plus(4i32, 5i32)") != std::string::npos);
+
+  const std::string brokenSource = R"(
+[operators]
+main() {
+  x = (1i32 + 2i32
+  return([]([i32] value){ return(value+3i32) })
+}
+)";
+  error.clear();
+  CHECK_FALSE(pipeline.apply(brokenSource, output, error, options));
+  CHECK(error.find("unterminated parenthesis") != std::string::npos);
+
+  const std::string signatureParseErrorSource = "[return<int>]\nmain( {\n  return(1i32)\n}\n";
+  error.clear();
+  CHECK(pipeline.apply(signatureParseErrorSource, output, error));
+  CHECK(error.empty());
+}
+
 TEST_SUITE_END();

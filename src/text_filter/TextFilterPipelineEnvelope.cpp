@@ -33,7 +33,8 @@ namespace {
 bool applyFiltersToChunk(const Text &input,
                          Text &output,
                          std::string &error,
-                         const std::vector<std::string> &filterSequence) {
+                         const std::vector<std::string> &filterSequence,
+                         const std::vector<UnmatchedDelimiter> *chunkOpeners = nullptr) {
   if (filterSequence.empty()) {
     output = input;
     return true;
@@ -46,7 +47,7 @@ bool applyFiltersToChunk(const Text &input,
     TextFilterOptions passOptions;
     passOptions.enabledFilters = {filter};
     Text next;
-    if (!applyPass(current, next, error, passOptions)) {
+    if (!applyPass(current, next, error, passOptions, chunkOpeners)) {
       return false;
     }
     current.swap(next);
@@ -179,8 +180,15 @@ bool applyPerEnvelopeFilterPass(const Text &input,
       }
     }
     const Text chunk = input.substr(pos, envelopeStartPos - pos);
+    const std::vector<UnmatchedDelimiter> chunkOpeners =
+        filterSequence.empty() ? std::vector<UnmatchedDelimiter>{}
+                               : scanUnmatchedDelimiters(input, pos, envelopeStartPos);
     Text filteredChunk;
-    if (!applyFiltersToChunk(chunk, filteredChunk, error, filterSequence)) {
+    if (!applyFiltersToChunk(chunk,
+                             filteredChunk,
+                             error,
+                             filterSequence,
+                             chunkOpeners.empty() ? nullptr : &chunkOpeners)) {
       return false;
     }
     output.append(filteredChunk);

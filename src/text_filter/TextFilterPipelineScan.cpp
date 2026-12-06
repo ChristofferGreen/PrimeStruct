@@ -18,6 +18,160 @@ bool isIdentifierBody(char c) {
   return std::isalnum(static_cast<unsigned char>(c)) || c == '_' || c == '/';
 }
 
+bool isImportWildcardSlashStar(const std::string &input, size_t slashPos) {
+  if (slashPos + 1 >= input.size() || input[slashPos] != '/' || input[slashPos + 1] != '*') {
+    return false;
+  }
+  if (slashPos < 2) {
+    return false;
+  }
+  const char prev = input[slashPos - 1];
+  if (!(std::isalnum(static_cast<unsigned char>(prev)) || prev == '_')) {
+    return false;
+  }
+  size_t pathStart = slashPos - 1;
+  while (pathStart > 0 && isIdentifierBody(input[pathStart - 1])) {
+    --pathStart;
+  }
+  if (input[pathStart] != '/') {
+    return false;
+  }
+  size_t p = pathStart;
+  while (p > 0) {
+    while (p > 0 && (input[p - 1] == ' ' || input[p - 1] == '\t' || input[p - 1] == '\r')) {
+      --p;
+    }
+    if (p > 0 && input[p - 1] == '\n') {
+      size_t beforeNl = p - 1;
+      while (beforeNl > 0 && (input[beforeNl - 1] == ' ' || input[beforeNl - 1] == '\t' ||
+                              input[beforeNl - 1] == '\r')) {
+        --beforeNl;
+      }
+      if (beforeNl > 0 && (input[beforeNl - 1] == ',' || input[beforeNl - 1] == ';')) {
+        p = beforeNl;
+        continue;
+      }
+      return false;
+    }
+    if (p >= 2 && input[p - 1] == '/' && input[p - 2] == '*') {
+      const size_t commentOpen = input.rfind("/*", p - 2);
+      if (commentOpen == std::string::npos) {
+        return false;
+      }
+      p = commentOpen;
+      continue;
+    }
+    if (input[p - 1] == ',' || input[p - 1] == ';' || input[p - 1] == '*') {
+      --p;
+      continue;
+    }
+    if (isIdentifierBody(input[p - 1])) {
+      const size_t wordEnd = p;
+      while (p > 0 && isIdentifierBody(input[p - 1])) {
+        --p;
+      }
+      if (wordEnd - p == 6 && input.compare(p, 6, "import") == 0) {
+        return p == 0 || !isIdentifierBody(input[p - 1]);
+      }
+      if (input[p] == '/') {
+        continue;
+      }
+      return false;
+    }
+    return false;
+  }
+  return false;
+}
+
+std::vector<UnmatchedDelimiter>
+scanUnmatchedDelimiters(const std::string &input, size_t rangeStart, size_t rangeEnd) {
+  struct Frame {
+    char openChar = '\0';
+    size_t offset = 0;
+    size_t snapshotIndex = std::string::npos;
+  };
+  std::vector<Frame> stack;
+  std::vector<UnmatchedDelimiter> snapshot;
+  bool snapshotted = false;
+  auto snapshotAtBoundary = [&]() {
+    if (snapshotted) {
+      return;
+    }
+    snapshotted = true;
+    snapshot.reserve(stack.size());
+    for (size_t idx = 0; idx < stack.size(); ++idx) {
+      stack[idx].snapshotIndex = idx;
+      snapshot.push_back({stack[idx].openChar, stack[idx].offset, false});
+    }
+  };
+
+  size_t pos = rangeStart;
+  while (pos < input.size()) {
+    if (!snapshotted && pos >= rangeEnd) {
+      snapshotAtBoundary();
+      if (snapshot.empty()) {
+        return snapshot;
+      }
+    }
+    const char c = input[pos];
+    if (c == '"' || c == '\'') {
+      const size_t end = skipQuotedForward(input, pos);
+      if (end == std::string::npos) {
+        break;
+      }
+      pos = end;
+      continue;
+    }
+    if (c == 'R' && pos + 2 < input.size() && input[pos + 1] == '"' && input[pos + 2] == '(') {
+      const size_t end = input.find(")\"", pos + 3);
+      if (end == std::string::npos) {
+        break;
+      }
+      pos = end + 2;
+      continue;
+    }
+    if (c == '/' && pos + 1 < input.size()) {
+      if (input[pos + 1] == '/') {
+        pos += 2;
+        while (pos < input.size() && input[pos] != '\n') {
+          ++pos;
+        }
+        continue;
+      }
+      if (input[pos + 1] == '*' && !isImportWildcardSlashStar(input, pos)) {
+        const size_t end = input.find("*/", pos + 2);
+        if (end == std::string::npos) {
+          break;
+        }
+        pos = end + 2;
+        continue;
+      }
+    }
+    if (c == '(' || c == '[' || c == '{') {
+      stack.push_back({c, pos, std::string::npos});
+      ++pos;
+      continue;
+    }
+    if (c == ')' || c == ']' || c == '}') {
+      const char wanted = (c == ')') ? '(' : (c == ']') ? '[' : '{';
+      for (size_t k = stack.size(); k > 0; --k) {
+        if (stack[k - 1].openChar == wanted) {
+          if (k == stack.size() && snapshotted && stack[k - 1].snapshotIndex != std::string::npos) {
+            snapshot[stack[k - 1].snapshotIndex].closesLater = true;
+          }
+          stack.resize(k - 1);
+          break;
+        }
+      }
+      ++pos;
+      continue;
+    }
+    ++pos;
+  }
+  snapshotAtBoundary();
+  return snapshot;
+}
+
 bool isTransformListBoundary(const std::string &input, size_t index) {
   if (index == 0) {
     return true;
@@ -52,7 +206,7 @@ void skipWhitespaceAndComments(const std::string &input, size_t &pos) {
         }
         continue;
       }
-      if (input[pos + 1] == '*') {
+      if (input[pos + 1] == '*' && !isImportWildcardSlashStar(input, pos)) {
         size_t end = input.find("*/", pos + 2);
         if (end == std::string::npos) {
           pos = input.size();
@@ -98,7 +252,7 @@ size_t findMatchingCloseWithComments(const std::string &input,
         }
         continue;
       }
-      if (input[pos + 1] == '*') {
+      if (input[pos + 1] == '*' && !isImportWildcardSlashStar(input, pos)) {
         size_t end = input.find("*/", pos + 2);
         if (end == std::string::npos) {
           return std::string::npos;
@@ -412,7 +566,7 @@ size_t findNextTransformListStart(const std::string &input, size_t start, bool l
         }
         continue;
       }
-      if (input[pos + 1] == '*') {
+      if (input[pos + 1] == '*' && !isImportWildcardSlashStar(input, pos)) {
         size_t end = input.find("*/", pos + 2);
         if (end == std::string::npos) {
           return std::string::npos;
