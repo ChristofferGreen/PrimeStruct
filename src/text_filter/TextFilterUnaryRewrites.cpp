@@ -1,387 +1,607 @@
-#include "TextFilterUnaryRewrites.h"
+#include "TextFilterTokenTreePasses.h"
+#include "primec/testing/TextFilterHelpers.h"
 
-#include <algorithm>
+#include <utility>
 
-#include "TextFilterHelpers.h"
-
-namespace primec::text_filter {
+namespace primec::text_filter_detail {
 namespace {
 
-// Extends the end of a unary operand over the postfix forms that bind tighter than any prefix or binary
-// operator: call arguments, index expressions, `.member` names and the `?` try suffix (`-f(x)`, `!v[i]`,
-// `-f()?.field`).
-size_t extendPostfixOperandEnd(const std::string &text, size_t end) {
-  while (end < text.size()) {
-    const char c = text[end];
-    if (c == '(' || c == '[') {
-      const size_t close = findMatchingClose(text, end, c, c == '(' ? ')' : ']');
-      if (close == std::string::npos) {
-        break;
+bool isPrefixKeywordNonOperand(const Token &tok) {
+  if (tok.kind == TokenKind::KeywordImport || tok.kind == TokenKind::KeywordNamespace) {
+    return true;
+  }
+  if (tok.kind != TokenKind::Identifier) {
+    return false;
+  }
+  return tok.text == "return" || tok.text == "import" || tok.text == "namespace" ||
+         tok.text == "if" || tok.text == "else" || tok.text == "for" || tok.text == "while" ||
+         tok.text == "loop";
+}
+
+bool isUnaryPrefixPositionAt(const std::vector<TokenTreeNode> &outNodes, const Token &opToken) {
+  if (outNodes.empty()) {
+    return true;
+  }
+  const TokenTreeNode &prev = outNodes.back();
+  if (prev.isLeaf() && prev.token.kind == TokenKind::Comment) {
+    return true;
+  }
+  const Token *prevEnd = lastTokenInNode(prev);
+  if (prevEnd == nullptr || !text_filter::tokensAdjacent(*prevEnd, opToken)) {
+    return true;
+  }
+  if (prev.isGroup()) {
+    return false;
+  }
+  switch (prev.token.kind) {
+  case TokenKind::Identifier:
+  case TokenKind::Number:
+  case TokenKind::String:
+  case TokenKind::Question:
+    return false;
+  default:
+    return true;
+  }
+}
+
+bool canStartRightUnaryOperand(const TokenTreeNode &node) {
+  if (node.isGroup()) {
+    return true;
+  }
+  switch (node.token.kind) {
+  case TokenKind::Identifier:
+  case TokenKind::Number:
+  case TokenKind::String:
+    return true;
+  default:
+    return false;
+  }
+}
+
+bool isLeftMutationOperandEnd(const TokenTreeNode &node) {
+  if (node.isGroup()) {
+    return true;
+  }
+  switch (node.token.kind) {
+  case TokenKind::Identifier:
+  case TokenKind::Number:
+  case TokenKind::String:
+    return true;
+  default:
+    return false;
+  }
+}
+
+TokenTreeNode makeUnaryCallNode(const char *callName,
+                                const Token &opOrigin,
+                                std::uint32_t rawStart,
+                                std::uint32_t rawEnd,
+                                std::vector<TokenTreeNode> operandNodes,
+                                std::vector<TokenTreeNode> &outHeadAndGroup) {
+  const std::uint32_t expandedTag = opOrigin.span.start + 1u;
+  outHeadAndGroup.push_back(makeLeafNode(makeSyntheticToken(
+      TokenKind::Identifier, callName, opOrigin, rawStart, rawStart, expandedTag)));
+  Token openParen =
+      makeSyntheticToken(TokenKind::LParen, "(", opOrigin, rawStart, rawStart, expandedTag);
+  Token closeParen =
+      makeSyntheticToken(TokenKind::RParen, ")", opOrigin, rawEnd, rawEnd, expandedTag);
+  return makeGroupNode(TokenDelimiterKind::Paren,
+                       std::move(openParen),
+                       std::move(operandNodes),
+                       std::move(closeParen));
+}
+
+void emitUnaryCall(const char *callName,
+                   const Token &opOrigin,
+                   std::uint32_t rawStart,
+                   std::uint32_t rawEnd,
+                   std::vector<TokenTreeNode> operandNodes,
+                   std::vector<TokenTreeNode> &out) {
+  TokenTreeNode group =
+      makeUnaryCallNode(callName, opOrigin, rawStart, rawEnd, std::move(operandNodes), out);
+  out.push_back(std::move(group));
+}
+
+bool extendPostfixOperandChain(const std::vector<TokenTreeNode> &nodes,
+                               std::size_t &index,
+                               std::vector<TokenTreeNode> &operand,
+                               bool allowBraceConstruction,
+                               std::string &error) {
+  while (index < nodes.size()) {
+    const Token *prevEnd = lastTokenInNode(operand.back());
+    if (prevEnd == nullptr) {
+      break;
+    }
+    const TokenTreeNode &next = nodes[index];
+    if (next.isolated) {
+      break;
+    }
+    const Token *nextStart = firstTokenInNode(next);
+    if (nextStart == nullptr || !text_filter::tokensAdjacent(*prevEnd, *nextStart)) {
+      break;
+    }
+    if (next.isGroup()) {
+      if (next.delimiter == TokenDelimiterKind::Paren ||
+          next.delimiter == TokenDelimiterKind::Bracket ||
+          (allowBraceConstruction && next.delimiter == TokenDelimiterKind::Brace)) {
+        TokenTreeNode copy = next;
+        if (!applyUnaryOperatorsNodes(copy.children, error)) {
+          return false;
+        }
+        operand.push_back(std::move(copy));
+        ++index;
+        continue;
       }
-      end = close + 1;
+      break;
+    }
+    if (next.token.kind == TokenKind::Question) {
+      operand.push_back(next);
+      ++index;
       continue;
     }
-    if (c == '?') {
-      ++end;
+    if (next.token.kind == TokenKind::Dot && index + 1 < nodes.size() &&
+        nodes[index + 1].isLeaf() && nodes[index + 1].token.kind == TokenKind::Identifier &&
+        text_filter::tokensAdjacent(next.token, nodes[index + 1].token)) {
+      operand.push_back(next);
+      operand.push_back(nodes[index + 1]);
+      index += 2;
       continue;
     }
-    if (c == '.' && end + 1 < text.size() && isTokenChar(text[end + 1]) &&
-        !isDigitChar(text[end + 1])) {
-      end += 2;
-      while (end < text.size() && isTokenChar(text[end])) {
-        ++end;
+    if (next.token.kind == TokenKind::LAngle) {
+      std::size_t closeAngle = 0;
+      if (text_filter::looksLikeTemplateList(nodes, index, &closeAngle)) {
+        for (std::size_t k = index; k <= closeAngle; ++k) {
+          operand.push_back(nodes[k]);
+        }
+        index = closeAngle + 1;
+        continue;
       }
+    }
+    break;
+  }
+  return true;
+}
+
+bool popLeftMutationOperand(std::vector<TokenTreeNode> &out,
+                            std::vector<TokenTreeNode> &operandOut) {
+  if (out.empty() || !isLeftMutationOperandEnd(out.back())) {
+    return false;
+  }
+  std::size_t startIdx = out.size() - 1;
+  while (startIdx > 0) {
+    const TokenTreeNode &cur = out[startIdx];
+    const TokenTreeNode &prev = out[startIdx - 1];
+    const Token *prevEnd = lastTokenInNode(prev);
+    const Token *curStart = firstTokenInNode(cur);
+    if (prevEnd == nullptr || curStart == nullptr ||
+        !text_filter::tokensAdjacent(*prevEnd, *curStart)) {
+      break;
+    }
+    if (cur.isGroup()) {
+      if (prev.isLeaf() && prev.token.kind == TokenKind::Identifier &&
+          !isPrefixKeywordNonOperand(prev.token)) {
+        --startIdx;
+        continue;
+      }
+      if (prev.isLeaf() && prev.token.kind == TokenKind::RAngle) {
+        std::size_t angleScan = startIdx - 1;
+        bool matched = false;
+        int depth = 1;
+        while (angleScan > 0) {
+          --angleScan;
+          if (out[angleScan].isLeaf()) {
+            if (out[angleScan].token.kind == TokenKind::RAngle) {
+              ++depth;
+            } else if (out[angleScan].token.kind == TokenKind::LAngle && --depth == 0) {
+              matched = true;
+              break;
+            }
+          }
+        }
+        if (matched && angleScan > 0 && out[angleScan - 1].isLeaf() &&
+            out[angleScan - 1].token.kind == TokenKind::Identifier) {
+          startIdx = angleScan - 1;
+          continue;
+        }
+      }
+      break;
+    }
+    if (cur.token.kind == TokenKind::Identifier && prev.isLeaf() &&
+        prev.token.kind == TokenKind::Dot && startIdx >= 2) {
+      const Token *beforeDotEnd = lastTokenInNode(out[startIdx - 2]);
+      if (beforeDotEnd != nullptr && text_filter::tokensAdjacent(*beforeDotEnd, prev.token)) {
+        startIdx -= 2;
+        continue;
+      }
+    }
+    if (cur.token.kind == TokenKind::Dot && prev.isGroup()) {
+      --startIdx;
+      continue;
+    }
+    if (cur.token.kind == TokenKind::Question) {
+      --startIdx;
       continue;
     }
     break;
   }
-  return end;
+  operandOut.assign(std::make_move_iterator(out.begin() + static_cast<std::ptrdiff_t>(startIdx)),
+                    std::make_move_iterator(out.end()));
+  out.erase(out.begin() + static_cast<std::ptrdiff_t>(startIdx), out.end());
+  return true;
 }
 
-// A unary operand is copied into the output whole, so prefix operators nested inside it (`!(f(!x))`,
-// `-f(-x)`) are rewritten here, by running the same operator pass over the operand text.
-Text rewriteNestedOperators(const Text &operand, const TextFilterOptions &options) {
-  if (!options.hasFilter("operators") || operand.find_first_of("!&*-+") == std::string::npos) {
-    return operand;
-  }
-  Text rewritten;
-  std::string error;
-  if (!primec::applyPass(operand, rewritten, error, options)) {
-    return operand;
-  }
-  return rewritten;
-}
-
-bool rewriteUnaryMutation(const Text &input,
-                          Text &output,
-                          size_t &index,
-                          const TextFilterOptions &options,
-                          char op,
-                          const char *name) {
-  if (input[index] != op || index + 1 >= input.size() || input[index + 1] != op) {
+bool tryRewriteMutation(const std::vector<TokenTreeNode> &nodes,
+                        std::size_t &index,
+                        std::vector<TokenTreeNode> &out,
+                        TokenKind opKind,
+                        const char *callName,
+                        std::string &error) {
+  if (index + 1 >= nodes.size() || !nodes[index].isLeaf() || !nodes[index + 1].isLeaf() ||
+      nodes[index].isolated || nodes[index + 1].isolated) {
     return false;
   }
-  const size_t rightStart = index + 2;
-  if (isUnaryPrefixPosition(input, index)) {
-    if (rightStart >= input.size()) {
+  const Token &op1 = nodes[index].token;
+  const Token &op2 = nodes[index + 1].token;
+  if (op1.kind != opKind || op2.kind != opKind || !text_filter::tokensAdjacent(op1, op2)) {
+    return false;
+  }
+
+  if (isUnaryPrefixPositionAt(out, op1)) {
+    if (index + 2 >= nodes.size() || nodes[index + 2].isolated) {
       return false;
     }
-    if (input[rightStart] == '(') {
-      output.append(name);
-      index += 1;
+    const TokenTreeNode &rightNode = nodes[index + 2];
+    const Token *rightFirst = firstTokenInNode(rightNode);
+    if (rightFirst == nullptr || !text_filter::tokensAdjacent(op2, *rightFirst)) {
+      return false;
+    }
+    if (rightNode.isGroup(TokenDelimiterKind::Paren)) {
+      std::size_t afterGroup = index + 3;
+      std::vector<TokenTreeNode> chain;
+      TokenTreeNode parenCopy = rightNode;
+      if (!applyUnaryOperatorsNodes(parenCopy.children, error)) {
+        return false;
+      }
+      chain.push_back(std::move(parenCopy));
+      if (!extendPostfixOperandChain(nodes, afterGroup, chain, false, error)) {
+        return false;
+      }
+      if (chain.size() == 1) {
+        out.push_back(makeLeafNode(makeSyntheticToken(TokenKind::Identifier,
+                                                      callName,
+                                                      op1,
+                                                      op1.span.start,
+                                                      op2.span.end,
+                                                      op1.span.start + 1u)));
+        out.push_back(std::move(chain.front()));
+        index = afterGroup - 1;
+        return true;
+      }
+      const Token *endTok = lastTokenInNodes(chain);
+      emitUnaryCall(callName, op1, op1.span.start, endTok->span.end, std::move(chain), out);
+      index = afterGroup - 1;
       return true;
     }
-    if (!isRightOperandStartChar(input, rightStart)) {
+    if (!rightNode.isLeaf() || !canStartRightUnaryOperand(rightNode)) {
       return false;
     }
-    size_t rightEnd = findRightTokenEnd(input, rightStart);
-    if (rightEnd == rightStart) {
+    std::vector<TokenTreeNode> operand;
+    operand.push_back(rightNode);
+    std::size_t afterOperand = index + 3;
+    if (!extendPostfixOperandChain(nodes, afterOperand, operand, false, error)) {
       return false;
     }
-    Text right = input.substr(rightStart, rightEnd - rightStart);
-    right = stripOuterParens(right);
-    right = normalizeUnaryOperand(right);
-    if (options.hasFilter("implicit-i32")) {
-      right = maybeAppendI32(right);
-    }
-    if (options.hasFilter("implicit-utf8")) {
-      right = maybeAppendUtf8(right);
-    }
-    output.append(name);
-    output.append("(");
-    output.append(right);
-    output.append(")");
-    index = rightEnd - 1;
+    const Token *endTok = lastTokenInNodes(operand);
+    emitUnaryCall(callName, op1, op1.span.start, endTok->span.end, std::move(operand), out);
+    index = afterOperand - 1;
     return true;
   }
-  if (index == 0 || !isLeftOperandEndChar(input[index - 1])) {
+
+  if (out.empty()) {
     return false;
   }
-  if (isCommentEnd(input, index - 1)) {
+  const Token *prevEnd = lastTokenInNode(out.back());
+  if (prevEnd == nullptr || !text_filter::tokensAdjacent(*prevEnd, op1)) {
     return false;
   }
-  if (rightStart < input.size() && isRightOperandStartChar(input, rightStart)) {
+  if (index + 2 < nodes.size() && !nodes[index + 2].isolated) {
+    const Token *afterStart = firstTokenInNode(nodes[index + 2]);
+    if (afterStart != nullptr && text_filter::tokensAdjacent(op2, *afterStart) &&
+        canStartRightUnaryOperand(nodes[index + 2])) {
+      return false;
+    }
+  }
+  std::vector<TokenTreeNode> leftOperand;
+  if (!popLeftMutationOperand(out, leftOperand)) {
     return false;
   }
-  size_t end = output.size();
-  size_t start = findLeftTokenStart(output, end);
-  if (start == end) {
-    return false;
-  }
-  Text left = output.substr(start, end - start);
-  left = stripOuterParens(left);
-  left = normalizeUnaryOperand(left);
-  if (options.hasFilter("implicit-i32")) {
-    left = maybeAppendI32(left);
-  }
-  if (options.hasFilter("implicit-utf8")) {
-    left = maybeAppendUtf8(left);
-  }
-  output.erase(start);
-  output.append(name);
-  output.append("(");
-  output.append(left);
-  output.append(")");
+  const Token *leftStart = firstTokenInNodes(leftOperand);
+  const std::uint32_t rawStart = leftStart != nullptr ? leftStart->span.start : op1.span.start;
+  const Token origin = leftStart != nullptr ? *leftStart : op1;
+  leftOperand = text_filter::stripOuterParenGroup(std::move(leftOperand));
+  emitUnaryCall(callName, origin, rawStart, op2.span.end, std::move(leftOperand), out);
   index += 1;
   return true;
 }
 
-} // namespace
+bool tryRewriteNot(const std::vector<TokenTreeNode> &nodes,
+                   std::size_t &index,
+                   std::vector<TokenTreeNode> &out,
+                   std::string &error) {
+  if (!nodes[index].isLeaf() || nodes[index].token.kind != TokenKind::Bang) {
+    return false;
+  }
+  const Token &firstBang = nodes[index].token;
+  if (!out.empty() && out.back().isLeaf() &&
+      (out.back().token.kind == TokenKind::Identifier ||
+       out.back().token.kind == TokenKind::Number) &&
+      text_filter::tokensAdjacent(out.back().token, firstBang)) {
+    return false;
+  }
+  if (index + 1 < nodes.size() && nodes[index + 1].isLeaf() &&
+      nodes[index + 1].token.kind == TokenKind::Equal &&
+      text_filter::tokensAdjacent(firstBang, nodes[index + 1].token)) {
+    return false;
+  }
 
-bool rewriteUnaryNot(const Text &input,
-                     Text &output,
-                     size_t &index,
-                     const TextFilterOptions &options) {
-  if (input[index] != '!') {
-    return false;
-  }
-  if (index + 1 >= input.size()) {
-    return false;
-  }
-  if (input[index + 1] == '=') {
-    return false;
-  }
-  if (index > 0 && isTokenChar(input[index - 1])) {
-    return false;
-  }
-  size_t bangEnd = index;
-  while (bangEnd + 1 < input.size() && input[bangEnd + 1] == '!') {
-    if (bangEnd + 2 < input.size() && input[bangEnd + 2] == '=') {
-      break;
-    }
-    if (!isUnaryPrefixPosition(input, bangEnd + 1)) {
+  std::size_t bangEnd = index;
+  while (bangEnd + 1 < nodes.size() && !nodes[bangEnd + 1].isolated &&
+         nodes[bangEnd + 1].isLeaf() && nodes[bangEnd + 1].token.kind == TokenKind::Bang &&
+         text_filter::tokensAdjacent(nodes[bangEnd].token, nodes[bangEnd + 1].token)) {
+    if (bangEnd + 2 < nodes.size() && !nodes[bangEnd + 2].isolated && nodes[bangEnd + 2].isLeaf() &&
+        nodes[bangEnd + 2].token.kind == TokenKind::Equal &&
+        text_filter::tokensAdjacent(nodes[bangEnd + 1].token, nodes[bangEnd + 2].token)) {
       break;
     }
     ++bangEnd;
   }
-  size_t rightStart = bangEnd + 1;
-  if (!isRightOperandStartChar(input, rightStart)) {
+  const std::size_t rightStart = bangEnd + 1;
+  if (rightStart >= nodes.size() || nodes[rightStart].isolated) {
     return false;
   }
-  size_t rightEnd = extendPostfixOperandEnd(input, findRightTokenEnd(input, rightStart));
-  if (rightEnd == rightStart) {
+  const Token &lastBang = nodes[bangEnd].token;
+  const Token *rightFirst = firstTokenInNode(nodes[rightStart]);
+  if (rightFirst == nullptr || !text_filter::tokensAdjacent(lastBang, *rightFirst)) {
     return false;
   }
-  Text right = input.substr(rightStart, rightEnd - rightStart);
-  right = stripOuterParens(right);
-  right = normalizeUnaryOperand(right);
-  right = rewriteNestedOperators(right, options);
-  if (options.hasFilter("implicit-i32")) {
-    right = maybeAppendI32(right);
+
+  std::vector<TokenTreeNode> operand;
+  std::size_t afterOperand = rightStart;
+  if (nodes[rightStart].isLeaf() && nodes[rightStart].token.kind == TokenKind::Minus) {
+    if (rightStart + 1 >= nodes.size() || nodes[rightStart + 1].isolated) {
+      return false;
+    }
+    const Token *afterMinusFirst = firstTokenInNode(nodes[rightStart + 1]);
+    if (afterMinusFirst == nullptr ||
+        !text_filter::tokensAdjacent(nodes[rightStart].token, *afterMinusFirst) ||
+        (!nodes[rightStart + 1].isGroup(TokenDelimiterKind::Paren) &&
+         (!nodes[rightStart + 1].isLeaf() ||
+          nodes[rightStart + 1].token.kind != TokenKind::Identifier))) {
+      return false;
+    }
+    std::vector<TokenTreeNode> innerSlice;
+    afterOperand = rightStart + 2;
+    if (nodes[rightStart + 1].isGroup(TokenDelimiterKind::Paren)) {
+      TokenTreeNode parenCopy = nodes[rightStart + 1];
+      if (!applyUnaryOperatorsNodes(parenCopy.children, error)) {
+        return false;
+      }
+      innerSlice.push_back(std::move(parenCopy));
+    } else {
+      innerSlice.push_back(nodes[rightStart + 1]);
+    }
+    if (!extendPostfixOperandChain(nodes, afterOperand, innerSlice, true, error)) {
+      return false;
+    }
+    const Token *innerEnd = lastTokenInNodes(innerSlice);
+    const std::uint32_t negateEnd =
+        innerEnd != nullptr ? innerEnd->span.end : nodes[rightStart].token.span.end;
+    innerSlice = text_filter::stripOuterParenGroup(std::move(innerSlice));
+    emitUnaryCall("negate",
+                  nodes[rightStart].token,
+                  nodes[rightStart].token.span.start,
+                  negateEnd,
+                  std::move(innerSlice),
+                  operand);
+  } else {
+    if (!canStartRightUnaryOperand(nodes[rightStart])) {
+      return false;
+    }
+    if (nodes[rightStart].isGroup()) {
+      TokenTreeNode groupCopy = nodes[rightStart];
+      if (!applyUnaryOperatorsNodes(groupCopy.children, error)) {
+        return false;
+      }
+      operand.push_back(std::move(groupCopy));
+    } else {
+      operand.push_back(nodes[rightStart]);
+    }
+    afterOperand = rightStart + 1;
+    if (!extendPostfixOperandChain(nodes, afterOperand, operand, true, error)) {
+      return false;
+    }
+    operand = text_filter::stripOuterParenGroup(std::move(operand));
   }
-  if (options.hasFilter("implicit-utf8")) {
-    right = maybeAppendUtf8(right);
+
+  const Token *endTok = lastTokenInNodes(operand);
+  std::uint32_t rawEnd = endTok != nullptr ? endTok->span.end : lastBang.span.end;
+  if (rightStart < afterOperand) {
+    if (const Token *origEnd = lastTokenInNode(nodes[afterOperand - 1])) {
+      rawEnd = std::max(rawEnd, origEnd->span.end);
+    }
   }
-  for (size_t i = index; i <= bangEnd; ++i) {
-    output.append("not(");
+  std::vector<TokenTreeNode> wrapped = std::move(operand);
+  for (std::size_t k = bangEnd + 1; k > index; --k) {
+    const Token &bangTok = nodes[k - 1].token;
+    std::vector<TokenTreeNode> nextLevel;
+    emitUnaryCall("not", bangTok, bangTok.span.start, rawEnd, std::move(wrapped), nextLevel);
+    wrapped = std::move(nextLevel);
   }
-  output.append(right);
-  for (size_t i = index; i <= bangEnd; ++i) {
-    output.append(")");
+  for (TokenTreeNode &node : wrapped) {
+    out.push_back(std::move(node));
   }
-  index = rightEnd - 1;
+  index = afterOperand - 1;
   return true;
 }
 
-bool rewriteUnaryAddressOf(const Text &input,
-                           Text &output,
-                           size_t &index,
-                           const TextFilterOptions &options) {
-  if (input[index] != '&' || index + 1 >= input.size() || input[index + 1] == '&') {
+bool tryRewriteSimplePrefix(const std::vector<TokenTreeNode> &nodes,
+                            std::size_t &index,
+                            std::vector<TokenTreeNode> &out,
+                            TokenKind opKind,
+                            const char *callName,
+                            bool disallowAdjacentSameOp,
+                            std::string &error) {
+  if (!nodes[index].isLeaf() || nodes[index].token.kind != opKind) {
     return false;
   }
-  if (index > 0 && input[index - 1] == '&') {
+  const Token &opTok = nodes[index].token;
+  if (disallowAdjacentSameOp) {
+    if (!out.empty() && out.back().isLeaf() && out.back().token.kind == opKind &&
+        text_filter::tokensAdjacent(out.back().token, opTok)) {
+      return false;
+    }
+    if (index + 1 < nodes.size() && nodes[index + 1].isLeaf() &&
+        nodes[index + 1].token.kind == opKind &&
+        text_filter::tokensAdjacent(opTok, nodes[index + 1].token)) {
+      return false;
+    }
+  }
+  if (!isUnaryPrefixPositionAt(out, opTok) || index + 1 >= nodes.size() ||
+      nodes[index + 1].isolated) {
     return false;
   }
-  if (!isUnaryPrefixPosition(input, index)) {
+  const TokenTreeNode &right = nodes[index + 1];
+  const Token *rightFirst = firstTokenInNode(right);
+  if (rightFirst == nullptr || !text_filter::tokensAdjacent(opTok, *rightFirst)) {
     return false;
   }
-  if (input[index + 1] == '(') {
-    output.append("location");
+  if (right.isGroup(TokenDelimiterKind::Paren)) {
+    std::vector<TokenTreeNode> chain;
+    TokenTreeNode parenCopy = right;
+    if (!applyUnaryOperatorsNodes(parenCopy.children, error)) {
+      return false;
+    }
+    chain.push_back(std::move(parenCopy));
+    std::size_t afterOperand = index + 2;
+    if (!extendPostfixOperandChain(nodes, afterOperand, chain, false, error)) {
+      return false;
+    }
+    if (chain.size() == 1) {
+      out.push_back(makeLeafNode(makeSyntheticToken(TokenKind::Identifier,
+                                                    callName,
+                                                    opTok,
+                                                    opTok.span.start,
+                                                    opTok.span.end,
+                                                    opTok.span.start + 1u)));
+      out.push_back(std::move(chain.front()));
+      index = afterOperand - 1;
+      return true;
+    }
+    const Token *endTok = lastTokenInNodes(chain);
+    emitUnaryCall(callName,
+                  opTok,
+                  opTok.span.start,
+                  endTok != nullptr ? endTok->span.end : opTok.span.end,
+                  std::move(chain),
+                  out);
+    index = afterOperand - 1;
     return true;
   }
-  size_t rightStart = index + 1;
-  size_t rightEnd = rightStart;
-  while (rightEnd < input.size() && isTokenChar(input[rightEnd])) {
-    ++rightEnd;
-  }
-  if (rightEnd == rightStart) {
+  if (!right.isLeaf() || right.token.kind != TokenKind::Identifier) {
     return false;
   }
-  rightEnd = extendPostfixOperandEnd(input, rightEnd);
-  Text right = input.substr(rightStart, rightEnd - rightStart);
-  right = stripOuterParens(right);
-  right = normalizeUnaryOperand(right);
-  right = rewriteNestedOperators(right, options);
-  output.append("location(");
-  output.append(right);
-  output.append(")");
-  index = rightEnd - 1;
+  std::vector<TokenTreeNode> operand;
+  operand.push_back(right);
+  std::size_t afterOperand = index + 2;
+  if (!extendPostfixOperandChain(nodes, afterOperand, operand, true, error)) {
+    return false;
+  }
+  const Token *endTok = lastTokenInNodes(operand);
+  emitUnaryCall(callName,
+                opTok,
+                opTok.span.start,
+                endTok != nullptr ? endTok->span.end : opTok.span.end,
+                std::move(operand),
+                out);
+  index = afterOperand - 1;
   return true;
-}
-
-bool rewriteUnaryDeref(const Text &input,
-                       Text &output,
-                       size_t &index,
-                       const TextFilterOptions &options) {
-  if (input[index] != '*' || index + 1 >= input.size()) {
-    return false;
-  }
-  if (!isUnaryPrefixPosition(input, index)) {
-    return false;
-  }
-  if (input[index + 1] == '(') {
-    output.append("dereference");
-    return true;
-  }
-  size_t rightStart = index + 1;
-  size_t rightEnd = rightStart;
-  while (rightEnd < input.size() && isTokenChar(input[rightEnd])) {
-    ++rightEnd;
-  }
-  if (rightEnd == rightStart) {
-    return false;
-  }
-  rightEnd = extendPostfixOperandEnd(input, rightEnd);
-  Text right = input.substr(rightStart, rightEnd - rightStart);
-  right = stripOuterParens(right);
-  right = normalizeUnaryOperand(right);
-  right = rewriteNestedOperators(right, options);
-  output.append("dereference(");
-  output.append(right);
-  output.append(")");
-  index = rightEnd - 1;
-  return true;
-}
-
-bool rewriteUnaryIncrement(const Text &input,
-                           Text &output,
-                           size_t &index,
-                           const TextFilterOptions &options) {
-  return rewriteUnaryMutation(input, output, index, options, '+', "increment");
-}
-
-bool rewriteUnaryDecrement(const Text &input,
-                           Text &output,
-                           size_t &index,
-                           const TextFilterOptions &options) {
-  return rewriteUnaryMutation(input, output, index, options, '-', "decrement");
-}
-
-bool rewriteUnaryMinus(const Text &input,
-                       Text &output,
-                       size_t &index,
-                       const TextFilterOptions &options) {
-  if (input[index] != '-') {
-    return false;
-  }
-  if (index + 1 >= input.size()) {
-    return false;
-  }
-  if (isDigitChar(input[index + 1])) {
-    return false;
-  }
-  if (!isUnaryPrefixPosition(input, index)) {
-    return false;
-  }
-  if (input[index + 1] == '(') {
-    output.append("negate");
-    return true;
-  }
-  size_t rightStart = index + 1;
-  size_t rightEnd = rightStart;
-  while (rightEnd < input.size() && isTokenChar(input[rightEnd])) {
-    ++rightEnd;
-  }
-  if (rightEnd == rightStart) {
-    return false;
-  }
-  rightEnd = extendPostfixOperandEnd(input, rightEnd);
-  Text right = input.substr(rightStart, rightEnd - rightStart);
-  right = rewriteNestedOperators(right, options);
-  if (options.hasFilter("implicit-i32")) {
-    right = maybeAppendI32(right);
-  }
-  if (options.hasFilter("implicit-utf8")) {
-    right = maybeAppendUtf8(right);
-  }
-  output.append("negate(");
-  output.append(right);
-  output.append(")");
-  index = rightEnd - 1;
-  return true;
-}
-
-// The `std::string` forms of the rewrites (the testing API): the same rewrite over text that tracks nothing.
-namespace {
-
-template <typename Rewrite>
-bool rewriteStringText(const std::string &input,
-                       std::string &output,
-                       size_t &index,
-                       Rewrite rewrite) {
-  Text textOutput(output);
-  const bool rewrote = rewrite(Text(input), textOutput, index);
-  output = std::move(static_cast<std::string &>(textOutput));
-  // The marker is internal to the pipeline; these string entry points are what tests and tools see.
-  output.erase(std::remove(output.begin(), output.end(), ImplicitSuffixMarker), output.end());
-  return rewrote;
 }
 
 } // namespace
 
-bool rewriteUnaryNot(const std::string &input,
-                     std::string &output,
-                     size_t &index,
-                     const TextFilterOptions &options) {
-  return rewriteStringText(input, output, index, [&](const Text &in, Text &out, size_t &at) {
-    return rewriteUnaryNot(in, out, at, options);
-  });
+bool applyUnaryOperatorsNodes(std::vector<TokenTreeNode> &nodes, std::string &error) {
+  error.clear();
+  std::vector<TokenTreeNode> out;
+  out.reserve(nodes.size());
+
+  for (std::size_t i = 0; i < nodes.size(); ++i) {
+    if (nodes[i].isolated) {
+      out.push_back(std::move(nodes[i]));
+      continue;
+    }
+    if (isImportDirectiveAt(nodes, i)) {
+      const std::size_t importEnd = findImportDirectiveEnd(nodes, i);
+      if (importEnd > i) {
+        for (std::size_t k = i; k < importEnd; ++k) {
+          out.push_back(std::move(nodes[k]));
+        }
+        i = importEnd - 1;
+        continue;
+      }
+    }
+    TokenTreeNode &node = nodes[i];
+    if (node.isGroup()) {
+      if (!applyUnaryOperatorsNodes(node.children, error)) {
+        return false;
+      }
+      out.push_back(std::move(node));
+      continue;
+    }
+    if (node.token.kind == TokenKind::Invalid && node.token.text == "unterminated block comment") {
+      error = "unterminated block comment";
+      return false;
+    }
+    if (tryRewriteMutation(nodes, i, out, TokenKind::Plus, "increment", error)) {
+      continue;
+    }
+    if (!error.empty()) {
+      return false;
+    }
+    if (tryRewriteMutation(nodes, i, out, TokenKind::Minus, "decrement", error)) {
+      continue;
+    }
+    if (!error.empty()) {
+      return false;
+    }
+    if (tryRewriteSimplePrefix(nodes, i, out, TokenKind::Ampersand, "location", true, error)) {
+      continue;
+    }
+    if (!error.empty()) {
+      return false;
+    }
+    if (tryRewriteSimplePrefix(nodes, i, out, TokenKind::Star, "dereference", false, error)) {
+      continue;
+    }
+    if (!error.empty()) {
+      return false;
+    }
+    if (tryRewriteNot(nodes, i, out, error)) {
+      continue;
+    }
+    if (!error.empty()) {
+      return false;
+    }
+    if (tryRewriteSimplePrefix(nodes, i, out, TokenKind::Minus, "negate", false, error)) {
+      continue;
+    }
+    if (!error.empty()) {
+      return false;
+    }
+    out.push_back(std::move(node));
+  }
+
+  nodes = std::move(out);
+  return true;
 }
 
-bool rewriteUnaryAddressOf(const std::string &input,
-                           std::string &output,
-                           size_t &index,
-                           const TextFilterOptions &options) {
-  return rewriteStringText(input, output, index, [&](const Text &in, Text &out, size_t &at) {
-    return rewriteUnaryAddressOf(in, out, at, options);
-  });
-}
-
-bool rewriteUnaryDeref(const std::string &input,
-                       std::string &output,
-                       size_t &index,
-                       const TextFilterOptions &options) {
-  return rewriteStringText(input, output, index, [&](const Text &in, Text &out, size_t &at) {
-    return rewriteUnaryDeref(in, out, at, options);
-  });
-}
-
-bool rewriteUnaryIncrement(const std::string &input,
-                           std::string &output,
-                           size_t &index,
-                           const TextFilterOptions &options) {
-  return rewriteStringText(input, output, index, [&](const Text &in, Text &out, size_t &at) {
-    return rewriteUnaryIncrement(in, out, at, options);
-  });
-}
-
-bool rewriteUnaryDecrement(const std::string &input,
-                           std::string &output,
-                           size_t &index,
-                           const TextFilterOptions &options) {
-  return rewriteStringText(input, output, index, [&](const Text &in, Text &out, size_t &at) {
-    return rewriteUnaryDecrement(in, out, at, options);
-  });
-}
-
-bool rewriteUnaryMinus(const std::string &input,
-                       std::string &output,
-                       size_t &index,
-                       const TextFilterOptions &options) {
-  return rewriteStringText(input, output, index, [&](const Text &in, Text &out, size_t &at) {
-    return rewriteUnaryMinus(in, out, at, options);
-  });
-}
-
-} // namespace primec::text_filter
+} // namespace primec::text_filter_detail

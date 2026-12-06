@@ -211,12 +211,8 @@ bool runLowerSetupStage(const LowerSetupStageInput &input,
         provenance.column = static_cast<uint32_t>(definition->sourceColumn);
       }
       if (input.expandedSource != nullptr && definition->sourceLine > 0 && definition->sourceColumn > 0) {
-        const std::optional<SourceUnitLocation> location =
-            input.userSourceColumns
-                ? mapFilteredSourceLocation(
-                      *input.expandedSource, definition->sourceLine, definition->sourceColumn)
-                : mapExpandedSourceLocation(
-                      *input.expandedSource, definition->sourceLine, definition->sourceColumn);
+        const std::optional<SourceUnitLocation> location = mapExpandedSourceLocation(
+            *input.expandedSource, definition->sourceLine, definition->sourceColumn);
         if (location.has_value()) {
           if (location->line > 0) {
             provenance.line = static_cast<uint32_t>(location->line);

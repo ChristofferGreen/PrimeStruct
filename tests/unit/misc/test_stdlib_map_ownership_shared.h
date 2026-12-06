@@ -549,8 +549,7 @@ inline MapOwnershipSources loadMapOwnershipSources() {
   const std::string lowererCallHelpersSource =
       readText(repoRoot() / "src" / "ir_lowerer" / "IrLowererCallHelpers.cpp");
   const std::string textFilterPipelinePassSource =
-      readText(repoRoot() / "src" / "text_filter" /
-               "TextFilterPipelinePass.cpp");
+      readText(repoRoot() / "src" / "text_filter" / "TextFilterCollections.cpp");
   const std::string lowerStatementsExprSource =
       readText(repoRoot() / "src" / "ir_lowerer" / "IrLowererLowerStatementsExpr.h") +
       readText(repoRoot() / "src" / "ir_lowerer" / "IrLowererLowerStatementsExprHelpers.cpp");

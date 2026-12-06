@@ -132,6 +132,11 @@ bool Parser::parseNamespace(std::vector<Definition> &defs, std::vector<Execution
   if (name.kind == TokenKind::End) {
     return false;
   }
+  if (pos_ < tokens_.size() && tokens_[pos_].kind == TokenKind::Slash &&
+      tokens_[pos_].span.end > tokens_[pos_].span.start &&
+      name.span.end == tokens_[pos_].span.start) {
+    return fail("namespace name must be a simple identifier");
+  }
   if (name.text.find('/') != std::string::npos) {
     return fail("namespace name must be a simple identifier");
   }
@@ -224,6 +229,11 @@ bool Parser::parseDefinitionOrExecution(std::vector<Definition> &defs, std::vect
   Token name = consume(TokenKind::Identifier, "expected identifier");
   if (name.kind == TokenKind::End) {
     return false;
+  }
+  if (pos_ < tokens_.size() && tokens_[pos_].kind == TokenKind::Slash &&
+      tokens_[pos_].span.end > tokens_[pos_].span.start &&
+      name.span.end == tokens_[pos_].span.start) {
+    return fail("invalid slash path identifier: " + name.text + "/");
   }
   std::string nameError;
   if (!validateIdentifierText(name.text, nameError)) {

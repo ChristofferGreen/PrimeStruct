@@ -521,7 +521,8 @@ TEST_CASE("include layer guardrail baseline tracks existing private test headers
 
   const std::string textFilterTestApi = readTextFile(textFilterTestApiPath);
   CHECK(textFilterTestApi.find("namespace primec::text_filter") != std::string::npos);
-  CHECK(textFilterTestApi.find("bool isSeparator(char c);") != std::string::npos);
+  CHECK(textFilterTestApi.find("bool tokensAdjacent(const Token &left, const Token &right);") !=
+        std::string::npos);
   CHECK(textFilterTestApi.find("std::string maybeAppendUtf8(const std::string &token);") != std::string::npos);
 
   const std::string semanticsTestApi = readTextFile(semanticsTestApiPath);

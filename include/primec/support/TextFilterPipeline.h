@@ -1,8 +1,9 @@
 #pragma once
 
-#include <cstdint>
 #include <string>
 #include <vector>
+
+#include "primec/frontend/TokenTree.h"
 
 namespace primec {
 
@@ -28,9 +29,6 @@ struct TextFilterOptions {
   }
 };
 
-// The origin of a filtered byte that no source byte produced: an inserted call name, parenthesis or type suffix.
-constexpr std::uint32_t TextFilterSynthesizedOrigin = 0xFFFFFFFFu;
-
 class TextFilterPipeline {
 public:
   bool apply(const std::string &input,
@@ -38,22 +36,18 @@ public:
              std::string &error,
              const TextFilterOptions &options = {}) const;
 
-  // The same filtering, and for each byte of `output` the offset in `input` it was copied from
-  // (`TextFilterSynthesizedOrigin` for a byte the filter wrote). Slower than `apply`: it tracks every write.
-  bool applyWithOrigins(const std::string &input,
-                        std::string &output,
-                        std::vector<std::uint32_t> &origins,
+  // Tokenizes `input` once with comments retained, builds a balanced `TokenTree`, and applies the
+  // configured `[text(...)]` transforms while preserving original token `Span`s.
+  bool applyToTokenTree(const std::string &input,
+                        TokenTree &output,
                         std::string &error,
                         const TextFilterOptions &options = {}) const;
 
-  // The same filtering as `apply`, and the offsets in `output` just past every integer literal whose `i32` suffix
-  // the `implicit-i32` filter wrote (ascending). A suffix the user wrote is not listed, so the parser can tell the
-  // two apart while `output` stays the text that dumps and diagnostics show.
-  bool applyWithImplicitLiterals(const std::string &input,
-                                 std::string &output,
-                                 std::vector<std::uint32_t> &implicitLiteralEnds,
-                                 std::string &error,
-                                 const TextFilterOptions &options = {}) const;
+  // Applies the configured `[text(...)]` transforms to an existing `TokenTree`.
+  bool applyTokenTree(const TokenTree &input,
+                      TokenTree &output,
+                      std::string &error,
+                      const TextFilterOptions &options = {}) const;
 };
 
 } // namespace primec

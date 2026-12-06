@@ -121,11 +121,11 @@ int emitCliFailure(std::ostream &err, const Options &options, const CliFailure &
 
 namespace {
 
-// The text a diagnostic's snippet is cut from: the source the user wrote when the parser read a filtering of it (its
-// positions are mapped back to that text), else the text the parser read.
+// The text a diagnostic's snippet is cut from: the user's expanded source when available (its
+// positions are preserved directly via token `Span`s), else the filtered fallback text.
 const std::string &diagnosticSnippetSource(const ExpandedSource &expandedSource,
                                            const std::string &filteredSource) {
-  return expandedSource.textFilterOptions != nullptr ? expandedSource.text : filteredSource;
+  return !expandedSource.text.empty() ? expandedSource.text : filteredSource;
 }
 
 CliFailure describeCompilePipelineFailureDetails(const CompilePipelineFailure &pipelineFailure,

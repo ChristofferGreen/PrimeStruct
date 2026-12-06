@@ -27,7 +27,7 @@ addPrimeStructManagedDoctestSuite("primestruct.imports.resolver"
 addPrimeStructManagedDoctestSuite("primestruct.lexer"
   TARGET PrimeStruct_misc_tests
   TIMEOUT 300
-  TOTAL_CASES 26
+  TOTAL_CASES 29
   CASES_PER_SHARD 10
 )
 addPrimeStructManagedDoctestSuite("primestruct.semantics.manual"

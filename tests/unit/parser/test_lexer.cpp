@@ -210,10 +210,10 @@ TEST_CASE("lexes unknown punctuation as end token") {
   CHECK(tokens[0].kind == primec::TokenKind::Invalid);
 }
 
-TEST_CASE("lexes minus as invalid punctuation") {
+TEST_CASE("lexes minus as binary or unary minus punctuation") {
   const auto tokens = lex("-");
-  REQUIRE(tokens.size() >= 1);
-  CHECK(tokens[0].kind == primec::TokenKind::Invalid);
+  REQUIRE(tokens.size() >= 2);
+  CHECK(tokens[0].kind == primec::TokenKind::Minus);
   CHECK(tokens[0].text == "-");
 }
 
@@ -308,6 +308,70 @@ TEST_CASE("does not consume dot before method identifier after integer") {
   CHECK(floatForms[1].text == "1.e2");
   CHECK(floatForms[2].kind == primec::TokenKind::Number);
   CHECK(floatForms[2].text == "1.");
+}
+
+TEST_CASE("lexes operator punctuation tokens") {
+  const auto tokens = lex("+ - / ! | ++ -- != ||");
+  REQUIRE(tokens.size() >= 11);
+  CHECK(tokens[0].kind == primec::TokenKind::Plus);
+  CHECK(tokens[1].kind == primec::TokenKind::Minus);
+  CHECK(tokens[2].kind == primec::TokenKind::Slash);
+  CHECK(tokens[3].kind == primec::TokenKind::Bang);
+  CHECK(tokens[4].kind == primec::TokenKind::Pipe);
+  CHECK(tokens[5].kind == primec::TokenKind::Plus);
+  CHECK(tokens[6].kind == primec::TokenKind::Plus);
+  CHECK(tokens[7].kind == primec::TokenKind::Minus);
+  CHECK(tokens[8].kind == primec::TokenKind::Minus);
+  CHECK(tokens[9].kind == primec::TokenKind::Bang);
+  CHECK(tokens[10].kind == primec::TokenKind::Equal);
+}
+
+TEST_CASE("splits binary slash and minus adjacent to operand end") {
+  const auto sub = lex("1-2");
+  REQUIRE(sub.size() >= 4);
+  CHECK(sub[0].kind == primec::TokenKind::Number);
+  CHECK(sub[0].text == "1");
+  CHECK(sub[1].kind == primec::TokenKind::Minus);
+  CHECK(sub[2].kind == primec::TokenKind::Number);
+  CHECK(sub[2].text == "2");
+
+  const auto dec = lex("--1");
+  REQUIRE(dec.size() >= 4);
+  CHECK(dec[0].kind == primec::TokenKind::Minus);
+  CHECK(dec[1].kind == primec::TokenKind::Minus);
+  CHECK(dec[2].kind == primec::TokenKind::Number);
+
+  const auto divInline = lex("a/b");
+  REQUIRE(divInline.size() >= 4);
+  CHECK(divInline[0].kind == primec::TokenKind::Identifier);
+  CHECK(divInline[0].text == "a");
+  CHECK(divInline[1].kind == primec::TokenKind::Slash);
+  CHECK(divInline[2].kind == primec::TokenKind::Identifier);
+  CHECK(divInline[2].text == "b");
+
+  const auto pathArg = lex("call(/a/b)");
+  REQUIRE(pathArg.size() >= 5);
+  CHECK(pathArg[2].kind == primec::TokenKind::Identifier);
+  CHECK(pathArg[2].text == "/a/b");
+}
+
+TEST_CASE("populates exact byte spans and optional comment tokens") {
+  const std::string source = "alpha /*c*/ beta";
+  primec::Lexer lexer(source);
+  const auto tokens = lexer.tokenize(primec::LexerOptions{.includeComments = true, .unitId = 7});
+  REQUIRE(tokens.size() == 4);
+  CHECK(tokens[0].kind == primec::TokenKind::Identifier);
+  CHECK(tokens[0].span.unitId == 7);
+  CHECK(tokens[0].span.start == 0);
+  CHECK(tokens[0].span.end == 5);
+  CHECK(tokens[0].span.expandedFrom == 0);
+  CHECK(tokens[1].kind == primec::TokenKind::Comment);
+  CHECK(tokens[1].span.unitId == 7);
+  CHECK(source.substr(tokens[1].span.start, tokens[1].span.end - tokens[1].span.start) == "/*c*/");
+  CHECK(tokens[2].kind == primec::TokenKind::Identifier);
+  CHECK(tokens[2].text == "beta");
+  CHECK(source.substr(tokens[2].span.start, tokens[2].span.end - tokens[2].span.start) == "beta");
+  CHECK(tokens[3].kind == primec::TokenKind::End);
 }
 
 TEST_SUITE_END();

@@ -2993,6 +2993,7 @@ are left unarchived.
 | TODO-6851 | Lexer eats `foo//comment` as one identifier, mis-lexes number suffixes, and parser leaks `namespaceStack_`... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6852 | `isPrivatePath` rejects checkouts under `_`-prefixed directories and primary-file self-import duplicates de... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6853 | `text_filter` treats `import /std/x/*` as `/*`, mis-rewrites `(a + b).x + 1`, swallows binary-op errors, an... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
+| TODO-6854 | Replace pre-lexer raw-string `text_filter` with post-lexer `TokenTree` transforms and native `Span` propaga... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6855 | Delete legacy `IrToCppEmitter` (signed overflow UB and `AddI32` mismatch) and guard host-import C++/libc co... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6856 | Guard `CompileArena::systemAllocate` against `kHeaderSize + size` overflow and replace global `operator new... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |
 | TODO-6865 | Split 6,289-line `NativeUiAppKit.mm` into cohesive AppKit units and extend `check_source_file_sizes.py` to... | [2026-12.md](todo_archive/2026-12.md) | 2026-12-06 |

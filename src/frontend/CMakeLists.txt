@@ -9,6 +9,7 @@ set(PRIMESTRUCT_FRONTEND_SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/ImportResolver.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/ImportResolverHelpers.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/Lexer.cpp
+  ${CMAKE_CURRENT_SOURCE_DIR}/TokenTree.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/SemanticProduct.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/SemanticProductLookups.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/SemanticProductFormat.cpp
@@ -24,15 +25,12 @@ set(PRIMESTRUCT_FRONTEND_SOURCES
   ${CMAKE_SOURCE_DIR}/src/parser/ParserListsSignatures.cpp
   ${CMAKE_SOURCE_DIR}/src/parser/ParserNamespaceDefinitions.cpp
   ${PRIMESTRUCT_SEMANTICS_SOURCES}
-  ${CMAKE_SOURCE_DIR}/src/text_filter/TextFilterHelpers.cpp
+  ${CMAKE_SOURCE_DIR}/src/text_filter/TextFilterTokenUtils.cpp
+  ${CMAKE_SOURCE_DIR}/src/text_filter/TextFilterCollections.cpp
   ${CMAKE_SOURCE_DIR}/src/text_filter/TextFilterUnaryRewrites.cpp
-  ${CMAKE_SOURCE_DIR}/src/text_filter/TextFilterPipelineEnvelope.cpp
-  ${CMAKE_SOURCE_DIR}/src/text_filter/TextFilterPipelineEnvelopeHelpers.cpp
-  ${CMAKE_SOURCE_DIR}/src/text_filter/TextFilterPipelineOperatorRewrite.cpp
-  ${CMAKE_SOURCE_DIR}/src/text_filter/TextFilterPipelinePass.cpp
-  ${CMAKE_SOURCE_DIR}/src/text_filter/TextFilterPipelineScan.cpp
+  ${CMAKE_SOURCE_DIR}/src/text_filter/TextFilterOperators.cpp
+  ${CMAKE_SOURCE_DIR}/src/text_filter/TextFilterEnvelope.cpp
   ${CMAKE_SOURCE_DIR}/src/text_filter/TextFilterPipeline.cpp
-  ${CMAKE_SOURCE_DIR}/src/text_filter/TextFilterOffsetMap.cpp
   ${CMAKE_CURRENT_SOURCE_DIR}/StdlibSymbolManifest.cpp
 )
 

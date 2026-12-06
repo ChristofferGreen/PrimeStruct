@@ -8,29 +8,30 @@
 
 namespace primec {
 
+struct LexerOptions {
+  bool includeComments = false;
+  std::uint32_t unitId = 0;
+};
+
 class Lexer {
 public:
   explicit Lexer(const std::string &source);
-  // `implicitLiteralEnds` lists, ascending, the offsets in `source` just past each number whose `i32` suffix the
-  // text filter wrote (`TextFilterPipeline::applyWithImplicitLiterals`); the list must outlive the lexer.
-  Lexer(const std::string &source, const std::vector<std::uint32_t> &implicitLiteralEnds);
 
   std::vector<Token> tokenize();
+  std::vector<Token> tokenize(const LexerOptions &options);
 
 private:
   bool isIdentifierStart(char c) const;
-  bool isIdentifierBody(char c) const;
   void skipWhitespace();
   void advance();
 
-  Token readIdentifier();
-  Token readNumber();
-  Token readString(char quote);
-  Token readComment();
-  Token readPunct();
+  Token readIdentifier(std::uint32_t unitId);
+  Token readNumber(std::uint32_t unitId);
+  Token readString(char quote, std::uint32_t unitId);
+  Token readComment(std::uint32_t unitId);
+  Token readPunct(std::uint32_t unitId);
 
   const std::string &source_;
-  const std::vector<std::uint32_t> *implicitLiteralEnds_ = nullptr;
   size_t pos_ = 0;
   int line_ = 1;
   int column_ = 1;

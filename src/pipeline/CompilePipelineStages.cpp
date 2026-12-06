@@ -402,21 +402,32 @@ bool runCompilePipelineTransformStage(
     CompilePipelinePreParseStageState &out,
     std::string &error,
     DiagnosticSink &diagnosticSink) {
+  Lexer lexer(importStage.source);
+  const std::vector<Token> rawTokens = lexer.tokenize(LexerOptions{.includeComments = true});
+  TokenTree initialTree;
+  if (!buildTokenTree(
+          rawTokens, initialTree, error, TokenTreeBuildOptions{.tolerateUnclosed = true})) {
+    diagnosticSink.setSummary(error);
+    return false;
+  }
+
   TextFilterPipeline textPipeline;
   TextFilterOptions textOptions;
   textOptions.enabledFilters = options.textFilters;
   textOptions.rules = options.textTransformRules;
   textOptions.allowEnvelopeTransforms = options.allowEnvelopeTextTransforms;
 
-  if (!textPipeline.applyWithImplicitLiterals(
-          importStage.source, out.filteredSource, out.implicitLiteralEnds, error, textOptions)) {
+  if (!textPipeline.applyTokenTree(initialTree, out.tokenTree, error, textOptions)) {
     diagnosticSink.setSummary(error);
     return false;
   }
 
-  if (importStage.source.size() == importStage.expandedSource.text.size()) {
-    out.textFilterOptions = std::make_shared<const TextFilterOptions>(textOptions);
-  }
+  out.tokens = flattenTokenTree(out.tokenTree);
+  out.tokens.erase(
+      std::remove_if(out.tokens.begin(),
+                     out.tokens.end(),
+                     [](const Token &token) { return token.kind == TokenKind::Comment; }),
+      out.tokens.end());
   out.sourceImports = importStage.sourceImports;
   return true;
 }
@@ -427,8 +438,7 @@ bool runCompilePipelineParseStage(const Options &options,
                                   CompilePipelineParsedProgramStageState &out,
                                   std::string &error,
                                   DiagnosticSink &diagnosticSink) {
-  Lexer lexer(preParseStage.filteredSource, preParseStage.implicitLiteralEnds);
-  Parser parser(lexer.tokenize(), !options.requireCanonicalSyntax);
+  Parser parser(preParseStage.tokens, !options.requireCanonicalSyntax);
   Parser::ErrorInfo parserErrorInfo;
   std::vector<Parser::ErrorInfo> parserErrors;
   if (!parser.parse(out.program,

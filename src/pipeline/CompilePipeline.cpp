@@ -321,15 +321,11 @@ static bool runCompilePipelineRound(const Options &options,
     return failPipeline(CompilePipelineErrorStage::Transform, error, capturedDiagnosticInfo);
   }
 
-  output.filteredSource = preParseStage.filteredSource;
-  // The parser reads the filtered text, so its positions are mapped back to the expanded source from here on.
-  importStage.expandedSource.textFilterOptions = preParseStage.textFilterOptions;
-  output.expandedSource.textFilterOptions = preParseStage.textFilterOptions;
-
   const DumpStage dumpStage = parseDumpStage(options.dumpStage);
 
   if (dumpStage == DumpStage::PreAst) {
-    output.dumpOutput = preParseStage.filteredSource;
+    output.filteredSource = formatTokenTree(preParseStage.tokenTree, importStage.source);
+    output.dumpOutput = output.filteredSource;
     output.hasDumpOutput = true;
     return true;
   }

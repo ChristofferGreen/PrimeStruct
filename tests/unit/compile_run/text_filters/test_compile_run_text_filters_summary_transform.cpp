@@ -95,9 +95,10 @@ TEST_CASE("summary transform rejects a non-literal argument") {
 }
 
 TEST_CASE("summary transform rejects a repeated summary") {
-  checkSummaryDiagnostic("summary_transform_repeat",
-                         "[summary(\"One.\") summary(\"Two.\") return<i32>]\nf() { return(1i32) }\n",
-                         "duplicate summary transform on /f (first at 1:2, again at 1:22)");
+  checkSummaryDiagnostic(
+      "summary_transform_repeat",
+      "[summary(\"One.\") summary(\"Two.\") return<i32>]\nf() { return(1i32) }\n",
+      "duplicate summary transform on /f (first at 1:2, again at 1:18)");
 }
 
 TEST_CASE("summary transform rejects two summaries for one namespace") {

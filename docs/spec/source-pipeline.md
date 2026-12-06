@@ -13,15 +13,18 @@
    A stdlib file that `import</std/...>` spliced is in the stream once: the later stdlib pass for a language import
    (`import /std/math/*`) does not append it again, so the two spellings of one module never collide as duplicate
    definitions; the file's own nested `import /std/...` lines are still followed.
-2. **Text transforms:** the flattened stream flows through ordered token-level transforms (operator sugar, collection
-   literals, implicit suffixes, project-specific macros, etc.). Text transforms apply to the entire envelope (transform
-   list, templates, parameters, and body). Executions are treated as envelopes with an implicit empty body, so the same
-   rule applies. Text transforms may append additional text transforms to the same node.
-   Every byte of the filtered text keeps the offset of the source byte it was copied from (a byte a transform wrote,
-   such as the `plus(` of `a + b`, takes the position of the next copied byte), so a diagnostic of the parser, the
-   validator or the lowerer is reported at the line and column of the text the user wrote, and its snippet is cut from
-   that text. The map is built from a second, tracking run of the filters when the first diagnostic is made, so a
-   program that compiles pays nothing for it (`TextFilterOffsetMap`).
+2. **Text transforms:** the flattened stream is tokenized once into tokens carrying exact source `Span`s
+   (`unitId`, byte `start`/`end`, `expandedFrom`), grouped into a balanced `TokenTree` (`()`, `[]`, `{}` groups; `<`
+   and `>` kept as leaf punctuation), and passed through ordered `TokenTree -> TokenTree` transforms (operator sugar
+   via Pratt parsing, collection literals, implicit suffixes, project-specific macros, etc.). Text transforms apply to
+   the entire envelope (transform list, templates, parameters, and body). Executions are treated as envelopes with an
+   implicit empty body, so the same rule applies. Text transforms may append additional text transforms to the same
+   node.
+   Every transformed and copied token propagates its originating user source `Span`, line, and column directly into
+   the parser (synthesized call tokens such as `plus(` inherit the expression-start position), so diagnostics of the
+   parser, validator, and lowerer report exact user source lines and columns and cut snippets directly from the user
+   source without a second pass. `--dump-stage=pre_ast` formats the transformed `TokenTree` back to canonical source
+   text.
 3. **AST builder:** once text transforms finish, the parser builds the canonical AST.
 4. **Template & semantic resolver:** monomorphise templates, resolve namespaces, and apply semantic transforms (effects)
    so the tree is fully resolved and contains only concrete envelopes.

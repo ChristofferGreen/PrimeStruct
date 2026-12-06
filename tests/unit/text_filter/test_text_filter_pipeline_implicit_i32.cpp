@@ -15,15 +15,26 @@ TEST_CASE("adds i32 suffix to bare integer literal") {
   CHECK(error.empty());
   CHECK(output.find("42i32") != std::string::npos);
 
-  // Only the suffix the filter wrote is listed; the text is the same with or without the list.
+  // Only the suffix the filter wrote carries `implicitSuffix = true`; explicit suffixes stay false.
   const std::string mixed = "main(){ return(1 + 2i32) }\n";
-  std::vector<std::uint32_t> implicitEnds;
+  primec::TokenTree tree;
   std::string plain;
   CHECK(pipeline.apply(mixed, plain, error, options));
-  CHECK(pipeline.applyWithImplicitLiterals(mixed, output, implicitEnds, error, options));
-  CHECK(output == plain);
-  REQUIRE(implicitEnds.size() == 1);
-  CHECK(output.substr(implicitEnds[0] - 4, 4) == "1i32");
+  CHECK(pipeline.applyToTokenTree(mixed, tree, error, options));
+  CHECK(primec::formatTokenTree(tree, mixed) == plain);
+  const std::vector<primec::Token> flat = primec::flattenTokenTree(tree);
+  std::vector<primec::Token> implicitNumbers;
+  for (const primec::Token &token : flat) {
+    if (token.kind == primec::TokenKind::Number) {
+      if (token.text == "2i32") {
+        CHECK_FALSE(token.implicitSuffix);
+      } else if (token.text == "1i32") {
+        implicitNumbers.push_back(token);
+      }
+    }
+  }
+  REQUIRE(implicitNumbers.size() == 1);
+  CHECK(implicitNumbers[0].implicitSuffix);
 }
 
 TEST_CASE("adds i32 suffix to negative integer literal") {

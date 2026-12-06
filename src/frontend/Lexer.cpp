@@ -1,20 +1,90 @@
 #include "primec/frontend/Lexer.h"
 #include "primec/support/Ascii.h"
 
-#include <algorithm>
 #include <cctype>
 
 namespace primec {
+namespace {
 
-Lexer::Lexer(const std::string &source) : source_(source) {}
+bool isAsciiWhitespace(char c) {
+  switch (c) {
+  case ' ':
+  case '\t':
+  case '\n':
+  case '\r':
+  case '\f':
+  case '\v':
+    return true;
+  default:
+    return false;
+  }
+}
 
-Lexer::Lexer(const std::string &source, const std::vector<std::uint32_t> &implicitLiteralEnds)
-    : source_(source), implicitLiteralEnds_(&implicitLiteralEnds) {
+bool isStringSuffixStart(char c) {
+  return isAsciiAlpha(c) || c == '_';
+}
+
+bool isStringSuffixBody(char c) {
+  return isAsciiAlpha(c) || isAsciiDigit(c) || c == '_';
+}
+
+bool isNonSlashIdentifierBody(char c) {
+  return isAsciiAlpha(c) || isAsciiDigit(c) || c == '_';
+}
+
+bool isSlashIdentifierBody(char c) {
+  return isAsciiAlpha(c) || isAsciiDigit(c) || c == '_' || c == '/';
+}
+
+bool isOperandEndToken(TokenKind kind) {
+  switch (kind) {
+  case TokenKind::Identifier:
+  case TokenKind::Number:
+  case TokenKind::String:
+  case TokenKind::RParen:
+  case TokenKind::RBracket:
+  case TokenKind::RBrace:
+  case TokenKind::Question:
+    return true;
+  default:
+    return false;
+  }
+}
+
+Token makeToken(TokenKind kind,
+                std::string text,
+                int line,
+                int column,
+                std::uint32_t unitId,
+                size_t start,
+                size_t end) {
+  Token tok;
+  tok.kind = kind;
+  tok.text = std::move(text);
+  tok.line = line;
+  tok.column = column;
+  tok.span = Span{unitId, static_cast<std::uint32_t>(start), static_cast<std::uint32_t>(end), 0};
+  return tok;
+}
+
+} // namespace
+
+Lexer::Lexer(const std::string &source) : source_(source) {
 }
 
 std::vector<Token> Lexer::tokenize() {
+  return tokenize(LexerOptions{});
+}
+
+std::vector<Token> Lexer::tokenize(const LexerOptions &options) {
   std::vector<Token> tokens;
+  pos_ = 0;
+  line_ = 1;
+  column_ = 1;
   inImport_ = false;
+  bool prevWasOperandEnd = false;
+  size_t prevOperandEndPos = 0;
+
   auto updateImportContext = [&](const Token &tok) {
     if (tok.kind == TokenKind::KeywordImport) {
       inImport_ = true;
@@ -24,7 +94,7 @@ std::vector<Token> Lexer::tokenize() {
       return;
     }
     if (tok.kind == TokenKind::Comma || tok.kind == TokenKind::Semicolon ||
-        tok.kind == TokenKind::Star) {
+        tok.kind == TokenKind::Star || tok.kind == TokenKind::Comment) {
       return;
     }
     if (tok.kind == TokenKind::Identifier && !tok.text.empty() && tok.text.front() == '/') {
@@ -32,74 +102,72 @@ std::vector<Token> Lexer::tokenize() {
     }
     inImport_ = false;
   };
+
+  auto recordEmittedToken = [&](Token tok) {
+    updateImportContext(tok);
+    prevWasOperandEnd = isOperandEndToken(tok.kind);
+    if (prevWasOperandEnd) {
+      prevOperandEndPos = pos_;
+    }
+    tokens.push_back(std::move(tok));
+  };
+
   while (true) {
     skipWhitespace();
     if (pos_ >= source_.size()) {
-      tokens.push_back({TokenKind::End, "", line_, column_});
+      tokens.push_back(makeToken(TokenKind::End, "", line_, column_, options.unitId, pos_, pos_));
       break;
     }
     char c = source_[pos_];
     if (c == '"' || c == '\'') {
-      Token strTok = readString(c);
-      updateImportContext(strTok);
-      tokens.push_back(std::move(strTok));
-    } else if (c == '/' && pos_ + 1 < source_.size() && (source_[pos_ + 1] == '/' || source_[pos_ + 1] == '*')) {
-      Token comment = readComment();
+      recordEmittedToken(readString(c, options.unitId));
+    } else if (c == '/' && pos_ + 1 < source_.size() &&
+               (source_[pos_ + 1] == '/' || source_[pos_ + 1] == '*')) {
+      Token comment = readComment(options.unitId);
       if (comment.kind == TokenKind::Invalid) {
         updateImportContext(comment);
+        prevWasOperandEnd = false;
         tokens.push_back(std::move(comment));
+      } else if (options.includeComments) {
+        updateImportContext(comment);
+        prevWasOperandEnd = false;
+        tokens.push_back(std::move(comment));
+      } else {
+        prevWasOperandEnd = false;
+      }
+    } else if (c == '/') {
+      const bool adjacentAfterOperand = prevWasOperandEnd && (pos_ == prevOperandEndPos);
+      const bool hasPathNext =
+          pos_ + 1 < source_.size() && isSlashIdentifierBody(source_[pos_ + 1]);
+      if (!adjacentAfterOperand && (hasPathNext || inImport_)) {
+        recordEmittedToken(readIdentifier(options.unitId));
+      } else {
+        recordEmittedToken(readPunct(options.unitId));
       }
     } else if (isIdentifierStart(c)) {
-      Token idTok = readIdentifier();
-      updateImportContext(idTok);
-      tokens.push_back(std::move(idTok));
-    } else if (std::isdigit(static_cast<unsigned char>(c)) ||
-               (c == '-' && pos_ + 1 < source_.size() &&
-                (std::isdigit(static_cast<unsigned char>(source_[pos_ + 1])) ||
-                 (source_[pos_ + 1] == '.' && pos_ + 2 < source_.size() &&
-                  std::isdigit(static_cast<unsigned char>(source_[pos_ + 2]))))) ||
-               (c == '.' && pos_ + 1 < source_.size() &&
-                std::isdigit(static_cast<unsigned char>(source_[pos_ + 1])))) {
-      Token numTok = readNumber();
-      updateImportContext(numTok);
-      tokens.push_back(std::move(numTok));
+      recordEmittedToken(readIdentifier(options.unitId));
     } else {
-      Token punctTok = readPunct();
-      updateImportContext(punctTok);
-      tokens.push_back(std::move(punctTok));
+      const bool allowSignedNumber = !(prevWasOperandEnd && pos_ == prevOperandEndPos) &&
+                                     !(pos_ > 0 && source_[pos_ - 1] == '-');
+      const bool startsNumber = std::isdigit(static_cast<unsigned char>(c)) ||
+                                (allowSignedNumber && c == '-' && pos_ + 1 < source_.size() &&
+                                 (std::isdigit(static_cast<unsigned char>(source_[pos_ + 1])) ||
+                                  (source_[pos_ + 1] == '.' && pos_ + 2 < source_.size() &&
+                                   std::isdigit(static_cast<unsigned char>(source_[pos_ + 2]))))) ||
+                                (c == '.' && pos_ + 1 < source_.size() &&
+                                 std::isdigit(static_cast<unsigned char>(source_[pos_ + 1])));
+      if (startsNumber) {
+        recordEmittedToken(readNumber(options.unitId));
+      } else {
+        recordEmittedToken(readPunct(options.unitId));
+      }
     }
   }
   return tokens;
 }
 
-static bool isAsciiWhitespace(char c) {
-  switch (c) {
-    case ' ':
-    case '\t':
-    case '\n':
-    case '\r':
-    case '\f':
-    case '\v':
-      return true;
-    default:
-      return false;
-  }
-}
-
-static bool isStringSuffixStart(char c) {
-  return isAsciiAlpha(c) || c == '_';
-}
-
-static bool isStringSuffixBody(char c) {
-  return isAsciiAlpha(c) || isAsciiDigit(c) || c == '_';
-}
-
 bool Lexer::isIdentifierStart(char c) const {
-  return isAsciiAlpha(c) || c == '_' || c == '/';
-}
-
-bool Lexer::isIdentifierBody(char c) const {
-  return isAsciiAlpha(c) || isAsciiDigit(c) || c == '_' || c == '/';
+  return isAsciiAlpha(c) || c == '_';
 }
 
 void Lexer::skipWhitespace() {
@@ -121,39 +189,46 @@ void Lexer::advance() {
   ++pos_;
 }
 
-Token Lexer::readIdentifier() {
+Token Lexer::readIdentifier(std::uint32_t unitId) {
   int startLine = line_;
   int startColumn = column_;
   size_t start = pos_;
   const bool isSlashPath = source_[start] == '/';
-  while (pos_ < source_.size() && isIdentifierBody(source_[pos_])) {
-    if (source_[pos_] == '/' && pos_ + 1 < source_.size()) {
-      const char next = source_[pos_ + 1];
-      if (next == '/' && !isSlashPath) {
-        break;
-      }
-      if (next == '*') {
-        // Preserve `import /path/*` as `/path/` + `*`; everywhere else `/*` starts a block comment.
-        if (inImport_ && isSlashPath && pos_ > start + 1) {
-          advance();
+  if (isSlashPath) {
+    advance();
+    while (pos_ < source_.size() && isSlashIdentifierBody(source_[pos_])) {
+      if (source_[pos_] == '/' && pos_ + 1 < source_.size()) {
+        const char next = source_[pos_ + 1];
+        if (next == '*') {
+          // Preserve `import /path/*` as `/path/` + `*`; everywhere else `/*` starts a block comment.
+          if (inImport_ && pos_ > start + 1) {
+            advance();
+            break;
+          }
           break;
         }
-        break;
       }
+      advance();
     }
-    advance();
+  } else {
+    while (pos_ < source_.size() && isNonSlashIdentifierBody(source_[pos_])) {
+      advance();
+    }
   }
   std::string text = source_.substr(start, pos_ - start);
   if (text == "namespace") {
-    return {TokenKind::KeywordNamespace, text, startLine, startColumn};
+    return makeToken(
+        TokenKind::KeywordNamespace, std::move(text), startLine, startColumn, unitId, start, pos_);
   }
   if (text == "import") {
-    return {TokenKind::KeywordImport, text, startLine, startColumn};
+    return makeToken(
+        TokenKind::KeywordImport, std::move(text), startLine, startColumn, unitId, start, pos_);
   }
-  return {TokenKind::Identifier, text, startLine, startColumn};
+  return makeToken(
+      TokenKind::Identifier, std::move(text), startLine, startColumn, unitId, start, pos_);
 }
 
-Token Lexer::readNumber() {
+Token Lexer::readNumber(std::uint32_t unitId) {
   int startLine = line_;
   int startColumn = column_;
   size_t start = pos_;
@@ -166,7 +241,8 @@ Token Lexer::readNumber() {
   auto hasSuffixBoundaryAt = [&](size_t index, size_t len) -> bool {
     return index + len >= source_.size() || !isStringSuffixBody(source_[index + len]);
   };
-  if (pos_ + 1 < source_.size() && source_[pos_] == '0' && (source_[pos_ + 1] == 'x' || source_[pos_ + 1] == 'X')) {
+  if (pos_ + 1 < source_.size() && source_[pos_] == '0' &&
+      (source_[pos_ + 1] == 'x' || source_[pos_ + 1] == 'X')) {
     isHex = true;
     advance();
     advance();
@@ -254,10 +330,13 @@ Token Lexer::readNumber() {
         while (pos_ < source_.size() && isStringSuffixBody(source_[pos_])) {
           advance();
         }
-        return {TokenKind::Invalid,
-                "invalid float literal: exponent requires digits",
-                startLine,
-                startColumn};
+        return makeToken(TokenKind::Invalid,
+                         "invalid float literal: exponent requires digits",
+                         startLine,
+                         startColumn,
+                         unitId,
+                         start,
+                         pos_);
       }
       sawExponent = true;
     }
@@ -266,13 +345,17 @@ Token Lexer::readNumber() {
     // A separator that did not sit between two digits of the integer part.
     int badLine = line_;
     int badColumn = column_;
+    size_t badStart = pos_;
     while (pos_ < source_.size() && (isStringSuffixBody(source_[pos_]) || source_[pos_] == '.')) {
       advance();
     }
-    return {TokenKind::Invalid,
-            "digit separator '_' must be between two digits of the integer part",
-            badLine,
-            badColumn};
+    return makeToken(TokenKind::Invalid,
+                     "digit separator '_' must be between two digits of the integer part",
+                     badLine,
+                     badColumn,
+                     unitId,
+                     badStart,
+                     pos_);
   }
   const bool isFloatLiteral = sawDot || sawExponent;
   bool hasFloatSuffix = false;
@@ -304,18 +387,16 @@ Token Lexer::readNumber() {
       advance();
     }
   }
-  const bool implicitSuffix =
-      implicitLiteralEnds_ != nullptr && std::binary_search(implicitLiteralEnds_->begin(),
-                                                            implicitLiteralEnds_->end(),
-                                                            static_cast<std::uint32_t>(pos_));
-  return {TokenKind::Number,
-          source_.substr(start, pos_ - start),
-          startLine,
-          startColumn,
-          implicitSuffix};
+  return makeToken(TokenKind::Number,
+                   source_.substr(start, pos_ - start),
+                   startLine,
+                   startColumn,
+                   unitId,
+                   start,
+                   pos_);
 }
 
-Token Lexer::readString(char quote) {
+Token Lexer::readString(char quote, std::uint32_t unitId) {
   int startLine = line_;
   int startColumn = column_;
   size_t start = pos_;
@@ -336,20 +417,32 @@ Token Lexer::readString(char quote) {
           advance();
         }
       }
-      return {TokenKind::String, source_.substr(start, pos_ - start), startLine, startColumn};
+      return makeToken(TokenKind::String,
+                       source_.substr(start, pos_ - start),
+                       startLine,
+                       startColumn,
+                       unitId,
+                       start,
+                       pos_);
     }
     advance();
   }
-  return {TokenKind::Invalid, "unterminated string literal", startLine, startColumn};
+  return makeToken(TokenKind::Invalid,
+                   "unterminated string literal",
+                   startLine,
+                   startColumn,
+                   unitId,
+                   start,
+                   pos_);
 }
 
-Token Lexer::readComment() {
+Token Lexer::readComment(std::uint32_t unitId) {
   int startLine = line_;
   int startColumn = column_;
   size_t start = pos_;
   if (pos_ + 1 >= source_.size() || source_[pos_] != '/') {
     advance();
-    return {TokenKind::End, "", startLine, startColumn};
+    return makeToken(TokenKind::End, "", startLine, startColumn, unitId, start, pos_);
   }
   char next = source_[pos_ + 1];
   if (next == '/') {
@@ -358,7 +451,13 @@ Token Lexer::readComment() {
     while (pos_ < source_.size() && source_[pos_] != '\n') {
       advance();
     }
-    return {TokenKind::Comment, source_.substr(start, pos_ - start), startLine, startColumn};
+    return makeToken(TokenKind::Comment,
+                     source_.substr(start, pos_ - start),
+                     startLine,
+                     startColumn,
+                     unitId,
+                     start,
+                     pos_);
   }
   if (next == '*') {
     advance();
@@ -374,58 +473,82 @@ Token Lexer::readComment() {
       advance();
     }
     if (!closed) {
-      return {TokenKind::Invalid, "unterminated block comment", startLine, startColumn};
+      return makeToken(TokenKind::Invalid,
+                       "unterminated block comment",
+                       startLine,
+                       startColumn,
+                       unitId,
+                       start,
+                       pos_);
     }
-    return {TokenKind::Comment, source_.substr(start, pos_ - start), startLine, startColumn};
+    return makeToken(TokenKind::Comment,
+                     source_.substr(start, pos_ - start),
+                     startLine,
+                     startColumn,
+                     unitId,
+                     start,
+                     pos_);
   }
   advance();
-  return {TokenKind::End, "", startLine, startColumn};
+  return makeToken(TokenKind::End, "", startLine, startColumn, unitId, start, pos_);
 }
 
-Token Lexer::readPunct() {
+Token Lexer::readPunct(std::uint32_t unitId) {
   int startLine = line_;
   int startColumn = column_;
+  size_t start = pos_;
   char c = source_[pos_];
   if (c == '.' && pos_ + 2 < source_.size() && source_[pos_ + 1] == '.' && source_[pos_ + 2] == '.') {
     advance();
     advance();
     advance();
-    return {TokenKind::Ellipsis, "...", startLine, startColumn};
+    return makeToken(TokenKind::Ellipsis, "...", startLine, startColumn, unitId, start, pos_);
   }
   advance();
   switch (c) {
   case '[':
-    return {TokenKind::LBracket, "[", startLine, startColumn};
+    return makeToken(TokenKind::LBracket, "[", startLine, startColumn, unitId, start, pos_);
   case ']':
-    return {TokenKind::RBracket, "]", startLine, startColumn};
+    return makeToken(TokenKind::RBracket, "]", startLine, startColumn, unitId, start, pos_);
   case '(':
-    return {TokenKind::LParen, "(", startLine, startColumn};
+    return makeToken(TokenKind::LParen, "(", startLine, startColumn, unitId, start, pos_);
   case ')':
-    return {TokenKind::RParen, ")", startLine, startColumn};
+    return makeToken(TokenKind::RParen, ")", startLine, startColumn, unitId, start, pos_);
   case '{':
-    return {TokenKind::LBrace, "{", startLine, startColumn};
+    return makeToken(TokenKind::LBrace, "{", startLine, startColumn, unitId, start, pos_);
   case '}':
-    return {TokenKind::RBrace, "}", startLine, startColumn};
+    return makeToken(TokenKind::RBrace, "}", startLine, startColumn, unitId, start, pos_);
   case '<':
-    return {TokenKind::LAngle, "<", startLine, startColumn};
+    return makeToken(TokenKind::LAngle, "<", startLine, startColumn, unitId, start, pos_);
   case '>':
-    return {TokenKind::RAngle, ">", startLine, startColumn};
+    return makeToken(TokenKind::RAngle, ">", startLine, startColumn, unitId, start, pos_);
   case ',':
-    return {TokenKind::Comma, ",", startLine, startColumn};
+    return makeToken(TokenKind::Comma, ",", startLine, startColumn, unitId, start, pos_);
   case '.':
-    return {TokenKind::Dot, ".", startLine, startColumn};
+    return makeToken(TokenKind::Dot, ".", startLine, startColumn, unitId, start, pos_);
   case '=':
-    return {TokenKind::Equal, "=", startLine, startColumn};
+    return makeToken(TokenKind::Equal, "=", startLine, startColumn, unitId, start, pos_);
   case '*':
-    return {TokenKind::Star, "*", startLine, startColumn};
+    return makeToken(TokenKind::Star, "*", startLine, startColumn, unitId, start, pos_);
   case '&':
-    return {TokenKind::Ampersand, "&", startLine, startColumn};
+    return makeToken(TokenKind::Ampersand, "&", startLine, startColumn, unitId, start, pos_);
+  case '+':
+    return makeToken(TokenKind::Plus, "+", startLine, startColumn, unitId, start, pos_);
+  case '-':
+    return makeToken(TokenKind::Minus, "-", startLine, startColumn, unitId, start, pos_);
+  case '/':
+    return makeToken(TokenKind::Slash, "/", startLine, startColumn, unitId, start, pos_);
+  case '!':
+    return makeToken(TokenKind::Bang, "!", startLine, startColumn, unitId, start, pos_);
+  case '|':
+    return makeToken(TokenKind::Pipe, "|", startLine, startColumn, unitId, start, pos_);
   case '?':
-    return {TokenKind::Question, "?", startLine, startColumn};
+    return makeToken(TokenKind::Question, "?", startLine, startColumn, unitId, start, pos_);
   case ';':
-    return {TokenKind::Semicolon, ";", startLine, startColumn};
+    return makeToken(TokenKind::Semicolon, ";", startLine, startColumn, unitId, start, pos_);
   default:
-    return {TokenKind::Invalid, std::string(1, c), startLine, startColumn};
+    return makeToken(
+        TokenKind::Invalid, std::string(1, c), startLine, startColumn, unitId, start, pos_);
   }
 }
 

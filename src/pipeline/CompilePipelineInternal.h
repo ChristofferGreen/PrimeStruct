@@ -12,6 +12,7 @@
 #include "primec/ir/IrPrinter.h"
 #include "primec/frontend/Lexer.h"
 #include "primec/frontend/Parser.h"
+#include "primec/frontend/TokenTree.h"
 #include "primec/semantics/Semantics.h"
 #include "primec/ir/StdlibCollectionPaths.h"
 #include "primec/semantics/SemanticsBenchmark.h"
@@ -306,12 +307,8 @@ struct CompilePipelineImportStageState {
 };
 
 struct CompilePipelinePreParseStageState {
-  std::string filteredSource;
-  // Offsets in `filteredSource` just past each integer literal whose `i32` suffix a filter wrote.
-  std::vector<std::uint32_t> implicitLiteralEnds;
-  // The filters `filteredSource` came from, so that positions in it map back to the expanded source
-  // (`ExpandedSource::textFilterOptions`); null when the filtered text is not a filtering of the expanded text.
-  std::shared_ptr<const TextFilterOptions> textFilterOptions;
+  TokenTree tokenTree;
+  std::vector<Token> tokens;
   std::vector<std::string> sourceImports;
 };
 
