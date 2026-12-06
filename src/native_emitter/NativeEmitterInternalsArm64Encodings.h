@@ -18,7 +18,8 @@ constexpr uint64_t ThreadStackBytes = 8ull * 1024ull * 1024ull;
 constexpr uint32_t SubSpValueStack =
     0xD14403FFu; // SUB sp, sp, #256, lsl #12 (the 1 MiB value stack)
 constexpr uint32_t AddSpValueStack = 0x914403FFu; // ADD sp, sp, #256, lsl #12
-constexpr uint64_t SavedRegisterBytes = 112; // x19-x30, then the block pointer, 16-byte aligned
+constexpr uint64_t SavedRegisterBytes =
+    176; // x19-x30, block + heap state, and d8-d15, 16-byte aligned
 
 inline uint32_t stpOffset(uint8_t rt, uint8_t rt2, uint8_t rn, uint32_t offsetBytes) {
   return 0xA9000000u | (((offsetBytes / 8) & 0x7Fu) << 15) | (static_cast<uint32_t>(rt2) << 10) |
@@ -27,6 +28,14 @@ inline uint32_t stpOffset(uint8_t rt, uint8_t rt2, uint8_t rn, uint32_t offsetBy
 inline uint32_t ldpOffset(uint8_t rt, uint8_t rt2, uint8_t rn, uint32_t offsetBytes) {
   return 0xA9400000u | (((offsetBytes / 8) & 0x7Fu) << 15) | (static_cast<uint32_t>(rt2) << 10) |
          (static_cast<uint32_t>(rn) << 5) | rt;
+}
+inline uint32_t stpDOffset(uint8_t dt, uint8_t dt2, uint8_t rn, uint32_t offsetBytes) {
+  return 0x6D000000u | (((offsetBytes / 8) & 0x7Fu) << 15) | (static_cast<uint32_t>(dt2) << 10) |
+         (static_cast<uint32_t>(rn) << 5) | dt;
+}
+inline uint32_t ldpDOffset(uint8_t dt, uint8_t dt2, uint8_t rn, uint32_t offsetBytes) {
+  return 0x6D400000u | (((offsetBytes / 8) & 0x7Fu) << 15) | (static_cast<uint32_t>(dt2) << 10) |
+         (static_cast<uint32_t>(rn) << 5) | dt;
 }
 inline uint32_t
 stpPreIndexSp(uint8_t rt, uint8_t rt2, uint32_t bytes) { // STP rt, rt2, [sp, #-bytes]!

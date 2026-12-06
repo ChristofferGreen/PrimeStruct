@@ -55,9 +55,14 @@ inline void Arm64Emitter::emitTextAlloc(bool faultOnLimit) {
     emitCompareRegZero(5);
     const size_t jumpNoLimit = emitCondBranchPlaceholder(CondCode::Eq);
     emit(encodeLdrRegBase(6, 9, static_cast<uint16_t>(arm64_text::HeldOffset)));
-    emitAddReg(6, 6, 12);
+    emitAddsReg(6, 6, 12);
+    const size_t jumpLimitOverflow = emitCondBranchPlaceholder(CondCode::Hs);
     emitCompareReg(6, 5);
     const size_t jumpWithin = emitCondBranchPlaceholder(CondCode::Ls);
+    const size_t limitExceededIndex = currentWordIndex();
+    patchCondBranch(jumpLimitOverflow,
+                    static_cast<int32_t>(limitExceededIndex - jumpLimitOverflow),
+                    CondCode::Hs);
     if (faultOnLimit) {
       emitFaultMessage("string memory limit exceeded\n");
     } else {
@@ -68,6 +73,18 @@ inline void Arm64Emitter::emitTextAlloc(bool faultOnLimit) {
     patchCondBranch(jumpWithin, static_cast<int32_t>(withinIndex - jumpWithin), CondCode::Ls);
     patchCondBranch(jumpNoLimit, static_cast<int32_t>(withinIndex - jumpNoLimit), CondCode::Eq);
   }
+  size_t jumpDoneSizeOverflow = SIZE_MAX;
+  // Guard x12 against unsigned wraparound when rounding to slots or adding block/arena headers.
+  emit(encodeAddSubImm(AddsImmBase, 31, 12, 256, false));
+  const size_t jumpSizeFits = emitCondBranchPlaceholder(CondCode::Lo);
+  if (faultOnLimit) {
+    emitFaultMessage("VM error: VM heap allocation overflow\n");
+  } else {
+    emitMovImm64(0, 0);
+    jumpDoneSizeOverflow = emitJumpPlaceholder();
+  }
+  const size_t sizeFitsIndex = currentWordIndex();
+  patchCondBranch(jumpSizeFits, static_cast<int32_t>(sizeFitsIndex - jumpSizeFits), CondCode::Lo);
   emitAddRegImm(1, 12, static_cast<uint16_t>(IrSlotBytes - 1));
   emit(0xD344FC21u); // LSR x1, x1, #4: the slots that hold the block size
   emitMovImm64(2, HeapHeaderMagicBytes);
@@ -116,6 +133,9 @@ inline void Arm64Emitter::emitTextAlloc(bool faultOnLimit) {
   patchCondBranch(jumpDoneFailed, static_cast<int32_t>(doneIndex - jumpDoneFailed), CondCode::Eq);
   if (jumpDoneLimit != SIZE_MAX) {
     patchJump(jumpDoneLimit, static_cast<int32_t>(doneIndex - jumpDoneLimit));
+  }
+  if (jumpDoneSizeOverflow != SIZE_MAX) {
+    patchJump(jumpDoneSizeOverflow, static_cast<int32_t>(doneIndex - jumpDoneSizeOverflow));
   }
   emitPushReg(0);
 }
@@ -673,6 +693,10 @@ inline void Arm64Emitter::emitAddReg(uint8_t rd, uint8_t rn, uint8_t rm) {
   emit(encodeAddReg(rd, rn, rm));
 }
 
+inline void Arm64Emitter::emitAddsReg(uint8_t rd, uint8_t rn, uint8_t rm) {
+  emit(encodeAddsReg(rd, rn, rm));
+}
+
 inline void Arm64Emitter::emitSubReg(uint8_t rd, uint8_t rn, uint8_t rm) {
   emit(encodeSubReg(rd, rn, rm));
 }
@@ -739,9 +763,14 @@ inline uint32_t Arm64Emitter::encodeAddReg(uint8_t rd, uint8_t rn, uint8_t rm) {
          (static_cast<uint32_t>(rn) << 5) | static_cast<uint32_t>(rd);
 }
 
+inline uint32_t Arm64Emitter::encodeAddsReg(uint8_t rd, uint8_t rn, uint8_t rm) {
+  return 0xAB000000 | (static_cast<uint32_t>(rm) << 16) | (static_cast<uint32_t>(rn) << 5) |
+         static_cast<uint32_t>(rd);
+}
+
 inline uint32_t Arm64Emitter::encodeSubReg(uint8_t rd, uint8_t rn, uint8_t rm) {
-  return 0xCB000000 | (static_cast<uint32_t>(rm) << 16) |
-         (static_cast<uint32_t>(rn) << 5) | static_cast<uint32_t>(rd);
+  return 0xCB000000 | (static_cast<uint32_t>(rm) << 16) | (static_cast<uint32_t>(rn) << 5) |
+         static_cast<uint32_t>(rd);
 }
 
 inline uint32_t Arm64Emitter::encodeSubsReg(uint8_t rd, uint8_t rn, uint8_t rm) {

@@ -42,4 +42,11 @@ struct Arm64ValueStackStep {
 // a label or a write of the pushed register comes between them.
 std::vector<uint32_t> arm64ValueStackWords(const std::vector<Arm64ValueStackStep> &steps);
 
+// The arm64 task runtime words emitted for one spawned zero-parameter function, covering the
+// pthread_create thread-entry trampoline's callee-saved register prologue/epilogue.
+std::vector<uint32_t> arm64TaskTrampolineWords();
+
+// The arm64 words emitted for `emitTextAlloc(faultOnLimit)` with `textStats` enabled or disabled.
+std::vector<uint32_t> arm64TextAllocWords(bool faultOnLimit, bool textStats);
+
 } // namespace primec::testing

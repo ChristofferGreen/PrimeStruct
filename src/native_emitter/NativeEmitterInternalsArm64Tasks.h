@@ -154,6 +154,10 @@ inline void Arm64Emitter::emitTaskRuntime(std::vector<std::pair<size_t, size_t>>
     emit(stpOffset(25, 26, 31, 48));
     emit(stpOffset(27, 28, 31, 64));
     emit(stpOffset(29, 30, 31, 80));
+    emit(stpDOffset(8, 9, 31, 112));
+    emit(stpDOffset(10, 11, 31, 128));
+    emit(stpDOffset(12, 13, 31, 144));
+    emit(stpDOffset(14, 15, 31, 160));
     emit(encodeStrRegBase(0, 31, 96));
     // The thread allocates from a state of its own, which it gives back when it ends.
     emit(encodeBl(static_cast<int32_t>(heapAcquire_) - static_cast<int32_t>(currentWordIndex())));
@@ -199,6 +203,10 @@ inline void Arm64Emitter::emitTaskRuntime(std::vector<std::pair<size_t, size_t>>
     emit(ldpOffset(25, 26, 31, 48));
     emit(ldpOffset(27, 28, 31, 64));
     emit(ldpOffset(29, 30, 31, 80));
+    emit(ldpDOffset(8, 9, 31, 112));
+    emit(ldpDOffset(10, 11, 31, 128));
+    emit(ldpDOffset(12, 13, 31, 144));
+    emit(ldpDOffset(14, 15, 31, 160));
     emit(ldpPostIndexSp(19, 20, SavedRegisterBytes));
     emit(encodeMovz(0, 0, 0));
     emit(encodeRet());

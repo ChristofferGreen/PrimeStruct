@@ -121,6 +121,26 @@ std::vector<uint32_t> arm64ValueStackWords(const std::vector<Arm64ValueStackStep
   return arm64Words(emitter);
 }
 
+std::vector<uint32_t> arm64TaskTrampolineWords() {
+  native_emitter::Arm64Emitter emitter;
+  emitter.setThreaded(true);
+  std::string error;
+  if (!emitter.emitTaskSpawn(0, 1, error)) {
+    return {};
+  }
+  std::vector<std::pair<size_t, size_t>> callFixups;
+  std::vector<std::pair<size_t, std::string>> slotLoads;
+  emitter.emitTaskRuntime(callFixups, slotLoads);
+  return arm64Words(emitter);
+}
+
+std::vector<uint32_t> arm64TextAllocWords(bool faultOnLimit, bool textStats) {
+  native_emitter::Arm64Emitter emitter;
+  emitter.setTextStats(textStats);
+  emitter.emitTextAlloc(faultOnLimit);
+  return arm64Words(emitter);
+}
+
 bool buildMachOImportProbe(const std::string &symbol, std::vector<uint8_t> &image, std::string &error) {
 #if defined(__APPLE__) && (defined(__aarch64__) || defined(__arm64__))
   using native_emitter::MachOData;

@@ -768,6 +768,7 @@ class Arm64Emitter {
   void emitAddRegImm(uint8_t rd, uint8_t rn, uint16_t imm);
   void emitSubRegImm(uint8_t rd, uint8_t rn, uint16_t imm);
   void emitAddReg(uint8_t rd, uint8_t rn, uint8_t rm);
+  void emitAddsReg(uint8_t rd, uint8_t rn, uint8_t rm);
   void emitSubReg(uint8_t rd, uint8_t rn, uint8_t rm);
   void emitMulReg(uint8_t rd, uint8_t rn, uint8_t rm);
   void emitUdivReg(uint8_t rd, uint8_t rn, uint8_t rm);
@@ -838,6 +839,7 @@ class Arm64Emitter {
   static uint32_t encodeStrRegBase(uint8_t rt, uint8_t rn, uint16_t offsetBytes);
   static uint32_t encodeLdrRegBase(uint8_t rt, uint8_t rn, uint16_t offsetBytes);
   static uint32_t encodeAddReg(uint8_t rd, uint8_t rn, uint8_t rm);
+  static uint32_t encodeAddsReg(uint8_t rd, uint8_t rn, uint8_t rm);
   static uint32_t encodeSubReg(uint8_t rd, uint8_t rn, uint8_t rm);
   static uint32_t encodeSubsReg(uint8_t rd, uint8_t rn, uint8_t rm);
   static uint32_t encodeMulReg(uint8_t rd, uint8_t rn, uint8_t rm);

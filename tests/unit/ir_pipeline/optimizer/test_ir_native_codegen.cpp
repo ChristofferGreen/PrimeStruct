@@ -1593,6 +1593,43 @@ TEST_CASE("a Mach-O image imports libSystem functions and keeps writable state")
 #endif
 }
 
+TEST_CASE("arm64 task trampoline preserves d8-d15 and text alloc guards unsigned wraparound") {
+  const std::vector<uint32_t> trampoline = primec::testing::arm64TaskTrampolineWords();
+  CHECK(std::find(trampoline.begin(), trampoline.end(), 0xA9B553F3u) !=
+        trampoline.end()); // stp x19, x20, [sp, #-176]!
+  CHECK(std::find(trampoline.begin(), trampoline.end(), 0x6D0727E8u) !=
+        trampoline.end()); // stp d8, d9, [sp, #112]
+  CHECK(std::find(trampoline.begin(), trampoline.end(), 0x6D082FEAu) !=
+        trampoline.end()); // stp d10, d11, [sp, #128]
+  CHECK(std::find(trampoline.begin(), trampoline.end(), 0x6D0937ECu) !=
+        trampoline.end()); // stp d12, d13, [sp, #144]
+  CHECK(std::find(trampoline.begin(), trampoline.end(), 0x6D0A3FEEu) !=
+        trampoline.end()); // stp d14, d15, [sp, #160]
+  CHECK(std::find(trampoline.begin(), trampoline.end(), 0x6D4727E8u) !=
+        trampoline.end()); // ldp d8, d9, [sp, #112]
+  CHECK(std::find(trampoline.begin(), trampoline.end(), 0x6D482FEAu) !=
+        trampoline.end()); // ldp d10, d11, [sp, #128]
+  CHECK(std::find(trampoline.begin(), trampoline.end(), 0x6D4937ECu) !=
+        trampoline.end()); // ldp d12, d13, [sp, #144]
+  CHECK(std::find(trampoline.begin(), trampoline.end(), 0x6D4A3FEEu) !=
+        trampoline.end()); // ldp d14, d15, [sp, #160]
+  CHECK(std::find(trampoline.begin(), trampoline.end(), 0xA8CB53F3u) !=
+        trampoline.end()); // ldp x19, x20, [sp], #176
+
+  const std::vector<uint32_t> statsAlloc = primec::testing::arm64TextAllocWords(true, true);
+  const auto addsIt =
+      std::find(statsAlloc.begin(), statsAlloc.end(), 0xAB0C00C6u); // adds x6, x6, x12
+  REQUIRE(addsIt != statsAlloc.end());
+  REQUIRE(addsIt + 1 != statsAlloc.end());
+  CHECK(((*(addsIt + 1)) & 0xFF00001Fu) == 0x54000002u); // b.hs
+  CHECK(std::find(statsAlloc.begin(), statsAlloc.end(), 0xB104019Fu) !=
+        statsAlloc.end()); // cmn x12, #256
+
+  const std::vector<uint32_t> plainAlloc = primec::testing::arm64TextAllocWords(true, false);
+  CHECK(std::find(plainAlloc.begin(), plainAlloc.end(), 0xB104019Fu) !=
+        plainAlloc.end()); // cmn x12, #256
+}
+
 #if defined(PRIMESTRUCT_NATIVE_CODEGEN_ARM64)
 
 namespace {
@@ -1704,6 +1741,187 @@ TEST_CASE("arm64 native faults on a double free across threads") {
   REQUIRE_MESSAGE(run.built, run.buildError);
   CHECK(run.exitCode == 3);
   CHECK(run.err == "invalid heap free address: the block is already free\n");
+}
+
+TEST_CASE("arm64 native task trampoline saves and restores d8-d15 around threaded FP tasks") {
+  using primec::IrInstruction;
+  using primec::IrOpcode;
+  std::vector<IrInstruction> taskBody;
+  taskBody.push_back({IrOpcode::StoreLocal, 0});
+  for (uint64_t k = 1; k <= 8; ++k) {
+    taskBody.push_back({IrOpcode::LoadLocal, 0});
+    taskBody.push_back({IrOpcode::PushI64, k});
+    taskBody.push_back({IrOpcode::AddI64, 0});
+    taskBody.push_back({IrOpcode::ConvertI64ToF64, 0});
+    taskBody.push_back({IrOpcode::StoreLocal, k});
+  }
+  taskBody.push_back({IrOpcode::PushI32, 0});
+  taskBody.push_back({IrOpcode::StoreLocal, 9});
+  const uint64_t loopCond = taskBody.size();
+  taskBody.push_back({IrOpcode::LoadLocal, 9});
+  taskBody.push_back({IrOpcode::PushI32, 4});
+  taskBody.push_back({IrOpcode::CmpLtI32, 0});
+  const uint64_t loopJump = taskBody.size();
+  taskBody.push_back({IrOpcode::JumpIfZero, 0});
+  for (uint64_t k = 1; k <= 8; ++k) {
+    const uint64_t nextLocal = (k % 8) + 1;
+    taskBody.push_back({IrOpcode::LoadLocal, k});
+    taskBody.push_back({IrOpcode::LoadLocal, nextLocal});
+    taskBody.push_back({IrOpcode::PushF64, 0x3fd0000000000000ull}); // 0.25
+    taskBody.push_back({IrOpcode::MulF64, 0});
+    taskBody.push_back({IrOpcode::AddF64, 0});
+    taskBody.push_back({IrOpcode::StoreLocal, k});
+  }
+  taskBody.push_back({IrOpcode::LoadLocal, 9});
+  taskBody.push_back({IrOpcode::PushI32, 1});
+  taskBody.push_back({IrOpcode::AddI32, 0});
+  taskBody.push_back({IrOpcode::StoreLocal, 9});
+  taskBody.push_back({IrOpcode::Jump, loopCond});
+  taskBody[loopJump].imm = taskBody.size();
+  taskBody.push_back({IrOpcode::PushF64, 0});
+  for (uint64_t k = 1; k <= 8; ++k) {
+    taskBody.push_back({IrOpcode::LoadLocal, k});
+    taskBody.push_back({IrOpcode::AddF64, 0});
+  }
+  taskBody.push_back({IrOpcode::PushF64, 0x408f400000000000ull}); // 1000.0
+  taskBody.push_back({IrOpcode::MulF64, 0});
+  taskBody.push_back({IrOpcode::ConvertF64ToI64, 0});
+  taskBody.push_back({IrOpcode::ReturnI64, 0});
+
+  primec::IrModule module;
+  module.entryIndex = 0;
+  module.functions.push_back(nativeTaskFunction(
+      "/main",
+      0,
+      optimizer_test::assemble(
+          {"PushI64 0",    "StoreLocal 0", "PushI64 0",     "StoreLocal 1", "LoadLocal 1",
+           "PushI64 8",    "CmpLtI64",     "JumpIfZero 21", "LoadLocal 1",  "TaskSpawn 1",
+           "StoreLocal 2", "LoadLocal 2",  "TaskWait",      "LoadLocal 0",  "AddI64",
+           "StoreLocal 0", "LoadLocal 1",  "PushI64 1",     "AddI64",       "StoreLocal 1",
+           "Jump 4",       "LoadLocal 0",  "PrintI64 1",    "PushI32 0",    "ReturnI32"})));
+  module.functions.push_back(nativeTaskFunction("/fp_task", 1, std::move(taskBody)));
+  module.functions[0].metadata.effectMask = primec::EffectIoOut;
+
+  expectNativeMatchesVm(module, "task_fp_d8_d15");
+
+  const primec::NativeEmitterInstrumentation report =
+      arm64AllocationReport(module, "task_fp_d8_d15");
+  REQUIRE(report.perFunction.size() == 2);
+  CHECK(report.perFunction[1].registerAllocated);
+
+  const std::vector<DisassembledInstruction> code =
+      disassemble(primec::testing::testScratchPath("native_codegen/task_fp_d8_d15.opt"));
+  const auto hasText = [&](std::string_view needle) {
+    return std::any_of(code.begin(), code.end(), [&](const DisassembledInstruction &inst) {
+      return inst.text.find(needle) != std::string::npos;
+    });
+  };
+  CHECK(hasText("stp d8, d9, [sp, #0x70]"));
+  CHECK(hasText("stp d10, d11, [sp, #0x80]"));
+  CHECK(hasText("stp d12, d13, [sp, #0x90]"));
+  CHECK(hasText("stp d14, d15, [sp, #0xa0]"));
+  CHECK(hasText("ldp d8, d9, [sp, #0x70]"));
+  CHECK(hasText("ldp d10, d11, [sp, #0x80]"));
+  CHECK(hasText("ldp d12, d13, [sp, #0x90]"));
+  CHECK(hasText("ldp d14, d15, [sp, #0xa0]"));
+  CHECK(hasText("d15"));
+}
+
+TEST_CASE("arm64 native text alloc traps cleanly on unsigned wraparound sizes") {
+  using primec::IrHostValueKind;
+  using primec::IrInstruction;
+  using primec::IrModule;
+  using primec::IrOpcode;
+  {
+    IrModule faultLimitWrap;
+    faultLimitWrap.entryIndex = 0;
+    faultLimitWrap.hostImports.push_back(
+        {"__pstext_set_limit", {IrHostValueKind::U64}, IrHostValueKind::Void});
+    faultLimitWrap.hostImports.push_back(
+        {"__pstext_alloc", {IrHostValueKind::U64}, IrHostValueKind::U64});
+    faultLimitWrap.functions.push_back(
+        nativeTaskFunction("/main",
+                           0,
+                           {{IrOpcode::PushI64, 102000},
+                            {IrOpcode::CallHost, 0},
+                            {IrOpcode::PushI64, 70000},
+                            {IrOpcode::CallHost, 1},
+                            {IrOpcode::Pop, 0},
+                            {IrOpcode::PushI64, 0xFFFFFFFFFFFF0000ull},
+                            {IrOpcode::CallHost, 1},
+                            {IrOpcode::Pop, 0},
+                            {IrOpcode::PushI32, 0},
+                            {IrOpcode::ReturnI32, 0}}));
+    const NativeThreadRun run = runNativeWithStderr(faultLimitWrap, "text_alloc_limit_wrap");
+    REQUIRE_MESSAGE(run.built, run.buildError);
+    CHECK(run.exitCode == 3);
+    CHECK(run.err.find("string memory limit exceeded") != std::string::npos);
+  }
+  {
+    IrModule tryLimitWrap;
+    tryLimitWrap.entryIndex = 0;
+    tryLimitWrap.hostImports.push_back(
+        {"__pstext_set_limit", {IrHostValueKind::U64}, IrHostValueKind::Void});
+    tryLimitWrap.hostImports.push_back(
+        {"__pstext_alloc", {IrHostValueKind::U64}, IrHostValueKind::U64});
+    tryLimitWrap.hostImports.push_back(
+        {"__pstext_try_alloc", {IrHostValueKind::U64}, IrHostValueKind::U64});
+    tryLimitWrap.functions.push_back(
+        nativeTaskFunction("/main",
+                           0,
+                           {{IrOpcode::PushI64, 102000},
+                            {IrOpcode::CallHost, 0},
+                            {IrOpcode::PushI64, 70000},
+                            {IrOpcode::CallHost, 1},
+                            {IrOpcode::Pop, 0},
+                            {IrOpcode::PushI64, 0xFFFFFFFFFFFF0000ull},
+                            {IrOpcode::CallHost, 2},
+                            {IrOpcode::PrintI64, primec::PrintFlagNewline},
+                            {IrOpcode::PushI32, 0},
+                            {IrOpcode::ReturnI32, 0}}));
+    tryLimitWrap.functions[0].metadata.effectMask = primec::EffectIoOut;
+    const NativeThreadRun run = runNativeWithStderr(tryLimitWrap, "text_try_alloc_limit_wrap");
+    REQUIRE_MESSAGE(run.built, run.buildError);
+    CHECK(run.exitCode == 0);
+    CHECK(run.out == "0\n");
+  }
+  {
+    IrModule faultSizeWrap;
+    faultSizeWrap.entryIndex = 0;
+    faultSizeWrap.hostImports.push_back(
+        {"__pstext_alloc", {IrHostValueKind::U64}, IrHostValueKind::U64});
+    faultSizeWrap.functions.push_back(
+        nativeTaskFunction("/main",
+                           0,
+                           {{IrOpcode::PushI64, 0xFFFFFFFFFFFFFFF8ull},
+                            {IrOpcode::CallHost, 0},
+                            {IrOpcode::Pop, 0},
+                            {IrOpcode::PushI32, 0},
+                            {IrOpcode::ReturnI32, 0}}));
+    const NativeThreadRun run = runNativeWithStderr(faultSizeWrap, "text_alloc_size_wrap");
+    REQUIRE_MESSAGE(run.built, run.buildError);
+    CHECK(run.exitCode == 3);
+    CHECK(run.err.find("VM heap allocation overflow") != std::string::npos);
+  }
+  {
+    IrModule trySizeWrap;
+    trySizeWrap.entryIndex = 0;
+    trySizeWrap.hostImports.push_back(
+        {"__pstext_try_alloc", {IrHostValueKind::U64}, IrHostValueKind::U64});
+    trySizeWrap.functions.push_back(
+        nativeTaskFunction("/main",
+                           0,
+                           {{IrOpcode::PushI64, 0xFFFFFFFFFFFFFFF8ull},
+                            {IrOpcode::CallHost, 0},
+                            {IrOpcode::PrintI64, primec::PrintFlagNewline},
+                            {IrOpcode::PushI32, 0},
+                            {IrOpcode::ReturnI32, 0}}));
+    trySizeWrap.functions[0].metadata.effectMask = primec::EffectIoOut;
+    const NativeThreadRun run = runNativeWithStderr(trySizeWrap, "text_try_alloc_size_wrap");
+    REQUIRE_MESSAGE(run.built, run.buildError);
+    CHECK(run.exitCode == 0);
+    CHECK(run.out == "0\n");
+  }
 }
 
 #endif
